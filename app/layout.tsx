@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { requireChatGPTUser, chatGPTSignOutPath } from "./chatgpt-auth";
+import { getRole } from "@/lib/access";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Planora — Content Command Center",
@@ -13,14 +17,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await requireChatGPTUser("/");
+  const role = await getRole(user.email);
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {role ? children : <main className="access-screen"><section><span className="brand-mark">P</span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>}
+      </body>
     </html>
   );
 }
