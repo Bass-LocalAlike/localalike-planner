@@ -33,11 +33,6 @@ export async function GET(request: Request) {
   try {
     const token = await decryptValue(stored.encryptedToken), period = bounds(new URL(request.url).searchParams.get("month"));
     const assets = JSON.parse(stored.assetsJson || "[]") as Array<{id?:string;name?:string;instagram_business_account?:{id?:string;username?:string}}>;
-    const permissionResult = await graph("me/permissions",token) as {data?:Array<{permission:string;status:string}>};
-    const granted = new Set((permissionResult.data || []).filter(item=>item.status==="granted").map(item=>item.permission));
-    const required = ["read_insights","pages_read_engagement"];
-    const missing = required.filter(permission=>!granted.has(permission));
-    if (missing.length) throw new Error(`Meta token is missing: ${missing.join(", ")}. Generate a new system-user token with these permissions, then reconnect it.`);
     let facebookPosts = 0, instagramPosts = 0, facebookReach = 0, instagramReach = 0, interactions = 0, clicks = 0, spend = 0;
     const insightErrors:string[] = [];
     for (const asset of assets) {
