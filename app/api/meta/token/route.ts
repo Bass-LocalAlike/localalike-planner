@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+import { env } from "cloudflare:workers";
+import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getRole, OWNER_EMAIL } from "@/lib/access";
+import { encryptValue } from "@/lib/secure-value";
+
+const GRAPH = "https://graph.facebook.com/v26.0";
+
+export async function POST(request: Request) {
+  const user = await getChatGPTUser();
+  if (!user || user.email.toLowerCase() !== OWNER_EMAIL || await getRole(user.email) !== "owner") {
+    return NextResponse.json({ error: "Only the site owner can connect Meta" }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => null) as { accessToken?: string } | null;
+  const accessToken = body?.accessToken?.trim() ?? "";
+  if (accessToken.length < 40) return NextResponse.json({ error: "Enter the complete Meta system-user token" }, { status: 400 });
+
+  const assetsUrl = new URL(`${GRAPH}/me/accounts`);
+  assetsUrl.searchParams.set("fields", "id,name,tasks,instagram_business_account{id,username,name}");
+  assetsUrl.searchParams.set("access_token", accessToken);
+  const assetsResponse = await fetch(assetsUrl, { cache: "no-store" });
+  const assetsResult = await assetsResponse.json() as { data?: unknown[]; error?: { message?: string } };
+  if (!assetsResponse.ok) return NextResponse.json({ error: assetsResult.error?.message || "Meta could not validate this token" }, { status: 400 });
+
+  const now = new Date().toISOString();
+  await env.DB.prepare("DELETE FROM meta_connections").run();
+  await env.DB.prepare("INSERT INTO meta_connections (connected_by, encrypted_token, token_type, expires_at, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(user.email, await encryptValue(accessToken), "system_user", null, JSON.stringify(assetsResult.data || []), now, now).run();
+  return NextResponse.json({ ok: true, assets: assetsResult.data || [] });
+}
