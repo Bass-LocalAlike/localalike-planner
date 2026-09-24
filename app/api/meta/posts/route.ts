@@ -36,7 +36,10 @@ async function collectPages(path:string,token:string,params:Record<string,string
 function key(value?:string){if(!value)return "";try{const url=new URL(value);return `${url.hostname.replace(/^www\./,"")}${url.pathname.replace(/\/$/,"")}`.toLowerCase()}catch{return value.split("?")[0].replace(/\/$/,"").toLowerCase()}}
 function tail(value?:string){return key(value).split("/").filter(Boolean).pop()||""}
 function number(data:Insight[]|undefined,name:string){return Number(data?.find(item=>item.name===name)?.values?.[0]?.value||0)}
-async function insight(id:string,token:string,metrics:string[]){const values:Insight[]=[];for(const metric of metrics){try{const result=await graph(`${id}/insights`,token,{metric}) as {data?:Insight[]};values.push(...(result.data||[]))}catch{}}return values}
+async function insight(id:string,token:string,metrics:string[]){
+ try{return ((await graph(`${id}/insights`,token,{metric:metrics.join(",")}) as {data?:Insight[]}).data||[])}
+ catch{const values:Insight[]=[];for(const metric of metrics){try{const result=await graph(`${id}/insights`,token,{metric}) as {data?:Insight[]};values.push(...(result.data||[]))}catch{}}return values}
+}
 
 export async function POST(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
