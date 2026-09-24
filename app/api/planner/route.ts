@@ -45,7 +45,7 @@ export async function GET() {
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to read planner" }, { status: 502 }); }
 }
 
-const WRITABLE_FIELDS = new Set(["date", "mark", "status", "project", "platform", "type", "topic", "words", "briefLink", "caption", "norteStatus", "bilingualReview", "callToAction", "finalUrl", "noAds", "facebookPostLink", "instagramPostLink", "assignedBy", "note", "views", "viewers", "interactions", "clicks", "spent"]);
+const WRITABLE_FIELDS = new Set(["date", "mark", "status", "project", "platform", "type", "topic", "words", "briefLink", "caption", "norteStatus", "bilingualReview", "callToAction", "finalUrl", "noAds", "facebookPostLink", "instagramPostLink", "assignedBy", "note"]);
 
 export async function PATCH(request: Request) {
   const { user, role } = await currentRole();
@@ -60,9 +60,9 @@ export async function PATCH(request: Request) {
     const changes = Object.fromEntries(Object.entries(body.changes).filter(([key, value]) => WRITABLE_FIELDS.has(key) && (typeof value === "string" || typeof value === "number")));
     if (!Object.keys(changes).length) return NextResponse.json({ error: "No editable fields were supplied" }, { status: 400 });
     const response = await fetch(writeUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret, action: "write", row, changes }), cache: "no-store" });
-    const result = await response.json().catch(() => null) as { ok?: boolean; error?: string; updated?: number; row?: number; values?: string[] } | null;
+    const result = await response.json().catch(() => null) as { ok?: boolean; error?: string; updated?: number; row?: number; headers?: string[]; values?: string[] } | null;
     if (!response.ok || !result?.ok) throw new Error(result?.error || `Google Sheets returned ${response.status}`);
-    if (result.row !== row || !result.updated || !Array.isArray(result.values) || result.values.length < 24) throw new Error("Google Sheets did not confirm the saved row. Please try again.");
-    return NextResponse.json({ ok: true, row: result.row, item: plannerItem(result.row, result.values) });
+    if (result.row !== row || !result.updated || !Array.isArray(result.values) || result.values.length < 19) throw new Error("Google Sheets did not confirm the saved row. Please try again.");
+    return NextResponse.json({ ok: true, row: result.row, item: plannerItem(result.row, result.values,result.headers||[]) });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update planner" }, { status: 502 }); }
 }
