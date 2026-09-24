@@ -5,6 +5,8 @@ import { getRole } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
 const GRAPH = "https://graph.facebook.com/v26.0";
+const BUSINESS_ID = "977019441021429";
+type Asset = {id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string}};
 type InsightValue = { name?: string; values?: Array<{ value?: number }> };
 
 function bounds(month: string | null) {
@@ -24,6 +26,14 @@ async function graph(path: string, token: string, params: Record<string,string> 
   return body;
 }
 function metric(data: InsightValue[] | undefined, name: string) { return Number(data?.find(item=>item.name===name)?.values?.[0]?.value || 0); }
+async function discoverAssets(token:string,storedJson:string){
+  const fields="id,name,access_token,instagram_business_account{id,username,name}",found=new Map<string,Asset>();
+  const collect=(items?:Asset[])=>{for(const item of items||[])if(item.id)found.set(item.id,item)};
+  try{collect((await graph("me/accounts",token,{fields,limit:"100"}) as {data?:Asset[]}).data)}catch{}
+  for(const edge of ["owned_pages","client_pages"]){try{collect((await graph(`${BUSINESS_ID}/${edge}`,token,{fields,limit:"100"}) as {data?:Asset[]}).data)}catch{}}
+  if(!found.size){try{collect(JSON.parse(storedJson||"[]") as Asset[])}catch{}}
+  return [...found.values()];
+}
 
 export async function GET(request: Request) {
   const user = await getChatGPTUser(), role = user ? await getRole(user.email) : null;
@@ -32,8 +42,8 @@ export async function GET(request: Request) {
   if (!stored) return NextResponse.json({error:"Connect Meta first"},{status:409});
   try {
     const token = await decryptValue(stored.encryptedToken), period = bounds(new URL(request.url).searchParams.get("month"));
-    const liveAssets = await graph("me/accounts",token,{fields:"id,name,access_token,instagram_business_account{id,username,name}",limit:"100"}) as {data?:Array<{id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string}}>};
-    const assets = liveAssets.data || JSON.parse(stored.assetsJson || "[]") as Array<{id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string}}>;
+    const assets = await discoverAssets(token,stored.assetsJson);
+    if (!assets.length) throw new Error("No Facebook Pages are assigned to this Meta system user");
     let facebookPosts = 0, instagramPosts = 0, facebookReach = 0, instagramReach = 0, interactions = 0, clicks = 0, spend = 0;
     const insightErrors:string[] = [];
     for (const asset of assets) {
