@@ -28,8 +28,8 @@ const initialContent:ContentItem[]=[
 const assetRows=[["Aug 31","South","Cherish Andaman","Image & video"],["Sep 07","North","Local Taste of Tale","Image & video"],["Sep 03","—","TAT × ATTA FAM Trip","Image"],["Aug 24","North","Season of Seasoning","Image"]];
 const nav=[["Overview",LayoutDashboard],["Planner",CalendarDays],["Assets",Library],["Performance",BarChart3]] as const;
 const fmt=(v:number)=>v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${(v/1e3).toFixed(v>=1e5?0:1)}K`:String(v);
-const STATUS_OPTIONS=["Planning","Concept","No asset","In progress","Ready for review","Approved","Scheduled","Posted","Active","General","On hold","Cancelled"];
-const WAITING_STATUSES=new Set(["urgent","general","drafting","wait for approve","approved"]);
+const STATUS_OPTIONS=["Planning","Concept","No asset","In progress","Ready for review","Ready to Post","Scheduled","Posted","Active","General","On hold","Cancelled"];
+const WAITING_STATUSES=new Set(["urgent","general","drafting","wait for approve","ready to post"]);
 const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 export default function Home(){
@@ -57,4 +57,4 @@ export default function Home(){
  </main>
 }
 function Metric({icon:Icon,label,value,detail,tone}:{icon:typeof CircleDot;label:string;value:string;detail:string;tone:string}){return <article className="metric-card"><span className={`metric-icon ${tone}`}><Icon/></span><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>}
-function StatusBadge({status}:{status:string}){const key=status.trim().toLowerCase();const cls=key==="posted"?"posted":key==="no asset"||key==="no-asset"?"blocked":key==="urgent"?"urgent":key==="general"?"general":key==="drafting"?"drafting":key==="wait for approve"?"review":key==="approved"?"approved":key==="active"?"active":"neutral";return <Badge variant="outline" className={`status-badge ${cls}`}><CircleDot/>{status}</Badge>}
+function StatusBadge({status}:{status:string}){const key=status.trim().toLowerCase();const cls=key==="posted"?"posted":key==="no asset"||key==="no-asset"?"blocked":key==="urgent"?"urgent":key==="general"?"general":key==="drafting"?"drafting":key==="wait for approve"?"review":key==="ready to post"?"approved":key==="active"?"active":"neutral";return <Badge variant="outline" className={`status-badge ${cls}`}><CircleDot/>{status}</Badge>}
