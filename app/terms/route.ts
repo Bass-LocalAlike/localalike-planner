@@ -1,0 +1,5 @@
+import { htmlResponse, legalPage } from "@/lib/legal-page";
+
+export function GET() {
+  return htmlResponse(legalPage("Terms of Service", `<p>Local Alike Performance is an internal content-planning and reporting tool for authorized Local Alike team members.</p><h2>Authorized use</h2><p>You may use the service only with an approved account and only for legitimate content planning, publishing coordination, and performance reporting. You must protect your account and follow Meta, Google, and other connected-platform terms.</p><h2>Connected accounts</h2><p>You confirm that you have authority to connect each Facebook Page, Instagram professional account, Google Sheet, or advertising account. You may revoke a connection at any time.</p><h2>Availability and accuracy</h2><p>Metrics depend on third-party APIs and may be delayed, revised, unavailable, or subject to platform limitations. The service is provided for operational reporting and should not be treated as a financial record.</p><h2>Contact</h2><p>Questions can be sent to <a href="mailto:bass@localalike.com">bass@localalike.com</a>.</p>`));
+}
