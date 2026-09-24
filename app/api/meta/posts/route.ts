@@ -27,16 +27,19 @@ export async function POST(request:Request){
  const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();
  if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
-  const token=await decryptValue(stored.encryptedToken),assets=JSON.parse(stored.assetsJson||"[]") as Array<{id?:string;instagram_business_account?:{id?:string}}>;
-  const facebook=new Map<string,{id:string;url:string;interactions:number}>(),instagram=new Map<string,{id:string;url:string;interactions:number}>();
+  const token=await decryptValue(stored.encryptedToken);
+  const liveAssets=await graph("me/accounts",token,{fields:"id,name,access_token,instagram_business_account{id,username,name}",limit:"100"}) as {data?:Array<{id?:string;access_token?:string;instagram_business_account?:{id?:string}}>};
+  const assets=liveAssets.data||JSON.parse(stored.assetsJson||"[]") as Array<{id?:string;access_token?:string;instagram_business_account?:{id?:string}}>;
+  const facebook=new Map<string,{id:string;url:string;interactions:number;token:string}>(),instagram=new Map<string,{id:string;url:string;interactions:number;token:string}>();
   for(const asset of assets){
-   if(asset.id){const result=await graph(`${asset.id}/posts`,token,{fields:"id,permalink_url,shares,comments.limit(0).summary(true),reactions.limit(0).summary(true)",limit:"100"}) as {data?:FacebookPost[]};for(const post of result.data||[]){const url=post.permalink_url||"",value={id:post.id,url,interactions:Number(post.shares?.count||0)+Number(post.comments?.summary?.total_count||0)+Number(post.reactions?.summary?.total_count||0)};facebook.set(key(url),value);facebook.set(tail(url),value)}}
-   if(asset.instagram_business_account?.id){const result=await graph(`${asset.instagram_business_account.id}/media`,token,{fields:"id,permalink,like_count,comments_count",limit:"100"}) as {data?:InstagramPost[]};for(const post of result.data||[]){const url=post.permalink||"",value={id:post.id,url,interactions:Number(post.like_count||0)+Number(post.comments_count||0)};instagram.set(key(url),value);instagram.set(tail(url),value)}}
+   const assetToken=asset.access_token||token;
+   if(asset.id){const result=await graph(`${asset.id}/posts`,assetToken,{fields:"id,permalink_url,shares,comments.limit(0).summary(true),reactions.limit(0).summary(true)",limit:"100"}) as {data?:FacebookPost[]};for(const post of result.data||[]){const url=post.permalink_url||"",value={id:post.id,url,interactions:Number(post.shares?.count||0)+Number(post.comments?.summary?.total_count||0)+Number(post.reactions?.summary?.total_count||0),token:assetToken};facebook.set(key(url),value);facebook.set(tail(url),value)}}
+   if(asset.instagram_business_account?.id){const result=await graph(`${asset.instagram_business_account.id}/media`,assetToken,{fields:"id,permalink,like_count,comments_count",limit:"100"}) as {data?:InstagramPost[]};for(const post of result.data||[]){const url=post.permalink||"",value={id:post.id,url,interactions:Number(post.like_count||0)+Number(post.comments_count||0),token:assetToken};instagram.set(key(url),value);instagram.set(tail(url),value)}}
   }
   const results:Record<string,Metric>={};
   for(const item of requested){let views=0,interactions=0,clicks=0;const matched:string[]=[];
-   const fb=facebook.get(key(item.facebookPostLink))||facebook.get(tail(item.facebookPostLink));if(fb&&item.facebookPostLink){const data=await insight(fb.id,token,["post_impressions_unique","post_engaged_users","post_clicks"]);views+=number(data,"post_impressions_unique");interactions+=number(data,"post_engaged_users")||fb.interactions;clicks+=number(data,"post_clicks");matched.push("facebook")}
-   const ig=instagram.get(key(item.instagramPostLink))||instagram.get(tail(item.instagramPostLink));if(ig&&item.instagramPostLink){const data=await insight(ig.id,token,["views","reach","total_interactions"]);views+=number(data,"views")||number(data,"reach");interactions+=number(data,"total_interactions")||ig.interactions;matched.push("instagram")}
+   const fb=facebook.get(key(item.facebookPostLink))||facebook.get(tail(item.facebookPostLink));if(fb&&item.facebookPostLink){const data=await insight(fb.id,fb.token,["post_impressions_unique","post_engaged_users","post_clicks"]);views+=number(data,"post_impressions_unique");interactions+=number(data,"post_engaged_users")||fb.interactions;clicks+=number(data,"post_clicks");matched.push("facebook")}
+   const ig=instagram.get(key(item.instagramPostLink))||instagram.get(tail(item.instagramPostLink));if(ig&&item.instagramPostLink){const data=await insight(ig.id,ig.token,["views","reach","total_interactions"]);views+=number(data,"views")||number(data,"reach");interactions+=number(data,"total_interactions")||ig.interactions;matched.push("instagram")}
    results[String(item.row)]={views,interactions,clicks,matched};
   }
   return NextResponse.json({source:"meta",results},{headers:{"Cache-Control":"no-store"}});
