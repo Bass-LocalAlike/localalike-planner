@@ -8,6 +8,18 @@ const dateInput = (value: string) => { if (!value || value.toLowerCase() === "un
 const plannerItem = (row: number, r: string[]) => ({ row, date: shortDate(r[0]), publishDate: dateInput(r[0]), mark: r[1] || "", status: r[2] || "Planning", project: r[3] || "", platform: (r[4] || "").replace(": Local Alike", "").replace(": Project", ""), type: r[5] || "", topic: r[6] || "", words: r[7] || "", briefLink: r[8] || "", caption: r[9] || "", norteStatus: r[10] || "", bilingualReview: r[11] || "", callToAction: r[12] || "", finalUrl: r[13] || "", noAds: r[14] || "", facebookPostLink: r[15] || "", instagramPostLink: r[16] || "", assignedBy: r[17] || "", note: r[18] || "", views: 0, viewers: "", interactions: 0, clicks: 0, spent: "" });
 
 async function currentRole() { const user = await getChatGPTUser(); return user ? { user, role: await getRole(user.email) } : { user: null, role: null }; }
+async function readPlanner(writeUrl:string,secret:string){
+  let lastError="Google Sheets did not respond";
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const response=await fetch(writeUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret,action:"read"}),cache:"no-store"});
+      const result=await response.json() as {ok?:boolean;error?:string;rows?:Array<{row:number;values:string[]}>};
+      if(response.ok&&result.ok&&result.rows)return result.rows;
+      lastError=result.error||`Sheet returned ${response.status}`;
+    }catch(error){lastError=error instanceof Error?error.message:lastError}
+  }
+  throw new Error(lastError);
+}
 
 export async function GET() {
   try {
@@ -16,10 +28,8 @@ export async function GET() {
     if (!role) return NextResponse.json({ error: "Access not assigned" }, { status: 403 });
     const writeUrl = process.env.PLANNER_WRITE_URL, secret = process.env.PLANNER_WRITE_SECRET;
     if (!writeUrl || !secret) throw new Error("Planner connection is not configured");
-    const response = await fetch(writeUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret, action: "read" }), cache: "no-store" });
-    const result = await response.json() as { ok?: boolean; error?: string; rows?: Array<{ row: number; values: string[] }> };
-    if (!response.ok || !result.ok || !result.rows) throw new Error(result.error || `Sheet returned ${response.status}`);
-    return NextResponse.json({ items: result.rows.map(({ row, values }) => plannerItem(row, values)), syncedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
+    const rows=await readPlanner(writeUrl,secret);
+    return NextResponse.json({ items: rows.map(({ row, values }) => plannerItem(row, values)), syncedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to read planner" }, { status: 502 }); }
 }
 
