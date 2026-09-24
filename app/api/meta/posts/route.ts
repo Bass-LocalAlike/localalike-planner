@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { env } from "cloudflare:workers";
+import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getRole } from "@/lib/access";
+import { decryptValue } from "@/lib/secure-value";
+
+const GRAPH = "https://graph.facebook.com/v26.0";
+type RequestedPost={row:number;facebookPostLink?:string;instagramPostLink?:string};
+type Insight={name?:string;values?:Array<{value?:number}>};
+type Metric={views:number;interactions:number;clicks:number;matched:string[]};
+type FacebookPost={id:string;permalink_url?:string;shares?:{count?:number};comments?:{summary?:{total_count?:number}};reactions?:{summary?:{total_count?:number}}};
+type InstagramPost={id:string;permalink?:string;like_count?:number;comments_count?:number};
+
+async function graph(path:string,token:string,params:Record<string,string>={}){
+ const url=new URL(`${GRAPH}/${path}`);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));url.searchParams.set("access_token",token);
+ const response=await fetch(url,{cache:"no-store"}),body=await response.json() as {data?:unknown[];paging?:{next?:string};error?:{message?:string}};
+ if(!response.ok)throw new Error(body.error?.message||"Meta request failed");return body;
+}
+function key(value?:string){if(!value)return "";try{const url=new URL(value);return `${url.hostname.replace(/^www\./,"")}${url.pathname.replace(/\/$/,"")}`.toLowerCase()}catch{return value.split("?")[0].replace(/\/$/,"").toLowerCase()}}
+function tail(value?:string){return key(value).split("/").filter(Boolean).pop()||""}
+function number(data:Insight[]|undefined,name:string){return Number(data?.find(item=>item.name===name)?.values?.[0]?.value||0)}
+async function insight(id:string,token:string,metrics:string[]){const values:Insight[]=[];for(const metric of metrics){try{const result=await graph(`${id}/insights`,token,{metric}) as {data?:Insight[]};values.push(...(result.data||[]))}catch{}}return values}
+
+export async function POST(request:Request){
+ const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
+ const body=await request.json().catch(()=>null) as {posts?:RequestedPost[]}|null,requested=(body?.posts||[]).slice(0,500);
+ const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();
+ if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
+ try{
+  const token=await decryptValue(stored.encryptedToken),assets=JSON.parse(stored.assetsJson||"[]") as Array<{id?:string;instagram_business_account?:{id?:string}}>;
+  const facebook=new Map<string,{id:string;url:string;interactions:number}>(),instagram=new Map<string,{id:string;url:string;interactions:number}>();
+  for(const asset of assets){
+   if(asset.id){const result=await graph(`${asset.id}/posts`,token,{fields:"id,permalink_url,shares,comments.limit(0).summary(true),reactions.limit(0).summary(true)",limit:"100"}) as {data?:FacebookPost[]};for(const post of result.data||[]){const url=post.permalink_url||"",value={id:post.id,url,interactions:Number(post.shares?.count||0)+Number(post.comments?.summary?.total_count||0)+Number(post.reactions?.summary?.total_count||0)};facebook.set(key(url),value);facebook.set(tail(url),value)}}
+   if(asset.instagram_business_account?.id){const result=await graph(`${asset.instagram_business_account.id}/media`,token,{fields:"id,permalink,like_count,comments_count",limit:"100"}) as {data?:InstagramPost[]};for(const post of result.data||[]){const url=post.permalink||"",value={id:post.id,url,interactions:Number(post.like_count||0)+Number(post.comments_count||0)};instagram.set(key(url),value);instagram.set(tail(url),value)}}
+  }
+  const results:Record<string,Metric>={};
+  for(const item of requested){let views=0,interactions=0,clicks=0;const matched:string[]=[];
+   const fb=facebook.get(key(item.facebookPostLink))||facebook.get(tail(item.facebookPostLink));if(fb&&item.facebookPostLink){const data=await insight(fb.id,token,["post_impressions_unique","post_engaged_users","post_clicks"]);views+=number(data,"post_impressions_unique");interactions+=number(data,"post_engaged_users")||fb.interactions;clicks+=number(data,"post_clicks");matched.push("facebook")}
+   const ig=instagram.get(key(item.instagramPostLink))||instagram.get(tail(item.instagramPostLink));if(ig&&item.instagramPostLink){const data=await insight(ig.id,token,["views","reach","total_interactions"]);views+=number(data,"views")||number(data,"reach");interactions+=number(data,"total_interactions")||ig.interactions;matched.push("instagram")}
+   results[String(item.row)]={views,interactions,clicks,matched};
+  }
+  return NextResponse.json({source:"meta",results},{headers:{"Cache-Control":"no-store"}});
+ }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Couldn’t load live post performance"},{status:502})}
+}
