@@ -4,75 +4,31 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getRole } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
-const GRAPH = "https://graph.facebook.com/v26.0";
-const BUSINESS_ID = "977019441021429";
-type Asset = {id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string}};
-type InsightValue = { name?: string; values?: Array<{ value?: number }> };
+const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
+type Asset={id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string}};
+type Insight={name?:string;values?:Array<{value?:number|string|Record<string,number>}>};
+type MetaPost={id:string;platform:"facebook"|"instagram";account:string;createdAt:string;message:string;permalink:string;thumbnail:string;views:number;reach:number;interactions:number;clicks:number;spend:number};
 
-function bounds(month: string | null) {
-  const now = new Date(), year = now.getFullYear();
-  const index = month ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(month) : -1;
-  const start = index >= 0 ? new Date(Date.UTC(year, index, 1)) : new Date(Date.now() - 30 * 86400000);
-  const end = index >= 0 ? new Date(Date.UTC(year, index + 1, 1)) : new Date();
-  return { since: start.toISOString().slice(0,10), until: end.toISOString().slice(0,10), label: index >= 0 ? start.toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"}) : "Last 30 days" };
-}
-async function graph(path: string, token: string, params: Record<string,string> = {}) {
-  const url = new URL(`${GRAPH}/${path}`);
-  Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));
-  url.searchParams.set("access_token", token);
-  const response = await fetch(url,{cache:"no-store"});
-  const body = await response.json() as Record<string,unknown> & { error?: { message?: string } };
-  if (!response.ok) throw new Error(body.error?.message || "Meta insights request failed");
-  return body;
-}
-function metric(data: InsightValue[] | undefined, name: string) { return Number(data?.find(item=>item.name===name)?.values?.[0]?.value || 0); }
-async function discoverAssets(token:string,storedJson:string){
-  const fields="id,name,access_token,instagram_business_account{id,username,name}",found=new Map<string,Asset>();
-  const collect=(items?:Asset[])=>{for(const item of items||[])if(item.id)found.set(item.id,item)};
-  try{collect((await graph("me/accounts",token,{fields,limit:"100"}) as {data?:Asset[]}).data)}catch{}
-  for(const edge of ["owned_pages","client_pages"]){try{collect((await graph(`${BUSINESS_ID}/${edge}`,token,{fields,limit:"100"}) as {data?:Asset[]}).data)}catch{}}
-  if(!found.size){try{collect(JSON.parse(storedJson||"[]") as Asset[])}catch{}}
-  return [...found.values()];
-}
+async function graph(path:string,token:string,params:Record<string,string>={}){const url=new URL(`${GRAPH}/${path}`);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));url.searchParams.set("access_token",token);const response=await fetch(url,{cache:"no-store"}),body=await response.json() as {data?:unknown[];paging?:{next?:string};error?:{message?:string}};if(!response.ok)throw new Error(body.error?.message||"Meta insights request failed");return body}
+async function graphUrl(url:string){const response=await fetch(url,{cache:"no-store"}),body=await response.json() as {data?:unknown[];paging?:{next?:string};error?:{message?:string}};if(!response.ok)throw new Error(body.error?.message||"Meta insights request failed");return body}
+async function collect(path:string,token:string,params:Record<string,string>,pages=3){const rows:unknown[]=[];let result=await graph(path,token,params),round=0;while(true){rows.push(...(result.data||[]));if(!result.paging?.next||++round>=pages)break;result=await graphUrl(result.paging.next)}return rows}
+function metric(data:Insight[]|undefined,names:string[]){for(const name of names){const found=data?.find(item=>item.name===name)?.values?.[0]?.value;if(typeof found==="number")return found;if(typeof found==="string"&&Number.isFinite(Number(found)))return Number(found);if(found&&typeof found==="object")return Object.values(found).reduce((sum,item)=>sum+Number(item||0),0)}return 0}
+async function insights(id:string,token:string,metrics:string[]){const rows=await Promise.all(metrics.map(async name=>{try{return (await graph(`${id}/insights`,token,{metric:name}) as {data?:Insight[]}).data||[]}catch{return []}}));return rows.flat()}
+async function assets(token:string,storedJson:string){const fields="id,name,access_token,instagram_business_account{id,username}",found=new Map<string,Asset>();const add=(rows?:Asset[])=>{for(const row of rows||[])if(row.id){const old=found.get(row.id);found.set(row.id,{...old,...row,access_token:row.access_token||old?.access_token})}};try{add(JSON.parse(storedJson||"[]") as Asset[])}catch{}const lists=await Promise.all(["me/accounts",`${BUSINESS_ID}/owned_pages`,`${BUSINESS_ID}/client_pages`].map(async path=>{try{return (await graph(path,token,{fields,limit:"100"}) as {data?:Asset[]}).data||[]}catch{return []}}));lists.forEach(add);return [...found.values()]}
 
-export async function GET(request: Request) {
-  const user = await getChatGPTUser(), role = user ? await getRole(user.email) : null;
-  if (!user || !role) return NextResponse.json({error:"Sign in required"},{status:401});
-  const stored = await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();
-  if (!stored) return NextResponse.json({error:"Connect Meta first"},{status:409});
-  try {
-    const token = await decryptValue(stored.encryptedToken), period = bounds(new URL(request.url).searchParams.get("month"));
-    const assets = await discoverAssets(token,stored.assetsJson);
-    if (!assets.length) throw new Error("No Facebook Pages are assigned to this Meta system user");
-    let facebookPosts = 0, instagramPosts = 0, facebookReach = 0, instagramReach = 0, interactions = 0, clicks = 0, spend = 0;
-    const insightErrors:string[] = [];
-    for (const asset of assets) {
-      const assetToken = asset.access_token || token;
-      if (asset.id) {
-        const posts = await graph(`${asset.id}/posts`,assetToken,{fields:"id",since:period.since,until:period.until,limit:"100"}) as {data?:Array<{id:string}>};
-        facebookPosts += posts.data?.length || 0;
-        const results = await Promise.all((posts.data || []).slice(0,100).map(async post=>{
-          try { return await graph(`${post.id}/insights`,assetToken,{metric:"post_impressions_unique,post_engaged_users,post_clicks"}) as {data?:InsightValue[]}; } catch (error) { insightErrors.push(error instanceof Error?error.message:"Facebook insights unavailable"); return {data:[]}; }
-        }));
-        for (const result of results) { facebookReach += metric(result.data,"post_impressions_unique"); interactions += metric(result.data,"post_engaged_users"); clicks += metric(result.data,"post_clicks"); }
-      }
-      const ig = asset.instagram_business_account;
-      if (ig?.id) {
-        const media = await graph(`${ig.id}/media`,assetToken,{fields:"id",since:period.since,until:period.until,limit:"100"}) as {data?:Array<{id:string}>};
-        instagramPosts += media.data?.length || 0;
-        const results = await Promise.all((media.data || []).slice(0,100).map(async post=>{
-          try { return await graph(`${post.id}/insights`,assetToken,{metric:"views,reach,total_interactions"}) as {data?:InsightValue[]}; }
-          catch { try { return await graph(`${post.id}/insights`,assetToken,{metric:"reach,total_interactions"}) as {data?:InsightValue[]}; } catch (error) { insightErrors.push(error instanceof Error?error.message:"Instagram insights unavailable"); return {data:[]}; } }
-        }));
-        for (const result of results) { instagramReach += metric(result.data,"views") || metric(result.data,"reach"); interactions += metric(result.data,"total_interactions"); }
-      }
-    }
-    try {
-      const accounts = await graph("me/adaccounts",token,{fields:"id",limit:"100"}) as {data?:Array<{id:string}>};
-      const results = await Promise.all((accounts.data || []).map(account=>graph(`${account.id}/insights`,token,{fields:"spend",time_range:JSON.stringify({since:period.since,until:period.until})}).catch(()=>({data:[]})) as Promise<{data?:Array<{spend?:string}>}>));
-      spend = results.reduce((sum,result)=>sum+Number(result.data?.[0]?.spend||0),0);
-    } catch {}
-    if (insightErrors.length && facebookReach + instagramReach + interactions + clicks === 0) throw new Error(insightErrors[0]);
-    return NextResponse.json({source:"meta",period,totals:{posts:facebookPosts+instagramPosts,views:facebookReach+instagramReach,interactions,clicks,spend},platforms:{facebook:{posts:facebookPosts,views:facebookReach},instagram:{posts:instagramPosts,views:instagramReach}},warnings:Array.from(new Set(insightErrors)).slice(0,3)},{headers:{"Cache-Control":"no-store"}});
-  } catch (error) { return NextResponse.json({error:error instanceof Error?error.message:"Unable to load Meta insights"},{status:502}); }
+export async function GET(request:Request){
+ const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
+ const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
+ try{
+  const url=new URL(request.url),days=Math.max(1,Math.min(90,Number(url.searchParams.get("days")||7)||7)),platform=url.searchParams.get("platform")||"all",until=new Date(),since=new Date(until.getTime()-(days-1)*86400000),sinceDate=since.toISOString().slice(0,10),untilDate=new Date(until.getTime()+86400000).toISOString().slice(0,10);
+  const token=await decryptValue(stored.encryptedToken),connected=await assets(token,stored.assetsJson);if(!connected.length)throw new Error("No Facebook Pages are assigned to this Meta connection");
+  const posts:MetaPost[]=[],warnings:string[]=[];
+  await Promise.all(connected.map(async asset=>{const pageToken=asset.access_token||token,jobs:Promise<void>[]=[];
+   if(platform!=="instagram"&&asset.id)jobs.push((async()=>{try{const feed=await collect(`${asset.id}/published_posts`,pageToken,{fields:"id,message,created_time,permalink_url,full_picture,shares,comments.limit(0).summary(true),reactions.limit(0).summary(true)",since:sinceDate,until:untilDate,limit:"100"},2) as Array<{id:string;message?:string;created_time?:string;permalink_url?:string;full_picture?:string;shares?:{count?:number};comments?:{summary?:{total_count?:number}};reactions?:{summary?:{total_count?:number}}}>;const rows=await Promise.all(feed.map(async post=>{const data=await insights(post.id,pageToken,["post_impressions","post_impressions_unique","post_media_view","post_engaged_users","post_clicks"]),fallback=Number(post.shares?.count||0)+Number(post.comments?.summary?.total_count||0)+Number(post.reactions?.summary?.total_count||0);return {id:post.id,platform:"facebook" as const,account:asset.name||"Facebook",createdAt:post.created_time||"",message:post.message||"Untitled Facebook post",permalink:post.permalink_url||"",thumbnail:post.full_picture||"",views:metric(data,["post_media_view","post_impressions","post_impressions_unique"]),reach:metric(data,["post_impressions_unique"]),interactions:metric(data,["post_engaged_users"])||fallback,clicks:metric(data,["post_clicks"]),spend:0}}));posts.push(...rows)}catch(error){warnings.push(error instanceof Error?error.message:"Facebook data unavailable")}})());
+   const ig=asset.instagram_business_account;if(platform!=="facebook"&&ig?.id)jobs.push((async()=>{try{const media=await collect(`${ig.id}/media`,pageToken,{fields:"id,caption,timestamp,permalink,media_url,thumbnail_url,like_count,comments_count",limit:"100"},3) as Array<{id:string;caption?:string;timestamp?:string;permalink?:string;media_url?:string;thumbnail_url?:string;like_count?:number;comments_count?:number}>;const recent=media.filter(post=>post.timestamp&&new Date(post.timestamp)>=since&&new Date(post.timestamp)<=until);const rows=await Promise.all(recent.map(async post=>{const data=await insights(post.id,pageToken,["views","reach","total_interactions"]);return {id:post.id,platform:"instagram" as const,account:ig.username?`@${ig.username}`:"Instagram",createdAt:post.timestamp||"",message:post.caption||"Untitled Instagram post",permalink:post.permalink||"",thumbnail:post.thumbnail_url||post.media_url||"",views:metric(data,["views","reach"]),reach:metric(data,["reach"]),interactions:metric(data,["total_interactions"])||Number(post.like_count||0)+Number(post.comments_count||0),clicks:0,spend:0}}));posts.push(...rows)}catch(error){warnings.push(error instanceof Error?error.message:"Instagram data unavailable")}})());await Promise.all(jobs)}));
+  let spend=0;try{const accounts=await graph("me/adaccounts",token,{fields:"id",limit:"100"}) as {data?:Array<{id:string}>};const rows=await Promise.all((accounts.data||[]).map(async account=>{try{return await graph(`${account.id}/insights`,token,{fields:"spend",time_range:JSON.stringify({since:sinceDate,until:until.toISOString().slice(0,10)})}) as {data?:Array<{spend?:string}>}}catch{return {data:[]}}}));spend=rows.reduce((sum,row)=>sum+Number(row.data?.[0]?.spend||0),0)}catch{}
+  posts.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));const totals=posts.reduce((sum,post)=>({posts:sum.posts+1,views:sum.views+post.views,reach:sum.reach+post.reach,interactions:sum.interactions+post.interactions,clicks:sum.clicks+post.clicks,spend:sum.spend}),{posts:0,views:0,reach:0,interactions:0,clicks:0,spend});totals.spend=spend;
+  const dates=Array.from({length:days},(_,index)=>new Date(since.getTime()+index*86400000).toISOString().slice(0,10)),trend=dates.map(date=>{const rows=posts.filter(post=>post.createdAt.startsWith(date));return {date,reach:rows.reduce((sum,row)=>sum+row.reach,0),interactions:rows.reduce((sum,row)=>sum+row.interactions,0)}});
+  return NextResponse.json({source:"meta",period:{days,since:sinceDate,until:until.toISOString().slice(0,10),label:`Last ${days} days`},totals,platforms:{facebook:{posts:posts.filter(post=>post.platform==="facebook").length,reach:posts.filter(post=>post.platform==="facebook").reduce((sum,post)=>sum+post.reach,0)},instagram:{posts:posts.filter(post=>post.platform==="instagram").length,reach:posts.filter(post=>post.platform==="instagram").reduce((sum,post)=>sum+post.reach,0)}},trend,posts,warnings:[...new Set(warnings)].slice(0,4),refreshedAt:new Date().toISOString()},{headers:{"Cache-Control":"private, max-age=120"}});
+ }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Unable to load Meta insights"},{status:502,headers:{"Cache-Control":"no-store"}})}
 }
