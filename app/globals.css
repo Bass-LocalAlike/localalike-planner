@@ -616,3 +616,26 @@
   .winning-revenue-breakdowns,
   .winning-page .sales-filter-groups { grid-template-columns: 1fr !important; }
 }
+
+.updating-page {
+  min-height: calc(100vh - 150px);
+  display: grid;
+  place-items: center;
+}
+.updating-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: #8b94ad;
+}
+.updating-state svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.7;
+}
+.updating-state h2 {
+  margin: 0;
+  color: #69738f;
+  font-size: 22px;
+  font-weight: 700;
+}
