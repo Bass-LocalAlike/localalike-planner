@@ -7,7 +7,7 @@ import { getRole } from "@/lib/access";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Planora — Content Command Center",
+  title: "LA's Dashboard",
   description: "A dashboard for the 2026 content, marketing, and artwork planner.",
   other: {
     "codex-preview": "development",
