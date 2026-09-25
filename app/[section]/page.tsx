@@ -5,6 +5,7 @@ const sections = {
   planner: "Planner",
   "post-today": "Post Today",
   pipeline: "Sales Pipeline",
+  winning: "Winning",
   performance: "Performance",
   comments: "Comments",
   assets: "Assets",
