@@ -462,3 +462,30 @@
     justify-self: end;
   }
 }
+
+/* Quiet, inset action affordance for pipeline rows. */
+.sales-pipeline-table th:last-child,
+.sales-pipeline-table td.sales-action-cell {
+  padding-right: 16px !important;
+  padding-left: 8px !important;
+  text-align: center;
+}
+.sales-pipeline-table td.sales-action-cell .sales-view-button {
+  width: 34px;
+  height: 34px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 10px;
+  color: #59688c;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.sales-pipeline-table td.sales-action-cell .sales-view-button:hover {
+  color: #173989;
+  background: #eef1ff !important;
+}
+.sales-pipeline-table td.sales-action-cell .sales-view-button svg {
+  width: 17px;
+  margin: 0;
+}
