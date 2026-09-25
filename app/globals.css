@@ -493,7 +493,7 @@
 /* Winning dashboard summaries, aligned with the pipeline visual system. */
 .winning-summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2.35fr) minmax(180px, .65fr);
   gap: 12px;
 }
 .winning-summary-grid article {
@@ -512,6 +512,35 @@
   color: #fff;
   border-color: #173989;
   background: linear-gradient(145deg, #173989, #3d64cb);
+}
+.winning-revenue-card {
+  grid-template-columns: minmax(220px, .85fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 24px !important;
+}
+.winning-revenue-card > div:first-child {
+  display: grid;
+  gap: 7px;
+}
+.winning-quarter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.winning-quarter-grid > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid #ffffff26;
+  border-radius: 13px;
+  background: #ffffff12;
+}
+.winning-quarter-grid strong {
+  font-size: 14px !important;
+  letter-spacing: -.02em;
+}
+.winning-project-card {
+  align-content: center;
 }
 .winning-summary-grid span {
   color: #858da5;
@@ -535,13 +564,24 @@
 .winning-page .sales-total-revenue {
   background: linear-gradient(145deg, #173989, #315cc8 64%, #6d88e7);
 }
+.winning-revenue-breakdowns {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.winning-page .sales-filter-groups {
+  grid-template-columns: minmax(180px,.7fr) repeat(5,minmax(0,1fr)) !important;
+}
 @media(max-width:1000px) {
   .winning-summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
+  .winning-page .sales-filter-groups { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
 }
 @media(max-width:560px) {
   .winning-summary-grid {
     grid-template-columns: 1fr;
   }
+  .winning-revenue-card { grid-template-columns: 1fr; }
+  .winning-quarter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .winning-revenue-breakdowns,
+  .winning-page .sales-filter-groups { grid-template-columns: 1fr !important; }
 }
