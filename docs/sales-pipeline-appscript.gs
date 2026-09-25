@@ -1,5 +1,5 @@
 var SALES_SPREADSHEET_ID = '1o5JHu8n7PhCX0CFVvmFqIi69RlQ8cKtAlI2QS9pMx84';
-var SALES_PIPELINE_CONFIG = { sheetName: 'Pipeline Tour', headerRow: 13 };
+var SALES_TABS = ['Pipeline Tour', 'Winning Tour'];
 
 function setupSalesApi() {
   var secret = Utilities.getUuid() + Utilities.getUuid();
@@ -10,7 +10,8 @@ function setupSalesApi() {
 function doGet(e) {
   try {
     authorizeSalesRequest_(e);
-    var response = readSalesPipeline_();
+    var sheetName = salesSheetName_((e.parameter && e.parameter.sheet) || 'Pipeline Tour');
+    var response = readSalesPipeline_(sheetName);
     response.ok = true;
     return salesJson_(response);
   } catch (error) {
@@ -22,17 +23,17 @@ function doPost(e) {
   try {
     authorizeSalesRequest_(e);
     var body = JSON.parse(e.postData.contents || '{}');
+    var sheetName = salesSheetName_(body.sheet || (e.parameter && e.parameter.sheet) || 'Pipeline Tour');
+    var targetSheet = SpreadsheetApp.openById(SALES_SPREADSHEET_ID).getSheetByName(sheetName);
+    if (!targetSheet) throw new Error(sheetName + ' tab not found');
+    var headerRow = salesHeaderRow_(targetSheet);
     var rowNumber = Number(body.row);
-    if (!Number.isInteger(rowNumber) || rowNumber <= SALES_PIPELINE_CONFIG.headerRow) {
+    if (!Number.isInteger(rowNumber) || rowNumber <= headerRow) {
       throw new Error('Invalid editable row');
     }
 
-    var targetSheet = SpreadsheetApp.openById(SALES_SPREADSHEET_ID)
-      .getSheetByName(SALES_PIPELINE_CONFIG.sheetName);
-    if (!targetSheet) throw new Error('Pipeline Tour tab not found');
-
     var headers = targetSheet
-      .getRange(SALES_PIPELINE_CONFIG.headerRow, 1, 1, targetSheet.getLastColumn())
+      .getRange(headerRow, 1, 1, targetSheet.getLastColumn())
       .getDisplayValues()[0];
     var allowedHeaders = salesEditableHeaders_();
     var changes = body.changes || {};
@@ -50,28 +51,30 @@ function doPost(e) {
     return salesJson_({
       ok: true,
       row: rowNumber,
-      item: salesRowObject_(targetSheet, SALES_PIPELINE_CONFIG.headerRow, rowNumber)
+      sheet: sheetName,
+      item: salesRowObject_(targetSheet, headerRow, rowNumber)
     });
   } catch (error) {
     return salesJson_({ ok: false, error: error.message });
   }
 }
 
-function readSalesPipeline_() {
+function readSalesPipeline_(sheetName) {
   var pipelineSheet = SpreadsheetApp.openById(SALES_SPREADSHEET_ID)
-    .getSheetByName(SALES_PIPELINE_CONFIG.sheetName);
-  if (!pipelineSheet) throw new Error('Pipeline Tour tab not found');
+    .getSheetByName(sheetName);
+  if (!pipelineSheet) throw new Error(sheetName + ' tab not found');
 
+  var headerRow = salesHeaderRow_(pipelineSheet);
   var lastRow = pipelineSheet.getLastRow();
   var lastColumn = pipelineSheet.getLastColumn();
-  var headers = pipelineSheet.getRange(SALES_PIPELINE_CONFIG.headerRow, 1, 1, lastColumn).getDisplayValues()[0];
-  var rowValues = lastRow > SALES_PIPELINE_CONFIG.headerRow
-    ? pipelineSheet.getRange(SALES_PIPELINE_CONFIG.headerRow + 1, 1, lastRow - SALES_PIPELINE_CONFIG.headerRow, lastColumn).getDisplayValues()
+  var headers = pipelineSheet.getRange(headerRow, 1, 1, lastColumn).getDisplayValues()[0];
+  var rowValues = lastRow > headerRow
+    ? pipelineSheet.getRange(headerRow + 1, 1, lastRow - headerRow, lastColumn).getDisplayValues()
     : [];
 
   var rows = rowValues.map(function(values, index) {
     return {
-      row: SALES_PIPELINE_CONFIG.headerRow + index + 1,
+      row: headerRow + index + 1,
       values: salesObject_(headers, values)
     };
   }).filter(function(item) {
@@ -81,8 +84,8 @@ function readSalesPipeline_() {
   });
 
   return {
-    sheet: SALES_PIPELINE_CONFIG.sheetName,
-    headerRow: SALES_PIPELINE_CONFIG.headerRow,
+    sheet: sheetName,
+    headerRow: headerRow,
     headers: headers,
     editableHeaders: salesEditableHeaders_(),
     rows: rows
@@ -105,7 +108,26 @@ function salesObject_(headers, values) {
 }
 
 function salesEditableHeaders_() {
-  return ['Project / Inquiry', 'Client', "Customer's Type", 'Segment', 'Status', 'Requirement', 'Travel Date', 'Follow up date', 'No. of Travellers', 'Project Value'];
+  return ['Project / Inquiry', 'Client', "Customer's Type", 'Segment', 'Status', 'Prioritize', 'Requirement', 'Travel Date', 'Follow up date', 'No. of Travellers', 'Project Value'];
+}
+
+function salesSheetName_(value) {
+  var name = String(value || '').trim();
+  if (SALES_TABS.indexOf(name) === -1) throw new Error('Unsupported sales tab');
+  return name;
+}
+
+function salesHeaderRow_(sheet) {
+  var scanRows = Math.min(Math.max(sheet.getLastRow(), 1), 30);
+  var values = sheet.getRange(1, 1, scanRows, sheet.getLastColumn()).getDisplayValues();
+  for (var index = 0; index < values.length; index++) {
+    var headers = values[index].map(function(value) { return String(value || '').trim(); });
+    if (headers.indexOf('Client') !== -1 && headers.indexOf('Status') !== -1 &&
+        (headers.indexOf('Project / Inquiry') !== -1 || headers.indexOf('Project Value') !== -1)) {
+      return index + 1;
+    }
+  }
+  throw new Error('Could not find the sales table header row in ' + sheet.getName());
 }
 
 function authorizeSalesRequest_(e) {
