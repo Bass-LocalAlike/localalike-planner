@@ -434,3 +434,31 @@
     flex-basis: 36px;
   }
 }
+
+/* Creation controls belong to their page toolbars and use the dashboard blue. */
+.planner-toolbar-actions {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+.primary-create-button,
+.sales-head-buttons > button:first-child {
+  border-color: #173989 !important;
+  color: #fff !important;
+  background: #173989 !important;
+  box-shadow: 0 8px 18px #17398922;
+}
+.primary-create-button:hover,
+.sales-head-buttons > button:first-child:hover {
+  border-color: #102f87 !important;
+  background: #102f87 !important;
+}
+@media(max-width:760px) {
+  .planner-toolbar-actions {
+    width: 100%;
+    justify-items: stretch;
+  }
+  .planner-toolbar-actions > .primary-create-button {
+    justify-self: end;
+  }
+}
