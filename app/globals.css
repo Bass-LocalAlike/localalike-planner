@@ -568,7 +568,21 @@
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 .winning-page .sales-filter-groups {
-  grid-template-columns: minmax(180px,.7fr) repeat(5,minmax(0,1fr)) !important;
+  grid-template-columns: 220px minmax(410px,1.8fr) minmax(230px,1fr) minmax(190px,.7fr) 145px 240px !important;
+  gap: 14px !important;
+}
+.winning-filter-panel {
+  padding: 15px 18px !important;
+}
+.winning-filter-panel .sales-filter-head {
+  margin-bottom: 10px;
+}
+.winning-filter-panel .sales-filter-groups button {
+  padding: 6px 9px;
+}
+.winning-filter-panel .sales-customer-filter > div {
+  align-content: flex-start;
+  gap: 6px;
 }
 @media(max-width:1000px) {
   .winning-summary-grid {
