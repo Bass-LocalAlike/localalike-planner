@@ -32,7 +32,9 @@
 .sales-empty-icon svg{width:20px}
 .sales-empty-state strong{color:#303850;font-size:14px}
 .sales-empty-state p{max-width:420px;margin:0;color:#8b93aa;font-size:11px}
-.sales-filter-groups{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.sales-filter-groups{grid-template-columns:minmax(190px,.7fr) repeat(3,minmax(0,1fr))!important}
+.sales-arrange-filter>button{width:100%;height:34px;justify-content:flex-start;gap:7px;background:#fff}
+.sales-arrange-filter>button svg{width:14px}.sales-arrange-filter>button svg:last-child{margin-left:auto}
 .sales-status-actions{display:flex!important;align-items:flex-start;flex-wrap:wrap;gap:8px!important}
 .sales-status-dropdown{position:relative;min-width:180px}
 .sales-status-dropdown summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:7px 10px;border:1px solid #e2e6f0;border-radius:9px;color:#59627b;background:#fff;font-size:10px;font-weight:750;cursor:pointer;list-style:none}
