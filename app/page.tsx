@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SalesPerformancePage from "./sales-performance";
 
 type ContentItem = { row:number; date:string; publishDate?:string; status:string; project:string; platform:string; type:string; topic:string; note:string; views:number|null; interactions:number|null; clicks:number|null; mark?:string; words?:string; briefLink?:string; caption?:string; norteStatus?:string; bilingualReview?:string; callToAction?:string; finalUrl?:string; noAds?:string; facebookPostLink?:string; instagramPostLink?:string; assignedBy?:string; viewers?:string|null; spent?:string|null; metaMatched?:string[]; metaWarnings?:string[] };
 type SiteRole="owner"|"admin"|"editor"|"viewer";
@@ -33,12 +34,12 @@ const assetRows=[["Aug 31","South","Cherish Andaman","Image & video"],["Sep 07",
 const navGroups=[
  {label:"",items:[["Overview",LayoutDashboard]]},
  {label:"Marketing",items:[["Planner",CalendarDays],["Post Today",Send],["Comments",MessageCircle],["Performance",BarChart3],["Assets",Library]]},
- {label:"Sales",items:[["Sales Pipeline",BriefcaseBusiness],["Winning",Trophy]]},
+ {label:"Sales",items:[["Sales Performance",BarChart3],["Sales Pipeline",BriefcaseBusiness],["Winning",Trophy]]},
  {label:"Setting",items:[["Roles",Users],["Connections",Cable]]},
 ] as const;
-type ActivePage="Overview"|"Planner"|"Post Today"|"Sales Pipeline"|"Winning"|"Performance"|"Comments"|"Assets"|"Connections"|"Roles";
-const PAGE_TITLES:Record<ActivePage,string>={Overview:"Overview",Planner:"Content planner","Post Today":"Post Today","Sales Pipeline":"Sales Pipeline",Winning:"Winning",Performance:"Performance",Comments:"Comment",Assets:"Assets",Connections:"Connection & Sources",Roles:"Roles & access"};
-const PAGE_PATHS:Record<ActivePage,string>={Overview:"/",Planner:"/planner","Post Today":"/post-today","Sales Pipeline":"/pipeline",Winning:"/winning",Performance:"/performance",Comments:"/comments",Assets:"/assets",Connections:"/connections",Roles:"/roles"};
+type ActivePage="Overview"|"Planner"|"Post Today"|"Sales Performance"|"Sales Pipeline"|"Winning"|"Performance"|"Comments"|"Assets"|"Connections"|"Roles";
+const PAGE_TITLES:Record<ActivePage,string>={Overview:"Overview",Planner:"Content planner","Post Today":"Post Today","Sales Performance":"Sales Performance","Sales Pipeline":"Sales Pipeline",Winning:"Winning",Performance:"Performance",Comments:"Comment",Assets:"Assets",Connections:"Connection & Sources",Roles:"Roles & access"};
+const PAGE_PATHS:Record<ActivePage,string>={Overview:"/",Planner:"/planner","Post Today":"/post-today","Sales Performance":"/sales-performance","Sales Pipeline":"/pipeline",Winning:"/winning",Performance:"/performance",Comments:"/comments",Assets:"/assets",Connections:"/connections",Roles:"/roles"};
 const PATH_PAGES=Object.fromEntries(Object.entries(PAGE_PATHS).map(([page,path])=>[path,page])) as Record<string,ActivePage>;
 const fmt=(v:number|null|undefined)=>v===null||v===undefined?"—":v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${(v/1e3).toFixed(v>=1e5?0:1)}K`:String(v);
 const STATUS_OPTIONS=["Urgent","General","Drafting","Wait for Approve","Ready to Post","Posted","No-Asset"];
@@ -71,8 +72,9 @@ export default function Home({initialPage="Overview"}:{initialPage?:ActivePage})
  function addContent(){const row=Math.max(1,...items.map(item=>item.row))+1;setCreatingContent(true);setSelected({row,date:"Unscheduled",publishDate:"",status:"General",project:"",platform:"",type:"",topic:"",note:"",views:null,interactions:null,clicks:null})}
  function navigatePage(page:ActivePage){setActivePage(page);const path=PAGE_PATHS[page];if(window.location.pathname!==path)window.history.pushState({page},"",path)}
  function toggleSidebar(){setSidebarCollapsed(current=>{const next=!current;window.localStorage.setItem("la-dashboard-sidebar-collapsed",String(next));return next})}
- return <main className={`min-h-screen bg-[#f2f4ff] text-[#14182b] ${sidebarCollapsed?"nav-collapsed":""} ${activePage==="Sales Pipeline"||activePage==="Winning"?"sales-active":""} ${activePage==="Comments"?"comments-active":""}`}>
+ return <main className={`min-h-screen bg-[#f2f4ff] text-[#14182b] ${sidebarCollapsed?"nav-collapsed":""} ${activePage==="Sales Performance"||activePage==="Sales Pipeline"||activePage==="Winning"?"sales-active":""} ${activePage==="Comments"?"comments-active":""}`}>
   <Toaster position="top-right" richColors/>
+  {activePage==="Sales Performance"&&<SalesPerformancePage canEdit={role!=="viewer"}/>} 
   {activePage==="Sales Pipeline"&&<SalesPipelinePage query={query} canEdit={role!=="viewer"}/>}
   {activePage==="Winning"&&<SalesPipelinePage query={query} canEdit={role!=="viewer"} mode="winning"/>}
   {activePage==="Comments"&&<CommentsPage query={query} canReply={role!=="viewer"}/>}
