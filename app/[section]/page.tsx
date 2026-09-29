@@ -4,6 +4,7 @@ import Dashboard from "../page";
 const sections = {
   planner: "Planner",
   "post-today": "Post Today",
+  "link-tracker": "Link Tracker",
   "sales-performance": "Sales Performance",
   pipeline: "Sales Pipeline",
   winning: "Winning",

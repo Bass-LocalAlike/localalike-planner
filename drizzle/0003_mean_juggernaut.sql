@@ -1,0 +1,2 @@
+CREATE INDEX `idx_tracked_link_clicks_link_clicked` ON `tracked_link_clicks` (`link_id`,`clicked_at`);--> statement-breakpoint
+CREATE INDEX `idx_tracked_link_clicks_link_visitor` ON `tracked_link_clicks` (`link_id`,`visitor_hash`);

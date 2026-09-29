@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./sales-pipeline.css";
+import "./link-tracker.css";
 import { requireChatGPTUser, chatGPTSignOutPath } from "./chatgpt-auth";
 import { getRole } from "@/lib/access";
 

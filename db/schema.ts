@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 
 export const members = sqliteTable("members", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -26,3 +26,33 @@ export const metaConnections = sqliteTable("meta_connections", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+export const trackedLinks = sqliteTable("tracked_links", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  destinationUrl: text("destination_url").notNull(),
+  utmSource: text("utm_source").notNull(),
+  utmMedium: text("utm_medium").notNull(),
+  utmCampaign: text("utm_campaign").notNull(),
+  utmContent: text("utm_content").notNull(),
+  utmTerm: text("utm_term"),
+  plannerRow: integer("planner_row"),
+  campaign: text("campaign"),
+  content: text("content"),
+  channel: text("channel"),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdBy: text("created_by").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const trackedLinkClicks = sqliteTable("tracked_link_clicks", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  linkId: integer("link_id").notNull().references(() => trackedLinks.id, { onDelete: "cascade" }),
+  visitorHash: text("visitor_hash").notNull(),
+  referrer: text("referrer"),
+  clickedAt: text("clicked_at").notNull(),
+}, (table) => [
+  index("idx_tracked_link_clicks_link_clicked").on(table.linkId, table.clickedAt),
+  index("idx_tracked_link_clicks_link_visitor").on(table.linkId, table.visitorHash),
+]);
