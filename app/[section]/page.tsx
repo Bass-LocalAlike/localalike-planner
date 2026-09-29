@@ -7,6 +7,7 @@ const sections = {
   "sales-performance": "Sales Performance",
   pipeline: "Sales Pipeline",
   winning: "Winning",
+  itinerary: "Itinerary",
   performance: "Performance",
   comments: "Comments",
   assets: "Assets",

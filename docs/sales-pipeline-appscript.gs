@@ -2,6 +2,7 @@ var SALES_SPREADSHEET_ID = '1o5JHu8n7PhCX0CFVvmFqIi69RlQ8cKtAlI2QS9pMx84';
 
 var RECORD_TAB_CONFIG = {
   'Pipeline Tour': {
+    sourceSheet: 'Pipeline Tour',
     headerMarkers: ['Client', 'Status'],
     identityHeaders: ['Project / Inquiry', 'Client'],
     editableHeaders: [
@@ -11,6 +12,7 @@ var RECORD_TAB_CONFIG = {
     ]
   },
   'Winning Tour': {
+    sourceSheet: 'Winning Tour',
     headerMarkers: ['No.', 'Project', 'Client'],
     identityHeaders: ['Project', 'Client'],
     editableHeaders: [
@@ -23,6 +25,16 @@ var RECORD_TAB_CONFIG = {
       'Project Value (excld VAT/WHT)', 'Deposit 5% (Incld VAT)',
       'Cost', 'Profit', 'Profit Margin %', 'Working Period',
       'Working Length'
+    ]
+  },
+  'Itinerary': {
+    sourceSheet: 'Pipeline Tour',
+    headerMarkers: ['Client', 'Status', 'Itin: Status'],
+    identityHeaders: ['Project / Inquiry', 'Client'],
+    requiredHeader: 'Itin: Status',
+    editableHeaders: [
+      'Itin: Brief', 'Itin: Status', 'Itin: Deadline',
+      "Itin: OP's Link", 'Itin: Final Link', 'Price Brief'
     ]
   }
 };
@@ -111,7 +123,7 @@ function requestedSheet_(value) {
 
 function readRecordSheet_(sheetName) {
   var config = RECORD_TAB_CONFIG[sheetName];
-  var sheet = getSheet_(sheetName);
+  var sheet = getSheet_(config.sourceSheet || sheetName);
   var headerRow = findHeaderRow_(sheet, config.headerMarkers);
   var lastRow = sheet.getLastRow();
   var lastColumn = sheet.getLastColumn();
@@ -124,9 +136,12 @@ function readRecordSheet_(sheetName) {
         return { row: headerRow + index + 1, values: rowObject_(headers, values) };
       })
       .filter(function(item) {
-        return config.identityHeaders.some(function(header) {
+        var hasIdentity = config.identityHeaders.some(function(header) {
           return String(item.values[header] || '').trim() !== '';
         });
+        var hasRequiredValue = !config.requiredHeader ||
+          String(item.values[config.requiredHeader] || '').trim() !== '';
+        return hasIdentity && hasRequiredValue;
       });
   }
   return {
@@ -141,7 +156,7 @@ function readRecordSheet_(sheetName) {
 
 function updateRecordSheet_(sheetName, body) {
   var config = RECORD_TAB_CONFIG[sheetName];
-  var sheet = getSheet_(sheetName);
+  var sheet = getSheet_(config.sourceSheet || sheetName);
   var headerRow = findHeaderRow_(sheet, config.headerMarkers);
   var rowNumber = validRow_(body.row, headerRow + 1, sheet.getMaxRows());
   var headers = normalizedHeaders_(sheet, headerRow);

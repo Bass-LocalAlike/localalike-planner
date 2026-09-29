@@ -20,7 +20,8 @@ function endpoint(sheetName: string) {
 }
 
 function requestedSheet(request: Request) {
-  return new URL(request.url).searchParams.get("source") === "winning" ? "Winning Tour" : "Pipeline Tour";
+  const source = new URL(request.url).searchParams.get("source");
+  return source === "winning" ? "Winning Tour" : source === "itinerary" ? "Itinerary" : "Pipeline Tour";
 }
 
 export async function GET(request: Request) {
