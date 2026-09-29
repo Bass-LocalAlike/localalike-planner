@@ -31,3 +31,11 @@ export async function PATCH(request:Request){
   if(typeof body.active==="boolean")await linkDb().prepare("UPDATE tracked_links SET active = ?, updated_at = ? WHERE id = ?").bind(body.active?1:0,new Date().toISOString(),id).run();
   return NextResponse.json(payload(await listTrackedLinks()));
 }
+
+export async function DELETE(request:Request){
+  const {user,allowed}=await access(true);if(!user)return NextResponse.json({error:"Sign in required"},{status:401});if(!allowed)return NextResponse.json({error:"View-only access"},{status:403});
+  const body=await request.json() as Record<string,unknown>,id=Number(body.id);if(!Number.isInteger(id))return NextResponse.json({error:"Invalid link"},{status:400});
+  const existing=await linkDb().prepare("SELECT id FROM tracked_links WHERE id = ?").bind(id).first();if(!existing)return NextResponse.json({error:"Link not found"},{status:404});
+  await linkDb().prepare("DELETE FROM tracked_links WHERE id = ?").bind(id).run();
+  return NextResponse.json(payload(await listTrackedLinks()));
+}
