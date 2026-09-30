@@ -205,17 +205,17 @@ function recordOptions_(sheet, headerRow, headers, fields) {
     var column = headers.indexOf(header) + 1;
     if (!column) return;
     var values = [];
-    var rule = sheet.getRange(headerRow + 1, column).getDataValidation();
-    if (rule) {
+    var rowCount = Math.max(sheet.getMaxRows() - headerRow, 1);
+    var rules = sheet.getRange(headerRow + 1, column, rowCount, 1).getDataValidations();
+    for (var rowIndex = 0; rowIndex < rules.length && !values.length; rowIndex++) {
+      var rule = rules[rowIndex][0];
+      if (!rule) continue;
       var type = String(rule.getCriteriaType());
       var args = rule.getCriteriaValues();
       if (type.indexOf('VALUE_IN_LIST') !== -1 && Array.isArray(args[0])) values = args[0];
       if (type.indexOf('VALUE_IN_RANGE') !== -1 && args[0] && args[0].getDisplayValues) {
         values = args[0].getDisplayValues().reduce(function(all, row) { return all.concat(row); }, []);
       }
-    }
-    if (!values.length && sheet.getLastRow() > headerRow) {
-      values = sheet.getRange(headerRow + 1, column, sheet.getLastRow() - headerRow, 1).getDisplayValues().map(function(row) { return row[0]; });
     }
     result[header] = uniqueStrings_(values);
   });
