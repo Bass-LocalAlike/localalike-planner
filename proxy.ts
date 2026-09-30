@@ -1,14 +1,59 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+
+const PLANNER_HOST = "planner.localalike.com";
+const TRACKING_HOST = "go.localalike.com";
+const DASHBOARD_PATHS = new Set([
+  "assign-marketing",
+  "planner",
+  "post-today",
+  "link-tracker",
+  "sales-performance",
+  "pipeline",
+  "winning",
+  "itinerary",
+  "performance",
+  "comments",
+  "assets",
+  "connections",
+  "roles",
+  "privacy",
+  "terms",
+  "data-deletion",
+]);
 
 export function proxy(request: NextRequest) {
-  const trackingHost = (() => { try { return new URL(process.env.TRACKING_BASE_URL || "https://go.localalike.com").host; } catch { return "go.localalike.com"; } })();
-  if (request.nextUrl.host !== trackingHost) return NextResponse.next();
-  const slug = request.nextUrl.pathname.replace(/^\/+|\/+$/g, "");
-  if (!slug || slug.startsWith("api/") || slug.startsWith("go/")) return NextResponse.next();
-  const url = request.nextUrl.clone();
-  url.pathname = `/go/${slug}`;
-  return NextResponse.rewrite(url);
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const { pathname, search } = request.nextUrl;
+
+  if (host === TRACKING_HOST) {
+    if (pathname === "/") {
+      return NextResponse.redirect("https://www.localalike.com/", 308);
+    }
+
+    const segments = pathname.split("/").filter(Boolean);
+    const first = segments[0]?.toLowerCase();
+
+    if (first && DASHBOARD_PATHS.has(first)) {
+      return NextResponse.redirect(`https://${PLANNER_HOST}${pathname}${search}`, 308);
+    }
+
+    if (segments.length === 1 && first !== "go") {
+      const destination = request.nextUrl.clone();
+      destination.pathname = `/go/${segments[0]}`;
+      return NextResponse.rewrite(destination);
+    }
+  }
+
+  if (host === PLANNER_HOST && pathname.startsWith("/go/")) {
+    return NextResponse.redirect(
+      `https://${TRACKING_HOST}/${pathname.slice("/go/".length)}${search}`,
+      308,
+    );
+  }
+
+  return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!_next/|favicon.svg).*)"] };
+export const config = {
+  matcher: ["/((?!api|_next/static|_next/image|favicon.svg).*)"],
+};
