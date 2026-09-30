@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       redirect: "follow",
     });
     const result = await response.json() as { ok?: boolean; error?: string; duplicate?: boolean; alreadyExists?: boolean; exists?: boolean; moved?: boolean };
-    const duplicate = Boolean(result.duplicate || result.alreadyExists || result.exists || result.moved);
+    const duplicate = Boolean(result.duplicate || result.alreadyExists || result.exists);
     if ((!response.ok || result.ok === false || result.error) && !duplicate) {
       return NextResponse.json({ error: result.error || "Sales 2026 did not complete the Pipeline action" }, { status: response.ok ? 502 : response.status });
     }

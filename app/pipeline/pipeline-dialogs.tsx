@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type SalesPipelineRow = { row: number; values: Record<string, string> };
 
 const ITINERARY_FIELDS = ["Itin: Brief", "Project Owner", "Itin: Proceed by", "Itin: Status", "Itin: Deadline", "Itin: OP's Link", "Itin: Final Link", "Price Brief"];
 const TRANSFER_FIELDS = ["Project", "Client", "Customer's Type", "Segment", "Final Itinerary Link", "Itin Proceed by", "Project Owner", "Travel Date", "No. of Travellers", "Project Value", "Project Value (excl VAT)", "VAT", "1% or 3% WHT", "Deposit 5% (Incld VAT)", "Cost", "Working Period", "Working Length"];
-const FORMULA_FIELDS = ["AMT after WHT 3%", "Project Value (excld VAT/WHT)", "Profit", "Profit Margin %", "Quarter", "Year"];
+const FORMULA_FIELDS = ["No.", "Quarter (by Booking)", "Quarter", "Project Value (excl VAT)", "VAT", "1% or 3% WHT", "AMT after WHT 3%", "Project Value (excld VAT/WHT)", "Profit", "Profit Margin %"];
+const REQUIRED_WINNING_FIELDS = ["Customer's Type", "Segment", "Contract Status"];
+const EMAIL_FIELDS = ["Project Owner", "Itin: Proceed by"];
 
 type ActionResult = {
   ok?: boolean;
@@ -27,6 +30,7 @@ type ActionResult = {
   fields?: Record<string, string>;
   preview?: Record<string, unknown>;
   data?: Record<string, unknown>;
+  options?: Record<string, string[]>;
 };
 
 type Props = {
@@ -37,6 +41,8 @@ type Props = {
   isWinning: boolean;
   saving: boolean;
   requester?: string;
+  options: Record<string, string[]>;
+  emails: string[];
   onDraftChange: (next: Record<string, string>) => void;
   onClose: () => void;
   onSave: () => void;
@@ -55,7 +61,7 @@ function validLink(value?: string) {
 
 function isDuplicate(result: ActionResult) {
   const nested = [result.preview, result.data].filter(Boolean) as Record<string, unknown>[];
-  return Boolean(result.duplicate || result.alreadyExists || result.alreadyInWinning || result.exists || result.moved || nested.some((value) => value.duplicate || value.alreadyExists || value.alreadyInWinning || value.exists || value.moved || value.alreadyMoved));
+  return Boolean(result.duplicate || result.alreadyExists || result.alreadyInWinning || result.exists || nested.some((value) => value.duplicate || value.alreadyExists || value.alreadyInWinning || value.exists || value.alreadyMoved));
 }
 
 function previewValues(result: ActionResult, pipeline: Record<string, string>) {
@@ -80,6 +86,7 @@ function previewValues(result: ActionResult, pipeline: Record<string, string>) {
     "Itin Proceed by": pipeline["Itin: Proceed by"] || "",
     "Project Owner": pipeline["Project Owner"] || "",
     "Travel Date": pipeline["Travel Date"] || "",
+    "Booking Date": pipeline["Booking Date"] || "",
     "No. of Travellers": pipeline["No. of Travellers"] || "",
     "Project Value": pipeline["Project Value"] || "",
     "Project Value (excl VAT)": pipeline["Project Value (excl VAT)"] || "",
@@ -99,6 +106,7 @@ function previewValues(result: ActionResult, pipeline: Record<string, string>) {
     "Itin Proceed by": review.itinProceedBy ?? collected["Itin Proceed by"] ?? pipeline["Itin: Proceed by"] ?? "",
     "Project Owner": review.projectOwner ?? collected["Project Owner"] ?? pipeline["Project Owner"] ?? "",
     "Travel Date": review.travelDate ?? collected["Travel Date"] ?? pipeline["Travel Date"] ?? "",
+    "Booking Date": review.bookingDate ?? collected["Booking Date"] ?? pipeline["Booking Date"] ?? "",
     Quarter: review.quarter ?? collected.Quarter ?? "",
     Year: review.year ?? collected.Year ?? "",
     "No. of Travellers": review.noOfTravellers ?? collected["No. of Travellers"] ?? pipeline["No. of Travellers"] ?? "",
@@ -113,7 +121,7 @@ function previewValues(result: ActionResult, pipeline: Record<string, string>) {
   };
 }
 
-export default function PipelineDialogs({ editing, draft, formFields, canEdit, isWinning, saving, requester, onDraftChange, onClose, onSave, onRecordUpdated, onRefresh }: Props) {
+export default function PipelineDialogs({ editing, draft, formFields, canEdit, isWinning, saving, requester, options, emails, onDraftChange, onClose, onSave, onRecordUpdated, onRefresh }: Props) {
   const [itineraryOpen, setItineraryOpen] = useState(false);
   const [itineraryDraft, setItineraryDraft] = useState<Record<string, string>>({});
   const [savingItinerary, setSavingItinerary] = useState(false);
@@ -121,6 +129,7 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
   const [moveLoading, setMoveLoading] = useState(false);
   const [moving, setMoving] = useState(false);
   const [moveDraft, setMoveDraft] = useState<Record<string, string>>({});
+  const [moveOptions, setMoveOptions] = useState<Record<string, string[]>>({});
   const [moved, setMoved] = useState(false);
   const values = useMemo(() => editing?.values || {}, [editing]);
   const itineraryStatus = String(values["Itin: Status"] || draft["Itin: Status"] || "").trim();
@@ -143,6 +152,12 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
 
   async function saveItinerary() {
     if (!editing || savingItinerary) return;
+    for (const field of EMAIL_FIELDS) {
+      if (!/^\S+@\S+\.\S+$/.test(String(itineraryDraft[field] || "").trim())) {
+        toast.error(`${field} requires a valid email address`);
+        return;
+      }
+    }
     setSavingItinerary(true);
     try {
       const changes = Object.fromEntries(ITINERARY_FIELDS.map((field) => [field, itineraryDraft[field] || ""]));
@@ -173,6 +188,7 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
         return;
       }
       setMoveDraft(previewValues(result, { ...values, ...draft }));
+      setMoveOptions(result.options || {});
       setMoveOpen(true);
     } catch (error) {
       toast.error("Couldn’t prepare the move", { description: error instanceof Error ? error.message : "Please try again." });
@@ -183,13 +199,11 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
 
   async function confirmMove() {
     if (!editing || moving) return;
-    if (!String(moveDraft["Contract Status"] || "").trim()) {
-      toast.error("Contract Status is required");
-      return;
-    }
+    const missing = ["Booking Date", "Travel Date", ...REQUIRED_WINNING_FIELDS].find(field => !String(moveDraft[field] || "").trim());
+    if (missing) { toast.error(`${missing} is required`); return; }
     setMoving(true);
     try {
-      const confirmedValues = { contractStatus: moveDraft["Contract Status"] || "", bookingRef: moveDraft["Booking Ref"] || "", tourFolderLink: moveDraft["Tour Folder Link"] || "", payment1: moveDraft["Payment 1"] || "", payment2: moveDraft["Payment 2"] || "", payment3: moveDraft["Payment 3"] || "", payment4: moveDraft["Payment 4"] || "", projectValue: moveDraft["Project Value"] || "", cost: moveDraft.Cost || "", workingPeriod: moveDraft["Working Period"] || "", workingLength: moveDraft["Working Length"] || "" };
+      const confirmedValues = { customerType: moveDraft["Customer's Type"] || "", segment: moveDraft.Segment || "", contractStatus: moveDraft["Contract Status"] || "", bookingDate: moveDraft["Booking Date"] || "", travelDate: moveDraft["Travel Date"] || "", bookingRef: moveDraft["Booking Ref"] || "", tourFolderLink: moveDraft["Tour Folder Link"] || "", payment1: moveDraft["Payment 1"] || "", payment2: moveDraft["Payment 2"] || "", payment3: moveDraft["Payment 3"] || "", payment4: moveDraft["Payment 4"] || "", projectValue: moveDraft["Project Value"] || "", cost: moveDraft.Cost || "", workingPeriod: moveDraft["Working Period"] || "", workingLength: moveDraft["Working Length"] || "" };
       const response = await fetch("/api/sales-pipeline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "moveToWinning", row: editing.row, ...confirmedValues }) });
       const result = await response.json() as ActionResult;
       if (isDuplicate(result)) {
@@ -220,8 +234,9 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
             <DialogDescription>{canEdit ? `Changes save directly to Sales 2026 · ${isWinning ? "Winning" : "Pipeline"} Tour.` : "This account has view-only access."}</DialogDescription>
           </DialogHeader>
           <div className="sales-edit-grid">
-            {formFields.map((field) => <label key={field}><span>{field}</span>{field === "Requirement" ? <Textarea disabled={!canEdit} value={draft[field] || ""} onChange={(event) => onDraftChange({ ...draft, [field]: event.target.value })} /> : <Input disabled={!canEdit} value={draft[field] || ""} onChange={(event) => onDraftChange({ ...draft, [field]: event.target.value })} />}</label>)}
+            {formFields.map((field) => <EditorField key={field} field={field} value={draft[field] || ""} disabled={!canEdit || (isWinning && FORMULA_FIELDS.includes(field))} options={options[field] || []} required={isWinning && REQUIRED_WINNING_FIELDS.includes(field)} onChange={value => onDraftChange({ ...draft, [field]: value })}/>)}
           </div>
+          {isWinning && <WinningFinancialVisual values={draft}/>}
           {!isWinning && validLink(finalLink) && <a className="pipeline-view-itinerary" href={finalLink} target="_blank" rel="noreferrer"><ExternalLink /> View Itinerary</a>}
           <DialogFooter className="pipeline-edit-actions">
             {canEdit && <Button className="pipeline-primary-save" onClick={onSave} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>}
@@ -235,7 +250,8 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
         <DialogContent className="pipeline-subdialog">
           <DialogHeader><DialogTitle>{itineraryStatus ? "Adjust Itinerary Request" : "Request Itinerary"}</DialogTitle><DialogDescription>Review the Pipeline item, then save the request to this same Sales 2026 row.</DialogDescription></DialogHeader>
           <section className="pipeline-review-summary">{itineraryReview.map(([label, value]) => <div key={label}><span>{label}</span><p>{value || "—"}</p></div>)}</section>
-          <div className="pipeline-subdialog-grid">{ITINERARY_FIELDS.map((field) => <label key={field}><span>{field}</span>{field === "Itin: Brief" ? <Textarea value={itineraryDraft[field] || ""} onChange={(event) => setItineraryDraft((current) => ({ ...current, [field]: event.target.value }))} /> : <Input type={field === "Itin: Deadline" ? "date" : field.includes("Link") ? "url" : "text"} value={itineraryDraft[field] || ""} onChange={(event) => setItineraryDraft((current) => ({ ...current, [field]: event.target.value }))} />}</label>)}</div>
+          <datalist id="pipeline-known-emails">{emails.map(email => <option key={email} value={email}/>)}</datalist>
+          <div className="pipeline-subdialog-grid">{ITINERARY_FIELDS.map((field) => <label key={field}><span>{field}{EMAIL_FIELDS.includes(field) && " *"}</span>{field === "Itin: Deadline" && itineraryDraft[field] && <small className="deadline-countdown">{deadlineText(itineraryDraft[field])}</small>}{field === "Itin: Brief" ? <Textarea value={itineraryDraft[field] || ""} onChange={(event) => setItineraryDraft((current) => ({ ...current, [field]: event.target.value }))} /> : field === "Itin: Status" && (options[field] || []).length ? <Select value={itineraryDraft[field] || ""} onValueChange={value => setItineraryDraft(current => ({...current,[field]:value}))}><SelectTrigger><SelectValue placeholder="Select status"/></SelectTrigger><SelectContent className="sales-sort-menu">{options[field].map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select> : <Input required={EMAIL_FIELDS.includes(field)} list={EMAIL_FIELDS.includes(field)?"pipeline-known-emails":undefined} type={field === "Itin: Deadline" ? "date" : field.includes("Link") ? "url" : EMAIL_FIELDS.includes(field) ? "email" : "text"} value={itineraryDraft[field] || ""} onChange={(event) => setItineraryDraft((current) => ({ ...current, [field]: event.target.value }))} />}</label>)}</div>
           <DialogFooter><Button variant="outline" onClick={() => setItineraryOpen(false)} disabled={savingItinerary}>Cancel</Button><Button onClick={saveItinerary} disabled={savingItinerary}>{savingItinerary ? "Saving…" : "Save Itinerary Request"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
@@ -244,16 +260,17 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
         <DialogContent className="winning-review-dialog">
           <DialogHeader><DialogTitle>Move to Winning Tour</DialogTitle><DialogDescription>Review the latest information from Sales 2026 before confirming.</DialogDescription></DialogHeader>
           <div className="winning-review-scroll">
-            <ReviewSection title="Tour Information" fields={["Project", "Client", "Customer's Type", "Segment", "Travel Date", "No. of Travellers"]} values={moveDraft} />
+            <ReviewSection title="Tour Information" fields={["Project", "Client", "No. of Travellers"]} values={moveDraft} />
+            <EditSection title="Required move information" fields={["Booking Date", "Travel Date", "Customer's Type", "Segment", "Contract Status"]} values={moveDraft} onChange={setMoveDraft} requiredFields={["Booking Date", "Travel Date", "Customer's Type", "Segment", "Contract Status"]} options={moveOptions}/>
             <ReviewSection title="Itinerary" fields={["Final Itinerary Link", "Itin Proceed by", "Project Owner"]} values={moveDraft} />
             <EditSection title="Financial Information" fields={["Project Value", "Cost"]} values={moveDraft} onChange={setMoveDraft} />
             <EditSection title="Working Information" fields={["Working Period", "Working Length"]} values={moveDraft} onChange={setMoveDraft} />
-            <EditSection title="Contract & Booking" fields={["Contract Status", "Booking Ref", "Tour Folder Link"]} values={moveDraft} onChange={setMoveDraft} required="Contract Status" />
+            <EditSection title="Contract & Booking" fields={["Booking Ref", "Tour Folder Link"]} values={moveDraft} onChange={setMoveDraft} />
             <EditSection title="Payment" fields={["Payment 1", "Payment 2", "Payment 3", "Payment 4"]} values={moveDraft} onChange={setMoveDraft} />
             <ReviewSection title="Transferred Financial Information" fields={TRANSFER_FIELDS.filter((field) => !["Project", "Client", "Customer's Type", "Segment", "Travel Date", "No. of Travellers", "Final Itinerary Link", "Itin Proceed by", "Project Owner", "Project Value", "Cost", "Working Period", "Working Length"].includes(field))} values={moveDraft} />
             <ReviewSection title="Formula-generated / read-only" fields={FORMULA_FIELDS} values={moveDraft} muted />
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setMoveOpen(false)} disabled={moving}>Cancel</Button><Button onClick={confirmMove} disabled={moving || !String(moveDraft["Contract Status"] || "").trim()}>{moving ? <><Loader2 className="spin" /> Moving…</> : "Confirm & Move to Winning"}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setMoveOpen(false)} disabled={moving}>Cancel</Button><Button onClick={confirmMove} disabled={moving || ["Booking Date", "Travel Date", ...REQUIRED_WINNING_FIELDS].some(field=>!String(moveDraft[field]||"").trim())}>{moving ? <><Loader2 className="spin" /> Moving…</> : "Confirm & Move to Winning"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </>
@@ -266,6 +283,25 @@ function ReviewSection({ title, fields, values, muted = false }: { title: string
   return <section className={`winning-review-section ${muted ? "read-only" : ""}`}><h3>{title}</h3><div>{visible.map((field) => <article key={field}><span>{field}</span><strong>{values[field]}</strong></article>)}</div></section>;
 }
 
-function EditSection({ title, fields, values, onChange, required }: { title: string; fields: string[]; values: Record<string, string>; onChange: (next: Record<string, string>) => void; required?: string }) {
-  return <section className="winning-review-section editable"><h3>{title}</h3><div>{fields.map((field) => <label key={field}><span>{field}{required === field && " *"}</span><Input value={values[field] || ""} required={required === field} onChange={(event) => onChange({ ...values, [field]: event.target.value })} /></label>)}</div></section>;
+function EditSection({ title, fields, values, onChange, requiredFields = [], options = {} }: { title: string; fields: string[]; values: Record<string, string>; onChange: (next: Record<string, string>) => void; requiredFields?: string[]; options?: Record<string,string[]> }) {
+  return <section className="winning-review-section editable"><h3>{title}</h3><div>{fields.map((field) => <EditorField key={field} field={field} value={values[field]||""} options={options[field]||[]} required={requiredFields.includes(field)} onChange={value=>onChange({...values,[field]:value})}/>)}</div></section>;
+}
+
+function EditorField({field,value,onChange,disabled=false,options=[],required=false}:{field:string;value:string;onChange:(value:string)=>void;disabled?:boolean;options?:string[];required?:boolean}) {
+  if (field === "Prioritize") return <label><span>Prioritize</span><div className="priority-stars" role="radiogroup" aria-label="Prioritize">{[1,2,3,4,5].map(star=><button type="button" key={star} disabled={disabled} className={star<=Number(value.match(/[1-5]/)?.[0]||0)?"active":""} onClick={()=>onChange(String(star))} aria-label={`${star} star${star===1?"":"s"}`}>★</button>)}</div></label>;
+  const dropdown = ["Customer's Type","Segment","Status","Contract Status","Itin: Status"].includes(field) && options.length>0;
+  return <label><span>{field}{required&&" *"}</span>{dropdown?<Select disabled={disabled} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={`Select ${field}`}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option=><SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select>:field==="Requirement"?<Textarea disabled={disabled} value={value} onChange={event=>onChange(event.target.value)}/>:<Input disabled={disabled} type={field.includes("Date")?"date":"text"} value={value} onChange={event=>onChange(event.target.value)}/>}</label>;
+}
+
+function deadlineText(value:string) {
+  const date=new Date(`${value}T12:00:00`);if(Number.isNaN(date.getTime()))return "";
+  const today=new Date();today.setHours(0,0,0,0);date.setHours(0,0,0,0);const days=Math.round((date.getTime()-today.getTime())/86400000);
+  return days<0?`${Math.abs(days)} day${Math.abs(days)===1?"":"s"} overdue`:days===0?"Due today":`${days} day${days===1?"":"s"} left`;
+}
+
+function WinningFinancialVisual({values}:{values:Record<string,string>}) {
+  const amount=(field:string)=>Number(String(values[field]||"0").replace(/[^0-9.-]/g,""))||0;
+  const revenue=amount("Project Value (excld VAT/WHT)")||amount("Project Value");
+  const cost=amount("Cost"),profit=amount("Profit")||(revenue-cost),margin=amount("Profit Margin %")||(revenue?profit/revenue*100:0),max=Math.max(revenue,cost,Math.abs(profit),1);
+  return <section className="winning-financial-visual"><div><span>Net project value</span><strong>{revenue.toLocaleString("en-US")}</strong><i><b style={{width:`${revenue/max*100}%`}}/></i></div><div><span>Cost</span><strong>{cost.toLocaleString("en-US")}</strong><i><b style={{width:`${cost/max*100}%`}}/></i></div><div className={profit<0?"negative":"positive"}><span>Profit</span><strong>{profit.toLocaleString("en-US")}</strong><i><b style={{width:`${Math.abs(profit)/max*100}%`}}/></i></div><div className="margin"><span>Profit margin</span><strong>{margin.toFixed(1)}%</strong></div></section>;
 }
