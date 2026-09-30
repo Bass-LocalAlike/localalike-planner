@@ -665,3 +665,16 @@
 .itin-table th:nth-child(7),.itin-table th:nth-child(8){width:5%}
 .itin-table th:nth-child(9){width:6%}
 .itin-table td{overflow-wrap:anywhere}
+
+/* Itinerary ownership, workflow, links, and overdue state. */
+.itin-table{min-width:1280px}
+.itin-table th:nth-child(1){width:18%}
+.itin-table th:nth-child(2){width:10%}
+.itin-table th:nth-child(3){width:10%}
+.itin-table th:nth-child(4){width:18%}
+.itin-table th:nth-child(5){width:9%}
+.itin-table th:nth-child(6){width:12%}
+.itin-table th:nth-child(7),.itin-table th:nth-child(8){width:8%}
+.itin-table th:nth-child(9){width:7%}
+.itin-project-cell{display:table-cell!important}.itin-project-cell strong,.itin-project-cell small{display:block}.itin-project-cell small{margin-top:4px;color:#8a92a7;font-size:9px}.itin-proceed-cell{font-weight:750;color:#34415e!important}.itin-status.ready{color:#185f9b;background:#e0effc}.itin-deadline.overdue{flex-wrap:wrap}.itin-deadline.overdue small{color:#bd2b38;font-size:8px;font-weight:850;text-transform:uppercase;letter-spacing:.04em}.itin-overdue-dot{width:7px;height:7px;border-radius:50%;background:#d12f3d;box-shadow:0 0 0 3px #d12f3d18}.itin-link-button{gap:5px!important;height:30px!important;color:#3156b4!important;font-size:9px!important}.itin-link-button svg{width:13px!important}
+@media(max-width:700px){.itin-table{min-width:1080px}.itin-table th:nth-child(1){width:18%}.itin-table th:nth-child(2){width:9%}.itin-table th:nth-child(3){width:12%}.itin-table th:nth-child(4){width:16%}.itin-table th:nth-child(5){width:10%}.itin-table th:nth-child(6){width:12%}.itin-table th:nth-child(7),.itin-table th:nth-child(8){width:8%}.itin-table th:nth-child(9){width:7%}}
