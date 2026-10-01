@@ -233,6 +233,7 @@ export default function PipelineDialogs({ editing, draft, formFields, canEdit, i
             <DialogTitle>{canEdit ? "Edit" : "View"} sales opportunity</DialogTitle>
             <DialogDescription>{canEdit ? `Changes save directly to Sales 2026 · ${isWinning ? "Winning" : "Pipeline"} Tour.` : "This account has view-only access."}</DialogDescription>
           </DialogHeader>
+          <datalist id="sales-known-project-owners">{Array.from(new Set([...emails,...(options["Project Owner"]||[])])).map(email => <option key={email} value={email}/>)}</datalist>
           <div className="sales-edit-grid">
             {formFields.map((field) => <EditorField key={field} field={field} value={draft[field] || ""} disabled={!canEdit || (isWinning && FORMULA_FIELDS.includes(field))} options={options[field] || []} required={isWinning && REQUIRED_WINNING_FIELDS.includes(field)} onChange={value => onDraftChange({ ...draft, [field]: value })}/>)}
           </div>
@@ -288,9 +289,9 @@ function EditSection({ title, fields, values, onChange, requiredFields = [], opt
 }
 
 function EditorField({field,value,onChange,disabled=false,options=[],required=false}:{field:string;value:string;onChange:(value:string)=>void;disabled?:boolean;options?:string[];required?:boolean}) {
-  if (field === "Prioritize") return <label><span>Prioritize</span><div className="priority-stars" role="radiogroup" aria-label="Prioritize">{[1,2,3,4,5].map(star=><button type="button" key={star} disabled={disabled} className={star<=Number(value.match(/[1-5]/)?.[0]||0)?"active":""} onClick={()=>onChange(String(star))} aria-label={`${star} star${star===1?"":"s"}`}>★</button>)}</div></label>;
+  if (field === "Prioritize") return <label className="sales-field-full"><span>Prioritize</span><div className="priority-stars" role="radiogroup" aria-label="Prioritize">{[1,2,3,4,5].map(star=><button type="button" key={star} disabled={disabled} className={star<=Number(value.match(/[1-5]/)?.[0]||0)?"active":""} onClick={()=>onChange(String(star))} aria-label={`${star} star${star===1?"":"s"}`}>★</button>)}</div></label>;
   const dropdown = ["Customer's Type","Segment","Status","Contract Status","Itin: Status"].includes(field) && options.length>0;
-  return <label><span>{field}{required&&" *"}</span>{dropdown?<Select disabled={disabled} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={`Select ${field}`}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option=><SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select>:field==="Requirement"?<Textarea disabled={disabled} value={value} onChange={event=>onChange(event.target.value)}/>:<Input disabled={disabled} type={field.includes("Date")?"date":"text"} value={value} onChange={event=>onChange(event.target.value)}/>}</label>;
+  return <label className={field==="Requirement"?"sales-field-full":""}><span>{field}{required&&" *"}</span>{dropdown?<Select disabled={disabled} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={`Select ${field}`}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option=><SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select>:field==="Requirement"?<Textarea disabled={disabled} value={value} onChange={event=>onChange(event.target.value)}/>:<Input disabled={disabled} list={field==="Project Owner"?"sales-known-project-owners":undefined} type={field==="Project Owner"?"email":field.includes("Date")?"date":"text"} value={value} onChange={event=>onChange(event.target.value)}/>}</label>;
 }
 
 function deadlineText(value:string) {
