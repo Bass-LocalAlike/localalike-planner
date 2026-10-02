@@ -187,8 +187,10 @@ function recordOptions_(sheet, headerRow, headers, fields) {
     var column = headers.indexOf(header) + 1;
     if (!column) return;
     var values = [];
-    var rowCount = Math.max(sheet.getMaxRows() - headerRow, 1);
-    var rules = sheet.getRange(headerRow + 1, column, rowCount, 1).getDataValidations();
+    // Scan the complete column. Some Google Sheets dropdown rules are attached
+    // to the column template or a blank row above/below the current records.
+    var rowCount = Math.max(sheet.getMaxRows(), 1);
+    var rules = sheet.getRange(1, column, rowCount, 1).getDataValidations();
     for (var rowIndex = 0; rowIndex < rules.length && !values.length; rowIndex++) {
       var rule = rules[rowIndex][0];
       if (!rule) continue;
@@ -198,6 +200,15 @@ function recordOptions_(sheet, headerRow, headers, fields) {
       if (type.indexOf('VALUE_IN_RANGE') !== -1 && args[0] && args[0].getDisplayValues) {
         values = args[0].getDisplayValues().reduce(function(all, row) { return all.concat(row); }, []);
       }
+    }
+    // Google Sheets table-column dropdowns are not always exposed through
+    // getDataValidations(). Fall back to the values already used in this same
+    // sheet column so the website remains editable instead of returning an
+    // empty dropdown.
+    if (!values.length && sheet.getLastRow() > headerRow) {
+      values = sheet.getRange(headerRow + 1, column, sheet.getLastRow() - headerRow, 1)
+        .getDisplayValues()
+        .map(function(row) { return row[0]; });
     }
     result[header] = uniqueStrings_(values);
   });
