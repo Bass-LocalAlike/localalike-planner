@@ -14,7 +14,7 @@ var RECORD_TAB_CONFIG = {
     identityHeaders: ['Project / Inquiry', 'Client'],
     editableHeaders: [
       'Project / Inquiry', 'Client', 'Status', 'Requirement', 'AI Summary',
-      'Project Owner', 'Project Value', 'Travel Date', 'Folder',
+      'Project Owner', 'Travel Date', 'Folder',
       'No. of Travellers', "Customer's Type", 'Segment', 'Rejection Cause',
       'Prioritize', 'Follow up date', 'Note', 'Itin: Brief', 'Price Brief',
       'Itin: Status', 'Itin: Deadline', "Itin: OP's Link", 'Itin: Final Link',
@@ -22,6 +22,7 @@ var RECORD_TAB_CONFIG = {
       'Cost', 'P: N/A', 'P: 1', 'P: 2', 'P: 3', 'P: 4'
     ],
     formulaHeaders: [
+      'Project Value',
       'Project Value (excl VAT)',
       'VAT', '1% or 3% WHT', 'AMT after WHT 3%',
       'Project Value (excld VAT/WHT)', 'Deposit 5% (Incld VAT)',

@@ -16,7 +16,8 @@ type Duration = "rolling" | "month" | "quarter" | "previous-quarter" | "year" | 
 
 const OVERVIEW_FIELDS = ["AI Summary", "Project / Inquiry", "Client", "Customer's Type", "Segment", "Status", "Project Owner", "Prioritize", "Requirement", "Project Value", "Travel Date", "Folder", "No. of Travellers", "Rejection Cause", "Follow up date", "Note"];
 const ITINERARY_FIELDS = ["Itin: Brief", "Price Brief", "Itin: Status", "Itin: Deadline", "Itin: OP's Link", "Itin: Final Link", "Itin: Proceed by"];
-const WINNING_FIELDS = ["Winning Status", "Booking Date", "Booking Ref", "Cost", "P: N/A", "P: 1", "P: 2", "P: 3", "P: 4"];
+const WINNING_FIELDS = ["Winning Status", "Booking Date", "Booking Ref", "Cost"];
+const PAYMENT_FIELDS = ["P: N/A", "P: 1", "P: 2", "P: 3", "P: 4"];
 const FORMULA_FIELDS = ["Project Value (excl VAT)", "VAT", "1% or 3% WHT", "AMT after WHT 3%", "Project Value (excld VAT/WHT)", "Deposit 5% (Incld VAT)", "Profit", "Profit Margin %"];
 const FINANCIAL_FIELDS = ["Project Value", ...FORMULA_FIELDS.slice(0, 6), "Cost", "Profit", "Profit Margin %"];
 const TABLE_FIELDS = ["Project / Inquiry", "Client", "Segment", "Status", "Revenue", "Travel Date", "Follow up date"];
@@ -121,7 +122,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   const ownerOptions = option("Project Owner");
   const customerTypeOptions = option("Customer's Type");
   const segmentOptions = option("Segment");
-  const editorOptions = Object.fromEntries(unique([...OVERVIEW_FIELDS, ...ITINERARY_FIELDS, ...WINNING_FIELDS]).map(field => [field, option(field)]));
+  const editorOptions = Object.fromEntries(unique([...OVERVIEW_FIELDS, ...ITINERARY_FIELDS, ...WINNING_FIELDS, ...PAYMENT_FIELDS]).map(field => [field, option(field)]));
   const years = unique([String(new Date().getFullYear()), ...rows.flatMap(item => DATE_BASES.map(field => dateValue(item.values[field])?.getFullYear().toString() || ""))]).sort((a, b) => Number(b) - Number(a));
   const quarters = years.flatMap(year => [1, 2, 3, 4].map(q => `${year}-${q}`));
   const bounds = dateBounds(duration, selectedYear, selectedQuarter, customStart, customEnd);
@@ -155,7 +156,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   async function save() {
     if (!editing || saving) return;
     if (!validTravelDate(draft["Travel Date"] || "")) { toast.error("Travel Date requires a specific date", { description: "Use a format such as 12 Jan 2027 or 12–18 Jan 2027." }); return; }
-    const fields = [...OVERVIEW_FIELDS, ...ITINERARY_FIELDS, ...(isWinningRecord(draft) ? WINNING_FIELDS : [])].filter(field => field !== "Rejection Cause" || isRejected(draft.Status));
+    const fields = [...OVERVIEW_FIELDS.filter(field => field !== "Project Value"), ...ITINERARY_FIELDS, ...PAYMENT_FIELDS, ...(isWinningRecord(draft) ? WINNING_FIELDS : [])].filter(field => field !== "Rejection Cause" || isRejected(draft.Status));
     const changes = Object.fromEntries(fields.filter(field => draft[field] !== editing.values[field]).map(field => [field, draft[field] || ""]));
     if (!Object.keys(changes).length) { setEditing(null); return; }
     setSaving(true);
@@ -216,7 +217,7 @@ function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEd
   const [paymentChoice, setPaymentChoice] = useState<{ row: number; mode: "one-time" | "installment" } | null>(null);
   const winning = isWinningRecord(draft);
   const ownerSuggestions = unique([...emails, ...(options["Project Owner"] || [])]);
-  const allEditableFields = [...OVERVIEW_FIELDS, ...ITINERARY_FIELDS, ...WINNING_FIELDS];
+  const allEditableFields = [...OVERVIEW_FIELDS.filter(field => field !== "Project Value"), ...ITINERARY_FIELDS, ...WINNING_FIELDS, ...PAYMENT_FIELDS];
   const dirty = Boolean(editing && allEditableFields.some(field => clean(draft[field]) !== clean(editing.values[field])));
   const itineraryMissing = REQUIRED_ITINERARY_FIELDS.filter(field => !clean(draft[field]));
   const winningMissing = REQUIRED_WINNING_FIELDS.filter(field => !clean(draft[field]));
@@ -273,7 +274,8 @@ function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEd
         <div className="merged-sales-scroll">
           <FieldSection title="Overview" fields={OVERVIEW_FIELDS.filter(field => field !== "Rejection Cause" || isRejected(draft.Status))} values={draft} options={options} disabled={!canEdit} onChange={change}/>
           <ItinerarySection values={draft} options={options} disabled={!canEdit} missing={itineraryMissing} done={itineraryDone} requesting={requesting} onChange={change} onRequest={requestItinerary}/>
-          {winning && <><FieldSection title="Winning" fields={WINNING_FIELDS.filter(field => !field.startsWith("P:"))} values={draft} options={options} disabled={!canEdit} onChange={change} gold/><PaymentSection values={draft} disabled={!canEdit} mode={paymentMode} onModeChange={next => editing && setPaymentChoice({ row: editing.row, mode: next })} onChange={change}/></>}
+          {winning && <FieldSection title="Winning" fields={WINNING_FIELDS} values={draft} options={options} disabled={!canEdit} onChange={change} gold/>}
+          <PaymentSection values={draft} disabled={!canEdit} mode={paymentMode} onModeChange={next => editing && setPaymentChoice({ row: editing.row, mode: next })} onChange={change}/>
           {winning && <section className="merged-field-section formula-section"><h3>Calculated financial fields</h3><div>{FORMULA_FIELDS.map(field => <label key={field}><span>{field}</span><Input value={draft[field] || ""} disabled/></label>)}</div></section>}
         </div>
         <DialogFooter className="pipeline-edit-actions"><Button variant="outline" onClick={tryClose} disabled={saving || requesting || moving}>Close</Button>{canEdit && <Button onClick={onSave} disabled={saving || requesting || moving}>{saving ? "Saving…" : "Save"}</Button>}{canEdit && !winning && <Button variant="outline" onClick={() => setConfirmWinning(true)} disabled={Boolean(winningMissing.length) || saving || requesting || moving}><Trophy/> Move to Winning</Button>}</DialogFooter>
@@ -285,7 +287,7 @@ function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEd
   </>;
 }
 function FieldSection({ title, fields, values, options, disabled, onChange, gold = false }: { title: string; fields: string[]; values: Record<string, string>; options: Record<string, string[]>; disabled: boolean; onChange: (field: string, value: string) => void; gold?: boolean }) {
-  return <section className={`merged-field-section ${gold ? "gold" : ""}`}><h3>{title}</h3><div>{fields.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={options[field] || []} disabled={disabled || field === "AI Summary"} onChange={value => onChange(field, value)}/>)}</div></section>;
+  return <section className={`merged-field-section ${gold ? "gold" : ""}`}><h3>{title}</h3><div>{fields.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={options[field] || []} disabled={disabled || field === "AI Summary" || field === "Project Value"} onChange={value => onChange(field, value)}/>)}</div></section>;
 }
 function ItinerarySection({ values, options, disabled, missing, done, requesting, onChange, onRequest }: { values: Record<string, string>; options: Record<string, string[]>; disabled: boolean; missing: string[]; done: boolean; requesting: boolean; onChange: (field: string, value: string) => void; onRequest: () => void }) {
   const complete = REQUIRED_ITINERARY_FIELDS.length - missing.length;
@@ -293,9 +295,9 @@ function ItinerarySection({ values, options, disabled, missing, done, requesting
 }
 function PaymentSection({ values, disabled, mode, onModeChange, onChange }: { values: Record<string, string>; disabled: boolean; mode: "one-time" | "installment"; onModeChange: (mode: "one-time" | "installment") => void; onChange: (field: string, value: string) => void }) {
   const fields = mode === "one-time" ? ["P: N/A"] : ["P: 1", "P: 2", "P: 3", "P: 4"];
-  return <section className="merged-field-section gold payment-section"><header><h3>Payment</h3><div className="payment-mode-switch"><button type="button" className={mode === "one-time" ? "active" : ""} onClick={() => onModeChange("one-time")}>One-time Payment</button><button type="button" className={mode === "installment" ? "active" : ""} onClick={() => onModeChange("installment")}>Installment Payment</button></div></header><div>{fields.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={[]} disabled={disabled} onChange={value => onChange(field, value)}/>)}</div></section>;
+  return <section className="merged-field-section gold payment-section"><header><div><h3>Payment</h3><p>Project Value is calculated automatically from these payment amounts.</p></div><div className="payment-mode-switch"><button type="button" className={mode === "one-time" ? "active" : ""} onClick={() => onModeChange("one-time")}>One-time Payment</button><button type="button" className={mode === "installment" ? "active" : ""} onClick={() => onModeChange("installment")}>Installment Payment</button></div></header><div>{fields.map(field => <EditorField key={field} field={field} displayLabel={field === "P: N/A" ? "Project value" : undefined} value={values[field] || ""} options={[]} disabled={disabled} onChange={value => onChange(field, value)}/>)}</div></section>;
 }
-function EditorField({ field, value, options, disabled, onChange, overdue = false }: { field: string; value: string; options: string[]; disabled: boolean; onChange: (value: string) => void; overdue?: boolean }) {
+function EditorField({ field, value, options, disabled, onChange, overdue = false, displayLabel }: { field: string; value: string; options: string[]; disabled: boolean; onChange: (value: string) => void; overdue?: boolean; displayLabel?: string }) {
   const full = ["Requirement", "AI Summary", "Note", "Prioritize"].includes(field);
   if (field === "Prioritize") return <label className="merged-field-full"><span>Prioritize</span><div className="priority-stars">{[1, 2, 3, 4, 5].map(star => <button type="button" key={star} disabled={disabled} className={star <= Number(value.match(/[1-5]/)?.[0] || 0) ? "active" : ""} onClick={() => onChange(String(star))}>★</button>)}</div></label>;
   const dropdown = ["Customer's Type", "Segment", "Status", "Itin: Status", "Winning Status"].includes(field);
@@ -303,7 +305,7 @@ function EditorField({ field, value, options, disabled, onChange, overdue = fals
   const renderedValue = type === "date" ? dateInput(value) : value;
   const travelError = field === "Travel Date" && Boolean(value) && !validTravelDate(value);
   const overdueNow = overdue && value && dateValue(value) && dateValue(value)!.getTime() < new Date().setHours(0, 0, 0, 0);
-  return <label className={full ? "merged-field-full" : ""}><span>{labelFor(field)}{field === "AI Summary" && <small>Read-only</small>}{overdueNow && <b className="overdue-label">Overdue</b>}</span>{dropdown ? <><Select disabled={disabled || options.length === 0} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={options.length ? `Select ${labelFor(field)}` : "No sheet options available"}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select>{options.length === 0 && <small className="field-error">Waiting for this dropdown list from Google Sheets.</small>}</> : ["Requirement", "AI Summary", "Note", "Itin: Brief", "Price Brief"].includes(field) ? <Textarea disabled={disabled} value={value} onChange={event => onChange(event.target.value)}/> : <div className="field-input-with-action"><Input disabled={disabled} list={type === "email" ? "merged-sales-emails" : undefined} type={type} value={renderedValue} placeholder={field === "Travel Date" ? "e.g. 12 Jan 2027 or 12–18 Jan 2027" : undefined} aria-invalid={travelError} onChange={event => onChange(event.target.value)}/>{validLink(value) && (field.includes("Link") || field === "Folder") && <a href={value} target="_blank" rel="noreferrer" aria-label={`Open ${labelFor(field)}`}><ExternalLink/></a>}</div>}{field === "Travel Date" && <small className={travelError ? "field-error" : "field-guide"}>{travelError ? "Use a specific date with Jan, Feb, Mar… Generic durations are not accepted." : "Use a specific date or range. Month format: Jan, Feb, Mar…"}</small>}</label>;
+  return <label className={full ? "merged-field-full" : ""}><span>{displayLabel || labelFor(field)}{(field === "AI Summary" || field === "Project Value") && <small>Read-only</small>}{overdueNow && <b className="overdue-label">Overdue</b>}</span>{dropdown ? <><Select disabled={disabled || options.length === 0} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={options.length ? `Select ${labelFor(field)}` : "No sheet options available"}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select>{options.length === 0 && <small className="field-error">Waiting for this dropdown list from Google Sheets.</small>}</> : ["Requirement", "AI Summary", "Note", "Itin: Brief", "Price Brief"].includes(field) ? <Textarea disabled={disabled} value={value} onChange={event => onChange(event.target.value)}/> : <div className="field-input-with-action"><Input disabled={disabled} list={type === "email" ? "merged-sales-emails" : undefined} type={type} value={renderedValue} placeholder={field === "Travel Date" ? "e.g. 12 Jan 2027 or 12–18 Jan 2027" : undefined} aria-invalid={travelError} onChange={event => onChange(event.target.value)}/>{validLink(value) && (field.includes("Link") || field === "Folder") && <a href={value} target="_blank" rel="noreferrer" aria-label={`Open ${labelFor(field)}`}><ExternalLink/></a>}</div>}{field === "Project Value" && <small className="field-guide">Calculated automatically. Add or update the amount in the Payment section.</small>}{field === "Travel Date" && <small className={travelError ? "field-error" : "field-guide"}>{travelError ? "Use a specific date with Jan, Feb, Mar… Generic durations are not accepted." : "Use a specific date or range. Month format: Jan, Feb, Mar…"}</small>}</label>;
 }
 function FinancialVisual({ values }: { values: Record<string, string> }) {
   const revenue = numberValue(values["Project Value (excld VAT/WHT)"]) || numberValue(values["Project Value"]), cost = numberValue(values.Cost), profit = numberValue(values.Profit) || revenue - cost, margin = numberValue(values["Profit Margin %"]) || (revenue ? profit / revenue * 100 : 0);
