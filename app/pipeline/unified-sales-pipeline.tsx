@@ -21,6 +21,9 @@ const FORMULA_FIELDS = ["Project Value (excl VAT)", "VAT", "1% or 3% WHT", "AMT 
 const FINANCIAL_FIELDS = ["Project Value", ...FORMULA_FIELDS.slice(0, 6), "Cost", "Profit", "Profit Margin %"];
 const TABLE_FIELDS = ["Project / Inquiry", "Client", "Segment", "Status", "Revenue", "Travel Date", "Follow up date"];
 const DATE_BASES = ["Follow up date", "Travel Date", "Booking Date"];
+const FIELD_OPTION_FALLBACKS: Record<string, string[]> = {
+  "Itin: Status": ["Requested", "Itin: Ready", "In Progress", "To Edit", "Editing", "Approve", "Done"],
+};
 const REQUIRED_ITINERARY_FIELDS = ["Itin: Brief", "Project Owner", "Itin: Proceed by", "Itin: Deadline"];
 const REQUIRED_WINNING_FIELDS = ["Travel Date", "Customer's Type", "Segment"];
 const FIELD_LABELS: Record<string, string> = {
@@ -49,7 +52,9 @@ const labelFor = (field: string) => FIELD_LABELS[field] || field;
 const validLink = (value: string) => { try { const url = new URL(value); return url.protocol === "http:" || url.protocol === "https:"; } catch { return false; } };
 const validTravelDate = (value: string) => {
   const month = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
-  return new RegExp(`^(?:[1-9]|[12]\\d|3[01])(?:\\s*[–-]\\s*(?:[1-9]|[12]\\d|3[01]))?\\s+${month}\\s+\\d{4}$|^(?:[1-9]|[12]\\d|3[01])\\s+${month}\\s*[–-]\\s*(?:[1-9]|[12]\\d|3[01])\\s+${month}\\s+\\d{4}$`).test(clean(value));
+  const day = "(?:0?[1-9]|[12]\\d|3[01])";
+  const year = "(?:\\d{2}|\\d{4})";
+  return new RegExp(`^${day}(?:\\s*[–-]\\s*${day})?\\s+${month}\\s+${year}$|^${day}\\s+${month}\\s*[–-]\\s*${day}\\s+${month}\\s+${year}$`).test(clean(value));
 };
 
 function dateBounds(duration: Duration, selectedYear: string, selectedQuarter: string, customStart: string, customEnd: string) {
@@ -110,7 +115,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   }, []);
 
   const modeRows = useMemo(() => rows.filter(item => isWinningRecord(item.values) === (mode === "winning")), [rows, mode]);
-  const option = (field: string) => options[field]?.length ? options[field] : unique(rows.map(item => item.values[field]));
+  const option = (field: string) => options[field]?.length ? options[field] : FIELD_OPTION_FALLBACKS[field]?.length ? FIELD_OPTION_FALLBACKS[field] : unique(rows.map(item => item.values[field]));
   const statusOptions = option("Status").filter(value => value.toLowerCase() !== "winning");
   const winningStatusOptions = option("Winning Status");
   const ownerOptions = option("Project Owner");

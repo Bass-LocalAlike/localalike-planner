@@ -1,5 +1,12 @@
 var SALES_SPREADSHEET_ID = '1o5JHu8n7PhCX0CFVvmFqIi69RlQ8cKtAlI2QS9pMx84';
 
+// Google Sheets table-column dropdowns are not always exposed by
+// getDataValidations(). These exact sheet lists keep the API complete when
+// that metadata is unavailable.
+var RECORD_OPTION_FALLBACKS = {
+  'Itin: Status': ['Requested', 'Itin: Ready', 'In Progress', 'To Edit', 'Editing', 'Approve', 'Done']
+};
+
 var RECORD_TAB_CONFIG = {
   'Pipeline Tour': {
     sourceSheet: 'Pipeline Tour',
@@ -200,6 +207,9 @@ function recordOptions_(sheet, headerRow, headers, fields) {
       if (type.indexOf('VALUE_IN_RANGE') !== -1 && args[0] && args[0].getDisplayValues) {
         values = args[0].getDisplayValues().reduce(function(all, row) { return all.concat(row); }, []);
       }
+    }
+    if (!values.length && RECORD_OPTION_FALLBACKS[header]) {
+      values = RECORD_OPTION_FALLBACKS[header];
     }
     // Google Sheets table-column dropdowns are not always exposed through
     // getDataValidations(). Fall back to the values already used in this same
