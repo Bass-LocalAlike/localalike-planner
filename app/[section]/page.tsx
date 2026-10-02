@@ -8,7 +8,6 @@ const sections = {
   "link-tracker": "Link Tracker",
   "sales-performance": "Sales Performance",
   pipeline: "Sales Pipeline",
-  winning: "Winning",
   itinerary: "Itinerary",
   performance: "Performance",
   comments: "Comments",

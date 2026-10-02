@@ -9,7 +9,6 @@ const DASHBOARD_PATHS = new Set([
   "link-tracker",
   "sales-performance",
   "pipeline",
-  "winning",
   "itinerary",
   "performance",
   "comments",

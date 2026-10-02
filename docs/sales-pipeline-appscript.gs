@@ -6,31 +6,19 @@ var RECORD_TAB_CONFIG = {
     headerMarkers: ['Client', 'Status'],
     identityHeaders: ['Project / Inquiry', 'Client'],
     editableHeaders: [
-      'Project / Inquiry', 'Client', "Customer's Type", 'Segment',
-      'Status', 'Prioritize', 'Requirement', 'Travel Date',
-      'Follow up date', 'No. of Travellers', 'Project Value',
-      'Itin: Brief', 'Project Owner', 'Itin: Proceed by', 'Itin: Status',
-      'Itin: Deadline', "Itin: OP's Link", 'Itin: Final Link', 'Price Brief'
-    ],
-    formulaHeaders: ['Project Value (excl VAT)', 'VAT']
-  },
-  'Winning Tour': {
-    sourceSheet: 'Winning Tour',
-    headerMarkers: ['No.', 'Project', 'Client'],
-    identityHeaders: ['Project', 'Client'],
-    editableHeaders: [
-      'Project', 'Client', "Customer's Type", 'Segment',
-      'Funding', 'Contract Status', 'Booking Ref', 'Tour Folder Link',
-      'Booking Date', 'Travel Date', 'Year', 'No. of Travellers',
-      'Payment 1', 'Payment 2', 'Payment 3', 'Payment 4',
-      'Project Value', 'Deposit 5% (Incld VAT)',
-      'Cost', 'Working Period',
-      'Working Length'
+      'Project / Inquiry', 'Client', 'Status', 'Requirement', 'AI Summary',
+      'Project Owner', 'Project Value', 'Travel Date', 'Folder',
+      'No. of Travellers', "Customer's Type", 'Segment', 'Rejection Cause',
+      'Prioritize', 'Follow up date', 'Note', 'Itin: Brief', 'Price Brief',
+      'Itin: Status', 'Itin: Deadline', "Itin: OP's Link", 'Itin: Final Link',
+      'Itin: Proceed by', 'Winning Status', 'Booking Date', 'Booking Ref',
+      'Cost', 'P: N/A', 'P: 1', 'P: 2', 'P: 3', 'P: 4'
     ],
     formulaHeaders: [
-      'No.', 'Quarter (by Booking)', 'Quarter', 'Project Value (excl VAT)',
+      'Project Value (excl VAT)',
       'VAT', '1% or 3% WHT', 'AMT after WHT 3%',
-      'Project Value (excld VAT/WHT)', 'Profit', 'Profit Margin %'
+      'Project Value (excld VAT/WHT)', 'Deposit 5% (Incld VAT)',
+      'Profit', 'Profit Margin %'
     ]
   },
   'Itinerary': {
@@ -85,10 +73,6 @@ function setupSalesApi() {
 function doGet(e) {
   try {
     authorizeSalesRequest_(e);
-    var action = String(e && e.parameter ? e.parameter.action || '' : '');
-    if (action === 'getMoveToWinningPreview') {
-      return salesJson_(getMoveToWinningPreview_({ pipelineRow: e.parameter.pipelineRow }));
-    }
     var sheetName = requestedSheet_(e && e.parameter ? e.parameter.sheet : '');
     var response;
     if (Object.prototype.hasOwnProperty.call(RECORD_TAB_CONFIG, sheetName)) {
@@ -112,8 +96,6 @@ function doPost(e) {
     authorizeSalesRequest_(e);
     var body = JSON.parse(e && e.postData && e.postData.contents ? e.postData.contents : '{}');
     var sheetName = requestedSheet_(body.sheet || (e && e.parameter ? e.parameter.sheet : ''));
-    if (body.action === 'getMoveToWinningPreview') return salesJson_(getMoveToWinningPreview_(body));
-    if (body.action === 'moveToWinning') return salesJson_(moveToWinning_(body));
     if (Object.prototype.hasOwnProperty.call(RECORD_TAB_CONFIG, sheetName)) {
       return salesJson_(updateRecordSheet_(sheetName, body));
     }
@@ -262,81 +244,6 @@ function copyRecordTemplate_(sheet, headerRow, rowNumber, headers, formulaHeader
     var target = sheet.getRange(rowNumber, column);
     if (source.getFormula()) source.copyTo(target, SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
   });
-}
-
-function getMoveToWinningPreview_(body) {
-  var pipeline = getSheet_('Pipeline Tour');
-  var headerRow = findHeaderRow_(pipeline, RECORD_TAB_CONFIG['Pipeline Tour'].headerMarkers);
-  var rowNumber = validRow_(body.pipelineRow || body.row, headerRow + 1, pipeline.getLastRow());
-  var item = recordRow_(pipeline, headerRow, rowNumber);
-  var values = item.values;
-  return { ok: true, row: rowNumber, values: moveValues_(values, body), options: moveOptions_() };
-}
-
-function moveToWinning_(body) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    var pipeline = getSheet_('Pipeline Tour');
-    var winning = getSheet_('Winning Tour');
-    var pipelineHeaderRow = findHeaderRow_(pipeline, RECORD_TAB_CONFIG['Pipeline Tour'].headerMarkers);
-    var winningHeaderRow = findHeaderRow_(winning, RECORD_TAB_CONFIG['Winning Tour'].headerMarkers);
-    var sourceRow = validRow_(body.pipelineRow || body.row, pipelineHeaderRow + 1, pipeline.getLastRow());
-    var source = recordRow_(pipeline, pipelineHeaderRow, sourceRow).values;
-    var values = moveValues_(source, body);
-    ['Booking Date', 'Travel Date', "Customer's Type", 'Segment', 'Contract Status'].forEach(function(field) {
-      if (!String(values[field] || '').trim()) throw new Error(field + ' is required before moving to Winning');
-    });
-    var winningHeaders = normalizedHeaders_(winning, winningHeaderRow);
-    var duplicate = findRecordRow_(winning, winningHeaderRow, winningHeaders, values.Project, values.Client);
-    if (duplicate) return { ok: true, duplicate: true, alreadyInWinning: true, row: duplicate };
-    var targetRow = winning.getLastRow() + 1;
-    copyRecordTemplate_(winning, winningHeaderRow, targetRow, winningHeaders, RECORD_TAB_CONFIG['Winning Tour'].formulaHeaders);
-    Object.keys(values).forEach(function(header) {
-      var column = winningHeaders.indexOf(header) + 1;
-      if (column && RECORD_TAB_CONFIG['Winning Tour'].formulaHeaders.indexOf(header) === -1) winning.getRange(targetRow, column).setValue(cleanInput_(values[header]));
-    });
-    SpreadsheetApp.flush();
-    var created = recordRow_(winning, winningHeaderRow, targetRow);
-    if (!created.values.Project && !created.values.Client) throw new Error('Winning row could not be verified');
-    pipeline.deleteRow(sourceRow);
-    SpreadsheetApp.flush();
-    return { ok: true, moved: true, sourceDeleted: true, row: targetRow, item: created };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function moveValues_(source, body) {
-  return {
-    Project: source['Project / Inquiry'] || source.Project || '', Client: source.Client || '',
-    "Customer's Type": body.customerType || source["Customer's Type"] || '', Segment: body.segment || source.Segment || '',
-    'Contract Status': body.contractStatus || source['Contract Status'] || '', 'Booking Date': body.bookingDate || source['Booking Date'] || '',
-    'Booking Ref': body.bookingRef || source['Booking Ref'] || '', 'Tour Folder Link': body.tourFolderLink || source['Tour Folder Link'] || '',
-    'Travel Date': body.travelDate || source['Travel Date'] || '', 'No. of Travellers': source['No. of Travellers'] || '',
-    'Project Value': body.projectValue || source['Project Value'] || '', 'Deposit 5% (Incld VAT)': source['Deposit 5% (Incld VAT)'] || '',
-    Cost: body.cost || source.Cost || '', 'Working Period': body.workingPeriod || source['Working Period'] || '',
-    'Working Length': body.workingLength || source['Working Length'] || '', 'Payment 1': body.payment1 || '', 'Payment 2': body.payment2 || '',
-    'Payment 3': body.payment3 || '', 'Payment 4': body.payment4 || '', 'Final Itinerary Link': source['Itin: Final Link'] || '',
-    'Itin Proceed by': source['Itin: Proceed by'] || '', 'Project Owner': source['Project Owner'] || ''
-  };
-}
-
-function moveOptions_() {
-  var winning = getSheet_('Winning Tour');
-  var headerRow = findHeaderRow_(winning, RECORD_TAB_CONFIG['Winning Tour'].headerMarkers);
-  var headers = normalizedHeaders_(winning, headerRow);
-  return recordOptions_(winning, headerRow, headers, ["Customer's Type", 'Segment', 'Contract Status']);
-}
-
-function findRecordRow_(sheet, headerRow, headers, project, client) {
-  if (sheet.getLastRow() <= headerRow) return 0;
-  var rows = sheet.getRange(headerRow + 1, 1, sheet.getLastRow() - headerRow, sheet.getLastColumn()).getDisplayValues();
-  var projectColumn = headers.indexOf('Project'), clientColumn = headers.indexOf('Client');
-  for (var index = 0; index < rows.length; index++) {
-    if (String(rows[index][projectColumn] || '').trim() === String(project || '').trim() && String(rows[index][clientColumn] || '').trim() === String(client || '').trim()) return headerRow + index + 1;
-  }
-  return 0;
 }
 
 function readMonthlyTarget_() {

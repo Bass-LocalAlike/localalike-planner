@@ -21,7 +21,7 @@ function endpoint(sheetName: string) {
 
 function requestedSheet(request: Request) {
   const source = new URL(request.url).searchParams.get("source");
-  return source === "winning" ? "Winning Tour" : source === "itinerary" ? "Itinerary" : "Pipeline Tour";
+  return source === "itinerary" ? "Itinerary" : "Pipeline Tour";
 }
 
 export async function GET(request: Request) {
@@ -56,48 +56,5 @@ export async function PATCH(request: Request) {
     return NextResponse.json(result);
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update Sales Pipeline" }, { status: 502 });
-  }
-}
-
-export async function POST(request: Request) {
-  try {
-    const { user, role } = await access();
-    if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-    if (!canEditPlanner(role)) return NextResponse.json({ error: "Your role has view-only access" }, { status: 403 });
-
-    const body = await request.json() as Record<string, unknown>;
-    const action = String(body.action || "");
-    if (action !== "getMoveToWinningPreview" && action !== "moveToWinning") {
-      return NextResponse.json({ error: "Unsupported Pipeline action" }, { status: 400 });
-    }
-    const row = Number(body.row);
-    if (!Number.isInteger(row) || row < 2) return NextResponse.json({ error: "Invalid Pipeline row" }, { status: 400 });
-    if (action === "getMoveToWinningPreview") {
-      const target = new URL(endpoint("Pipeline Tour"));
-      target.searchParams.set("action", action);
-      target.searchParams.set("pipelineRow", String(row));
-      const response = await fetch(target.toString(), { cache: "no-store", redirect: "follow" });
-      const result = await response.json() as { ok?: boolean; error?: string };
-      if (!response.ok || result.ok === false || result.error) {
-        return NextResponse.json({ error: result.error || "Sales 2026 did not return the Winning preview" }, { status: response.ok ? 502 : response.status });
-      }
-      return NextResponse.json(result, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
-    }
-
-    const response = await fetch(endpoint("Pipeline Tour"), {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...body, action, row, pipelineRow: row, sheet: "Pipeline Tour", requestedBy: user.email }),
-      cache: "no-store",
-      redirect: "follow",
-    });
-    const result = await response.json() as { ok?: boolean; error?: string; duplicate?: boolean; alreadyExists?: boolean; exists?: boolean; moved?: boolean };
-    const duplicate = Boolean(result.duplicate || result.alreadyExists || result.exists);
-    if ((!response.ok || result.ok === false || result.error) && !duplicate) {
-      return NextResponse.json({ error: result.error || "Sales 2026 did not complete the Pipeline action" }, { status: response.ok ? 502 : response.status });
-    }
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to complete the Pipeline action" }, { status: 502 });
   }
 }
