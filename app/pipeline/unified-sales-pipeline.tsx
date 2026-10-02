@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpDown, CheckCircle2, Eye, Filter, Plus, RefreshCw, Search, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowUpDown, CheckCircle2, ExternalLink, Eye, Filter, Plus, RefreshCw, Search, TrendingUp, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,13 +14,28 @@ export type SalesPipelineRow = { row: number; values: Record<string, string> };
 type Mode = "pipeline" | "winning";
 type Duration = "rolling" | "month" | "quarter" | "previous-quarter" | "year" | "year-select" | "quarter-select" | "custom";
 
-const OVERVIEW_FIELDS = ["Project / Inquiry", "Client", "Status", "Requirement", "AI Summary", "Project Owner", "Project Value", "Travel Date", "Folder", "No. of Travellers", "Customer's Type", "Segment", "Rejection Cause", "Prioritize", "Follow up date", "Note"];
+const OVERVIEW_FIELDS = ["AI Summary", "Project / Inquiry", "Client", "Customer's Type", "Segment", "Status", "Project Owner", "Prioritize", "Requirement", "Project Value", "Travel Date", "Folder", "No. of Travellers", "Rejection Cause", "Follow up date", "Note"];
 const ITINERARY_FIELDS = ["Itin: Brief", "Price Brief", "Itin: Status", "Itin: Deadline", "Itin: OP's Link", "Itin: Final Link", "Itin: Proceed by"];
 const WINNING_FIELDS = ["Winning Status", "Booking Date", "Booking Ref", "Cost", "P: N/A", "P: 1", "P: 2", "P: 3", "P: 4"];
 const FORMULA_FIELDS = ["Project Value (excl VAT)", "VAT", "1% or 3% WHT", "AMT after WHT 3%", "Project Value (excld VAT/WHT)", "Deposit 5% (Incld VAT)", "Profit", "Profit Margin %"];
 const FINANCIAL_FIELDS = ["Project Value", ...FORMULA_FIELDS.slice(0, 6), "Cost", "Profit", "Profit Margin %"];
 const TABLE_FIELDS = ["Project / Inquiry", "Client", "Segment", "Status", "Revenue", "Travel Date", "Follow up date"];
 const DATE_BASES = ["Follow up date", "Travel Date", "Booking Date"];
+const REQUIRED_ITINERARY_FIELDS = ["Itin: Brief", "Project Owner", "Itin: Proceed by", "Itin: Deadline"];
+const REQUIRED_WINNING_FIELDS = ["Travel Date", "Customer's Type", "Segment"];
+const FIELD_LABELS: Record<string, string> = {
+  "No. of Travellers": "Number of Travellers",
+  "Itin: Brief": "Brief of Itinerary",
+  "Itin: Status": "Itinerary Status",
+  "Itin: Deadline": "Deadline of Request",
+  "Itin: OP's Link": "Link from Operation Team",
+  "Itin: Final Link": "Link for Customer",
+  "P: N/A": "One-time Payment",
+  "P: 1": "Payment 1",
+  "P: 2": "Payment 2",
+  "P: 3": "Payment 3",
+  "P: 4": "Payment 4",
+};
 
 const clean = (value: unknown) => String(value ?? "").trim();
 const numberValue = (value: unknown) => Number(clean(value).replace(/[^0-9.-]/g, "")) || 0;
@@ -30,6 +45,12 @@ const isWinningRecord = (values: Record<string, string>) => clean(values.Status)
 const isRejected = (value: string) => clean(value).toLowerCase().includes("reject");
 const dateInput = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10); };
 const dateValue = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? null : date; };
+const labelFor = (field: string) => FIELD_LABELS[field] || field;
+const validLink = (value: string) => { try { const url = new URL(value); return url.protocol === "http:" || url.protocol === "https:"; } catch { return false; } };
+const validTravelDate = (value: string) => {
+  const month = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+  return new RegExp(`^(?:[1-9]|[12]\\d|3[01])(?:\\s*[–-]\\s*(?:[1-9]|[12]\\d|3[01]))?\\s+${month}\\s+\\d{4}$|^(?:[1-9]|[12]\\d|3[01])\\s+${month}\\s*[–-]\\s*(?:[1-9]|[12]\\d|3[01])\\s+${month}\\s+\\d{4}$`).test(clean(value));
+};
 
 function dateBounds(duration: Duration, selectedYear: string, selectedQuarter: string, customStart: string, customEnd: string) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -66,7 +87,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   const [segments, setSegments] = useState<string[]>([]);
   const [excludeRejected, setExcludeRejected] = useState(false);
   const [duration, setDuration] = useState<Duration>("rolling");
-  const [dateBasis, setDateBasis] = useState("Follow up date");
+  const [dateBasis, setDateBasis] = useState("all");
   const [selectedYear, setSelectedYear] = useState(String(new Date().getFullYear()));
   const [selectedQuarter, setSelectedQuarter] = useState(`${new Date().getFullYear()}-${Math.floor(new Date().getMonth() / 3) + 1}`);
   const [customStart, setCustomStart] = useState("");
@@ -104,14 +125,15 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   const visible = useMemo(() => {
     const text = `${query} ${search}`.trim().toLowerCase();
     return modeRows.filter(item => {
-      const values = item.values, date = dateValue(values[dateBasis]);
+      const values = item.values, date = dateBasis === "all" ? null : dateValue(values[dateBasis]);
       const timestamp = date?.getTime();
-      const withinDate = timestamp !== undefined && (boundStart === null || timestamp >= boundStart) && (boundEnd === null || timestamp <= boundEnd);
+      const withinDate = dateBasis === "all" || (timestamp !== undefined && (boundStart === null || timestamp >= boundStart) && (boundEnd === null || timestamp <= boundEnd));
       return withinDate && (!statuses.length || statuses.includes(values.Status)) && (!winningStatuses.length || winningStatuses.includes(values["Winning Status"])) && (!owner || values["Project Owner"] === owner) && (!customerTypes.length || customerTypes.includes(values["Customer's Type"])) && (!segments.length || segments.includes(values.Segment)) && !(mode === "pipeline" && excludeRejected && isRejected(values.Status)) && (!text || Object.values(values).join(" ").toLowerCase().includes(text));
     }).sort((a, b) => {
       if (sortBy === "revenue") return numberValue(b.values["Project Value"]) - numberValue(a.values["Project Value"]);
       if (sortBy === "travel") return (dateValue(a.values["Travel Date"])?.getTime() || Infinity) - (dateValue(b.values["Travel Date"])?.getTime() || Infinity);
       if (sortBy === "followup") return (dateValue(a.values["Follow up date"])?.getTime() || Infinity) - (dateValue(b.values["Follow up date"])?.getTime() || Infinity);
+      if (sortBy === "priority") return numberValue(b.values.Prioritize) - numberValue(a.values.Prioritize);
       return a.row - b.row;
     });
   }, [modeRows, dateBasis, boundStart, boundEnd, statuses, winningStatuses, owner, customerTypes, segments, excludeRejected, mode, query, search, sortBy]);
@@ -119,13 +141,14 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   const revenue = visible.reduce((sum, item) => sum + numberValue(item.values["Project Value"]), 0);
   const groupRevenue = (field: "Customer's Type" | "Segment") => unique(visible.map(item => item.values[field])).map(name => { const matching = visible.filter(item => item.values[field] === name); return { name, count: matching.length, value: matching.reduce((sum, item) => sum + numberValue(item.values["Project Value"]), 0) }; }).sort((a, b) => b.value - a.value);
   const byType = groupRevenue("Customer's Type"), bySegment = groupRevenue("Segment");
-  const clearFilters = () => { setStatuses([]); setWinningStatuses([]); setOwner(""); setCustomerTypes([]); setSegments([]); setExcludeRejected(false); setDuration("rolling"); setDateBasis(mode === "winning" ? "Booking Date" : "Follow up date"); setCustomStart(""); setCustomEnd(""); };
-  const changeMode = (next: Mode) => { setMode(next); setStatuses([]); setWinningStatuses([]); setDateBasis(next === "winning" ? "Booking Date" : "Follow up date"); };
+  const clearFilters = () => { setStatuses([]); setWinningStatuses([]); setOwner(""); setCustomerTypes([]); setSegments([]); setExcludeRejected(false); setDuration("rolling"); setDateBasis("all"); setCustomStart(""); setCustomEnd(""); };
+  const changeMode = (next: Mode) => { setMode(next); setStatuses([]); setWinningStatuses([]); };
   const open = (item: SalesPipelineRow) => { setCreating(false); setEditing(item); setDraft({ ...item.values }); };
   const add = () => { const row = Math.max(headerRow, ...rows.map(item => item.row)) + 1; const values = { Status: mode === "winning" ? "Winning" : "" }; setCreating(true); setEditing({ row, values: {} }); setDraft(values); };
 
   async function save() {
     if (!editing || saving) return;
+    if (!validTravelDate(draft["Travel Date"] || "")) { toast.error("Travel Date requires a specific date", { description: "Use a format such as 12 Jan 2027 or 12–18 Jan 2027." }); return; }
     const fields = [...OVERVIEW_FIELDS, ...ITINERARY_FIELDS, ...(isWinningRecord(draft) ? WINNING_FIELDS : [])].filter(field => field !== "Rejection Cause" || isRejected(draft.Status));
     const changes = Object.fromEntries(fields.filter(field => draft[field] !== editing.values[field]).map(field => [field, draft[field] || ""]));
     if (!Object.keys(changes).length) { setEditing(null); return; }
@@ -140,13 +163,20 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
     finally { setSaving(false); }
   }
 
-  const activeFilters = statuses.length + winningStatuses.length + customerTypes.length + segments.length + Number(Boolean(owner)) + Number(excludeRejected) + Number(duration !== "rolling");
+  const updateOpenRecord = (item: SalesPipelineRow) => {
+    setRows(current => current.some(row => row.row === item.row) ? current.map(row => row.row === item.row ? item : row) : [...current, item]);
+    setEditing(item);
+    setDraft({ ...item.values });
+    setCreating(false);
+  };
+
+  const activeFilters = statuses.length + winningStatuses.length + customerTypes.length + segments.length + Number(Boolean(owner)) + Number(excludeRejected) + Number(dateBasis !== "all") + Number(dateBasis !== "all" && duration !== "rolling");
   return <section className={`sales-pipeline-page unified-sales-page ${mode === "winning" ? "winning-mode" : "pipeline-mode"}`}>
     <div className="sales-pipeline-head unified-sales-head"><div><span className="eyebrow">Sales 2026 · Pipeline Tour</span><h2>Sales Pipeline</h2><div className="pipeline-mode-switch" aria-label="Pipeline mode"><button className={mode === "pipeline" ? "active" : ""} onClick={() => changeMode("pipeline")}>Pipeline</button><button className={mode === "winning" ? "active" : ""} onClick={() => changeMode("winning")}>Winning</button></div><p>{visible.length} {mode === "winning" ? "winning projects" : "pipeline opportunities"} · {money(revenue)} revenue</p></div><div className="sales-head-buttons"><label className="sales-page-search"><Search/><Input value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${mode}`}/></label>{canEdit && <Button onClick={add}><Plus/> Add {mode === "winning" ? "winning project" : "pipeline"}</Button>}<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Refresh</Button></div></div>
 
     <section className="panel unified-filter-panel"><div className="sales-filter-head"><div><Filter/><span>Filter {mode}</span></div>{activeFilters > 0 && <button onClick={clearFilters}>Clear filters</button>}</div><div className="unified-filter-grid">
-      <div className="filter-stack"><FilterSelect label="Arrange by" value={sortBy} onChange={setSortBy} options={[["sheet", "Sheet order"], ["revenue", "Revenue (highest)"], ["travel", "Travel date"], ["followup", "Follow-up date"]]} icon/><FilterSelect label="Project Owner" value={owner || "all"} onChange={value => setOwner(value === "all" ? "" : value)} options={[["all", "All owners"], ...ownerOptions.map(value => [value, value])]} /></div>
-      <div className="filter-stack date-filter-stack"><FilterSelect label="Date basis" value={dateBasis} onChange={setDateBasis} options={DATE_BASES.map(value => [value, value])}/><FilterSelect label="Duration" value={duration} onChange={value => setDuration(value as Duration)} options={[["rolling", "Last 30 days + future"], ["month", "This month"], ["quarter", "This quarter"], ["previous-quarter", "Previous quarter"], ["year", "This year"], ["year-select", "Select year"], ["quarter-select", "Select quarter"], ["custom", "Custom range"]]}/>{duration === "year-select" && <FilterSelect label="Year" value={selectedYear} onChange={setSelectedYear} options={years.map(value => [value, value])}/>} {duration === "quarter-select" && <FilterSelect label="Quarter" value={selectedQuarter} onChange={setSelectedQuarter} options={quarters.map(value => [value, `${value.split("-")[0]} Q${value.split("-")[1]}`])}/>} {duration === "custom" && <div className="custom-date-range"><label><span>Start</span><Input type="date" value={customStart} onChange={event => setCustomStart(event.target.value)}/></label><label><span>End</span><Input type="date" value={customEnd} onChange={event => setCustomEnd(event.target.value)}/></label></div>}</div>
+      <div className="filter-stack"><FilterSelect label="Arrange by" value={sortBy} onChange={setSortBy} options={[["sheet", "Sheet order"], ["priority", "Priority (highest)"], ["revenue", "Revenue (highest)"], ["travel", "Travel date"], ["followup", "Follow-up date"]]} icon/><FilterSelect label="Project Owner" value={owner || "all"} onChange={value => setOwner(value === "all" ? "" : value)} options={[["all", "All owners"], ...ownerOptions.map(value => [value, value])]} /></div>
+      <div className="filter-stack date-filter-stack"><FilterSelect label="Date basis" value={dateBasis} onChange={setDateBasis} options={[["all", "All dates"], ...DATE_BASES.map(value => [value, value])]}/>{dateBasis !== "all" && <><FilterSelect label="Duration" value={duration} onChange={value => setDuration(value as Duration)} options={[["rolling", "Last 30 days + future"], ["month", "This month"], ["quarter", "This quarter"], ["previous-quarter", "Previous quarter"], ["year", "This year"], ["year-select", "Select year"], ["quarter-select", "Select quarter"], ["custom", "Custom range"]]}/>{duration === "year-select" && <FilterSelect label="Year" value={selectedYear} onChange={setSelectedYear} options={years.map(value => [value, value])}/>} {duration === "quarter-select" && <FilterSelect label="Quarter" value={selectedQuarter} onChange={setSelectedQuarter} options={quarters.map(value => [value, `${value.split("-")[0]} Q${value.split("-")[1]}`])}/>} {duration === "custom" && <div className="custom-date-range"><label><span>Start</span><Input type="date" value={customStart} onChange={event => setCustomStart(event.target.value)}/></label><label><span>End</span><Input type="date" value={customEnd} onChange={event => setCustomEnd(event.target.value)}/></label></div>}</>}</div>
       <ChipFilter label="Customer’s Type" values={customerTypeOptions} selected={customerTypes} onChange={setCustomerTypes}/><ChipFilter label="Segment" values={segmentOptions} selected={segments} onChange={setSegments}/>
       <div className="filter-stack">{mode === "pipeline" ? <><MultiFilter label="Status" values={statusOptions} selected={statuses} onChange={setStatuses}/><button className={`exclude-rejected ${excludeRejected ? "active" : ""}`} onClick={() => setExcludeRejected(value => !value)}>{excludeRejected && <CheckCircle2/>} Exclude Rejected</button></> : <MultiFilter label="Winning Status" values={winningStatusOptions} selected={winningStatuses} onChange={setWinningStatuses}/>}</div>
     </div></section>
@@ -154,7 +184,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
     <section className="unified-kpi-grid"><article className="unified-revenue-kpi"><span>{mode === "winning" ? "Winning revenue" : "Pipeline revenue"}</span><strong>{loading ? "…" : money(revenue)}</strong><small>{visible.length} filtered {visible.length === 1 ? "record" : "records"}</small><TrendingUp/></article><RevenueCard title="Revenue by customer type" groups={byType} total={revenue}/><RevenueCard title="Revenue by segment" groups={bySegment} total={revenue}/></section>
 
     <section className="panel sales-pipeline-table-wrap"><div className="sales-table-title"><div><span className="eyebrow">{mode === "winning" ? "Winning" : "Pipeline"} records</span><h3>{visible.length} results</h3></div><span>Live and editable</span></div>{loading ? <div className="members-loading">Loading Pipeline Tour…</div> : visible.length ? <Table className="sales-pipeline-table unified-sales-table"><TableHeader><TableRow>{TABLE_FIELDS.map(field => <TableHead key={field}>{field === "Project / Inquiry" ? "Project" : field === "Follow up date" ? "Follow-Up Date" : field}</TableHead>)}<TableHead>View/Edit</TableHead></TableRow></TableHeader><TableBody>{visible.map(item => <TableRow key={item.row} onClick={() => open(item)}>{TABLE_FIELDS.map(field => { const displayField = field === "Status" && mode === "winning" ? "Winning Status" : field; const value = field === "Revenue" ? money(numberValue(item.values["Project Value"])) : item.values[displayField] || "—"; return <TableCell key={field}>{field === "Status" ? <span className={`sales-status ${clean(value).toLowerCase().replace(/[^a-z]+/g, "-")}`}>{value}</span> : field === "Revenue" ? <strong className="sales-money">{value}</strong> : value}</TableCell>; })}<TableCell><Button variant="ghost" size="icon" onClick={event => { event.stopPropagation(); open(item); }} aria-label="View or edit opportunity"><Eye/></Button></TableCell></TableRow>)}</TableBody></Table> : <div className="sales-empty-state"><TrendingUp/><strong>No {mode} records match these filters</strong><p>Adjust the duration or filters to see more records.</p></div>}</section>
-    <PipelineRecordDialog editing={editing} draft={draft} setDraft={setDraft} options={options} emails={emails} canEdit={canEdit} saving={saving} requester={requester} onClose={() => setEditing(null)} onSave={save}/>
+    <PipelineRecordDialog editing={editing} draft={draft} setDraft={setDraft} options={options} emails={emails} canEdit={canEdit} saving={saving} requester={requester} onClose={() => setEditing(null)} onSave={save} onRecordUpdated={updateOpenRecord}/>
   </section>;
 }
 
@@ -172,25 +202,102 @@ function RevenueCard({ title, groups, total }: { title: string; groups: Array<{ 
   return <article className="panel unified-revenue-card"><header><span className="eyebrow">{title}</span><h3>{groups[0]?.name || "No data"}</h3><small>{groups[0] ? `${money(groups[0].value)} highest revenue` : "Waiting for filtered data"}</small></header><div className="unified-revenue-list">{groups.length ? groups.map(group => <div key={group.name}><div><span>{group.name}</span><strong>{money(group.value)}</strong></div><i><b style={{ width: `${group.value / max * 100}%` }}/></i><small>{total ? (group.value / total * 100).toFixed(1) : "0.0"}% · {group.count} records</small></div>) : <p>No revenue in this group</p>}</div></article>;
 }
 
-function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEdit, saving, requester, onClose, onSave }: { editing: SalesPipelineRow | null; draft: Record<string, string>; setDraft: (next: Record<string, string>) => void; options: Record<string, string[]>; emails: string[]; canEdit: boolean; saving: boolean; requester?: string; onClose: () => void; onSave: () => void }) {
+function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEdit, saving, requester, onClose, onSave, onRecordUpdated }: { editing: SalesPipelineRow | null; draft: Record<string, string>; setDraft: (next: Record<string, string>) => void; options: Record<string, string[]>; emails: string[]; canEdit: boolean; saving: boolean; requester?: string; onClose: () => void; onSave: () => void; onRecordUpdated: (item: SalesPipelineRow) => void }) {
   const [confirmWinning, setConfirmWinning] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [paymentChoice, setPaymentChoice] = useState<{ row: number; mode: "one-time" | "installment" } | null>(null);
   const winning = isWinningRecord(draft);
   const ownerSuggestions = unique([...emails, ...(options["Project Owner"] || [])]);
+  const allEditableFields = [...OVERVIEW_FIELDS, ...ITINERARY_FIELDS, ...WINNING_FIELDS];
+  const dirty = Boolean(editing && allEditableFields.some(field => clean(draft[field]) !== clean(editing.values[field])));
+  const itineraryMissing = REQUIRED_ITINERARY_FIELDS.filter(field => !clean(draft[field]));
+  const winningMissing = REQUIRED_WINNING_FIELDS.filter(field => !clean(draft[field]));
+  const itineraryDone = clean(draft["Itin: Status"]).toLowerCase() === "done";
+  const requestStatus = (options["Itin: Status"] || []).find(value => /^request(?:ed)?$/i.test(clean(value)));
+  const defaultPaymentMode = ["P: 1", "P: 2", "P: 3", "P: 4"].some(field => clean(draft[field])) ? "installment" : "one-time";
+  const paymentMode = paymentChoice && paymentChoice.row === editing?.row ? paymentChoice.mode : defaultPaymentMode;
   const change = (field: string, value: string) => {
-    if (field === "Status" && value.toLowerCase() === "winning" && !isWinningRecord(draft)) { setConfirmWinning(true); return; }
+    if (field === "Status" && value.toLowerCase() === "winning" && !winning) { setConfirmWinning(true); return; }
     setDraft({ ...draft, [field]: value });
   };
-  return <><Dialog open={Boolean(editing)} onOpenChange={open => !open && !saving && onClose()}><DialogContent className={`merged-sales-dialog ${winning ? "winning-record-dialog" : ""}`}><DialogHeader><DialogTitle>{canEdit ? "Edit" : "View"} sales opportunity</DialogTitle><DialogDescription>Changes save to the existing row in Sales 2026 · Pipeline Tour.</DialogDescription></DialogHeader>{winning && <FinancialVisual values={draft}/>}<datalist id="merged-sales-emails">{ownerSuggestions.map(email => <option key={email} value={email}/>)}</datalist><div className="merged-sales-scroll"><FieldSection title="Overview" fields={OVERVIEW_FIELDS.filter(field => field !== "Rejection Cause" || isRejected(draft.Status))} values={draft} options={options} disabled={!canEdit} onChange={change}/><FieldSection title="Itinerary" fields={ITINERARY_FIELDS} values={draft} options={options} disabled={!canEdit} onChange={change}/>{winning && <FieldSection title="Winning" fields={WINNING_FIELDS} values={draft} options={options} disabled={!canEdit} onChange={change} gold/>}{winning && <section className="merged-field-section formula-section"><h3>Calculated financial fields</h3><div>{FORMULA_FIELDS.map(field => <label key={field}><span>{field}</span><Input value={draft[field] || ""} disabled/></label>)}</div></section>}</div><DialogFooter className="pipeline-edit-actions"><Button variant="outline" onClick={onClose} disabled={saving}>Close</Button>{canEdit && <Button onClick={onSave} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>}</DialogFooter></DialogContent></Dialog><Dialog open={confirmWinning} onOpenChange={setConfirmWinning}><DialogContent className="winning-confirm-dialog"><DialogHeader><DialogTitle>Change this record to Winning?</DialogTitle><DialogDescription>Winning fields will become available on this same Pipeline Tour row. No row will be moved or deleted.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setConfirmWinning(false)}>Cancel</Button><Button onClick={() => { setDraft({ ...draft, Status: "Winning", "Project Owner": draft["Project Owner"] || requester || "" }); setConfirmWinning(false); }}>Confirm Winning</Button></DialogFooter></DialogContent></Dialog></>;
+  const tryClose = () => { if (dirty) setConfirmClose(true); else onClose(); };
+
+  async function patchRecord(changes: Record<string, string>, action: "request" | "winning") {
+    if (!editing) return;
+    const response = await fetch("/api/sales-pipeline", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ row: editing.row, changes }) });
+    const data = await response.json();
+    if (!response.ok || !data.item) throw new Error(data.error || "Sales 2026 did not confirm this update.");
+    onRecordUpdated(data.item);
+    toast.success(action === "request" ? "Itinerary requested" : "Moved to Winning", { description: `Pipeline Tour confirmed row ${editing.row}.` });
+  }
+
+  async function requestItinerary() {
+    if (!editing || requesting || itineraryMissing.length) return;
+    if (!requestStatus && !clean(draft["Itin: Status"])) { toast.error("The sheet dropdown has no Request status", { description: "Add Request or Requested to the Itinerary Status validation list first." }); return; }
+    if (!["Project Owner", "Itin: Proceed by"].every(field => /^\S+@\S+\.\S+$/.test(clean(draft[field])))) { toast.error("Project Owner and Itin: Proceed by require valid email addresses"); return; }
+    setRequesting(true);
+    try {
+      const status = clean(draft["Itin: Status"]) || requestStatus || "";
+      const changes = Object.fromEntries([...ITINERARY_FIELDS, "Project Owner"].map(field => [field, field === "Itin: Status" ? status : draft[field] || ""]));
+      await patchRecord(changes, "request");
+    } catch (error) { toast.error("Couldn’t request the itinerary", { description: error instanceof Error ? error.message : "Please try again." }); }
+    finally { setRequesting(false); }
+  }
+
+  async function moveToWinning() {
+    if (!editing || moving || winningMissing.length) return;
+    setMoving(true);
+    try {
+      const changes = Object.fromEntries(allEditableFields.filter(field => clean(draft[field]) !== clean(editing.values[field])).map(field => [field, draft[field] || ""]));
+      changes.Status = "Winning";
+      if (!changes["Project Owner"] && !clean(draft["Project Owner"]) && requester) changes["Project Owner"] = requester;
+      await patchRecord(changes, "winning");
+      setConfirmWinning(false);
+    } catch (error) { toast.error("Couldn’t move to Winning", { description: error instanceof Error ? error.message : "Please try again." }); }
+    finally { setMoving(false); }
+  }
+
+  return <>
+    <Dialog open={Boolean(editing)} onOpenChange={open => !open && !saving && tryClose()}>
+      <DialogContent className={`merged-sales-dialog ${winning ? "winning-record-dialog" : ""}`}>
+        <DialogHeader><DialogTitle>{canEdit ? "Edit" : "View"} sales opportunity</DialogTitle><DialogDescription>Changes save to the existing row in Sales 2026 · Pipeline Tour.</DialogDescription></DialogHeader>
+        {winning && <FinancialVisual values={draft}/>}<datalist id="merged-sales-emails">{ownerSuggestions.map(email => <option key={email} value={email}/>)}</datalist>
+        <div className="merged-sales-scroll">
+          <FieldSection title="Overview" fields={OVERVIEW_FIELDS.filter(field => field !== "Rejection Cause" || isRejected(draft.Status))} values={draft} options={options} disabled={!canEdit} onChange={change}/>
+          <ItinerarySection values={draft} options={options} disabled={!canEdit} missing={itineraryMissing} done={itineraryDone} requesting={requesting} onChange={change} onRequest={requestItinerary}/>
+          {winning && <><FieldSection title="Winning" fields={WINNING_FIELDS.filter(field => !field.startsWith("P:"))} values={draft} options={options} disabled={!canEdit} onChange={change} gold/><PaymentSection values={draft} disabled={!canEdit} mode={paymentMode} onModeChange={next => editing && setPaymentChoice({ row: editing.row, mode: next })} onChange={change}/></>}
+          {winning && <section className="merged-field-section formula-section"><h3>Calculated financial fields</h3><div>{FORMULA_FIELDS.map(field => <label key={field}><span>{field}</span><Input value={draft[field] || ""} disabled/></label>)}</div></section>}
+        </div>
+        <DialogFooter className="pipeline-edit-actions"><Button variant="outline" onClick={tryClose} disabled={saving || requesting || moving}>Close</Button>{canEdit && <Button onClick={onSave} disabled={saving || requesting || moving}>{saving ? "Saving…" : "Save"}</Button>}{canEdit && !winning && <Button variant="outline" onClick={() => setConfirmWinning(true)} disabled={Boolean(winningMissing.length) || saving || requesting || moving}><Trophy/> Move to Winning</Button>}</DialogFooter>
+        {!winning && winningMissing.length > 0 && <p className="action-missing-note">Move to Winning needs: {winningMissing.map(labelFor).join(", ")}.</p>}
+      </DialogContent>
+    </Dialog>
+    <Dialog open={confirmWinning} onOpenChange={setConfirmWinning}><DialogContent className="winning-confirm-dialog"><DialogHeader><DialogTitle>Change this record to Winning?</DialogTitle><DialogDescription>Winning fields will become available on this same Pipeline Tour row. No row will be moved or deleted.</DialogDescription></DialogHeader>{winningMissing.length > 0 && <p className="dialog-validation-error"><AlertTriangle/> Complete: {winningMissing.map(labelFor).join(", ")}.</p>}<DialogFooter><Button variant="outline" onClick={() => setConfirmWinning(false)}>Cancel</Button><Button onClick={moveToWinning} disabled={moving || Boolean(winningMissing.length)}>{moving ? "Saving…" : "Confirm Winning"}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={confirmClose} onOpenChange={setConfirmClose}><DialogContent className="winning-confirm-dialog"><DialogHeader><DialogTitle>Discard unsaved changes?</DialogTitle><DialogDescription>Your edits have not been saved to Pipeline Tour.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setConfirmClose(false)}>Keep editing</Button><Button onClick={() => { setConfirmClose(false); onClose(); }}>Discard changes</Button></DialogFooter></DialogContent></Dialog>
+  </>;
 }
 function FieldSection({ title, fields, values, options, disabled, onChange, gold = false }: { title: string; fields: string[]; values: Record<string, string>; options: Record<string, string[]>; disabled: boolean; onChange: (field: string, value: string) => void; gold?: boolean }) {
-  return <section className={`merged-field-section ${gold ? "gold" : ""}`}><h3>{title}</h3><div>{fields.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={options[field] || []} disabled={disabled} onChange={value => onChange(field, value)}/>)}</div></section>;
+  return <section className={`merged-field-section ${gold ? "gold" : ""}`}><h3>{title}</h3><div>{fields.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={options[field] || []} disabled={disabled || field === "AI Summary"} onChange={value => onChange(field, value)}/>)}</div></section>;
 }
-function EditorField({ field, value, options, disabled, onChange }: { field: string; value: string; options: string[]; disabled: boolean; onChange: (value: string) => void }) {
+function ItinerarySection({ values, options, disabled, missing, done, requesting, onChange, onRequest }: { values: Record<string, string>; options: Record<string, string[]>; disabled: boolean; missing: string[]; done: boolean; requesting: boolean; onChange: (field: string, value: string) => void; onRequest: () => void }) {
+  const complete = REQUIRED_ITINERARY_FIELDS.length - missing.length;
+  return <section className="merged-field-section itinerary-request-section"><header><div><h3>Itinerary</h3><p>Complete the itinerary information, then click Request Itinerary.</p></div><span className={missing.length ? "incomplete" : "complete"}>{complete}/{REQUIRED_ITINERARY_FIELDS.length} required fields</span></header><div className="itinerary-progress"><i style={{ width: `${complete / REQUIRED_ITINERARY_FIELDS.length * 100}%` }}/></div>{missing.length > 0 && <p className="itinerary-missing">Missing: {missing.map(labelFor).join(", ")}.</p>}<div>{ITINERARY_FIELDS.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={options[field] || []} disabled={disabled} onChange={value => onChange(field, value)} overdue={field === "Itin: Deadline" && !done}/>)}</div>{!disabled && <Button className="request-itinerary-button" variant="outline" onClick={onRequest} disabled={requesting || Boolean(missing.length)}>{requesting ? "Requesting…" : "Request Itinerary"}</Button>}</section>;
+}
+function PaymentSection({ values, disabled, mode, onModeChange, onChange }: { values: Record<string, string>; disabled: boolean; mode: "one-time" | "installment"; onModeChange: (mode: "one-time" | "installment") => void; onChange: (field: string, value: string) => void }) {
+  const fields = mode === "one-time" ? ["P: N/A"] : ["P: 1", "P: 2", "P: 3", "P: 4"];
+  return <section className="merged-field-section gold payment-section"><header><h3>Payment</h3><div className="payment-mode-switch"><button type="button" className={mode === "one-time" ? "active" : ""} onClick={() => onModeChange("one-time")}>One-time Payment</button><button type="button" className={mode === "installment" ? "active" : ""} onClick={() => onModeChange("installment")}>Installment Payment</button></div></header><div>{fields.map(field => <EditorField key={field} field={field} value={values[field] || ""} options={[]} disabled={disabled} onChange={value => onChange(field, value)}/>)}</div></section>;
+}
+function EditorField({ field, value, options, disabled, onChange, overdue = false }: { field: string; value: string; options: string[]; disabled: boolean; onChange: (value: string) => void; overdue?: boolean }) {
   const full = ["Requirement", "AI Summary", "Note", "Prioritize"].includes(field);
   if (field === "Prioritize") return <label className="merged-field-full"><span>Prioritize</span><div className="priority-stars">{[1, 2, 3, 4, 5].map(star => <button type="button" key={star} disabled={disabled} className={star <= Number(value.match(/[1-5]/)?.[0] || 0) ? "active" : ""} onClick={() => onChange(String(star))}>★</button>)}</div></label>;
-  const type = field.includes("Date") || field.includes("Deadline") ? "date" : field.includes("Link") || field === "Folder" ? "url" : field === "Project Owner" || field === "Itin: Proceed by" ? "email" : "text";
+  const dropdown = ["Customer's Type", "Segment", "Status", "Itin: Status", "Winning Status"].includes(field);
+  const type = field === "Travel Date" ? "text" : field.includes("Date") || field.includes("Deadline") ? "date" : field.includes("Link") || field === "Folder" ? "url" : field === "Project Owner" || field === "Itin: Proceed by" ? "email" : "text";
   const renderedValue = type === "date" ? dateInput(value) : value;
-  return <label className={full ? "merged-field-full" : ""}><span>{field}</span>{options.length ? <Select disabled={disabled} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={`Select ${field}`}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select> : ["Requirement", "AI Summary", "Note", "Itin: Brief", "Price Brief"].includes(field) ? <Textarea disabled={disabled} value={value} onChange={event => onChange(event.target.value)}/> : <Input disabled={disabled} list={type === "email" ? "merged-sales-emails" : undefined} type={type} value={renderedValue} onChange={event => onChange(event.target.value)}/>}</label>;
+  const travelError = field === "Travel Date" && Boolean(value) && !validTravelDate(value);
+  const overdueNow = overdue && value && dateValue(value) && dateValue(value)!.getTime() < new Date().setHours(0, 0, 0, 0);
+  return <label className={full ? "merged-field-full" : ""}><span>{labelFor(field)}{field === "AI Summary" && <small>Read-only</small>}{overdueNow && <b className="overdue-label">Overdue</b>}</span>{dropdown ? <><Select disabled={disabled || options.length === 0} value={value} onValueChange={onChange}><SelectTrigger><SelectValue placeholder={options.length ? `Select ${labelFor(field)}` : "No sheet options available"}/></SelectTrigger><SelectContent className="sales-sort-menu">{options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select>{options.length === 0 && <small className="field-error">Waiting for this dropdown list from Google Sheets.</small>}</> : ["Requirement", "AI Summary", "Note", "Itin: Brief", "Price Brief"].includes(field) ? <Textarea disabled={disabled} value={value} onChange={event => onChange(event.target.value)}/> : <div className="field-input-with-action"><Input disabled={disabled} list={type === "email" ? "merged-sales-emails" : undefined} type={type} value={renderedValue} placeholder={field === "Travel Date" ? "e.g. 12 Jan 2027 or 12–18 Jan 2027" : undefined} aria-invalid={travelError} onChange={event => onChange(event.target.value)}/>{validLink(value) && (field.includes("Link") || field === "Folder") && <a href={value} target="_blank" rel="noreferrer" aria-label={`Open ${labelFor(field)}`}><ExternalLink/></a>}</div>}{field === "Travel Date" && <small className={travelError ? "field-error" : "field-guide"}>{travelError ? "Use a specific date with Jan, Feb, Mar… Generic durations are not accepted." : "Use a specific date or range. Month format: Jan, Feb, Mar…"}</small>}</label>;
 }
 function FinancialVisual({ values }: { values: Record<string, string> }) {
   const revenue = numberValue(values["Project Value (excld VAT/WHT)"]) || numberValue(values["Project Value"]), cost = numberValue(values.Cost), profit = numberValue(values.Profit) || revenue - cost, margin = numberValue(values["Profit Margin %"]) || (revenue ? profit / revenue * 100 : 0);
