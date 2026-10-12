@@ -5,6 +5,7 @@ export type ContentItem = {
   status: string;
   project: string;
   platform: string;
+  platforms?: string[];
   type: string;
   topic: string;
   note: string;
@@ -28,3 +29,11 @@ export type ContentItem = {
   metaMatched?: string[];
   metaWarnings?: string[];
 };
+
+export type PlannerDropdown = {
+  header: string;
+  options: string[];
+  colors?: Record<string, string>;
+};
+
+export type PlannerDropdowns = Record<string, PlannerDropdown>;
