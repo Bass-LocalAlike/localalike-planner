@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { canEditPlanner, getRole } from "@/lib/access";
+import { pageAccess } from "@/lib/access";
 
 type PipelineRow = { row: number; values: Record<string, string> };
 
-async function access() {
+async function access(request:Request) {
   const user = await getChatGPTUser();
-  return user ? { user, role: await getRole(user.email) } : { user: null, role: null };
+  const key=requestedSheet(request)==="Itinerary"?"sales.itinerary":"sales.pipeline";
+  return user ? { user, access: await pageAccess(user.email,key) } : { user: null, access: null };
 }
 
 function endpoint(sheetName: string) {
@@ -26,9 +27,9 @@ function requestedSheet(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const { user, role } = await access();
+    const { user, access:permission } = await access(request);
     if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-    if (!role) return NextResponse.json({ error: "Access not assigned" }, { status: 403 });
+    if (!permission?.view) return NextResponse.json({ error: "You do not have access to this sales page" }, { status: 403 });
     const sheetName = requestedSheet(request);
     const response = await fetch(endpoint(sheetName), { cache: "no-store", redirect: "follow" });
     const result = await response.json() as { ok?: boolean; error?: string; sheet?: string; rows?: PipelineRow[]; headers?: string[]; editableHeaders?: string[] };
@@ -42,9 +43,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const { user, role } = await access();
+    const { user, access:permission } = await access(request);
     if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-    if (!canEditPlanner(role)) return NextResponse.json({ error: "Your role has view-only access" }, { status: 403 });
+    if (!permission?.edit) return NextResponse.json({ error: "This sales page is read only for your account" }, { status: 403 });
     const body = await request.json() as { row?: unknown; changes?: unknown };
     const row = Number(body.row);
     if (!Number.isInteger(row) || row < 2) return NextResponse.json({ error: "Invalid sales row" }, { status: 400 });

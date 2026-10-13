@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { canEditPlanner, getRole } from "@/lib/access";
+import { pageAccess } from "@/lib/access";
 import { linkDb, listTrackedLinks, normalizeSlug, trackingBaseUrl } from "@/lib/tracked-links";
 
-async function access(write=false) { const user=await getChatGPTUser(); const role=user?await getRole(user.email):null; return {user,allowed:!!role&&(!write||canEditPlanner(role))}; }
+async function access(write=false) { const user=await getChatGPTUser(); const permission=user?await pageAccess(user.email,"marketing.link_tracker"):null; return {user,allowed:!!permission&&(write?permission.edit:permission.view)}; }
 const clean=(value:unknown)=>typeof value==="string"?value.trim():"";
 const validUrl=(value:string)=>{try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)}catch{return false}};
 const payload=(rows:Awaited<ReturnType<typeof listTrackedLinks>>)=>({baseUrl:trackingBaseUrl(),links:rows.map(row=>({...row,active:Boolean(row.active),trackingUrl:`${trackingBaseUrl()}/${row.slug}`}))});

@@ -1,0 +1,73 @@
+export const PAGE_KEYS = [
+  "overview",
+  "marketing.overview","marketing.chats","marketing.campaign","marketing.content_studio",
+  "marketing.outsource","marketing.calendar","marketing.join_tour","marketing.leads",
+  "marketing.ideation","marketing.competition","marketing.reports",
+  "marketing.assign","marketing.post_today","marketing.link_tracker","marketing.comments",
+  "marketing.performance","marketing.assets",
+  "sales.performance","sales.pipeline","sales.itinerary",
+  "project.performance","project.operation","project.reports","project.marketing_tracks",
+  "settings.roles","settings.connections",
+] as const;
+
+export type PageKey=(typeof PAGE_KEYS)[number];
+export type PagePermission="none"|"read"|"edit";
+export type PermissionMap=Record<PageKey,PagePermission>;
+export const ROLE_PRESETS=[
+  "admin","marketing_head","marketing_chat_admin","marketing_outsource","marketing_internal",
+  "sales_head","sales_staff","project_head","project_staff","custom",
+] as const;
+export type RolePreset=(typeof ROLE_PRESETS)[number];
+
+const all=(value:PagePermission)=>Object.fromEntries(PAGE_KEYS.map(key=>[key,value])) as PermissionMap;
+const preset=(entries:Partial<PermissionMap>)=>({...all("none"),overview:"read",...entries});
+const grant=(keys:PageKey[],level:PagePermission="read")=>Object.fromEntries(keys.map(key=>[key,level])) as Partial<PermissionMap>;
+const marketingAll=PAGE_KEYS.filter(key=>key.startsWith("marketing.")) as PageKey[];
+const projectAll=PAGE_KEYS.filter(key=>key.startsWith("project.")) as PageKey[];
+
+export const ROLE_LABELS:Record<RolePreset,string>={
+  admin:"Admin",marketing_head:"Marketing › Head",marketing_chat_admin:"Marketing › Chat Admin",
+  marketing_outsource:"Marketing › Outsource",marketing_internal:"Marketing › Internal Team",
+  sales_head:"Sales › Head",sales_staff:"Sales › Staff",project_head:"Project Team › Head",
+  project_staff:"Project Team › Staff",custom:"Custom",
+};
+
+export const PERMISSION_GROUPS=[
+ {label:"General",pages:[["overview","Overview"]]},
+ {label:"Marketing",pages:[
+  ["marketing.overview","Marketing Overview"],["marketing.chats","Chats"],["marketing.campaign","Campaign"],
+  ["marketing.content_studio","Content Studio"],["marketing.outsource","Outsource Team"],["marketing.calendar","Calendar"],
+  ["marketing.join_tour","Join Tour"],["marketing.leads","Leads"],["marketing.ideation","Ideation"],
+  ["marketing.competition","Competition"],["marketing.reports","Get Reports"],["marketing.assign","Assign to Marketing"],
+  ["marketing.post_today","Post Today"],["marketing.link_tracker","Link Tracker"],["marketing.comments","Comment"],
+  ["marketing.performance","Performance"],["marketing.assets","Assets"],
+ ]},
+ {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"]]},
+ {label:"Project",pages:[["project.performance","Project Performance"],["project.operation","Operation"],["project.reports","Reports"],["project.marketing_tracks","Marketing Tracks"]]},
+ {label:"Settings",pages:[["settings.roles","Roles & access"],["settings.connections","Connection & Sources"]]},
+] as const satisfies ReadonlyArray<{label:string;pages:ReadonlyArray<readonly [PageKey,string]>}>;
+
+export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={
+  admin:all("edit"),
+  marketing_head:preset({...grant(marketingAll,"edit"),"project.marketing_tracks":"read"}),
+  marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.campaign","marketing.content_studio","marketing.calendar","marketing.leads","marketing.reports","marketing.comments"],"edit")}),
+  marketing_outsource:preset({...grant(["marketing.content_studio","marketing.outsource","marketing.calendar","marketing.campaign","marketing.assets"],"edit")}),
+  marketing_internal:preset({...grant(["marketing.overview","marketing.campaign","marketing.content_studio","marketing.calendar","marketing.join_tour","marketing.ideation","marketing.competition","marketing.assets"],"edit"),"project.marketing_tracks":"read"}),
+  sales_head:preset({...grant(["sales.performance","sales.pipeline","sales.itinerary","marketing.leads","marketing.join_tour"],"edit")}),
+  sales_staff:preset({"sales.performance":"read","sales.pipeline":"edit","sales.itinerary":"edit","marketing.leads":"read","marketing.join_tour":"read"}),
+  project_head:preset({...grant(projectAll,"edit"),"marketing.calendar":"read","marketing.join_tour":"read"}),
+  project_staff:preset({"project.performance":"read","project.operation":"edit","project.reports":"read","project.marketing_tracks":"edit","marketing.calendar":"read"}),
+  custom:preset({}),
+};
+
+export function normalizeRole(value:string):RolePreset{
+  if((ROLE_PRESETS as readonly string[]).includes(value))return value as RolePreset;
+  if(value==="owner"||value==="admin")return "admin";
+  if(value==="editor")return "marketing_internal";
+  return "custom";
+}
+export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
+  return {...ROLE_PERMISSIONS[normalizeRole(role)],...(overrides||{})};
+}
+export function canView(permissions:Partial<PermissionMap>|null|undefined,key:PageKey){return permissions?.[key]==="read"||permissions?.[key]==="edit";}
+export function canEdit(permissions:Partial<PermissionMap>|null|undefined,key:PageKey){return permissions?.[key]==="edit";}

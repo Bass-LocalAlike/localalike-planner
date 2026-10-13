@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { canEditPlanner, getRole } from "@/lib/access";
+import { pageAccess } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
 const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
@@ -18,7 +18,7 @@ async function assets(token:string,storedJson:string){const found=new Map<string
 async function connection(){const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)throw new Error("Connect Meta first");return {token:await decryptValue(stored.encryptedToken),assets:await assets(await decryptValue(stored.encryptedToken),stored.assetsJson)}}
 
 export async function GET(){
- const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
+ const user=await getChatGPTUser(),permission=user?await pageAccess(user.email,"marketing.comments"):null;if(!user)return NextResponse.json({error:"Sign in required"},{status:401});if(!permission?.view)return NextResponse.json({error:"Comments access required"},{status:403});
  try{const connected=await connection(),comments:CommentItem[]=[],warnings:string[]=[];
   for(const asset of connected.assets){const token=asset.access_token||connected.token;
    if(asset.id)try{const result=await graph(`${asset.id}/published_posts`,token,{fields:"id,message,created_time,permalink_url,full_picture,comments.limit(50){id,message,created_time,from{id,name},comments.limit(20){id,message,created_time,from{id,name}}}",limit:"40"}) as {data?:FacebookPost[]};for(const post of result.data||[])for(const comment of post.comments?.data||[])comments.push({id:comment.id,platform:"facebook",assetId:asset.id!,message:comment.message||"",author:comment.from?.name||"Facebook user",createdAt:comment.created_time||"",postId:post.id,postCaption:post.message||"Facebook post",postUrl:post.permalink_url||"",thumbnail:post.full_picture||"",accountName:asset.name||"Facebook",replies:comment.comments?.data||[]})}catch(error){warnings.push(`Facebook: ${error instanceof Error?error.message:"Comments unavailable"}`)}
@@ -29,7 +29,7 @@ export async function GET(){
 }
 
 export async function POST(request:Request){
- const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!canEditPlanner(role))return NextResponse.json({error:"Editor access required"},{status:403});
+ const user=await getChatGPTUser(),permission=user?await pageAccess(user.email,"marketing.comments"):null;if(!user)return NextResponse.json({error:"Sign in required"},{status:401});if(!permission?.edit)return NextResponse.json({error:"Comments are read only for your account"},{status:403});
  const body=await request.json().catch(()=>null) as {platform?:string;assetId?:string;commentId?:string;message?:string}|null,commentId=body?.commentId?.trim()||"",assetId=body?.assetId?.trim()||"",message=body?.message?.trim()||"";if(!commentId||!assetId||!message)return NextResponse.json({error:"Comment, account, and reply are required"},{status:400});if(message.length>8000)return NextResponse.json({error:"Reply is too long"},{status:400});
  try{const connected=await connection(),asset=connected.assets.find(item=>item.id===assetId);if(!asset)throw new Error("The Page connected to this comment is no longer assigned");const token=asset.access_token||connected.token,path=body?.platform==="instagram"?`${commentId}/replies`:`${commentId}/comments`,url=new URL(`${GRAPH}/${path}`);url.searchParams.set("access_token",token);const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({message}),cache:"no-store"}),result=await response.json() as {id?:string;error?:{message?:string}};if(!response.ok||!result.id)throw new Error(result.error?.message||"Meta did not accept the reply");return NextResponse.json({ok:true,id:result.id,accountName:body?.platform==="instagram"?(asset.instagram_business_account?.username?`@${asset.instagram_business_account.username}`:asset.instagram_business_account?.name):asset.name})
  }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Couldn’t publish reply"},{status:502})}

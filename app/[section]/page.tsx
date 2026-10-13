@@ -2,8 +2,18 @@ import { notFound } from "next/navigation";
 import Dashboard from "../page";
 
 const sections = {
+  "marketing-overview": "Marketing Overview",
+  chats: "Chats",
+  campaign: "Campaign",
   "assign-marketing": "Assign to Marketing",
   planner: "Planner",
+  "outsource-team": "Outsource Team",
+  calendar: "Marketing Calendar",
+  "join-tour": "Join Tour",
+  leads: "Leads",
+  ideation: "Ideation",
+  competition: "Competition",
+  "get-reports": "Get Reports",
   "post-today": "Post Today",
   "link-tracker": "Link Tracker",
   "sales-performance": "Sales Performance",
@@ -14,6 +24,10 @@ const sections = {
   assets: "Assets",
   connections: "Connections",
   roles: "Roles",
+  "project-performance": "Project Performance",
+  operation: "Operation",
+  "project-reports": "Project Reports",
+  "marketing-tracks": "Marketing Tracks",
 } as const;
 
 export default async function DashboardSection({

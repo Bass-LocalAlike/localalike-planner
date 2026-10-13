@@ -29,6 +29,13 @@
       "when": 1790684912912,
       "tag": "0003_mean_juggernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1791860000000,
+      "tag": "0004_page_permissions",
+      "breakpoints": true
     }
   ]
 }

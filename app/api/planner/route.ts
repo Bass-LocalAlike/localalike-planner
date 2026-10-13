@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { canEditPlanner, getRole } from "@/lib/access";
+import { pageAccess } from "@/lib/access";
 
 const shortDate = (value: string) => { if (!value) return "Unscheduled"; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "Asia/Bangkok" }); };
 const dateInput = (value: string) => { if (!value || value.toLowerCase() === "unscheduled") return ""; const date = new Date(value); if (Number.isNaN(date.getTime())) return ""; const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Bangkok" }).formatToParts(date); const get = (type: string) => parts.find((part) => part.type === type)?.value || ""; return `${get("year")}-${get("month")}-${get("day")}`; };
@@ -35,7 +35,7 @@ function plannerDropdowns(value:unknown){
  }));
 }
 
-async function currentRole() { const user = await getChatGPTUser(); return user ? { user, role: await getRole(user.email) } : { user: null, role: null }; }
+async function currentAccess() { const user = await getChatGPTUser(); return user ? { user, access: await pageAccess(user.email,"marketing.content_studio") } : { user: null, access: null }; }
 async function readPlanner(writeUrl:string,secret:string){
   let lastError="Google Sheets did not respond";
   for(let attempt=0;attempt<3;attempt++){
@@ -51,9 +51,9 @@ async function readPlanner(writeUrl:string,secret:string){
 
 export async function GET() {
   try {
-    const { user, role } = await currentRole();
+    const { user, access } = await currentAccess();
     if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-    if (!role) return NextResponse.json({ error: "Access not assigned" }, { status: 403 });
+    if (!access?.view) return NextResponse.json({ error: "You do not have access to Content Studio" }, { status: 403 });
     const writeUrl = process.env.PLANNER_WRITE_URL, secret = process.env.PLANNER_WRITE_SECRET;
     if (!writeUrl || !secret) throw new Error("Planner connection is not configured");
     const {rows,headers,dropdowns}=await readPlanner(writeUrl,secret);
@@ -64,9 +64,9 @@ export async function GET() {
 const WRITABLE_FIELDS = new Set(["date", "mark", "status", "project", "platform", "type", "topic", "words", "briefLink", "caption", "norteStatus", "bilingualReview", "callToAction", "finalUrl", "noAds", "facebookPostLink", "instagramPostLink", "assignedBy", "note"]);
 
 export async function PATCH(request: Request) {
-  const { user, role } = await currentRole();
+  const { user, access } = await currentAccess();
   if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  if (!canEditPlanner(role)) return NextResponse.json({ error: "Your role has view-only access" }, { status: 403 });
+  if (!access?.edit) return NextResponse.json({ error: "Content Studio is read only for your account" }, { status: 403 });
   const writeUrl = process.env.PLANNER_WRITE_URL, secret = process.env.PLANNER_WRITE_SECRET;
   if (!writeUrl || !secret) return NextResponse.json({ error: "Planner writing is not configured" }, { status: 503 });
   try {

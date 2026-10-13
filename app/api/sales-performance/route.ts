@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { canEditPlanner, getRole } from "@/lib/access";
+import { pageAccess } from "@/lib/access";
 
 const TARGET_SHEETS = { yearly: "Y: Target", monthly: "M: Target" } as const;
 
 async function access() {
   const user = await getChatGPTUser();
-  return user ? { user, role: await getRole(user.email) } : { user: null, role: null };
+  return user ? { user, permission: await pageAccess(user.email,"sales.performance") } : { user: null, permission: null };
 }
 
 function endpoint(sheet: string) {
@@ -30,9 +30,9 @@ async function read(sheet: string) {
 
 export async function GET() {
   try {
-    const { user, role } = await access();
+    const { user, permission } = await access();
     if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-    if (!role) return NextResponse.json({ error: "Access not assigned" }, { status: 403 });
+    if (!permission?.view) return NextResponse.json({ error: "You do not have access to Sales Performance" }, { status: 403 });
     const [yearly, monthly] = await Promise.all([read(TARGET_SHEETS.yearly), read(TARGET_SHEETS.monthly)]);
     return NextResponse.json({ yearly, monthly, refreshedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
   } catch (error) {
@@ -42,9 +42,9 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const { user, role } = await access();
+    const { user, permission } = await access();
     if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-    if (!canEditPlanner(role)) return NextResponse.json({ error: "Your role has view-only access" }, { status: 403 });
+    if (!permission?.edit) return NextResponse.json({ error: "Sales Performance is read only for your account" }, { status: 403 });
     const body = await request.json() as { row?: unknown; changes?: unknown };
     const row = Number(body.row);
     if (!Number.isInteger(row) || row < 4) return NextResponse.json({ error: "Invalid monthly target row" }, { status: 400 });
