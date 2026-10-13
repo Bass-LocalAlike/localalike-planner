@@ -79,13 +79,18 @@
 
 /* Sales Performance comparison details */
 .monthly-chart-area{overflow:visible}
-.monthly-value-tooltip{position:absolute;z-index:20;bottom:calc(100% + 10px);left:50%;display:none;width:220px;transform:translateX(-50%);gap:5px;padding:12px;border:1px solid #dfe4f1;border-radius:13px;color:#202b47;background:#fff;box-shadow:0 14px 34px #2432592b;text-align:left;white-space:normal}
+.monthly-value-tooltip{position:absolute;z-index:40;top:10px;left:50%;display:none;width:220px;transform:translateX(-50%);gap:5px;padding:12px;border:1px solid #dfe4f1;border-radius:13px;color:#202b47;background:#fff;box-shadow:0 14px 34px #2432592b;text-align:left;white-space:normal}
 .monthly-value-tooltip strong,.monthly-value-tooltip b,.monthly-value-tooltip small{display:block;min-height:0!important;justify-content:flex-start!important;font-size:10px!important}
 .monthly-value-tooltip strong{color:#6f7891;font-size:9px!important;text-transform:uppercase;letter-spacing:.06em}
 .monthly-value-tooltip b{font-size:11px!important}
 .monthly-bars-v2>button:hover .monthly-value-tooltip,.monthly-bars-v2>button:focus-visible .monthly-value-tooltip{display:grid}
+.monthly-performance-card,.monthly-bars-v2{overflow:visible!important}
+.monthly-performance-card{position:relative;z-index:3}
+.monthly-bars-v2>button:hover,.monthly-bars-v2>button:focus-visible{z-index:35}
+.monthly-bars-v2>button:first-child .monthly-value-tooltip{left:0;transform:none}
+.monthly-bars-v2>button:last-child .monthly-value-tooltip{right:0;left:auto;transform:none}
 .negative-bar{background:linear-gradient(180deg,#e56d78,#bd3445)!important}
-@media(max-width:760px){.monthly-value-tooltip{position:fixed;right:14px;bottom:18px;left:14px;width:auto;transform:none}.monthly-bars-v2>button.selected .monthly-value-tooltip{display:grid}}
+@media(max-width:760px){.monthly-bars-v2{overflow-x:auto!important;overflow-y:hidden!important}.monthly-value-tooltip{position:fixed;top:auto;right:14px;bottom:18px;left:14px;width:auto;transform:none}.monthly-bars-v2>button.selected .monthly-value-tooltip{display:grid}}
 @media print{.monthly-value-tooltip{display:none!important}}
 .meta-dashboard > * {
   min-width: 0;
