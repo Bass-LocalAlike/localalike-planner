@@ -6,7 +6,7 @@ import type { PageKey } from "@/lib/page-permissions";
 const MODULES={
  projects:{key:"marketing.projects",sheets:["Project"]},
  exhibitions:{key:"marketing.exhibitions",sheets:["Exhibition"]},
- joinTours:{key:"marketing.join_tour",sheets:["Join Tour"]},
+ joinTours:{key:"marketing.join_tour",sheets:["Project"]},
  assets:{key:"marketing.assets",sheets:["Asset"]},
  ideas:{key:"marketing.ideation",sheets:["Ideas"]},
  tasks:{key:"marketing.tasks",sheets:["Tracker"]},
@@ -51,6 +51,34 @@ export async function GET(request:Request){
    return NextResponse.json({ok:true,sheet:"Asset",rows,total:rows.length,offset:0,limit:rows.length||25,schema,apiVersion:result.apiVersion||"asset-v2"},{headers:{"Cache-Control":"no-store"}});
   }
   const offset=Math.max(0,Number(url.searchParams.get("offset"))||0),limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||25));
+  if(moduleName==="joinTours"){
+   const search=(url.searchParams.get("q")||"").trim().toLowerCase();
+   let result:AppsResult;
+   try{result=await call({action:"v3.readRecords",sheet,search,offset,limit,includeSchema:true,filters:{"Project Type":"Join Tour"}})}catch(error){
+    if(!String(error instanceof Error?error.message:error).includes("Unsupported API action"))throw error;
+    // Legacy reads cannot filter before pagination; collect every page first.
+    const records:Array<{row:number;id?:string;values:string[]}>=[];
+    let pageOffset=0;
+    do{
+     const page=await call({action:"readTable",sheet,offset:pageOffset,limit:500,includeSchema:true});
+     result=page;
+     const pageRows=Array.isArray(page.rows)?page.rows as typeof records:[];
+     records.push(...pageRows);
+     if(!pageRows.length)break;
+     pageOffset+=pageRows.length;
+     const count=typeof page.total==="number"?page.total:typeof page.lastRow==="number"?Math.max(0,page.lastRow-1):null;
+     if(count!==null&&pageOffset>=count)break;
+    }while(true);
+    const schema=result!.schema as {headers?:string[];fields?:Array<{name:string;column:number}>}|undefined;
+    const headers=(result!.headers||schema?.headers) as string[]|undefined;
+    const index=headers?.findIndex(header=>header.trim().toLowerCase()==="project type")??-1;
+    const column=index>=0?index:(schema?.fields?.find(field=>field.name.trim().toLowerCase()==="project type")?.column??0)-1;
+    if(column<0)throw new Error("Project Type column is missing from Project");
+    const matching=records.filter(record=>String(record.values[column]||"").trim().toLowerCase()==="join tour"&&(!search||record.values.join(" ").toLowerCase().includes(search)));
+    result={...result!,rows:matching.slice(offset,offset+limit),total:matching.length,offset,limit,upgradeRequired:true};
+   }
+   return NextResponse.json(result,{headers:{"Cache-Control":"no-store"}});
+  }
   const body={action:"v3.readRecords",sheet,search:url.searchParams.get("q")||"",offset,limit,includeSchema:true,sort:{field:url.searchParams.get("sort")||"",direction:url.searchParams.get("direction")==="desc"?"desc":"asc"}};
   try{return NextResponse.json(await call(body),{headers:{"Cache-Control":"no-store"}})}catch(error){
    if(!String(error instanceof Error?error.message:error).includes("Unsupported API action"))throw error;
@@ -70,6 +98,7 @@ export async function POST(request:Request){
    const fieldByHeader=new Map<string,string>(ASSET_FIELDS.map(([header,field])=>[header,field])),changes=Object.fromEntries(Object.entries(body.changes).flatMap(([header,value])=>{const field=fieldByHeader.get(header);return field&&field!=="assetId"?[[field,value]]:[]}));
    return NextResponse.json(await call({action:body.row?"writeAsset":"createAsset",row:body.row,changes}));
   }
+  if(moduleName==="joinTours"&&!body.row)body.changes["Project Type"]="Join Tour";
   const command={action:"v3.writeRecord",sheet,row:body.row,id:body.id,changes:body.changes,expectedId:body.expectedId,expectedValues:body.expectedValues,requestId:body.requestId};
   try{return NextResponse.json(await call(command))}catch(error){
    if(!String(error instanceof Error?error.message:error).includes("Unsupported API action"))throw error;

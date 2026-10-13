@@ -62,7 +62,7 @@ const UPDATING_PAGES=new Set<ActivePage>(["Overview","Chats","Campaign","Outsour
 const DATABASE_MODULES:Partial<Record<ActivePage,DatabaseModule>>={
  "Projects & Campaigns":{slug:"projects",title:"Projects & Campaigns",description:"Manage marketing projects, objectives, owners, timelines, budgets, and status.",sheets:["Project"],recordLabel:"project"},
  "Exhibitions & Booths":{slug:"exhibitions",title:"Exhibitions & Booths",description:"Manage event participation, booth operations, logistics, budgets, and performance.",sheets:["Exhibition"],recordLabel:"exhibition"},
- "Join Tour":{slug:"joinTours",title:"Join Tours",description:"Manage marketing and promotional activity for scheduled join tours.",sheets:["Join Tour"],recordLabel:"tour"},
+ "Join Tour":{slug:"joinTours",title:"Join Tours",description:"Manage marketing and promotional activity for scheduled join tours.",sheets:["Project"],recordLabel:"tour",fixedFilter:{field:"Project Type",value:"Join Tour"}},
  "Assets":{slug:"assets",title:"Assets",description:"Browse and manage creative files, locations, tags, credits, and source links.",sheets:["Asset"],recordLabel:"asset"},
  "Ideation":{slug:"ideas",title:"Ideation",description:"Capture, review, prioritize, and develop ideas into content.",sheets:["Ideas"],recordLabel:"idea"},
  "Task Management":{slug:"tasks",title:"Task Management",description:"Manage assignments, priorities, deadlines, workflow stages, and linked content.",sheets:["Tracker"],recordLabel:"task"},
