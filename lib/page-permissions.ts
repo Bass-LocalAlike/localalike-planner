@@ -2,7 +2,8 @@ export const PAGE_KEYS = [
   "overview",
   "marketing.overview","marketing.chats","marketing.campaign","marketing.content_studio",
   "marketing.outsource","marketing.calendar","marketing.join_tour","marketing.leads",
-  "marketing.ideation","marketing.competition","marketing.reports",
+  "marketing.ideation","marketing.competition","marketing.reports","marketing.projects",
+  "marketing.exhibitions","marketing.tasks","marketing.team","marketing.operation_log","marketing.engagement",
   "marketing.assign","marketing.post_today","marketing.link_tracker","marketing.comments",
   "marketing.performance","marketing.assets",
   "sales.performance","sales.pipeline","sales.itinerary",
@@ -20,7 +21,7 @@ export const ROLE_PRESETS=[
 export type RolePreset=(typeof ROLE_PRESETS)[number];
 
 const all=(value:PagePermission)=>Object.fromEntries(PAGE_KEYS.map(key=>[key,value])) as PermissionMap;
-const preset=(entries:Partial<PermissionMap>)=>({...all("none"),overview:"read",...entries});
+const preset=(entries:Partial<PermissionMap>):PermissionMap=>({...all("none"),overview:"read" as PagePermission,...entries});
 const grant=(keys:PageKey[],level:PagePermission="read")=>Object.fromEntries(keys.map(key=>[key,level])) as Partial<PermissionMap>;
 const marketingAll=PAGE_KEYS.filter(key=>key.startsWith("marketing.")) as PageKey[];
 const projectAll=PAGE_KEYS.filter(key=>key.startsWith("project.")) as PageKey[];
@@ -35,12 +36,13 @@ export const ROLE_LABELS:Record<RolePreset,string>={
 export const PERMISSION_GROUPS=[
  {label:"General",pages:[["overview","Overview"]]},
  {label:"Marketing",pages:[
-  ["marketing.overview","Marketing Overview"],["marketing.chats","Chats"],["marketing.campaign","Campaign"],
-  ["marketing.content_studio","Content Studio"],["marketing.outsource","Outsource Team"],["marketing.calendar","Calendar"],
-  ["marketing.join_tour","Join Tour"],["marketing.leads","Leads"],["marketing.ideation","Ideation"],
-  ["marketing.competition","Competition"],["marketing.reports","Get Reports"],["marketing.assign","Assign to Marketing"],
-  ["marketing.post_today","Post Today"],["marketing.link_tracker","Link Tracker"],["marketing.comments","Comment"],
-  ["marketing.performance","Performance"],["marketing.assets","Assets"],
+  ["marketing.assign","Assign to Marketing"],["marketing.overview","Overview"],["marketing.projects","Projects & Campaigns"],
+  ["marketing.exhibitions","Exhibitions & Booths"],["marketing.join_tour","Join Tours"],["marketing.content_studio","Content Studio"],
+  ["marketing.calendar","Calendar"],["marketing.assets","Assets"],["marketing.ideation","Ideation"],["marketing.tasks","Task Management"],
+  ["marketing.team","Team Management"],["marketing.chats","Chats"],["marketing.comments","Comments"],["marketing.operation_log","Operation Log"],
+  ["marketing.leads","Leads"],["marketing.competition","Competition"],["marketing.link_tracker","Link Tracker"],["marketing.engagement","Engagement"],
+  ["marketing.performance","Performance"],["marketing.reports","Reports"],["marketing.campaign","Legacy Campaign"],["marketing.outsource","Legacy Outsource Team"],
+  ["marketing.post_today","Post Today"],
  ]},
  {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"]]},
  {label:"Project",pages:[["project.performance","Project Performance"],["project.operation","Operation"],["project.reports","Reports"],["project.marketing_tracks","Marketing Tracks"]]},
@@ -50,9 +52,9 @@ export const PERMISSION_GROUPS=[
 export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={
   admin:all("edit"),
   marketing_head:preset({...grant(marketingAll,"edit"),"project.marketing_tracks":"read"}),
-  marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.campaign","marketing.content_studio","marketing.calendar","marketing.leads","marketing.reports","marketing.comments"],"edit")}),
-  marketing_outsource:preset({...grant(["marketing.content_studio","marketing.outsource","marketing.calendar","marketing.campaign","marketing.assets"],"edit")}),
-  marketing_internal:preset({...grant(["marketing.overview","marketing.campaign","marketing.content_studio","marketing.calendar","marketing.join_tour","marketing.ideation","marketing.competition","marketing.assets"],"edit"),"project.marketing_tracks":"read"}),
+  marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.content_studio","marketing.calendar","marketing.leads","marketing.comments","marketing.engagement","marketing.reports"],"edit")}),
+  marketing_outsource:preset({...grant(["marketing.content_studio","marketing.calendar","marketing.assets","marketing.tasks"],"edit"),"marketing.projects":"read","marketing.team":"read"}),
+  marketing_internal:preset({...grant(["marketing.overview","marketing.projects","marketing.exhibitions","marketing.content_studio","marketing.calendar","marketing.join_tour","marketing.ideation","marketing.tasks","marketing.team","marketing.operation_log","marketing.leads","marketing.competition","marketing.assets"],"edit"),"project.marketing_tracks":"read"}),
   sales_head:preset({...grant(["sales.performance","sales.pipeline","sales.itinerary","marketing.leads","marketing.join_tour"],"edit")}),
   sales_staff:preset({"sales.performance":"read","sales.pipeline":"edit","sales.itinerary":"edit","marketing.leads":"read","marketing.join_tour":"read"}),
   project_head:preset({...grant(projectAll,"edit"),"marketing.calendar":"read","marketing.join_tour":"read"}),

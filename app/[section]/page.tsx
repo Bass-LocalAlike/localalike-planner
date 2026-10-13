@@ -3,6 +3,13 @@ import Dashboard from "../page";
 
 const sections = {
   "marketing-overview": "Marketing Overview",
+  projects: "Projects & Campaigns",
+  exhibitions: "Exhibitions & Booths",
+  tasks: "Task Management",
+  team: "Team Management",
+  "operation-log": "Operation Log",
+  engagement: "Engagement",
+  reports: "Reports",
   chats: "Chats",
   campaign: "Campaign",
   "assign-marketing": "Assign to Marketing",
