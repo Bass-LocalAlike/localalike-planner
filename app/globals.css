@@ -76,6 +76,17 @@
   min-width: 0;
   overflow: hidden;
 }
+
+/* Sales Performance comparison details */
+.monthly-chart-area{overflow:visible}
+.monthly-value-tooltip{position:absolute;z-index:20;bottom:calc(100% + 10px);left:50%;display:none;width:220px;transform:translateX(-50%);gap:5px;padding:12px;border:1px solid #dfe4f1;border-radius:13px;color:#202b47;background:#fff;box-shadow:0 14px 34px #2432592b;text-align:left;white-space:normal}
+.monthly-value-tooltip strong,.monthly-value-tooltip b,.monthly-value-tooltip small{display:block;min-height:0!important;justify-content:flex-start!important;font-size:10px!important}
+.monthly-value-tooltip strong{color:#6f7891;font-size:9px!important;text-transform:uppercase;letter-spacing:.06em}
+.monthly-value-tooltip b{font-size:11px!important}
+.monthly-bars-v2>button:hover .monthly-value-tooltip,.monthly-bars-v2>button:focus-visible .monthly-value-tooltip{display:grid}
+.negative-bar{background:linear-gradient(180deg,#e56d78,#bd3445)!important}
+@media(max-width:760px){.monthly-value-tooltip{position:fixed;right:14px;bottom:18px;left:14px;width:auto;transform:none}.monthly-bars-v2>button.selected .monthly-value-tooltip{display:grid}}
+@media print{.monthly-value-tooltip{display:none!important}}
 .meta-dashboard > * {
   min-width: 0;
 }
