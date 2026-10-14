@@ -25,14 +25,17 @@ var LA_V3_MODULES = {
   operationLog: {sheets:['Operation Log'], page:'Operation Log'},
   leads: {sheets:['Leads'], page:'Leads'},
   competition: {sheets:['Competitors','Competitor Activity'], page:'Competition'},
-  joinTours: {sheets:['Join Tour'], page:'Join Tours'},
+  joinTours: {sheets:['Project'], page:'Join Tours'},
   comments: {sheets:['Comments'], page:'Comments'},
-  calendar: {sheets:['Planner','Tracker','Project','Exhibition','Join Tour','Operation Log'], page:'Calendar'},
-  overview: {sheets:['Project','Planner','Tracker','Exhibition','Join Tour','Operation Log','Leads'], page:'Overview'}
+  calendar: {sheets:['Planner','Tracker','Project','Exhibition','Operation Log'], page:'Calendar'},
+  overview: {sheets:['Project','Planner','Tracker','Exhibition','Operation Log','Leads'], page:'Overview'}
 };
 
 function laV3Dispatch_(body) {
   var action = String(body.action || '');
+  if(action==='v4.studio')return laV4Studio_(body);
+  if(action==='v4.writeRecord')return laV4WriteRecord_(body);
+  if(action==='v4.validateRecord')return laV4ValidateOnly_(body);
   if (action === 'v3.capabilities') return laV3Capabilities_(body);
   if (action === 'v3.schema') return laV3SchemaAction_(body);
   if (action === 'v3.readRecords') return laV3ReadRecords_(body);
@@ -261,7 +264,7 @@ function laV3Overview_() {
     openTasks:laV3Count_('Tracker',laV3StatusOpen_),
     openIssues:laV3Count_('Operation Log',laV3StatusOpen_),
     exhibitions:laV3Count_('Exhibition',laV3StatusOpen_),
-    joinTours:laV3Count_('Join Tour',laV3StatusOpen_),
+    joinTours:laV3Count_('Project',function(h,v){return String(v[laV2HeaderIndex_(h,'Project Type')]||'').trim()==='Join Tour';}),
     leads:laV3Count_('Leads',laV3StatusOpen_)
   },capabilities:laV3Capabilities_().modules};
 }
@@ -295,4 +298,126 @@ function runMarketingOperationsV3Diagnostics() {
   var result=laV3Capabilities_();
   Logger.log(JSON.stringify(result,null,2));
   return result;
+}
+
+/* Studio v4: projections and header-based, formula-safe writes. */
+var LA_V4_SHEETS=['Planner','Tracker','Project','Exhibition'];
+var LA_V4_PARENT_SHEETS={Content:'Planner',Project:'Project',Exhibition:'Exhibition'};
+function laV4Studio_(body){
+ var requested=Array.isArray(body.sheets)?body.sheets:LA_V4_SHEETS;
+ var tables={};
+ requested.forEach(function(name){
+  if(LA_V4_SHEETS.indexOf(name)<0)throw new Error('Unsupported Studio source');
+  var sheet=laV3Sheet_(name),schema=laV3SchemaUnlocked_(sheet),headers=schema.headers,cfg=LA_ID_CONFIG[name];
+  var ids=sheet.getLastRow()>1?sheet.getRange(2,cfg.idCol,sheet.getLastRow()-1,1).getDisplayValues():[],count=0;ids.forEach(function(row,index){if(String(row[0]).trim())count=index+1;});
+  var raw=count?sheet.getRange(2,1,count,headers.length).getValues():[];
+  var rows=count?sheet.getRange(2,1,count,headers.length).getDisplayValues().map(function(values,index){var rawDates={};headers.forEach(function(header,col){if(/date.*time/i.test(header)&&raw[index][col] instanceof Date)rawDates[header]=Utilities.formatDate(raw[index][col],Session.getScriptTimeZone(),"yyyy-MM-dd'T'HH:mm");});return {row:index+2,id:String(values[cfg.idCol-1]||''),values:values,rawDates:rawDates};}).filter(function(row){return !!row.id;}):[];
+  tables[name]={sheet:name,schema:schema,rows:rows};
+ });
+ return {ok:true,apiVersion:'studio-v4',tables:tables,completedStatuses:OL.statusDone,syncedAt:new Date().toISOString()};
+}
+function laV4Prepare_(body){
+ var sheet=laV3Sheet_(body.sheet),schema=laV3SchemaUnlocked_(sheet),headers=schema.headers,cfg=LA_ID_CONFIG[body.sheet];
+ var row=body.id?laV3FindRowById_(sheet,body.id):null;
+ if(body.id)laV4UniqueId_(sheet,body.id);
+ if(body.id&&!row)throw new Error('Record not found; refresh before saving');
+ var existing=row?sheet.getRange(row,1,1,headers.length).getDisplayValues()[0]:headers.map(function(){return '';});
+ var changes=body.changes||{},keys=Object.keys(changes);
+ if(!keys.length)throw new Error('No changes supplied');
+ if(body.expectedValues)Object.keys(body.expectedValues).forEach(function(name){var i=laV2HeaderIndex_(headers,name);if(i<0||String(existing[i])!==String(body.expectedValues[name]))throw new Error('Concurrent edit detected for '+name);});
+ var prepared=keys.map(function(name){
+  var index=laV2HeaderIndex_(headers,name),field=schema.fields[index];
+  if(index<0||!field||!field.editable||field.formulaControlled||field.id)throw new Error('Protected or unknown column: '+name);
+  if(body.sheet==='Planner'&&normalizeHeader_(name)===normalizeHeader_('Prior/Status'))throw new Error('Content status is read only in Studio');
+  var value=changes[name];if(value===null||value===undefined)value='';
+  if(Array.isArray(value)){if(!field.multiple)throw new Error('Multiple selection not permitted: '+name);value=value.join(', ');}
+  if(field.options){var selections=field.multiple?String(value).split(',').map(function(v){return v.trim();}).filter(Boolean):[String(value)];selections.forEach(function(v){if(v&&field.options.indexOf(v)<0)throw new Error('Invalid dropdown value: '+name);});}
+  // Only fully specified dates are converted. Provisional annotations remain text.
+  if(field.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(String(value)))value=laV2Date_(value);
+  else if(field.type==='date'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(value)))value=Utilities.parseDate(String(value),Session.getScriptTimeZone(),"yyyy-MM-dd'T'HH:mm");
+  if(typeof value==='string'&&/^[=+@\t\r]/.test(value))value="'"+value;
+  laV2ValidateRef_(body.sheet,name,value);
+  return {index:index,value:value};
+ });
+ function merged(name){var i=laV2HeaderIndex_(headers,name);return Object.prototype.hasOwnProperty.call(changes,name)?String(changes[name]||'').trim():String(existing[i]||'').trim();}
+ if(body.sheet==='Tracker'){
+  var type=merged('Related Record Type'),id=merged('Content Reference / Planner Row');
+  var parentSheet=LA_V4_PARENT_SHEETS[type];
+  if(parentSheet&&id)laV4UniqueId_(laV3Sheet_(parentSheet),id);
+  if(!parentSheet||!id||!laV3FindRowById_(laV3Sheet_(parentSheet),id))throw new Error('Select a valid related record for '+(type||'this task'));
+  if(Object.prototype.hasOwnProperty.call(changes,'Related Record Type')&&String(existing[laV2HeaderIndex_(headers,'Related Record Type')])!==type&&!Object.prototype.hasOwnProperty.call(changes,'Content Reference / Planner Row'))throw new Error('Select a new related record when changing its type');
+ }
+ return {sheet:sheet,schema:schema,headers:headers,row:row,existing:existing,prepared:prepared,cfg:cfg};
+}
+function laV4ValidateOnly_(body){var p=laV4Prepare_(body);return {ok:true,sheet:body.sheet,editableColumns:p.prepared.map(function(x){return p.headers[x.index];}),relatedRecordValidated:body.sheet==='Tracker'};}
+function laV4WriteRecord_(body){
+ var requestId=laV3RequestId_(body);if(!requestId)throw new Error('requestId is required');
+ var lock=laLock_();lock.waitLock(30000);
+ try{
+  var cache=CacheService.getScriptCache(),key='LA_STUDIO_REQ_'+requestId,previous=cache.get(key);
+  if(previous)return JSON.parse(previous);
+  var p=laV4Prepare_(body),row=p.row;
+  if(!row){
+   // Formula spill ranges do not determine the next record row.
+   var ids=p.sheet.getRange(2,p.cfg.idCol,Math.max(1,p.sheet.getLastRow()-1),1).getDisplayValues();
+   row=2;for(var i=0;i<ids.length;i++)if(String(ids[i][0]).trim())row=i+3;
+   if(row>p.sheet.getMaxRows())p.sheet.insertRowsAfter(p.sheet.getMaxRows(),row-p.sheet.getMaxRows());
+   var candidate=p.sheet.getRange(row,1,1,p.headers.length).getDisplayValues()[0];
+   if(p.schema.fields.some(function(f){return f.editable&&candidate[f.column-1];}))throw new Error('The next record row contains unfinished data; review the source sheet');
+  }
+  p.prepared.forEach(function(item){p.sheet.getRange(row,item.index+1).setValue(item.value);});
+  laAssignIdsUnlocked_(p.sheet,row,1);
+  if(body.sheet==='Tracker')olProcessApiTrackerWriteUnlocked_(p.sheet,row);
+  SpreadsheetApp.flush();
+  var values=p.sheet.getRange(row,1,1,p.headers.length).getDisplayValues()[0];
+  var result={ok:true,sheet:body.sheet,row:row,id:String(values[p.cfg.idCol-1]),values:values,created:!p.row,apiVersion:'studio-v4'};
+  cache.put(key,JSON.stringify(result),21600);return result;
+ }finally{lock.releaseLock();}
+}
+
+/** Controlled acceptance checks. Only records created by this invocation are cleared. */
+function runStudioAcceptanceTests(){
+ var created=[],checks=[],stamp=Utilities.getUuid();
+ function create(sheet,changes){var result=laV4WriteRecord_({sheet:sheet,changes:changes,requestId:'test-'+Utilities.getUuid()});created.push(result);return result;}
+ function check(name,condition){if(!condition)throw new Error('Acceptance failed: '+name);checks.push(name);}
+ try{
+  var formulaBefore=laV3Sheet_('Tracker').getRange(2,1,1,20).getFormulas()[0];
+  var source=laV4Studio_({});check('Tracker has B + F headers',source.tables.Tracker.schema.headers[1]==='Content Reference / Planner Row'&&source.tables.Tracker.schema.headers[5]==='Related Record Type');
+  var content=create('Planner',{'Topic / Campaign':'TEST ONLY — Studio verification '+stamp});
+  var project=create('Project',{'Project Name':'TEST ONLY — Studio verification '+stamp});
+  var exhibition=create('Exhibition',{'Event / Exhibition Name':'TEST ONLY — Studio verification '+stamp,'Start Date':'2026-11-06','End Date':'2026-11-15'});
+  var tour=create('Project',{'Project Name':'TEST ONLY — Studio Join Tour '+stamp,'Project Type':'Join Tour'});
+  var taskSchema=source.tables.Tracker.schema;
+  var completed=OL.statusDone.map(function(s){return taskSchema.fields.filter(function(f){return f.name==='Status';})[0];})[0];
+  var completedValue=completed&&completed.options?completed.options.filter(function(s){return OL.statusDone.indexOf(String(s).toLowerCase())>=0;})[0]:null;
+  var contexts=[['Content',content],['Project',project],['Exhibition',exhibition],['Project',tour]];
+  contexts.forEach(function(pair,index){
+   var changes={'Task Description':'TEST ONLY — linked task '+stamp,'Related Record Type':pair[0],'Content Reference / Planner Row':pair[1].id};
+   var task=create('Tracker',changes);
+   var row=laV3ReadRecords_({sheet:'Tracker',id:task.id,limit:1}).rows[0];
+   check('Create linked task '+index,row.values[1]===pair[1].id&&row.values[5]===pair[0]);
+   var update=laV4WriteRecord_({sheet:'Tracker',id:task.id,changes:{Remarks:'TEST ONLY — update same record'},requestId:'test-'+Utilities.getUuid()});
+   check('Update same task '+index,update.id===task.id&&update.row===task.row);
+   if(completedValue){var result=laV4WriteRecord_({sheet:'Tracker',id:task.id,changes:{Status:completedValue},requestId:'test-'+Utilities.getUuid()});check('Complete same task '+index,result.id===task.id);}
+  });
+  [content,project,exhibition].forEach(function(record){var name=record.sheet==='Planner'?'Note':'Remarks';var result=laV4WriteRecord_({sheet:record.sheet,id:record.id,changes:(function(){var x={};x[name]='TEST ONLY — verified update';return x;})(),requestId:'test-'+Utilities.getUuid()});check('Edit '+record.sheet,result.id===record.id);});
+  var updated=laV4Studio_({});check('All temporary linked tasks refresh',updated.tables.Tracker.rows.filter(function(row){return contexts.some(function(pair){return row.values[1]===pair[1].id&&row.values[5]===pair[0];});}).length===4);
+  var blocked=false;try{laV4ValidateOnly_({sheet:'Tracker',id:created.filter(function(r){return r.sheet==='Tracker';})[0].id,changes:{'Assigned Email':''}});}catch(e){blocked=true;}check('Formula write blocked',blocked);
+  check('Formulas unchanged',JSON.stringify(formulaBefore)===JSON.stringify(laV3Sheet_('Tracker').getRange(2,1,1,20).getFormulas()[0]));
+  Logger.log(JSON.stringify({ok:true,checks:checks}));return {ok:true,checks:checks};
+ }finally{
+  var cleanupLock=laLock_();cleanupLock.waitLock(30000);
+  try{created.reverse().forEach(function(record){var sheet=laV3Sheet_(record.sheet),row=laV3FindRowById_(sheet,record.id);if(!row)return;var schema=laV3SchemaUnlocked_(sheet);schema.fields.forEach(function(field){if((field.editable||field.id)&&!field.formulaControlled)sheet.getRange(row,field.column).clearContent();});if(record.sheet==='Tracker')PropertiesService.getScriptProperties().deleteProperty(olKey_(record.id));});SpreadsheetApp.flush();Logger.log('Temporary verification records removed; formulas retained.');}finally{cleanupLock.releaseLock();}
+ }
+}
+
+function runStudioPreviewSnapshot(){
+ var snapshot=JSON.stringify(laV4Studio_({}));
+ for(var i=0;i<snapshot.length;i+=5000)Logger.log('STUDIO_SNAPSHOT '+String(i/5000)+' '+snapshot.slice(i,i+5000));
+}
+
+function laV4UniqueId_(sheet,id){
+ var cfg=LA_ID_CONFIG[sheet.getName()],count=0;
+ if(sheet.getLastRow()>1)sheet.getRange(2,cfg.idCol,sheet.getLastRow()-1,1).getDisplayValues().forEach(function(row){if(String(row[0]).trim()===String(id).trim())count++;});
+ if(count>1)throw new Error('Duplicate permanent ID '+id+' in '+sheet.getName()+'. Resolve the source conflict before editing or linking tasks.');
 }

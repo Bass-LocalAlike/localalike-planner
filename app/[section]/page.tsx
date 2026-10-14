@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Dashboard from "../page";
 
 const sections = {
+  "studio":"Studio",
   "marketing-overview": "Marketing Overview",
   projects: "Projects & Campaigns",
   exhibitions: "Exhibitions & Booths",

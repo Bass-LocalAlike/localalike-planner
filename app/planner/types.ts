@@ -1,5 +1,7 @@
 export type ContentItem = {
   row: number;
+  id?: string;
+  preferenceId?: string;
   date: string;
   publishDate?: string;
   status: string;

@@ -1,0 +1,4 @@
+In existing Code.gs, laNextId_:
+- var n=stored===null ? laMaxId_(sheet,config) : Number(stored);
++ var n=Math.max(stored===null ? 0 : Number(stored),laMaxId_(sheet,config));
+No existing ID is changed.
