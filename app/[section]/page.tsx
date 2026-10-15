@@ -44,6 +44,10 @@ export default async function DashboardSection({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
+  if(section==="projects")redirect("/studio?types=Projects");
+  if(section==="exhibitions")redirect("/studio?types=Exhibitions");
+  if(section==="join-tour")redirect("/studio?types=Join-Tour");
+  if(section==="assign-marketing")redirect("/studio?create=1");
   if(section==="planner")redirect("/studio?types=Content");
   if(section==="tasks")redirect("/studio?types=Tasks");
   if(section==="calendar")redirect("/studio");

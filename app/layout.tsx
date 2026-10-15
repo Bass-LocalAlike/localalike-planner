@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./sales-pipeline.css";
@@ -10,9 +11,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "LA's Dashboard",
   description: "A dashboard for the 2026 content, marketing, and artwork planner.",
-  other: {
-    "codex-preview": "development",
-  },
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
@@ -37,7 +35,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await requireChatGPTUser("/");
+  const requestHeaders = await headers();
+  const user = await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to") || "/");
   const role = await getRole(user.email);
   return (
     <html lang="en">

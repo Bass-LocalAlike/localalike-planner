@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {AlertCircle,CalendarDays,ChevronLeft,ChevronRight,List,Plus,Printer,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
@@ -25,12 +25,14 @@ export function RecordCard({entry,data,onOpen,onPerformance,onComplete}:{entry:E
  <div className="studio-row-hover"><h3>{entry.title}</h3>{tasks&&<span>{tasks.completed}/{tasks.total} tasks{notice.overdueTasks>0&&<b> · {notice.overdueTasks} delayed</b>}</span>}<RecordActions entry={entry} data={data} onOpen={onOpen} onPerformance={onPerformance} onComplete={onComplete}/></div>
  </article>;
 }
-export default function StudioPage({category,initialTypes,onPerformance}:{category?:Category;initialTypes?:Category[];onPerformance?:(entry:Entry)=>void}){
+export default function StudioPage({category,initialTypes,createRequest=0,onPerformance}:{category?:Category;initialTypes?:Category[];createRequest?:number;onPerformance?:(entry:Entry)=>void}){
  const {data,loading,error,refresh}=useStudio();
  const [anchor,setAnchor]=useState(()=>new Date()),[view,setView]=useState<'Calendar'|'List'>(category||initialTypes?'List':'Calendar'),[types,setTypes]=useState<Category[]>(category?[category]:initialTypes||CATEGORIES),[query,setQuery]=useState(''),[sort,setSort]=useState('date'),[target,setTarget]=useState<EditTarget|null>(null),[expanded,setExpanded]=useState<string[]>([]),[order,setOrder]=useState<Record<string,string[]>>({}),[dragging,setDragging]=useState<{key:string;date:string}|null>(null),[move,setMove]=useState<{entry:Entry;date:string}|null>(null),[moveError,setMoveError]=useState(''),[moving,setMoving]=useState(false),[exporting,setExporting]=useState(false),[exportStart,setExportStart]=useState(()=>iso(new Date())),[exportEnd,setExportEnd]=useState(()=>iso(new Date())),[exportTypes,setExportTypes]=useState<Category[]>(CATEGORIES),[preview,setPreview]=useState(false),[exportError,setExportError]=useState('');
  useEffect(()=>{try{setOrder(JSON.parse(localStorage.getItem('la-studio-order')||'{}'));}catch{/* New view uses natural order. */}},[]);
  const [projectFilter,setProjectFilter]=useState<string[]|null>(null),[assigneeFilter,setAssigneeFilter]=useState<string[]|null>(null),[projectTypeFilter,setProjectTypeFilter]=useState<string[]|null>(null),[eventFilter,setEventFilter]=useState<string[]|null>(null),[assigneeReady,setAssigneeReady]=useState(false),[creating,setCreating]=useState(false),[completing,setCompleting]=useState<Entry|null>(null),[actionError,setActionError]=useState(''),[actionBusy,setActionBusy]=useState(false);
  useEffect(()=>{if(!data||assigneeReady)return;setAssigneeFilter(data.assigneeNames?.length?data.assigneeNames:[]);setAssigneeReady(true);},[data,assigneeReady]);
+ const handledCreateRequest=useRef(0);
+ useEffect(()=>{if(!data||!createRequest||handledCreateRequest.current===createRequest)return;handledCreateRequest.current=createRequest;setCreating(true);},[data,createRequest]);
  const all=useMemo(()=>data?entries(data):[],[data]);
  const passes=(item:Entry)=>{const table=data!.tables[item.source]!,get=(name:string)=>value(table,item.record,name);const matches=(selected:string[]|null,current:string)=>selected===null||selected.includes(current);return item.category==='Content'?matches(projectFilter,get('Project')):item.category==='Tasks'?matches(assigneeFilter,get('Assigned To')):item.category==='Projects'||item.category==='Join-Tour'?matches(projectTypeFilter,get('Project Type')):matches(eventFilter,get('Event Type'));};
  const options=(source:Source,name:string)=>Array.from(new Set(all.filter(e=>e.source===source).map(e=>value(data!.tables[source]!,e.record,name)))).sort();

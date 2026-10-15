@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 const PLANNER_HOST = "planner.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
 const DASHBOARD_PATHS = new Set([
+  "studio",
+  "projects",
+  "exhibitions",
+  "join-tour",
+  "tasks",
+  "calendar",
   "assign-marketing",
   "planner",
   "post-today",
@@ -50,7 +56,9 @@ export function proxy(request: NextRequest) {
     );
   }
 
-  return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-dashboard-return-to", `${pathname}${search}`);
+  return NextResponse.next({request:{headers:requestHeaders}});
 }
 
 export const config = {
