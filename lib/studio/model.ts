@@ -23,8 +23,8 @@ export function entries(data:Dataset):Entry[]{return SOURCES.flatMap(source=>{co
  const category:Category=source==='Planner'?'Content':source==='Tracker'?'Tasks':source==='Exhibition'?'Exhibitions':get('Project Type').trim().toLowerCase()==='join tour'?'Join-Tour':'Projects';
  const title=get(source==='Planner'?'Topic / Campaign':source==='Tracker'?'Task Description':source==='Project'?'Project Name':'Event / Exhibition Name');
  const dateField=source==='Planner'?'Publish Date':source==='Tracker'?'Deadline':category==='Join-Tour'&&get('Departure Date')?'Departure Date':'Start Date';
- const start=isoDate(get(dateField));
- const end=source==='Project'&&dateField==='Start Date'||source==='Exhibition'?isoDate(get('End Date'))||start:start;
+ const start=record.rawDates?.[dateField]?.slice(0,10)||isoDate(get(dateField));
+ const end=source==='Project'&&dateField==='Start Date'||source==='Exhibition'?record.rawDates?.['End Date']?.slice(0,10)||isoDate(get('End Date'))||start:start;
  return {key:source+':'+record.id+':'+record.row,source,category,record,title:title||record.id,status:get(source==='Planner'?'Prior/Status':'Status'),start,end:end>=start?end:start,dateField};
  });});}
 export function onDate(entry:Entry,date:string){return !!entry.start&&entry.start<=date&&(entry.end||entry.start)>=date;}

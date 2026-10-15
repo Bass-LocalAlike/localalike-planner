@@ -311,10 +311,15 @@ function laV4Studio_(body){
   var sheet=laV3Sheet_(name),schema=laV3SchemaUnlocked_(sheet),headers=schema.headers,cfg=LA_ID_CONFIG[name];
   var ids=sheet.getLastRow()>1?sheet.getRange(2,cfg.idCol,sheet.getLastRow()-1,1).getDisplayValues():[],count=0;ids.forEach(function(row,index){if(String(row[0]).trim())count=index+1;});
   var raw=count?sheet.getRange(2,1,count,headers.length).getValues():[];
-  var rows=count?sheet.getRange(2,1,count,headers.length).getDisplayValues().map(function(values,index){var rawDates={};headers.forEach(function(header,col){if(/date.*time/i.test(header)&&raw[index][col] instanceof Date)rawDates[header]=Utilities.formatDate(raw[index][col],Session.getScriptTimeZone(),"yyyy-MM-dd'T'HH:mm");});return {row:index+2,id:String(values[cfg.idCol-1]||''),values:values,rawDates:rawDates};}).filter(function(row){return !!row.id;}):[];
+  var rows=count?sheet.getRange(2,1,count,headers.length).getDisplayValues().map(function(values,index){var rawDates={};headers.forEach(function(header,col){if(raw[index][col] instanceof Date)rawDates[header]=Utilities.formatDate(raw[index][col],Session.getScriptTimeZone(),/date.*time/i.test(header)?"yyyy-MM-dd'T'HH:mm":'yyyy-MM-dd');});return {row:index+2,id:String(values[cfg.idCol-1]||''),values:values,rawDates:rawDates};}).filter(function(row){return !!row.id;}):[];
   tables[name]={sheet:name,schema:schema,rows:rows};
  });
- return {ok:true,apiVersion:'studio-v4',tables:tables,completedStatuses:OL.statusDone,syncedAt:new Date().toISOString()};
+ var assigneeNames=[],email=String(body.currentUserEmail||'').trim().toLowerCase();
+ if(email){
+  if(tables.Tracker)tables.Tracker.rows.forEach(function(row){var h=tables.Tracker.schema.headers;if(String(row.values[h.indexOf('Assigned Email')]||'').trim().toLowerCase()===email){var name=row.values[h.indexOf('Assigned To')];if(name&&assigneeNames.indexOf(name)<0)assigneeNames.push(name);}});
+  var team=laSpreadsheet_().getSheetByName('Team Directory');if(team&&team.getLastRow()>1){var h=team.getRange(1,1,1,team.getLastColumn()).getDisplayValues()[0],emailCol=h.findIndex(function(v){return /^(email|email address|assigned email)$/i.test(v);}),nameCol=h.indexOf('Display Name');if(emailCol>=0&&nameCol>=0)team.getRange(2,1,team.getLastRow()-1,h.length).getDisplayValues().forEach(function(row){if(String(row[emailCol]).trim().toLowerCase()===email&&row[nameCol]&&assigneeNames.indexOf(row[nameCol])<0)assigneeNames.push(row[nameCol]);});}
+ }
+ return {ok:true,apiVersion:'studio-v4',tables:tables,assigneeNames:assigneeNames,completedStatuses:OL.statusDone,syncedAt:new Date().toISOString()};
 }
 function laV4Prepare_(body){
  var sheet=laV3Sheet_(body.sheet),schema=laV3SchemaUnlocked_(sheet),headers=schema.headers,cfg=LA_ID_CONFIG[body.sheet];
@@ -328,7 +333,7 @@ function laV4Prepare_(body){
  var prepared=keys.map(function(name){
   var index=laV2HeaderIndex_(headers,name),field=schema.fields[index];
   if(index<0||!field||!field.editable||field.formulaControlled||field.id)throw new Error('Protected or unknown column: '+name);
-  if(body.sheet==='Planner'&&normalizeHeader_(name)===normalizeHeader_('Prior/Status'))throw new Error('Content status is read only in Studio');
+  if(body.sheet==='Planner'&&normalizeHeader_(name)===normalizeHeader_('Prior/Status')&&!(body.intent==='markPosted'&&String(changes[name])==='Posted'))throw new Error('Use Mark Posted to update Content status');
   var value=changes[name];if(value===null||value===undefined)value='';
   if(Array.isArray(value)){if(!field.multiple)throw new Error('Multiple selection not permitted: '+name);value=value.join(', ');}
   if(field.options){var selections=field.multiple?String(value).split(',').map(function(v){return v.trim();}).filter(Boolean):[String(value)];selections.forEach(function(v){if(v&&field.options.indexOf(v)<0)throw new Error('Invalid dropdown value: '+name);});}
@@ -400,6 +405,7 @@ function runStudioAcceptanceTests(){
    check('Update same task '+index,update.id===task.id&&update.row===task.row);
    if(completedValue){var result=laV4WriteRecord_({sheet:'Tracker',id:task.id,changes:{Status:completedValue},requestId:'test-'+Utilities.getUuid()});check('Complete same task '+index,result.id===task.id);}
   });
+  var posted=laV4WriteRecord_({sheet:'Planner',id:content.id,changes:{'Prior/Status':'Posted'},intent:'markPosted',requestId:'test-'+Utilities.getUuid()});check('Mark Posted updates same permanent content ID',posted.id===content.id);
   [content,project,exhibition].forEach(function(record){var name=record.sheet==='Planner'?'Note':'Remarks';var result=laV4WriteRecord_({sheet:record.sheet,id:record.id,changes:(function(){var x={};x[name]='TEST ONLY — verified update';return x;})(),requestId:'test-'+Utilities.getUuid()});check('Edit '+record.sheet,result.id===record.id);});
   var updated=laV4Studio_({});check('All temporary linked tasks refresh',updated.tables.Tracker.rows.filter(function(row){return contexts.some(function(pair){return row.values[1]===pair[1].id&&row.values[5]===pair[0];});}).length===4);
   var blocked=false;try{laV4ValidateOnly_({sheet:'Tracker',id:created.filter(function(r){return r.sheet==='Tracker';})[0].id,changes:{'Assigned Email':''}});}catch(e){blocked=true;}check('Formula write blocked',blocked);
