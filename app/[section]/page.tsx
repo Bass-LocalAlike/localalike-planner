@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Dashboard from "../page";
 
 const sections = {
@@ -44,6 +44,9 @@ export default async function DashboardSection({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
+  if(section==="planner")redirect("/studio?types=Content");
+  if(section==="tasks")redirect("/studio?types=Tasks");
+  if(section==="calendar")redirect("/studio");
   const initialPage = sections[section as keyof typeof sections];
   if (!initialPage) notFound();
   return <Dashboard initialPage={initialPage} />;
