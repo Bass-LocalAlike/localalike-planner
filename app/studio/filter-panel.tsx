@@ -1,0 +1,12 @@
+'use client';
+import {X,SlidersHorizontal} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {value,type Category,type Entry} from '@/lib/studio/model';
+import {FILTER_FIELDS,filterKey,parts,type Selections} from '@/lib/studio/filters';
+import type {StudioData} from './use-studio';
+import MultiFilter from './multi-filter';
+export default function FilterPanel({types,data,all,selected,onChange,assignment,onAssignment,assigners,onAssigners,onClear}:{types:Category[];data:StudioData|null;all:Entry[];selected:Selections;onChange:(key:string,next:string[]|null)=>void;assignment:string[]|null;onAssignment:(next:string[]|null)=>void;assigners:string[]|null;onAssigners:(next:string[]|null)=>void;onClear:()=>void}){
+ const applicable=all.filter(e=>types.includes(e.category)&&data?.tables[e.source]?.schema.headers.includes('Assigned by'));
+ const chips=types.flatMap(type=>FILTER_FIELDS[type].flatMap(f=>{const key=filterKey(type,f.field);return (selected[key]||[]).map(v=>({key,value:v,label:`${type} · ${f.label}: ${v||'Unassigned'}`}));}));
+ return <section className="studio-filters-panel"><header><h3><SlidersHorizontal/>Filters</h3><Button size="sm" variant="ghost" onClick={onClear}>Clear filters</Button></header><div className="studio-filter-groups">{types.map(type=><section key={type} className={'studio-filter-group category-'+type.toLowerCase()}><h4><i className="studio-category-dot"/>{type}</h4><div>{FILTER_FIELDS[type].map(field=>{const options=Array.from(new Set(all.filter(e=>e.category===type).flatMap(e=>parts(value(data!.tables[e.source]!,e.record,field.field),field.multiple)))).sort();const key=filterKey(type,field.field);return <MultiFilter key={key} label={`${type} · ${field.label}`} options={options} selected={selected[key]??null} onChange={next=>onChange(key,next)}/>;})}</div></section>)}</div>{applicable.length>0&&<section className="studio-assignment-filters"><h4>Assigned by team</h4><MultiFilter label="Assignment source" options={['Assigned by others','Not assigned by others']} selected={assignment} onChange={onAssignment}/><MultiFilter label="Assigned by" options={Array.from(new Set(applicable.map(e=>value(data!.tables[e.source]!,e.record,'Assigned by')))).sort()} selected={assigners} onChange={onAssigners}/></section>}{chips.length>0&&<div className="studio-filter-chips">{chips.map(chip=><button key={chip.key+chip.value} onClick={()=>onChange(chip.key,selected[chip.key]!.filter(v=>v!==chip.value))}>{chip.label}<X aria-label="Remove filter"/></button>)}</div>}</section>;
+}

@@ -1,0 +1,17 @@
+import {value,type Category,type Dataset,type Entry} from './model';
+export type Selections=Record<string,string[]|null>;
+export const FILTER_FIELDS:Record<Category,Array<{label:string;field:string;multiple?:boolean}>>={
+ Content:[{label:'Project',field:'Project'},{label:'Platform',field:'Platform',multiple:true},{label:'Content Type',field:'Content Type'},{label:'Ads',field:'No Ads'}],
+ Tasks:[{label:'Responsible',field:'Assigned To'},{label:'Status',field:'Status'},{label:'Type',field:'Related Record Type'}],
+ Projects:[{label:'Project Type',field:'Project Type'},{label:'Status',field:'Status'},{label:'Owner',field:'Owner'}],
+ Exhibitions:[{label:'Event Type',field:'Event Type'},{label:'Status',field:'Status'},{label:'Supporting Team',field:'Supporting Team',multiple:true}],
+ 'Join-Tour':[{label:'Status',field:'Status'},{label:'Owner',field:'Owner'}]
+};
+export const filterKey=(category:Category,field:string)=>`${category}:${field}`;
+export function parts(current:string,multiple=false){return multiple?current.split(',').map(v=>v.trim()).filter(Boolean):[current.trim()];}
+export function passesFilters(data:Dataset,entry:Entry,selections:Selections,assignment:string[]|null,assigners:string[]|null){
+ const table=data.tables[entry.source]!;
+ if(!FILTER_FIELDS[entry.category].every(field=>{const selected=selections[filterKey(entry.category,field.field)];return selected==null||parts(value(table,entry.record,field.field),field.multiple).some(v=>selected.includes(v))||(!value(table,entry.record,field.field)&&selected.includes(''));}))return false;
+ if(table.schema.headers.includes('Assigned by')){const name=value(table,entry.record,'Assigned by').trim();if(assignment!==null&&!assignment.includes(name?'Assigned by others':'Not assigned by others'))return false;if(assigners!==null&&!assigners.includes(name))return false;}
+ return true;
+}

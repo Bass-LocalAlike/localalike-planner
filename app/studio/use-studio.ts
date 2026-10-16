@@ -1,21 +1,26 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 import type {Dataset,Source} from '@/lib/studio/model';
-export type StudioData=Dataset&{currentUser?:{email:string;name?:string};assigneeNames?:string[];permissions:Partial<Record<Source,{view:boolean;edit:boolean}>>};
-export function useStudio(){
- const [data,setData]=useState<StudioData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
- const inFlight=useRef<Promise<void>|null>(null);
- const refresh=useCallback(async function refreshRecords(force=true):Promise<void>{
-  if(inFlight.current){await inFlight.current;if(force)return refreshRecords(false);return;}
-  const request=(async()=>{
-   setLoading(true);setError('');
-   try{const response=await fetch('/api/studio',{cache:'no-store'}),result=await response.json() as StudioData&{error?:string};if(!response.ok)throw new Error(result.error||'Could not refresh Studio');setData(result);}
-   catch(reason){setError(reason instanceof Error?reason.message:'Studio is unavailable');}
-   finally{setLoading(false);}
-  })();
-  inFlight.current=request;
-  try{await request;}finally{if(inFlight.current===request)inFlight.current=null;}
- },[]);
- useEffect(()=>{void refresh();const sync=()=>{if(document.visibilityState==='visible')void refresh(false);};const timer=window.setInterval(sync,60000);window.addEventListener('focus',sync);return()=>{clearInterval(timer);window.removeEventListener('focus',sync);};},[refresh]);
- return {data,loading,error,refresh};
+export type StudioData=Dataset&{currentUser?:{email:string;name?:string};assigneeNames?:string[];team?:Array<{name:string;email:string}>;permissions:Partial<Record<Source,{view:boolean;edit:boolean}>>};
+type State={data:StudioData|null;loading:boolean;error:string;updated:number;flight:Promise<void>|null;listeners:Set<()=>void>};
+// Only in-memory, scoped to the current authenticated browser document. No records persisted to disk.
+const stores=new Map<string,State>();
+function stateFor(url:string){let state=stores.get(url);if(!state){state={data:null,loading:false,error:'',updated:0,flight:null,listeners:new Set()};stores.set(url,state);}return state;}
+const emit=(state:State)=>state.listeners.forEach(fn=>fn());
+export async function loadStudio(url='/api/studio',force=false):Promise<StudioData|null>{
+ const state=stateFor(url);
+ if(state.flight){await state.flight;if(force)return loadStudio(url,true);return state.data;}
+ if(!force&&state.data&&Date.now()-state.updated<60000)return state.data;
+ const run=(async()=>{state.loading=true;state.error='';emit(state);try{
+  let result:StudioData|undefined;
+  for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(45000)});const body=await response.json() as StudioData&{error?:string};if(!response.ok){if(response.status===401||response.status===403){state.data=null;throw new Error(response.status===401?'Your session ended. Please sign in again.':'Your account cannot access these records.');}throw new Error(body.error||'The sheet could not be refreshed.');}result=body;break;}catch(reason){if(attempt||String(reason).includes('session ended')||String(reason).includes('cannot access'))throw reason;}}
+  if(!result)throw new Error('The sheet did not respond.');state.data=result;state.updated=Date.now();
+ }catch(reason){state.error=reason instanceof Error?reason.message:'The sheet is temporarily unavailable. Try again.';}finally{state.loading=false;emit(state);}})();
+ state.flight=run;try{await run;}finally{state.flight=null;}return state.data;
+}
+export function useStudio(url='/api/studio'){
+ const state=stateFor(url),[,render]=useState(0);
+ useEffect(()=>{const listener=()=>render(n=>n+1);state.listeners.add(listener);void loadStudio(url);const sync=()=>{if(document.visibilityState==='visible')void loadStudio(url);};const timer=window.setInterval(sync,60000);window.addEventListener('focus',sync);return()=>{state.listeners.delete(listener);clearInterval(timer);window.removeEventListener('focus',sync);};},[url,state]);
+ const refresh=useCallback(async()=>{await loadStudio(url,true);},[url]);
+ return {data:state.data,loading:state.loading||!state.data&&!state.error,error:state.error,refresh};
 }
