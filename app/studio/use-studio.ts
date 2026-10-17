@@ -18,9 +18,9 @@ export async function loadStudio(url='/api/studio',force=false):Promise<StudioDa
  }catch(reason){state.error=reason instanceof Error?reason.message:'The sheet is temporarily unavailable. Try again.';}finally{state.loading=false;emit(state);}})();
  state.flight=run;try{await run;}finally{state.flight=null;}return state.data;
 }
-export function useStudio(url='/api/studio'){
+export function useStudio(url='/api/studio',enabled=true){
  const state=stateFor(url),[,render]=useState(0);
- useEffect(()=>{const listener=()=>render(n=>n+1);state.listeners.add(listener);void loadStudio(url);const sync=()=>{if(document.visibilityState==='visible')void loadStudio(url);};const timer=window.setInterval(sync,60000);window.addEventListener('focus',sync);return()=>{state.listeners.delete(listener);clearInterval(timer);window.removeEventListener('focus',sync);};},[url,state]);
+ useEffect(()=>{if(!enabled)return;const listener=()=>render(n=>n+1);state.listeners.add(listener);void loadStudio(url);const sync=()=>{if(document.visibilityState==='visible')void loadStudio(url);};const timer=window.setInterval(sync,60000);window.addEventListener('focus',sync);return()=>{state.listeners.delete(listener);clearInterval(timer);window.removeEventListener('focus',sync);};},[url,state,enabled]);
  const refresh=useCallback(async()=>{await loadStudio(url,true);},[url]);
  return {data:state.data,loading:state.loading||!state.data&&!state.error,error:state.error,refresh};
 }

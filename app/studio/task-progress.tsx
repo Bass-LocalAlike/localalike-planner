@@ -1,0 +1,3 @@
+'use client';
+import {progress,type Dataset,type Entry} from '@/lib/studio/model';
+export default function TaskProgress({data,entry}:{data:Dataset;entry:Entry}){const {completed,total}=progress(data,entry),percent=total?Math.round(completed/total*100):0;return <div className="studio-progress-block"><small>{total?`${completed}/${total} tasks · ${percent}%`:'No linked tasks'}</small>{total>0&&<div className="studio-progress-track" role="progressbar" aria-label="Linked tasks completed" aria-valuenow={completed} aria-valuemin={0} aria-valuemax={total}><span style={{width:percent+'%'}}/></div>}</div>;}
