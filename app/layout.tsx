@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   title: "LA's Dashboard",
   description: "A dashboard for the 2026 content, marketing, and artwork planner.",
   icons: {
-    icon: "/brand/back-office-icon.png",
-    shortcut: "/brand/back-office-icon.png",
+    icon: "/brand/back-office-rounded.svg",
+    shortcut: "/brand/back-office-rounded.svg",
     apple: "/brand/back-office-icon.png",
   },
   appleWebApp: {
