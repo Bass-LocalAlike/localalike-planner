@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   title: "LA's Dashboard",
   description: "A dashboard for the 2026 content, marketing, and artwork planner.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-    apple: "/apple-touch-icon.png",
+    icon: "/brand/back-office-icon.png",
+    shortcut: "/brand/back-office-icon.png",
+    apple: "/brand/back-office-icon.png",
   },
   appleWebApp: {
     capable: true,
@@ -41,7 +41,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        {role ? children : <main className="access-screen"><section><span className="brand-mark">P</span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>}
+        {role ? children : <main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>}
       </body>
     </html>
   );

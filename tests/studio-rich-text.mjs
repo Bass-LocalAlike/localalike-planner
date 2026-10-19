@@ -1,0 +1,6 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+const scope={exports:{},URL};vm.runInNewContext(ts.transpile(fs.readFileSync('lib/studio/rich-text.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),scope);const r=scope.exports;
+assert.equal(r.safeBriefUrl('javascript:alert(1)'), '');assert.equal(r.safeBriefUrl('data:text/html,hi'),'');assert.equal(r.safeBriefUrl('https://example.com/assets'),'https://example.com/assets');
+const brief='**Creative brief [Raw assets](https://example.com/assets)**\n\n- First shot\n- ข้อความภาษาไทย\n\n1. Review\n2. Publish';const html=r.briefHtml(brief);assert.ok(html.includes('<strong>Creative brief <a href="https://example.com/assets"'));assert.ok(html.includes('<ul><li>First shot</li><li>ข้อความภาษาไทย</li></ul>'));assert.ok(html.includes('<ol>'));assert.ok(r.briefHtml('<img src=x onerror=alert(1)>').includes('&lt;img'));assert.ok(!r.briefHtml('[Bad](javascript:alert)').includes('<a'));
+const text=r.briefPlainText(brief);assert.ok(text.includes('Raw assets (https://example.com/assets)'));assert.ok(!text.includes('**'));assert.ok(text.includes('• First shot'));assert.ok(text.includes('\n\n'));
+console.log('PASS rich brief formatting, labeled links, Thai paragraphs, safe URLs and readable print text');
