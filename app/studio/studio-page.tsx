@@ -12,6 +12,8 @@ import {passesFilters,filterKey,type Selections} from '@/lib/studio/filters';
 import RecordTypeChoices,{creationTarget} from './record-type-choices';
 import RecordActions from './record-actions';
 import StudioCalendar from './studio-calendar';
+import WorkflowNotice from './workflow-notice';
+import {contentReadiness} from '@/lib/studio/workflow';
 import TaskProgress from './task-progress';
 import PrintPreview from './print-preview';
 import {deduplicatePrintEntries} from '@/lib/studio/print-model';
@@ -21,15 +23,15 @@ import {attention,completionValue,writeStudio,todayInBangkok} from '@/lib/studio
 function range(anchor:Date){const first=new Date(anchor.getFullYear(),anchor.getMonth(),1,12);return Array.from({length:42},(_,index)=>addDays(iso(first),index-first.getDay()));}
 function safeUrl(url:string){return /^https?:\/\//i.test(url)?url:'';}
 export function RecordCard({entry,data,onOpen,onPerformance,onComplete}:{entry:Entry;data:StudioData;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void;onComplete:(entry:Entry)=>void}){
- const table=data.tables[entry.source]!,get=(name:string)=>value(table,entry.record,name),tasks=entry.source==='Tracker'?null:progress(data,entry),notice=attention(data,entry);
+ const table=data.tables[entry.source]!,get=(name:string)=>value(table,entry.record,name),tasks=entry.source==='Tracker'?null:entry.source==='Planner'?contentReadiness(data,entry):progress(data,entry),notice=attention(data,entry),readiness=contentReadiness(data,entry);
  const metadata=entry.source==='Planner'?['Project','Platform','Content Type']:entry.source==='Project'?['Project Type','Owner']:entry.source==='Exhibition'?['Event Type','Organizer','Venue / Location']:['Workflow Stage','Assigned To'];
- return <article className={'studio-list-row category-'+entry.category.toLowerCase()} tabIndex={0}>
+ return <article className={'studio-list-row category-'+entry.category.toLowerCase()+(entry.source==='Planner'&&readiness.posted?' is-posted':readiness.ready?' is-ready-to-post':'')} tabIndex={0}>
  <div className="studio-row-date"><span className="studio-category-dot"/>{entry.start?dateLabel(entry.start).replace(/ \d{4}$/,''):'Unscheduled'}<small>{entry.category}</small></div>
- <div className="studio-row-status"><span className={'studio-status '+(notice.done?'is-completed':'')}>{entry.status||'No status'}</span>{notice.ownLate&&<span className="studio-overdue"><AlertCircle/>Overdue</span>}</div>
- <div className="studio-row-title"><h3>{entry.title}</h3><small>{entry.record.id}</small>{notice.overdueTasks>0&&<span className="studio-overdue"><AlertCircle/>{notice.overdueTasks} delayed {notice.overdueTasks===1?'task':'tasks'}</span>}</div>
+ <div className="studio-row-status"><span className={'studio-status '+(notice.done?'is-completed':'')}>{entry.source==='Planner'?(readiness.posted?'Posted':readiness.ready?'Ready to Post':readiness.available?(readiness.total?'In Progress':'Please Assign'):entry.status||'In Progress'):entry.status||'No status'}</span>{notice.ownLate&&<span className="studio-overdue"><AlertCircle/>Overdue</span>}</div>
+ <div className="studio-row-title"><h3>{entry.title}</h3><WorkflowNotice entry={entry} data={data}/><small>{entry.record.id}</small>{notice.overdueTasks>0&&<span className="studio-overdue"><AlertCircle/>{notice.overdueTasks} delayed {notice.overdueTasks===1?'task':'tasks'}</span>}</div>
  <div className="studio-row-details">{metadata.map(name=>get(name)&&<span key={name} title={name}>{/date|deadline/i.test(name)?dateLabel(get(name)):get(name)}</span>)}</div>
  {tasks&&<button className="studio-task-progress" onClick={()=>onOpen({source:entry.source,record:entry.record})}>{tasks.completed}/{tasks.total} tasks{notice.overdueTasks>0&&<AlertCircle aria-label="Delayed tasks"/>}</button>}
- <div className="studio-row-mobile-progress">{tasks&&tasks.total>0&&<TaskProgress data={data} entry={entry}/>}</div><div className="studio-row-hover"><div className="studio-hover-title"><time>{entry.start?dateLabel(entry.start)+(entry.end!==entry.start?" → "+dateLabel(entry.end):""):"Unscheduled"}</time><h3>{entry.title}</h3></div>{tasks&&<TaskProgress data={data} entry={entry}/>} {notice.overdueTasks>0&&<b>{notice.overdueTasks} delayed tasks</b>}<RecordActions entry={entry} data={data} onOpen={onOpen} onPerformance={onPerformance} onComplete={onComplete}/></div>
+ <div className="studio-row-mobile-progress">{tasks&&tasks.total>0&&<TaskProgress data={data} entry={entry}/>}</div><div className="studio-row-hover"><div className="studio-hover-title"><time>{entry.start?dateLabel(entry.start)+(entry.end!==entry.start?" → "+dateLabel(entry.end):""):"Unscheduled"}</time><h3>{entry.title}</h3><WorkflowNotice entry={entry} data={data}/></div>{tasks&&<TaskProgress data={data} entry={entry}/>} {notice.overdueTasks>0&&<b>{notice.overdueTasks} delayed tasks</b>}<RecordActions entry={entry} data={data} onOpen={onOpen} onPerformance={onPerformance} onComplete={onComplete}/></div>
  </article>;
 }
 export default function StudioPage({category,initialTypes,createRequest=0,onPerformance}:{category?:Category;initialTypes?:Category[];createRequest?:number;onPerformance?:(entry:Entry)=>void}){
