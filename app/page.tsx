@@ -90,7 +90,7 @@ export default function Home({initialPage="Overview"}:{initialPage?:ActivePage})
   const selected=params.get('types')?.split('/')[0].replace(/^JoinTour$/,'Join-Tour').split(',').filter((type):type is Category=>['Content','Tasks','Projects','Exhibitions','Join-Tour'].includes(type));
   setStudioPreset(selected?.length?selected:undefined);
   const shortcut=Object.entries(PAGE_PATHS).find(([page,path])=>path===url&&page!=="Marketing Calendar");
-  setActivePage(project.kind?(project.kind==="Projects"?"Projects & Campaigns":"Join Tour"):shortcut?.[0]==="Planner"?"Studio":(shortcut?.[0] as ActivePage)||PATH_PAGES[window.location.pathname]||"Overview");
+  setActivePage(project.kind?(project.kind==="Exhibitions"?"Exhibitions & Booths":project.kind==="Projects"?"Projects & Campaigns":"Join Tour"):shortcut?.[0]==="Planner"?"Studio":(shortcut?.[0] as ActivePage)||PATH_PAGES[window.location.pathname]||"Overview");
   if(window.location.pathname==='/studio'&&params.get('create')==='1')setStudioCreateRequest(current=>current+1);
  }
  const canViewPage=(page:ActivePage)=>page==="Studio"?(["marketing.content_studio","marketing.tasks","marketing.projects","marketing.exhibitions","marketing.join_tour","marketing.calendar"] as PageKey[]).some(key=>canView(permissions,key)):canView(permissions,PAGE_KEYS_BY_PAGE[page]);
