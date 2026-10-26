@@ -36,6 +36,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const requestHeaders = await headers();
+  if(requestHeaders.get("x-public-project-view")==="1") return <html lang="en"><body className="antialiased">{children}</body></html>;
   const user = await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to") || "/");
   const role = await getRole(user.email);
   return (

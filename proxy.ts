@@ -57,8 +57,11 @@ export function proxy(request: NextRequest) {
   }
 
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-public-project-view", /^\/shared\/[a-f0-9]{64}\/?$/.test(pathname)?"1":"0");
   requestHeaders.set("x-dashboard-return-to", `${pathname}${search}`);
-  return NextResponse.next({request:{headers:requestHeaders}});
+  const response=NextResponse.next({request:{headers:requestHeaders}});
+  if(requestHeaders.get("x-public-project-view")==="1"){response.headers.set("Referrer-Policy","no-referrer");response.headers.set("Cache-Control","no-store, private");response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");}
+  return response;
 }
 
 export const config = {

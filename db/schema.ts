@@ -57,3 +57,13 @@ export const trackedLinkClicks = sqliteTable("tracked_link_clicks", {
   index("idx_tracked_link_clicks_link_clicked").on(table.linkId, table.clickedAt),
   index("idx_tracked_link_clicks_link_visitor").on(table.linkId, table.visitorHash),
 ]);
+
+export const projectShares = sqliteTable("project_shares", {
+ token: text("token").primaryKey(),
+ projectId: text("project_id").notNull(),
+ kind: text("kind").notNull(),
+ active: integer("active").notNull().default(1),
+ createdBy: text("created_by").notNull(),
+ createdAt: text("created_at").notNull(),
+ updatedAt: text("updated_at").notNull(),
+}, table=>[index("idx_project_shares_project").on(table.projectId)]);
