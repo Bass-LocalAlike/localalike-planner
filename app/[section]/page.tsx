@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import {futurePages} from "../navigation/company-menu";
 import Dashboard from "../page";
 
 const sections = {
@@ -52,7 +53,7 @@ export default async function DashboardSection({
   if(section==="planner")redirect("/studio?types=Content");
   if(section==="tasks")redirect("/studio?types=Tasks");
   if(section==="calendar")redirect("/studio");
-  const initialPage = sections[section as keyof typeof sections];
+  const initialPage = sections[section as keyof typeof sections] || futurePages.find(([,path])=>path==="/"+section)?.[0];
   if (!initialPage) notFound();
   return <Dashboard initialPage={initialPage} />;
 }
