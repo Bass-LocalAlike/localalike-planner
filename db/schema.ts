@@ -76,3 +76,10 @@ export const ugcRecordLinks=sqliteTable('ugc_record_links',{
  createdBy:text('created_by').notNull(),
  createdAt:text('created_at').notNull(),
 });
+
+export const ugcDeliverableDrafts=sqliteTable('ugc_deliverable_drafts',{
+ collaborationId:text('collaboration_id').primaryKey(),
+ itemsJson:text('items_json').notNull(),
+ updatedBy:text('updated_by').notNull(),
+ updatedAt:text('updated_at').notNull(),
+});
