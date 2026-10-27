@@ -1,0 +1,19 @@
+import {env} from 'cloudflare:workers';
+import {decryptValue,encryptValue} from '@/lib/secure-value';
+export const UGC_URL='https://script.google.com/macros/s/AKfycbwQPMES7B-3iAHy5nSQDtPsicVovRNdW4IguxpPoMqkZ0HZHpdJHnjyLNyh7B8B62c/exec';
+export type UGCRow=Record<string,string|number>;
+export type UGCPage={records:UGCRow[];total:number;nextOffset:number|null};
+export type UGCRights={staff:boolean;marketing:boolean;approve:boolean;finance:boolean;financeEdit?:boolean;email:string};
+export type UGCCapabilities={version:string;permissions:UGCRights;writeActions:string[]};
+export const PRIVATE_FIELDS=['Direct Cost (THB)','Gross Profit (THB)','Gross Margin (%)','financials','Reporting Token Reference','Request Fingerprint','Result JSON','Request Error'];
+export const READS=['getCapabilities','getOverview','getCreators','getCreator','getCollaborations','getCollaboration','getDeliverables','getAssessments','getHistory','getGuidelines','getSettings','calculateEligibility'];
+export const WRITES=['createCreator','updateCreator','saveAssessment','createCollaboration','updateCollaboration','rejectCollaboration','resubmitCollaboration','reviewSponsorship','approveCollaboration','confirmCollaboration','updateDeliverable','verifyDeliverable','revokeReportingLink','renewReportingLink'];
+export const APPROVALS=['approveCollaboration','rejectCollaboration','reviewSponsorship'];
+export const MARKETING=['updateCreator','updateDeliverable','verifyDeliverable'];
+export const noStore={'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+export async function getUGCSecret(){const row=await env.DB?.prepare("SELECT encrypted_value AS value FROM meta_settings WHERE key='ugc_api_secret'").first<{value:string}>();return row?decryptValue(row.value):process.env.UGC_API_SECRET||'';}
+export async function saveUGCSecret(secret:string,user:string){if(!env.DB)throw Error('Secure connection storage is unavailable.');const encrypted=await encryptValue(secret);await env.DB.prepare("INSERT INTO meta_settings (key,encrypted_value,updated_by,updated_at) VALUES ('ugc_api_secret',?,?,?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(encrypted,user,new Date().toISOString()).run();}
+export async function callPublic<T=unknown>(body:Record<string,unknown>):Promise<T>{const r=await fetch(UGC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(45000)});let result:{success?:boolean;error?:string;data:T;apiVersion?:string};try{result=await r.json() as typeof result;}catch{throw Error('UGC did not return an API response. Check the existing Apps Script deployment.');}if(!r.ok||!result.success)throw Error(result.error||'UGC could not complete this request.');if(result.apiVersion!=='4.0')throw Error('Deploy the supplied UGC backend 4.0 before connecting.');return result.data;}
+export async function callUGC<T=unknown>(body:Record<string,unknown>,email:string,secret?:string):Promise<T>{const key=secret||await getUGCSecret();if(!key)throw Error('Connect the UGC backend first.');return callPublic<T>({...body,apiKey:key,userEmail:email});}
+export function redactUGC(value:unknown,finance:boolean):unknown{if(Array.isArray(value))return value.filter(v=>finance||!v||typeof v!=='object'||!PRIVATE_FIELDS.includes(String((v as Record<string,unknown>)['Field Changed']))).map(v=>redactUGC(v,finance));if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([k])=>!['Reporting Token Reference','Request Fingerprint','Result JSON','Request Error'].includes(k)&&(finance||!PRIVATE_FIELDS.includes(k))).map(([k,v])=>[k,redactUGC(v,finance)]));return value;}
+export function validToken(token:unknown):token is string{return typeof token==='string'&&/^[a-f0-9]{64}$/i.test(token);}

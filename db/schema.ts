@@ -67,3 +67,12 @@ export const projectShares = sqliteTable("project_shares", {
  createdAt: text("created_at").notNull(),
  updatedAt: text("updated_at").notNull(),
 }, table=>[index("idx_project_shares_project").on(table.projectId)]);
+
+export const ugcRecordLinks=sqliteTable('ugc_record_links',{
+ id:text('id').primaryKey(),
+ collaborationId:text('collaboration_id').notNull(),
+ source:text('source').notNull(),
+ recordId:text('record_id').notNull(),
+ createdBy:text('created_by').notNull(),
+ createdAt:text('created_at').notNull(),
+});

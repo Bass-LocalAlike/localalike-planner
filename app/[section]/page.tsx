@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Dashboard from "../page";
 
 const sections = {
+  ugc: "UGC Management",
   "studio":"Studio",
   "marketing-overview": "Marketing Overview",
   projects: "Projects & Campaigns",
