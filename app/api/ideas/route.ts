@@ -1,9 +1,14 @@
 import {NextResponse} from 'next/server';import {env} from 'cloudflare:workers';
 import {access,allIdeas,boards,board,headers,ideaCall,currentIdea,validateMembership,field} from '@/lib/ideas/server';
-import {validateGroups,type Position} from '@/lib/ideas/model';
-export async function GET(request:Request){try{const {user,permission}=await access(request),[data,list]=await Promise.all([allIdeas(),boards()]),id=new URL(request.url).searchParams.get('board');const positions=id?(await env.DB!.prepare('SELECT idea_id AS ideaId,x,y,version FROM idea_positions WHERE board_id = ?').bind(id).all<Position>()).results:[];return NextResponse.json({data,boards:list,positions,canEdit:permission.edit,user:{email:user.email,name:user.fullName||user.email}},{headers});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Could not load Ideas.'},{status:502,headers});}}
+import {validateScene,validateGroups,type Position} from '@/lib/ideas/model';
+export async function GET(request:Request){try{const {user,permission}=await access(request),[data,list]=await Promise.all([allIdeas(),boards()]),id=new URL(request.url).searchParams.get('board');const positions=id?(await env.DB!.prepare('SELECT idea_id AS ideaId,x,y,version FROM idea_positions WHERE board_id = ?').bind(id).all<Position>()).results:[];const scene=id?await env.DB!.prepare('SELECT scene_json,version FROM idea_scenes WHERE board_id=?').bind(id).first<{scene_json:string;version:number}>():null;return NextResponse.json({data,boards:list,positions,scene:scene?{items:JSON.parse(scene.scene_json),version:scene.version}:{items:[],version:0},canEdit:permission.edit,user:{email:user.email,name:user.fullName||user.email}},{headers});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Could not load Ideas.'},{status:502,headers});}}
 export async function POST(request:Request){try{
  const {user}=await access(request,true),body=await request.json() as Record<string,any>;
+ if(body.action==='scene.save'){
+  await board(body.boardId);const items=validateScene(body.items),version=Number(body.version);if(!Number.isInteger(version)||version<0)throw Error('Invalid board version.');
+  const result=version?await env.DB!.prepare('UPDATE idea_scenes SET scene_json=?,version=version+1 WHERE board_id=? AND version=?').bind(JSON.stringify(items),body.boardId,version).run():await env.DB!.prepare('INSERT OR IGNORE INTO idea_scenes(board_id,scene_json,version) VALUES (?,?,1)').bind(body.boardId,JSON.stringify(items)).run();
+  if(!result.meta.changes)throw Error('This board changed in another window. Refresh before editing again.');return NextResponse.json({scene:{items,version:version+1}},{headers});
+ }
  if(body.action==='board.create'){
   const name=String(body.name||'').trim(),description=String(body.description||'').trim();if(!name||name.length>100||description.length>1000)throw Error('Enter a board name under 100 characters and a short description.');
   const groups=validateGroups(body.groups),id='BRD'+crypto.randomUUID().replaceAll('-','').slice(0,14).toUpperCase();await env.DB!.prepare('INSERT INTO idea_boards (id,name,description,owner,groups_json,version,created_at) VALUES (?,?,?,?,?,1,?)').bind(id,name,description,user.email,JSON.stringify(groups),new Date().toISOString()).run();return NextResponse.json({board:await board(id)},{headers});

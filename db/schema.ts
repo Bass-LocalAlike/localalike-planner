@@ -93,3 +93,5 @@ export const ideaPositions=sqliteTable('idea_positions',{
 export const ideaConversions=sqliteTable('idea_conversions',{
  ideaId:text('idea_id').primaryKey(),requestId:text('request_id').notNull(),status:text('status').notNull(),contentId:text('content_id'),
 });
+
+export const ideaScenes=sqliteTable('idea_scenes',{boardId:text('board_id').primaryKey(),sceneJson:text('scene_json').notNull(),version:integer('version').notNull().default(1)});
