@@ -1,0 +1,9 @@
+'use client';
+import {useEffect,useState} from 'react';import RecordEditor from '@/app/studio/record-editor';import type {StudioData} from '@/app/studio/use-studio';import {get,type Idea,type IdeaData} from '@/lib/ideas/model';
+export default function ContentFromIdea({idea,data,onClose,onSaved}:{idea:Idea;data:IdeaData;onClose:()=>void;onSaved:()=>void}){
+ const [studio,setStudio]=useState<StudioData|null>(null),[error,setError]=useState('');const linked=get(data,idea,'Content ID');
+ useEffect(()=>{void fetch(linked?'/api/studio':'/api/studio?mode=create&source=Planner',{cache:'no-store'}).then(async r=>{const b=await r.json() as StudioData&{error?:string};if(!r.ok)throw Error(b.error);setStudio(b);}).catch(e=>setError(e.message));},[linked]);
+ const record=studio?.tables.Planner?.rows.find(r=>r.id===linked);
+ if(error||!studio||linked&&!record)return <div className="ideas-floating-error" role="alert">{error||(!studio?'Opening Studio editor…':'Linked content is unavailable for your account.')}<button onClick={onClose}>Close</button></div>;
+ return <RecordEditor target={{source:'Planner',record,defaults:{'Topic / Campaign':get(data,idea,'Idea Title'),'Brief or Raw Assets Link':get(data,idea,'Description'),'Content Type':get(data,idea,'Content Type'),Platform:get(data,idea,'Platform'),'Publish Date':get(data,idea,'Planned Publish Date')}}} data={studio} onClose={onClose} onOpen={()=>{}} onSaved={async()=>{onSaved();}} recommendTasks={false} saveOverride={linked?undefined:async payload=>{const r=await fetch('/api/ideas/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ideaId:idea.id,changes:payload.changes,requestId:payload.requestId})}),b=await r.json() as {error?:string;id?:string;row?:number;values?:string[]};if(!r.ok)throw Error(b.error||'Content was not saved.');return b;}}/>;
+}

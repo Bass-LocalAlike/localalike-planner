@@ -83,3 +83,13 @@ export const ugcDeliverableDrafts=sqliteTable('ugc_deliverable_drafts',{
  updatedBy:text('updated_by').notNull(),
  updatedAt:text('updated_at').notNull(),
 });
+
+export const ideaBoards=sqliteTable('idea_boards',{
+ id:text('id').primaryKey(),name:text('name').notNull(),description:text('description').notNull(),owner:text('owner').notNull(),groupsJson:text('groups_json').notNull(),version:integer('version').notNull().default(1),createdAt:text('created_at').notNull(),
+});
+export const ideaPositions=sqliteTable('idea_positions',{
+ id:text('id').primaryKey(),boardId:text('board_id').notNull(),ideaId:text('idea_id').notNull(),x:integer('x').notNull(),y:integer('y').notNull(),version:integer('version').notNull().default(1),
+});
+export const ideaConversions=sqliteTable('idea_conversions',{
+ ideaId:text('idea_id').primaryKey(),requestId:text('request_id').notNull(),status:text('status').notNull(),contentId:text('content_id'),
+});

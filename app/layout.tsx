@@ -5,6 +5,7 @@ import "./ugc.css";
 import "./sales-pipeline.css";
 import "./link-tracker.css";
 import "./navigation/company-navigation.css";
+import "./ideas/ideas.css";
 import { requireChatGPTUser, chatGPTSignOutPath } from "./chatgpt-auth";
 import { getRole } from "@/lib/access";
 

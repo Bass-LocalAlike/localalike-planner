@@ -57,6 +57,13 @@
       "when": 1793116335257,
       "tag": "0007_daffy_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1793168450419,
+      "tag": "0008_colossal_maggott",
+      "breakpoints": true
     }
   ]
 }
