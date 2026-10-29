@@ -1,0 +1,11 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
+const load=(path,require=()=>({}))=>{const x={exports:{},require,Date,Intl};vm.runInNewContext(ts.transpile(fs.readFileSync(path,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),x);return x.exports;};
+const m=load('lib/studio/model.ts'),moves=load('lib/studio/date-move.ts',()=>m);
+const fields=['Start Date','End Date','Booking Deadline','Departure Date','Registration Deadline'];const table={schema:{headers:fields,fields:fields.map(name=>({name,editable:true}))}};
+const entry={source:'Project',record:{values:['2026-10-10','2026-10-20','2026-10-17','2026-10-20',''],rawDates:{}},start:'2026-10-10',end:'2026-10-20',dateField:'Start Date',milestones:[{field:'Booking Deadline',date:'2026-10-17'},{field:'Departure Date',date:'2026-10-20'}]};
+assert.deepEqual(JSON.parse(JSON.stringify(moves.dateChanges(entry,'2026-10-21','Booking Deadline'))),{'Booking Deadline':'2026-10-21'});assert.equal(moves.dateMoveWarnings(table,entry,{'Booking Deadline':'2026-10-21'})[0],'Booking closes after departure.');
+assert.deepEqual(JSON.parse(JSON.stringify(moves.dateChanges(entry,'2026-10-12'))),{'Start Date':'2026-10-12','End Date':'2026-10-22'});
+assert.throws(()=>moves.dateChanges(entry,'2026-02-30','Departure Date'),/valid/);assert.throws(()=>moves.dateChanges(entry,'2026-10-20','Status'),/milestone/);
+assert.equal(moves.canMoveField(table,'Departure Date'),true);table.schema.fields[3].formulaControlled=true;assert.equal(moves.canMoveField(table,'Departure Date'),false);assert.equal(moves.canMoveField(table,'Missing'),false);
+assert.ok(moves.dateMoveWarnings(table,entry,{'Start Date':'2026-10-25'}).includes('Start Date is after End Date.'));assert.ok(moves.dateMoveWarnings(table,entry,{'Registration Deadline':'2026-10-11'}).includes('Registration closes after the event starts.'));
+console.log('PASS independent milestone writes, duration-preserving moves, invalid dates/fields, formula/readonly protection, booking/departure and event date warnings');
