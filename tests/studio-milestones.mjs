@@ -1,0 +1,14 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
+const load=(path,require=()=>({}))=>{const x={exports:{},require,Date,Intl};vm.runInNewContext(ts.transpile(fs.readFileSync(path,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),x);return x.exports;};
+const model=load('lib/studio/model.ts'),windows=load('lib/studio/date-window.ts',()=>model),actions=load('lib/studio/actions.ts',()=>model);
+const headers=['Project ID','Project Name','Project Type','Start Date','End Date','Booking Deadline','Departure Date','Minimum Pax','Maximum Pax','Confirmed Pax','Status'];
+const row={id:'T1',row:2,values:['T1','Test tour','Join Tour','2026-10-10','2026-10-15','2026-11-01','2026-11-03','10','15','8','Active']};
+const data={tables:{Project:{schema:{headers,fields:[]},rows:[row]}},completedStatuses:['completed']};const entry=model.entries(data)[0];
+assert.equal(entry.start,'2026-10-10');assert.equal(entry.end,'2026-10-15');assert.equal(entry.milestones.length,4);
+assert.equal(windows.overlaps(entry,'2026-11-01','2026-11-30'),true);assert.equal(windows.dateWindow(data,'2026-11-01','2026-11-30').tables.Project.rows.length,1);
+const markers=model.milestoneEntries([entry]);assert.equal(markers.length,2);assert.equal(markers[0].milestones[0].label,'Booking closes');assert.equal(markers[1].dateField,'Start Date');assert.equal(markers[1].record,row);
+row.values[6]='2026-11-01';const same=model.milestoneEntries(model.entries(data));assert.equal(same.length,1);assert.equal(same[0].milestones.length,2);
+assert.equal(actions.attention(data,entry,'2026-12-01').ownLate,false);
+const pax=load('lib/studio/participants.ts',()=>model).participantProgress;
+assert.equal(pax(data,entry).percent,8/15*100);assert.equal(pax(data,entry).state,'2 more to minimum');row.values[9]='10';assert.equal(pax(data,entry).state,'Minimum reached');row.values[9]='15';assert.equal(pax(data,entry).state,'Full');row.values[9]='16';assert.equal(pax(data,entry).state,'Over capacity');row.values[7]='';row.values[8]='';assert.equal(pax(data,entry),null);row.values[7]='10';assert.equal(pax(data,entry).target,10);row.values[8]='5';assert.equal(pax(data,entry).invalid,true);
+console.log('PASS tour span plus independent milestones, range visibility, same-day grouping, shared record identity, past-date notices and participant targets');

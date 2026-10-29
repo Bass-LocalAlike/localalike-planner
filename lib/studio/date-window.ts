@@ -1,10 +1,10 @@
 import {entries,relationship,value,validDate,type Dataset,type Entry,type Source} from './model';
 export function monthBounds(month:string){const [year,number]=month.split('-').map(Number);return {start:`${month}-01`,end:`${month}-${new Date(year,number,0).getDate()}`};}
-export function overlaps(entry:Entry,start:string,end:string){return !!entry.start&&entry.start<=end&&(entry.end||entry.start)>=start;}
+export function overlaps(entry:Entry,start:string,end:string){return (!!entry.start&&entry.start<=end&&(entry.end||entry.start)>=start)||!!entry.milestones?.some(m=>m.date>=start&&m.date<=end);}
 // Context is retained for related-task counts and task-to-parent navigation, but excluded from the visible date-filtered list.
 export function dateWindow(data:Dataset,start:string,end:string,unscheduled=false):Dataset{
  if(!unscheduled&&(!validDate(start)||!validDate(end)||start>end))throw new Error('Choose a valid start and end date');
- const all=entries(data),keep=new Set(all.filter(e=>unscheduled?!e.start:overlaps(e,start,end)).map(e=>e.key));
+ const all=entries(data),keep=new Set(all.filter(e=>unscheduled?!e.start&&!e.milestones?.length:overlaps(e,start,end)).map(e=>e.key));
  const tracker=data.tables.Tracker;
  if(tracker){
   for(const task of all.filter(e=>e.source==='Tracker'&&keep.has(e.key))){const type=value(tracker,task.record,'Related Record Type'),id=value(tracker,task.record,'Content Reference / Planner Row');const source=type==='Content'?'Planner':type==='Exhibition'?'Exhibition':'Project';all.filter(e=>e.source===source&&e.record.id===id).forEach(e=>keep.add(e.key));}
