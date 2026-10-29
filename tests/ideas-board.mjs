@@ -32,3 +32,6 @@ assert.match(fs.readFileSync('app/ideas/ideas-page.tsx','utf8'),/const group=boa
 console.log('PASS free board validation, visual save permission/origin gates, no sheet writes for visual changes and category-independent movement.');
 
 assert.equal((await api.POST(req({action:'scene.save',boardId:'B1',version:0,items:[shape]}))).status,400);assert.equal((await api.POST(req({action:'scene.save',boardId:'B1',version:1,items:[shape]}))).status,200);console.log('PASS stale visual saves are rejected rather than overwriting another window.');
+
+assert.equal(model.validateGroups([{...groups[0],color:'#123ABC'}])[0].color,'#123ABC');assert.throws(()=>model.validateGroups([{...groups[0],color:'red'}]));
+const colour=load('lib/ideas/color.ts');for(const hex of ['#000000','#ffffff','#6699ff','#ff0000','#32a7bc','#123456']){const c=colour.hexToHsv(hex);assert.equal(colour.hsvToHex(c.h,c.s,c.v),hex);}assert.equal(colour.noteInk('#000000'),'#ffffff');assert.equal(colour.noteInk('#ffffff'),'#101827');console.log('PASS custom category colours, HEX validation, colour wheel conversion and readable note text.');
