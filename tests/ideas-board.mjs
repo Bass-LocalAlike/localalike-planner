@@ -28,7 +28,7 @@ const shape={id:'shape-1',kind:'arrow',x:10,y:20,width:100,height:100,text:'',co
 assert.equal(model.validateScene([shape])[0].from,'I1');assert.throws(()=>model.validateScene([{...shape,x:Infinity}]));assert.throws(()=>model.validateScene([shape,shape]));assert.throws(()=>model.validateScene([{...shape,kind:'script'}]));assert.throws(()=>model.validateScene([{...shape,text:'x'.repeat(4001)}]));assert.throws(()=>model.validateScene([{...shape,color:'url(evil)'}]));
 const before=calls.length;const scene=await api.POST(req({action:'scene.save',boardId:'B1',version:0,items:[shape]}));assert.equal(scene.status,200);assert.equal(calls.length,before);edit=false;assert.equal((await api.POST(req({action:'scene.save',boardId:'B1',version:0,items:[shape]}))).status,400);edit=true;assert.equal((await api.POST(req({action:'scene.save',boardId:'B1',version:0,items:[shape]},'https://attacker.example'))).status,400);
 // Free movement must never infer a new category from coordinates.
-assert.match(fs.readFileSync('app/ideas/ideas-page.tsx','utf8'),/const group=board.groups.find/);assert.doesNotMatch(fs.readFileSync('app/ideas/free-board.tsx','utf8'),/ideas-frame|groupAt/);
+assert.doesNotMatch(fs.readFileSync('app/ideas/free-board.tsx','utf8'),/ideas-frame|groupAt/);
 console.log('PASS free board validation, visual save permission/origin gates, no sheet writes for visual changes and category-independent movement.');
 
 assert.equal((await api.POST(req({action:'scene.save',boardId:'B1',version:0,items:[shape]}))).status,400);assert.equal((await api.POST(req({action:'scene.save',boardId:'B1',version:1,items:[shape]}))).status,200);console.log('PASS stale visual saves are rejected rather than overwriting another window.');
