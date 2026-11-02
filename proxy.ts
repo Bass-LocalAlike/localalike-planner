@@ -17,6 +17,7 @@ const DASHBOARD_PATHS = new Set([
   "pipeline",
   "itinerary",
   "performance",
+  "kpi",
   "comments",
   "assets",
   "connections",

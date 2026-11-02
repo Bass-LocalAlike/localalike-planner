@@ -1,0 +1,5 @@
+export type Kpi={editableFields?:string[];id:string;projectId:string;definition:Record<string,string|number|boolean|null>;currentValue:number|null;currentValueUnit:string;progress:number|null;progressPercent:number|null;status:string;lastUpdated:string|null;mode:string;reportedClips:number;qualifyingClips:number;requiredClips:number|null;compliancePercent:number|null};
+export type KpiData={kpis:Kpi[];permissions?:{edit:boolean;admin:boolean};error?:string};
+export function achievement(items:Kpi[]){const reported=items.filter(k=>k.progress!==null);return {total:items.length,reported:reported.length,achieved:items.filter(k=>k.status==='Achieved').length,percent:reported.length?reported.reduce((sum,k)=>sum+Math.max(0,Math.min(1,k.progress!)),0)/reported.length*100:null};}
+export const categories=['Social Media','Content','Leads','Sales','Events','Engagement','Impact','Operations','Other'];
+export const units=['Followers','Views','Posts','Clips','People','Leads','THB','Percent','Count','Other'];
