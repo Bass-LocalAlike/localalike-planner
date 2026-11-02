@@ -1,5 +1,17 @@
+export type KpiRole='viewer'|'reporter'|'editor'|'admin';
+export type KpiPermissions={role:KpiRole;view:boolean;report:boolean;create:boolean;edit:boolean;admin:boolean;history:boolean};
+export function permissionsForKpi(raw?:Partial<KpiPermissions>&{edit?:boolean;admin?:boolean}):KpiPermissions {
+ const role=raw?.role||(raw?.admin?'admin':raw?.edit?'reporter':'viewer');
+ return {role,view:true,report:role!=='viewer',create:role==='editor'||role==='admin',edit:role==='editor'||role==='admin',admin:role==='admin',history:role!=='viewer'};
+}
 export type Kpi={editableFields?:string[];id:string;projectId:string;definition:Record<string,string|number|boolean|null>;currentValue:number|null;currentValueUnit:string;progress:number|null;progressPercent:number|null;status:string;lastUpdated:string|null;mode:string;reportedClips:number;qualifyingClips:number;requiredClips:number|null;compliancePercent:number|null};
-export type KpiData={kpis:Kpi[];permissions?:{edit:boolean;admin:boolean};error?:string};
-export function achievement(items:Kpi[]){const reported=items.filter(k=>k.progress!==null);return {total:items.length,reported:reported.length,achieved:items.filter(k=>k.status==='Achieved').length,percent:reported.length?reported.reduce((sum,k)=>sum+Math.max(0,Math.min(1,k.progress!)),0)/reported.length*100:null};}
+export type KpiData={kpis:Kpi[];categories?:string[];permissions?:KpiPermissions;apiVersion?:string;error?:string};
+export type KpiHistory={history:Record<string,unknown>[];total:number;trend?:Array<{date:string;result:Kpi}>;error?:string};
+export type Deliverable={id:string;title:string;category:string};
+export const measurementFields=['Target Value','Baseline Value','Metric Unit','Direction','Aggregation Mode','Required Clips','Active'];
+export function activeKpi(k:Kpi){return k.definition.Active!==false&&String(k.definition.Active).toLowerCase()!=='false';}
+export function achievement(items:Kpi[]){const active=items.filter(activeKpi),reported=active.filter(k=>k.progress!==null);return {total:active.length,reported:reported.length,achieved:active.filter(k=>k.status==='Achieved').length,percent:reported.length?reported.reduce((sum,k)=>sum+Math.max(0,Math.min(1,k.progress!)),0)/reported.length*100:null};}
 export const categories=['Social Media','Content','Leads','Sales','Events','Engagement','Impact','Operations','Other'];
 export const units=['Followers','Views','Posts','Clips','People','Leads','THB','Percent','Count','Other'];
+export const definitionFields=['KPI Name','KPI Category','Metric Unit','Target Value','Baseline Value','Aggregation Mode','Direction','Owner','Start Date','Deadline','Update Frequency','Platform','Required Clips','Data Source','Remarks','Active'];
+export function mayEditField(k:Kpi|undefined,name:string,permission:KpiPermissions){return permission.edit&&(!k||(!k.editableFields||k.editableFields.includes(name))&&(permission.admin||!measurementFields.includes(name)));}

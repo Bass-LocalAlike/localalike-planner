@@ -1,20 +1,34 @@
-# KPI website integration
+# Project KPI Management v2
 
-The website uses the existing PLANNER_WRITE_URL and PLANNER_WRITE_SECRET. No new database of KPI measurements is created.
+## Activate the backend
+The website uses the existing Planner Apps Script URL and secret. No new database tables, permanent ID system or triggers are added.
 
-## Required script update (1.1)
-1. Replace only the existing KPIService script with apps-script/KPIService.gs. Keep Code.gs and other script files.
-2. Run setupKpiService once. This adds exhibition IDs to the permitted parent IDs, fixes inherited extension-column validation, and preserves existing data/formulas.
-3. Deploy a new version of the EXISTING Apps Script deployment. Keep its URL and secret.
+1. In your existing Planner Apps Script project, replace **only KPIService.gs** with `apps-script/KPIService.gs` from this repository. Keep Code.gs and all other modules.
+2. Save, run **setupKpiService** once, and check that it finishes successfully. It preserves existing formulas, IDs, history and measurements. Previously created backups are reused.
+3. Deploy **a new version of the existing deployment**. Keep the same deployment URL, API secret and execution/access configuration.
+4. Refresh Planner → select a project/tour/exhibition → View KPI.
 
-Admin setup remains KPI_ACCESS_JSON, e.g. {"bass@localalike.com":"admin"}. New project-specific grants are stored under LA_KPI_ACCESS_<parent ID>; use the popup to grant/revoke view or progress-only access. Global admin grants are managed by the script owner. There is no anonymous write path.
+Keep the existing `KPI_ACCESS_JSON` root/admin configuration. This upgrade does not replace secrets or reset properties. The Apps Script editor's 50-property display limitation does not prevent these functions from using the Properties service.
 
-## User flow
-Open a selected project/tour/exhibition in Studio → KPI achievement / View KPI.
-Admin: Add KPI → add/duplicate multiple rows → Save all. Each row has a separate stable request ID. Partial successes are locked and skipped on retry; failed/uncertain attempts keep their request ID and entered payload.
-Approved editors: sign in on a shared link → View KPI → Update progress.
-Shared visitors see only KPI summary fields, never history, evidence, private remarks or source links. Disabling the existing share link also disables its KPI route.
+## Roles and compatibility
+- Viewer: authorized KPI summaries; no reporting or private history/evidence on a public link.
+- Reporter: progress reports, evidence, history and corrections to their own reports.
+- Editor: Reporter plus creation and permitted definition details. Only Admin changes existing target/baseline/unit/direction/aggregation/required-clip rules or archives/restores.
+- Admin: full project KPI definition, archive/restore, reporting and access management.
 
-Average achievement: equal weight across reported KPIs, capped at 100% each; coverage is always shown. Missing updates are excluded rather than converted to zero. Per Clip uses qualifying clip counts, never summed video views.
+Existing `read` grants map to Viewer; existing `edit` grants map to Reporter, preserving their previous progress-only rights. No existing grant gains broader permissions automatically. New grants use viewer/reporter/editor/admin and remain restricted to the selected project ID. Global grants remain owner-managed; removing a scoped grant cannot remove inherited access.
 
-Local validation: mocked API authorization/privacy/revocation tests, existing sharing/exhibition/milestone regression tests, Apps Script calculation/idempotency/recovery tests. Live spreadsheet writes and real login require the deployed 1.1 script and the user's authenticated browser.
+Public share links remain unchanged. Anonymous visitors get a field allowlist and never receive history, evidence, private remarks or source links. Authenticated reporters/editors/admins use their own verified identity, never the share creator's identity, for writes. Every API and Apps Script write checks permission and exact parent ID.
+
+## Storage and calculations
+Existing KPI Track and KPI Updates sheets remain authoritative. Categories are stored under LA_KPI_CATEGORIES_<project ID>, scoped grants under LA_KPI_ACCESS_<project ID>. New category/unit choices extend the corresponding sheet validation without discarding existing values.
+
+Archive is a reversible Active=false definition change with an audit entry. Permanent deletion is deliberately not offered: measurements and reporting history stay intact.
+
+Snapshots use the latest reporting date; Increment adds explicit amounts; Per Clip counts unique qualifying clips against the per-clip threshold and required count. Overall progress is an equal-weight average of reported active KPIs capped at 100% each; coverage is displayed and missing actuals are never invented as zero.
+
+Related Studio content/tasks can be selected as stable deliverable IDs. This does not import or alter their measurements automatically. Increment duplicate IDs are rejected, and each save has a stable request ID. Interrupted saves retain the exact payload for retry; corrections append history rather than rewriting it.
+
+## Validation
+Run `node tests/kpi-service.mjs`, `node tests/kpi-integration.mjs`, `node tests/studio-project-sharing.mjs`, and `node tests/studio-exhibition-scope.mjs`.
+Browser QA used isolated local fixtures to verify multiple-row creation, reporting/evidence, history, dynamic categories, archive, and a 390px mobile viewport without horizontal overflow. Apps Script calculations/roles/recovery are verified with an in-memory Sheets harness, not live production writes. Live write verification requires the v2 deployment above.

@@ -3,7 +3,7 @@
  * Existing KPI formulas are retained. API-calculated columns are authoritative.
  */
 var LA_KPI = {
- version:'kpi-1.1.0', track:'KPI Track', updates:'KPI Updates', accessKey:'KPI_ACCESS_JSON',
+ version:'kpi-2.0.0', track:'KPI Track', updates:'KPI Updates', accessKey:'KPI_ACCESS_JSON',
  trackBase:['KPI ID','Project ID','Project Name','KPI Name','KPI Category','Metric Unit','Target Value','Baseline Value','Current Value','Progress (%)','KPI Status','Direction','Start Date','Deadline','Owner','Update Frequency','Last Updated','Data Source','Remarks','Active'],
  updateBase:['Update ID','KPI ID','Reporting Date','Reported Value','Value Type','Notes','Evidence URL','Updated By','Created At','Record Status'],
  trackExtra:['Aggregation Mode','Platform','Required Clips','Created At','Created By','Updated At','Version','Request ID','Request Hash','Calculated Current Value','Calculated Progress (%)','Calculated KPI Status','Calculated Last Updated','Calculation Notes'],
@@ -18,7 +18,7 @@ function laKpiGuardGeneric_(b) {
 }
 function laKpiDispatch_(b) {
  var action=String(b.action||''); if(action.indexOf('kpi.')!==0)return null;
- if(['kpi.permissions','kpi.getAccess','kpi.setAccess'].indexOf(action)>=0)return laKpiAccessAction_(b);
+ if(['kpi.permissions','kpi.getAccess','kpi.setAccess','kpi.addCategory'].indexOf(action)>=0)return laKpiAccessAction_(b);
  var reads=['kpi.getDashboard','kpi.getProject','kpi.getHistory','kpi.getSchema'];
  var writes=['kpi.create','kpi.updateDefinition','kpi.recordProgress'];
  if(reads.concat(writes).indexOf(action)<0)throw new Error('Unsupported KPI action.');
@@ -31,6 +31,7 @@ function laKpiDispatch_(b) {
   if(action==='kpi.getProject'&&!project)throw new Error('projectId is required.');
   if(project)laKpiProjectAccess_(actor,project['Project ID']);
   if(action==='kpi.getHistory') {
+   if(actor.role==='viewer')throw new Error('History requires reporting permission.');
    var k=laKpiFind_(ctx.kpis,b.kpiId,'KPI ID');laKpiProjectAccess_(actor,k['Project ID']);
    if(b.projectId&&k['Project ID']!==b.projectId)throw new Error('KPI does not belong to that project.');
    var all=ctx.updates.filter(function(u){return u['KPI ID']===k['KPI ID'];}).sort(laKpiCompare_);
@@ -40,10 +41,10 @@ function laKpiDispatch_(b) {
    return {ok:true,kpi:laKpiView_(ctx,k,b.end),history:rows.slice(offset,offset+limit).map(laKpiPublicRow_),total:rows.length,offset:offset,limit:limit,trend:laKpiTrend_(ctx,k,start,end)};
   }
   var end=laKpiOptionalDate_(b.end),start=laKpiOptionalDate_(b.start);if(start&&end&&start>end)throw new Error('Invalid reporting period.');
-  var items=ctx.kpis.filter(function(k){return laKpiHasProject_(actor,k['Project ID'])&&(!project||k['Project ID']===project['Project ID'])&&(b.includeInactive===true||k.Active!==false&&String(k.Active).toLowerCase()!=='false')&&(!b.owner||k.Owner===b.owner)&&(!b.platform||k.Platform===b.platform)&&(!b.category||k['KPI Category']===b.category);}).map(function(k){return laKpiView_(ctx,k,end);});
+  var items=ctx.kpis.filter(function(k){return laKpiHasProject_(actor,k['Project ID'])&&(!project||k['Project ID']===project['Project ID'])&&(b.includeInactive===true&&actor.role==='admin'||k.Active!==false&&String(k.Active).toLowerCase()!=='false')&&(!b.owner||k.Owner===b.owner)&&(!b.platform||k.Platform===b.platform)&&(!b.category||k['KPI Category']===b.category);}).map(function(k){return laKpiView_(ctx,k,end);});
   var summary={total:items.length,achieved:0,statuses:{},projects:{}};
   items.forEach(function(k){summary.statuses[k.status]=(summary.statuses[k.status]||0)+1;if(k.status==='Achieved')summary.achieved++;var p=summary.projects[k.projectId]||(summary.projects[k.projectId]={total:0,achieved:0});p.total++;if(k.status==='Achieved')p.achieved++;});
-  return {ok:true,apiVersion:LA_KPI.version,project:project?laKpiPublicRow_(project):null,kpis:items,summary:summary,period:{start:start||null,end:end||laKpiToday_(),basis:'Cumulative/as-of end date; start limits trend display, not the cumulative actual.'}};
+  return {ok:true,apiVersion:LA_KPI.version,categories:laKpiCategories_(Object.assign({},ctx,{kpis:ctx.kpis.filter(function(k){return laKpiHasProject_(actor,k['Project ID']);})}),b.projectId),project:project?laKpiPublicRow_(project):null,kpis:items,summary:summary,period:{start:start||null,end:end||laKpiToday_(),basis:'Cumulative/as-of end date; start limits trend display, not the cumulative actual.'}};
  } finally {lock.releaseLock();}
 }
 function laKpiActor_(b,write) {
@@ -51,8 +52,9 @@ function laKpiActor_(b,write) {
  var config=JSON.parse(PropertiesService.getScriptProperties().getProperty(LA_KPI.accessKey)||'{}'),grant=config[email];
  if(typeof grant==='string')grant={role:grant};
  if(b.projectId){var scoped=JSON.parse(PropertiesService.getScriptProperties().getProperty('LA_KPI_ACCESS_'+b.projectId)||'{}')[email];if(scoped&&(!grant||grant.role!=='admin'))grant={role:scoped,projects:[b.projectId]};}
- if(!grant||['read','edit','admin'].indexOf(grant.role)<0||write&&grant.role==='read')throw new Error('KPI access denied.');
- return {email:email,role:grant.role,projects:grant.projects||null};
+ if(grant&&grant.projects&&!Array.isArray(grant.projects))throw new Error('Invalid project permission configuration.');
+ if(!grant||['read','edit','viewer','reporter','editor','admin'].indexOf(grant.role)<0||write&&['read','viewer'].indexOf(grant.role)>=0)throw new Error('KPI access denied.');
+ return {email:email,role:grant.role==='read'?'viewer':grant.role==='edit'?'reporter':grant.role,projects:grant.projects||null};
 }
 function laKpiHasProject_(actor,id){return !actor.projects||actor.projects.indexOf(id)>=0;}
 function laKpiProjectAccess_(actor,id){if(!laKpiHasProject_(actor,id))throw new Error('Project access denied.');}
@@ -135,6 +137,9 @@ function laKpiDefinition_(ctx,input,current,actor){
 }
 function laKpiPersistCalc_(ctx,k){var calc=laKpiCalculate_(k,ctx.updates),changes={'Calculated Current Value':calc.currentValue===null?'':calc.currentValue,'Calculated Progress (%)':calc.progress===null?'':calc.progress,'Calculated KPI Status':calc.status,'Calculated Last Updated':calc.lastUpdated||'','Calculation Notes':calc.notes};laKpiWriteCells_(ctx.track,k._row,changes);return calc;}
 function laKpiWrite_(ctx,b,actor){
+ if(b.action==='kpi.create'&&['editor','admin'].indexOf(actor.role)<0)throw new Error('Editor permission is required to create KPIs.');
+ if(b.action==='kpi.updateDefinition'&&['editor','admin'].indexOf(actor.role)<0)throw new Error('Editor permission is required to edit KPIs.');
+ if(b.action==='kpi.updateDefinition'&&actor.role!=='admin'&&Object.keys(b.changes||{}).some(function(h){return ['Target Value','Baseline Value','Metric Unit','Direction','Aggregation Mode','Required Clips','Active'].indexOf(h)>=0;}))throw new Error('Only KPI admins can change targets, measurement rules or archive KPIs.');
  if(b.action==='kpi.create'&&b.kpiId)throw new Error('Do not pass kpiId when creating a KPI.');
  var requestId=laKpiText_(b.requestId,100);if(!/^[A-Za-z0-9._:-]{8,100}$/.test(requestId))throw new Error('A stable requestId of 8–100 characters is required.');
  var hash=laKpiHash_({action:b.action,actor:actor.email,projectId:b.projectId||'',kpiId:b.kpiId||'',changes:b.changes||null,value:b.value===undefined?null:b.value,reportingDate:b.reportingDate||'',valueType:b.valueType||'',clipId:b.clipId||'',notes:b.notes||'',evidenceUrl:b.evidenceUrl||'',supersedesUpdateId:b.supersedesUpdateId||'',expectedVersion:b.expectedVersion===undefined?null:b.expectedVersion});
@@ -150,14 +155,14 @@ function laKpiWrite_(ctx,b,actor){
    var reported=laKpiNumber_(b.value,true),date=laKpiOptionalDate_(b.reportingDate);if(!date||date>laKpiToday_())throw new Error('Reporting Date is required and cannot be in the future.');
    var clip=laKpiText_(b.clipId,500);if(mode==='Per Clip'&&!clip)throw new Error('A permanent Clip ID or canonical clip URL is required.');
    var evidence=laKpiText_(b.evidenceUrl,2000);if(evidence&&!/^https?:\/\/[^\s]+$/i.test(evidence))throw new Error('Evidence URL must use http or https.');
-   var supersedes=laKpiText_(b.supersedesUpdateId,100);if(supersedes){var old=laKpiFind_(ctx.updates,supersedes,'Update ID');if(old['KPI ID']!==current['KPI ID']||old['Value Type']==='Definition'||old['Record Status']!=='Valid'||(mode==='Per Clip'&&old['Clip ID']!==clip))throw new Error('Correction must reference a valid measurement for the same KPI and clip.');if(ctx.updates.some(function(u){return u['Supersedes Update ID']===supersedes&&u['Record Status']==='Valid';}))throw new Error('This update has already been corrected.');if(date<old['Reporting Date'])throw new Error('Correction reporting date cannot precede the original.');}
+   var supersedes=laKpiText_(b.supersedesUpdateId,100);if(supersedes){var old=laKpiFind_(ctx.updates,supersedes,'Update ID');if(actor.role==='reporter'&&old['Updated By']!==actor.email)throw new Error('Reporters may correct only their own updates.');if(old['KPI ID']!==current['KPI ID']||old['Value Type']==='Definition'||old['Record Status']!=='Valid'||(mode==='Per Clip'&&old['Clip ID']!==clip))throw new Error('Correction must reference a valid measurement for the same KPI and clip.');if(ctx.updates.some(function(u){return u['Supersedes Update ID']===supersedes&&u['Record Status']==='Valid';}))throw new Error('This update has already been corrected.');if(date<old['Reporting Date'])throw new Error('Correction reporting date cannot precede the original.');}
    if(mode==='Increment'&&clip&&!supersedes&&ctx.updates.some(function(u){return u['KPI ID']===current['KPI ID']&&u['Clip ID']===clip&&u['Record Status']==='Valid';}))throw new Error('This clip/deliverable was already counted. Use a correction.');
    var duplicate=ctx.updates.some(function(u){return u['KPI ID']===current['KPI ID']&&u['Value Type']===valueType&&u['Reporting Date']===date&&String(u['Clip ID']||'')===clip&&Number(u['Reported Value'])===reported&&u['Record Status']==='Valid'&&!supersedes;});if(duplicate)throw new Error('This measurement already exists. Use a correction for a revised result.');
    j={hash:hash,id:current['KPI ID'],update:{'Update ID':laKpiNext_(ctx.history),'KPI ID':current['KPI ID'],'Project ID':current['Project ID'],'Reporting Date':date,'Reported Value':reported,'Value Type':valueType,Notes:laKpiText_(b.notes),'Evidence URL':evidence,'Updated By':actor.email,'Created At':new Date().toISOString(),'Record Status':'Valid','Clip ID':clip,'Request ID':requestId,'Request Hash':hash,'Supersedes Update ID':supersedes,'Definition Version':Number(current.Version)||1,'Definition JSON':JSON.stringify(laKpiPublicRow_(current))}};
   }else{
-   if(actor.role!=='admin'&&['kpi.create','kpi.updateDefinition'].indexOf(b.action)>=0)throw new Error('Only KPI admins can create definitions.');if(!current&&b.action==='kpi.updateDefinition')throw new Error('kpiId is required.');
+   if(!current&&b.action==='kpi.updateDefinition')throw new Error('kpiId is required.');
    if(current&&Number(b.expectedVersion)!==Number(current.Version||1))throw new Error('KPI definition changed. Refresh before saving.');
-   var def=laKpiDefinition_(ctx,b.changes||{},current,actor),id=current?current['KPI ID']:laKpiNext_(ctx.track),now=new Date().toISOString();if(b.projectId&&b.projectId!==def['Project ID'])throw new Error('Project context does not match the definition.');def['KPI ID']=id;def.Version=(Number(current&&current.Version)||0)+1;def['Updated At']=now;def['Request ID']=requestId;def['Request Hash']=hash;
+   laKpiPrepareChoices_(ctx,b.changes||{});var def=laKpiDefinition_(ctx,b.changes||{},current,actor),id=current?current['KPI ID']:laKpiNext_(ctx.track),now=new Date().toISOString();if(b.projectId&&b.projectId!==def['Project ID'])throw new Error('Project context does not match the definition.');def['KPI ID']=id;def.Version=(Number(current&&current.Version)||0)+1;def['Updated At']=now;def['Request ID']=requestId;def['Request Hash']=hash;
    if(!current){def['Created At']=now;def['Created By']=actor.email;}
    j={hash:hash,id:id,definition:def,update:{'Update ID':laKpiNext_(ctx.history),'KPI ID':id,'Project ID':def['Project ID'],'Reporting Date':laKpiToday_(),'Value Type':'Definition','Updated By':actor.email,'Created At':now,'Record Status':'Valid','Request ID':requestId,'Request Hash':hash,'Definition Version':def.Version,'Definition JSON':JSON.stringify(def)}};
   }
@@ -213,5 +218,20 @@ function setupKpiService(){
 function refreshKpiCalculatedColumns(){var lock=laLock_();lock.waitLock(30000);try{var ctx=laKpiContext_();ctx.kpis.forEach(function(k){laKpiPersistCalc_(ctx,k);});return {ok:true,count:ctx.kpis.length};}finally{lock.releaseLock();}}
 
 // Project-specific access is checked again in Apps Script, never supplied by the browser.
-function laKpiAccessAction_(b){var actor=laKpiActor_(b,false),id=String(b.projectId||'');if(id)laKpiProjectAccess_(actor,id);var admin=actor.role==='admin';if(b.action==='kpi.permissions')return {ok:true,permissions:{edit:actor.role!=='read',admin:admin}};if(!admin||!id)throw new Error('Only KPI admins can manage project access.');laKpiFind_(laKpiContext_().projects,id,'Project ID');var props=PropertiesService.getScriptProperties(),key='LA_KPI_ACCESS_'+id,grants=JSON.parse(props.getProperty(key)||'{}');if(b.action==='kpi.setAccess'){var lock=laLock_();lock.waitLock(30000);try{grants=JSON.parse(props.getProperty(key)||'{}');var email=String(b.email||'').trim().toLowerCase(),role=String(b.role||'');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||['read','edit','remove'].indexOf(role)<0)throw new Error('Enter a valid email and permission.');if(role==='remove')delete grants[email];else grants[email]=role;props.setProperty(key,JSON.stringify(grants));}finally{lock.releaseLock();}}return {ok:true,grants:grants};}
+function laKpiAccessAction_(b){
+ var actor=laKpiActor_(b,false),id=laKpiText_(b.projectId,100);if(id)laKpiProjectAccess_(actor,id);
+ var admin=actor.role==='admin',editor=admin||actor.role==='editor',reporter=editor||actor.role==='reporter';
+ if(b.action==='kpi.permissions')return {ok:true,apiVersion:LA_KPI.version,permissions:{role:actor.role,view:true,report:reporter,create:editor,edit:editor,admin:admin,history:reporter}};
+ if(!id)throw new Error('Choose a project first.');var context=laKpiContext_();laKpiFind_(context.projects,id,'Project ID');
+ if(b.action==='kpi.addCategory'){
+  if(!editor)throw new Error('Editor permission is required to add categories.');var lock=laLock_();lock.waitLock(30000);try{var name=laKpiText_(b.name,80);if(!name)throw new Error('Category name is required.');var props=PropertiesService.getScriptProperties(),key='LA_KPI_CATEGORIES_'+id,categories=JSON.parse(props.getProperty(key)||'[]');if(!categories.some(function(x){return x.toLowerCase()===name.toLowerCase();})){if(categories.length>=50)throw new Error('Category limit reached.');categories.push(name);props.setProperty(key,JSON.stringify(categories));}return {ok:true,categories:laKpiCategories_(context,id)};}finally{lock.releaseLock();}
+ }
+ if(!admin)throw new Error('Only KPI admins can manage project access.');
+ var props=PropertiesService.getScriptProperties(),key='LA_KPI_ACCESS_'+id,grants=JSON.parse(props.getProperty(key)||'{}');
+ if(b.action==='kpi.setAccess'){var lock=laLock_();lock.waitLock(30000);try{grants=JSON.parse(props.getProperty(key)||'{}');var email=String(b.email||'').trim().toLowerCase(),role=String(b.role||'');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||['viewer','reporter','editor','admin','read','edit','remove'].indexOf(role)<0)throw new Error('Enter a valid email and permission.');if(role==='remove')delete grants[email];else grants[email]=role==='read'?'viewer':role==='edit'?'reporter':role;props.setProperty(key,JSON.stringify(grants));}finally{lock.releaseLock();}}
+ var inherited=JSON.parse(props.getProperty(LA_KPI.accessKey)||'{}');return {ok:true,grants:grants,inherited:Object.keys(inherited).filter(function(email){var g=inherited[email];return typeof g==='string'||!g.projects||g.projects.indexOf(id)>=0;}).map(function(email){var g=inherited[email];return {email:email,role:typeof g==='string'?g:g.role};})};
+}
+function laKpiCategories_(ctx,id){var result=['Social Media','Content','Leads','Sales','Events','Engagement','Impact','Operations','Other'];ctx.kpis.forEach(function(k){if((!id||k['Project ID']===id)&&k['KPI Category']&&result.indexOf(k['KPI Category'])<0)result.push(k['KPI Category']);});if(id)JSON.parse(PropertiesService.getScriptProperties().getProperty('LA_KPI_CATEGORIES_'+id)||'[]').forEach(function(c){if(result.indexOf(c)<0)result.push(c);});return result;}
+function laKpiPrepareChoices_(ctx,changes){['KPI Category','Metric Unit'].forEach(function(h){if(!changes[h])return;var text=laKpiText_(changes[h],h==='KPI Category'?80:50),col=ctx.track.headers.indexOf(h)+1,rule=ctx.track.sheet.getRange(2,col).getDataValidation(),choices=rule?plannerOptionsFromRule_(rule)||[]:[];ctx.kpis.forEach(function(k){if(k[h]&&choices.indexOf(k[h])<0)choices.push(k[h]);});if(choices.indexOf(text)<0)choices.push(text);ctx.track.sheet.getRange(2,col,ctx.track.sheet.getMaxRows()-1,1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(choices,true).setAllowInvalid(false).build());});}
+
 function laKpiExhibitions_(){var sheet=laSpreadsheet_().getSheetByName('Exhibition');if(!sheet)return [];var rows=sheet.getDataRange().getDisplayValues(),headers=rows.shift();var id=headers.indexOf('Exhibition ID');if(id<0)return [];return rows.filter(function(r){return r[id];}).map(function(r){return {'Project ID':r[id],'Project Name':r[headers.indexOf('Event / Exhibition Name')]||r[headers.indexOf('Exhibition Name')]||r[id]};});}
