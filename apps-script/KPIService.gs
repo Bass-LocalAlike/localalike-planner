@@ -3,7 +3,7 @@
  * Existing KPI formulas are retained. API-calculated columns are authoritative.
  */
 var LA_KPI = {
- version:'kpi-2.0.0', track:'KPI Track', updates:'KPI Updates', accessKey:'KPI_ACCESS_JSON',
+ version:'kpi-3.0.0', track:'KPI Track', updates:'KPI Updates', accessKey:'KPI_ACCESS_JSON',
  trackBase:['KPI ID','Project ID','Project Name','KPI Name','KPI Category','Metric Unit','Target Value','Baseline Value','Current Value','Progress (%)','KPI Status','Direction','Start Date','Deadline','Owner','Update Frequency','Last Updated','Data Source','Remarks','Active'],
  updateBase:['Update ID','KPI ID','Reporting Date','Reported Value','Value Type','Notes','Evidence URL','Updated By','Created At','Record Status'],
  trackExtra:['Aggregation Mode','Platform','Required Clips','Created At','Created By','Updated At','Version','Request ID','Request Hash','Calculated Current Value','Calculated Progress (%)','Calculated KPI Status','Calculated Last Updated','Calculation Notes'],
@@ -13,11 +13,12 @@ var LA_KPI = {
  modes:['Snapshot','Increment','Per Clip']
 };
 function laKpiGuardGeneric_(b) {
- if([b.sheet,b.table,b.targetSheet].some(function(s){return s===LA_KPI.track||s===LA_KPI.updates;}))
+ if([b.sheet,b.table,b.targetSheet].some(function(s){return s===LA_KPI.track||s===LA_KPI.updates||s==='KPI Records';}))
   throw new Error('Use the dedicated kpi.* actions for KPI sheets.');
 }
 function laKpiDispatch_(b) {
  var action=String(b.action||''); if(action.indexOf('kpi.')!==0)return null;
+ if(typeof laKpiRecordsDispatch_==='function'&&action.indexOf('kpi.records.')===0)return laKpiRecordsDispatch_(b);
  if(['kpi.permissions','kpi.getAccess','kpi.setAccess','kpi.addCategory'].indexOf(action)>=0)return laKpiAccessAction_(b);
  var reads=['kpi.getDashboard','kpi.getProject','kpi.getHistory','kpi.getSchema'];
  var writes=['kpi.create','kpi.updateDefinition','kpi.recordProgress'];
@@ -101,8 +102,8 @@ function laKpiCalculate_(k,updates,end){
  var qualified=clips.filter(function(c){return c.qualifies;}).length;
  return {currentValue:current,currentValueUnit:mode==='Per Clip'?'Qualifying clips':k['Metric Unit'],progress:progress,progressPercent:progress===null?null:progress*100,status:status,lastUpdated:last,mode:mode,clips:clips,reportedClips:clips.length,qualifyingClips:qualified,requiredClips:required||null,compliancePercent:clips.length?qualified/clips.length*100:null,notes:mode==='Per Clip'?'Current value is qualifying clip count; target is views PER CLIP. '+(required?'Progress = qualifying / max(required, reported clips).':'Compliance only; required clip count is unset, so Achieved is not inferred.'):'Cumulative result as of '+asOf};
 }
-function laKpiDefinitionAt_(ctx,k,end){if(!end)return k;var records=ctx.updates.filter(function(u){return u['KPI ID']===k['KPI ID']&&u['Definition JSON']&&u['Created At']&&String(u['Created At']).slice(0,10)<=end;}).sort(function(a,b){return String(a['Created At']).localeCompare(String(b['Created At']))||String(a['Update ID']).localeCompare(String(b['Update ID']));});return records.length?JSON.parse(records[records.length-1]['Definition JSON']):k;}
-function laKpiView_(ctx,k,end){end=laKpiOptionalDate_(end);var definition=laKpiDefinitionAt_(ctx,k,end),calc=laKpiCalculate_(definition,ctx.updates,end);return Object.assign({id:k['KPI ID'],projectId:k['Project ID'],editableFields:LA_KPI.editable.filter(function(h){return !k._formulas[ctx.track.headers.indexOf(h)];}),definition:laKpiPublicRow_(definition),historicalDefinitionAvailable:!!ctx.updates.some(function(u){return u['KPI ID']===k['KPI ID']&&u['Definition JSON']&&(!end||String(u['Created At']).slice(0,10)<=end);})},calc);}
+function laKpiDefinitionAt_(ctx,k,end){if(!end)return k;var records=ctx.updates.filter(function(u){return u['KPI ID']===k['KPI ID']&&u['Definition JSON']&&!(typeof laKpiRecordAudit_==='function'&&laKpiRecordAudit_(u))&&u['Created At']&&String(u['Created At']).slice(0,10)<=end;}).sort(function(a,b){return String(a['Created At']).localeCompare(String(b['Created At']))||String(a['Update ID']).localeCompare(String(b['Update ID']));});return records.length?JSON.parse(records[records.length-1]['Definition JSON']):k;}
+function laKpiView_(ctx,k,end){end=laKpiOptionalDate_(end);var definition=laKpiDefinitionAt_(ctx,k,end),derived=typeof laKpiRecordsResult_==='function'?laKpiRecordsResult_(ctx,definition,end):null,calc=derived||laKpiCalculate_(definition,ctx.updates,end);return Object.assign({id:k['KPI ID'],projectId:k['Project ID'],editableFields:LA_KPI.editable.filter(function(h){return !k._formulas[ctx.track.headers.indexOf(h)];}),definition:laKpiPublicRow_(definition),reportingMethod:derived?'Record-derived':'Manual',recordRule:typeof laKpiRecordsRule_==='function'?laKpiRecordsRule_(ctx,k):null,historicalDefinitionAvailable:!!ctx.updates.some(function(u){return u['KPI ID']===k['KPI ID']&&u['Definition JSON']&&!(typeof laKpiRecordAudit_==='function'&&laKpiRecordAudit_(u))&&(!end||String(u['Created At']).slice(0,10)<=end);})},calc);}
 function laKpiTrend_(ctx,k,start,end){var dates={};ctx.updates.forEach(function(u){var d=u['Reporting Date'];if(u['KPI ID']===k['KPI ID']&&u['Value Type']!=='Definition'&&d&&(!start||d>=start)&&(!end||d<=end))dates[d]=true;});return Object.keys(dates).sort().slice(-366).map(function(d){return {date:d,result:laKpiView_(ctx,k,d)};});}
 function laKpiSchema_(ctx){return {trackHeaders:ctx.track.headers,updateHeaders:ctx.history.headers,editableDefinitionFields:LA_KPI.editable,calculatedColumns:LA_KPI.calculated,aggregationModes:LA_KPI.modes,valueTypes:['Snapshot','Increment'],statuses:['No update','Not assessed','On Track','At Risk','Behind','Achieved'],progressStorage:'Ratio, 1 = 100%; API progressPercent is 0–100+',historyPolicy:'Append only; corrections link Supersedes Update ID. Definition changes are audit entries.',legacyFormulaPolicy:'Existing Current Value / Progress (%) / KPI Status formulas are never overwritten; use Calculated columns and API results for all modes.'};}
 function laKpiCanonical_(o){if(o===null||typeof o!=='object')return JSON.stringify(o);if(Array.isArray(o))return '['+o.map(laKpiCanonical_).join(',')+']';return '{'+Object.keys(o).sort().map(function(k){return JSON.stringify(k)+':'+laKpiCanonical_(o[k]);}).join(',')+'}';}
@@ -135,7 +136,7 @@ function laKpiDefinition_(ctx,input,current,actor){
  Object.keys(input).forEach(function(h){var col=ctx.track.headers.indexOf(h)+1,rule=ctx.track.sheet.getRange(current?current._row:2,col).getDataValidation();if(!rule||h==='Project ID'&&/^EXH/.test(result[h]))return;var options=plannerOptionsFromRule_(rule);if(options&&result[h]!==''&&result[h]!==null&&options.map(String).indexOf(String(result[h]))<0)throw new Error('Invalid dropdown value for '+h);});
  return result;
 }
-function laKpiPersistCalc_(ctx,k){var calc=laKpiCalculate_(k,ctx.updates),changes={'Calculated Current Value':calc.currentValue===null?'':calc.currentValue,'Calculated Progress (%)':calc.progress===null?'':calc.progress,'Calculated KPI Status':calc.status,'Calculated Last Updated':calc.lastUpdated||'','Calculation Notes':calc.notes};laKpiWriteCells_(ctx.track,k._row,changes);return calc;}
+function laKpiPersistCalc_(ctx,k){var calc=(typeof laKpiRecordsResult_==='function'?laKpiRecordsResult_(ctx,k):null)||laKpiCalculate_(k,ctx.updates),changes={'Calculated Current Value':calc.currentValue===null?'':calc.currentValue,'Calculated Progress (%)':calc.progress===null?'':calc.progress,'Calculated KPI Status':calc.status,'Calculated Last Updated':calc.lastUpdated||'','Calculation Notes':calc.notes};laKpiWriteCells_(ctx.track,k._row,changes);return calc;}
 function laKpiWrite_(ctx,b,actor){
  if(b.action==='kpi.create'&&['editor','admin'].indexOf(actor.role)<0)throw new Error('Editor permission is required to create KPIs.');
  if(b.action==='kpi.updateDefinition'&&['editor','admin'].indexOf(actor.role)<0)throw new Error('Editor permission is required to edit KPIs.');
@@ -150,6 +151,7 @@ function laKpiWrite_(ctx,b,actor){
  var current=b.kpiId?laKpiFind_(ctx.kpis,b.kpiId,'KPI ID'):null;if(current){laKpiProjectAccess_(actor,current['Project ID']);if(b.projectId&&current['Project ID']!==b.projectId)throw new Error('KPI does not belong to that project.');var pending=props.getProperty('LA_KPI_PENDING_'+current['KPI ID']);if(pending&&pending!==requestId)throw new Error('Previous request is incomplete. Retry its original requestId before editing this KPI.');}
  if(!j){
   if(b.action==='kpi.recordProgress'){
+   if(current&&typeof laKpiRecordsRule_==='function'&&laKpiRecordsRule_(ctx,current).method==='Record-derived')throw new Error('This KPI is Record-derived. Update its records instead of submitting a manual total.');
    if(!current||!b.projectId)throw new Error('projectId and kpiId are required.');if(current.Active===false||String(current.Active).toLowerCase()==='false')throw new Error('KPI is inactive.');
    var mode=current['Aggregation Mode'],valueType=mode==='Increment'?'Increment':'Snapshot';if(b.valueType&&b.valueType!==valueType)throw new Error('Value Type does not match KPI aggregation.');
    var reported=laKpiNumber_(b.value,true),date=laKpiOptionalDate_(b.reportingDate);if(!date||date>laKpiToday_())throw new Error('Reporting Date is required and cannot be in the future.');

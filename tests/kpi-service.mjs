@@ -43,3 +43,5 @@ assert.throws(()=>call('kpi.recordProgress',{projectId:'PRJ010',kpiId:custom.id,
 call('kpi.updateDefinition',{projectId:'PRJ010',kpiId:custom.id,expectedVersion:3,changes:{Active:true},requestId:'restore-custom-kpi'});assert.equal(call('kpi.getProject',{projectId:'PRJ010'}).kpis.find(k=>k.id===custom.id).currentValue,4);assert(call('kpi.getHistory',{projectId:'PRJ010',kpiId:custom.id}).history.some(u=>u['Evidence URL']==='https://example.com/proof'));
 assert.throws(()=>call('kpi.setAccess',{projectId:'PRJ010',actorEmail:editor,email:'other@example.com',role:'admin'}),/Only KPI admins/);assert.throws(()=>call('kpi.getProject',{projectId:'PRJ009',actorEmail:editor}),/denied/);
 console.log('PASS four-role enforcement, scoped creation, custom categories/units, metadata restrictions, reporter evidence, archive/restore and retained history');
+export {ctx,call,Sheet,book,properties,updates,track};
+export const interruptKpiWrite=fn=>{failure=fn;};
