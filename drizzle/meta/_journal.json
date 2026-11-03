@@ -71,6 +71,13 @@
       "when": 1793189063343,
       "tag": "0009_dark_molly_hayes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1793698848896,
+      "tag": "0010_parched_spectrum",
+      "breakpoints": true
     }
   ]
 }

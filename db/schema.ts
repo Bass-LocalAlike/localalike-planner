@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
+import { sql } from 'drizzle-orm';
+import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const members = sqliteTable("members", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -95,3 +96,11 @@ export const ideaConversions=sqliteTable('idea_conversions',{
 });
 
 export const ideaScenes=sqliteTable('idea_scenes',{boardId:text('board_id').primaryKey(),sceneJson:text('scene_json').notNull(),version:integer('version').notNull().default(1)});
+
+// Operational approval payloads/jobs only. Sales business records remain in the master sheet.
+export const salesActionRevisions=sqliteTable('sales_action_revisions',{
+ id:text('id').primaryKey(),recommendationId:text('recommendation_id').notNull(),payload:text('payload').notNull(),sourceVersion:text('source_version').notNull(),createdBy:text('created_by').notNull(),createdAt:text('created_at').notNull(),
+});
+export const salesActionJobs=sqliteTable('sales_action_jobs',{
+ id:text('id').primaryKey().references(()=>salesActionRevisions.id),recommendationId:text('recommendation_id').notNull(),status:text('status').notNull(),approvedBy:text('approved_by').notNull(),approvedAt:text('approved_at').notNull(),executeAfter:text('execute_after').notNull(),attempts:integer('attempts').notNull().default(0),leaseUntil:text('lease_until'),error:text('error'),resultId:text('result_id'),
+},t=>[uniqueIndex('sales_one_active_job').on(t.recommendationId).where(sql`${t.status} IN ('Approved','Retry','Running')`)]);

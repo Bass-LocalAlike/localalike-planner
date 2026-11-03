@@ -36,6 +36,7 @@ const sections = {
   roles: "Roles",
   "project-performance": "Project Performance",
   operation: "Operation",
+  "operations-itinerary":"Operations Itinerary",
   "project-reports": "Project Reports",
   "marketing-tracks": "Marketing Tracks",
 } as const;
