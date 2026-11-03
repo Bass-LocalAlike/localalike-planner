@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { AlertTriangle, ArrowUpDown, CheckCircle2, ExternalLink, Eye, Filter, Plus, RefreshCw, Search, TrendingUp, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -96,20 +96,22 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
 
+  const activeLoad=useRef<AbortController|null>(null);
   async function load() {
+    if(activeLoad.current)return;const abort=new AbortController();activeLoad.current=abort;const deadline=setTimeout(()=>abort.abort(),45000);
     setLoading(true);
     try {
-      const response = await fetch("/api/sales-pipeline", { cache: "no-store" });
+      const response = await fetch("/api/sales-pipeline", { cache: "no-store",signal:abort.signal });
       const data = await response.json() as {error?:string;rows?:SalesPipelineRow[];headerRow?:number;options?:Record<string,string[]>;emails?:string[]};
       if (!response.ok) throw new Error(data.error || "Couldn’t load Pipeline Tour");
       setLoadError("");setRows(data.rows || []); setHeaderRow(Number(data.headerRow) || 13); setOptions(data.options || {}); setEmails(data.emails || []);
     } catch (error) {
-      setLoadError(error instanceof Error?error.message:"Sales master unavailable");toast.error("Couldn’t load Sales Pipeline", { description: error instanceof Error ? error.message : "Please try again." });
-    } finally { setLoading(false); }
+      if(activeLoad.current===abort)setLoadError(abort.signal.aborted?"The request timed out. Please retry.":error instanceof Error?error.message:"Sales records unavailable");
+    } finally { clearTimeout(deadline);if(activeLoad.current===abort){activeLoad.current=null;setLoading(false);} }
   }
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
+    return () => {window.clearTimeout(timer);const abort=activeLoad.current;activeLoad.current=null;abort?.abort();};
   }, []);
 
   const modeRows = useMemo(() => rows.filter(item => isWinningRecord(item.values) === (mode === "winning")), [rows, mode]);
@@ -174,12 +176,12 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
 
   const activeFilters = statuses.length + winningStatuses.length + customerTypes.length + segments.length + Number(Boolean(owner)) + Number(excludeRejected) + Number(dateBasis !== "all") + Number(dateBasis !== "all" && duration !== "rolling");
   return <section className={`sales-pipeline-page unified-sales-page ${mode === "winning" ? "winning-mode" : "pipeline-mode"}`}>
-    {loadError&&<p role="alert" className="master-error">{loadError}</p>}<div className="sales-pipeline-head unified-sales-head"><div><span className="eyebrow">Sales & Tour Operations · SALES PIPELINE</span><h2>Sales Pipeline</h2><div className="pipeline-mode-switch" aria-label="Pipeline mode"><button className={mode === "pipeline" ? "active" : ""} onClick={() => changeMode("pipeline")}>Pipeline</button><button className={mode === "winning" ? "active" : ""} onClick={() => changeMode("winning")}>Winning</button></div><p>{visible.length} {mode === "winning" ? "winning projects" : "pipeline opportunities"} · {money(revenue)} revenue</p></div><div className="sales-head-buttons"><label className="sales-page-search"><Search/><Input value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${mode}`}/></label>{canEdit && <Button onClick={add}><Plus/> Add {mode === "winning" ? "winning project" : "pipeline"}</Button>}<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Refresh</Button></div></div>
+    {loadError&&<p role="alert" className="master-error">{loadError}<Button onClick={()=>void load()}>Retry</Button></p>}<div className="sales-pipeline-head unified-sales-head"><div><span className="eyebrow">Sales & Tour Operations · SALES PIPELINE</span><h2>Sales Pipeline</h2><div className="pipeline-mode-switch" aria-label="Pipeline mode"><button className={mode === "pipeline" ? "active" : ""} onClick={() => changeMode("pipeline")}>Pipeline</button><button className={mode === "winning" ? "active" : ""} onClick={() => changeMode("winning")}>Winning</button></div><p>{loading?"Loading records…":loadError&&!rows.length?"Records unavailable":`${visible.length} ${mode==="winning"?"winning bookings":"pipeline opportunities"} · ${money(revenue)}`}</p></div><div className="sales-head-buttons"><label className="sales-page-search"><Search/><Input value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${mode}`}/></label>{canEdit && <Button onClick={add}><Plus/> Add {mode === "winning" ? "winning project" : "pipeline"}</Button>}<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Refresh</Button></div></div>
 
     <section className="panel unified-filter-panel"><div className="sales-filter-head"><div><Filter/><span>Filter {mode}</span></div>{activeFilters > 0 && <button onClick={clearFilters}>Clear filters</button>}</div><div className="unified-filter-grid">
       <div className="filter-stack"><FilterSelect label="Arrange by" value={sortBy} onChange={setSortBy} options={[["sheet", "Sheet order"], ["priority", "Priority (highest)"], ["revenue", "Revenue (highest)"], ["travel", "Travel date"], ["followup", "Follow-up date"]]} icon/><FilterSelect label="Project Owner" value={owner || "all"} onChange={value => setOwner(value === "all" ? "" : value)} options={[["all", "All owners"], ...ownerOptions.map(value => [value, value])]} /></div>
       <div className="filter-stack date-filter-stack"><FilterSelect label="Date basis" value={dateBasis} onChange={setDateBasis} options={[["all", "All dates"], ...DATE_BASES.map(value => [value, value])]}/>{dateBasis !== "all" && <><FilterSelect label="Duration" value={duration} onChange={value => setDuration(value as Duration)} options={[["rolling", "Last 30 days + future"], ["month", "This month"], ["quarter", "This quarter"], ["previous-quarter", "Previous quarter"], ["year", "This year"], ["year-select", "Select year"], ["quarter-select", "Select quarter"], ["custom", "Custom range"]]}/>{duration === "year-select" && <FilterSelect label="Year" value={selectedYear} onChange={setSelectedYear} options={years.map(value => [value, value])}/>} {duration === "quarter-select" && <FilterSelect label="Quarter" value={selectedQuarter} onChange={setSelectedQuarter} options={quarters.map(value => [value, `${value.split("-")[0]} Q${value.split("-")[1]}`])}/>} {duration === "custom" && <div className="custom-date-range"><label><span>Start</span><Input type="date" value={customStart} onChange={event => setCustomStart(event.target.value)}/></label><label><span>End</span><Input type="date" value={customEnd} onChange={event => setCustomEnd(event.target.value)}/></label></div>}</>}</div>
-      <ChipFilter label="Customer’s Type" values={customerTypeOptions} selected={customerTypes} onChange={setCustomerTypes}/><ChipFilter label="Segment" values={segmentOptions} selected={segments} onChange={setSegments}/>
+      {customerTypeOptions.length>0&&<ChipFilter label="Customer’s Type" values={customerTypeOptions} selected={customerTypes} onChange={setCustomerTypes}/>}<ChipFilter label="Segment" values={segmentOptions} selected={segments} onChange={setSegments}/>
       <div className="filter-stack">{mode === "pipeline" ? <><MultiFilter label="Status" values={statusOptions} selected={statuses} onChange={setStatuses}/><button className={`exclude-rejected ${excludeRejected ? "active" : ""}`} onClick={() => setExcludeRejected(value => !value)}>{excludeRejected && <CheckCircle2/>} Exclude Rejected</button></> : <MultiFilter label="Winning Status" values={winningStatusOptions} selected={winningStatuses} onChange={setWinningStatuses}/>}</div>
     </div></section>
 
