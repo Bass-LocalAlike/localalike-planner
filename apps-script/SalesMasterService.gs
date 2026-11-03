@@ -84,7 +84,7 @@ function smDerived_(book,name,id,values){
  if(row<2)row=t.s.getLastRow()+1;if(row>t.s.getMaxRows())t.s.insertRowsAfter(t.s.getMaxRows(),1);
  var data=Object.assign({},values);data[t.headers[0]]=id;
  // Validate every cell before changing the row; formulas always remain authoritative.
- Object.keys(data).forEach(function(h){var c=t.headers.indexOf(h);if(c<0)smError_('Missing automation column: '+h,409);var cell=t.s.getRange(row,c+1);if(!cell.getFormula())smStored_(h,data[h],cell);});
+ Object.keys(data).forEach(function(h){if(typeof data[h]==='string'&&/^\s*[=+@]/.test(data[h]))smError_('Formula input is not allowed');var c=t.headers.indexOf(h);if(c<0)smError_('Missing automation column: '+h,409);var cell=t.s.getRange(row,c+1);if(!cell.getFormula())smStored_(h,data[h],cell);});
  Object.keys(data).forEach(function(h){var cell=t.s.getRange(row,t.headers.indexOf(h)+1);if(!cell.getFormula())cell.setValue(smStored_(h,data[h],cell));});return id;
 }
 function smTask_(book,key,booking,values){var t=smTable_(book,'TASKS & FOLLOWUPS'),old=t.rows.find(function(r){return String(r[0])==='TASK-AUTO-'+key;});if(old&&values['Assigned Date'])values['Assigned Date']=old[t.headers.indexOf('Assigned Date')]||values['Assigned Date'];return smDerived_(book,'TASKS & FOLLOWUPS','TASK-AUTO-'+key,Object.assign({'Booking ID':booking,'Execution Source':'Planner automation'},values));}
