@@ -18,9 +18,11 @@ export function validDate(s:string){const d=new Date(s+'T12:00:00Z');return !Num
 export function iso(d:Date){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 export function addDays(date:string,days:number){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return iso(d);}
 export function dateLabel(s:string){const date=isoDate(s);return date?new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):s||'Unscheduled';}
-export function entries(data:Dataset):Entry[]{return SOURCES.flatMap(source=>{const table=data.tables[source];if(!table)return [];return table.rows.map(record=>{
+export const EXHIBITION_TYPES=['Exhibition','Trade Fair','Conference Booth','Community Fair','Roadshow','Pop-Up Booth'];
+export function projectCategory(type:string):Category|null {const normalized=type.trim().toLowerCase();return normalized==='long-term partnership'?null:normalized==='join tour'?'Join-Tour':EXHIBITION_TYPES.some(t=>t.toLowerCase()===normalized)?'Exhibitions':'Projects';}
+export function entries(data:Dataset):Entry[]{return SOURCES.flatMap(source=>{const table=data.tables[source];if(!table)return [];return table.rows.filter(record=>source!=='Project'||projectCategory(value(table,record,'Project Type'))!==null).map(record=>{
  const get=(name:string)=>value(table,record,name);
- const category:Category=source==='Planner'?'Content':source==='Tracker'?'Tasks':source==='Exhibition'?'Exhibitions':get('Project Type').trim().toLowerCase()==='join tour'?'Join-Tour':'Projects';
+ const category:Category=source==='Planner'?'Content':source==='Tracker'?'Tasks':source==='Exhibition'?'Exhibitions':projectCategory(get('Project Type'))!;
  const title=get(source==='Planner'?'Topic / Campaign':source==='Tracker'?'Task Description':source==='Project'?'Project Name':'Event / Exhibition Name');
  const dateField=source==='Planner'?'Publish Date':source==='Tracker'?'Deadline':get('Start Date')?'Start Date':category==='Join-Tour'?'Departure Date':'Start Date';
  const start=record.rawDates?.[dateField]?.slice(0,10)||isoDate(get(dateField));

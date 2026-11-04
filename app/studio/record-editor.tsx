@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
-import {dateLabel,entries,isoDate,linkedTasks,relationship,value,type Entry,type Field,type RecordRow,type Source} from '@/lib/studio/model';
+import {dateLabel,entries,projectCategory,isoDate,linkedTasks,relationship,value,type Entry,type Field,type RecordRow,type Source} from '@/lib/studio/model';
 import ReminderDialog from './reminder-dialog';
 import WorkflowNotice from './workflow-notice';
 import RichBrief from './rich-brief';
@@ -42,7 +42,7 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
  const taskRows=entry&&entry.source!=='Tracker'?linkedTasks(data,entry):[];
  const taskTable=data.tables.Tracker;
  const duplicate=!!target.record&&table?.rows.filter(row=>row.id===target.record?.id).length!==1;
- const canEdit=!!data.permissions[target.source]?.edit&&!duplicate;
+ const editorCategory=target.source==='Project'?projectCategory(form['Project Type']||'Project'):null;const canEdit=!!(externalAssignment&&!target.record?data.permissions[target.source]?.edit:editorCategory&&data.categoryPermissions?data.categoryPermissions[editorCategory]?.edit:data.permissions[target.source]?.edit)&&!duplicate;
  const open=(next:EditTarget)=>{if(changed)setDiscardAction(()=>()=>onOpen(next));else onOpen(next);};
  const save=async(mark=false)=>{if(!table||saving||!formElement.current?.reportValidity())return;const fields=table.schema.fields.filter(field=>field.editable&&!field.id&&!field.formulaControlled&&!(target.source==='Planner'&&protectedContent.has(field.name)));
  const changes=Object.fromEntries(fields.filter(field=>form[field.name]!==initial[field.name]||(!target.record&&!!form[field.name])).map(field=>[field.name,form[field.name]]));

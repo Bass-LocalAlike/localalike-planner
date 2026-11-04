@@ -5,7 +5,7 @@ export const FILTER_FIELDS:Record<Category,Array<{label:string;field:string;mult
  Content:[{label:'Project',field:'Project'},{label:'Platform',field:'Platform',multiple:true},{label:'Content Type',field:'Content Type'},{label:'Ads',field:'No Ads'}],
  Tasks:[{label:'Responsible',field:'Assigned To'},{label:'Status',field:'Status'},{label:'Type',field:'Related Record Type'}],
  Projects:[{label:'Project Type',field:'Project Type'},{label:'Status',field:'Status'},{label:'Owner',field:'Owner'}],
- Exhibitions:[{label:'Event Type',field:'Event Type'},{label:'Status',field:'Status'},{label:'Supporting Team',field:'Supporting Team',multiple:true}],
+ Exhibitions:[{label:'Event Type',field:'Project Type'},{label:'Status',field:'Status'},{label:'Owner',field:'Owner'}],
  'Join-Tour':[{label:'Status',field:'Status'},{label:'Owner',field:'Owner'}]
 };
 export const filterKey=(category:Category,field:string)=>`${category}:${field}`;
