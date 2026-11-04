@@ -21,5 +21,12 @@ export async function decryptValue(value: string) {
   return new TextDecoder().decode(decrypted);
 }
 
-function toBase64(value: Uint8Array) { return btoa(String.fromCharCode(...value)); }
+function toBase64(value: Uint8Array) {
+  // Avoid exceeding the engine argument limit on encrypted Page snapshots.
+  let binary = "";
+  for (let offset = 0; offset < value.length; offset += 8192) {
+    binary += String.fromCharCode(...value.subarray(offset, offset + 8192));
+  }
+  return btoa(binary);
+}
 function fromBase64(value: string) { return Uint8Array.from(atob(value), (character) => character.charCodeAt(0)); }
