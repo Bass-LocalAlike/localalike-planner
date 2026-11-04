@@ -1,3 +1,4 @@
+import { connectedPages } from "@/lib/meta/connections";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -18,10 +19,10 @@ async function assets(token:string,storedJson:string){const fields="id,name,acce
 
 export async function GET(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
- const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
+ const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
   const url=new URL(request.url),days=Math.max(1,Math.min(90,Number(url.searchParams.get("days")||7)||7)),platform=url.searchParams.get("platform")||"all",until=new Date(),since=new Date(until.getTime()-(days-1)*86400000),sinceDate=since.toISOString().slice(0,10),untilDate=new Date(until.getTime()+86400000).toISOString().slice(0,10);
-  const token=await decryptValue(stored.encryptedToken),connected=await assets(token,stored.assetsJson);if(!connected.length)throw new Error("No Facebook Pages are assigned to this Meta connection");
+  const token=await decryptValue(stored.encryptedToken),connected=await connectedPages();if(!connected.length)throw new Error("No Facebook Pages are assigned to this Meta connection");
   const posts:MetaPost[]=[],warnings:string[]=[];
   await Promise.all(connected.map(async asset=>{const pageToken=asset.access_token||token,jobs:Promise<void>[]=[];
    if(platform!=="instagram"&&asset.id)jobs.push((async()=>{try{const feed=await collect(`${asset.id}/published_posts`,pageToken,{fields:"id,message,created_time,permalink_url,full_picture,shares,comments.limit(0).summary(true),reactions.limit(0).summary(true)",since:sinceDate,until:untilDate,limit:"100"},2) as Array<{id:string;message?:string;created_time?:string;permalink_url?:string;full_picture?:string;shares?:{count?:number};comments?:{summary?:{total_count?:number}};reactions?:{summary?:{total_count?:number}}}>;const rows=await Promise.all(feed.map(async post=>{const data=await insights(post.id,pageToken,["post_impressions","post_impressions_unique","post_media_view","post_engaged_users","post_clicks"]),fallback=Number(post.shares?.count||0)+Number(post.comments?.summary?.total_count||0)+Number(post.reactions?.summary?.total_count||0);return {id:post.id,platform:"facebook" as const,account:asset.name||"Facebook",createdAt:post.created_time||"",message:post.message||"Untitled Facebook post",permalink:post.permalink_url||"",thumbnail:post.full_picture||"",views:metric(data,["post_media_view","post_impressions","post_impressions_unique"]),reach:metric(data,["post_impressions_unique"]),interactions:metric(data,["post_engaged_users"])||fallback,clicks:metric(data,["post_clicks"]),spend:0}}));posts.push(...rows)}catch(error){warnings.push(error instanceof Error?error.message:"Facebook data unavailable")}})());

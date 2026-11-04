@@ -1,0 +1,10 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
+let inserted=[],rows=[{id:2,encryptedToken:'new',assetsJson:JSON.stringify([{id:'cpot',name:'CPOT'}]),tokenType:'page:cpot'},{id:1,encryptedToken:'legacy',assetsJson:JSON.stringify([{id:'local',name:'Local Alike'},{id:'season',name:'Season'}]),tokenType:'system_user'}];
+const DB={prepare(sql){assert.ok(!sql.startsWith('DELETE'));return {async all(){return {results:rows}},bind(...args){return {async run(){inserted.push(args)}}}}}};
+const scope={exports:{},require:name=>name==='cloudflare:workers'?{env:{DB}}:{decryptValue:async x=>x,encryptValue:async x=>'encrypted:'+x},URL,Map,Date,JSON,fetch:async()=>({ok:false,status:400,json:async()=>({error:{code:190}})})};
+vm.runInNewContext(ts.transpile(fs.readFileSync('lib/meta/connections.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),scope);
+let assets=await scope.exports.connectedPages();assert.equal(assets.length,3);assert.ok(assets.some(x=>x.id==='local'));assert.ok(assets.some(x=>x.id==='season'));
+rows.unshift({...rows[0],encryptedToken:'refreshed'});assets=await scope.exports.connectedPages();assert.equal(assets.length,3);assert.equal(assets.find(x=>x.id==='cpot').access_token,'refreshed');
+await scope.exports.savePage({id:'cpot',name:'CPOT',access_token:'secret'},'secret','owner',null);assert.equal(inserted[0][1],'encrypted:secret');assert.ok(!inserted[0][4].includes('secret'));assert.ok(!JSON.stringify(scope.exports.publicPage(assets[0])).includes('access_token'));
+for(const file of ['callback','token'])assert.ok(!fs.readFileSync(`app/api/meta/${file}/route.ts`,'utf8').includes('DELETE FROM meta_connections'));
+console.log('PASS additive grants, legacy Page retention, Page-ID deduplication, encrypted token storage, public token redaction');

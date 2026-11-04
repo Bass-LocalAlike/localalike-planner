@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   if (!assets.length) return NextResponse.json({ error: "Token is valid, but no Facebook Pages are assigned to this system user in Local Alike 2025." }, { status: 400 });
 
   const now = new Date().toISOString();
-  await env.DB.prepare("DELETE FROM meta_connections").run();
+
   await env.DB.prepare("INSERT INTO meta_connections (connected_by, encrypted_token, token_type, expires_at, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .bind(user.email, await encryptValue(accessToken), "system_user", null, JSON.stringify(assets), now, now).run();
   return NextResponse.json({ ok: true, assets });

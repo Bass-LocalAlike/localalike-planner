@@ -1,3 +1,4 @@
+import { connectedPages } from "@/lib/meta/connections";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -35,9 +36,9 @@ async function directFacebook(link:string,assets:Asset[]){let objectId="";try{co
 export async function POST(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
  const body=await request.json().catch(()=>null) as {posts?:RequestedPost[]}|null,requested=(body?.posts||[]).slice(0,500);
- const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
+ const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
-  const token=await decryptValue(stored.encryptedToken),assets=await discoverAssets(token,stored.assetsJson);if(!assets.length)throw new Error("No Facebook Pages are assigned to the connected Meta account");
+  const token=await decryptValue(stored.encryptedToken),assets=await connectedPages();if(!assets.length)throw new Error("No Facebook Pages are assigned to the connected Meta account");
   const facebook=new Map<string,Match>(),facebookPosts:Array<{post:FacebookPost;match:Match}>=[],instagram=new Map<string,Match>(),discoveryWarnings:string[]=[];
   await Promise.all(assets.map(async asset=>{const assetToken=asset.access_token||token;const jobs:Promise<void>[]=[];
    if(asset.id)for(const edge of ["published_posts","posts","feed"])jobs.push((async()=>{try{const posts=await collectPages(`${asset.id}/${edge}`,assetToken,{fields:"id,permalink_url,created_time,message,shares,comments.limit(0).summary(true),reactions.limit(0).summary(true)",limit:"100"}) as FacebookPost[];for(const post of posts){const match={id:post.id,url:post.permalink_url||"",interactions:Number(post.shares?.count||0)+Number(post.comments?.summary?.total_count||0)+Number(post.reactions?.summary?.total_count||0),token:assetToken};addMatch(facebook,match.url,match);facebookPosts.push({post,match})}}catch(error){discoveryWarnings.push(`${asset.name||asset.id} ${edge}: ${error instanceof Error?error.message:"Facebook posts unavailable"}`)}})());

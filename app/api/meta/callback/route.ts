@@ -5,6 +5,8 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { canManageRoles, getRole } from "@/lib/access";
 import { decryptValue, encryptValue } from "@/lib/secure-value";
 
+import { listPages, savePage } from "@/lib/meta/connections";
+
 const APP_ID = "1426024552882115";
 const REDIRECT_URI = "https://planner.localalike.com/api/meta/callback";
 const GRAPH = "https://graph.facebook.com/v26.0";
@@ -14,7 +16,7 @@ export async function GET(request: Request) {
   if (!user || !canManageRoles(role)) return NextResponse.redirect(new URL("/?meta=unauthorized", REDIRECT_URI));
   const url = new URL(request.url), code = url.searchParams.get("code"), state = url.searchParams.get("state"), error = url.searchParams.get("error_description");
   const cookieStore = await cookies(), expectedState = cookieStore.get("meta_oauth_state")?.value;
-  if (error) return NextResponse.redirect(new URL(`/?meta=error&message=${encodeURIComponent(error)}`, REDIRECT_URI));
+  if (error) return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(error)}`, REDIRECT_URI));
   if (!code || !state || state !== expectedState) return NextResponse.redirect(new URL("/?meta=invalid-state", REDIRECT_URI));
   try {
     const setting = await env.DB.prepare("SELECT encrypted_value AS encryptedValue FROM meta_settings WHERE key = 'app_secret'").first<{ encryptedValue: string }>();
@@ -25,18 +27,15 @@ export async function GET(request: Request) {
     const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
     const token = await tokenResponse.json() as { access_token?: string; token_type?: string; expires_in?: number; error?: { message?: string } };
     if (!tokenResponse.ok || !token.access_token) throw new Error(token.error?.message || "Meta did not return an access token");
-    const assetsUrl = new URL(`${GRAPH}/me/accounts`);
-    assetsUrl.searchParams.set("fields", "id,name,tasks,instagram_business_account{id,username,name}");
-    assetsUrl.searchParams.set("access_token", token.access_token);
-    const assetsResponse = await fetch(assetsUrl, { cache: "no-store" });
-    const assetsResult = await assetsResponse.json() as { data?: unknown[]; error?: { message?: string } };
-    if (!assetsResponse.ok) throw new Error(assetsResult.error?.message || "Could not read Meta assets");
-    const now = new Date(), expiresAt = token.expires_in ? new Date(now.getTime() + token.expires_in * 1000).toISOString() : null;
-    await env.DB.prepare("DELETE FROM meta_connections").run();
-    await env.DB.prepare("INSERT INTO meta_connections (connected_by, encrypted_token, token_type, expires_at, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(user.email, await encryptValue(token.access_token), token.token_type || "bearer", expiresAt, JSON.stringify(assetsResult.data || []), now.toISOString(), now.toISOString()).run();
-    const response = NextResponse.redirect(new URL("/?meta=connected", REDIRECT_URI)); response.cookies.delete("meta_oauth_state"); return response;
+    const pages = await listPages(token.access_token);
+    const requestedPage = cookieStore.get("meta_oauth_page")?.value;
+    const selected = requestedPage ? pages.filter(page => page.id === requestedPage) : pages;
+    if (!selected.length) throw new Error(requestedPage ? `Page ${requestedPage} was not granted. Existing connections are unchanged. Check the app Login configuration and Page permissions.` : "No Pages were granted. Existing connections are unchanged.");
+    const expiresAt = token.expires_in ? new Date(Date.now() + token.expires_in * 1000).toISOString() : null;
+    for (const page of selected) await savePage(page, page.access_token || token.access_token, user.email, expiresAt);
+    const response = NextResponse.redirect(new URL("/connections?meta=connected", REDIRECT_URI)); response.cookies.delete("meta_oauth_state"); response.cookies.delete("meta_oauth_page"); return response;
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : "Meta connection failed";
-    return NextResponse.redirect(new URL(`/?meta=error&message=${encodeURIComponent(message)}`, REDIRECT_URI));
+    return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(message)}`, REDIRECT_URI));
   }
 }
