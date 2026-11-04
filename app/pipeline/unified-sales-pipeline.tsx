@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+import BookingWorkspace from '@/app/sales-master/booking-workspace';
+import QualityPanel from '@/app/sales-master/quality-panel';
 import {saveBooking} from '@/lib/sales-master/legacy';
 export type SalesPipelineRow = { id?:string;version?:string;row: number; values: Record<string, string> };
 type Mode = "pipeline" | "winning";
@@ -77,6 +79,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
   const [emails, setEmails] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<SalesPipelineRow | null>(null);
+  const [workspaceId,setWorkspaceId]=useState<string|null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -187,8 +190,10 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
 
     <section className="unified-kpi-grid"><article className="unified-revenue-kpi"><span>{mode === "winning" ? "Winning revenue" : "Pipeline revenue"}</span><strong>{loading ? "…" : money(revenue)}</strong><small>{visible.length} filtered {visible.length === 1 ? "record" : "records"}</small><TrendingUp/></article><RevenueCard title="Revenue by customer type" groups={byType} total={revenue}/><RevenueCard title="Revenue by segment" groups={bySegment} total={revenue}/></section>
 
+    {!loading&&!loadError&&<QualityPanel tables={{'SALES PIPELINE':{sheet:'SALES PIPELINE',headers:[],rows:rows.filter(r=>!!r.id).map(r=>({...r,id:r.id!,version:r.version||''}))}}} onOpen={setWorkspaceId}/>}
     <section className="panel sales-pipeline-table-wrap"><div className="sales-table-title"><div><span className="eyebrow">{mode === "winning" ? "Winning" : "Pipeline"} records</span><h3>{visible.length} results</h3></div><span>Live and editable</span></div>{loading ? <div className="members-loading">Loading Pipeline Tour…</div> : visible.length ? <><div className="pipeline-mobile-list">{visible.map(item => { const status = item.values[mode === "winning" ? "Winning Status" : "Status"] || "—"; const segment = item.values.Segment || "—"; return <button type="button" key={item.row} className="pipeline-mobile-record" onClick={() => open(item)}><span className={`pipeline-mobile-dot status-${clean(status).toLowerCase().replace(/[^a-z]+/g, "-")}`} title={status}/><span className="pipeline-mobile-copy"><strong>{item.values["Project / Inquiry"] || "Untitled project"}</strong><small>{item.values.Client || "No client"}</small></span><span className="pipeline-mobile-segment"><i/><small>{segment}</small></span><strong className="pipeline-mobile-revenue">{money(numberValue(item.values["Project Value"]))}</strong><span className="pipeline-mobile-edit" aria-hidden="true"><Eye/></span></button>; })}</div><Table className="sales-pipeline-table unified-sales-table"><TableHeader><TableRow>{TABLE_FIELDS.map(field => <TableHead key={field}>{field === "Project / Inquiry" ? "Project" : field === "Follow up date" ? "Follow-Up Date" : field}</TableHead>)}<TableHead>View/Edit</TableHead></TableRow></TableHeader><TableBody>{visible.map(item => <TableRow key={item.row} onClick={() => open(item)}>{TABLE_FIELDS.map(field => { const displayField = field === "Status" && mode === "winning" ? "Winning Status" : field; const value = field === "Revenue" ? money(numberValue(item.values["Project Value"])) : item.values[displayField] || "—"; return <TableCell key={field}>{field === "Status" ? <span className={`sales-status ${clean(value).toLowerCase().replace(/[^a-z]+/g, "-")}`}>{value}</span> : field === "Revenue" ? <strong className="sales-money">{value}</strong> : value}</TableCell>; })}<TableCell><Button variant="ghost" size="icon" onClick={event => { event.stopPropagation(); open(item); }} aria-label="View or edit opportunity"><Eye/></Button></TableCell></TableRow>)}</TableBody></Table></> : <div className="sales-empty-state"><TrendingUp/><strong>No {mode} records match these filters</strong><p>Adjust the duration or filters to see more records.</p></div>}</section>
-    <PipelineRecordDialog editing={editing} draft={draft} setDraft={setDraft} options={editorOptions} emails={emails} canEdit={canEdit} saving={saving} requester={requester} onClose={() => setEditing(null)} onSave={save} onRecordUpdated={updateOpenRecord}/>
+    {workspaceId&&<BookingWorkspace key={workspaceId} id={workspaceId} onClose={()=>setWorkspaceId(null)}/>}
+    <PipelineRecordDialog onWorkspace={setWorkspaceId} editing={editing} draft={draft} setDraft={setDraft} options={editorOptions} emails={emails} canEdit={canEdit} saving={saving} requester={requester} onClose={() => setEditing(null)} onSave={save} onRecordUpdated={updateOpenRecord}/>
   </section>;
 }
 
@@ -206,7 +211,7 @@ function RevenueCard({ title, groups, total }: { title: string; groups: Array<{ 
   return <article className="panel unified-revenue-card"><header><span className="eyebrow">{title}</span><h3>{groups[0]?.name || "No data"}</h3><small>{groups[0] ? `${money(groups[0].value)} highest revenue` : "Waiting for filtered data"}</small></header><div className="unified-revenue-list">{groups.length ? groups.map(group => <div key={group.name}><div><span>{group.name}</span><strong>{money(group.value)}</strong></div><i><b style={{ width: `${group.value / max * 100}%` }}/></i><small>{total ? (group.value / total * 100).toFixed(1) : "0.0"}% · {group.count} records</small></div>) : <p>No revenue in this group</p>}</div></article>;
 }
 
-function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEdit, saving, requester, onClose, onSave, onRecordUpdated }: { editing: SalesPipelineRow | null; draft: Record<string, string>; setDraft: (next: Record<string, string>) => void; options: Record<string, string[]>; emails: string[]; canEdit: boolean; saving: boolean; requester?: string; onClose: () => void; onSave: () => void; onRecordUpdated: (item: SalesPipelineRow) => void }) {
+function PipelineRecordDialog({ onWorkspace, editing, draft, setDraft, options, emails, canEdit, saving, requester, onClose, onSave, onRecordUpdated }: { onWorkspace:(id:string)=>void; editing: SalesPipelineRow | null; draft: Record<string, string>; setDraft: (next: Record<string, string>) => void; options: Record<string, string[]>; emails: string[]; canEdit: boolean; saving: boolean; requester?: string; onClose: () => void; onSave: () => void; onRecordUpdated: (item: SalesPipelineRow) => void }) {
   const [confirmWinning, setConfirmWinning] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [requesting, setRequesting] = useState(false);
@@ -273,7 +278,7 @@ function PipelineRecordDialog({ editing, draft, setDraft, options, emails, canEd
 
           {false && <section className="merged-field-section formula-section"><h3>Calculated financial fields</h3><div>{FORMULA_FIELDS.map(field => <label key={field}><span>{field}</span><Input value={draft[field] || ""} disabled/></label>)}</div></section>}
         </div>
-        <DialogFooter className="pipeline-edit-actions"><Button variant="outline" onClick={tryClose} disabled={saving || requesting || moving}>Close</Button>{canEdit && <Button onClick={onSave} disabled={saving || requesting || moving}>{saving ? "Saving…" : "Save"}</Button>}{canEdit && !winning && <Button variant="outline" onClick={() => setConfirmWinning(true)} disabled={Boolean(winningMissing.length) || saving || requesting || moving}><Trophy/> Move to Winning</Button>}</DialogFooter>
+        <DialogFooter className="pipeline-edit-actions">{editing?.id&&<Button variant="outline" onClick={()=>onWorkspace(editing.id!)}>Open booking workspace</Button>}<Button variant="outline" onClick={tryClose} disabled={saving || requesting || moving}>Close</Button>{canEdit && <Button onClick={onSave} disabled={saving || requesting || moving}>{saving ? "Saving…" : "Save"}</Button>}{canEdit && !winning && <Button variant="outline" onClick={() => setConfirmWinning(true)} disabled={Boolean(winningMissing.length) || saving || requesting || moving}><Trophy/> Move to Winning</Button>}</DialogFooter>
         {!winning && winningMissing.length > 0 && <p className="action-missing-note">Confirmation requires: {winningMissing.map(labelFor).join(", ")}.</p>}
       </DialogContent>
     </Dialog>
