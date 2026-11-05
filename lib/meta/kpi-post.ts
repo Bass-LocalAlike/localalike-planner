@@ -1,11 +1,24 @@
 import {connectedPages,graph} from './connections';
 export function socialLink(raw:unknown){
- try{const url=new URL(String(raw||''));if(url.protocol!=='https:'&&url.protocol!=='http:')return null;const host=url.hostname.toLowerCase().replace(/^(www\.|m\.|mbasic\.)/,'');if(host==='facebook.com'||host==='fb.com')return {platform:'facebook' as const,url};if(host==='instagram.com')return {platform:'instagram' as const,url};}catch{}return null;
+ try{const url=new URL(String(raw||''));if(url.protocol!=='https:'&&url.protocol!=='http:')return null;if(url.username||url.password||url.port)return null;const host=url.hostname.toLowerCase().replace(/^(www\.|m\.|mbasic\.)/,'');if(host==='facebook.com'||host==='fb.com')return {platform:'facebook' as const,url};if(host==='instagram.com')return {platform:'instagram' as const,url};}catch{}return null;
 }
 export function metricKind(raw:unknown){const name=String(raw||'').trim().toLowerCase();return ({views:'views','video views':'views',view:'views',engagement:'interactions',engagements:'interactions',interactions:'interactions',likes:'likes',reactions:'likes',comments:'comments',shares:'shares',saves:'saves',reach:'reach'} as Record<string,string>)[name]||null;}
-export function canonical(raw:string){const link=socialLink(raw);if(!link)return '';const {url}=link;const id=url.searchParams.get('story_fbid')||url.searchParams.get('v');return id?`${link.platform}:${id}`:`${link.platform}:${url.pathname.replace(/\/reels\//,'/reel/').replace(/\/+$/,'').toLowerCase()}`;}
+export function canonical(raw:string){const link=socialLink(raw);if(!link)return '';const {url}=link;const path=url.pathname.replace(/\/+$/,'');if(link.platform==='instagram')return `instagram:${path.replace('/reels/','/reel/')}`;const parts=path.split('/').filter(Boolean),marker=parts.findIndex(s=>['posts','videos','reel','reels'].includes(s));const id=url.searchParams.get('story_fbid')||url.searchParams.get('v')||(marker>=0?parts[marker+1]:'');return id?`facebook:${id}`:`facebook:${path}`;}
+// Resolve public Facebook share redirects without sending any Page token or cookies.
+export async function resolveSocialLink(raw:string){
+ let link=socialLink(raw);if(!link)throw new Error('Use a full Facebook or Instagram post URL. Other platforms remain manual.');
+ for(let n=0;link.platform==='facebook'&&/^\/share\//.test(link.url.pathname)&&n<3;n++){
+  const target=new URL(link.url);target.protocol='https:';
+  const response=await fetch(target,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(8000)});
+  const location=response.headers.get('location');if(!location)throw new Error('Facebook could not expand this share link. Open the post and copy its permanent URL.');
+  let next=new URL(location,target);if(next.pathname.startsWith('/login')&&next.searchParams.get('next'))next=new URL(next.searchParams.get('next')!,next);
+  const resolved=socialLink(next.href);if(!resolved||resolved.platform!=='facebook')throw new Error('Facebook share link redirected outside Facebook. Use the permanent post URL.');link=resolved;
+ }
+ if(/^\/share\//.test(link.url.pathname))throw new Error('Use the permanent Facebook post URL; this share link could not be expanded.');
+ return link;
+}
 export async function linkedPost(raw:string,metric:string|null){
- const link=socialLink(raw);if(!link)throw new Error('Use a full Facebook or Instagram post URL. Other platforms remain manual.');
+ const link=await resolveSocialLink(raw);raw=link.url.href;
  const pages=await connectedPages();let match:any=null,page:any=null;
  for(const asset of pages){
   const token=asset.access_token!;
