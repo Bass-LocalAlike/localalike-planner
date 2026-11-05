@@ -22,7 +22,7 @@ role='viewer';assert.equal((await apiScope.exports.POST(req())).status,403);asse
 role='reporter';editable=[];assert.equal((await apiScope.exports.POST(req())).status,400);
 user=null;assert.equal((await apiScope.exports.POST(req())).status,401);
 console.log('PASS Meta KPI endpoint authentication, reporter access, project scope, origin, server-owned evidence/actual, formula protection and encrypted snapshots');
-const pageContext={pages:[{id:'42',name:'CPOT',access_token:'secret'}],links:new Map(),graph:async()=>({id:'42',name:'CPOT',link:'https://www.facebook.com/CulturalProductofThailand/',followers_count:111168,fan_count:99000})};
+const pageContext={pages:[{id:'42',name:'CPOT',access_token:'secret'}],links:new Map(),graph:async(path)=>{if(path==='OtherPage')throw new Error('Unknown Page');return {id:'42',name:'CPOT',username:'CulturalProductofThailand',link:'https://www.facebook.com/profile.php?id=42',followers_count:111168,fan_count:99000};}};
 result=await linkedPost('https://www.facebook.com/CulturalProductofThailand?locale=th_TH','followers',pageContext);assert.equal(result.actual,111168);assert.equal(result.kind,'page');assert.equal(result.postId,'42');
 result=await linkedPost('https://www.facebook.com/CulturalProductofThailand','pageLikes',pageContext);assert.equal(result.actual,99000);assert.equal(result.metricName,'fan_count');
 await assert.rejects(()=>linkedPost('https://www.facebook.com/CulturalProductofThailand','views',pageContext),/Page link/);
