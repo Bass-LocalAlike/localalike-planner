@@ -1,0 +1,56 @@
+import {callStudio} from '@/lib/studio/server';
+import {permissionsForKpi,type KpiRecord,type Kpi} from './model';
+import {linkedPost,metricKind,socialLink,metaReadContext} from '@/lib/meta/kpi-post';
+import {readMetaState,writeMetaState,recordMetaKey,publicMetaState,projectMetaStates} from './meta-state';
+export const META_FRESH_MS=60*60*1000;
+export function metaBinding(r:KpiRecord){return JSON.stringify([r.projectId,r.id,r.measurementType,[...r.relatedKpiIds].sort(),...['Evidence URL','Metric Name','Record Type','Category','Channel','Record Target','Source Reference'].map(h=>r.values[h]??'')]);}
+function eligible(r:KpiRecord){return !!socialLink(r.values['Evidence URL'])&&!/^(cancelled|canceled|rejected)$/i.test(String(r.values.Status||''));}
+async function digest(value:unknown){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))));return [...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');}
+export async function refreshMetaProject(email:string,projectId:string,input:{recordIds?:string[];approve?:boolean;force?:boolean;approvedOnly?:boolean}={}){
+ const permission=permissionsForKpi((await callStudio({action:'kpi.permissions',actorEmail:email,projectId},1) as any).permissions);
+ if(!permission.report)throw new Error('Reporting permission is required.');
+ if(input.approve&&!permission.edit)throw new Error('Editor permission is required to approve Meta links.');
+ if(input.recordIds&&(!Array.isArray(input.recordIds)||input.recordIds.length>6))throw new Error('Select at most six records per batch.');
+ const list=async()=>(await callStudio({action:'kpi.records.list',actorEmail:email,projectId},1) as {records:KpiRecord[]}).records;
+ let records=await list();const available=records.filter(r=>r.projectId===projectId&&eligible(r));
+ const states=await projectMetaStates(projectId);const snapshotCache=new Map<string,any>();for(const state of states.values())if(Date.now()-Date.parse(state?.syncedAt)<META_FRESH_MS)snapshotCache.set(JSON.stringify([state.evidenceUrl,state.metric==='publication'?null:state.metric]),state);
+ const approvalValid=(r:KpiRecord,s:any)=>r.verified&&s?.approvalBinding===metaBinding(r);
+ const due=available.filter(r=>{const s=states.get(r.id);return (!input.recordIds||input.recordIds.includes(r.id))&&(!input.approvedOnly||approvalValid(r,s)||s?.pending?.verify)&& (input.force||input.approve||s?.pending||s?.binding!==metaBinding(r)||!s?.syncedAt||Date.now()-Date.parse(s.syncedAt)>=META_FRESH_MS);});
+ const selected=due.slice(0,6),context=selected.length?await metaReadContext():null,results:Array<{id:string;ok:boolean;message:string}>=[],operations:Array<{r:KpiRecord;state:any;key:string}>=[];
+ // Read each unique URL/metric once per batch. No process-global credentials or response cache.
+ const reads=new Map<string,ReturnType<typeof linkedPost>>();
+ const prepare=async(r:KpiRecord)=>{const key=recordMetaKey(projectId,r.id),previous=states.get(r.id);try{
+  if(previous?.pending){if(!permission.edit)throw new Error('An Editor must finish the pending Meta update.');operations.push({r,state:previous,key});return;}
+  const metric=r.measurementType==='Completion'?null:metricKind(r.values['Metric Name']);if(r.measurementType!=='Completion'&&!metric)throw new Error('Unsupported metric; keep manual input.');
+  const cacheValid=previous?.binding===metaBinding(r)&&Date.now()-Date.parse(previous.syncedAt)<META_FRESH_MS;
+  const readKey=JSON.stringify([r.values['Evidence URL'],metric]);let snapshot:any;
+  if(cacheValid&&!input.force)snapshot=previous;else if(!input.force&&snapshotCache.has(readKey))snapshot=snapshotCache.get(readKey);else{let read=reads.get(readKey);if(!read){read=linkedPost(previous?.binding===metaBinding(r)&&previous.url?previous.url:String(r.values['Evidence URL']),metric,context!,previous?.binding===metaBinding(r)?previous:undefined);reads.set(readKey,read);}snapshot=await read;snapshotCache.set(readKey,{...snapshot,evidenceUrl:r.values['Evidence URL']});}
+  const state={...snapshot,evidenceUrl:r.values['Evidence URL'],binding:metaBinding(r),approvalBinding:approvalValid(r,previous)?previous.approvalBinding:undefined,pending:undefined};
+  const mayApply=permission.edit&&(input.approve||approvalValid(r,previous));
+  if(!mayApply){await writeMetaState(key,state,email);states.set(r.id,state);results.push({id:r.id,ok:true,message:'Meta result refreshed. Approve this link once to include it in KPI totals.'});return;}
+  const desired:Record<string,unknown>={};if(snapshot.actual!==null)desired['Metric Value']=snapshot.actual;
+  if(snapshot.kind!=='page'&&r.measurementType!=='Numeric')desired.Status='Published';
+  if(snapshot.kind==='page')desired['Record Date']=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(input.approve){desired['Evidence URL']=snapshot.url;if(!r.values['Source Reference'])desired['Source Reference']=`meta:${snapshot.platform}:${snapshot.postId}`;}
+  const changes=Object.fromEntries(Object.entries(desired).filter(([h,v])=>v!==r.values[h]));
+  if(Object.keys(changes).some(h=>!r.editableFields.includes(h)))throw new Error('A Meta field is formula-controlled or read-only; no source formulas were replaced.');
+  const after={...r,values:{...r.values,...changes}} as KpiRecord,requestId='meta:'+await digest([email,projectId,r.id,r.version,changes]);
+  if(!Object.keys(changes).length&&r.verified){state.approvalBinding=metaBinding(r);await writeMetaState(key,state,email);states.set(r.id,state);results.push({id:r.id,ok:true,message:'Meta checked; approved result is already current.'});return;}
+  const pending={update:Object.keys(changes).length?{action:'kpi.records.update',recordId:r.id,expectedVersion:r.version,changes,requestId}:null,verify:true,afterBinding:metaBinding(after),beforeBinding:metaBinding(r),requestId};
+  const next={...state,pending};await writeMetaState(key,next,email);operations.push({r,state:next,key});
+ }catch(e){results.push({id:r.id,ok:false,message:e instanceof Error?e.message:'Meta refresh failed.'});}};
+ for(let start=0;start<selected.length;start+=2)await Promise.all(selected.slice(start,start+2).map(prepare));
+ const applied:typeof operations=[];
+ for(const op of operations)try{if(op.state.pending.update&&!op.state.pending.updated){await callStudio({...op.state.pending.update,actorEmail:email,projectId},1);op.state.pending.updated=true;await writeMetaState(op.key,op.state,email);}applied.push(op);}catch(e){results.push({id:op.r.id,ok:false,message:e instanceof Error?e.message:'Update not confirmed; the original request is retained for retry.'});}
+ if(applied.length){records=await list();for(const op of applied)try{const current=records.find(r=>r.id===op.r.id);if(!current||metaBinding(current)!==op.state.pending.afterBinding){await writeMetaState(op.key,{...op.state,evidenceUrl:'',binding:'',approvalBinding:undefined,pending:undefined},email);throw new Error('Record link or KPI assignment changed. Review it before approving again.');}
+  const update=op.state.pending.update;if(update&&Object.entries(update.changes).some(([h,v])=>current.values[h]!==v))throw new Error('Record changed after the Meta update; refresh and review it.');
+  const verify=op.state.pending.verifyPayload||{action:'kpi.records.verify',recordId:current.id,expectedVersion:current.version,verified:true,requestId:op.state.pending.requestId+':v'};
+  op.state.pending.verifyPayload=verify;await writeMetaState(op.key,op.state,email);await callStudio({...verify,actorEmail:email,projectId},1);
+  const state={...op.state,evidenceUrl:current.values['Evidence URL'],binding:metaBinding(current),approvalBinding:metaBinding(current),pending:undefined};await writeMetaState(op.key,state,email);states.set(current.id,state);results.push({id:current.id,ok:true,message:'Meta result saved and verified; KPI totals recalculated.'});
+ }catch(e){results.push({id:op.r.id,ok:false,message:e instanceof Error?e.message:'Verification not confirmed; retry the retained operation.'});}records=await list();}
+ if(input.approve&&permission.admin){const pageApproved=selected.filter(r=>results.some(x=>x.id===r.id&&x.ok)&&['followers','pageLikes'].includes(metricKind(r.values['Metric Name'])||''));if(pageApproved.length){const {kpis}=await callStudio({action:'kpi.getProject',actorEmail:email,projectId},1) as {kpis:Kpi[]};for(const r of pageApproved)for(const id of r.relatedKpiIds){const k=kpis.find(k=>k.id===id),metric=metricKind(r.values['Metric Name']);if(!k)continue;const unit=String(k.definition['Metric Unit']).toLowerCase();if(metric==='followers'&&unit!=='followers'||metric==='pageLikes'&&!['likes','page likes','fans'].includes(unit))continue;if(k.recordRule?.method==='Record-derived'&&k.recordRule.aggregation==='Numeric Latest')continue;await callStudio({action:'kpi.records.setRule',actorEmail:email,projectId,kpiId:id,rule:{method:'Record-derived',aggregation:'Numeric Latest',completedOnly:false},confirmSwitch:true,requestId:'meta-rule:'+await digest([projectId,id,k.recordRule,'Numeric Latest'])},1);}}}
+ if(input.approve&&results.some(r=>r.ok))await writeMetaState(`meta_auto_project:${encodeURIComponent(projectId)}`,{projectId,enabled:true},email);
+ // Return one combined Sheet read; the browser does not reload after every record.
+ const finalStates=states;
+ return {ok:true,results,remaining:Math.max(0,due.length-selected.length),records:records.map(r=>{const s=finalStates.get(r.id);return s?.evidenceUrl===r.values['Evidence URL']?{...r,metaSync:publicMetaState(s)}:r;}),syncedAt:new Date().toISOString()};
+}

@@ -22,3 +22,9 @@ role='viewer';assert.equal((await apiScope.exports.POST(req())).status,403);asse
 role='reporter';editable=[];assert.equal((await apiScope.exports.POST(req())).status,400);
 user=null;assert.equal((await apiScope.exports.POST(req())).status,401);
 console.log('PASS Meta KPI endpoint authentication, reporter access, project scope, origin, server-owned evidence/actual, formula protection and encrypted snapshots');
+const pageContext={pages:[{id:'42',name:'CPOT',access_token:'secret'}],links:new Map(),graph:async()=>({id:'42',name:'CPOT',link:'https://www.facebook.com/CulturalProductofThailand/',followers_count:111168,fan_count:99000})};
+result=await linkedPost('https://www.facebook.com/CulturalProductofThailand?locale=th_TH','followers',pageContext);assert.equal(result.actual,111168);assert.equal(result.kind,'page');assert.equal(result.postId,'42');
+result=await linkedPost('https://www.facebook.com/CulturalProductofThailand','pageLikes',pageContext);assert.equal(result.actual,99000);assert.equal(result.metricName,'fan_count');
+await assert.rejects(()=>linkedPost('https://www.facebook.com/CulturalProductofThailand','views',pageContext),/Page link/);
+await assert.rejects(()=>linkedPost('https://www.facebook.com/OtherPage','followers',pageContext),/did not match/);
+console.log('PASS authorized Page URL matching, locale removal, separate follower/like metrics, and Page versus post validation');
