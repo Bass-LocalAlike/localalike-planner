@@ -1,5 +1,29 @@
 'use client';
-import {dateLabel,type Category,type Dataset,type Entry} from '@/lib/studio/model';
-import {groupPrintEntries,printFields,printMetadata,printTasks,recordDate,type PrintDetail} from '@/lib/studio/print-model';
-import TaskProgress from './task-progress';
-export default function PrintPreview({data,items,dates,start,end,types,detail}:{data:Dataset;items:Entry[];dates:string[];start:string;end:string;types:Category[];detail:PrintDetail}){return <section className="studio-print-preview studio-print-document"><header><span>LOCAL ALIKE · MARKETING OPERATIONS</span><h2>Marketing Studio Planning</h2><p>{dateLabel(start)} — {dateLabel(end)} · {detail}</p><small>{types.join(' · ')} · {items.length} {items.length===1?'record':'records'}</small></header>{dates.map(date=>{const rows=groupPrintEntries(items,date,start);return rows.length>0&&<section className="studio-print-day" key={date}><h3>{dateLabel(date)}</h3>{rows.map(entry=><article key={entry.key} className={'studio-print-record category-'+entry.category.toLowerCase()}><header><small>{entry.category} · {entry.record.id}</small><h4>{entry.title}</h4><p>{recordDate(entry)}</p></header><div className="studio-print-metadata">{printMetadata(data,entry).map(f=><span key={f.label}><small>{f.label}</small>{f.value}</span>)}</div>{entry.source==='Planner'?<TaskProgress data={data} entry={entry}/>:<p className="studio-print-status">Status: {entry.status||'No status'}</p>}{printFields(data,entry,detail).map(f=><section className="studio-print-description" key={f.label}><h5>{f.label}</h5><p>{f.text}</p></section>)}{printTasks(data,entry).length>0&&<table className="studio-print-tasks"><thead><tr><th>Linked task</th><th>Status</th><th>Assigned to</th></tr></thead><tbody>{printTasks(data,entry).map(t=><tr key={t.id}><td>{t.title}{t.deadline&&<small>Deadline: {dateLabel(t.deadline)}</small>}</td><td>{t.status}</td><td>{t.assignee}</td></tr>)}</tbody></table>}</article>)}</section>;})}{!items.length&&<p>No matching records for these print settings.</p>}</section>;}
+
+import {useEffect,useState} from 'react';
+import type {PlanningPdfOptions} from './studio-print';
+
+export default function PrintPreview({data,items,dates,start,end,types,detail,grouping}:PlanningPdfOptions){
+ const [preview,setPreview]=useState<{url?:string;error?:string}>({});
+ // The export dialog recreates arrays on unrelated renders. Compare stable selection keys.
+ const selection=JSON.stringify([types,dates,items.map(item=>item.key)]);
+ useEffect(()=>{
+  let active=true;
+  let url:string|undefined;
+  setPreview({});
+  void import('./studio-print')
+   .then(({createPlanningPdf})=>active?createPlanningPdf({data,items,dates,start,end,types,detail,grouping}):undefined)
+   .then(pdf=>{
+    if(!active||!pdf)return;
+    url=URL.createObjectURL(pdf.output('blob'));
+    setPreview({url});
+   })
+   .catch(error=>{if(active)setPreview({error:error instanceof Error?error.message:'Preview unavailable'});});
+  return ()=>{active=false;if(url)URL.revokeObjectURL(url);};
+  // Selection captures the array inputs. Data changes are tracked independently.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[data,start,end,detail,grouping,selection]);
+ if(preview.error)return <p role="alert">{preview.error}</p>;
+ if(!preview.url)return <p role="status">Preparing PDF preview…</p>;
+ return <iframe className="w-full min-h-[50vh] rounded border" title="Studio planning PDF preview" src={preview.url}/>;
+}
