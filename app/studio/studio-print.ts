@@ -45,21 +45,24 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
    ensure(spacing);drawRow(row,size,color,bold,indent,spacing);
   }
  };
- const box=(label:string,body:string,indent:number,bodySize=20,tint='#f7f9f8')=>{
+ const box=(label:string,body:string,indent:number,bodySize=20,tint='#f7f9f8',footer?:()=>void)=>{
   const inset=indent+18;
   const rows=textRows(body,bodySize,false,inset);
   const leading=bodySize+9;
   let offset=0;
   do{
-   ensure(105);
-   const capacity=Math.floor((bottom-y-64)/leading);
+   const footerSpace=footer?52:0;
+   ensure(105+footerSpace);
+   const capacity=Math.floor((bottom-y-64-footerSpace)/leading);
    const chunk=rows.slice(offset,offset+capacity);
-   const height=64+chunk.reduce((sum,row)=>sum+(row.line?leading:leading*.45),0);
+   const last=offset+chunk.length>=rows.length;
+   const height=64+(last?footerSpace:0)+chunk.reduce((sum,row)=>sum+(row.line?leading:leading*.45),0);
    panel(M+indent,y,width-indent,height,tint,12);
    ctx.strokeStyle='#d8e3df';ctx.lineWidth=1.5;ctx.stroke();
    y+=10;
    lines(offset?label+' · continued':label,18,teal,true,inset,29);
    for(const row of chunk)drawRow(row,bodySize,ink,false,inset,leading);
+   if(last)footer?.();
    y+=25;
    offset+=chunk.length;
   }while(offset<rows.length);
@@ -218,7 +221,16 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
   const titleSize=task?22:26;
   const titleRows=textRows(item.title,titleSize,true,inset);
   const metaRows=textRows(details.filter(Boolean).join(' · '),18,false,inset);
-  const headerHeight=60+titleRows.length*(titleSize+8)+metaRows.length*26;
+  const linkedTasks=childrenForRecord.filter(child=>child.source==='Tracker');
+  const taskProgress=linkedTasks.length?(dark=false)=>{
+   const done=linkedTasks.filter(isDone).length;
+   y+=6;
+   lines(`${done} / ${linkedTasks.length} tasks complete`,18,dark?'#ffffff':teal,true,inset,26);
+   panel(M+inset,y,220,7,dark?'#56797b':'#cfdfda',4);
+   if(done)panel(M+inset,y,220*done/linkedTasks.length,7,dark?gold:teal,4);
+   y+=20;
+  }:undefined;
+  const headerHeight=60+titleRows.length*(titleSize+8)+metaRows.length*26+(taskProgress?52:0);
   if(headerHeight<=bottom-350){
    ensure(headerHeight+10);
    destinations.set(item.key,{page:page+1,y});
@@ -229,16 +241,9 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
    lines(`${item.record.id} · ${item.category}`,17,parent?gold:teal,true,inset,25);
    for(const row of titleRows)drawRow(row,titleSize,parent?'#ffffff':ink,true,inset,titleSize+8);
    for(const row of metaRows)drawRow(row,18,parent?'#e1eeee':muted,false,inset,26);
+   taskProgress?.(parent);
    y+=32;
-  }else box(`${item.record.id} · ${item.category}`,[item.title,...details].join('\n'),indent);
-  const linkedTasks=childrenForRecord.filter(child=>child.source==='Tracker');
-  if(linkedTasks.length){
-   const done=linkedTasks.filter(isDone).length;
-   ensure(52);lines(`${done} / ${linkedTasks.length} tasks complete`,20,teal,true,indent+15,29);
-   panel(M+indent+15,y,220,7,'#dae5e1',4);
-   if(done)panel(M+indent+15,y,220*done/linkedTasks.length,7,teal,4);
-   y+=17;
-  }
+  }else box(`${item.record.id} · ${item.category}`,[item.title,...details].join('\n'),indent,20,undefined,taskProgress);
   if(detail==='Detailed')for(const field of printFields(data,item,detail)){
    box(field.label,field.text,indent);
   }
