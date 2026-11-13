@@ -1,15 +1,22 @@
-import {dateLabel,progress,value,type Category,type Dataset,type Entry} from '@/lib/studio/model';
+import {dateLabel,entries,value,type Category,type Dataset,type Entry} from '@/lib/studio/model';
+import {contentProjectId,contentExhibitionId} from '@/lib/studio/project-scope';
 import {CATEGORY_COLORS} from '@/lib/studio/actions';
-import {printFields,printMetadata,printTasks,recordDate,type PrintDetail} from '@/lib/studio/print-model';
+import {printFields,printMetadata,recordDate,type PrintDetail} from '@/lib/studio/print-model';
 // Render with the browser's Thai/English fonts at twice the A4 output resolution.
 export type PrintGrouping='Date'|'Project'|'Record type';
-export type PlanningPdfOptions={start:string;end:string;types:Category[];dates:string[];items:Entry[];data:Dataset;detail?:PrintDetail;grouping?:PrintGrouping};
-export async function createPlanningPdf({start,end,types,items,data,detail='Compact',grouping='Date'}:PlanningPdfOptions){
+export type PlanningPdfOptions={start:string;end:string;types:Category[];dates:string[];items:Entry[];data:Dataset;detail?:PrintDetail;grouping?:PrintGrouping;focusId?:string};
+export async function createPlanningPdf({start,end,types,items,data,detail='Compact',grouping='Date',focusId}:PlanningPdfOptions){
  const {jsPDF}=await import('jspdf');await document.fonts.ready;
  const pdf=new jsPDF({unit:'pt',format:'a4',compress:true}),W=1190,H=1684,M=76,bottom=H-96;
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d')!;const family='Arial, Tahoma, sans-serif';let y=0,page=0,activeDate='',section='';
  const teal='#16474b',gold='#e6d58d',ink='#18292b';
- const navigation:{label:string;page:number}[]=[];
+ const muted='#485e60',wash='#edf4f1',width=W-2*M;
+ const panel=(x:number,top:number,w:number,h:number,color=wash,radius=14)=>{
+  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,top,w,h,radius);ctx.fill();
+ };
+ const allEntries=entries(data);
+ const focus=focusId?allEntries.find(item=>(item.source==='Project'||item.source==='Exhibition')&&item.record.id===focusId):undefined;
+ const navigation:{label:string;page:number;y:number}[]=[];
  const annotations:{page:number;x:number;y:number;width:number;url:string}[]=[];
  const wordSegments=new Intl.Segmenter('th',{granularity:'word'});
  const graphemeSegments=new Intl.Segmenter('th',{granularity:'grapheme'});
@@ -19,13 +26,13 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
  const flush=()=>{footer(page+1);if(page)pdf.addPage();pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,595,842,undefined,'FAST');page++;};
  const begin=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle=teal;font(17,true);ctx.fillText('LOCAL ALIKE · MARKETING OPERATIONS',M,56);ctx.fillStyle=ink;font(35,true);ctx.fillText(section||'Marketing Studio Planning',M,106);font(19);ctx.fillStyle='#637492';ctx.fillText(`${dateLabel(start)} — ${dateLabel(end)} · ${detail}`,M,143);font(17);ctx.fillText(types.join(' · ')+` · ${items.length} ${items.length===1?'record':'records'}`,M,173);y=214;};
  const ensure=(height:number)=>{if(y+height>bottom){flush();begin();if(activeDate)dateHeader(activeDate,true);}};
- const dateHeader=(date:string,continued=false)=>{activeDate=date;ctx.fillStyle=teal;font(23,true);ctx.fillText(dateLabel(date)+(continued?' · continued':''),M,y+28);ctx.strokeStyle='#dce4f0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M,y+42);ctx.lineTo(W-M,y+42);ctx.stroke();y+=64;};
+ const dateHeader=(date:string,continued=false)=>{activeDate=date;ctx.fillStyle=teal;font(23,true);ctx.fillText(dateLabel(date)+(continued?' · continued':''),M,y+28,width);ctx.strokeStyle='#dce4f0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M,y+42);ctx.lineTo(W-M,y+42);ctx.stroke();y+=64;};
  const lines=(text:string,size=21,color='#334c4e',bold=false,indent=0,spacing=31)=>{
   font(size,bold);
   for(const paragraph of text.split(/(https?:\/\/[^\s<>]+)/g)){
    if(!paragraph)continue;
    const url=/^https?:\/\//.test(paragraph)?paragraph.replace(/[),.;]+$/,''):undefined;
-   const rows=wrap(paragraph,W-2*M-indent);
+   const rows=wrap(paragraph,width-indent-22);
    for(const line of rows){
     ensure(spacing);font(size,bold);ctx.fillStyle=url?teal:color;
     if(line)ctx.fillText(line,M+indent,y+size);
@@ -34,8 +41,9 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
    }
   }
  };
- const startSection=(name:string)=>{
-  flush();activeDate='';section=name;navigation.push({label:name,page:page+1});begin();
+ const heading=(name:string,space=135)=>{
+  activeDate='';ensure(space);navigation.push({label:name,page:page+1,y});
+  lines(name,37,teal,true,0,55);y+=12;
  };
  // The cover uses a geometric pattern so it can be exported without photo permissions.
  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
@@ -48,95 +56,172 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
  }
  ctx.restore();
  font(24,true);ctx.fillStyle='#fff';ctx.fillText('LOCAL ALIKE',M,110);
- font(79,true);ctx.fillText('Marketing Studio',M,760);
- font(79);ctx.fillStyle=gold;ctx.fillText('Planning',M,858);
- font(30,true);ctx.fillStyle=ink;ctx.fillText(`${dateLabel(start)} — ${dateLabel(end)}`,M,1205);
- font(22);ctx.fillText(`${detail} edition · ${items.length} records`,M,1260);
- flush();
- section='Contents';begin();
- const contentsPage=page+1;
- const contentsY=y;
- // Draw the contents once section page numbers are known.
- footer(contentsPage);
- const contentsImage=ctx.getImageData(0,0,W,H);
- startSection('Executive overview');
- lines(`${items.length} selected records`,44,teal,true,0,65);
- for(const type of types){
-  const count=items.filter(item=>item.category===type).length;
-  ensure(74);
-  ctx.fillStyle='#e8f1ee';ctx.fillRect(M,y,W-2*M,55);
-  ctx.fillStyle=CATEGORY_COLORS[type];ctx.fillRect(M,y,5,55);
-  lines(`${type} · ${count}`,24,ink,true,18,69);
+ font(68,true);ctx.fillText('Marketing Studio',M,580);
+ font(68);ctx.fillStyle=gold;ctx.fillText('Planning',M,660);
+ if(focus){
+  y=705;
+  lines(`${focus.category} · ${focus.record.id}`,22,gold,true,0,36);
+  lines(focus.title,38,'#fff',true,0,50);
  }
+ y=1120;
+ if(focus){
+  const source=data.tables[focus.source]!;
+  lines([value(source,focus.record,'Owner')||value(source,focus.record,'Supporting Team'),focus.status].filter(Boolean).join(' · '),29,ink,true,0,43);
+   const projectDates=(focus.milestones||[]).filter(event=>['Start Date','End Date'].includes(event.field));
+  if(projectDates.length)lines(`Project dates  ${projectDates.map(event=>dateLabel(event.date)).join(' — ')}`,23,muted,false,0,38);
+  const departure=focus.milestones?.find(event=>event.field==='Departure Date');
+  if(departure)lines(`Departure  ${dateLabel(departure.date)}`,23,muted,false,0,38);
+ }
+ lines(`Export range  ${dateLabel(start)} — ${dateLabel(end)}`,23,ink,true,0,38);
+ lines(`Generated  ${new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date())} ICT`,21,muted);
+ lines(`${detail} edition · ${items.length} selected records`,21,muted);
+ flush();
+ section='Planning overview';begin();
+ const overviewPage=page+1;
+ const navigationY=y;
+ y+=66;
+
+ const selected=new Map(items.map(item=>[item.key,item]));
+ const selectedParents=new Map<string,Entry[]>();
+ const parentKey=(source:string,id:string)=>`${source}:${id}`;
+ for(const item of items){
+  if(item.source==='Tracker')continue;
+  const key=parentKey(item.source,item.record.id);
+  selectedParents.set(key,[...(selectedParents.get(key)||[]),item]);
+ }
+ const children=new Map<string,Entry[]>();
+ const root:Entry[]=[];
  const tracker=data.tables.Tracker;
- const trackerById=new Map(tracker?.rows.map(row=>[row.id,row]));
- const taskRows=new Map(items.filter(item=>item.source==='Tracker').map(item=>[item.record.id,item.record]));
- for(const item of items)for(const task of printTasks(data,item)){
-  const row=trackerById.get(task.id);
-  if(row)taskRows.set(row.id,row);
+ const taskReference=(item:Entry)=>tracker?value(tracker,item.record,'Content Reference / Planner Row').trim():'';
+ const taskSource=(item:Entry)=>tracker?({Content:'Planner',Project:'Project',Exhibition:'Exhibition'} as Record<string,string>)[value(tracker,item.record,'Related Record Type').trim()]:'';
+ const included=[...items];
+ if(types.includes('Tasks'))for(const task of allEntries){
+  if(task.source!=='Tracker'||selected.has(task.key))continue;
+  const parents=selectedParents.get(parentKey(taskSource(task),taskReference(task)));
+  if(parents?.length===1)included.push(task);
  }
- const completed=tracker?[...taskRows.values()].filter(row=>data.completedStatuses.includes(value(tracker,row,'Status').toLowerCase())).length:0;
- if(taskRows.size)lines(`Tasks complete · ${completed} / ${taskRows.size}`,24,teal,true);
- if(!items.length)lines('No records match the selected dates and filters.');
- if(items.length){
-  startSection('Production timeline');
-  const events=items.flatMap(item=>[
-   ...(item.start?[{date:item.start,label:item.dateField||recordDate(item),item}]:[]),
-   ...(item.milestones||[]).filter(event=>event.date&&event.field!==item.dateField).map(event=>({...event,item})),
-  ]).sort((a,b)=>a.date.localeCompare(b.date));
+ for(const item of included){
+  const keys=item.source==='Tracker'?[parentKey(taskSource(item),taskReference(item))]:item.source==='Planner'?
+   [parentKey('Project',contentProjectId(data,item.record)),parentKey('Exhibition',contentExhibitionId(data,item.record))]:[];
+  const parents=keys.flatMap(key=>selectedParents.get(key)||[]);
+  if(parents.length===1){
+   const parent=parents[0];
+   children.set(parent.key,[...(children.get(parent.key)||[]),item]);
+  }else root.push(item);
+ }
+ const tasks=included.filter(item=>item.source==='Tracker');
+ const content=items.filter(item=>item.source==='Planner');
+ const isDone=(item:Entry)=>data.completedStatuses.includes(item.status.trim().toLowerCase());
+ const published=content.filter(item=>/^(published|posted|ลงแล้ว|เผยแพร่แล้ว)$/i.test(item.status.trim())).length;
+ const stats=[['Records selected',items.length.toString()],['Content published',`${published} / ${content.length}`],['Tasks complete',`${tasks.filter(isDone).length} / ${tasks.length}`]];
+ const column=(width-28)/3;
+ stats.forEach(([label,metric],index)=>{
+  const x=M+index*(column+14);
+  panel(x,y,column,110);font(19,true);ctx.fillStyle=muted;ctx.fillText(label,x+18,y+34);
+  font(38,true);ctx.fillStyle=teal;ctx.fillText(metric,x+18,y+83);
+ });
+ y+=138;
+ if(focus){
+  lines(focus.title,27,ink,true,0,40);
+  const objective=value(data.tables[focus.source]!,focus.record,focus.source==='Project'?'Objective':'Participation Objective');
+  if(objective&&detail==='Detailed')lines(objective);
+ }
+ const events=included.flatMap(item=>[
+  ...(item.start?[{date:item.start,label:item.dateField||'Scheduled',item}]:[]),
+  ...(item.milestones||[]).filter(event=>event.date&&event.field!==item.dateField).map(event=>({...event,item})),
+ ]).sort((a,b)=>a.date.localeCompare(b.date));
+ const destinations=new Map<string,{page:number;y:number}>();
+ const timelineLinks:{page:number;y:number;key:string}[]=[];
+ if(events.length){
+  heading('Production timeline');
+  let lastDate='';
   for(const event of events){
-   ensure(85);
-   ctx.fillStyle='#e8f1ee';ctx.fillRect(M,y,W-2*M,31);
-   ctx.fillStyle=CATEGORY_COLORS[event.item.category];ctx.fillRect(M,y,5,31);
-   lines(`${dateLabel(event.date)} · ${event.label}`,19,teal,true,14);
-   lines(`${event.item.record.id} · ${event.item.title}`,21,ink,false,14);
-   y+=10;
+   const label=`${event.label} · ${event.item.record.id} · ${event.item.title}`;
+   font(22);
+   const lineCount=wrap(label,width-270).length;
+   const height=Math.max(65,lineCount*32+20);
+   ensure(Math.min(height+10,150));
+   if(event.date!==lastDate){
+    lines(dateLabel(event.date)+(event.date>end?' · Upcoming milestone':event.date<start?' · Before export range':''),22,teal,true,0,36);
+    ensure(65);lastDate=event.date;
+   }
+   const marker=CATEGORY_COLORS[event.item.category];
+   panel(M+10,y,6,34,marker,3);
+   const linkY=y,linkPage=page+1;
+   lines(label,22,ink,false,29,33);
+   timelineLinks.push({page:linkPage,y:linkY,key:event.item.key});
+   y+=11;
   }
-  startSection(detail==='Detailed'?'Records and creative briefs':'Records overview');
  }
+ if(!items.length)lines('No records match the selected dates and filters.');
+ const groupLabel=(item:Entry)=>{
+  if(grouping==='Record type')return item.category;
+  if(grouping==='Project'){
+   const project=item.source==='Project'||item.source==='Exhibition'?item.record.id:item.source==='Planner'?contentProjectId(data,item.record)||contentExhibitionId(data,item.record):taskSource(item)==='Project'||taskSource(item)==='Exhibition'?taskReference(item):'';
+   return project||'Other records';
+  }
+  return dateLabel(item.start&&item.start<start?start:item.start);
+ };
+ const compare=(a:Entry,b:Entry)=>a.start.localeCompare(b.start)||a.title.localeCompare(b.title);
  const groups=new Map<string,Entry[]>();
- const ordered=[...items].sort((a,b)=>a.start.localeCompare(b.start)||a.title.localeCompare(b.title));
- for(const entry of ordered){
-  const source=data.tables[entry.source];
-  const project=entry.source==='Project'?entry.record.id:source?value(source,entry.record,'Project')||value(source,entry.record,'Related Project ID'):'';
-  const label=grouping==='Record type'?entry.category:grouping==='Project'?project||'Project unspecified':dateLabel(entry.start&&entry.start<start?start:entry.start);
+ for(const item of root.sort(compare)){
+  const label=groupLabel(item);
   const group=groups.get(label);
-  if(group)group.push(entry);else groups.set(label,[entry]);
+  if(group)group.push(item);else groups.set(label,[item]);
  }
- for(const [label,rows] of groups){
-  activeDate='';ensure(210);dateHeader(label);
-  for(const entry of rows){font(26,true);const title=wrap(entry.title,W-2*M-20);ensure(Math.min(title.length,4)*35+140);ctx.fillStyle=CATEGORY_COLORS[entry.category];font(17,true);ctx.fillText(`${entry.category.toUpperCase()} · ${entry.record.id}`,M,y+18);y+=29;lines(entry.title,26,ink,true,0,35);lines(`${recordDate(entry)} · ${entry.status||'No status'}`,18,'#8793a8',false,0,27);
-   const metadata=printMetadata(data,entry).map(f=>`${f.label}: ${f.value}`).join('   ·   ');if(metadata)lines(metadata,18,'#637492',false,0,27);
-   if(entry.source==='Planner'){const p=progress(data,entry);ensure(54);font(19);ctx.fillStyle='#4f6488';ctx.fillText(p.total?`${p.completed}/${p.total} linked tasks complete · ${Math.round(p.completed/p.total*100)}%`:'No linked tasks',M,y+21);y+=30;if(p.total){ctx.fillStyle='#e7ecf6';ctx.fillRect(M,y,300,8);ctx.fillStyle=teal;ctx.fillRect(M,y,300*p.completed/p.total,8);y+=22;}}
-   for(const field of printFields(data,entry,detail)){ensure(65);y+=10;lines(field.label,18,'#72829e',true,0,27);lines(field.text,21,'#3e506e',false,0,32);}
-   const tasks=printTasks(data,entry);
-   if(tasks.length){const header=()=>{ensure(42);ctx.fillStyle='#e8f1ee';ctx.fillRect(M,y,W-2*M,35);font(17,true);ctx.fillStyle='#6b7c98';ctx.fillText('LINKED TASK',M+10,y+24);ctx.fillText('STATUS',M+620,y+24);ctx.fillText('ASSIGNED TO',M+850,y+24);y+=45;};y+=12;header();
-    for(const task of tasks){font(19);const titles=wrap(task.title,585),statuses=wrap(task.status,205),people=wrap(task.assignee,175);const lineCount=Math.max(titles.length,statuses.length,people.length);
-     for(let i=0;i<lineCount;i++){if(y+30>bottom){flush();begin();dateHeader(label,true);header();}font(19);ctx.fillStyle='#3e506e';if(titles[i])ctx.fillText(titles[i],M+10,y+20);ctx.fillStyle=/completed|done/i.test(task.status)?'#178365':'#637492';if(statuses[i])ctx.fillText(statuses[i],M+620,y+20);ctx.fillStyle='#637492';if(people[i])ctx.fillText(people[i],M+850,y+20);y+=29;}
-     if(task.deadline){lines('Deadline: '+dateLabel(task.deadline),16,'#8290a9',false,10,24);}ctx.strokeStyle='#edf0f5';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(M,y+5);ctx.lineTo(W-M,y+5);ctx.stroke();y+=17;
-    }
-   }y+=24;ctx.strokeStyle='#e1e7f0';ctx.beginPath();ctx.moveTo(M,y);ctx.lineTo(W-M,y);ctx.stroke();y+=26;
+ const renderRecord=(item:Entry,depth:number)=>{
+  const indent=depth*32;
+  const task=item.source==='Tracker';
+  const childrenForRecord=(children.get(item.key)||[]).sort((a,b)=>Number(a.source==='Tracker')-Number(b.source==='Tracker')||compare(a,b));
+  ensure(145);
+  destinations.set(item.key,{page:page+1,y});
+  panel(M+indent,y,width-indent,43,task?'#f2eff7':wash);
+  if(depth)panel(M+indent-17,y,2,42,'#b8ceca',1);
+  lines(`${item.record.id} · ${item.category}`,19,teal,true,indent+15,52);
+  lines(item.title,task?24:32,ink,true,indent+15,task?34:44);
+  const details=[recordDate(item),item.status,...printMetadata(data,item).filter(field=>field.label!=='Project'&&field.label!=='Project Type').map(field=>field.value)];
+  if(task&&depth===0&&taskReference(item))details.push(`Linked to ${taskReference(item)}`);
+  lines(details.filter(Boolean).join(' · '),21,muted,false,indent+15,31);
+  const linkedTasks=childrenForRecord.filter(child=>child.source==='Tracker');
+  if(linkedTasks.length){
+   const done=linkedTasks.filter(isDone).length;
+   ensure(52);lines(`${done} / ${linkedTasks.length} tasks complete`,20,teal,true,indent+15,29);
+   panel(M+indent+15,y,220,7,'#dae5e1',4);
+   if(done)panel(M+indent+15,y,220*done/linkedTasks.length,7,teal,4);
+   y+=17;
   }
- }
- if(taskRows.size&&tracker){
-  startSection('Task tracker');
-  for(const row of taskRows.values()){
-   ensure(95);
-   lines(`${row.id} · ${value(tracker,row,'Task Description')}`,24,ink,true,0,35);
-   lines(['Assigned To','Priority','Status','Deadline','Content Reference / Planner Row'].map(field=>value(tracker,row,field)).filter(Boolean).join(' · '));
-   if(detail==='Detailed')lines(value(tracker,row,'Task Brief'));
-   y+=15;
+  if(detail==='Detailed')for(const field of printFields(data,item,detail)){
+   ensure(83);y+=9;
+   lines(field.label,21,ink,true,indent+15,31);
+   lines(field.text,23,ink,false,indent+15,36);
+  }
+  y+=20;
+  for(const child of childrenForRecord)renderRecord(child,depth+1);
+ };
+ if(groups.size){
+  heading(detail==='Detailed'?'Records and creative briefs':'Records',300);
+  for(const [label,records] of groups){
+   activeDate='';ensure(225);dateHeader(label);
+   for(const record of records)renderRecord(record,0);
   }
  }
  flush();
- pdf.setPage(contentsPage);ctx.putImageData(contentsImage,0,0);y=contentsY;
- for(const item of navigation){
-  ctx.fillStyle='#e8f1ee';ctx.fillRect(M,y,W-2*M,58);
-  font(23,true);ctx.fillStyle=teal;ctx.fillText(item.label,M+18,y+37);
-  ctx.textAlign='right';ctx.fillText(String(item.page),W-M-18,y+37);ctx.textAlign='left';
-  pdf.link(M/2,y/2,(W-2*M)/2,29,{pageNumber:item.page});y+=72;
+ pdf.setPage(overviewPage);
+ ctx.clearRect(0,0,W,H);
+ y=navigationY;
+ const navWidth=(width-14)/Math.max(1,navigation.length);
+ navigation.forEach((item,index)=>{
+  const x=M+index*(navWidth+14);
+  panel(x,y,navWidth-7,43,wash);font(19,true);ctx.fillStyle=teal;
+  ctx.fillText(item.label,x+12,y+28,navWidth-28);
+  pdf.link(x/2,y/2,(navWidth-7)/2,22,{pageNumber:item.page,top:item.y/2});
+ });
+ if(navigation.length)pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,595,842,undefined,'FAST');
+ for(const link of timelineLinks){
+  const target=destinations.get(link.key);
+  if(!target)continue;
+  pdf.setPage(link.page);pdf.link(M/2,link.y/2,width/2,17,{pageNumber:target.page,top:target.y/2});
  }
- pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,595,842,undefined,'FAST');
  for(const link of annotations){
   pdf.setPage(link.page);pdf.link(link.x/2,link.y/2,link.width/2,15,{url:link.url});
  }
