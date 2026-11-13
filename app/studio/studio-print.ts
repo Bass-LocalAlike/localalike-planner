@@ -27,23 +27,46 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
  const begin=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle=teal;font(17,true);ctx.fillText('LOCAL ALIKE · MARKETING OPERATIONS',M,56);ctx.fillStyle=ink;font(35,true);ctx.fillText(section||'Marketing Studio Planning',M,106);font(19);ctx.fillStyle='#637492';ctx.fillText(`${dateLabel(start)} — ${dateLabel(end)} · ${detail}`,M,143);font(17);ctx.fillText(types.join(' · ')+` · ${items.length} ${items.length===1?'record':'records'}`,M,173);y=214;};
  const ensure=(height:number)=>{if(y+height>bottom){flush();begin();if(activeDate)dateHeader(activeDate,true);}};
  const dateHeader=(date:string,continued=false)=>{activeDate=date;ctx.fillStyle=teal;font(23,true);ctx.fillText(dateLabel(date)+(continued?' · continued':''),M,y+28,width);ctx.strokeStyle='#dce4f0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M,y+42);ctx.lineTo(W-M,y+42);ctx.stroke();y+=64;};
- const lines=(text:string,size=21,color='#334c4e',bold=false,indent=0,spacing=31)=>{
+ const textRows=(text:string,size:number,bold:boolean,indent:number)=> {
   font(size,bold);
-  for(const paragraph of text.split(/(https?:\/\/[^\s<>]+)/g)){
-   if(!paragraph)continue;
-   const url=/^https?:\/\//.test(paragraph)?paragraph.replace(/[),.;]+$/,''):undefined;
-   const rows=wrap(paragraph,width-indent-22);
-   for(const line of rows){
-    ensure(spacing);font(size,bold);ctx.fillStyle=url?teal:color;
-    if(line)ctx.fillText(line,M+indent,y+size);
-    if(url&&line)annotations.push({page:page+1,x:M+indent,y,width:ctx.measureText(line).width,url});
-    y+=line?spacing:spacing*.45;
-   }
+  return text.split(/(https?:\/\/[^\s<>]+)/g).filter(Boolean).flatMap(part=>{
+   const url=/^https?:\/\//.test(part)?part.replace(/[),.;]+$/,''):undefined;
+   return wrap(part,width-indent-22).map(line=>({line,url}));
+  });
+ };
+ const drawRow=({line,url}:{line:string;url?:string},size:number,color:string,bold:boolean,indent:number,spacing:number)=>{
+  font(size,bold);ctx.fillStyle=url?teal:color;
+  if(line)ctx.fillText(line,M+indent,y+size);
+  if(url&&line)annotations.push({page:page+1,x:M+indent,y,width:ctx.measureText(line).width,url});
+  y+=line?spacing:spacing*.45;
+ };
+ const lines=(text:string,size=20,color=muted,bold=false,indent=0,spacing=30)=>{
+  for(const row of textRows(text,size,bold,indent)){
+   ensure(spacing);drawRow(row,size,color,bold,indent,spacing);
   }
+ };
+ const box=(label:string,body:string,indent:number,bodySize=20,tint='#f7f9f8')=>{
+  const inset=indent+18;
+  const rows=textRows(body,bodySize,false,inset);
+  const leading=bodySize+9;
+  let offset=0;
+  do{
+   ensure(105);
+   const capacity=Math.floor((bottom-y-64)/leading);
+   const chunk=rows.slice(offset,offset+capacity);
+   const height=64+chunk.reduce((sum,row)=>sum+(row.line?leading:leading*.45),0);
+   panel(M+indent,y,width-indent,height,tint,12);
+   ctx.strokeStyle='#d8e3df';ctx.lineWidth=1.5;ctx.stroke();
+   y+=10;
+   lines(offset?label+' · continued':label,18,teal,true,inset,29);
+   for(const row of chunk)drawRow(row,bodySize,ink,false,inset,leading);
+   y+=25;
+   offset+=chunk.length;
+  }while(offset<rows.length);
  };
  const heading=(name:string,space=135)=>{
   activeDate='';ensure(space);navigation.push({label:name,page:page+1,y});
-  lines(name,37,teal,true,0,55);y+=12;
+  lines(name,32,teal,true,0,47);y+=12;
  };
  // The cover uses a geometric pattern so it can be exported without photo permissions.
  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
@@ -137,18 +160,19 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
   let lastDate='';
   for(const event of events){
    const label=`${event.label} · ${event.item.record.id} · ${event.item.title}`;
-   font(22);
-   const lineCount=wrap(label,width-270).length;
+   font(19);
+   const lineCount=wrap(label,width-51).length;
    const height=Math.max(65,lineCount*32+20);
    ensure(Math.min(height+10,150));
    if(event.date!==lastDate){
     lines(dateLabel(event.date)+(event.date>end?' · Upcoming milestone':event.date<start?' · Before export range':''),22,teal,true,0,36);
     ensure(65);lastDate=event.date;
    }
+   if(y+lineCount*27+6<=bottom)panel(M,y,width,lineCount*27+6,'#f4f7f6',8);
    const marker=CATEGORY_COLORS[event.item.category];
-   panel(M+10,y,6,34,marker,3);
+   panel(M+10,y+5,5,19,marker,2);
    const linkY=y,linkPage=page+1;
-   lines(label,22,ink,false,29,33);
+   lines(label,19,ink,false,29,27);
    timelineLinks.push({page:linkPage,y:linkY,key:event.item.key});
    y+=11;
   }
@@ -175,13 +199,25 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
   const childrenForRecord=(children.get(item.key)||[]).sort((a,b)=>Number(a.source==='Tracker')-Number(b.source==='Tracker')||compare(a,b));
   ensure(145);
   destinations.set(item.key,{page:page+1,y});
-  panel(M+indent,y,width-indent,43,task?'#f2eff7':wash);
-  if(depth)panel(M+indent-17,y,2,42,'#b8ceca',1);
-  lines(`${item.record.id} · ${item.category}`,19,teal,true,indent+15,52);
-  lines(item.title,task?24:32,ink,true,indent+15,task?34:44);
   const details=[recordDate(item),item.status,...printMetadata(data,item).filter(field=>field.label!=='Project'&&field.label!=='Project Type').map(field=>field.value)];
   if(task&&depth===0&&taskReference(item))details.push(`Linked to ${taskReference(item)}`);
-  lines(details.filter(Boolean).join(' · '),21,muted,false,indent+15,31);
+  const inset=indent+18;
+  const titleSize=task?22:26;
+  const titleRows=textRows(item.title,titleSize,true,inset);
+  const metaRows=textRows(details.filter(Boolean).join(' · '),18,false,inset);
+  const headerHeight=60+titleRows.length*(titleSize+8)+metaRows.length*26;
+  if(headerHeight<=bottom-350){
+   ensure(headerHeight+10);
+   destinations.set(item.key,{page:page+1,y});
+   panel(M+indent,y,width-indent,headerHeight,task?'#f5f2f8':wash,14);
+   ctx.strokeStyle='#d8e3df';ctx.lineWidth=1.5;ctx.stroke();
+   if(depth)panel(M+indent-13,y+15,2,headerHeight-30,'#b8ceca',1);
+   y+=13;
+   lines(`${item.record.id} · ${item.category}`,17,teal,true,inset,25);
+   for(const row of titleRows)drawRow(row,titleSize,ink,true,inset,titleSize+8);
+   for(const row of metaRows)drawRow(row,18,muted,false,inset,26);
+   y+=32;
+  }else box(`${item.record.id} · ${item.category}`,[item.title,...details].join('\n'),indent);
   const linkedTasks=childrenForRecord.filter(child=>child.source==='Tracker');
   if(linkedTasks.length){
    const done=linkedTasks.filter(isDone).length;
@@ -191,9 +227,7 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
    y+=17;
   }
   if(detail==='Detailed')for(const field of printFields(data,item,detail)){
-   ensure(83);y+=9;
-   lines(field.label,21,ink,true,indent+15,31);
-   lines(field.text,23,ink,false,indent+15,36);
+   box(field.label,field.text,indent);
   }
   y+=20;
   for(const child of childrenForRecord)renderRecord(child,depth+1);
