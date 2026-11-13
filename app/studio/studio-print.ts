@@ -102,7 +102,7 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
  section='Planning overview';begin();
  const overviewPage=page+1;
  const navigationY=y;
- y+=66;
+ y+=84;
 
  const selected=new Map(items.map(item=>[item.key,item]));
  const selectedParents=new Map<string,Entry[]>();
@@ -159,22 +159,34 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
   heading('Production timeline');
   let lastDate='';
   for(const event of events){
-   const label=`${event.label} · ${event.item.record.id} · ${event.item.title}`;
-   font(19);
-   const lineCount=wrap(label,width-51).length;
-   const height=Math.max(65,lineCount*32+20);
-   ensure(Math.min(height+10,150));
-   if(event.date!==lastDate){
-    lines(dateLabel(event.date)+(event.date>end?' · Upcoming milestone':event.date<start?' · Before export range':''),22,teal,true,0,36);
-    ensure(65);lastDate=event.date;
+   const newDate=event.date!==lastDate;
+   const label=`${event.item.record.id} · ${event.item.title}`;
+   const indent=220;
+   const rows=textRows(label,19,false,indent);
+   if(newDate){
+    ensure(118);
+    if(lastDate)y+=16;
+    lines(dateLabel(event.date)+(event.date>end?' · Upcoming milestone':event.date<start?' · Before export range':''),22,teal,true,0,37);
+    lastDate=event.date;
    }
-   if(y+lineCount*27+6<=bottom)panel(M,y,width,lineCount*27+6,'#f4f7f6',8);
-   const marker=CATEGORY_COLORS[event.item.category];
-   panel(M+10,y+5,5,19,marker,2);
-   const linkY=y,linkPage=page+1;
-   lines(label,19,ink,false,29,27);
-   timelineLinks.push({page:linkPage,y:linkY,key:event.item.key});
-   y+=11;
+   let offset=0;
+   while(offset<rows.length){
+    ensure(58);
+    const capacity=Math.max(1,Math.floor((bottom-y-20)/27));
+    const chunk=rows.slice(offset,offset+capacity);
+    const height=chunk.length*27+20;
+    panel(M,y,width,height,'#eef3f2',10);
+    panel(M+13,y+13,5,21,CATEGORY_COLORS[event.item.category],2);
+    const linkY=y,linkPage=page+1;
+    y+=9;
+    const top=y;
+    lines(event.label+(offset?' · cont.':''),17,teal,true,29,27);
+    y=top;
+    for(const row of chunk)drawRow(row,19,ink,false,indent,27);
+    y=linkY+height+8;
+    timelineLinks.push({page:linkPage,y:linkY,key:event.item.key});
+    offset+=chunk.length;
+   }
   }
  }
  if(!items.length)lines('No records match the selected dates and filters.');
@@ -196,6 +208,7 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
  const renderRecord=(item:Entry,depth:number)=>{
   const indent=depth*32;
   const task=item.source==='Tracker';
+  const parent=item.source==='Project'||item.source==='Exhibition';
   const childrenForRecord=(children.get(item.key)||[]).sort((a,b)=>Number(a.source==='Tracker')-Number(b.source==='Tracker')||compare(a,b));
   ensure(145);
   destinations.set(item.key,{page:page+1,y});
@@ -209,13 +222,13 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
   if(headerHeight<=bottom-350){
    ensure(headerHeight+10);
    destinations.set(item.key,{page:page+1,y});
-   panel(M+indent,y,width-indent,headerHeight,task?'#f5f2f8':wash,14);
-   ctx.strokeStyle='#d8e3df';ctx.lineWidth=1.5;ctx.stroke();
+   panel(M+indent,y,width-indent,headerHeight,parent?teal:task?'#f5f2f8':wash,14);
+   ctx.strokeStyle=parent?teal:'#d8e3df';ctx.lineWidth=1.5;ctx.stroke();
    if(depth)panel(M+indent-13,y+15,2,headerHeight-30,'#b8ceca',1);
    y+=13;
-   lines(`${item.record.id} · ${item.category}`,17,teal,true,inset,25);
-   for(const row of titleRows)drawRow(row,titleSize,ink,true,inset,titleSize+8);
-   for(const row of metaRows)drawRow(row,18,muted,false,inset,26);
+   lines(`${item.record.id} · ${item.category}`,17,parent?gold:teal,true,inset,25);
+   for(const row of titleRows)drawRow(row,titleSize,parent?'#ffffff':ink,true,inset,titleSize+8);
+   for(const row of metaRows)drawRow(row,18,parent?'#e1eeee':muted,false,inset,26);
    y+=32;
   }else box(`${item.record.id} · ${item.category}`,[item.title,...details].join('\n'),indent);
   const linkedTasks=childrenForRecord.filter(child=>child.source==='Tracker');
@@ -233,6 +246,7 @@ export async function createPlanningPdf({start,end,types,items,data,detail='Comp
   for(const child of childrenForRecord)renderRecord(child,depth+1);
  };
  if(groups.size){
+  ensure(340);y+=32;
   heading(detail==='Detailed'?'Records and creative briefs':'Records',300);
   for(const [label,records] of groups){
    activeDate='';ensure(225);dateHeader(label);
