@@ -1,0 +1,51 @@
+.studio-view-options {position:relative;font-size:.8125rem}
+.studio-view-options summary {cursor:pointer;padding:.55rem .7rem;border:1px solid var(--border);border-radius:.55rem}
+.studio-view-options>div {position:absolute;top:calc(100% + .4rem);left:0;z-index:30;width:16rem;max-width:80vw;padding:.8rem;display:grid;gap:.65rem;background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:.75rem;box-shadow:0 6px 20px #0002}
+.studio-view-options label {display:flex;align-items:center;gap:.5rem;justify-content:space-between}
+.studio-page .studio-view-options input {flex:none;min-width:0;width:auto}
+.studio-view-options select {min-width:0;max-width:65%}
+.studio-record-status {--status:#435368;display:inline-flex;align-items:center;gap:.25rem;width:fit-content;max-width:100%;padding:.12rem .38rem;border-radius:.35rem;background:color-mix(in srgb,var(--status) 12%,var(--background));color:var(--status);font-size:.6875rem;font-weight:650;line-height:1.3}
+.studio-record-status>svg {width:.75rem;height:.75rem;flex:none}
+.studio-record-status>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-record-status.tone-ready {--status:#12694b}
+.studio-record-status.tone-blocked {--status:#714386}
+.studio-record-status.tone-urgent {--status:#a52d39}
+.dark .studio-record-status {--status:#b9c7da}
+.dark .studio-record-status.tone-ready {--status:#85dcb7}
+.dark .studio-record-status.tone-blocked {--status:#dfb5f5}
+.dark .studio-record-status.tone-urgent {--status:#ffabb4}
+.studio-page .studio-record-item {--record-accent:var(--studio-project-accent,var(--category-color,#60738a));border-inline-start:3px solid var(--record-accent)}
+.studio-calendar-compact .studio-record-item.studio-calendar-item:not(.studio-milestone-card) {padding:4px 6px;background:color-mix(in srgb,var(--record-accent) 9%,var(--background));color:var(--foreground);border-inline-start-color:var(--record-accent)}
+.studio-page .studio-record-item.studio-record-quiet {--record-accent:color-mix(in srgb,var(--studio-project-accent,var(--category-color,#60738a)) 45%,var(--muted-foreground));background:var(--background)}
+.studio-calendar-compact .studio-record-quiet.studio-calendar-item:not(.studio-milestone-card) {background:var(--background);border-color:var(--border);border-inline-start-color:var(--record-accent)}
+.studio-duration-meta {display:flex;align-items:center;justify-content:flex-end;gap:.4rem;min-width:0}
+.studio-week-span .studio-calendar-item.studio-duration-card.studio-record-item {height:74px;min-height:74px;gap:.25rem;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center}
+.studio-more-timelines {grid-column:1/-1;justify-self:start;min-height:24px;margin-inline:6px}
+.studio-calendar-compact .studio-week-days>article {min-height:75px}
+.studio-page .studio-progress-track,.studio-page .studio-participant-track {max-width:11rem;height:5px;background:var(--muted)}
+.studio-calendar-title strong {color:var(--foreground)}
+.studio-calendar-compact .studio-record-item.studio-milestone-card {background:var(--background)!important;border-inline-start-color:var(--record-accent)}
+.studio-calendar-compact .studio-record-quiet .studio-milestone-header {background:var(--muted);color:var(--muted-foreground)}
+.studio-record-item .studio-calendar-title strong {color:inherit}
+.studio-record-item .studio-record-status.tone-urgent,.studio-record-item .studio-record-status.tone-blocked {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--status) 35%,transparent)}
+.studio-calendar .studio-more {border:0;background:transparent;color:var(--foreground);font-weight:650;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.studio-record-item:focus-visible,.studio-more:focus-visible,.studio-view-options summary:focus-visible {outline:2px solid var(--ring);outline-offset:2px}
+.studio-list-row .studio-row-status {min-width:0;max-width:100%}
+.studio-list-row .studio-record-status {box-sizing:border-box}
+.studio-calendar .studio-record-item .studio-calendar-title strong {color:var(--foreground,#142552)}
+
+.studio-calendar-compact .studio-week-span .studio-duration-card.studio-record-item>.studio-card-progress {
+ grid-column:1/-1;
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:.3rem!important;
+ min-width:0;
+}
+.studio-calendar-compact .studio-week-span .studio-duration-card>.studio-card-progress>:is(.studio-progress-block,.studio-participants) {
+ width:100%!important;
+ min-width:0;
+ max-width:9rem;
+}
+.studio-calendar-compact .studio-week-span .studio-duration-card .studio-card-progress :is(.studio-progress-track,.studio-participant-track) {width:100%}
+.studio-calendar-compact .studio-week-span .studio-duration-card .studio-participants-label {flex-wrap:wrap}
+.studio-calendar-compact .studio-week-span .studio-duration-card .studio-participants-label>span {display:none}
