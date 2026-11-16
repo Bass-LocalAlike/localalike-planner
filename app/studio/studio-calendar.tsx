@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {terminal} from '@/lib/studio/actions';
+import {terminal,todayInBangkok} from '@/lib/studio/actions';
 import type {StudioPreferences} from './view-preferences';
 import {dateLabel,milestoneEntries,type Dataset,type Entry} from '@/lib/studio/model';
 import {canMoveField} from '@/lib/studio/date-move';
@@ -11,6 +11,8 @@ import CalendarRecord from './calendar-record';
 type Props={projectData?:Dataset;preferences:StudioPreferences;days:string[];month:string;entries:Entry[];data:StudioData;sortedOn:(date:string)=>Entry[];expanded:string[];onExpand:(date:string)=>void;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void;onComplete:(entry:Entry)=>void;onDrag:(entry:Entry,date:string)=>void;onDrop:(date:string,before?:string)=>void;onReschedule?:(entry:Entry)=>void;participantHeaderKey?:string};
 export default function StudioCalendar(props:Props){
  const {days,month,entries,data,sortedOn,expanded,onExpand,onDrag,onDrop,participantHeaderKey,onReschedule,preferences,...actions}=props;
+ const [today,setToday]=useState(todayInBangkok);
+ useEffect(()=>{const timer=window.setInterval(()=>setToday(todayInBangkok()),30000);return ()=>window.clearInterval(timer);},[]);
  const [short,setShort]=useState(false);
  const [expandedWeeks,setExpandedWeeks]=useState<string[]>([]);
  useEffect(()=>{
@@ -29,10 +31,10 @@ export default function StudioCalendar(props:Props){
   const weekKey=week[0],weekOpen=expandedWeeks.includes(weekKey);
   const visibleLanes=weekOpen?laneCount:Math.min(laneCount,limit);
   const hiddenSpans=spans.filter(span=>span.lane>=visibleLanes).length;
-  const laneHeights=Array.from({length:visibleLanes},()=>76),spanHeight=visibleLanes*80+(hiddenSpans||weekOpen?28:0);
+  const laneHeights=Array.from({length:visibleLanes},()=>36),spanHeight=visibleLanes*38+(hiddenSpans||weekOpen?28:0);
   return <section className="studio-calendar-week" key={week[0]}>
    <div className="studio-week-spans" style={{gridTemplateRows:laneHeights.map(h=>h+'px').join(' ')}}>{spans.filter(span=>span.lane<visibleLanes).map(({entry,start,end,lane})=><div className={'studio-week-span category-'+entry.category.toLowerCase()} key={entry.key} style={{gridColumn:`${start+1} / ${end+2}`,gridRow:lane+1}} draggable={canDrag(entry)} onDragStart={e=>{e.dataTransfer.setData('text/plain',entry.key);onDrag(entry,week[start]);}}>{record(entry,false,{continued:entry.start<week[0]&&index>0,narrow:end-start<4})}</div>)}{(hiddenSpans>0||weekOpen)&&<button type="button" className="studio-more studio-more-timelines" style={{gridRow:visibleLanes+1}} aria-expanded={weekOpen} onClick={()=>setExpandedWeeks(current=>weekOpen?current.filter(key=>key!==weekKey):[...current,weekKey])}>{weekOpen?'Fewer timelines':`+${hiddenSpans} more timelines`}</button>}</div>
-   <div className="studio-week-days">{week.map(date=>{const items=daily(date),shown=expanded.includes(date)?items:items.slice(0,limit);return <article key={date} className={date.slice(0,7)!==month?'outside':''} style={{paddingTop:36+spanHeight}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onDrop(date);}}><time dateTime={date}>{Number(date.slice(8))}</time>{shown.map(entry=><div key={entry.key} draggable={canDrag(entry)} onDragStart={e=>{e.dataTransfer.setData('text/plain',entry.key);onDrag(entry,date);}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();e.stopPropagation();onDrop(date,entry.key);}}>{record(entry)}</div>)}{items.length>limit&&<button className="studio-more" aria-expanded={expanded.includes(date)} onClick={()=>onExpand(date)}>{expanded.includes(date)?'Show less':`+${items.length-limit} more`}</button>}</article>;})}</div>
+   <div className="studio-week-days">{week.map(date=>{const items=daily(date),shown=expanded.includes(date)?items:items.slice(0,limit);return <article key={date} className={[date.slice(0,7)!==month?'outside':'',date===today?'studio-today':''].join(' ')} style={{paddingTop:36+spanHeight}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onDrop(date);}}><time dateTime={date} aria-current={date===today?'date':undefined}>{Number(date.slice(8))}</time>{shown.map(entry=><div key={entry.key} draggable={canDrag(entry)} onDragStart={e=>{e.dataTransfer.setData('text/plain',entry.key);onDrag(entry,date);}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();e.stopPropagation();onDrop(date,entry.key);}}>{record(entry)}</div>)}{items.length>limit&&<button className="studio-more" aria-expanded={expanded.includes(date)} onClick={()=>onExpand(date)}>{expanded.includes(date)?'Show less':`+${items.length-limit} more`}</button>}</article>;})}</div>
   </section>;
- })}</div><div className="studio-calendar-agenda">{days.map(date=>{const items=[...sortedOn(date).filter(entry=>entry.end>entry.start&&(entry.start===date||(date===days[0]&&entry.start<date))),...daily(date)];return items.length>0&&<section key={date}><h3>{dateLabel(date)}</h3>{(expanded.includes(date)?items:items.slice(0,limit)).map(entry=><div key={entry.key}>{record(entry,true)}</div>)}{items.length>limit&&<button type="button" className="studio-more" aria-expanded={expanded.includes(date)} onClick={()=>onExpand(date)}>{expanded.includes(date)?'Show less':`+${items.length-limit} more`}</button>}</section>;})}</div></section>;
+ })}</div><div className="studio-calendar-agenda">{days.map(date=>{const items=[...sortedOn(date).filter(entry=>entry.end>entry.start&&(entry.start===date||(date===days[0]&&entry.start<date))),...daily(date)];return (items.length>0||date===today)&&<section key={date} className={date===today?'studio-today':undefined}><h3 aria-current={date===today?'date':undefined}>{dateLabel(date)}{date===today&&<span className="studio-today-label">Today</span>}</h3>{(expanded.includes(date)?items:items.slice(0,limit)).map(entry=><div key={entry.key}>{record(entry,true)}</div>)}{items.length>limit&&<button type="button" className="studio-more" aria-expanded={expanded.includes(date)} onClick={()=>onExpand(date)}>{expanded.includes(date)?'Show less':`+${items.length-limit} more`}</button>}</section>;})}</div></section>;
 }
