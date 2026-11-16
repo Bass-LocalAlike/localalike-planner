@@ -107,3 +107,47 @@
  color:var(--primary-foreground);
 }
 .studio-today-label {margin-inline-start:.5rem;color:var(--foreground);font-size:.75em}
+
+.studio-page .category-content {--category-color:#3567d8;--studio-category-tint:#edf3ff}
+.studio-page .category-tasks {--category-color:#8264cc;--studio-category-tint:#f3effc}
+.studio-page .category-projects {--category-color:#168b79;--studio-category-tint:#eaf7f3}
+.studio-page .category-exhibitions {--category-color:#c78332;--studio-category-tint:#fff4e8}
+.studio-page .category-join-tour {--category-color:#b7508e;--studio-category-tint:#fceef6}
+.studio-page {--studio-quiet-background:#f5f6f8;--studio-quiet-title:#626b78;--studio-quiet-meta:#69727f;--studio-ready-blue:#2454bd;--studio-overdue-bg:#fff0f1}
+.dark .studio-page {--studio-quiet-background:#242830;--studio-quiet-title:#a8b0bd;--studio-quiet-meta:#a2aab8;--studio-overdue-bg:#39272c}
+.studio-page .workspace-category-toggles {flex-wrap:wrap;gap:6px}
+.studio-page .workspace-category {padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--background);color:var(--foreground);cursor:pointer}
+.studio-page .workspace-category[aria-pressed=true] {background:var(--studio-category-tint,var(--muted));border-color:color-mix(in srgb,var(--category-color,var(--foreground)) 23%,transparent)}
+.dark .studio-page .workspace-category[aria-pressed=true] {background:color-mix(in srgb,var(--category-color,var(--foreground)) 16%,var(--background))}
+.studio-status-filter {display:flex;align-items:center;gap:6px;font-size:.75rem}
+.studio-status-filter select {max-width:100%;border:1px solid var(--border);border-radius:.5rem;padding:.3rem .45rem;background:var(--background);color:var(--foreground)}
+.studio-page .studio-view-switch {flex-wrap:wrap}
+.studio-page .studio-view-switch button {gap:.25rem;padding-inline:.55rem}
+.studio-calendar-compact .studio-calendar-item.studio-record-item {background:var(--studio-category-tint,var(--background))!important}
+.dark .studio-calendar-compact .studio-calendar-item.studio-record-item,
+.studio-calendar-compact .studio-calendar-item.studio-record-item[style*="--studio-project-accent"] {background:color-mix(in srgb,var(--record-accent) 12%,var(--background))!important}
+.studio-page .studio-record-item.studio-record-quiet[class] {background:var(--studio-quiet-background)!important;border-color:transparent;box-shadow:none;color:var(--studio-quiet-meta)}
+.studio-page .studio-record-quiet :is(.studio-calendar-title strong,.studio-row-title h3,.studio-hover-title h3) {color:var(--studio-quiet-title)}
+.studio-page .studio-record-quiet :is(.studio-card-progress,.studio-row-progress) small {color:var(--studio-quiet-meta)}
+.studio-page .studio-record-quiet :is(.studio-progress-track,.studio-participant-track)>span {background:#87909e}
+.studio-page .studio-record-quiet .studio-category-dot {background:#8992a0}
+.studio-page .studio-state-cancelled :is(.studio-calendar-title strong,.studio-row-title h3) {text-decoration:line-through}
+.studio-page .studio-record-item.studio-state-overdue[class] {background:var(--studio-overdue-bg)!important}
+.studio-page .studio-record-item.studio-state-publish[class] {background:var(--studio-ready-blue)!important;color:#fff;border-color:transparent}
+.studio-page .studio-record-item.studio-state-publish :is(.studio-calendar-title strong,.studio-row-title h3,.studio-row-date,.studio-row-date small,.studio-row-title small,.studio-row-details,.studio-card-progress small,.studio-row-progress small) {color:#f2f6ff}
+.studio-record-status.tone-publish {--status:#174bbb}
+.studio-state-publish .studio-record-status {color:white;background:#ffffff26}
+.studio-state-publish .studio-category-dot {background:#d8e7ff}
+.studio-calendar-compact .studio-record-item .studio-milestone-header {
+ background:color-mix(in srgb,var(--record-accent) 73%,#121824);
+ color:white!important;
+}
+.studio-calendar-compact .studio-record-quiet .studio-milestone-header {background:var(--studio-quiet-background);color:var(--studio-quiet-title)!important}
+.studio-calendar-compact .studio-week-days>article.studio-today {
+ box-shadow:inset 1px 0 #3567d855,inset -1px 0 #3567d855;
+}
+.studio-calendar-mode-week.studio-calendar-compact .studio-week-days>article {min-height:14rem}
+.studio-calendar-mode-week .studio-calendar-item:not(.studio-duration-card) .studio-calendar-title strong {
+ white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.studio-calendar-mode-week .studio-calendar-item:not(.studio-duration-card) {padding-block:7px}
