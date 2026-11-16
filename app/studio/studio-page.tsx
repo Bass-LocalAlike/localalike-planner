@@ -92,7 +92,7 @@ export default function StudioPage({moduleName,category,initialTypes,createReque
  const statusCounts={all:viewEntries.length,attention:0,publish:0};
  const filtered=viewEntries.filter(item=>{
   const status=recordPresentation(data!,item);
-  const attention=status.tone==='urgent'||status.tone==='blocked'||!status.quiet&&item.source==='Planner'&&item.end&&item.end<todayInBangkok();
+  const attention=status.tone==='urgent'||status.tone==='priority'||status.tone==='blocked'||!status.quiet&&item.source==='Planner'&&item.end&&item.end<todayInBangkok();
   const publish=status.tone==='publish';
   if(attention)statusCounts.attention++;
   if(publish)statusCounts.publish++;
