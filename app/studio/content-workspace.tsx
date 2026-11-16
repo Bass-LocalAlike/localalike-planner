@@ -2,10 +2,9 @@
 
 import {useId,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Tabs} from 'radix-ui';
-import {Clipboard,ExternalLink,Maximize2,RefreshCw} from 'lucide-react';
+import {Clipboard,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
-import {Textarea} from '@/components/ui/textarea';
+import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
@@ -17,16 +16,16 @@ export type ContentTab=typeof contentTabs[number];
 
 const platformOf=(name:string)=>/\b(?:FB|Facebook)\b/i.test(name)?'Facebook':/\b(?:IG|Instagram)\b/i.test(name)?'Instagram':null;
 const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
-const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder/i.test(name);
+const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,actions,onPerformance,title,onSubmit,onSet,canEdit}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,onPerformance,title,onSubmit,onSet,canEdit}:{
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;platform:string;onPlatform:(platform:string)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
- taskContent:ReactNode;actions:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
+ taskContent:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
  onSet:(field:string,value:string)=>void;canEdit:boolean;
 }){
- const [focusField,setFocusField]=useState<Field|null>(null);
+ const [expanded,setExpanded]=useState<string[]>([]);
  const [copyNote,setCopyNote]=useState('');
  const [preview,setPreview]=useState(false);
  const scroll=useRef<HTMLDivElement>(null);
@@ -44,7 +43,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const selectTab=(next:ContentTab)=>{onTab(next);scroll.current?.scrollTo(0,0);};
  const publishing=fields.filter(field=>isPublishing(field.name));
  const creative=fields.filter(field=>!publishing.includes(field)&&isCreative(field.name));
- const overview=fields.filter(field=>!publishing.includes(field)&&!creative.includes(field));
+ const details=fields.filter(field=>!publishing.includes(field)&&!creative.includes(field)&&field.name!=='ID');
  const platforms=['Instagram','Facebook'].filter(name=>publishing.some(field=>platformOf(field.name)===name)||form.Platform?.toLowerCase().includes(name.toLowerCase()));
  const selectedPlatform=platforms.includes(platform)?platform:platforms[0]||'';
  const captionField=publishing.find(field=>platformOf(field.name)===selectedPlatform&&/caption/i.test(field.name))?.name||'Caption';
@@ -52,10 +51,19 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const isImage=safeLink(finalUrl||'')&&/\.(avif|gif|jpe?g|png|webp)(?:[?#]|$)/i.test(finalUrl);
  const isVideo=safeLink(finalUrl||'')&&/\.(mp4|webm)(?:[?#]|$)/i.test(finalUrl);
  const focusable=(field:Field)=>/brief|caption|note|instruction|words on|description/i.test(field.name)&&!field.id&&!field.formulaControlled;
- const render=(field:Field)=><div className={focusable(field)?'content-field content-field-wide':'content-field'} key={field.name}>{renderField(field)}{focusable(field)&&<div className="content-field-tools">
-  <Button type="button" variant="ghost" size="sm" onClick={()=>setFocusField(field)}><Maximize2/>Expand</Button>
-  <Button type="button" variant="ghost" size="sm" disabled={!form[field.name]} onClick={()=>void navigator.clipboard.writeText(form[field.name]).then(()=>setCopyNote('Copied'),()=>setCopyNote('Clipboard unavailable'))}><Clipboard/>Copy</Button>
- </div>}</div>;
+ const render=(field:Field)=>{
+  const open=expanded.includes(field.name);
+  const id=`${panelId}-${field.column}`;
+  return <div className={`content-field${focusable(field)?' content-field-wide':''}${open?' content-field-expanded':''}`} key={field.name}>
+   <div id={id}>{field.name==='Platform'&&field.multiple&&field.options?.length&&canEdit&&field.editable&&!field.formulaControlled
+    ?<PlatformPicker options={field.options} current={form[field.name]||''} onChange={next=>onSet(field.name,next)}/>
+    :renderField(field)}</div>
+   {focusable(field)&&<div className="content-field-tools">
+    <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={id} onMouseDown={event=>event.preventDefault()} onClick={()=>setExpanded(current=>open?current.filter(name=>name!==field.name):[...current,field.name])}>{open?<Minimize2/>:<Maximize2/>}{open?'Collapse':'Expand'}</Button>
+    <Button type="button" variant="ghost" size="sm" disabled={!form[field.name]} onClick={()=>void navigator.clipboard.writeText(form[field.name]).then(()=>setCopyNote('Copied'),()=>setCopyNote('Clipboard unavailable'))}><Clipboard/>Copy</Button>
+   </div>}
+  </div>;
+ };
  const link=(label:string,url:string)=>safeLink(url)?<a key={label} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>{label}</a>:null;
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
@@ -72,8 +80,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
     <Tabs.Content forceMount value="Overview" data-content-tab="Overview" className="content-workspace-panel">
-     {renderTitle}
-     {(form.Note||form.Project||form['Assigned by'])&&<dl className="content-overview-summary">{[['Project',form.Project],['Assigned by',form['Assigned by']],['Notes',form.Note]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>}
+     {(form.Note||form.Project||form['Assigned To']||form['Assigned by']||form['Content Type'])&&<dl className="content-overview-summary">{[['Project',form.Project],['Assignee',form['Assigned To']],['Assigned by',form['Assigned by']],['Content type',form['Content Type']],['Notes',form.Note]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>}
      <div className="content-workspace-links">{link('Final assets',finalUrl)}{link('Facebook post',form['FB Post'])}{link('Instagram post',form['IG Post'])}</div>
      {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} blocked`].filter(Boolean).join(' · ')}</p>}
      <div className="content-workspace-links">
@@ -81,13 +88,13 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
       <Button type="button" variant="outline" size="sm" onClick={()=>selectTab('Publishing')}>Review publishing</Button>
       <Button type="button" variant="outline" size="sm" onClick={()=>selectTab('Tasks')}>View linked tasks ({linked.length})</Button>
      </div>
-     <div className="content-field-grid">{overview.map(render)}</div>
+
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
-     <h3>Creative brief and assets</h3><div className="content-field-grid">{creative.map(render)}</div>
+     {renderTitle}<h3>Creative brief and assets</h3><div className="content-field-grid">{creative.map(render)}</div>
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
-     <h3>Shared publishing details</h3><div className="content-field-grid">{publishing.filter(field=>!platformOf(field.name)).map(render)}</div>
+     <h3>Shared publishing details</h3><div className="content-field-grid">{[...publishing.filter(field=>!platformOf(field.name)),...details].map(render)}</div>
      {!!platforms.length&&<Tabs.Root value={selectedPlatform} onValueChange={onPlatform}>
       <Tabs.List className="content-platform-tabs" aria-label="Publishing platform">{platforms.map(name=><Tabs.Trigger type="button" value={name} key={name}>{name}</Tabs.Trigger>)}</Tabs.List>
       {platforms.map(name=><Tabs.Content forceMount key={name} value={name} className="content-platform-panel" data-content-platform={name}>
@@ -101,7 +108,6 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
       {isImage?<img src={finalUrl} alt="Saved final asset"/>:isVideo?<video controls src={finalUrl}/>:link('Open final assets',finalUrl)||<p>No previewable asset linked.</p>}
       <p className="content-caption-text">{form[captionField]||'No caption entered.'}</p>
      </section>}
-     {actions}
     </Tabs.Content>
    </form>
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
@@ -114,11 +120,18 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
    </Tabs.Content>
   </div>
   <span className="sr-only" role="status">{copyNote}</span>
-  {focusField&&<Dialog open onOpenChange={open=>{if(!open)setFocusField(null);}}><DialogContent className="content-focus-dialog"><DialogHeader><DialogTitle>{focusField.name}</DialogTitle><DialogDescription>Changes stay in your draft until you save.</DialogDescription></DialogHeader>
-   <Textarea aria-label={focusField.name} value={form[focusField.name]||''} readOnly={!canEdit||!focusField.editable||focusField.derived||focusField.formulaControlled} onChange={event=>onSet(focusField.name,event.target.value)}/>
-   <Button type="button" onClick={()=>setFocusField(null)}>Done</Button>
-  </DialogContent></Dialog>}
+
  </Tabs.Root>;
+}
+
+function PlatformPicker({options,current,onChange}:{options:string[];current:string;onChange:(value:string)=>void}){
+ const selected=current.split(',').map(item=>item.trim()).filter(Boolean);
+ const toggle=(item:string)=>onChange((selected.includes(item)?selected.filter(value=>value!==item):[...selected,item]).join(', '));
+ return <div className="content-platform-picker">
+  <span>Platform</span>
+  <div className="content-selected-platforms">{selected.map(item=><button type="button" key={item} aria-label={`Remove ${item}`} onClick={()=>toggle(item)}>{item}<X size={12}/></button>)}</div>
+  <details><summary>Add platforms</summary><div className="content-platform-options">{options.map(item=><label key={item}><input type="checkbox" checked={selected.includes(item)} onChange={()=>toggle(item)}/>{item}</label>)}</div></details>
+ </div>;
 }
 
 type PostMetrics={views:number|null;viewers:number|null;interactions:number|null;clicks:number|null;spent:number|null;matched:string[];warnings:string[]};

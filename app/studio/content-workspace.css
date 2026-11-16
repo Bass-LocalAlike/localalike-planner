@@ -54,3 +54,25 @@
  .content-workspace-scroll,.content-workspace-footer {padding:12px}
  .content-field-grid,.content-overview-summary {grid-template-columns:minmax(0,1fr)}
 }
+.studio-record-editor.studio-content-editor {height:auto}
+.content-workspace-header {padding-block:13px 8px;gap:4px}
+.content-progress-button {width:100%;padding-block:4px;margin-top:2px}
+.content-progress-track {height:4px}
+.content-workspace-tabs button,.content-platform-tabs button {padding-block:7px}
+.content-workspace-scroll {padding-block:12px}
+.content-workspace-footer {background:#f8fafc;padding-block:9px}
+.content-workspace-footer .studio-mark-button {background:#e7efff;color:#1b4498;border:1px solid #b6c9ef}
+.content-workspace-footer .content-save-button {background:#2454bd;color:#fff}
+.content-posted-state {display:inline-flex;align-items:center;gap:5px;color:#627089;font-size:.8rem}
+.content-field-expanded textarea,.content-field-expanded .studio-rich-content {height:clamp(14rem,42dvh,25rem);min-height:14rem;overflow:auto}
+.content-field .studio-rich-content {max-height:12rem;overflow:auto}
+.content-field-expanded .studio-rich-content {max-height:none}
+.content-field-tools button {height:24px;padding-inline:6px}
+.content-platform-picker {display:grid;gap:5px;font-size:.8rem}
+.content-selected-platforms {display:flex;flex-wrap:wrap;gap:5px}
+.content-selected-platforms button {display:inline-flex;align-items:center;gap:5px;border:1px solid #d7e1f1;border-radius:999px;padding:3px 8px;color:#244778;background:#eef4ff;cursor:pointer}
+.content-platform-picker summary {cursor:pointer;color:#2454bd;width:fit-content}
+.content-platform-options {display:grid;gap:2px;margin-top:4px;max-height:140px;overflow:auto}
+.content-platform-options label {display:flex;align-items:center;gap:6px}
+.content-platform-options input {width:auto}
+@media(max-width:640px){.studio-record-editor.studio-content-editor {height:100dvh}}
