@@ -60,6 +60,8 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
   if(invalid){
    const panel=invalid.closest<HTMLElement>('[data-content-tab]');
    const subpanel=invalid.closest<HTMLElement>('[data-content-platform]');
+   const disclosure=invalid.closest('details');
+   if(disclosure)disclosure.open=true;
    if(panel)setContentTab(panel.dataset.contentTab as ContentTab);
    if(subpanel?.dataset.contentPlatform)setPublishingPlatform(subpanel.dataset.contentPlatform);
    setInvalidInput(invalid);setError('Check the highlighted field before saving.');return;

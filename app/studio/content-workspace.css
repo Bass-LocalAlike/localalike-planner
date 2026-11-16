@@ -76,3 +76,28 @@
 .content-platform-options label {display:flex;align-items:center;gap:6px}
 .content-platform-options input {width:auto}
 @media(max-width:640px){.studio-record-editor.studio-content-editor {height:100dvh}}
+.content-overview-summary {grid-template-columns:repeat(auto-fit,minmax(130px,1fr));padding:10px 12px;background:#f8fafc;border-radius:8px;margin-top:0}
+.content-note,.content-publishing-section,.content-additional {border-top:1px solid #e3e9f1;margin-top:14px;padding-top:12px}
+.content-note p {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;line-height:1.6;margin:0}
+.content-note-preview {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.content-additional summary {cursor:pointer;font-size:.85rem;font-weight:650}
+.content-field-long {position:relative}
+.content-field-long :is(label,.studio-rich-field)>:first-child:not(textarea):not(.studio-rich-brief) {max-width:calc(100% - 120px)}
+.content-field-long .content-field-tools {position:absolute;inset-block-start:0;inset-inline-end:0}
+.content-field-long :is(label,.studio-rich-field) {row-gap:8px}
+.content-field textarea,.content-field .studio-rich-content {font-weight:400;line-height:1.55}
+.content-field textarea {field-sizing:fixed;height:6.5rem;min-height:6.5rem}
+.content-field .studio-rich-content {max-height:8rem}
+.content-field-expanded textarea,.content-field-expanded .studio-rich-content {height:clamp(14rem,42dvh,25rem);max-height:none}
+.content-field :is(input:not([type=checkbox]),select,textarea),.studio-content-editor .studio-editor-title input {
+ border:1px solid #cfd8e5;border-radius:7px;background:#fff;color:#20304b;box-shadow:none;
+ font-size:.875rem;font-weight:400;
+}
+.content-field :is(input:not([type=checkbox]),select) {min-height:34px;padding:5px 9px}
+.content-field input[readonly] {background:#f5f7fa;color:#5c6980}
+.content-field :is(input,select,textarea):focus-visible {outline:2px solid #3567d8;outline-offset:1px}
+.content-platform-picker>button {justify-self:start}
+.content-platform-popover {z-index:100;width:min(18rem,calc(100vw - 32px));padding:8px;background:#fff;color:#20304b;border:1px solid #cfd8e5;border-radius:9px;box-shadow:0 8px 24px #17264325}
+.content-platform-popover input[type=search] {width:100%;border:1px solid #cfd8e5;border-radius:6px;padding:5px 8px}
+.content-platform-popover .content-platform-options {max-height:min(32vh,235px)}
+.content-platform-popover .content-platform-options label {padding:4px 2px;font-size:.85rem}
