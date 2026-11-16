@@ -6,6 +6,7 @@ import {Clipboard,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-rea
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
+import {briefHtml} from '@/lib/studio/rich-text';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
 import {RecordStatus,recordPresentation} from './record-status';
@@ -28,7 +29,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const [expanded,setExpanded]=useState<string[]>([]);
  const [copyNote,setCopyNote]=useState('');
  const [preview,setPreview]=useState(false);
- const [showNotes,setShowNotes]=useState(false);
+
  const scroll=useRef<HTMLDivElement>(null);
  const panelId=useId();
  const production=contentReadiness(data,entry);
@@ -51,24 +52,35 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const additional=[...shared.filter(field=>/^mark$|^prior\/status$/i.test(field.name)),...details];
  const platforms=['Instagram','Facebook'].filter(name=>publishing.some(field=>platformOf(field.name)===name)||form.Platform?.toLowerCase().includes(name.toLowerCase()));
  const selectedPlatform=platforms.includes(platform)?platform:platforms[0]||'';
- const captionField=publishing.find(field=>platformOf(field.name)===selectedPlatform&&/caption/i.test(field.name))?.name||'Caption';
+ const captionField=publishing.find(field=>platformOf(field.name)===selectedPlatform&&/caption/i.test(field.name)&&form[field.name]?.trim())?.name||shared.find(isCaption)?.name||'Caption';
  const finalUrl=form['Final URL'];
  const isImage=safeLink(finalUrl||'')&&/\.(avif|gif|jpe?g|png|webp)(?:[?#]|$)/i.test(finalUrl);
  const isVideo=safeLink(finalUrl||'')&&/\.(mp4|webm)(?:[?#]|$)/i.test(finalUrl);
  const focusable=(field:Field)=>/brief|caption|note|instruction|words on|description/i.test(field.name)&&!field.id&&!field.formulaControlled;
+ const copy=(value:string)=>void navigator.clipboard.writeText(value).then(()=>setCopyNote('Copied'),()=>setCopyNote('Clipboard unavailable'));
  const render=(field:Field)=>{
-  const open=expanded.includes(field.name);
   const id=`${panelId}-${field.column}`;
-  return <div className={`content-field${focusable(field)?' content-field-wide content-field-long':''}${/^(final url|FB Post|IG Post)$/i.test(field.name)?' content-field-wide':''}${open?' content-field-expanded':''}`} key={field.name}>
-   <div id={id}>{field.name==='Platform'&&field.multiple&&field.options?.length&&canEdit&&field.editable&&!field.formulaControlled
-    ?<PlatformPicker options={field.options} current={form[field.name]||''} onChange={next=>onSet(field.name,next)}/>
-    :renderField(field)}</div>
-   {focusable(field)&&<div className="content-field-tools">
-    <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={id} onMouseDown={event=>event.preventDefault()} onClick={()=>setExpanded(current=>open?current.filter(name=>name!==field.name):[...current,field.name])}>{open?<Minimize2/>:<Maximize2/>}{open?'Collapse':'Expand'}</Button>
-    <Button type="button" variant="ghost" size="sm" disabled={!form[field.name]} onClick={()=>void navigator.clipboard.writeText(form[field.name]).then(()=>setCopyNote('Copied'),()=>setCopyNote('Clipboard unavailable'))}><Clipboard/>Copy</Button>
-   </div>}
+  const text=form[field.name]||'';
+  const open=expanded.includes(field.name);
+  const toggle=()=>setExpanded(current=>open?current.filter(name=>name!==field.name):[...current,field.name]);
+  const rich=field.name==='Brief or Raw Assets Link';
+  const canEditField=canEdit&&field.editable;
+  if(focusable(field))return <section className="content-field content-field-wide content-card content-prose-card" key={field.name}>
+   <header><h4>{field.name}</h4><div className="content-field-tools">
+    <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={id} onClick={toggle}>{open?<Minimize2/>:<Maximize2/>}{open?'Collapse':'Expand'}</Button>
+    <Button type="button" variant="ghost" size="sm" disabled={!text} onClick={()=>copy(text)}><Clipboard/>Copy</Button>
+   </div></header>
+   <div id={id}>{rich?<div className={open?'content-rich-preview':'content-rich-preview content-prose-preview'} dangerouslySetInnerHTML={{__html:briefHtml(text||'Nothing added yet.')}}/>:<p className={open?'content-prose':'content-prose content-prose-preview'}>{text||'Nothing added yet.'}</p>}</div>
+   {canEditField&&<details className="content-inline-edit"><summary>Edit {field.name}</summary>{renderField(field)}</details>}
+  </section>;
+  return <div className={`content-field${/^(final url|FB Post|IG Post)$/i.test(field.name)?' content-field-wide':''}`} key={field.name}>
+   {field.name==='Platform'&&field.multiple&&field.options?.length&&canEditField&&!field.formulaControlled
+    ?<PlatformPicker options={field.options} current={text} onChange={next=>onSet(field.name,next)}/>
+    :renderField(field)}
   </div>;
  };
+ const readiness=production.posted||/^published$/i.test(savedStatus)?'Published':/^cancell?ed$/i.test(savedStatus)?'Cancelled':!production.available?'Production status unavailable':!production.total?'No production tasks':production.ready?'Production complete':'Production in progress';
+ const briefPreview=form[creative.find(field=>/words on/i.test(field.name))?.name||'']||form['Brief or Raw Assets Link'];
  const link=(label:string,url:string)=>safeLink(url)?<a key={label} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>{label}</a>:null;
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
@@ -85,30 +97,51 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
     <Tabs.Content forceMount value="Overview" data-content-tab="Overview" className="content-workspace-panel">
-     {(form.Project||form['Assigned To']||form['Assigned by']||form['Content Type'])&&<dl className="content-overview-summary">{[['Project',form.Project],['Assignee',form['Assigned To']],['Assigned by',form['Assigned by']],['Content type',form['Content Type']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>}
-     <div className="content-workspace-links">{link('Final assets',finalUrl)}{link('Facebook post',form['FB Post'])}{link('Instagram post',form['IG Post'])}</div>
-     {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} blocked`].filter(Boolean).join(' · ')}</p>}
-     <div className="content-workspace-links">
-      <Button type="button" variant="outline" size="sm" onClick={()=>selectTab('Creative')}>Open creative brief</Button>
-      <Button type="button" variant="outline" size="sm" onClick={()=>selectTab('Publishing')}>Review publishing</Button>
-      <Button type="button" variant="outline" size="sm" onClick={()=>selectTab('Tasks')}>View linked tasks ({linked.length})</Button>
+     <div className="content-overview-grid">
+      <section className="content-card">
+       <h3>Content details</h3>
+       <dl className="content-overview-summary">{[['Project',form.Project],['Assignee',form['Assigned To']],['Assigned by',form['Assigned by']],['Content type',form['Content Type']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
+       {link('Final assets',finalUrl)||<p className="content-help">No final assets linked.</p>}
+      </section>
+      <section className="content-card">
+       <h3>Publishing readiness</h3>
+       <p className="content-readiness">{readiness}</p>
+       <p className="content-help">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'} · {form.Platform||'No platforms selected'}</p>
+       <div className="content-workspace-links">{link('Facebook post',form['FB Post'])}{link('Instagram post',form['IG Post'])}</div>
+       <Button type="button" variant="ghost" size="sm" onClick={()=>selectTab('Publishing')}>Review publishing</Button>
+      </section>
+      <section className="content-card">
+       <h3>Creative brief</h3>
+       <p className="content-prose content-prose-preview">{briefPreview||'No creative brief added.'}</p>
+       <Button type="button" variant="ghost" size="sm" onClick={()=>selectTab('Creative')}>Open creative brief</Button>
+      </section>
+      <section className="content-card">
+       <h3>Linked tasks</h3><p>{linked.length} linked · {progressText}</p>
+       {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} blocked`].filter(Boolean).join(' · ')}</p>}
+       <Button type="button" variant="ghost" size="sm" onClick={()=>selectTab('Tasks')}>View linked tasks</Button>
+      </section>
+      {form.Note&&<section className="content-card content-field-wide">
+       <h3>Editorial notes</h3><p className="content-prose content-prose-preview">{form.Note}</p>
+       <Button type="button" variant="ghost" size="sm" onClick={()=>selectTab('Creative')}>Open editorial notes</Button>
+      </section>}
      </div>
-     {form.Note&&<section className="content-note">
-      <h3>Notes</h3>
-      <p id={panelId+'-notes'} className={showNotes?'':'content-note-preview'}>{form.Note}</p>
-      <Button type="button" variant="ghost" size="sm" aria-expanded={showNotes} aria-controls={panelId+'-notes'} onClick={()=>setShowNotes(!showNotes)}>{showNotes?'Show less':'Read more'}</Button>
-     </section>}
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
-     {renderTitle}<h3>Creative brief and assets</h3><div className="content-field-grid">{creative.map(render)}</div>
+     <section className="content-card">{renderTitle}</section>
+     <div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div>
+     {creative.some(field=>field.name==='Final URL')&&<section className="content-card">
+      <h3>Final assets</h3>
+      <div className="content-workspace-links">{link('Open final assets',finalUrl)||<p className="content-help">No final assets linked.</p>}{finalUrl&&<Button type="button" variant="ghost" size="sm" onClick={()=>copy(finalUrl)}><Clipboard/>Copy link</Button>}</div>
+      {creative.filter(field=>field.name==='Final URL').map(render)}
+     </section>}
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
-     <h3>Publishing setup</h3><div className="content-field-grid">{shared.filter(field=>!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)).map(render)}</div>
-     {!!platforms.length&&<Tabs.Root value={selectedPlatform} onValueChange={onPlatform}>
+     <section className="content-card"><h3>Publishing setup</h3><p className="content-readiness">{readiness}</p><div className="content-field-grid">{shared.filter(field=>!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)).map(render)}</div></section>
+     {!!platforms.length&&<Tabs.Root className="content-card content-publishing-section" value={selectedPlatform} onValueChange={onPlatform}>
       <Tabs.List className="content-platform-tabs" aria-label="Publishing platform">{platforms.map(name=><Tabs.Trigger type="button" value={name} key={name}>{name}</Tabs.Trigger>)}</Tabs.List>
       {platforms.map(name=><Tabs.Content forceMount key={name} value={name} className="content-platform-panel" data-content-platform={name}>
        <div className="content-field-grid">{publishing.filter(field=>platformOf(field.name)===name).map(render)}</div>
-       {captionField==='Caption'&&<p className="content-help">This platform uses the shared caption.</p>}
+       <p className="content-help">{publishing.some(field=>platformOf(field.name)===name&&isCaption(field)&&form[field.name]?.trim())?'Using this platform’s caption override.':'Using the shared caption when available.'}</p>
       </Tabs.Content>)}
      </Tabs.Root>}
      <section className="content-publishing-section">
@@ -125,7 +158,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
     </Tabs.Content>
    </form>
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
-    <h3>Production breakdown</h3><p>{progressText} · {linked.length} linked in total</p>
+    <p className="content-help">{progressText} · {linked.length} linked in total</p>
     {(overdue>0||blocked>0)&&<p className="content-task-warning">{overdue} overdue · {blocked} blocked</p>}
     {taskContent}
    </Tabs.Content>

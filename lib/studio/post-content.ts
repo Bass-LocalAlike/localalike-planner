@@ -1,4 +1,4 @@
-import {completed,completionValue} from './actions';
+import {completed,completionValue,terminal} from './actions';
 import {value,type Dataset,type Table} from './model';
 
 type StudioCall=(body:Record<string,unknown>)=>Promise<unknown>;
@@ -33,7 +33,7 @@ export async function postContentWithTasks(call:StudioCall,request:Request,canEd
  // Even older drafts must prove the source status has not changed before publishing.
  contentWrite.expectedValues={...expectedValues,'Prior/Status':expectedValues?.['Prior/Status']??publishStatus};
  const tasks=linked(tracker,id);
- const pending=tasks.filter(row=>!completed(before,value(tracker,row,status),'Tracker'));
+ const pending=tasks.filter(row=>!terminal(before,value(tracker,row,status),'Tracker'));
  const done=completionValue(tracker)||tracker.schema.fields.find(field=>field.name===status)?.options?.find(option=>completed(before,option,'Tracker'));
  if(pending.length&&(!done||!await canEditTasks())){
   throw new Error('Completing linked tasks requires Task Tracker edit access and a completion status.');
@@ -57,7 +57,7 @@ export async function postContentWithTasks(call:StudioCall,request:Request,canEd
   if(!latestTracker)throw new Error('The linked task statuses could not be verified.');
   const latest=linked(latestTracker,id);
   if(latest.length!==tasks.length||tasks.some(task=>!latest.some(current=>current.id===task.id))||
-     latest.some(row=>!completed(after,value(latestTracker,row,status),'Tracker'))){
+     latest.some(row=>!terminal(after,value(latestTracker,row,status),'Tracker'))){
    throw new Error('Linked tasks changed during posting. Refresh and try again.');
   }
  }catch(reason){
