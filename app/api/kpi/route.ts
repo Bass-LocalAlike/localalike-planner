@@ -36,7 +36,7 @@ export async function POST(request:Request){try{
  const input=await request.json() as Record<string,unknown>,action=String(input.action),allowed=['kpi.create','kpi.updateDefinition','kpi.recordProgress','kpi.getAccess','kpi.setAccess','kpi.addCategory','kpi.records.create','kpi.records.update','kpi.records.verify','kpi.records.setRule','kpi.records.syncMeta','kpi.records.refreshMeta'];if(!allowed.includes(action))throw new AccessError('Unsupported KPI action.',400);
  if(action==='kpi.records.refreshMeta')return json(await refreshMetaProject(c.user.email,c.projectId,{recordIds:input.recordIds as string[]|undefined,approve:input.approve===true,force:input.force===true}));
  const permission=await permissions(c.user.email,c.projectId),changes=input.changes as Record<string,unknown>|undefined;
- if(action.startsWith('kpi.records.')){const allowed=['kpi.records.update','kpi.records.syncMeta'].includes(action)?permission.report:action==='kpi.records.setRule'?permission.admin:permission.edit;if(!allowed)throw new AccessError('You do not have permission for this record action.',403);}else if(action==='kpi.recordProgress'?!permission.report:['kpi.create','kpi.addCategory'].includes(action)?!permission.create:action==='kpi.updateDefinition'?!permission.edit:!permission.admin)throw new AccessError('You do not have permission for this KPI action.',403);
+ if(action.startsWith('kpi.records.')){const allowed=['kpi.records.create','kpi.records.update','kpi.records.syncMeta'].includes(action)?permission.report:action==='kpi.records.setRule'?permission.admin:permission.edit;if(!allowed)throw new AccessError('You do not have permission for this record action.',403);}else if(action==='kpi.recordProgress'?!permission.report:['kpi.create','kpi.addCategory'].includes(action)?!permission.create:action==='kpi.updateDefinition'?!permission.edit:!permission.admin)throw new AccessError('You do not have permission for this KPI action.',403);
  if(action==='kpi.records.syncMeta'){
   const result=await callStudio({action:'kpi.records.list',projectId:c.projectId,actorEmail:c.user.email},1) as {records:KpiRecord[]};
   const record=result.records.find(r=>r.id===input.recordId&&r.projectId===c.projectId);
@@ -53,6 +53,15 @@ export async function POST(request:Request){try{
  if(action==='kpi.updateDefinition'&&!permission.admin&&Object.keys(changes||{}).some(h=>measurementFields.includes(h)))throw new AccessError('Only admins can change targets, measurement rules or archive KPIs.',403);
  if(changes?.['Project ID']&&changes['Project ID']!==c.projectId)throw new AccessError('Project mismatch.',400);
  // Whitelist transport fields; actor identity and parent scope always come from verified context.
+ if(input.verifyNow===true&&!permission.edit)throw new AccessError('Editor permission is required to verify results.',403);
  const safe=Object.fromEntries(['kpiId','changes','expectedVersion','requestId','value','reportingDate','clipId','evidenceUrl','notes','supersedesUpdateId','email','role','name','recordId','measurementType','verified','rule','confirmSwitch'].filter(key=>input[key]!==undefined).map(key=>[key,input[key]]));
- return json(await callStudio({...safe,action,projectId:c.projectId,actorEmail:c.user.email},1));
+ const result=await callStudio({...safe,action,projectId:c.projectId,actorEmail:c.user.email},1) as {id?:string};
+ if(input.verifyNow===true&&['kpi.records.create','kpi.records.update'].includes(action)){
+  if(!permission.edit)throw new AccessError('Editor permission is required to verify results.',403);
+  const {records}=await callStudio({action:'kpi.records.list',projectId:c.projectId,actorEmail:c.user.email},1) as {records:KpiRecord[]};
+  const record=records.find(r=>r.id===result.id);
+  if(!record)throw new AccessError('Saved record could not be found. Retry the same save.',502);
+  if(!record.verified)await callStudio({action:'kpi.records.verify',projectId:c.projectId,actorEmail:c.user.email,recordId:record.id,expectedVersion:record.version,verified:true,requestId:String(input.requestId)+':verify'},1);
+ }
+ return json(result);
  }catch(e){return failure(e);}}

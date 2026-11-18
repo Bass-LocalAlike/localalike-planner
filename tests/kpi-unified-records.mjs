@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {ctx,call,Sheet,book,updates,track} from './kpi-service.mjs';
+vm.runInContext(fs.readFileSync('apps-script/KPIRecordsService.gs','utf8'),ctx);
+ctx.Session={getEffectiveUser:()=>({getEmail:()=> 'bass@localalike.com'})};
+book.sheets.push(new Sheet('KPI Records',[Array.from(ctx.LA_KPI_RECORDS.headers)]));
+const originalFormula=JSON.stringify(track.formulas);
+const before=call('kpi.getDashboard').kpis.map(k=>({id:k.id,value:k.currentValue,progress:k.progress}));
+const migration=ctx.migrateKpiReportsToRecords();
+assert(migration.every(r=>r.status!=='Review required; previous reporting retained'),JSON.stringify(migration));
+const after=call('kpi.getDashboard').kpis;
+for(const old of before){
+ const current=after.find(k=>k.id===old.id);
+ assert.equal(current.currentValue,old.value,old.id+' value');
+ assert.equal(current.progress,old.progress,old.id+' progress');
+ assert.equal(current.reportingMethod,'Record-derived',old.id+' source');
+}
+const count=book.getSheetByName('KPI Records').rows.length;
+ctx.migrateKpiReportsToRecords();
+assert.equal(book.getSheetByName('KPI Records').rows.length,count,'repeat migration creates no duplicates');
+assert.equal(JSON.stringify(track.formulas),originalFormula);
+const records=call('kpi.records.list',{projectId:'PRJ009'}).records;
+const follower=records.find(r=>r.relatedKpiIds.includes('KPI0001'));
+assert(follower?.verified);
+assert(follower.targets[0].inherited);
+assert.equal(follower.targets[0].target,200000);
+call('kpi.records.update',{projectId:'PRJ009',recordId:follower.id,expectedVersion:follower.version,requestId:'refresh-verified-result',changes:{'Metric Value':111000}});
+let current=call('kpi.records.list',{projectId:'PRJ009'}).records.find(r=>r.id===follower.id);
+assert(current.verified,'metric refresh preserves source approval');
+call('kpi.records.update',{projectId:'PRJ009',recordId:current.id,expectedVersion:current.version,requestId:'change-evidence-source',changes:{'Evidence URL':'https://example.com/changed-source'}});
+current=call('kpi.records.list',{projectId:'PRJ009'}).records.find(r=>r.id===follower.id);
+assert(!current.verified,'source change requires review');
+console.log('PASS report migration reconciliation, repeat safety, inherited targets, formula preservation and approval lifecycle');
