@@ -4,7 +4,7 @@ export function permissionsForKpi(raw?:Partial<KpiPermissions>&{edit?:boolean;ad
  const role=raw?.role||(raw?.admin?'admin':raw?.edit?'reporter':'viewer');
  return {role,view:true,report:role!=='viewer',create:role==='editor'||role==='admin',edit:role==='editor'||role==='admin',admin:role==='admin',history:role!=='viewer'};
 }
-export type Kpi={reportingMethod?:'Manual'|'Record-derived';recordRule?:KpiRecordRule;recordCoverage?:{total:number;verified:number;eligible:number;reported:number;duplicatesIgnored:number};editableFields?:string[];id:string;projectId:string;definition:Record<string,string|number|boolean|null>;currentValue:number|null;currentValueUnit:string;progress:number|null;progressPercent:number|null;status:string;lastUpdated:string|null;mode:string;reportedClips:number;qualifyingClips:number;requiredClips:number|null;compliancePercent:number|null};
+export type Kpi={recordTargetPolicy?:'record-first';reportingMethod?:'Manual'|'Record-derived';recordRule?:KpiRecordRule;recordCoverage?:{total:number;verified:number;eligible:number;reported:number;duplicatesIgnored:number};editableFields?:string[];id:string;projectId:string;definition:Record<string,string|number|boolean|null>;currentValue:number|null;currentValueUnit:string;progress:number|null;progressPercent:number|null;status:string;lastUpdated:string|null;mode:string;reportedClips:number;qualifyingClips:number;requiredClips:number|null;compliancePercent:number|null};
 export type KpiData={kpis:Kpi[];categories?:string[];permissions?:KpiPermissions;apiVersion?:string;error?:string};
 export type KpiHistory={history:Record<string,unknown>[];total:number;trend?:Array<{date:string;result:Kpi}>;error?:string};
 export type Deliverable={id:string;title:string;category:string};

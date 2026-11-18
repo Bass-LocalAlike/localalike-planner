@@ -12,7 +12,7 @@ import {projectEntries} from '@/lib/studio/project-scope';
 import {permissionsForKpi,measurementFields,type KpiPermissions,type Kpi} from '@/lib/kpi/model';
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:shareHeaders});
 class AccessError extends Error {constructor(message:string,public status:number){super(message);}}
-function failure(e:unknown){const message=e instanceof Error?e.message:'KPI service is unavailable.';const status=e instanceof AccessError?e.status:/denied|permission|Only KPI|Authenticated/.test(message)?403:/changed|already|incomplete/.test(message)?409:/required|Invalid|must|before|Unknown|cannot|greater|Use a/.test(message)?400:502;return json({error:message,retryable:status===502},status);}
+function failure(e:unknown){const message=e instanceof Error?e.message:'KPI service is unavailable.';const status=e instanceof AccessError?e.status:/denied|permission|Only KPI|Authenticated/.test(message)?403:/changed|already|incomplete/.test(message)?409:/required|Invalid|must|before|Unknown|cannot|greater|[Uu]se a|out of range/.test(message)?400:502;return json({error:message,retryable:status===502},status);}
 async function context(request:Request){
  const p=new URL(request.url).searchParams,token=p.get('share'),user=await getChatGPTUser();
  if(token){if(!tokenValid(token))throw new AccessError('This share link is unavailable.',404);const share=await shareDb().prepare('SELECT token,project_id,kind,active,created_by FROM project_shares WHERE token = ? AND active = 1').bind(token).first<ProjectShare>();if(!share||!await mayShare(share.created_by,share.kind))throw new AccessError('This share link is unavailable or disabled.',404);return {user,share,projectId:share.project_id};}

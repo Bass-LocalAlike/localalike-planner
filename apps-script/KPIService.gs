@@ -61,7 +61,7 @@ function laKpiHasProject_(actor,id){return !actor.projects||actor.projects.index
 function laKpiProjectAccess_(actor,id){if(!laKpiHasProject_(actor,id))throw new Error('Project access denied.');}
 function laKpiText_(v,max){v=String(v===undefined||v===null?'':v).trim();if(v.length>(max||4000))throw new Error('Text is too long.');return v;}
 function laKpiSafe_(v){return typeof v==='string'&&/^[=+@\t\r-]/.test(v)?"'"+v:v;}
-function laKpiNumber_(v,required){if(v===''||v===null||v===undefined){if(required)throw new Error('A numeric result is required.');return null;}if(typeof v==='boolean'||!/^\d+(\.\d+)?$/.test(String(v).trim()))throw new Error('Use a non-negative number without commas or symbols.');var n=Number(v);if(!isFinite(n)||n>1e15)throw new Error('Numeric value is out of range.');return n;}
+function laKpiNumber_(v,required,field){var label=field||'Reported value',text=v==null?'':String(v).trim();if(!text){if(required)throw new Error(label+' is required.');return null;}if(typeof v==='boolean'||!/^\d+(\.\d+)?$|^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text))throw new Error(label+': use a non-negative number.');var n=Number(text.replace(/,/g,''));if(!isFinite(n)||n>1e15)throw new Error(label+': numeric value is out of range.');return n;}
 function laKpiOptionalDate_(v){if(v===''||v===null||v===undefined)return '';v=String(v);if(!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new Error('Use ISO date yyyy-mm-dd.');var d=new Date(v+'T12:00:00Z');if(isNaN(d.getTime())||d.toISOString().slice(0,10)!==v)throw new Error('Invalid date.');return v;}
 function laKpiToday_(){return Utilities.formatDate(new Date(),laSpreadsheet_().getSpreadsheetTimeZone(),'yyyy-MM-dd');}
 function laKpiCell_(v){return v instanceof Date?Utilities.formatDate(v,laSpreadsheet_().getSpreadsheetTimeZone(),'yyyy-MM-dd'):v;}
@@ -123,7 +123,7 @@ function laKpiDefinition_(ctx,input,current,actor){
  ['Project ID','KPI Name','KPI Category','Metric Unit','Direction','Owner','Update Frequency','Data Source','Remarks','Platform','Aggregation Mode'].forEach(function(h){result[h]=laKpiText_(result[h],h==='Remarks'?4000:500);});
  if(!result['Project ID']||!result['KPI Name'])throw new Error('Project ID and KPI Name are required.');var project=laKpiFind_(ctx.projects,result['Project ID'],'Project ID');if(!current)result['Project Name']=project['Project Name'];laKpiProjectAccess_(actor,result['Project ID']);
  if(current&&result['Project ID']!==current['Project ID'])throw new Error('A KPI cannot be reassigned to another project.');
- result['Target Value']=laKpiNumber_(result['Target Value'],true);result['Baseline Value']=laKpiNumber_(result['Baseline Value'],false);result['Required Clips']=laKpiNumber_(result['Required Clips'],false);
+ result['Target Value']=laKpiNumber_(result['Target Value'],true,'Target Value');result['Baseline Value']=laKpiNumber_(result['Baseline Value'],false,'Baseline Value');result['Required Clips']=laKpiNumber_(result['Required Clips'],false,'Required Clips');
  if(['Increase','Decrease'].indexOf(result.Direction)<0||LA_KPI.modes.indexOf(result['Aggregation Mode'])<0)throw new Error('Invalid direction or aggregation mode.');
  if(result.Direction==='Increase'&&result['Target Value']<=0)throw new Error('Increase target must be greater than zero.');
  if(result.Direction==='Decrease'&&!(result['Baseline Value']>result['Target Value']))throw new Error('Decrease KPIs require a baseline above target.');

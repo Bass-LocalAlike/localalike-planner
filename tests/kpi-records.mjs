@@ -16,6 +16,18 @@ call('kpi.setAccess',{projectId:'PRJ009',email:'records-reporter@example.com',ro
 assert.throws(()=>call('kpi.recordProgress',{projectId:'PRJ009',kpiId:'KPI0003',value:10,reportingDate:'2026-11-02',requestId:'derived-manual-denied'}),/Record-derived/);
 assert.throws(()=>call('kpi.records.verify',{...payload,verified:true,requestId:'reporter-verify-denied'}),/Editor/);assert.throws(()=>call('kpi.records.create',{projectId:'PRJ009',actorEmail:'records-reporter@example.com',requestId:'reporter-create-denied'}),/Editor/);assert.throws(()=>call('kpi.records.update',{projectId:'PRJ010',recordId:old.id,requestId:'cross-project-update',changes:{Status:'Completed'},expectedVersion:get(old.id).version}),/belong/);
 const created=call('kpi.records.create',{projectId:'PRJ009',requestId:'create-duplicate-publication',measurementType:'Completion',changes:{'Record Type':'Activity','Record Name':'Duplicate evidence','Related KPI IDs':'KPI0004',Status:'Published','Evidence URL':'https://example.com/post/one'}});assert.equal(created.id,'KPC0004');assert(get(created.id).values['Created At']);verify(created.id,'verify-duplicate-evidence');assert.equal(view('KPI0004').currentValue,1);assert.equal(view('KPI0004').recordCoverage.duplicatesIgnored,1);
+track.rows.find(row=>row[0]==="KPI0006")[track.rows[0].indexOf("Target Value")]=10000;
+const tiktok=view('KPI0006');
+assert.equal(tiktok.recordTargetPolicy,'record-first');
+const tiktokRow=sheet.rows[3];
+tiktokRow[h.indexOf('Metric Value')]=7000;
+tiktokRow[h.indexOf('Verification Status')]='Verified';
+tiktokRow[h.indexOf('Status')]='Completed';
+assert.equal(view('KPI0006').qualifyingClips,1,'explicit 5,000 record target overrides the 10,000 KPI default');
+tiktokRow[h.indexOf('Record Target')]='';
+assert.equal(view('KPI0006').qualifyingClips,0,'missing record target falls back to the KPI default');
+assert.equal(ctx.laKpiNumber_('52,000',false,'Baseline Value'),52000);
+assert.throws(()=>ctx.laKpiNumber_('52,00',false,'Baseline Value'),/Baseline Value/);
 // Independent Numeric progress, legitimate zero, and protected manual history on method switching.
 assert.throws(()=>call('kpi.records.setRule',{projectId:'PRJ010',kpiId:'KPI0008',rule:{method:'Record-derived',aggregation:'Numeric Sum',completedOnly:false},requestId:'switch-without-confirm'}),/Confirm/);call('kpi.records.setRule',{projectId:'PRJ010',kpiId:'KPI0008',rule:{method:'Record-derived',aggregation:'Numeric Sum',completedOnly:false},confirmSwitch:true,requestId:'switch-with-confirm'});
 const numeric=call('kpi.records.create',{projectId:'PRJ010',measurementType:'Numeric',requestId:'create-numeric-record',changes:{'Record Type':'Sales','Record Name':'Lead batch','Related KPI IDs':'KPI0008','Metric Name':'Leads','Metric Value':0,'Record Target':10,'Evidence URL':'https://example.com/leads'}});let n=list('PRJ010').find(r=>r.id===numeric.id);assert.equal(n.completionProgress,null);assert.equal(n.numericProgress,0);call('kpi.records.verify',{projectId:'PRJ010',recordId:n.id,verified:true,expectedVersion:n.version,requestId:'verify-numeric-zero'});assert.equal(call('kpi.getProject',{projectId:'PRJ010'}).kpis.find(k=>k.id==='KPI0008').currentValue,0);
