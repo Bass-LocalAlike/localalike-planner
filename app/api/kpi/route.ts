@@ -55,12 +55,13 @@ export async function POST(request:Request){try{
  // Whitelist transport fields; actor identity and parent scope always come from verified context.
  if(input.verifyNow===true&&!permission.edit)throw new AccessError('Editor permission is required to verify results.',403);
  const safe=Object.fromEntries(['kpiId','changes','expectedVersion','requestId','value','reportingDate','clipId','evidenceUrl','notes','supersedesUpdateId','email','role','name','recordId','measurementType','verified','rule','confirmSwitch'].filter(key=>input[key]!==undefined).map(key=>[key,input[key]]));
- const result=await callStudio({...safe,action,projectId:c.projectId,actorEmail:c.user.email},1) as {id?:string};
+ const result=await callStudio({...safe,action,projectId:c.projectId,actorEmail:c.user.email},1) as {id?:string;savedVersion?:string};
  if(input.verifyNow===true&&['kpi.records.create','kpi.records.update'].includes(action)){
   if(!permission.edit)throw new AccessError('Editor permission is required to verify results.',403);
   const {records}=await callStudio({action:'kpi.records.list',projectId:c.projectId,actorEmail:c.user.email},1) as {records:KpiRecord[]};
   const record=records.find(r=>r.id===result.id);
   if(!record)throw new AccessError('Saved record could not be found. Retry the same save.',502);
+  if(result.savedVersion!==record.version)throw new AccessError('This record changed after saving. Review it before verifying.',409);
   if(!record.verified)await callStudio({action:'kpi.records.verify',projectId:c.projectId,actorEmail:c.user.email,recordId:record.id,expectedVersion:record.version,verified:true,requestId:String(input.requestId)+':verify'},1);
  }
  return json(result);
