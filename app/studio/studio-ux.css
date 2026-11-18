@@ -141,13 +141,19 @@
 .studio-page .studio-record-quiet .studio-category-dot {background:#8992a0}
 .studio-page .studio-state-cancelled :is(.studio-calendar-title strong,.studio-row-title h3) {text-decoration:line-through}
 .studio-page .studio-record-item.studio-state-overdue[class] {background:var(--studio-overdue-bg)!important}
-.studio-page .studio-record-item.studio-state-publish[class] {background:var(--studio-ready-blue)!important;color:#fff;border-color:transparent}
-.studio-page .studio-record-item.studio-state-publish :is(.studio-calendar-title strong,.studio-row-title h3,.studio-row-date,.studio-row-date small,.studio-row-title small,.studio-row-details,.studio-card-progress small,.studio-row-progress small) {color:#f2f6ff}
+.studio-page .studio-record-item.studio-state-publish {--studio-ready-surface:var(--studio-ready-blue);--studio-ready-label:#17419d;--studio-ready-dot:#d8e7ff}
+.studio-page .studio-record-item.category-tasks.studio-state-ready {
+ --studio-ready-surface:color-mix(in srgb,var(--category-color) 72%,#301761);
+ --studio-ready-label:var(--studio-ready-surface);
+ --studio-ready-dot:color-mix(in srgb,var(--category-color) 22%,white);
+}
+.studio-page .studio-record-item:is(.studio-state-publish,.category-tasks.studio-state-ready)[class] {background:var(--studio-ready-surface)!important;color:#fff;border-color:transparent}
+.studio-page .studio-record-item:is(.studio-state-publish,.category-tasks.studio-state-ready) :is(.studio-calendar-title strong,.studio-row-title h3,.studio-row-date,.studio-row-date small,.studio-row-title small,.studio-row-details,.studio-card-progress small,.studio-row-progress small) {color:#f2f6ff}
 .studio-record-status.tone-publish {--status:#174bbb}
-.studio-page .studio-state-publish .studio-record-status.tone-publish {color:#17419d;background:#fff;font-weight:750}
+.studio-page .studio-record-item:is(.studio-state-publish,.category-tasks.studio-state-ready) .studio-record-status:is(.tone-publish,.tone-ready) {color:var(--studio-ready-label);background:#fff;font-weight:750}
 .studio-page .studio-record-item.studio-state-priority[class] {background:#fff2d9!important}
 .dark .studio-page .studio-record-item.studio-state-priority[class] {background:#3b2c18!important}
-.studio-state-publish .studio-category-dot {background:#d8e7ff}
+.studio-page .studio-record-item:is(.studio-state-publish,.category-tasks.studio-state-ready) .studio-category-dot {background:var(--studio-ready-dot)}
 .studio-calendar-compact .studio-record-item .studio-milestone-header {
  background:color-mix(in srgb,var(--record-accent) 73%,#121824);
  color:white!important;
