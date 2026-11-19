@@ -13,3 +13,12 @@ export function reportCategory(k?:Kpi){if(!k)return 'Other';const unit=String(k.
 export function reportLabel(metric:unknown){return /^followers?$/i.test(String(metric))?'Follower count':String(metric||'Result');}
 export function localReportDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 export function readableKpiError(error:unknown){const m=error instanceof Error?error.message:String(error||'');if(/data validation|violates.*validation/i.test(m))return 'A field does not match the sheet’s allowed choices. Your original request has been kept so it can be retried safely.';if(/D1_ERROR|Network connection lost/i.test(m))return 'The connection was interrupted. Retry the same request; your entered values have been kept.';return m||'The result was not confirmed. Retry the same request.';}
+
+export function recordNumericProgress(record:KpiRecord,kpis:Kpi[]){
+ const raw=record.values['Metric Value'];if(raw===''||raw===null||raw===undefined)return null;
+ const k=record.relatedKpiIds.length===1?kpis.find(k=>k.id===record.relatedKpiIds[0]):undefined;
+ if(!k||k.recordRule?.aggregation!=='Numeric Latest')return record.numericProgress;
+ const base=Number(k.definition['Baseline Value'])||0,target=record.targets?.[0]?.target??Number(k.definition['Target Value']),actual=Number(raw);
+ if(k.definition.Direction==='Decrease')return base>target?Math.max(0,(base-actual)/(base-target)):record.numericProgress;
+ return target>base?Math.max(0,(actual-base)/(target-base)):record.numericProgress;
+}
