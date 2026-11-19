@@ -3,7 +3,7 @@ import {permissionsForKpi,type KpiRecord,type Kpi} from './model';
 import {linkedPost,metricKind,socialLink,metaReadContext} from '@/lib/meta/kpi-post';
 import {readMetaState,writeMetaState,recordMetaKey,publicMetaState,projectMetaStates} from './meta-state';
 export const META_FRESH_MS=60*60*1000;
-export function metaBinding(r:KpiRecord){return JSON.stringify([r.projectId,r.id,r.measurementType,[...r.relatedKpiIds].sort(),...['Evidence URL','Metric Name','Record Type','Category','Channel','Record Target','Source Reference','Source Type'].map(h=>r.values[h]??'')]);}
+export function metaBinding(r:KpiRecord){return JSON.stringify([r.projectId,r.id,r.measurementType,[...r.relatedKpiIds].sort(),...['Evidence URL','Metric Name','Record Type','Category','Channel','Record Target','Source Reference'].map(h=>r.values[h]??'')]);}
 function eligible(r:KpiRecord){return !!socialLink(r.values['Evidence URL'])&&!/^(cancelled|canceled|rejected|not kpis \[factors\])$/i.test(String(r.values.Status||''));}
 async function digest(value:unknown){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))));return [...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');}
 export async function refreshMetaProject(email:string,projectId:string,input:{recordIds?:string[];approve?:boolean;force?:boolean;approvedOnly?:boolean}={}){
