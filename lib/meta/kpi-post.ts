@@ -24,6 +24,18 @@ export async function linkedPost(raw:string,metric:string|null,context?:MetaRead
  let resolved=context?.links.get(raw);if(!resolved){resolved=resolveSocialLink(raw);context?.links.set(raw,resolved);}const link=await resolved;raw=link.url.href;
  const availablePages=context?.pages||await connectedPages(),pages=known?[...availablePages.filter(p=>p.id===known.pageId),...availablePages.filter(p=>p.id!==known.pageId)]:availablePages;let match:any=null,page:any=null;const expiredPages=new Set<string>();
  const segments=link.url.pathname.split('/').filter(Boolean),pageUrl=link.platform==='facebook'&&(segments.length===1&&!['watch','reel','stories','share','photo','photo.php','permalink.php','story.php','login','unsupportedbrowser'].includes(segments[0])&&!/^pfbid/.test(segments[0])&&!link.url.searchParams.has('fbid')&&!link.url.searchParams.has('story_fbid')||link.url.pathname==='/profile.php'&&!!link.url.searchParams.get('id'));
+ // Instagram account totals are available only for an authorized professional account.
+ if(link.platform==='instagram'&&segments.length===1&&!['p','reel','reels','stories','explore','accounts','direct'].includes(segments[0])){
+  if(metric!=='followers')throw new Error('Use Followers for an Instagram account link. Post metrics require a permanent post link.');
+  let expired=false;
+  for(const asset of pages){const account=asset.instagram_business_account;if(!account?.id)continue;
+   try{const profile=await graph(account.id,asset.access_token!,{fields:'id,username,name,followers_count'});if(String(profile.username||'').toLowerCase()!==segments[0].toLowerCase())continue;
+    if(typeof profile.followers_count!=='number'||!Number.isFinite(profile.followers_count))throw new Error('Instagram follower count is unavailable for this connected account.');
+    return {pageId:asset.id,pageName:profile.name||profile.username||asset.name,postId:String(profile.id||account.id),platform:'instagram' as const,url:`https://www.instagram.com/${profile.username}/`,publishedAt:null,metric:'followers',metricName:'followers_count',actual:profile.followers_count,syncedAt:new Date().toISOString(),kind:'page' as const};
+   }catch(e){if(e instanceof Error&&/unavailable/.test(e.message))throw e;expired=expired||e instanceof Error&&/expired|revoked/.test(e.message);}
+  }
+  throw new Error(expired?'Instagram authorization expired. Reconnect the account in Connections.':'This Instagram profile is not an authorized connected professional account. Keep manual reporting or connect its Facebook Page in Connections.');
+ }
  if(pageUrl){
   if(!['followers','pageLikes'].includes(metric||''))throw new Error('This is a Facebook Page link. Use Followers or Page likes as the metric; post metrics require a published post link.');
   let expired=false;
@@ -31,7 +43,7 @@ export async function linkedPost(raw:string,metric:string|null,context?:MetaRead
 ),target=link.url.searchParams.get('id')||segments[0],profileLink=socialLink(profile.link),handle=profileLink?.url.pathname.replace(/^\/|\/$/g,'');if(target!==asset.id&&target.toLowerCase()!==handle?.toLowerCase()&&target.toLowerCase()!==String(profile.username||'').toLowerCase()){let resolvedId='';try{resolvedId=String((await graph(target,asset.access_token!,{fields:'id'})).id||'');}catch{}if(resolvedId!==asset.id)continue;}const actual=metric==='followers'?profile.followers_count:profile.fan_count;if(typeof actual!=='number'||!Number.isFinite(actual))throw new Error('Requested Page metric unavailable.');return {pageId:asset.id,pageName:profile.name,postId:asset.id,platform:'facebook' as const,url:`https://www.facebook.com/${asset.id}`,publishedAt:null,metric:metric!,metricName:metric==='followers'?'followers_count':'fan_count',actual,syncedAt:new Date().toISOString(),kind:'page' as const};}catch(e){if(e instanceof Error&&e.message.includes('unavailable'))throw e;expired=expired||e instanceof Error&&/expired|revoked/.test(e.message);}}
   throw new Error(expired?'Meta authorization expired or was revoked for a connected Page. Reauthorize it in Connections and retry.':'Page link did not match an authorized connected Facebook Page.');
  }
- if(metric==='followers'||metric==='pageLikes')throw new Error('Followers and Page likes require a Facebook Page link, not a post link.');
+ if(metric==='followers'||metric==='pageLikes')throw new Error('Followers require an authorized account link; Page likes require a Facebook Page link. Post links cannot report account totals.');
  for(const asset of pages){
   const token=asset.access_token!;
   if(link.platform==='facebook'){
