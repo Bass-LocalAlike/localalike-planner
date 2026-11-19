@@ -34,6 +34,7 @@ export async function GET(request:Request){try{
 export async function POST(request:Request){try{
  if(request.headers.get('origin')!==new URL(request.url).origin)throw new AccessError('Open this action from Planner.',403);
  const c=await context(request);if(!c.user)throw new AccessError('Sign in required.',401);if(!c.projectId)throw new AccessError('Choose a project first.',400);
+ const actorEmail=c.user.email;
  const input=await request.json() as Record<string,unknown>,action=String(input.action),allowed=['kpi.create','kpi.updateDefinition','kpi.getAccess','kpi.setAccess','kpi.addCategory','kpi.records.create','kpi.records.update','kpi.records.verify','kpi.records.setRule','kpi.records.syncMeta','kpi.records.refreshMeta'];if(!allowed.includes(action))throw new AccessError('Unsupported KPI action.',400);
  if(action==='kpi.records.refreshMeta')return json(await refreshMetaProject(c.user.email,c.projectId,{recordIds:input.recordIds as string[]|undefined,approve:input.approve===true,force:input.force===true}));
  const permission=await permissions(c.user.email,c.projectId),changes=input.changes as Record<string,unknown>|undefined;
@@ -47,7 +48,7 @@ export async function POST(request:Request){try{
  const directReport=input.intent==='reportResult'&&permission.edit&&action==='kpi.records.update';
  let priorRecord:KpiRecord|undefined;if(directReport){const prior=await callStudio({action:'kpi.records.list',projectId:c.projectId,actorEmail:c.user.email},1) as {records:KpiRecord[]};priorRecord=prior.records.find(r=>r.id===input.recordId);}
  const result=await callStudio({...safe,action,projectId:c.projectId,actorEmail:c.user.email},1) as KpiMutationResult;
- async function refreshRecordVersion(){if(!['kpi.records.create','kpi.records.update','kpi.records.verify'].includes(action))return;if(!result.record||Object.values(result.record.values).some(v=>v===null)){const rows=await callStudio({action:'kpi.records.list',projectId:c.projectId,actorEmail:c.user.email},1) as {records:KpiRecord[]};result.record=rows.records.find(r=>r.id===result.id)||null;}}
+ async function refreshRecordVersion(){if(!['kpi.records.create','kpi.records.update','kpi.records.verify'].includes(action))return;if(!result.record||Object.values(result.record.values).some(v=>v===null)){const rows=await callStudio({action:'kpi.records.list',projectId:c.projectId,actorEmail},1) as {records:KpiRecord[]};result.record=rows.records.find(r=>r.id===result.id)||null;}}
  // Sheets stores null cells as blanks; use its canonical version before a follow-up edit or approval.
  await refreshRecordVersion();
  if(directReport&&priorRecord&&result.record&&!result.record.verified&&priorRecord.measurementType===result.record.measurementType&&metaBinding(priorRecord)===metaBinding(result.record)&&result.record.measurementType==='Numeric'&&result.record.values['Record Date']&&result.record.values['Metric Value']!==''&&result.record.values['Metric Value']!==null){const approved=await callStudio({action:'kpi.records.verify',projectId:c.projectId,actorEmail:c.user.email,recordId:result.record.id,expectedVersion:result.record.version,verified:true,requestId:String(input.requestId)+':approve'},1) as KpiMutationResult;Object.assign(result,approved);}
