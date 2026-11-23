@@ -1,3 +1,4 @@
+import {calculateWorkspace} from './calculate';
 import {callStudio} from '@/lib/studio/server';
 import {permissionsForKpi,type KpiRecord,type Kpi} from './model';
 import {linkedPost,metricKind,socialLink,metaReadContext} from '@/lib/meta/kpi-post';
@@ -52,5 +53,6 @@ export async function refreshMetaProject(email:string,projectId:string,input:{re
  // Return one combined Sheet read; the browser does not reload after every record.
  const finalStates=states;
  let kpis:Kpi[]|undefined=affectedKpis.size?[...affectedKpis.values()]:undefined;let recalculationWarning:string|undefined;if(applied.length&&!kpis)try{kpis=(await callStudio({action:'kpi.getProject',actorEmail:email,projectId},1) as {kpis:Kpi[]}).kpis;}catch{recalculationWarning='Source results were saved; reconnect to refresh the KPI summary.';}
+ if(kpis)kpis=calculateWorkspace(kpis,records);
  return {ok:true,kpis,recalculationWarning,results,remaining:Math.max(0,due.length-selected.length),records:records.map(r=>{const s=finalStates.get(r.id);return s?.evidenceUrl===r.values['Evidence URL']?{...r,metaSync:publicMetaState({...s,approved:approvalValid(r,s),pending:!!s.pending})}:r;}),syncedAt:new Date().toISOString()};
 }

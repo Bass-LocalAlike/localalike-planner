@@ -1,0 +1,6 @@
+export type ParentKind='Projects'|'Exhibitions'|'Join-Tour';
+export const kpiTemplates:Record<ParentKind,Array<{name:string;unit:string;category:string;mode:string}>>={
+ Projects:[{name:'Follower growth',unit:'Followers',category:'Social Media',mode:'Snapshot'},{name:'Content production',unit:'Clips',category:'Content',mode:'Count'},{name:'Video views per clip',unit:'Views',category:'Social Media',mode:'Per Clip'},{name:'Content publication',unit:'Posts',category:'Content',mode:'Count'},{name:'Campaign engagement',unit:'Count',category:'Engagement',mode:'Sum'}],
+ Exhibitions:[{name:'Visitor count',unit:'People',category:'Events',mode:'Sum'},{name:'Lead generation',unit:'Leads',category:'Leads',mode:'Sum'},{name:'Sales',unit:'Count',category:'Sales',mode:'Sum'},{name:'Revenue',unit:'THB',category:'Sales',mode:'Sum'},{name:'Booth activities',unit:'Count',category:'Events',mode:'Count'}],
+ 'Join-Tour':[{name:'Bookings',unit:'Count',category:'Sales',mode:'Count'},{name:'Confirmed participants',unit:'People',category:'Sales',mode:'Sum'},{name:'Occupancy',unit:'Percent',category:'Sales',mode:'Snapshot'},{name:'Revenue',unit:'THB',category:'Sales',mode:'Sum'},{name:'Conversion',unit:'Percent',category:'Sales',mode:'Snapshot'}]
+};
