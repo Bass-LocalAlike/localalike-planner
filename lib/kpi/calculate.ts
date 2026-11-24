@@ -32,3 +32,5 @@ export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
 }
 export function calculateWorkspace(kpis:Kpi[],records:KpiRecord[]){return kpis.map(k=>calculateKpi(k,records));}
 export function measurementTrends(k:Kpi,records:KpiRecord[]){const dates=[...new Set(records.filter(r=>r.projectId===k.projectId&&r.relatedKpiIds.includes(k.id)).map(r=>measurementDate(r.values['Record Date'])).filter(Boolean))].sort();return dates.map(date=>({date,result:calculateKpi(k,records,date)}));}
+
+export function recordTargets(record:KpiRecord,kpis:Kpi[]){const override=numeric(record.values['Record Target']);return kpis.filter(k=>k.projectId===record.projectId&&record.relatedKpiIds.includes(k.id)&&k.recordRule?.aggregation!=='Completion Count').flatMap(k=>{const target=override??numeric(k.definition['Target Value']);return target===null?[]:[{kpiId:k.id,name:String(k.definition['KPI Name']||k.id),target,inherited:override===null}];});}

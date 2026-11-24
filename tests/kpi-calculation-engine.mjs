@@ -1,6 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
 const cache={};function load(file){if(cache[file])return cache[file];const scope={exports:{},Date,URL,Intl,Map,Set,require:name=>load(name.endsWith('model')?'lib/kpi/model.ts':'lib/kpi/calculate.ts')};vm.runInNewContext(ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),scope);return cache[file]=scope.exports;}
-const {calculateKpi,recordAchievement,measurementTrends}=load('lib/kpi/calculate.ts'),{achievement}=load('lib/kpi/model.ts');
+const {calculateKpi,recordAchievement,recordTargets,measurementTrends}=load('lib/kpi/calculate.ts'),{achievement}=load('lib/kpi/model.ts');
 const k={id:'K1',projectId:'P1',definition:{'KPI Name':'Followers','Metric Unit':'Followers','Target Value':100,'Baseline Value':20,Direction:'Increase','Aggregation Mode':'Snapshot',Active:true},recordRule:{method:'Record-derived',aggregation:'Numeric Latest'}};
 const r=(id,value,date='2026-11-19',changes={})=>({id,projectId:'P1',relatedKpiIds:['K1'],verified:true,measurementType:'Numeric',values:{Status:'Completed','Metric Name':'Followers','Metric Value':value,'Record Date':date,'Updated At':date+'T12:00:00Z',...changes}});
 let x=calculateKpi(k,[r('R1',40),r('R2',60,'2026-11-20')]);assert.equal(x.currentValue,60);assert.equal(x.progress,.5);assert.equal(recordAchievement(r('R1',60),k),.5);
@@ -15,3 +15,5 @@ assert.equal(calculateKpi(k,[r('A',20,undefined,{'Metric Name':'Views'})]).curre
 console.log('PASS snapshot, sum, counts, thresholds, baseline growth/decrease, zero/blank, invalid configuration, overachievement, source deduplication/cancellation, parent/metric isolation, no-data average and trends');
 
 assert.equal(calculateKpi(k,[r('blank','   ')]).currentValue,null);assert.equal(achievement([{...x,definition:{'KPI Name':'Budget spending',Active:true},progress:1}]).total,1);
+
+assert.equal(recordTargets(r('R',2),[{...k,definition:{...k.definition,'Target Value':''}}]).length,0);assert.equal(recordTargets(r('R',2,undefined,{'Record Target':10}),[k])[0].target,10);console.log('PASS missing inherited targets stay blank, explicit record overrides remain independent');
