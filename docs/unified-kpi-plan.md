@@ -1,11 +1,25 @@
-# Unified KPI implementation and compatibility plan
+# Record-owned KPI goals — 24 November 2026
 
-Live inspection, 24 November 2026: Project remains the authoritative parent table for Projects, Join Tours, and exhibition-type projects (EXH identifiers are also accepted by the existing service). No separate Exhibition tab exists in the connected workbook. Preserve the optional legacy Exhibition adapter. Stable IDs remain unchanged.
+## Owner installation
 
-KPI Track currently has 29 columns. Unit, target, baseline and old direct actual/progress/status columns have been removed. KPI Description is present. KPI Records has 21 columns: Metric Value is P, Baseline Q, Owner O; verification and stored progress columns have been removed. Mapping must use names, never positions. Three PRJ019 calculated formulas are #REF!. Existing CPOT settings and records have changed since the previous release; never restore older values without review.
+Replace the complete existing KPIService.gs and KPIRecordsService.gs files with the supplied 4.1.0 files. Do not add duplicate function copies. Preserve Code.gs, other extensions, properties, permissions, existing deployment URL and Google Sheets advanced service.
 
-Implementation: keep existing Studio and parent editor; embed KPI workspace there. Shared website calculation engine consumes parent-scoped records and structured KPI settings. API adapters return consistent calculated values to Overview, Records and trends. Keep history and source approval metadata outside removed columns; preserve existing audit rows. Scripts remain a transport/permissions/audit layer, tolerate optional legacy columns, and never recreate removed record progress fields.
+Update the existing Apps Script deployment to the new version. No preparation or migration run is needed for the current sheet. Target Value and Baseline Value in KPI Track are intentionally absent. Do not recreate them. The revised preparation helper only checks/adds Metric Unit and KPI Description if explicitly run; it never adds KPI-level target/baseline columns.
 
-Manual installation boundary: user installs the two full script replacements, updates the existing deployment, then runs previewUnifiedKpiPreparation. prepareUnifiedKpiSchema appends only missing structured settings columns after a backup; it does not populate historical targets/baselines. Missing configurations remain visibly invalid until reviewed. Existing formulas and protected cells are not overwritten. No automatic adoption of historical targets, record overrides or legacy direct actuals.
+KPI Records retains Record Target and Baseline. Metric Unit, direction and aggregation method remain KPI metadata. New actuals, goal settings and starting values live on records. Historical data and formulas are unchanged.
 
-Regression boundary: leave Mark Posted and markPostedWithTasks branches unchanged, leave calendar month default/routes/filters untouched. KPI errors remain isolated from parent fields and tasks. Browser verification of backend writes must wait for user-installed compatible script; no invented live results.
+## Calculation contract
+
+- Latest total: select the latest dated approved record, taking its actual, target and baseline together. Never sum repeated follower snapshots.
+- Sum: sum unique approved non-cancelled records’ targets and baselines, including planned records with targets. Sum reported dated actuals separately. A missing target blocks percentage calculation rather than treating the blank as zero.
+- Count: each unique approved planned activity is one goal; each completed activity is one actual. The target is the record count, with starting count zero.
+- Per-record threshold: each unique approved planned clip defines one goal and its own Record Target. Overview shows qualifying clips / planned clip count and combined target views separately. Required Clips is preserved as legacy metadata but does not override the record-derived denominator. Existing planned capacity must be represented by records; no clips are invented.
+- Average: average targets/baselines across the same unique approved planned record set; average dated reported actuals.
+
+Blank actual is not reported; actual zero is measured zero. Blank record baseline means a zero starting point. Decrease permits a zero target when the baseline is greater. Editor-created planned goals may be approved without inventing actuals. Reporter results remain pending. Changing only a goal/baseline retains source approval; source, metric or KPI changes require review.
+
+## Verification and limits
+
+Automated checks cover removed goal columns, metadata-only KPI creation, record goals, sums, planned goals, latest selection, baseline growth/decrease, zero/blank, clipping, cancellation, deduplication, role boundaries, safe retries and Meta approval retention. Browser checks use isolated local data and show immediate 50% recalculation after editing record actual/target and a 390px form without horizontal overflow.
+
+The complete production save flow with the replacement scripts cannot be verified until the owner installs/deploys them. No production result/goal, approval or historical date was changed for these tests. Existing blank Metric Unit values need explicit configuration by the owner. Legacy #REF! formulas, full historical reconstruction and booking/refund ingestion remain separate work; no broad migration was run.

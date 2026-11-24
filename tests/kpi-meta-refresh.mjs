@@ -20,3 +20,6 @@ reset();records[0].editableFields=[];result=await service.refreshMetaProject('ad
 console.log('PASS Meta preview versus approved totals, approval retention, changed-link review, exact retry, permissions, duplicate-link reads, Page latest aggregation and formula protection');
 
 reset();records[0].values.Status='Not KPIs [Factors]';await service.refreshMetaProject('admin@test','PRJ1',{approve:true});assert.equal(reads,0);assert.equal(writes.length,0);console.log('PASS factor records are never synced into totals');
+
+// Goal changes do not revoke an approved source; a changed URL still does.
+reset();const original=service.metaBinding(records[0]);records[0].values['Record Target']=12345;assert(service.sameMetaSource(original,records[0]));records[0].values['Evidence URL']='https://facebook.com/changed/posts/9';assert(!service.sameMetaSource(original,records[0]));console.log('PASS record goal edit preserves the same approved source identity; URL changes require review');

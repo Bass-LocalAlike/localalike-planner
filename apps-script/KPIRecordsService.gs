@@ -1,5 +1,5 @@
 /** KPI Records extension. Uses existing sheets/columns only. No setup/migration/triggers. */
-var LA_KPI_RECORDS = { version: 'records-4.0.0', sheet: 'KPI Records', headers: ['Record ID', 'Project ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Verification Status', 'Owner', 'Created At', 'Updated At', 'Source Details', 'Record Target', 'Baseline'], fields: ['Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Owner', 'Source Details', 'Record Target', 'Baseline'], types: ['Completion', 'Numeric', 'Hybrid'], aggregations: ['Completion Count', 'Numeric Sum', 'Numeric Average', 'Numeric Latest', 'Per Record Target'] };
+var LA_KPI_RECORDS = { version: 'records-4.1.0', sheet: 'KPI Records', headers: ['Record ID', 'Project ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Verification Status', 'Owner', 'Created At', 'Updated At', 'Source Details', 'Record Target', 'Baseline'], fields: ['Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Owner', 'Source Details', 'Record Target', 'Baseline'], types: ['Completion', 'Numeric', 'Hybrid'], aggregations: ['Completion Count', 'Numeric Sum', 'Numeric Average', 'Numeric Latest', 'Per Record Target'] };
 function laKpiRecordsTable_(ctx){if(ctx.records)return ctx.records;var table=laKpiTable_(LA_KPI_RECORDS.sheet,'Record ID');LA_KPI_RECORDS.headers.filter(function(h){return h!=='Verification Status';}).forEach(function(h){if(table.headers.indexOf(h)<0)throw new Error('KPI Records header missing: '+h);});var approvals=PropertiesService.getScriptProperties().getProperties();table.rows.forEach(function(r){if(table.headers.indexOf('Verification Status')<0){var approval=approvals['LA_KPI_APPROVAL_'+r['Record ID']];var state=approval?JSON.parse(approval):null;r['Verification Status']=state&&state.binding===laKpiRecordBinding_(r)?state.status:'Pending';if(!state){var audits=ctx.updates.filter(function(u){var a=laKpiRecordAudit_(u);return a&&a.recordId===r['Record ID']&&a.record;}).sort(function(a,b){return String(b['Created At']).localeCompare(String(a['Created At']));});if(audits.length){var prior=laKpiRecordAudit_(audits[0]).record;if(prior['Verification Status']==='Verified'&&laKpiRecordBinding_(prior)===laKpiRecordBinding_(r)&&String(prior['Metric Value']??'')===String(r['Metric Value']??'')&&laKpiRecordDate_(prior['Record Date'])===laKpiRecordDate_(r['Record Date']))r['Verification Status']='Verified';}}}});ctx.records=table;return table;}
 function laKpiRecordIds_(r) { return String(r['Related KPI IDs'] || '').split(/[,;\n]/).map(function (id) { return id.trim(); }).filter(Boolean).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
 function laKpiRecordMeta_(r) { var m = String(r['Source Details'] || '').match(/\n?\[LA-KPI\](\{[^\n]*\})/); try {
@@ -27,8 +27,14 @@ function laKpiRecordDate_(v) { if (!v)
 catch {
     return '';
 } }
-function laKpiRecordView_(ctx, r) { var type = laKpiRecordType_(r, ctx), actual = laKpiRecordNumber_(r['Metric Value']), target = laKpiRecordNumber_(r['Record Target']), completion = type === 'Numeric' ? null : r.Status ? laKpiRecordDone_(r.Status) ? 1 : 0 : null, numeric = type === 'Completion' || actual === null || !target ? null : actual / target; var inherited = laKpiRecordIds_(r).map(function (id) { return ctx.kpis.filter(function (k) { return k['KPI ID'] === id; })[0]; }).filter(function (k) { return k && laKpiRecordsRule_(ctx, k).aggregation !== 'Completion Count'; }).map(function (k) { return { kpiId: k['KPI ID'], name: k['KPI Name'], target: target === null ? Number(k['Target Value']) : target, inherited: target === null }; }); if (target === null && inherited.length)
-    numeric = type === 'Completion' || actual === null || !inherited[0].target ? null : actual / inherited[0].target; var raw = laKpiPublicRow_(r); raw['Source Details'] = String(raw['Source Details'] || '').replace(/\n?\[LA-KPI\]\{[^\n]*\}/g, '').trim(); ['Planned Date', 'Record Date'].forEach(function (h) { raw[h] = laKpiRecordDate_(raw[h]); }); return { targets: inherited, id: r['Record ID'], projectId: r['Project ID'], values: raw, measurementType: type, completionProgress: completion, numericProgress: numeric, verified: r['Verification Status'] === 'Verified', relatedKpiIds: laKpiRecordIds_(r), version: laKpiRecordVersion_(r), editableFields: LA_KPI_RECORDS.fields.filter(function (h) { return ctx.records.headers.indexOf(h)>=0&&!r._formulas[ctx.records.headers.indexOf(h)]; }) }; }
+function laKpiRecordView_(ctx, r) {
+ var type=laKpiRecordType_(r,ctx),actual=laKpiRecordNumber_(r['Metric Value']),target=laKpiRecordNumber_(r['Record Target']),base=laKpiRecordNumber_(r.Baseline),ids=laKpiRecordIds_(r),linked=ctx.kpis.filter(function(k){return ids.indexOf(k['KPI ID'])>=0;});
+ if(base===null)base=0;
+ var down=linked.length&&linked[0].Direction==='Decrease',numeric=type==='Completion'||actual===null||target===null||target===base||down&&base<target||!down&&target<base?null:down?(base-actual)/(base-target):(actual-base)/(target-base);
+ var targets=target===null?[]:linked.filter(function(k){return laKpiRecordsRule_(ctx,k).aggregation!=='Completion Count';}).map(function(k){return {kpiId:k['KPI ID'],name:k['KPI Name'],target:target,inherited:false};});
+ var raw=laKpiPublicRow_(r);raw['Source Details']=String(raw['Source Details']||'').replace(/\n?\[LA-KPI\]\{[^\n]*\}/g,'').trim();['Planned Date','Record Date'].forEach(function(h){raw[h]=laKpiRecordDate_(raw[h]);});
+ return {targets:targets,id:r['Record ID'],projectId:r['Project ID'],values:raw,measurementType:type,completionProgress:type==='Numeric'?null:r.Status?laKpiRecordDone_(r.Status)?1:0:null,numericProgress:numeric,verified:r['Verification Status']==='Verified',relatedKpiIds:ids,version:laKpiRecordVersion_(r),editableFields:LA_KPI_RECORDS.fields.filter(function(h){return ctx.records.headers.indexOf(h)>=0&&!r._formulas[ctx.records.headers.indexOf(h)];})};
+}
 function laKpiRecordsRule_(ctx, k) {
     if (!ctx.recordRuleProperties)
         ctx.recordRuleProperties = PropertiesService.getScriptProperties().getProperties();
@@ -161,7 +167,7 @@ function laKpiRecordWrite_(ctx, b, actor) {
                 var reportValue = changes['Metric Value'], reportDate = changes['Record Date'];
                 if (laKpiRecordNumber_(reportValue) === null || !reportDate)
                     throw new Error('Result and reporting date are required.');
-                record = Object.assign(record, { 'Record Type': 'Measurement', 'Record Name': reportKpi['KPI Name'] + ' · ' + reportDate, Category: laKpiRecordCategory_(record, reportKpi), Channel: reportKpi.Platform || '', 'Source Type': 'Planner Website', 'Source Reference': '', 'Metric Name': reportKpi['Metric Unit'], 'Related KPI IDs': reportKpi['KPI ID'], Owner: actor.email, Status: 'Completed', 'Record Target': '', 'Source Details': String(changes['Source Details'] || '') });
+                record = Object.assign(record, { 'Record Type': 'Measurement', 'Record Name': reportKpi['KPI Name'] + ' · ' + reportDate, Category: laKpiRecordCategory_(record, reportKpi), Channel: reportKpi.Platform || '', 'Source Type': 'Planner Website', 'Source Reference': '', 'Metric Name': reportKpi['Metric Unit'], 'Related KPI IDs': reportKpi['KPI ID'], Owner: actor.email, Status: 'Completed', 'Record Target': changes['Record Target']===undefined?'':changes['Record Target'], 'Source Details': String(changes['Source Details'] || '') });
             }
             if (!current || Object.prototype.hasOwnProperty.call(changes, 'Category'))
                 record.Category = laKpiRecordCategory_(record);
@@ -192,8 +198,8 @@ function laKpiRecordWrite_(ctx, b, actor) {
                 throw new Error('Invalid measurement type.');
             if (!editor && current && type !== laKpiRecordType_(current, ctx))
                 throw new Error('Editor permission is required to change measurement type.');
-            if (type !== 'Completion' && record['Record Target'] !== null && !(record['Record Target'] > 0))
-                throw new Error('A record target override must be greater than zero.');
+            if (type !== 'Completion' && record['Record Target'] !== null && record['Record Target'] < 0)
+                throw new Error('Record Target must be non-negative.');
             record['Source Details'] = laKpiRecordDetails_(record['Source Details'], type);
             if (b.action === 'kpi.records.verify') {
                 record['Verification Status'] = b.verified === true ? 'Verified' : 'Unverified';
@@ -201,9 +207,10 @@ function laKpiRecordWrite_(ctx, b, actor) {
                     throw new Error('Verification requires evidence and a reported status or metric.');
             }
             else {
-                var sourceChanged = Object.keys(changes).some(function (h) { return ['Evidence URL', 'Related KPI IDs', 'Metric Name', 'Record Type', 'Category', 'Channel', 'Record Target', 'Source Type', 'Source Reference'].indexOf(h) >= 0 && String(changes[h] ?? '') !== String((current && current[h]) ?? ''); }) || current && type !== laKpiRecordType_(current, ctx);
+                var sourceChanged = Object.keys(changes).some(function (h) { return ['Evidence URL', 'Related KPI IDs', 'Metric Name', 'Record Type', 'Category', 'Channel', 'Source Type', 'Source Reference'].indexOf(h) >= 0 && String(changes[h] ?? '') !== String((current && current[h]) ?? ''); }) || current && type !== laKpiRecordType_(current, ctx);
                 var reported = record['Metric Value'] !== null || laKpiRecordDone_(record.Status), numericDated = type === 'Numeric' && record['Metric Value'] !== null && !!record['Record Date'], evidenced = /^https?:\/\/[^\s]+$/i.test(record['Evidence URL']);
-                var allowed = editor && (!current || !sourceChanged) && reported && !laKpiRecordExcluded_(record) && (numericDated || evidenced);
+                var plannedGoal = !reported && (record['Record Target'] !== null || type === 'Completion');
+                var allowed = editor && (!current || !sourceChanged) && !laKpiRecordExcluded_(record) && (reported && (numericDated || evidenced) || plannedGoal);
                 record['Verification Status'] = editor && current && current['Verification Status'] === 'Verified' && !sourceChanged ? 'Verified' : allowed ? 'Verified' : current ? 'Pending' : 'Unverified';
             }
             var checkRow = current ? current._row : 2;

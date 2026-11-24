@@ -29,3 +29,15 @@ assert.throws(()=>call('kpi.records.update',{projectId:'PRJ010',recordId:row.id,
 const pending=call('kpi.records.create',{...payload,requestId:'unified-reporter-entry',actorEmail:'scoped@example.com',changes:{...payload.changes,'Record Name':'Reporter total','Metric Value':40}});assert(!pending.record.verified);
 assert.equal(JSON.stringify(track.formulas),originalFormulas);assert(!recordSheet.rows[0].includes('Completion (%)'));assert(!recordSheet.rows[0].includes('Numeric Progress (%)'));assert.equal(locks,0);
 console.log('PASS current 21-column records schema, name mapping, numeric baseline and zero, private approval, reporter boundary, idempotent retry, version conflict, changed-source review, parent isolation and formula preservation');
+
+// Simulate the live sheet after the owner deletes the two KPI-level goal columns.
+for(const name of ['Target Value','Baseline Value']){const index=track.rows[0].indexOf(name);for(const row of track.rows)row.splice(index,1);const moved={};for(const [key,value]of Object.entries(track.formulas)){const [r,c]=key.split(':').map(Number);if(c!==index+1)moved[r+':'+(c>index+1?c-1:c)]=value;}track.formulas=moved;}
+const afterRemoval=JSON.stringify(track.formulas);
+const newKpi=call('kpi.create',{projectId:'PRJ009',requestId:'create-without-kpi-goals',changes:{'Project ID':'PRJ009','KPI Name':'Independent revenue','KPI Category':'Sales','Metric Unit':'THB','Aggregation Mode':'Sum',Direction:'Increase'}});assert(newKpi.ok);assert(!track.rows[0].includes('Target Value'));assert(!track.rows[0].includes('Baseline Value'));assert.equal(JSON.stringify(track.formulas),afterRemoval);
+let goalRow=call('kpi.records.list',{projectId:'PRJ009'}).records.find(r=>r.id===saved.record.id);
+// Use a still-approved source: updating its goal must not require another source approval.
+const approved=call('kpi.records.verify',{projectId:'PRJ009',recordId:goalRow.id,expectedVersion:goalRow.version,requestId:'approve-existing-source',verified:true});
+const goalSaved=call('kpi.records.update',{projectId:'PRJ009',recordId:goalRow.id,expectedVersion:approved.record.version,requestId:'edit-record-goal',changes:{'Record Target':100,Baseline:20}});assert(goalSaved.record.verified);assert.equal(goalSaved.record.targets[0].target,100);assert.equal(goalSaved.record.numericProgress,(25-20)/(100-20));assert.equal(JSON.stringify(track.formulas),afterRemoval);
+console.log('PASS deleted KPI Track goal columns, metadata-only KPI creation, record goal edit retains source approval, baseline-aware response and formula preservation');
+
+const plan=call('kpi.records.create',{...payload,requestId:'planned-record-goal',changes:{...payload.changes,'Record Name':'Planned contribution',Status:'Planned','Metric Value':'','Record Target':100}});assert(plan.record.verified);assert.equal(plan.record.values['Metric Value'],null);assert.equal(plan.record.values['Record Target'],100);console.log('PASS editor can plan an approved goal without fabricating an actual');

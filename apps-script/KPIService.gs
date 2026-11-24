@@ -3,12 +3,12 @@
  * Existing KPI formulas are retained as compatibility outputs. The website calculates current performance.
  */
 var LA_KPI = {
-    version: 'kpi-3.1.0', track: 'KPI Track', updates: 'KPI Updates', accessKey: 'KPI_ACCESS_JSON',
-    trackBase: ['KPI ID', 'Project ID', 'Project Name', 'KPI Name', 'KPI Description', 'KPI Category', 'Metric Unit', 'Target Value', 'Baseline Value', 'Current Value', 'Progress (%)', 'KPI Status', 'Direction', 'Start Date', 'Deadline', 'Owner', 'Update Frequency', 'Last Updated', 'Data Source', 'Remarks', 'Active'],
+    version: 'kpi-4.1.0', track: 'KPI Track', updates: 'KPI Updates', accessKey: 'KPI_ACCESS_JSON',
+    trackBase: ['KPI ID', 'Project ID', 'Project Name', 'KPI Name', 'KPI Description', 'KPI Category', 'Metric Unit', 'Direction', 'Start Date', 'Deadline', 'Owner', 'Update Frequency', 'Last Updated', 'Data Source', 'Remarks', 'Active'],
     updateBase: ['Update ID', 'KPI ID', 'Reporting Date', 'Reported Value', 'Value Type', 'Notes', 'Evidence URL', 'Updated By', 'Created At', 'Record Status'],
     trackExtra: ['Aggregation Mode', 'Platform', 'Required Clips', 'Created At', 'Created By', 'Updated At', 'Version', 'Request ID', 'Request Hash', 'Calculated Current Value', 'Calculated Progress (%)', 'Calculated KPI Status', 'Calculated Last Updated', 'Calculation Notes'],
     updateExtra: ['Project ID', 'Clip ID', 'Request ID', 'Request Hash', 'Supersedes Update ID', 'Definition Version', 'Definition JSON'],
-    editable: ['Project ID', 'KPI Name', 'KPI Description', 'KPI Category', 'Metric Unit', 'Target Value', 'Baseline Value', 'Direction', 'Start Date', 'Deadline', 'Owner', 'Update Frequency', 'Data Source', 'Remarks', 'Active', 'Aggregation Mode', 'Platform', 'Required Clips'],
+    editable: ['Project ID', 'KPI Name', 'KPI Description', 'KPI Category', 'Metric Unit', 'Direction', 'Start Date', 'Deadline', 'Owner', 'Update Frequency', 'Data Source', 'Remarks', 'Active', 'Aggregation Mode', 'Platform', 'Required Clips'],
     calculated: ['Calculated Current Value', 'Calculated Progress (%)', 'Calculated KPI Status', 'Calculated Last Updated', 'Calculation Notes'],
     modes: ['Snapshot', 'Increment', 'Sum', 'Count', 'Per Clip']
 };
@@ -251,9 +251,9 @@ function laKpiAppend_(table, record) {
     table.rows.push(record);
     return record;
 }
-function laKpiNext_(table) { return laNextId_(table.sheet, LA_ID_CONFIG[table.sheet.getName()]); }
+function laKpiNext_(table) { var config=Object.assign({},LA_ID_CONFIG[table.sheet.getName()]); var header=table.sheet.getName()===LA_KPI.track?'KPI ID':'Update ID';config.idCol=table.headers.indexOf(header)+1;if(config.idCol<1)throw new Error('Missing ID column: '+header);return laNextId_(table.sheet,config); }
 function laKpiDefinition_(ctx, input, current, actor) {
-    ['Metric Unit','Target Value','Baseline Value'].forEach(function(h){if(ctx.track.headers.indexOf(h)<0)throw new Error('Run prepareUnifiedKpiSchema before editing KPI settings. Missing '+h);});
+    ['Metric Unit'].forEach(function(h){if(ctx.track.headers.indexOf(h)<0)throw new Error('Run prepareUnifiedKpiSchema before editing KPI settings. Missing '+h);});
     var result = current ? laKpiPublicRow_(current) : { 'Active': true, 'Aggregation Mode': 'Snapshot', Direction: 'Increase', Version: 0 };
     Object.keys(input).forEach(function (h) { if (LA_KPI.editable.indexOf(h) < 0)
         throw new Error('Protected or unknown definition field: ' + h); if (current && current._formulas[ctx.track.headers.indexOf(h)])
@@ -268,15 +268,9 @@ function laKpiDefinition_(ctx, input, current, actor) {
     laKpiProjectAccess_(actor, result['Project ID']);
     if (current && result['Project ID'] !== current['Project ID'])
         throw new Error('A KPI cannot be reassigned to another project.');
-    result['Target Value'] = laKpiNumber_(result['Target Value'], true, 'Target Value');
-    result['Baseline Value'] = laKpiNumber_(result['Baseline Value'], false, 'Baseline Value');
     result['Required Clips'] = laKpiNumber_(result['Required Clips'] === false ? '' : result['Required Clips'], false, 'Required Clips');
     if (['Increase', 'Decrease'].indexOf(result.Direction) < 0 || LA_KPI.modes.indexOf(result['Aggregation Mode']) < 0)
         throw new Error('Invalid direction or aggregation mode.');
-    if (result.Direction === 'Increase' && result['Target Value'] <= 0)
-        throw new Error('Increase target must be greater than zero.');
-    if (result.Direction === 'Decrease' && !(result['Baseline Value'] > result['Target Value']))
-        throw new Error('Decrease KPIs require a baseline above target.');
     if (result['Aggregation Mode'] === 'Increment' && result.Direction === 'Decrease')
         throw new Error('Use Snapshot for decreasing metrics.');
     if (result['Required Clips'] !== null && (!Number.isInteger(result['Required Clips']) || result['Required Clips'] < 1))
@@ -303,7 +297,7 @@ function laKpiWrite_(ctx, b, actor) {
         throw new Error('Editor permission is required to create KPIs.');
     if (b.action === 'kpi.updateDefinition' && ['editor', 'admin'].indexOf(actor.role) < 0)
         throw new Error('Editor permission is required to edit KPIs.');
-    if (b.action === 'kpi.updateDefinition' && actor.role !== 'admin' && Object.keys(b.changes || {}).some(function (h) { return ['Target Value', 'Baseline Value', 'Metric Unit', 'Direction', 'Aggregation Mode', 'Required Clips', 'Active'].indexOf(h) >= 0; }))
+    if (b.action === 'kpi.updateDefinition' && actor.role !== 'admin' && Object.keys(b.changes || {}).some(function (h) { return ['Metric Unit', 'Direction', 'Aggregation Mode', 'Required Clips', 'Active'].indexOf(h) >= 0; }))
         throw new Error('Only KPI admins can change targets, measurement rules or archive KPIs.');
     if (b.action === 'kpi.create' && b.kpiId)
         throw new Error('Do not pass kpiId when creating a KPI.');
@@ -478,18 +472,18 @@ function laKpiExhibitions_() { var sheet = laSpreadsheet_().getSheetByName('Exhi
     return []; return rows.filter(function (r) { return r[id]; }).map(function (r) { return { 'Project ID': r[id], 'Project Name': r[headers.indexOf('Event / Exhibition Name')] || r[headers.indexOf('Exhibition Name')] || r[id] }; }); }
 
 /** READ ONLY: review before the owner runs prepareUnifiedKpiSchema. */
-function previewUnifiedKpiPreparation(){var ctx=laKpiContext_(),required=['Metric Unit','Target Value','Baseline Value','KPI Description'],report={missingSettings:required.filter(function(h){return ctx.track.headers.indexOf(h)<0;}),kpis:ctx.kpis.map(function(k){return {id:k['KPI ID'],name:k['KPI Name'],unit:k['Metric Unit']||null,target:k['Target Value']===undefined?null:k['Target Value'],baseline:k['Baseline Value']===undefined?null:k['Baseline Value']};}),policy:'No old targets, baselines, measurements, formulas or approvals will be inferred or replaced.'};console.log(JSON.stringify(report));return report;}
+function previewUnifiedKpiPreparation(){var ctx=laKpiContext_(),required=['Metric Unit','KPI Description'],report={missingSettings:required.filter(function(h){return ctx.track.headers.indexOf(h)<0;}),kpis:ctx.kpis.map(function(k){return {id:k['KPI ID'],name:k['KPI Name'],unit:k['Metric Unit']||null};}),policy:'No old targets, baselines, measurements, formulas or approvals will be inferred or replaced.'};console.log(JSON.stringify(report));return report;}
 /** Owner-run, additive preparation only. Existing columns/formulas/protections are untouched. */
 function prepareUnifiedKpiSchema(){
  var lock=laLock_();lock.waitLock(30000);
  try{
   var book=laSpreadsheet_(),sheet=book.getSheetByName('KPI Track'),headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0];
-  var missing=['Metric Unit','Target Value','Baseline Value','KPI Description'].filter(function(h){return headers.indexOf(h)<0;});
+  var missing=['Metric Unit','KPI Description'].filter(function(h){return headers.indexOf(h)<0;});
   var modeCol=headers.indexOf('Aggregation Mode')+1,rule=modeCol?sheet.getRange(2,modeCol).getDataValidation():null,options=rule?plannerOptionsFromRule_(rule)||[]:[],needsModes=modeCol&&LA_KPI.modes.some(function(m){return options.indexOf(m)<0;});
   if(!missing.length&&!needsModes)return {ok:true,added:[],message:'Already prepared; nothing changed.'};
   var suffix=Utilities.formatDate(new Date(),book.getSpreadsheetTimeZone(),'yyyyMMdd-HHmmss'),backups=['KPI Track','KPI Records','KPI Updates'].map(function(name){var copy=book.getSheetByName(name).copyTo(book).setName('Backup '+name+' '+suffix);copy.hideSheet();return copy.getName();});
   if(missing.length){var start=sheet.getLastColumn()+1;if(start+missing.length-1>sheet.getMaxColumns())sheet.insertColumnsAfter(sheet.getMaxColumns(),start+missing.length-1-sheet.getMaxColumns());sheet.getRange(1,start,1,missing.length).setValues([missing]);missing.forEach(function(h,i){sheet.getRange(1,start+i).setNote('Authoritative editable KPI setting. Review before entering historical values. Blank is unconfigured, never zero.');});}
   if(needsModes){var values=sheet.getRange(2,modeCol,Math.max(1,sheet.getLastRow()-1),1).getDisplayValues().map(function(r){return r[0];});var allowed=options.concat(LA_KPI.modes,values).filter(function(v,i,a){return v!==''&&a.indexOf(v)===i;});sheet.getRange(2,modeCol,sheet.getMaxRows()-1,1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(allowed,true).setAllowInvalid(false).build());}
-  return {ok:true,added:missing,aggregationModesExtended:!!needsModes,backups:backups,next:'Review and enter KPI settings in the website. Historical values were not guessed.'};
+  return {ok:true,added:missing,aggregationModesExtended:!!needsModes,backups:backups,next:'Enter targets and baselines on KPI Records. KPI Track target/baseline columns are not created. Historical values were not guessed.'};
  }finally{lock.releaseLock();}
 }

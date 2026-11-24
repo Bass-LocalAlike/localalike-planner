@@ -5,6 +5,7 @@ import {linkedPost,metricKind,socialLink,metaReadContext} from '@/lib/meta/kpi-p
 import {readMetaState,writeMetaState,recordMetaKey,publicMetaState,projectMetaStates} from './meta-state';
 export const META_FRESH_MS=60*60*1000;
 export function metaBinding(r:KpiRecord){return JSON.stringify([r.projectId,r.id,r.measurementType,[...r.relatedKpiIds].sort(),...['Evidence URL','Metric Name','Record Type','Category','Channel','Record Target','Source Reference'].map(h=>r.values[h]??'')]);}
+export function sameMetaSource(binding:unknown,r:KpiRecord){try{const old=JSON.parse(String(binding)),current=JSON.parse(metaBinding(r));if(!Array.isArray(old)||old.length!==current.length)return false;old.splice(9,1);current.splice(9,1);return JSON.stringify(old)===JSON.stringify(current);}catch{return false;}}
 function eligible(r:KpiRecord){return !!socialLink(r.values['Evidence URL'])&&!/^(cancelled|canceled|rejected|not kpis \[factors\])$/i.test(String(r.values.Status||''));}
 async function digest(value:unknown){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))));return [...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');}
 export async function refreshMetaProject(email:string,projectId:string,input:{recordIds?:string[];approve?:boolean;force?:boolean;approvedOnly?:boolean}={}){
@@ -15,7 +16,7 @@ export async function refreshMetaProject(email:string,projectId:string,input:{re
  const list=async()=>(await callStudio({action:'kpi.records.list',actorEmail:email,projectId},1) as {records:KpiRecord[]}).records;
  let records=await list();const available=records.filter(r=>r.projectId===projectId&&eligible(r));
  const states=await projectMetaStates(projectId);const snapshotCache=new Map<string,any>();for(const state of states.values())if(Date.now()-Date.parse(state?.syncedAt)<META_FRESH_MS)snapshotCache.set(JSON.stringify([state.evidenceUrl,state.metric==='publication'?null:state.metric]),state);
- const approvalValid=(r:KpiRecord,s:any)=>r.verified&&s?.approvalBinding===metaBinding(r);
+ const approvalValid=(r:KpiRecord,s:any)=>r.verified&&sameMetaSource(s?.approvalBinding,r);
  const due=available.filter(r=>{const s=states.get(r.id);return (!input.recordIds||input.recordIds.includes(r.id))&&(!input.approvedOnly||approvalValid(r,s)||s?.pending?.verify)&& (input.force||input.approve||s?.pending||s?.binding!==metaBinding(r)||!s?.syncedAt||Date.now()-Date.parse(s.syncedAt)>=META_FRESH_MS);});
  const selected=due.slice(0,6),context=selected.length?await metaReadContext():null,results:Array<{id:string;ok:boolean;message:string}>=[],operations:Array<{r:KpiRecord;state:any;key:string}>=[];
  // Read each unique URL/metric once per batch. No process-global credentials or response cache.
