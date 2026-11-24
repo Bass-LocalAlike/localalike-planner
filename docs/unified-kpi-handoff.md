@@ -9,7 +9,7 @@ Website changes are implemented locally, not deployed. The live backend currentl
 1. In the existing Apps Script project, replace the entire contents of **KPIService.gs** and **KPIRecordsService.gs** with the supplied files. Replace existing files; do not add duplicate copies of these functions. Keep Code.gs, other extensions, script properties, permissions and existing deployment URL unchanged.
 2. Keep the Google Sheets API advanced service enabled. These files use it for validated writes. No new doPost or triggers are introduced.
 3. Run **previewUnifiedKpiPreparation**. This is read-only. It lists missing structured KPI settings and their current values.
-4. Run **prepareUnifiedKpiSchema** once. It first creates hidden timestamped backups of KPI Track, KPI Records and KPI Updates, then appends only missing Metric Unit, Target Value, Baseline Value and KPI Description headers to KPI Track. Existing columns, formulas and protected cells are preserved. It does not restore historical targets/baselines or change actual results. A repeat run does nothing once prepared.
+4. Run **prepareUnifiedKpiSchema** once. It first creates hidden timestamped backups of KPI Track, KPI Records and KPI Updates, then appends only missing Metric Unit, Target Value, Baseline Value and KPI Description headers to KPI Track. It extends the Aggregation Mode choices with Sum and Count while retaining existing choices and values. Existing columns, formulas and protected cells are preserved. It does not restore historical targets/baselines or change actual results. A repeat run does nothing once prepared.
 5. Update the **existing deployment** to the new script version; retain its URL. Tell me installation is complete so the website release and production save/sync checks can be finished together.
 6. After the website release, review each existing KPI's settings. Missing targets remain Invalid Configuration. Do not use an arbitrary record's target or an old backup as the current target without review. The live CPOT definitions have changed since the previous snapshot.
 
@@ -28,7 +28,7 @@ Passed automated suites: shared calculation engine; current 21-column record tra
 
 Browser checks used isolated localhost fixtures, not live CPOT mutations: inline forms and shared baseline result, failure retention, campaign/exhibition/tour context switching, appropriate exhibition/tour templates, draft tour dates, 390px form layout. Found and fixed missing-tour-date crash. Temporary fixture routes, dummy configuration and processes were removed.
 
-Production build passed before the last small fixes; final build/package follows. Changed KPI/editor files have no TypeScript errors. Full repository type-check still reports unrelated existing errors in Meta, itinerary and other modules; it is not a clean global type-check.
+Production build passed after the final website fixes. Changed KPI/editor files have no TypeScript errors. Full repository type-check still reports unrelated existing errors in Meta, itinerary and other modules; it is not a clean global type-check.
 
 ## Remaining acceptance work
 
