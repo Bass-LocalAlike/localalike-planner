@@ -11,7 +11,7 @@ export type Deliverable={id:string;title:string;category:string};
 export const measurementFields=['Target Value','Baseline Value','Metric Unit','Direction','Aggregation Mode','Required Clips','Active'];
 export function activeKpi(k:Kpi){return k.definition.Active!==false&&String(k.definition.Active).toLowerCase()!=='false';}
 export function isBudgetKpi(k:Kpi){return /budget|spending|expense|cost limit|งบประมาณ/i.test(String(k.definition['KPI Name']))&&!/savings|saving|contribution/i.test(String(k.definition['KPI Name']));}
-export function achievement(items:Kpi[]){const all=items.filter(activeKpi),active=all.filter(k=>!isBudgetKpi(k)),reported=active.filter(k=>k.progress!==null&&Number.isFinite(k.progress));return {total:active.length,excludedBudget:all.length-active.length,reported:reported.length,achieved:active.filter(k=>['Achieved','Overachieved'].includes(k.status)).length,percent:reported.length?reported.reduce((sum,k)=>sum+Math.max(0,Math.min(1,k.progress!)),0)/reported.length*100:null};}
+export function achievement(items:Kpi[]){const all=items.filter(activeKpi),active=all.filter(k=>!isBudgetKpi(k)),reported=active.filter(k=>k.progress!==null&&Number.isFinite(k.progress));return {total:all.length,excludedBudget:all.length-active.length,reported:reported.length,achieved:active.filter(k=>['Achieved','Overachieved'].includes(k.status)).length,percent:reported.length?reported.reduce((sum,k)=>sum+Math.max(0,Math.min(1,k.progress!)),0)/reported.length*100:null};}
 
 export const categories=['Social Media','Content','Leads','Sales','Events','Engagement','Impact','Operations','Other'];
 export const units=['Followers','Views','Posts','Clips','People','Leads','THB','Percent','Count','Other'];

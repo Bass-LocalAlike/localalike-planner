@@ -16,3 +16,5 @@ export function localReportDate(){return new Intl.DateTimeFormat('en-CA',{timeZo
 export function readableKpiError(error:unknown){const m=error instanceof Error?error.message:String(error||'');if(/data validation|violates.*validation/i.test(m))return 'A field does not match the sheet’s allowed choices. Your original request has been kept so it can be retried safely.';if(/D1_ERROR|Network connection lost/i.test(m))return 'The connection was interrupted. Retry the same request; your entered values have been kept.';return m||'The result was not confirmed. Retry the same request.';}
 
 export function recordNumericProgress(record:KpiRecord,kpis:Kpi[]){return recordAchievement(record,kpis.find(k=>record.relatedKpiIds.includes(k.id)));}
+
+export function perClipTargetLabel(k:Kpi){const raw=k.definition['Target Value'];const n=raw==null||typeof raw==='boolean'||String(raw).trim()===''?null:Number(raw);const target=n!==null&&Number.isFinite(n)?n.toLocaleString()+' views / clip':'not configured';return k.recordTargetPolicy==='record-first'?'Uses each record’s target · KPI default '+target:'KPI minimum '+target;}
