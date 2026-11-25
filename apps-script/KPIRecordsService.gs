@@ -1,6 +1,6 @@
-/** KPI Records extension. Uses existing sheets/columns only. No setup/migration/triggers. */
-var LA_KPI_RECORDS = { version: 'records-4.1.0', sheet: 'KPI Records', headers: ['Record ID', 'Project ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Verification Status', 'Owner', 'Created At', 'Updated At', 'Source Details', 'Record Target', 'Baseline'], fields: ['Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Owner', 'Source Details', 'Record Target', 'Baseline'], types: ['Completion', 'Numeric', 'Hybrid'], aggregations: ['Completion Count', 'Numeric Sum', 'Numeric Average', 'Numeric Latest', 'Per Record Target'] };
-function laKpiRecordsTable_(ctx){if(ctx.records)return ctx.records;var table=laKpiTable_(LA_KPI_RECORDS.sheet,'Record ID');LA_KPI_RECORDS.headers.filter(function(h){return h!=='Verification Status';}).forEach(function(h){if(table.headers.indexOf(h)<0)throw new Error('KPI Records header missing: '+h);});var approvals=PropertiesService.getScriptProperties().getProperties();table.rows.forEach(function(r){if(table.headers.indexOf('Verification Status')<0){var approval=approvals['LA_KPI_APPROVAL_'+r['Record ID']];var state=approval?JSON.parse(approval):null;r['Verification Status']=state&&state.binding===laKpiRecordBinding_(r)?state.status:'Pending';if(!state){var audits=ctx.updates.filter(function(u){var a=laKpiRecordAudit_(u);return a&&a.recordId===r['Record ID']&&a.record;}).sort(function(a,b){return String(b['Created At']).localeCompare(String(a['Created At']));});if(audits.length){var prior=laKpiRecordAudit_(audits[0]).record;if(prior['Verification Status']==='Verified'&&laKpiRecordBinding_(prior)===laKpiRecordBinding_(r)&&String(prior['Metric Value']??'')===String(r['Metric Value']??'')&&laKpiRecordDate_(prior['Record Date'])===laKpiRecordDate_(r['Record Date']))r['Verification Status']='Verified';}}}});ctx.records=table;return table;}
+/** KPI Records extension. Owner-run durable approval migration; no new router or triggers. */
+var LA_KPI_RECORDS = { version: 'records-4.2.2', sheet: 'KPI Records', headers: ['Record ID', 'Project ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Verification Status', 'Owner', 'Created At', 'Updated At', 'Source Details', 'Record Target', 'Baseline', 'Reviewed By', 'Reviewed At', 'Verification Binding'], fields: ['Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Owner', 'Source Details', 'Record Target', 'Baseline'], types: ['Completion', 'Numeric', 'Hybrid'], aggregations: ['Completion Count', 'Numeric Sum', 'Numeric Average', 'Numeric Latest', 'Per Record Target'] };
+function laKpiRecordsTable_(ctx){if(ctx.records)return ctx.records;var table=laKpiTable_(LA_KPI_RECORDS.sheet,'Record ID');LA_KPI_RECORDS.headers.filter(function(h){return ['Verification Status','Reviewed By','Reviewed At','Verification Binding'].indexOf(h)<0;}).forEach(function(h){if(table.headers.indexOf(h)<0)throw new Error('KPI Records header missing: '+h);});var approvals=PropertiesService.getScriptProperties().getProperties();table.rows.forEach(function(r){if(table.headers.indexOf('Verification Status')<0){var approval=approvals['LA_KPI_APPROVAL_'+r['Record ID']];var state=approval?JSON.parse(approval):null;r['Verification Status']=state&&state.binding===laKpiRecordBinding_(r)?state.status:'Pending';if(!state){var audits=ctx.updates.filter(function(u){var a=laKpiRecordAudit_(u);return a&&a.recordId===r['Record ID']&&a.record;}).sort(function(a,b){return String(b['Created At']).localeCompare(String(a['Created At']));});if(audits.length){var prior=laKpiRecordAudit_(audits[0]).record;if(prior['Verification Status']==='Verified'&&laKpiRecordBinding_(prior)===laKpiRecordBinding_(r)&&String(prior['Metric Value']??'')===String(r['Metric Value']??'')&&laKpiRecordDate_(prior['Record Date'])===laKpiRecordDate_(r['Record Date']))r['Verification Status']='Verified';}}}});table.rows.forEach(function(r){if(table.headers.indexOf('Verification Binding')>=0 && r['Verification Status']==='Verified' && r['Verification Binding']!==laKpiRecordBinding_(r)){r['Verification Status']='Pending';r['Reviewed By']='';r['Reviewed At']='';}});ctx.records=table;return table;}
 function laKpiRecordIds_(r) { return String(r['Related KPI IDs'] || '').split(/[,;\n]/).map(function (id) { return id.trim(); }).filter(Boolean).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
 function laKpiRecordMeta_(r) { var m = String(r['Source Details'] || '').match(/\n?\[LA-KPI\](\{[^\n]*\})/); try {
     return m ? JSON.parse(m[1]) : {};
@@ -103,9 +103,11 @@ finally {
     lock.releaseLock();
 } }
 function laKpiRecordWrite_(ctx, b, actor) {
+    if (['Verification Status','Reviewed By','Reviewed At','Verification Binding'].some(function(h){return ctx.records.headers.indexOf(h)<0;})) throw new Error('The script owner must run migrateKpiApprovalStorage before reporting. Existing results are unchanged.');
     var id = b.projectId, requestId = laKpiText_(b.requestId, 80);
     if (!/^[A-Za-z0-9._:-]{8,80}$/.test(requestId))
         throw new Error('A stable requestId is required.');
+    if(PropertiesService.getScriptProperties().getProperty('LA_KPI_RETIRED_REQUEST_'+laKpiHash_(requestId))) throw new Error('This old request was archived because it conflicts with reconciled data. Start a new report using the current saved record.');
     var editor = ['editor', 'admin'].indexOf(actor.role) >= 0;
     if (b.action === 'kpi.records.create' && !editor) {
         var reportLinks = laKpiRecordIds_(b.changes || {});
@@ -213,6 +215,10 @@ function laKpiRecordWrite_(ctx, b, actor) {
                 var allowed = editor && (!current || !sourceChanged) && !laKpiRecordExcluded_(record) && (reported && (numericDated || evidenced) || plannedGoal);
                 record['Verification Status'] = editor && current && current['Verification Status'] === 'Verified' && !sourceChanged ? 'Verified' : allowed ? 'Verified' : current ? 'Pending' : 'Unverified';
             }
+            var sameApproval = current && current['Verification Status'] === 'Verified' && record['Verification Status'] === 'Verified' && !sourceChanged && b.action !== 'kpi.records.verify';
+            record['Reviewed By'] = sameApproval ? (current['Reviewed By'] || '') : record['Verification Status'] === 'Verified' || b.action === 'kpi.records.verify' ? actor.email : '';
+            record['Reviewed At'] = sameApproval ? (current['Reviewed At'] || '') : record['Verification Status'] === 'Verified' || b.action === 'kpi.records.verify' ? now : '';
+            record['Verification Binding'] = laKpiRecordBinding_(record);
             var checkRow = current ? current._row : 2;
             Object.keys(record).forEach(function (h) { var c = table.headers.indexOf(h); if (c >= 0 && LA_KPI_RECORDS.fields.indexOf(h) >= 0)
                 laKpiValidateCell_(table.sheet, checkRow, c + 1, h, record[h]); });
@@ -228,6 +234,11 @@ function laKpiRecordWrite_(ctx, b, actor) {
         props.setProperty(key, JSON.stringify(j));
         if (j.recordId)
             props.setProperty('LA_KPI_RECORD_PENDING_' + j.recordId, requestId);
+    }
+    if (j.record && !Object.prototype.hasOwnProperty.call(j.record, 'Verification Binding')) {
+        j.record['Verification Binding'] = laKpiRecordBinding_(j.record);
+        j.record['Reviewed By'] = '';
+        j.record['Reviewed At'] = '';
     }
     if (j.kind === 'rule') {
         props.setProperty('LA_KPI_RECORD_RULE_' + j.kpiId, JSON.stringify(j.rule));
@@ -258,7 +269,7 @@ function laKpiRecordWrite_(ctx, b, actor) {
         }
     }
     var audit = { _type: j.kind === 'rule' ? 'KPI Record Rule' : 'KPI Record', projectId: id, recordId: j.recordId || '', kpiId: j.kpiId || '', event: j.event || 'rule', record: j.record || null, before: j.before, rule: j.rule || null, requestId: requestId };
-    if(j.recordId)props.setProperty('LA_KPI_APPROVAL_'+j.recordId,JSON.stringify({status:j.record['Verification Status'],binding:laKpiRecordBinding_(j.record),actor:j.actor,updatedAt:j.now}));
+    // Approval is persisted atomically with the record; legacy properties remain recovery-only.
     j.links.forEach(function (kid, i) { var rid = i ? requestId + ':' + kid : requestId; if (ctx.updates.some(function (u) { return u['Request ID'] === rid; }))
         return; laKpiAppend_(ctx.history, { 'Update ID': j.updateIds[i], 'KPI ID': kid, 'Project ID': id, 'Reporting Date': laKpiToday_(), 'Value Type': 'Definition', Notes: j.kind === 'rule' ? 'Reporting method updated' : 'Record ' + j.event + ': ' + j.recordId, 'Updated By': j.actor, 'Created At': j.now, 'Record Status': 'Valid', 'Request ID': rid, 'Request Hash': hash, 'Definition JSON': JSON.stringify(audit) }); });
     j.links.forEach(function (kid) { var k = laKpiFind_(ctx.kpis, kid, 'KPI ID'); if (laKpiRecordsRule_(ctx, k).method === 'Record-derived')
@@ -282,3 +293,172 @@ function checkUnifiedKpiRecords() {
 
 /** Approval is tied to the source and KPI links, never to a removed sheet column. */
 function laKpiRecordBinding_(r){return laKpiHash_(['Evidence URL','Related KPI IDs','Metric Name','Record Type','Category','Channel','Source Type','Source Reference','Record Target'].map(function(h){return r[h]===null||r[h]===undefined?'':r[h];}));}
+
+
+/** Preview only. Never approves a pending record or changes a measurement. */
+function previewKpiApprovalStorage() {
+    var ctx = laKpiContext_(), table = laKpiRecordsTable_(ctx), props = PropertiesService.getScriptProperties().getProperties();
+    var pending = Object.keys(props).filter(function(k){return k.indexOf('LA_KPI_RECORD_PENDING_')===0 || k.indexOf('LA_KPI_RECORD_REQUEST_')===0;});
+    var counts = {};
+    table.rows.forEach(function(r){var status=r['Verification Status']||'Unverified';counts[status]=(counts[status]||0)+1;});
+    var report={ok:true, version:LA_KPI_RECORDS.version, records:table.rows.length, approvalCounts:counts,
+        newColumns:['Verification Status','Reviewed By','Reviewed At','Verification Binding'].filter(function(h){return table.headers.indexOf(h)<0;}),
+        unfinishedRequests:pending.length, ready:pending.length===0,
+        note:'Migration preserves existing effective decisions. Unknown original reviewer/date stay blank. No targets, baselines, results, links or historical dates change.'};
+    console.log(JSON.stringify(report)); return report;
+}
+
+/** Owner runs once before deploying this replacement. Safe retry uses the frozen backup. */
+function migrateKpiApprovalStorage() {
+    var lock=laLock_();lock.waitLock(30000);
+    try {
+        var props=PropertiesService.getScriptProperties(), key='LA_KPI_DURABLE_APPROVAL_MIGRATION_V1';
+        var saved=props.getProperty(key), state=saved?JSON.parse(saved):null;
+        if(state && state.complete){console.log(JSON.stringify(state));return state;}
+        var all=props.getProperties();
+        if(Object.keys(all).some(function(k){return k.indexOf('LA_KPI_RECORD_PENDING_')===0 || k.indexOf('LA_KPI_RECORD_REQUEST_')===0;}))
+            throw new Error('An unfinished record save exists. Recover its original request before migration; do not clear its request state.');
+        var ss=laSpreadsheet_(), ctx=laKpiContext_(), table=laKpiRecordsTable_(ctx);
+        var columns=['Verification Status','Reviewed By','Reviewed At','Verification Binding'];
+        if(!state){
+            // Snapshot effective approval BEFORE creating any live approval columns.
+            var snapshot=table.rows.map(function(r){
+                var reviewedBy=r['Reviewed By']||'', reviewedAt=r['Reviewed At']||'';
+                // Last record writer is not necessarily its reviewer. Only explicit matching review events establish metadata.
+                if(!reviewedBy && !reviewedAt && r['Verification Status']==='Verified'){
+                    var reviews=ctx.updates.filter(function(u){var a=laKpiRecordAudit_(u);return a && a.event==='verify' && a.recordId===r['Record ID'] && a.record && a.record['Verification Status']==='Verified' && laKpiRecordBinding_(a.record)===laKpiRecordBinding_(r);}).sort(function(a,b){return String(b['Created At']).localeCompare(String(a['Created At']));});
+                    if(reviews.length){reviewedBy=reviews[0]['Updated By']||'';reviewedAt=reviews[0]['Created At']||'';}
+                }
+                return {row:r._row,id:r['Record ID'],values:[r['Verification Status']||'Unverified',reviewedBy,reviewedAt,laKpiRecordBinding_(r)]};
+            });
+            var stamp=Utilities.formatDate(new Date(),ss.getSpreadsheetTimeZone(),'yyyyMMdd-HHmmss');
+            var backup=table.sheet.copyTo(ss).setName('Backup Approval Records '+stamp);
+            var historyBackup=ctx.history.sheet.copyTo(ss).setName('Backup Approval History '+stamp);
+            var backupHeaders=table.headers.slice();
+            columns.forEach(function(h){if(backupHeaders.indexOf(h)<0)backupHeaders.push(h);});
+            if(backup.getMaxColumns()<backupHeaders.length)backup.insertColumnsAfter(backup.getMaxColumns(),backupHeaders.length-backup.getMaxColumns());
+            columns.forEach(function(h){backup.getRange(1,backupHeaders.indexOf(h)+1,backup.getMaxRows(),1).clearDataValidations();});
+            backup.getRange(1,1,1,backupHeaders.length).setValues([backupHeaders]);
+            laKpiApprovalBackfill_(backup,backupHeaders,snapshot,columns);
+            backup.hideSheet();historyBackup.hideSheet();SpreadsheetApp.flush();
+            state={backup:backup.getName(),historyBackup:historyBackup.getName(),spreadsheetUrl:ss.getUrl(),records:snapshot.length,complete:false};
+            // Frozen recovery snapshot survives an interrupted live backfill.
+            props.setProperty(key,JSON.stringify(state));
+        }
+        var frozen=laKpiTable_(state.backup,'Record ID'), live=laKpiTable_(LA_KPI_RECORDS.sheet,'Record ID');
+        if(frozen.rows.length!==live.rows.length)throw new Error('Record count changed since backup. Resolve before retrying migration.');
+        var originalHeaders=frozen.headers.filter(function(h){return columns.indexOf(h)<0;});
+        frozen.rows.forEach(function(r){var current=laKpiFind_(live.rows,r['Record ID'],'Record ID');originalHeaders.forEach(function(h){if(JSON.stringify(current[h])!==JSON.stringify(r[h]))throw new Error('Record changed since migration backup: '+r['Record ID']+' / '+h);});});
+        var headers=live.headers.slice();columns.forEach(function(h){if(headers.indexOf(h)<0)headers.push(h);});
+        if(live.sheet.getMaxColumns()<headers.length)live.sheet.insertColumnsAfter(live.sheet.getMaxColumns(),headers.length-live.sheet.getMaxColumns());
+        columns.forEach(function(h){live.sheet.getRange(1,headers.indexOf(h)+1,live.sheet.getMaxRows(),1).clearDataValidations();});
+        live.sheet.getRange(1,1,1,headers.length).setValues([headers]);
+        laKpiApprovalBackfill_(live.sheet,headers,frozen.rows.map(function(r){return {row:laKpiFind_(live.rows,r['Record ID'],'Record ID')._row,values:columns.map(function(h){return r[h]||'';})};}),columns);
+        // Internal fingerprint is hidden. Review fields remain visible for inspection.
+        live.sheet.hideColumns(headers.indexOf('Verification Binding')+1);
+        SpreadsheetApp.flush();
+        var verified=laKpiRecordsTable_({updates:ctx.updates});
+        frozen.rows.forEach(function(r){var actual=laKpiFind_(verified.rows,r['Record ID'],'Record ID');columns.forEach(function(h){if(String(actual[h]||'')!==String(r[h]||''))throw new Error('Approval backfill verification failed: '+r['Record ID']+' / '+h);});});
+        state.complete=true;state.completedAt=new Date().toISOString();props.setProperty(key,JSON.stringify(state));
+        console.log(JSON.stringify(state));return state;
+    } finally {lock.releaseLock();}
+}
+
+function laKpiApprovalBackfill_(sheet,headers,snapshot,columns){
+    var count=Math.max(0,sheet.getLastRow()-1);if(!count)return;
+    // Preflight every approval column before writing any of them.
+    columns.forEach(function(h){if(sheet.getRange(2,headers.indexOf(h)+1,count,1).getFormulas().some(function(r){return !!r[0];}))throw new Error('Approval field contains a formula: '+h);});
+    columns.forEach(function(h,i){var range=sheet.getRange(2,headers.indexOf(h)+1,count,1),values=range.getValues();snapshot.forEach(function(r){values[r.row-2]=[r.values[i]];});range.clearDataValidations();range.setNumberFormat('@');range.setValues(values);});
+}
+
+/** Read-only diagnostics: never resumes, clears or approves requests. */
+function inspectKpiApprovalPendingSaves(){
+ var p=PropertiesService.getScriptProperties().getProperties(),ctx=laKpiContext_(),journals=[];
+ Object.keys(p).filter(function(k){return k.indexOf('LA_KPI_RECORD_REQUEST_')===0;}).forEach(function(k){
+  var j;try{j=JSON.parse(p[k]);}catch(e){journals.push({property:k,error:'Invalid journal; retained unchanged'});return;}
+  var id=j.requestId||'';
+  journals.push({property:k,requestId:id,recordId:j.recordId||'',projectId:j.projectId||'',event:j.event||j.kind||'',savedAt:j.now||'',expectedReceipts:(j.links||[]).length,receipts:ctx.updates.filter(function(u){return id&&(u['Request ID']===id||String(u['Request ID']).indexOf(id+':')===0);}).length});
+ });
+ var report={readOnly:true,journals:journals,pendingRecords:Object.keys(p).filter(function(k){return k.indexOf('LA_KPI_RECORD_PENDING_')===0;}).map(function(k){return {recordId:k.slice('LA_KPI_RECORD_PENDING_'.length),requestId:p[k]};})};
+ console.log(JSON.stringify(report));return report;
+}
+
+/** Read-only recovery comparison. Does not execute old writes or remove journals. */
+function previewKpiSaveRecovery(){
+ var lock=laLock_();lock.waitLock(30000);try{
+ var props=PropertiesService.getScriptProperties().getProperties(),ctx=laKpiContext_(),table=laKpiRecordsTable_(ctx),reports=[];
+ Object.keys(props).filter(function(k){return k.indexOf('LA_KPI_RECORD_REQUEST_')===0;}).forEach(function(k){
+ var j;try{j=JSON.parse(props[k]);}catch(e){reports.push({property:k,error:'Invalid journal'});return;}
+ var row=table.rows.filter(function(r){return r['Record ID']===j.recordId;})[0],links=j.links||[],id=j.requestId||'';
+ var receipts=links.map(function(kid,i){var rid=i?id+':'+kid:id;var matches=ctx.updates.filter(function(u){return u['Request ID']===rid;});return {kpiId:kid,requestId:rid,matching:matches.length===1&&matches[0]['Request Hash']===j.hash&&matches[0]['KPI ID']===kid&&!!laKpiRecordAudit_(matches[0])&&laKpiRecordAudit_(matches[0]).recordId===j.recordId};});
+ var differences=[];
+ if(row&&j.record)LA_KPI_RECORDS.headers.forEach(function(h){if(['Created At','Updated At','Reviewed By','Reviewed At','Verification Binding'].indexOf(h)>=0 || !Object.prototype.hasOwnProperty.call(j.record,h))return;var current=row[h]===undefined?'':row[h],intended=j.record[h]===undefined?'':j.record[h];if(JSON.stringify(current)!==JSON.stringify(intended))differences.push({field:h,current:current,retainedRequest:intended});});
+ reports.push({requestId:id,recordId:j.recordId,projectId:j.projectId,event:j.event,retainedAt:j.now,currentUpdatedAt:row?row['Updated At']:null,currentRecordExists:!!row,completeMatchingAudit:links.length>0&&receipts.every(function(r){return r.matching;}),receipts:receipts,differences:differences});
+ });var result={readOnly:true,requests:reports};console.log(JSON.stringify(result));return result;
+ }finally{lock.releaseLock();}
+}
+
+
+/** Owner-run recovery for the five inspected November requests only. Never replays them. */
+function archiveSupersededKpiSaves(){
+ var lock=laLock_();lock.waitLock(30000);try{
+ var props=PropertiesService.getScriptProperties(),receiptKey='LA_KPI_PENDING_RECOVERY_20261125_V1',saved=props.getProperty(receiptKey),state=saved?JSON.parse(saved):null;
+ if(state&&state.complete){console.log(JSON.stringify(state));return state;}
+ var specs=[
+ ['KPC0002','meta:ef403791de48d879a0c5afd87c76c5441afb2c04c6aded28d941b6673fd18bfd','update','2026-11-05T15:42:28.517Z',false],
+ ['KPC0035','meta:91a798e550b441d0334981460b5c8696b4c42919e696432d5d33b6272f21050d','update','2026-11-05T16:11:02.157Z',false],
+ ['KPC0051','933fe28b-d3cc-4c65-a6a9-c98d2b6c06ec','verify','2026-11-05T16:11:17.893Z',true],
+ ['KPC0022','39eb379e-38ab-4ab9-a629-067d3bc5bec5','update','2026-11-05T13:25:28.308Z',true],
+ ['KPC0024','6dde59b5-4005-445e-b947-a1f90e68c3b5','update','2026-11-05T15:58:19.659Z',false]
+ ];
+ var ctx=laKpiContext_(),table=laKpiRecordsTable_(ctx),all=props.getProperties(),plan=[];
+ specs.forEach(function(spec){
+  var key='LA_KPI_RECORD_REQUEST_'+laKpiHash_(spec[1]),encoded=all[key],pointerKey='LA_KPI_RECORD_PENDING_'+spec[0];
+  if(!encoded){if(!state)throw new Error('Inspected journal is missing: '+spec[0]);if(all[pointerKey]===spec[1])throw new Error('Unexpected remaining pointer: '+spec[0]);return;}
+  var j=JSON.parse(encoded);
+  if(j.recordId!==spec[0]||j.requestId!==spec[1]||j.projectId!=='PRJ009'||j.event!==spec[2]||j.now!==spec[3]||j.kind!=='record'||!j.record)throw new Error('Journal changed; inspect again: '+spec[0]);
+  if(all[pointerKey]&&all[pointerKey]!==spec[1])throw new Error('A different pending save exists: '+spec[0]);
+  var current=laKpiFind_(table.rows,spec[0],'Record ID'),links=j.links||[];
+  var matching=links.length>0&&links.every(function(kid,i){var rid=i?spec[1]+':'+kid:spec[1],rows=ctx.updates.filter(function(u){return u['Request ID']===rid;});if(rows.length!==1)return false;var a=laKpiRecordAudit_(rows[0]);return rows[0]['Request Hash']===j.hash&&rows[0]['KPI ID']===kid&&a&&a.recordId===spec[0];});
+  if(matching!==spec[4])throw new Error('Audit state changed; inspect again: '+spec[0]);
+  if(!matching){
+   if(ctx.updates.some(function(u){return u['Request ID']===spec[1]||String(u['Request ID']).indexOf(spec[1]+':')===0;}))throw new Error('Partial audit found; inspect again: '+spec[0]);
+   if(!['Metric Value','Related KPI IDs','Evidence URL','Status'].some(function(h){return JSON.stringify(current[h]??'')!==JSON.stringify(j.record[h]??'');}))throw new Error('Conflict no longer present; inspect again: '+spec[0]);
+  }
+  plan.push({key:key,pointerKey:pointerKey,rawJournal:encoded,currentRecord:laKpiPublicRow_(current),recordId:spec[0],requestId:spec[1],completed:matching});
+ });
+ if(!state){
+  // Keep the recovery backup inside the spreadsheet; no additional Drive scope.
+  var ss=laSpreadsheet_(),archive={purpose:'Retained request recovery. No record replayed or approved.',createdAt:new Date().toISOString(),spreadsheetUrl:ss.getUrl(),requests:plan};
+  var serialized=JSON.stringify(archive),chunks=[];
+  for(var offset=0;offset<serialized.length;offset+=20000)chunks.push([serialized.slice(offset,offset+20000)]);
+  var backup=ss.insertSheet('Backup Pending Saves '+new Date().toISOString().replace(/[:.]/g,'-').slice(0,23));
+  if(backup.getMaxRows()<chunks.length+1)backup.insertRowsAfter(backup.getMaxRows(),chunks.length+1-backup.getMaxRows());
+  backup.getRange(1,1).setValue('Recovery JSON chunks in order; do not edit');
+  backup.getRange(2,1,chunks.length,1).setNumberFormat('@');
+  backup.getRange(2,1,chunks.length,1).setValues(chunks);SpreadsheetApp.flush();
+  var restored=backup.getRange(2,1,chunks.length,1).getValues().map(function(r){return r[0];}).join('');
+  if(restored!==serialized)throw new Error('Backup verification failed; requests retained unchanged.');
+  backup.hideSheet();
+  state={complete:false,backupUrl:ss.getUrl()+'#gid='+backup.getSheetId(),backupId:String(backup.getSheetId()),backupTab:backup.getName(),closedCompleted:[],retiredConflicting:[]};props.setProperty(receiptKey,JSON.stringify(state));
+ }
+ plan.forEach(function(item){
+  // A tombstone prevents the conflicting original request ID from silently executing later.
+  if(!item.completed)props.setProperty('LA_KPI_RETIRED_REQUEST_'+laKpiHash_(item.requestId),JSON.stringify({recordId:item.recordId,reason:'Archived conflicting retained request; current reconciled row preserved',backupId:state.backupId}));
+  props.deleteProperty(item.key);
+  if(props.getProperty(item.pointerKey)===item.requestId)props.deleteProperty(item.pointerKey);
+  var bucket=item.completed?state.closedCompleted:state.retiredConflicting;if(bucket.indexOf(item.recordId)<0)bucket.push(item.recordId);
+  props.setProperty(receiptKey,JSON.stringify(state));
+ });
+ state.complete=true;props.setProperty(receiptKey,JSON.stringify(state));console.log(JSON.stringify(state));return state;
+ }finally{lock.releaseLock();}
+}
+
+
+/** Single owner-run setup. Retires inspected old requests without replaying them, then enables durable approvals. */
+function finishKpiApprovalSetup(){
+    archiveSupersededKpiSaves();
+    var result=migrateKpiApprovalStorage();
+    console.log('SETUP COMPLETE. Deploy a new version of the EXISTING deployment, then reload the website.');
+    return result;
+}
