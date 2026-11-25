@@ -12,8 +12,8 @@ export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
  // Newest source revision wins even when cancelled, pending or archived. Older revisions must not revive it.
  const unique=[...linked].sort((a,b)=>timestamp(b).localeCompare(timestamp(a))||b.id.localeCompare(a.id)).filter(r=>{const id=identity(r,publication);if(seen.has(id)){duplicates++;return false;}seen.add(id);return true;});
  const unit=String(d['Metric Unit']||'').trim().toLowerCase();
- const planned=unique.filter(r=>r.verified&&!excluded(r)&&(aggregation==='Completion Count'||!unit||!r.values['Metric Name']||String(r.values['Metric Name']).trim().toLowerCase()===unit));
- const eligible=planned.filter(r=>(!publication||completedStatus(r.values.Status))&&(!k.recordRule?.completedOnly||completedStatus(r.values.Status)));
+ const planned=unique.filter(r=>!excluded(r)&&(aggregation==='Completion Count'||!unit||!r.values['Metric Name']||String(r.values['Metric Name']).trim().toLowerCase()===unit));
+ const eligible=planned.filter(r=>r.verified&&(!publication||completedStatus(r.values.Status))&&(!k.recordRule?.completedOnly||completedStatus(r.values.Status)));
  const measured=eligible.filter(r=>numeric(r.values['Metric Value'])!==null&&measurementDate(r.values['Record Date']));
  const down=d.Direction==='Decrease',issues:string[]=[];
  if(k.recordRule?.method==='Manual')issues.push('Review the legacy Manual reporting rule before adopting records.');
@@ -24,11 +24,11 @@ export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
  const byDate=(a:KpiRecord,b:KpiRecord)=>measurementDate(b.values['Record Date']).localeCompare(measurementDate(a.values['Record Date']))||timestamp(b).localeCompare(timestamp(a))||b.id.localeCompare(a.id);
  if(aggregation==='Numeric Latest'){
   // A snapshot owns all three values. Never add repeated observations of the same account.
-  const latest=[...planned].filter(r=>measurementDate(r.values['Record Date'])&&(numeric(r.values['Metric Value'])!==null||numeric(r.values['Record Target'])!==null)).sort(byDate)[0];
+  const latest=[...measured].sort(byDate)[0]||[...planned].filter(r=>measurementDate(r.values['Record Date'])&&numeric(r.values['Record Target'])!==null).sort(byDate)[0];
   if(latest){current=eligible.includes(latest)?numeric(latest.values['Metric Value']):null;target=numeric(latest.values['Record Target']);baseline=numeric(latest.values.Baseline)??0;if(target===null)issues.push('Set the target on the latest dated record.');}
  }else if(aggregation==='Completion Count'){
-  // Each unique planned activity is one goal; its completed state contributes one actual.
-  target=planned.length||null;baseline=target===null?null:0;current=planned.length?eligible.length:null;
+  // The plan is independent of result approval. Only verified completed activities contribute actuals.
+  target=planned.length||null;baseline=target===null?null:0;current=eligible.length||planned.some(r=>r.verified)?eligible.length:null;
  }else{
   const missing=planned.filter(r=>numeric(r.values['Record Target'])===null);
   if(missing.length)issues.push(`Set a Record Target on ${missing.length} linked record${missing.length===1?'':'s'}.`);

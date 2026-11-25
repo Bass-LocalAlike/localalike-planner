@@ -11,10 +11,10 @@ KPI Records retains Record Target and Baseline. Metric Unit, direction and aggre
 ## Calculation contract
 
 - Latest total: select the latest dated approved record, taking its actual, target and baseline together. Never sum repeated follower snapshots.
-- Sum: sum unique approved non-cancelled records’ targets and baselines, including planned records with targets. Sum reported dated actuals separately. A missing target blocks percentage calculation rather than treating the blank as zero.
-- Count: each unique approved planned activity is one goal; each completed activity is one actual. The target is the record count, with starting count zero.
-- Per-record threshold: each unique approved planned clip defines one goal and its own Record Target. Overview shows qualifying clips / planned clip count and combined target views separately. Required Clips is preserved as legacy metadata but does not override the record-derived denominator. Existing planned capacity must be represented by records; no clips are invented.
-- Average: average targets/baselines across the same unique approved planned record set; average dated reported actuals.
+- Sum: sum unique non-cancelled planned records’ targets and baselines, including planned records with targets. Sum reported dated actuals separately. A missing target blocks percentage calculation rather than treating the blank as zero.
+- Count: each unique planned activity is one goal; each completed activity is one actual. The target is the record count, with starting count zero.
+- Per-record threshold: each unique planned clip defines one goal and its own Record Target. Overview shows qualifying clips / planned clip count and combined target views separately. Required Clips is preserved as legacy metadata but does not override the record-derived denominator. Existing planned capacity must be represented by records; no clips are invented.
+- Average: average targets/baselines across the same unique planned record set; average dated reported actuals.
 
 Blank actual is not reported; actual zero is measured zero. Blank record baseline means a zero starting point. Decrease permits a zero target when the baseline is greater. Editor-created planned goals may be approved without inventing actuals. Reporter results remain pending. Changing only a goal/baseline retains source approval; source, metric or KPI changes require review.
 
@@ -23,3 +23,5 @@ Blank actual is not reported; actual zero is measured zero. Blank record baselin
 Automated checks cover removed goal columns, metadata-only KPI creation, record goals, sums, planned goals, latest selection, baseline growth/decrease, zero/blank, clipping, cancellation, deduplication, role boundaries, safe retries and Meta approval retention. Browser checks use isolated local data and show immediate 50% recalculation after editing record actual/target and a 390px form without horizontal overflow.
 
 The complete production save flow with the replacement scripts cannot be verified until the owner installs/deploys them. No production result/goal, approval or historical date was changed for these tests. Existing blank Metric Unit values need explicit configuration by the owner. Legacy #REF! formulas, full historical reconstruction and booking/refund ingestion remain separate work; no broad migration was run.
+
+Planning goals are independent of result verification: all active, unique planned records define count/clip goals; only approved results contribute actuals. The latest-value method selects the latest approved dated actual, with a planned goal fallback when no actual has been reported. Unverified results must not shrink a goal denominator.
