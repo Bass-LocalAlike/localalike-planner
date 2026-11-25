@@ -87,7 +87,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  return <Tabs.Root className="content-workspace" value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
   <DialogHeader className="content-workspace-header">
    <DialogDescription>{entry.record.id} · Edit Content</DialogDescription>
-   <DialogTitle title={title}>{title||'Untitled content'}</DialogTitle>
+   <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
    <div className="content-workspace-meta"><RecordStatus status={displayStatus}/><span>{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span>{form.Platform}</span>}</div>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
@@ -127,7 +127,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
      </div>
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
-     <section className="content-card">{renderTitle}</section>
+
      <div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div>
      {creative.some(field=>field.name==='Final URL')&&<section className="content-card">
       <h3>Final assets</h3>
