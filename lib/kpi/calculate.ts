@@ -2,7 +2,7 @@ import {activeKpi,type Kpi,type KpiRecord} from './model';
 export const numeric=(v:unknown):number|null=>v===''||v==null||typeof v==='string'&&!v.trim()||typeof v==='boolean'||!Number.isFinite(Number(v))?null:Number(v);
 export function measurementDate(v:unknown){const s=String(v||'').trim();let iso=s.slice(0,10);const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)iso=`${Number(m[3])-(Number(m[3])>=2400?543:0)}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&!isNaN(Date.parse(iso))&&new Date(iso).toISOString().slice(0,10)===iso?iso:'';}
 export const completedStatus=(v:unknown)=>/^(completed|success|published|posted|done|ลงแล้ว|เผยแพร่แล้ว|เสร็จแล้ว|เสร็จสิ้น|สำเร็จ)$/i.test(String(v||'').trim());
-const excluded=(r:KpiRecord)=>/^(cancelled|canceled|archived|refunded|not kpis \[factors\])$/i.test(String(r.values.Status||'').trim());
+export const recordExcluded=(r:KpiRecord)=>/^(cancelled|canceled|archived|refunded|not kpis \[factors\])$/i.test(String(r.values.Status||'').trim());
 function identity(r:KpiRecord,publication:boolean){const v=r.values;let url=String(v['Evidence URL']||'');try{const parsed=new URL(url);parsed.protocol='https:';parsed.hostname=parsed.hostname.replace(/^(www|m|mbasic)\./,'');parsed.hash='';for(const key of [...parsed.searchParams.keys()])if(/^(utm_|fbclid$|igshid$|igsh$|mibextid$|ref$|refsrc$|__tn__$|__cft__$)/i.test(key))parsed.searchParams.delete(key);parsed.searchParams.sort();url=parsed.toString().replace(/\/$/,'');}catch{}return publication&&/^https?:\/\//.test(url)?url:v['Source Reference']?[v['Source Type'],v.Channel,v['Source Reference'],v['Metric Name']].join(':'):r.id;}
 const timestamp=(r:KpiRecord)=>String(r.values['Updated At']||r.values['Created At']||'');
 export function recordAchievement(r:KpiRecord,k?:Kpi){const value=numeric(r.values['Metric Value']),target=numeric(r.values['Record Target']),base=numeric(r.values.Baseline)??0,down=k?.definition.Direction==='Decrease';return r.measurementType==='Completion'||value===null||target===null||target===base||down&&base<target||!down&&target<base?null:down?(base-value)/(base-target):(value-base)/(target-base);}
@@ -12,7 +12,7 @@ export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
  // Newest source revision wins even when cancelled, pending or archived. Older revisions must not revive it.
  const unique=[...linked].sort((a,b)=>timestamp(b).localeCompare(timestamp(a))||b.id.localeCompare(a.id)).filter(r=>{const id=identity(r,publication);if(seen.has(id)){duplicates++;return false;}seen.add(id);return true;});
  const unit=String(d['Metric Unit']||'').trim().toLowerCase();
- const planned=unique.filter(r=>!excluded(r)&&(aggregation==='Completion Count'||!unit||!r.values['Metric Name']||String(r.values['Metric Name']).trim().toLowerCase()===unit));
+ const planned=unique.filter(r=>!recordExcluded(r)&&(aggregation==='Completion Count'||!unit||!r.values['Metric Name']||String(r.values['Metric Name']).trim().toLowerCase()===unit));
  const eligible=planned.filter(r=>r.verified&&(!publication||completedStatus(r.values.Status))&&(!k.recordRule?.completedOnly||completedStatus(r.values.Status)));
  const measured=eligible.filter(r=>numeric(r.values['Metric Value'])!==null&&measurementDate(r.values['Record Date']));
  const down=d.Direction==='Decrease',issues:string[]=[];

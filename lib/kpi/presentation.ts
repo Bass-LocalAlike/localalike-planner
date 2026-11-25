@@ -1,4 +1,4 @@
-import {recordAchievement} from './calculate';
+import {recordAchievement,recordExcluded} from './calculate';
 import {isBudgetKpi,type Kpi,type KpiData,type KpiRecord} from './model';
 export type KpiMutationResult=Record<string,unknown>&{record?:KpiRecord|null;kpi?:Kpi;kpis?:Kpi[];records?:KpiRecord[];recalculationWarning?:string};
 export function applyKpiResult(data:KpiData|null,result:KpiMutationResult){
@@ -18,3 +18,5 @@ export function readableKpiError(error:unknown){const m=error instanceof Error?e
 export function recordNumericProgress(record:KpiRecord,kpis:Kpi[]){return recordAchievement(record,kpis.find(k=>record.relatedKpiIds.includes(k.id)));}
 
 export function perClipTargetLabel(k:Kpi){return `Each clip has its own target · Combined target ${k.targetValue==null?'not set':k.targetValue.toLocaleString()} ${String(k.definition['Metric Unit']||'')}`;}
+
+export function recordNeedsReview(r:KpiRecord){return !recordExcluded(r)&&!!(r.metaSync?.discrepancy||!r.verified&&r.values['Metric Value']!==''&&r.values['Metric Value']!=null);}
