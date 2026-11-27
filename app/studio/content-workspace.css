@@ -129,3 +129,40 @@
  .content-workspace-tabs button {font-size:clamp(.65rem,2.7vw,.8rem);padding-inline:2px}
  .content-task-row {grid-template-columns:minmax(0,1fr) minmax(0,104px)}
 }
+/* Direct document editing and a compact, accessible production timeline. */
+.content-direct-editor textarea {display:block;width:100%;min-height:9rem;height:12rem;resize:vertical;border:0;background:transparent;box-shadow:none;padding:8px 0;font:inherit;font-size:1rem;line-height:1.6;color:inherit}
+.content-direct-editor.is-expanded textarea {height:55dvh;min-height:20rem}
+.content-direct-editor .studio-rich-content {max-height:18rem;min-height:9rem;padding:8px 0;border:0;background:transparent;font-size:1rem;line-height:1.6}
+.content-direct-editor.is-expanded .studio-rich-content {max-height:none;min-height:45dvh}
+.content-prose-card {border-color:transparent;box-shadow:none;border-radius:10px}
+.content-workspace-scroll {background:#fafbfc}
+.content-quick-navigation button {display:block;width:100%;min-height:42px;padding:8px 0;text-align:left;border-bottom:1px solid #e5e9f0;color:#2454bd;font-size:.9rem}
+.content-status-actions {display:flex;gap:8px;flex-wrap:wrap}
+.content-cancel-button {color:#b42332!important;background:transparent!important}
+.content-workspace .studio-linked-tasks {position:relative;padding-left:22px}
+.content-workspace .studio-linked-tasks::before {content:'';position:absolute;left:6px;top:50px;bottom:30px;width:1px;background:#d7dfe9}
+.content-workspace .studio-linked-task {position:relative;border:0;border-bottom:1px solid #e0e6ef;border-radius:0;padding:10px 6px;background:transparent}
+.content-workspace .studio-linked-task::before {content:'';position:absolute;left:-21px;top:18px;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #315bc5}
+.content-workspace .content-task-quiet::before {border-color:#7a8796;background:#edf0f4}
+.content-task-insert {display:flex;justify-content:center;min-height:28px}
+.content-task-insert button {height:28px;font-size:.8rem;opacity:.6}
+.content-task-insert:hover button,.content-task-insert:focus-within button {opacity:1;background:#eaf0ff}
+.content-task-order {display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+.content-task-order button {min-height:30px;font-size:.75rem;color:#315bc5}
+.content-task-order button:disabled {opacity:.35}
+.content-workspace-footer button {min-height:40px}
+.content-workspace-meta {font-size:.875rem}
+.content-help,.content-overview-summary dt {font-size:.875rem}
+.content-workspace :is(button,a,input,textarea,select,[contenteditable]):focus-visible {outline:2px solid #3567d8;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.content-workspace * {scroll-behavior:auto!important;transition:none!important}}
+.content-creative-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.38fr);gap:18px;align-items:start}
+.content-creative-layout>.content-field-grid {margin:0;grid-template-columns:minmax(0,1fr)}
+.content-creative-context {position:sticky;top:0}
+.content-creative-context :is(img,video) {width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-bottom:12px}
+.content-creative-context .content-overview-summary {grid-template-columns:1fr;margin-top:18px;gap:12px}
+@media(max-width:760px){.content-creative-layout {grid-template-columns:minmax(0,1fr)}.content-creative-context {position:static}}
+.content-workspace-meta .studio-record-status {display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;background:#edf2fc}
+.content-workspace-meta .studio-record-status svg {width:15px;height:15px}
+.content-direct-editor textarea {height:9rem;min-height:7rem;border-color:transparent!important}
+.content-direct-editor textarea:focus {border-color:#a7bce8!important}
+.content-direct-editor.is-expanded textarea {height:55dvh}

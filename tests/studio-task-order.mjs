@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {entries,linkedTasks}=require('../lib/studio/model.ts');
+const {insertionSequence,planTaskMove}=require('../lib/studio/task-order.ts');
+const table=(sheet,headers,rows)=>({sheet,schema:{headers,fields:headers.map((name,i)=>({name,column:i+1,editable:true}))},rows:rows.map((values,i)=>({id:values[0],row:i+2,values}))});
+const data={completedStatuses:['completed'],tables:{Planner:table('Planner',['ID','Topic / Campaign'],[['M1','Test']]),Tracker:table('Tracker',['Task ID','Content Reference / Planner Row','Related Record Type','Sequence','Workflow Stage','Status','Assigned To','Deadline'],[['A','M1','Content','1','Design','Not Started','Alice','2026-12-01'],['B','M1','Content','2','Review','Not Started','Bob','2026-12-02'],['C','M1','Content','3','Publish','Not Started','Chris','2026-12-03']])}};
+const parent=entries(data).find(e=>e.source==='Planner');
+const rows=linkedTasks(data,parent);
+assert.equal(insertionSequence(data,rows,0),'0.5');assert.equal(insertionSequence(data,rows,1),'1.5');assert.equal(insertionSequence(data,rows,3),'4');assert.equal(insertionSequence(data,[],0),'1');
+const original=JSON.stringify(data);
+const change=planTaskMove(data,parent,rows[0],1);assert.deepEqual(change,{Sequence:'2.5'});assert.equal(JSON.stringify(data),original);
+const copy=JSON.parse(original);copy.tables.Tracker.rows[0].values[3]=change.Sequence;
+assert.deepEqual(linkedTasks(copy,parent).map(r=>r.id),['B','A','C']);assert.equal(copy.tables.Tracker.rows[0].values[6],'Alice');assert.equal(copy.tables.Tracker.rows[0].values[7],'2026-12-01');
+const legacy=JSON.parse(original);legacy.tables.Tracker.rows.forEach((row,index)=>row.values[4]='Custom stage '+index);assert.throws(()=>planTaskMove(legacy,parent,legacy.tables.Tracker.rows[0],1),/dependencies/);
+const duplicate=JSON.parse(original);duplicate.tables.Tracker.rows[1].values[3]='1';assert.throws(()=>insertionSequence(duplicate,linkedTasks(duplicate,parent),1),/unique positive/);
+const locked=JSON.parse(original);locked.tables.Tracker.schema.fields[3].editable=false;assert.throws(()=>insertionSequence(locked,rows,1),/unavailable/);
+console.log('PASS insertion at all positions, persistent ordering, immutable IDs/assignments/dates, dependency conflict rejection and schema protection');
