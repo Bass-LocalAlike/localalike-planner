@@ -1,0 +1,13 @@
+# Background saves
+
+Studio record create/edit, calendar moves, task updates, normal KPI record/definition writes and marketing database edits accept the change into an account-scoped browser outbox before closing the editor. Notifications lists Queued, Saving, Saved, Needs attention and Stopped. No saving indicator is treated as a successful sheet write.
+
+Existing Studio record fields and dates are overlaid locally while pending. A failed job reveals the last server snapshot and retains its proposed fields in Notifications. Same-record work stays ordered. Failed predecessors block their own successors while unrelated records continue. Server-normalized dates and confirmed KPI versions are adopted only by never-sent successors of that same record. Active or uncertain payloads never change on retry.
+
+Browser localStorage retains only submitted changes, labels, minimal completion metadata and returned versions where needed. Queues are partitioned by signed-in email; Web Locks coordinate multiple tabs. API requests include the queue owner's email, which is checked against the current authenticated user before writes. Existing backend permissions, field validation and conflict checks remain in force. Public shared-report adapters, access changes, credential settings and external messages retain their existing synchronous flow.
+
+Studio and marketing background writes use encrypted durable D1 receipts after permission checks. A unique owner/scope/request key prevents concurrent or later duplicate execution. A completed request returns its original result. An ambiguous claimed request is not blindly re-executed; the user must inspect it and retry later. KPI writes retain their existing Apps Script journal and audit receipts. No Apps Script replacement or deployment is required.
+
+The queue runs while the site is open. Closing the browser may pause unsent requests; they resume when the same account returns in the same browser. It is not an unattended server worker or a cross-device queue. Leaving with pending work prompts a browser warning. Browser storage failure rejects enqueue and leaves the editor open.
+
+Validation: isolated real Studio editor closed in 47 ms while its QA backend held the request for seven seconds; calendar title updated optimistically, and Notifications changed from Saving to Saved. A deliberate isolated failure retained its request and succeeded on retry. Mobile notification view checked. Unit tests cover ordered work, unrelated continuation, exact retries, storage failure, reload recovery, cross-tab exclusion, date normalization, KPI version chaining, optimistic rollback and durable server receipts, including uncertain creates. No invented production records were saved for verification.

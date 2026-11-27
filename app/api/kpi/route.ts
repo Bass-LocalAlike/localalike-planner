@@ -42,6 +42,7 @@ export async function GET(request:Request){try{
 export async function POST(request:Request){try{
  if(request.headers.get('origin')!==new URL(request.url).origin)throw new AccessError('Open this action from Planner.',403);
  const c=await context(request);if(!c.user)throw new AccessError('Sign in required.',401);if(!c.projectId)throw new AccessError('Choose a project first.',400);
+ if(request.headers.get('X-Background-Save')==='1'&&request.headers.get('X-Save-Owner')?.toLowerCase()!==c.user.email.toLowerCase())throw new AccessError('Sign in with the account that queued this save.',403);
  const actorEmail=c.user.email;
  const input=await request.json() as Record<string,unknown>,action=String(input.action),allowed=['kpi.create','kpi.updateDefinition','kpi.getAccess','kpi.setAccess','kpi.addCategory','kpi.records.create','kpi.records.update','kpi.records.verify','kpi.records.setRule','kpi.records.syncMeta','kpi.records.refreshMeta'];if(!allowed.includes(action))throw new AccessError('Unsupported KPI action.',400);
  if(action==='kpi.records.refreshMeta')return json(await refreshMetaProject(c.user.email,c.projectId,{recordIds:input.recordIds as string[]|undefined,approve:input.approve===true,force:input.force===true,resolution:input.resolution as 'accept'|'keep'|undefined,expectedSourceValue:input.expectedSourceValue as number|undefined}));
