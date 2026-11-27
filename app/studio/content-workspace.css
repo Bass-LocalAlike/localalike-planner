@@ -160,3 +160,10 @@
 .studio-content-editor .content-task-warning{padding:0;background:transparent;color:#8a6c3f;font-size:12px;margin-bottom:12px}
 .studio-content-editor .content-workspace-panel[data-state=active]{animation:content-panel-in .16s ease-out}
 @keyframes content-panel-in{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+/* Keep the insertion target separate from both neighboring cards. */
+.studio-content-editor .content-task-insert{min-height:50px;padding-block:9px;align-items:center}
+.studio-content-editor .content-task-insert button{display:inline-flex;align-items:center;gap:5px;min-height:30px;height:30px;padding:5px 10px;border-radius:8px;line-height:1.3}
+.studio-content-editor .studio-linked-task.content-task-mine{border-color:#a9c2ed;background:#f7faff;box-shadow:inset 3px 0 0 #668fd2}
+.studio-content-editor .studio-linked-task.content-task-mine::before{border-color:#4476c8;background:#e9f1ff}
+.studio-content-editor .content-task-row summary .content-my-task-label{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:550;line-height:1.4;padding:2px 7px;margin-left:8px;border-radius:6px;color:#3b65a6;background:#e5edfb}
+@media(max-width:760px){.studio-content-editor .content-task-insert{min-height:48px;padding-block:8px}.studio-content-editor .content-task-row summary .content-my-task-label{font-size:11px}}
