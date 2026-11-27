@@ -11,3 +11,9 @@ Task display sorts the existing positive Sequence values. Insertion uses a midpo
 No database migration, new API endpoint or Apps Script deployment is required. Task writes and content writes retain existing permission checks, stale-value checks and request identities. Public share behavior is unchanged.
 
 Validation: local isolated UI checks for direct bilingual editing, expansion/tab retention, unsaved-change confirmation, queued save and read-back, timeline reordering/insertion, cancellation confirmation, performance missing-data state and mobile layout. Existing automated posting, date move, project/exhibition scope, rich-text, outbox and KPI flow checks pass. Full repository TypeScript checking still reports pre-existing errors outside the modified content components.
+
+## Visual refinement
+
+Consolidated the content workspace styles into a single scoped stylesheet: compact header, consistent type scale, quiet metadata, icon tabs, balanced creative/sidebar widths and restrained status colors. Final URL has one shared controlled editor, mounted in the current Creative or Publishing context, so users can edit it from either tab without duplicate inputs. Task creation/linking now has an aligned toolbar; linking opens beside it. Single-task timelines omit redundant reorder controls. Multi-task reorder buttons retain accessible names. Footer status describes unsaved input without claiming queued requests are confirmed. Cancel Content remains visible but disabled with an explanation if the source schema has no supported cancellation status. No new status is invented.
+
+Local desktop/mobile checks confirmed that asset edits carry across tabs and save through the existing outbox; mobile page/dialog width stays within the viewport. Motion uses brief tab feedback, immediate press feedback and reduced-motion overrides.

@@ -2,7 +2,7 @@
 
 import {useId,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Popover,Tabs} from 'radix-ui';
-import {ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
+import {CalendarDays,ChartNoAxesColumn,FolderOpen,House,ListChecks,PenTool,Send,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
@@ -16,6 +16,7 @@ export const contentTabs=['Overview','Creative','Publishing','Tasks','Performanc
 export type ContentTab=typeof contentTabs[number];
 
 const platformOf=(name:string)=>/\b(?:FB|Facebook)\b/i.test(name)?'Facebook':/\b(?:IG|Instagram)\b/i.test(name)?'Instagram':/tiktok/i.test(name)?'TikTok':null;
+const tabIcons={Overview:House,Creative:PenTool,Publishing:Send,Tasks:ListChecks,Performance:ChartNoAxesColumn};
 const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
@@ -60,15 +61,16 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
   const text=form[field.name]||'';
   const open=expanded.includes(field.name);
   const toggle=()=>setExpanded(current=>open?current.filter(name=>name!==field.name):[...current,field.name]);
+  const label=field.name==='Brief or Raw Assets Link'?'Creative brief':/^notes?$/i.test(field.name)?'Editorial notes':field.name;
   const rich=field.name==='Brief or Raw Assets Link';
   const canEditField=canEdit&&field.editable;
   if(focusable(field))return <section className="content-field content-field-wide content-card content-prose-card" key={field.name}>
-   <header><h4>{field.name}</h4><div className="content-field-tools">
+   <header><h4>{label}</h4><div className="content-field-tools">
     <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={id} onClick={toggle}>{open?<Minimize2/>:<Maximize2/>}{open?'Collapse':'Expand'}</Button>
    </div></header>
    <div id={id} className={open?'content-direct-editor is-expanded':'content-direct-editor'}>{rich?<RichBrief value={text} onChange={next=>onSet(field.name,next)} readOnly={!canEditField}/>:<textarea aria-label={field.name} value={text} readOnly={!canEditField} onChange={event=>onSet(field.name,event.target.value)} placeholder="Nothing added yet."/>}</div>
   </section>;
-  return <div className={`content-field${/^(final url|FB Post|IG Post)$/i.test(field.name)?' content-field-wide':''}`} key={field.name}>
+  return <div className={`content-field${/^(final url)$/i.test(field.name)?' content-field-wide':''}`} key={field.name}>
    {field.name==='Platform'&&field.multiple&&field.options?.length&&canEditField&&!field.formulaControlled
     ?<PlatformPicker options={field.options} current={text} onChange={next=>onSet(field.name,next)}/>
     :renderField(field)}
@@ -76,18 +78,20 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  };
  const readiness=production.posted||/^published$/i.test(savedStatus)?'Published':/^cancell?ed$/i.test(savedStatus)?'Cancelled':!production.available?'Production status unavailable':!production.total?'No production tasks':production.ready?'Production complete':'Production in progress';
  const link=(label:string,url:string)=>safeLink(url)?<a key={label} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>{label}</a>:null;
+ const assetField=fields.find(field=>field.name==='Final URL');
+ const assetEditor=<div className="content-asset-editor">{assetField&&render(assetField)}<div className="content-asset-actions">{safeLink(finalUrl||'')?<a href={finalUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={16}/>Open final assets<ExternalLink size={14}/></a>:<p className="content-help">Add the folder, artwork or video link.</p>}</div></div>;
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
  return <Tabs.Root className="content-workspace" value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
   <DialogHeader className="content-workspace-header">
    <DialogDescription>{entry.record.id||'New content'} · Edit Content</DialogDescription>
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
-   <div className="content-workspace-meta"><RecordStatus status={displayStatus}/><span>{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span>{form.Platform}</span>}</div>
+   <div className="content-workspace-meta"><RecordStatus status={displayStatus}/><span className="content-date-meta"><CalendarDays size={15}/>{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span className="content-platform-meta">{form.Platform.split(',').map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</div>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </DialogHeader>
-  <Tabs.List className="content-workspace-tabs" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
+  <Tabs.List className="content-workspace-tabs" aria-label="Content workspace">{contentTabs.map(name=>{const Icon=tabIcons[name];return <Tabs.Trigger key={name} type="button" value={name}><Icon size={16}/>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>;})}</Tabs.List>
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
     <Tabs.Content forceMount value="Overview" data-content-tab="Overview" className="content-workspace-panel">
@@ -110,23 +114,22 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
 
-     <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context">{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:<p className="content-help">{finalUrl?'Final assets are available in the linked folder.':'No final assets linked yet.'}</p>}{link('Open final assets',finalUrl)}<dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
+     <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context"><h3>Final assets</h3>{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:null}{tab!=='Publishing'&&assetEditor}<div className="content-context-divider"/><h3>Content details</h3><dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
 
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
-     <section className="content-card"><h3>1 · Publishing readiness and setup</h3><p className="content-readiness">{readiness}</p><p className="content-help">{progressText}</p><div className="content-field-grid">{shared.filter(field=>!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link/i.test(field.name)).map(render)}</div></section>
+     <section className="content-card"><h3>Publishing setup</h3><p className="content-readiness">{readiness}</p><p className="content-help">{progressText}</p><div className="content-field-grid">{shared.filter(field=>!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link/i.test(field.name)).map(render)}</div></section>
      {shared.some(isPromotion)&&<section className="content-publishing-section"><h3>Promotion</h3><div className="content-field-grid">{shared.filter(isPromotion).map(render)}</div></section>}
      {additional.length>0&&<details className="content-additional"><summary>Additional details</summary><div className="content-field-grid">{additional.filter(field=>!/^prior\/status$/i.test(field.name)).map(render)}</div></details>}
-     <section className="content-publishing-section"><h3>2 · Caption</h3><div className="content-field-grid">{publishing.filter(isCaption).map(render)}</div></section>
-     <section className="content-publishing-section"><h3>3 · Final assets and resource links</h3><div className="content-workspace-links">{link('Open final assets',finalUrl)}</div><div className="content-field-grid">{fields.filter(field=>field.name==='Final URL'||publishing.includes(field)&&/url|link/i.test(field.name)&&!/post/i.test(field.name)).map(render)}</div></section>
-     <section className="content-publishing-section"><h3>4 · Update publishing status</h3><div className="content-status-actions">{statusActions}</div></section>
-     <section className="content-publishing-section"><h3>5 · Published post links</h3><p className="content-help">Add or update links after publishing. Existing performance relationships are retained.</p><div className="content-field-grid">{publishing.filter(field=>!/caption/i.test(field.name)&&!!platformOf(field.name)).map(render)}</div></section>
+     <section className="content-publishing-section">{publishing.filter(isCaption).length!==1&&<h3>Caption</h3>}<div className="content-field-grid">{publishing.filter(isCaption).map(render)}</div></section>
+     <section className="content-publishing-section"><h3>Final assets</h3>{tab==='Publishing'&&assetEditor}<div className="content-field-grid">{publishing.filter(field=>/url|link/i.test(field.name)&&!/post/i.test(field.name)).map(render)}</div></section>
+     <section className="content-publishing-section"><h3>Publishing status</h3><div className="content-status-actions">{statusActions}</div></section>
+     <section className="content-publishing-section"><h3>Published post links</h3><p className="content-help">Add the live post URLs after publishing.</p><div className="content-field-grid">{publishing.filter(field=>!/caption/i.test(field.name)&&!!platformOf(field.name)).map(render)}</div></section>
 
     </Tabs.Content>
    </form>
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
-    <p className="content-help">{progressText} · {linked.length} linked in total</p>
-    {(overdue>0||blocked>0)&&<p className="content-task-warning">{overdue} overdue · {blocked} blocked</p>}
+    {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} waiting on earlier tasks`].filter(Boolean).join(' · ')}</p>}
     {taskContent}
    </Tabs.Content>
    <Tabs.Content value="Performance" className="content-workspace-panel">
