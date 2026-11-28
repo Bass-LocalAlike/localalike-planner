@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (error) return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(error)}`, REDIRECT_URI));
   if (!code || !state || state !== expectedState) return NextResponse.redirect(new URL("/?meta=invalid-state", REDIRECT_URI));
   try {
-    const setting = await env.DB.prepare("SELECT encrypted_value AS encryptedValue FROM meta_settings WHERE key = 'app_secret'").first<{ encryptedValue: string }>();
+    const setting = await env.DB!.prepare("SELECT encrypted_value AS encryptedValue FROM meta_settings WHERE key = 'app_secret'").first<{ encryptedValue: string }>();
     if (!setting) throw new Error("Meta App Secret is not configured");
     const appSecret = await decryptValue(setting.encryptedValue);
     const tokenUrl = new URL(`${GRAPH}/oauth/access_token`);

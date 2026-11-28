@@ -19,7 +19,7 @@ async function assets(token:string,storedJson:string){const fields="id,name,acce
 
 export async function GET(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
- const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
+ const stored=await env.DB!.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
   const url=new URL(request.url),days=Math.max(1,Math.min(90,Number(url.searchParams.get("days")||7)||7)),platform=url.searchParams.get("platform")||"all",until=new Date(),since=new Date(until.getTime()-(days-1)*86400000),sinceDate=since.toISOString().slice(0,10),untilDate=new Date(until.getTime()+86400000).toISOString().slice(0,10);
   const token=await decryptValue(stored.encryptedToken),connected=await connectedPages();if(!connected.length)throw new Error("No Facebook Pages are assigned to this Meta connection");

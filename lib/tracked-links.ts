@@ -8,7 +8,7 @@ export function normalizeSlug(value: string) {
 
 export function destinationWithUtm(link: Record<string, unknown>) {
   const url = new URL(String(link.destinationUrl));
-  const fields = [["utm_source", link.utmSource], ["utm_medium", link.utmMedium], ["utm_campaign", link.utmCampaign], ["utm_content", link.utmContent], ["utm_term", link.utmTerm]];
+  const fields: Array<[string, unknown]> = [["utm_source", link.utmSource], ["utm_medium", link.utmMedium], ["utm_campaign", link.utmCampaign], ["utm_content", link.utmContent], ["utm_term", link.utmTerm]];
   for (const [key, value] of fields) if (value) url.searchParams.set(key, String(value));
   return url.toString();
 }

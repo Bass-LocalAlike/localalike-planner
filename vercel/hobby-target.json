@@ -1,0 +1,12 @@
+{
+  "nonCommercialUseConfirmedByOwner": true,
+  "repository": "Bass-LocalAlike/localalike-planner",
+  "branch": "migration/vercel-hobby",
+  "hosting": {"provider":"Vercel","requiredPlan":"hobby","teamId":"team_B9UmzQgwoQuHP6FI1qHOsjTK","teamSlug":"bass19","planVerified":false,"projectId":null},
+  "database": {"provider":"Cloudflare D1","accountId":"0bf56deb1ff5e3c69b08fcf0d83d6d2a","databaseId":"8c478e31-e49f-4854-ba18-55d4bc0077aa","name":"localalike-planner-db","planVerifiedFree":true,"bridgeEnabled":false,"fullSourceRestored":false},
+  "files": {"provider":"Vercel private Blob","hobbyNoOveragePolicyVerified":true,"storeId":null,"sourceBytesMeasured":false,"fullSourceRestored":false,"largeDirectUploadsVerified":false},
+  "authentication": {"proposed":"Google sign-in with unchanged email allowlist/roles","ownerApprovalReceived":false,"configured":false,"legacyHeaderTrustDisabled":true},
+  "automations": {"hourlyScheduler":"Existing Cloudflare Free Worker","enabled":false,"verified":false},
+  "originalEncryptionKeyTransferred":false,
+  "cutover": {"productionDnsChanged":false,"sourceSiteDisconnected":false,"paidServicesActivated":false,"approvalReceived":false}
+}

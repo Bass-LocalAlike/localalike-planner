@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const t=JSON.parse(fs.readFileSync(new URL('../../vercel/hobby-target.json',import.meta.url),'utf8'));
+const blockers=[];
+if(!t.hosting.planVerified||!t.hosting.projectId)blockers.push('Authorize Vercel; verify Hobby and reuse the intended project.');
+if(!t.authentication.ownerApprovalReceived||!t.authentication.configured)blockers.push('Choose and approve the portable sign-in method, then configure and verify it.');
+if(!t.database.fullSourceRestored||!t.files.fullSourceRestored||!t.originalEncryptionKeyTransferred)blockers.push('Complete lossless data/object restoration with the original encryption key.');
+if(!t.files.sourceBytesMeasured||!t.files.storeId)blockers.push('Verify private Blob Hobby storage and source usage fit.');
+if(!t.files.largeDirectUploadsVerified)blockers.push('Preserve 5 MB / 20 MB uploads using verified direct private upload.');
+if(!t.automations.verified)blockers.push('Verify the free hourly replacement before changing the existing schedule.');
+console.log(JSON.stringify({readyForTraffic:!blockers.length,paidServicesActivated:false,dnsChanged:false,blockers},null,2));if(blockers.length)process.exitCode=2;

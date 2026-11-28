@@ -11,6 +11,6 @@ export async function POST(request: Request) {
   const appSecret = body?.appSecret?.trim() ?? "";
   if (appSecret.length < 16) return NextResponse.json({ error: "Enter the complete Meta App Secret" }, { status: 400 });
   const encrypted = await encryptValue(appSecret), now = new Date().toISOString();
-  await env.DB.prepare("INSERT INTO meta_settings (key, encrypted_value, updated_by, updated_at) VALUES ('app_secret', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET encrypted_value = excluded.encrypted_value, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(encrypted, user.email, now).run();
+  await env.DB!.prepare("INSERT INTO meta_settings (key, encrypted_value, updated_by, updated_at) VALUES ('app_secret', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET encrypted_value = excluded.encrypted_value, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(encrypted, user.email, now).run();
   return NextResponse.json({ ok: true });
 }

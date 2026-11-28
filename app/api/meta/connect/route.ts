@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const user = await getChatGPTUser();
   const role = user ? await getRole(user.email) : null;
   if (!user || !canManageRoles(role)) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
-  const configured = await env.DB.prepare("SELECT 1 AS present FROM meta_settings WHERE key = 'app_secret'").first();
+  const configured = await env.DB!.prepare("SELECT 1 AS present FROM meta_settings WHERE key = 'app_secret'").first();
   if (!configured) return NextResponse.redirect(new URL("/?meta=secret-required", REDIRECT_URI));
   const state = crypto.randomUUID();
   const authorization = new URL("https://www.facebook.com/v26.0/dialog/oauth");

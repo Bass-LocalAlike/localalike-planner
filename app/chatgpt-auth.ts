@@ -19,6 +19,9 @@ const SIGN_OUT_PATH = "/signout-with-chatgpt";
 const CALLBACK_PATH = "/callback";
 
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
+  // Sites-supplied identity headers are untrusted on a standalone deployment.
+  // Keep access closed until the approved portable provider is installed.
+  if (process.env.PLANNER_RUNTIME === "vercel" || process.env.VERCEL === "1") return null;
   const requestHeaders = await headers();
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);

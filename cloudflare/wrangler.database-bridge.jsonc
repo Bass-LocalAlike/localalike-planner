@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "localalike-planner",
+  "account_id": "0bf56deb1ff5e3c69b08fcf0d83d6d2a",
+  "main": "database-bridge.ts",
+  "compatibility_date": "2026-05-15",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "vars": {"PLANNER_DATABASE_BRIDGE_ENABLED": "false"},
+  "d1_databases": [{"binding":"DB","database_name":"localalike-planner-db","database_id":"8c478e31-e49f-4854-ba18-55d4bc0077aa"}],
+  "triggers": {"crons":[]}
+}
