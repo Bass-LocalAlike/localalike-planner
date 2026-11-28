@@ -11,7 +11,10 @@
     "build": "node scripts/run-framework.mjs build",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "migration:audit": "node scripts/migration/preflight.mjs",
+    "migration:prepare": "node scripts/migration/prepare-cloudflare.mjs",
+    "migration:dry-run": "node node_modules/wrangler/bin/wrangler.js deploy --config dist/server/wrangler.migration.json --dry-run --outdir dist/migration/dry-run"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

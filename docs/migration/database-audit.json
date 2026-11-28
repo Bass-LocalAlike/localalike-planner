@@ -1,0 +1,117 @@
+{
+  "atomicSnapshot": false,
+  "completeBackup": false,
+  "tables": [
+    {
+      "table": "dashboard_save_receipts",
+      "rowsObserved": 7,
+      "connectorValuesComplete": false,
+      "sourceColumnsNotInMigrations": [
+        "created_at",
+        "encrypted_result",
+        "request_hash",
+        "request_key",
+        "status"
+      ],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "idea_boards",
+      "rowsObserved": 4,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "idea_conversions",
+      "rowsObserved": 0,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "idea_positions",
+      "rowsObserved": 7,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "idea_scenes",
+      "rowsObserved": 2,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "members",
+      "rowsObserved": 9,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "meta_connections",
+      "rowsObserved": 3,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "meta_settings",
+      "rowsObserved": 49,
+      "connectorValuesComplete": false,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "project_shares",
+      "rowsObserved": 3,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "sales_action_jobs",
+      "rowsObserved": 0,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "sales_action_revisions",
+      "rowsObserved": 0,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "tracked_link_clicks",
+      "rowsObserved": 1152,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "tracked_links",
+      "rowsObserved": 21,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "ugc_deliverable_drafts",
+      "rowsObserved": 0,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    },
+    {
+      "table": "ugc_record_links",
+      "rowsObserved": 0,
+      "connectorValuesComplete": true,
+      "sourceColumnsNotInMigrations": [],
+      "migrationColumnsNotInSource": []
+    }
+  ]
+}
