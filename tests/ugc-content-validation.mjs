@@ -1,0 +1,11 @@
+import fs from 'node:fs';import ts from 'typescript';import assert from 'node:assert/strict';
+const {creatorIds,formatCreatorIds}=(()=>{const code=ts.transpile(fs.readFileSync('lib/ugc/integration.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022});const m={exports:{}};new Function('module','exports','require',code)(m,m.exports,()=>({}));return m.exports;})();
+let permission=true,marketing=true,calls=[];
+const code=ts.transpile(fs.readFileSync('lib/ugc/content-validation.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),m={exports:{}};
+new Function('module','exports','require',code)(m,m.exports,name=>name.includes('access')?{pageAccess:async()=>({view:true,edit:permission})}:name==='./server'?{callUGC:async body=>{calls.push(body);if(body.action==='getCapabilities')return {permissions:{marketing}};if(body.creatorId==='invalid')throw Error('Creator unavailable');return {};}}:name==='./integration'?{creatorIds,formatCreatorIds}:{value:(t,r,k)=>r.values[t.schema.headers.indexOf(k)]||''});
+const validate=m.exports.validateContentCreators,data={tables:{Planner:{schema:{headers:['Creator IDs','UGC Deliverable ID']},rows:[{id:'M1',values:['C1','D1']},{id:'M2',values:['C1','']}]}}};
+await assert.rejects(()=>validate('user@example.com',data,'M2',{'UGC Deliverable ID':'D1'}),/reciprocal/);
+permission=false;await assert.rejects(()=>validate('user@example.com',data,'M2',{'Creator IDs':'C2'}),/edit access/);permission=true;marketing=false;await assert.rejects(()=>validate('user@example.com',data,'M2',{'Creator IDs':'C2'}),/Marketing/);marketing=true;
+await assert.rejects(()=>validate('user@example.com',data,'M2',{'Creator IDs':'invalid'}),/unavailable/);await assert.rejects(()=>validate('user@example.com',data,'M1',{'Creator IDs':'C2'}),/Unlink/);
+const changes={'Creator IDs':'C2; C1, C2'};await validate('user@example.com',data,'M2',changes);assert.equal(changes['Creator IDs'],'C2, C1');assert(calls.some(c=>c.creatorId==='C1'));
+console.log('PASS server permission intersection, invalid references, canonical multi-ID storage and reciprocal dependency safeguards');

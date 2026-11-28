@@ -7,9 +7,9 @@ export type UGCRights={staff:boolean;marketing:boolean;approve:boolean;finance:b
 export type UGCCapabilities={version:string;permissions:UGCRights;writeActions:string[]};
 export const PRIVATE_FIELDS=['Direct Cost (THB)','Gross Profit (THB)','Gross Margin (%)','financials','Reporting Token Reference','Request Fingerprint','Result JSON','Request Error'];
 export const READS=['getCapabilities','getOverview','getCreators','getCreator','getCollaborations','getCollaboration','getDeliverables','getAssessments','getHistory','getGuidelines','getSettings','calculateEligibility'];
-export const WRITES=['createCreator','updateCreator','saveAssessment','createCollaboration','updateCollaboration','rejectCollaboration','resubmitCollaboration','reviewSponsorship','approveCollaboration','confirmCollaboration','updateDeliverable','verifyDeliverable','revokeReportingLink','renewReportingLink'];
+export const WRITES=['setCollaborationProject','createCreator','updateCreator','saveAssessment','createCollaboration','updateCollaboration','rejectCollaboration','resubmitCollaboration','reviewSponsorship','approveCollaboration','confirmCollaboration','updateDeliverable','verifyDeliverable','revokeReportingLink','renewReportingLink'];
 export const APPROVALS=['approveCollaboration','rejectCollaboration','reviewSponsorship'];
-export const MARKETING=['updateCreator','updateDeliverable','verifyDeliverable'];
+export const MARKETING=['setCollaborationProject','updateCreator','updateDeliverable','verifyDeliverable'];
 export const noStore={'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 export async function getUGCSecret(){const row=await env.DB?.prepare("SELECT encrypted_value AS value FROM meta_settings WHERE key='ugc_api_secret'").first<{value:string}>();return row?decryptValue(row.value):process.env.UGC_API_SECRET||'';}
 export async function saveUGCSecret(secret:string,user:string){if(!env.DB)throw Error('Secure connection storage is unavailable.');const encrypted=await encryptValue(secret);await env.DB.prepare("INSERT INTO meta_settings (key,encrypted_value,updated_by,updated_at) VALUES ('ugc_api_secret',?,?,?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(encrypted,user,new Date().toISOString()).run();}

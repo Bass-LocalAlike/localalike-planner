@@ -6,6 +6,7 @@ import {CalendarDays,ChartNoAxesColumn,FolderOpen,House,ListChecks,PenTool,Send,
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
+import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
@@ -46,7 +47,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const selectTab=(next:ContentTab)=>{positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
  const publishing=fields.filter(field=>isPublishing(field.name));
  const creative=fields.filter(field=>!publishing.includes(field)&&isCreative(field.name));
- const details=fields.filter(field=>!publishing.includes(field)&&!creative.includes(field)&&field.name!=='ID');
+ const details=fields.filter(field=>!publishing.includes(field)&&!creative.includes(field)&&!['ID','Creator IDs','UGC Deliverable ID'].includes(field.name));
  const shared=publishing.filter(field=>!platformOf(field.name));
  const isCaption=(field:Field)=>/caption/i.test(field.name);
  const isPromotion=(field:Field)=>/call to action|\bads?\b|advertis/i.test(field.name);
@@ -111,6 +112,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
       <section className="content-card"><h3>Next action</h3><p className="content-help">{production.posted?'Keep published links and performance up to date.':production.ready?'Production is complete. Review the publishing setup.':'Continue creative work and complete outstanding tasks.'}</p><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Publishing':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></section>
       <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Publishing','Tasks','Performance'] as ContentTab[]).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative brief and editorial notes':name==='Publishing'?'Publishing readiness and final assets':name}</button>)}</section>
      </div>
+     {fields.some(field=>field.name==='Creator IDs')&&<div className="content-relations-section"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></div>}
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
 

@@ -1,0 +1,3 @@
+import {creatorIds} from '@/lib/ugc/integration';
+import {value,type Dataset,type Entry} from '@/lib/studio/model';
+export default function CreatorIndicator({entry,data}:{entry:Entry;data:Dataset}){if(entry.source!=='Planner'||!data.tables.Planner)return null;const count=creatorIds(value(data.tables.Planner,entry.record,'Creator IDs')).length,deliverable=value(data.tables.Planner,entry.record,'UGC Deliverable ID');if(!count&&!deliverable)return null;return <small className="studio-creator-indicator">{count?`${count} creator${count===1?'':'s'}`:'UGC deliverable'}{count&&deliverable?' · UGC':''}</small>;}

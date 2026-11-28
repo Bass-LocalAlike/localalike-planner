@@ -1,4 +1,5 @@
 'use client';
+import CreatorIndicator from '@/app/ugc/creator-indicator';
 import {enqueueSave} from '@/lib/save-queue';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AlertCircle,CalendarDays,ChevronLeft,ChevronRight,List,Plus,Printer,RefreshCw} from 'lucide-react';

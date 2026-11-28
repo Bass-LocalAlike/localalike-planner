@@ -167,3 +167,12 @@
 .studio-content-editor .studio-linked-task.content-task-mine::before{border-color:#4476c8;background:#e9f1ff}
 .studio-content-editor .content-task-row summary .content-my-task-label{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:550;line-height:1.4;padding:2px 7px;margin-left:8px;border-radius:6px;color:#3b65a6;background:#e5edfb}
 @media(max-width:760px){.studio-content-editor .content-task-insert{min-height:48px;padding-block:8px}.studio-content-editor .content-task-row summary .content-my-task-label{font-size:11px}}
+.content-relations-section{margin-top:16px}
+.content-creator-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.content-creator-chips>span{display:inline-flex;align-items:center;gap:5px;border:1px solid #dae3f2;background:#f2f6fc;border-radius:8px;padding:4px 8px;font-size:13px;color:#41618c}
+.content-creator-chips button{padding:2px}
+.content-creator-results{display:grid;gap:4px;max-height:220px;overflow:auto;margin-top:6px}
+.content-creator-results button{display:flex;justify-content:space-between;gap:14px;padding:9px;text-align:left;border-radius:7px;background:#f8f9fb;font-size:14px}
+.content-creator-results small{color:#7b8799;font-size:12px}
+.content-relations-section input[type=search]{width:100%;max-width:360px;font-size:14px}
+.ugc-project-creators{display:grid;gap:12px;padding:16px 24px;overflow:auto}

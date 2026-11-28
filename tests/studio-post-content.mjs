@@ -71,3 +71,7 @@ await assert.rejects(postContentWithTasks(unconfirmed.call,request,async()=>true
 assert.equal(unconfirmed.planner.rows[0].values[0],'Drafting');
 assert.equal(unconfirmed.tracker.rows[0].values[0],'Completed');
 console.log('PASS linked task scope, publishing order, permissions, stale drafts, partial failures and retries');
+const ugc=fixture();ugc.planner.schema.headers.push('Creator IDs');ugc.planner.rows[0].values.push('UGC-C-0001');ugc.tracker.schema.headers.push('Workflow Stage');ugc.tracker.rows[0].values.push('Collect performance report');ugc.tracker.rows[1].values.push('Design');
+await postContentWithTasks(ugc.call,request,async()=>true);
+assert.equal(ugc.tracker.rows[0].values[0],'Not Started','post-publication UGC collection stays open');assert.equal(ugc.tracker.rows[1].values[0],'Completed');assert.equal(ugc.planner.rows[0].values[0],'Posted');
+console.log('PASS creator content publishes while post-publication performance collection remains outstanding');

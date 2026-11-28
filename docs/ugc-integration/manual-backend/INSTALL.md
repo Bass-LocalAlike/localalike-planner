@@ -1,0 +1,18 @@
+# Manual UGC backend update — approval and installation required
+
+No live Apps Script file or deployment has been modified.
+
+Target: the existing UGC/Influencer Apps Script deployment, attached to spreadsheet `194BLVzJrrr9m0SHIHxxtxcGjzcl6xIdLlXLRveLC7EM`. Source inspected: the local UGC API 4.0 Code.gs dated 27 October. Marketing spreadsheet remains separate. No columns, formulas, permissions, triggers, secrets or deployment URLs are changed by these functions.
+
+1. Export the CURRENT live Apps Script source and record its current deployment version. Save copies of the two sheets. Do not share secrets in chat.
+2. Compare the current `dispatch_` function with `Code.original.gs`. If the live source differs from this baseline, use the targeted installation below; do not replace unrelated customizations blindly.
+3. **Targeted installation:** replace the existing `dispatch_` function with the complete function in `dispatch-replacement.gs`, then add `UGCIntegration.gs` as a new script file. Do not add a second `dispatch_` function. The supplied complete `Code.gs` is an alternative full replacement ONLY when the live source matches the original baseline. Do not install both full Code.gs and the additional function file.
+4. Run `previewUGCIntegration`. It is read-only. Both exact-header checks must be true, with no duplicate IDs. This does not create or rename any header. Planner T/U, Collaborations AS and Deliverables AD were separately inspected through the connected Sheets account before preparation.
+5. This extension reads Marketing Project/Planner through SpreadsheetApp under the existing script's authorized account. Verify that account already has access to both spreadsheets. It uses the existing Sheets scope. If Google requests new scopes or broader access, stop and review them; do not grant access as a shortcut.
+6. In Apps Script, Manage deployments → edit the EXISTING deployment → new version → Deploy. Preserve its URL, API secret, reporting-base URL and all staff/approval/finance settings. Do not run setupUGCv4 or reset counters for this update.
+7. Reload UGC. Project linking is enabled only when the backend advertises `setCollaborationProject` and the existing website/backend permissions permit it. Test with a deliberately selected safe collaboration and project; verify its Project ID and Activity Log entry, then remove that test relationship if desired.
+8. Deliverable reciprocity, automatic creation, publication sync and KPI sync remain DISABLED in the website pending their separate coordinator/acceptance verification. Merely advertising setDeliverableContent does not turn those features on. Do not invoke that action manually against real records: it is a guarded reciprocal-side primitive, not a transaction across two spreadsheets.
+
+`setCollaborationProject` validates permanent IDs, stale Updated At and conflicting linked-content project IDs; it does not change financial terms or content assignments. Removing the association affects only that field. `setDeliverableContent` validates quantity, creator and reciprocal Planner references, preserving submissions, rights, metrics and verification. Both reuse the existing withLock_/once_/Activity Log mechanism. Existing unresolved requests remain Needs Review; do not clear their audit rows or generate replacement request IDs to bypass them.
+
+Rollback: restore the previous dispatch_ function and remove only UGCIntegration.gs (or restore the backed-up source), then point the SAME deployment at the previous version. Website capability checks disable project writes again. No data is rolled back automatically; relationship changes are audited and can be reversed explicitly. Existing reporting links and approvals remain untouched.
