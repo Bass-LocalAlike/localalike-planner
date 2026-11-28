@@ -4,7 +4,7 @@ Status: preparation branch, NOT deployed, not ready for cutover. Owner confirmed
 
 ## Selected free components, subject to verified quotas
 
-- Vercel Hobby: Next.js app. Native production build and strict TypeScript checks pass locally. No Pro trial or upgrade is authorized. Account authorization is still required to verify the actual plan and find/reuse a project; none was created blindly.
+- Vercel Hobby: Next.js app. Native production build and strict TypeScript checks pass locally. No Pro trial or upgrade is authorized. Account access and Hobby plan are now verified. No existing planner project was found in bass19; the other website project was left unchanged.
 - Existing Cloudflare Free D1: retains SQLite schema and identifiers. Prepared a small signed server-to-server bridge for the EXISTING localalike-planner Worker, using native prepare/bind/batch semantics. It is disabled by default, has no CORS, rejects browser Origins, verifies HMAC plus timestamp and never logs SQL/credentials. The Node adapter performs no automatic retries of uncertain writes. No Cloudflare API credential needs to be copied to Vercel for this design.
 - Vercel PRIVATE Blob on Hobby: provider policy pauses access above allowances instead of charging overages. Prepared a compatibility adapter preserving original object keys, content types and UGC/itinerary authorization metadata; no private Blob URLs are returned by it. Metadata uses a new target-only portable_files table. No store has been created and no source object has been moved. Confirm total source bytes and usage fit the Hobby allowance before selecting it.
 - Hourly automation: must use the existing Cloudflare Free Worker (or another explicitly approved free scheduler), not Vercel Hobby's daily-only cron. This is a planned adapter, not an installed schedule. Original source automation remains enabled and unchanged.
@@ -27,11 +27,9 @@ The existing Cloudflare preparation source-preservation script is for that origi
 
 ## Authentication: decision required
 
-The original identity is supplied by the Sites platform; its sign-in endpoints/session verifier are not in the source. On Vercel, the candidate deliberately returns no authenticated user instead of trusting caller-controlled oai-authenticated-user-* headers. This is a safety boundary, NOT a functioning sign-in implementation. No replacement provider was installed or configured.
+The original Sites identity remains unchanged on the source website. The owner approved Google sign-in for the portable candidate. Auth.js Google OIDC is now implemented, including verified authoritative emails, the existing allowlist, PKCE/state/nonce, encrypted secure sessions and current role rechecks. Incoming Sites identity headers remain untrusted on Vercel. No users or permissions are created by authentication.
 
-Proposed free replacement needs owner approval: Google OIDC with email/profile/openid scopes only, verified email required, then the unchanged getRole/getPermissions checks against the existing email allowlist. Do not auto-enroll unknown users or grant domain-wide access. Retain all member roles and permissions_json. Use state, PKCE/nonce, one-time callback consumption and secure HttpOnly sessions; recheck current access for revocation. Never treat a caller-supplied email/header as verified identity.
-
-If the owner requires keeping ChatGPT sign-in, obtain a portable OpenAI client registration and configured callbacks instead. Do not register an unrelated identity flow or assume the Sites client is transferable. Do not ask for OAuth secrets in chat.
+Google client credentials and a fixed preview origin are still required. Actual Google sign-in and revocation must pass preview verification before authentication.configured can become true. See [GOOGLE-SIGN-IN.md](GOOGLE-SIGN-IN.md) for exact setup, dependency status and validation requirements.
 
 ## Large uploads: preserve existing 5 MB / 20 MB functionality
 
@@ -41,7 +39,7 @@ Vercel Hobby's Function body cap is below the existing UGC evidence and itinerar
 
 The earlier source audit is a partial connector projection, not a native SQL/object backup. Long values in meta_settings and dashboard_save_receipts were truncated. Complete native D1 SQL and all object bodies/metadata are still required, together with the ORIGINAL META_ENCRYPTION_KEY and source secrets. Never regenerate the key to get the candidate running. No partial source data was imported into the empty target database.
 
-Vercel connection returned missing authorization for bass19. Use the connector's authorize_team_access consent flow; do not create a replacement account/team/project or activate a paid plan to bypass this. A consent link expires and must not be treated as granted until the API succeeds. Google login choice is also still awaiting explicit owner approval.
+Vercel authorization succeeded and the bass19 Hobby plan was verified through the connector. Google login is approved and implemented in the candidate; provider credentials and real preview login verification remain pending.
 
 Future activation order: verify Hobby account/project; finish auth and direct uploads; obtain original source backups/secrets through private transfer; restore to approved target resources; validate counts/checksums/decryption/roles/public tokens/integrations/hourly schedule; measure quotas; review exact DNS/cutover and rollback with owner. Keep all live traffic on the original site until then.
 
