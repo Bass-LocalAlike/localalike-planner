@@ -1,0 +1,15 @@
+import fs from 'node:fs';import ts from 'typescript';import assert from 'node:assert/strict';
+let calls=[],authorized=true,backendReady=true;
+const m={exports:{}},code=ts.transpile(fs.readFileSync('lib/ugc/relationship-server.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022});
+new Function('module','exports','require',code)(m,m.exports,name=>name==='./server'?{callUGC:async(body,email)=>{calls.push({kind:'ugc',body});if(!authorized)throw Error('Access revoked');return {payload:{request:{...body,actor:email}},signature:'opaque'}}}:{callStudio:async(body)=>{calls.push({kind:'marketing',body});if(!backendReady)throw Error('Relationship authorization expired or invalid.');if(body.ticket.payload.request.contentId.startsWith('__ugc_probe_'))throw Error('Record ID missing or duplicated: '+body.ticket.payload.request.contentId);return {ok:true,state:'complete',requestId:body.ticket.payload.request.requestId}}});
+const index={capabilities:{creatorLinks:true},content:[{id:'M1',projectId:'P1'}],deliverables:[{id:'D1',creatorId:'C1',collaborationId:'COL1',quantity:1,contentId:''}],creators:[{id:'C1'}],projects:[{id:'P1'}],collaborations:[{id:'COL1',projectId:'P1'}]};
+const body={requestId:'request_0000000001',intent:'link',contentId:'M1',deliverableId:'D1',expectedCreatorIds:'',expectedContentDeliverable:'',expectedDeliverableContent:''};
+assert.equal(await m.exports.verifyRelationshipBackend('one',index),true);assert(calls.find(c=>c.kind==='marketing').body.ticket.payload.request.contentId.startsWith('__ugc_probe_'));
+assert.equal((await m.exports.writeRelationship('one',index,body)).state,'complete');
+assert.throws(()=>m.exports.validateRelationshipRequest({...index,capabilities:{creatorLinks:false}},body),/permissions/);
+assert.throws(()=>m.exports.validateRelationshipRequest({...index,content:[]},body),/unavailable/);
+assert.throws(()=>m.exports.validateRelationshipRequest({...index,projects:[]},body),/Project access/);
+assert.throws(()=>m.exports.validateRelationshipRequest({...index,collaborations:[{id:'COL1',projectId:'P2'}]},body),/same project/);
+assert.throws(()=>m.exports.validateRelationshipRequest(index,{...body,expectedCreatorIds:undefined}),/original/);
+backendReady=false;assert.equal(await m.exports.verifyRelationshipBackend('two',index),false);authorized=false;await assert.rejects(()=>m.exports.writeRelationship('one',index,body),/revoked/);
+console.log('PASS permission intersections, project scope, original-value retention, read-only signing probe, fail-closed readiness and revoked authorization');

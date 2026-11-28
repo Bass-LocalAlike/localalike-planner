@@ -10,7 +10,7 @@ export class SaveQueue {
  private async change<T>(fn:(jobs:SaveJob[])=>T){return this.exclusive('store',async()=>{const jobs=this.storage.read();const result=fn(jobs);this.storage.write(jobs);this.jobs=jobs;this.emit();return result;});}
  async enqueue(input:Omit<SaveJob,'id'|'state'|'createdAt'|'attempts'>){
   const id=String(input.payload.requestId||'');if(!id)throw Error('A request ID is required before queuing a save.');
-  if(!/^\/api\/(studio(?:\?|$)|kpi(?:\?|$)|marketing-operations(?:\?|$))/.test(input.url))throw Error('This action needs to finish before continuing.');
+  if(!/^\/api\/(studio(?:\?|$)|kpi(?:\?|$)|marketing-operations(?:\?|$)|ugc\/relationships(?:\?|$))/.test(input.url))throw Error('This action needs to finish before continuing.');
   const clone=JSON.parse(JSON.stringify(input)) as typeof input;
   const result=await this.change(jobs=>{const existing=jobs.find(j=>j.id===id);if(existing){if(JSON.stringify(existing.payload)!==JSON.stringify(clone.payload)||existing.url!==clone.url)throw Error('This request ID already has different changes.');return existing;}
    if(jobs.filter(j=>!['saved','stopped'].includes(j.state)).length>=100)throw Error('The save queue is full. Check Notifications before adding more changes.');
@@ -19,7 +19,7 @@ export class SaveQueue {
   if(!result)throw Error('The change could not be queued.');void this.run();return result;
  }
  async retry(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.state==='failed'){j.state='queued';j.error='';}});void this.run();}
- async stop(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j&&['failed','queued'].includes(j.state)){j.state='stopped';j.finishedAt=Date.now();}});void this.run();}
+ async stop(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.url==='/api/ugc/relationships'&&j.attempts>0)throw Error('This relationship may be partly saved. Retry the same request to reconcile both sheets.');if(j&&['failed','queued'].includes(j.state)){j.state='stopped';j.finishedAt=Date.now();}});void this.run();}
  async run(){if(this.running)return;this.running=true;try{await this.exclusive('worker',async()=>{
   // Holding the worker lock proves no other tab is still sending the retained requests.
   await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
@@ -45,7 +45,7 @@ const notify=()=>{subscribers.forEach(fn=>fn());if(typeof window!=='undefined')w
 export function startSaveQueue(email:string){
  if(!email||typeof window==='undefined')return;if(owner===email&&queue)return;owner=email;
  const key='la-save-outbox:v1:'+email.toLowerCase();
- const read=():SaveJob[]=>{const raw=localStorage.getItem(key);if(!raw)return [];const rows=JSON.parse(raw);if(!Array.isArray(rows))throw Error('Your saved queue could not be read. Keep this browser data and contact support.');if(rows.some(j=>!j||typeof j.id!=='string'||!j.payload||j.payload.requestId!==j.id||!/^\/api\/(studio(?:\?|$)|kpi(?:\?|$)|marketing-operations(?:\?|$))/.test(j.url)))throw Error('A saved queue entry is invalid. Keep this browser data and contact support.');return rows;};
+ const read=():SaveJob[]=>{const raw=localStorage.getItem(key);if(!raw)return [];const rows=JSON.parse(raw);if(!Array.isArray(rows))throw Error('Your saved queue could not be read. Keep this browser data and contact support.');if(rows.some(j=>!j||typeof j.id!=='string'||!j.payload||j.payload.requestId!==j.id||!/^\/api\/(studio(?:\?|$)|kpi(?:\?|$)|marketing-operations(?:\?|$)|ugc\/relationships(?:\?|$))/.test(j.url)))throw Error('A saved queue entry is invalid. Keep this browser data and contact support.');return rows;};
  const exclusive=async<T,>(name:string,run:()=>Promise<T>,optional=false):Promise<T|undefined>=>{
   if(!navigator.locks)throw Error('This browser cannot safely run background saves. Use a current browser.');
   return navigator.locks.request(key+':'+name,{ifAvailable:optional},lock=>lock?run():undefined);

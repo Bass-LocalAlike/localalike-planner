@@ -49,3 +49,9 @@ Existing UGC API/client/editor/reporting components; existing `/api/ugc/links` r
 ## Rollback
 
 Restore website version 175 (commit `dc456e22d47a48dbd89431b34d1745770eb3be6d`) using the existing publication. This removes integration UI while retaining any intentionally saved Creator IDs. Do not clear these fields as part of rollback. If the manual script is later installed, follow its separate rollback instructions. No automatic deletion or reverse migration is performed.
+
+## Reciprocal-link website follow-up
+
+Added the authenticated /api/ugc/relationships handler, existing-content link/unlink controls in deliverables and retained background-save recovery. The server intersects module/backend permissions and project access, obtains an actor-bound ticket and forwards it only to the Marketing writer. A signed nonexistent-ID probe stops at content lookup before receipt creation or data writes; linking is offered only after that deployment/signing check passes. Automatic content generation and KPI/publication synchronization remain disabled.
+
+Local browser selection/confirmation/queued completion passed with fully intercepted fixtures. Coordinator, server authorization, signing probe and queue recovery mock suites passed. An authenticated live-browser check was unavailable (Sign in required); no live relationship was created as a test. The signed readiness check runs under the user's authenticated website session. This is deployment/signing validation, not a claim that native concurrent cross-sheet acceptance tests passed. Manual spreadsheet edits bypass script locks.

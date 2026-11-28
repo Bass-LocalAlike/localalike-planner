@@ -1,3 +1,4 @@
+import {verifyRelationshipBackend} from './relationship-server';
 import {pageAccess} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import {entries,projectCategory,value,type Dataset} from '@/lib/studio/model';
@@ -18,5 +19,6 @@ export async function integrationIndex(email:string):Promise<IntegrationIndex>{
  const creatorField=data.tables.Planner?.schema.fields.find(f=>f.name==='Creator IDs');index.capabilities.creatorLinks=ugc.edit&&content.edit&&cap.permissions.marketing&&!!creatorField?.editable&&!creatorField.formulaControlled;
  // Cross-sheet writes stay gated until their manually installed handlers are verified.
  index.capabilities.projectLinks=ugc.edit&&cap.permissions.marketing&&cap.writeActions.includes('setCollaborationProject');
+ index.capabilities.deliverableLinks=await verifyRelationshipBackend(email,index);
  return index;
 }
