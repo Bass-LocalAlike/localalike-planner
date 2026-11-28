@@ -1,6 +1,6 @@
 # Planner → existing private GitHub / Cloudflare migration
 
-Status: source export and local deployment preparation complete; remote import, destination inspection and full data/auth migration are pending. No production cutover, DNS update, paid activation, source-site disconnect or new Cloudflare project has occurred.
+Status: source export, destination inspection and local deployment preparation complete; full data/auth migration remains pending. No production cutover, DNS update, paid activation, source-site disconnect or new Cloudflare project has occurred.
 
 ## Verified identities and preserved source
 
@@ -16,9 +16,9 @@ Status: source export and local deployment preparation complete; remote import, 
 
 The application already uses Vinext + Vite + Cloudflare Workers, D1 binding DB and R2 binding BUCKET. This is a dynamic server application, not a static Pages export. Preserve the existing runtime and package-lock; do not rewrite the UI or convert server routes into static pages. Existing build output contains placeholder local bindings; the migration preparation command removes them and uses only inspected target IDs.
 
-The account is not authenticated in Wrangler, and the supplied Cloudflare dashboard URL redirects to sign-in. Project identity is supplied but actual plan, existing resources, deployed code, Git triggers, domains and settings are NOT yet verified. Sign in before resolving these. Do not create substitute resources.
+The owner signed into Cloudflare and the existing Worker was inspected in the dashboard. Workers Free is the current plan. The Worker had no bindings, runtime secrets, domains, enabled URLs or crons. The account had no D1 database; one missing Free database was created for the migration: localalike-planner-db, ID 8c478e31-e49f-4854-ba18-55d4bc0077aa. It is empty and not yet bound to the Worker. R2 redirects to subscription setup and was NOT activated. Wrangler CLI remains unauthenticated. No duplicate Worker or repository was created.
 
-The GitHub branch has NOT been pushed: Cloudflare Git builds may automatically deploy on a push. Inspect existing production/preview trigger commands first. Do not overwrite or force-push any branch.
+The Worker was already connected to the correct repository. Its production branch is main, build command was blank, deploy command npx wrangler deploy; preview command npx wrangler preview. Both production and preview automatic builds were explicitly paused before source import. This changes only target build automation, not the running ChatGPT Site. Re-enable only after authentication/data/cost checks and release review. No force-push is needed: the GitHub repository was empty.
 
 ## Authentication and permissions
 
@@ -86,7 +86,7 @@ No deploy/production promotion command or automatic GitHub deployment workflow i
 - Existing UGC security, relationship/server permission, project-scope, Meta KPI approval and save-queue suites passed.
 - Original schema migrations replayed locally; the runtime receipts table gap was detected and documented.
 - Current-source and history scans (190 commits; 1,116 text blobs) found no GitHub-token/OpenAI-key/private-key patterns. These are limited pattern scans, not proof that all possible credentials are absent. Keep data exports and runtime secrets out of Git.
-- Native target login, database/object restoration, Free-plan performance, portable sign-in, OAuth callbacks and scheduler acceptance are still unverified.
+- Cloudflare dashboard access and actual Free plan are verified. Database/object restoration, Free-plan runtime performance, portable application sign-in, OAuth callbacks and scheduler acceptance remain unverified.
 
 ## Production approval gate and rollback
 
