@@ -1,3 +1,4 @@
+import {runMetaSchedule,type SchedulerEnv} from './meta-scheduler';
 /** Candidate for the EXISTING Worker. Inactive until explicitly configured.
  * No CORS, arbitrary outbound destination, public sign-in or paid binding. */
 type Env={DB:D1Database;PLANNER_DATABASE_BRIDGE_SECRET?:string;PLANNER_DATABASE_BRIDGE_ENABLED?:string};
@@ -21,4 +22,4 @@ export async function bridgeFetch(request:Request,env:Env){
   return Response.json({results},{headers:noStore});
  }catch{return Response.json({error:'Database operation failed; no automatic retry is safe.'},{status:502,headers:noStore});}
 }
-export default {fetch:bridgeFetch};
+export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number},env:Env&SchedulerEnv){await runMetaSchedule(env,event.scheduledTime);}};

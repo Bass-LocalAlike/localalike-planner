@@ -1,13 +1,13 @@
 # Free-only Vercel Hobby candidate
 
-Status: preparation branch, NOT deployed, not ready for cutover. Owner confirmed non-commercial use. No paid service, subscription, DNS change or source-site change occurred. This branch explores the owner's later request to use free hosting after the original Cloudflare-only audit. The exact published source remains on main and the prior Cloudflare preparation remains in draft PR #1.
+Status: candidate deployed at https://localalike-planner-bass19.vercel.app ; Google sign-in succeeded according to the owner. NOT ready for production cutover. Owner confirmed non-commercial use. No paid service, subscription, DNS change or source-site change occurred. This branch explores the owner's later request to use free hosting after the original Cloudflare-only audit. The exact published source remains on main and the prior Cloudflare preparation remains in draft PR #1.
 
 ## Selected free components, subject to verified quotas
 
 - Vercel Hobby: Next.js app. Native production build and strict TypeScript checks pass locally. No Pro trial or upgrade is authorized. Account access and Hobby plan are now verified. No existing planner project was found in bass19; the other website project was left unchanged.
 - Existing Cloudflare Free D1: retains SQLite schema and identifiers. Prepared a small signed server-to-server bridge for the EXISTING localalike-planner Worker, using native prepare/bind/batch semantics. It is disabled by default, has no CORS, rejects browser Origins, verifies HMAC plus timestamp and never logs SQL/credentials. The Node adapter performs no automatic retries of uncertain writes. No Cloudflare API credential needs to be copied to Vercel for this design.
-- Vercel PRIVATE Blob on Hobby: provider policy pauses access above allowances instead of charging overages. Prepared a compatibility adapter preserving original object keys, content types and UGC/itinerary authorization metadata; no private Blob URLs are returned by it. Metadata uses a new target-only portable_files table. No store has been created and no source object has been moved. Confirm total source bytes and usage fit the Hobby allowance before selecting it.
-- Hourly automation: must use the existing Cloudflare Free Worker (or another explicitly approved free scheduler), not Vercel Hobby's daily-only cron. This is a planned adapter, not an installed schedule. Original source automation remains enabled and unchanged.
+- Vercel PRIVATE Blob on Hobby: provider policy pauses access above allowances instead of charging overages. Prepared a compatibility adapter preserving original object keys, content types and UGC/itinerary authorization metadata; no private Blob URLs are returned by it. Metadata uses a new target-only portable_files table. Private store store_SBtB8mxkO4CAbm2C was created and connected to the existing planner project. No source object has been moved. Confirm total source bytes and usage fit the Hobby allowance before selecting it.
+- Hourly automation: must use the existing Cloudflare Free Worker (or another explicitly approved free scheduler), not Vercel Hobby's daily-only cron. The signed scheduler adapter and replay receipts are implemented and tested locally; no schedule is installed or enabled. Original source automation remains enabled and unchanged.
 
 Free limits can stop service. This is a zero-additional-charge design within verified allowances, not unlimited capacity or a completed migration. Existing Google Sheets/Apps Script services and permanent IDs remain unchanged.
 
@@ -16,7 +16,7 @@ Free limits can stop service. This is a zero-additional-charge design within ver
 - lib/platform/remote-d1.ts and cloudflare/database-bridge.ts: portable D1 transport and native execution candidate.
 - lib/platform/private-files.ts and vercel-blob-provider.ts: private object compatibility, bounded prefix listing and preserved custom metadata.
 - next.vercel.config.ts / scripts/migration/build-vercel.mjs: native Next build alias for cloudflare:workers, selected only for PLANNER_RUNTIME=vercel. Existing Cloudflare build remains available.
-- vercel.hobby.json: inactive candidate configuration; not active vercel.json. No project settings were applied.
+- vercel.hobby.json: inactive candidate configuration; not active vercel.json. The existing Vercel project uses the native Next build command; the inactive file remains a reference.
 - cloudflare/wrangler.database-bridge.jsonc: exact existing Worker/D1; bridge disabled, workers.dev/preview URLs off, no routes/crons. Wrangler dry-run passed; never uploaded/deployed.
 - npm run build:vercel: PASSED, including strict type checks. Existing unknown JSON response types, missing comment interfaces, nullable arithmetic, database optionality annotations and tuple inference were fixed; layouts/styles and permission rules were not redesigned. Null arithmetic retains the prior JavaScript zero-coercion behavior.
 - npm run test:portable: PASSED for signed transport, native batch use, zero/null values, unsigned/browser denial, no automatic uncertain-write retries, private files, preserved authorization metadata, quotas and uncertain metadata outcomes.
@@ -25,21 +25,23 @@ Free limits can stop service. This is a zero-additional-charge design within ver
 
 The existing Cloudflare preparation source-preservation script is for that original branch; it intentionally is not the validation gate for this Vercel compatibility branch, which needs narrowly scoped infrastructure/type edits.
 
-## Authentication: decision required
+## Authentication: Google approved and owner-tested
 
 The original Sites identity remains unchanged on the source website. The owner approved Google sign-in for the portable candidate. Auth.js Google OIDC is now implemented, including verified authoritative emails, the existing allowlist, PKCE/state/nonce, encrypted secure sessions and current role rechecks. Incoming Sites identity headers remain untrusted on Vercel. No users or permissions are created by authentication.
 
-Google client credentials and a fixed preview origin are still required. Actual Google sign-in and revocation must pass preview verification before authentication.configured can become true. See [GOOGLE-SIGN-IN.md](GOOGLE-SIGN-IN.md) for exact setup, dependency status and validation requirements.
+Google credentials and the fixed candidate origin are configured for the candidate Production environment. The owner reported successful real Google sign-in. Current allowlist/role rechecks pass local tests; restored-member/permission verification remains pending full database restoration. See [GOOGLE-SIGN-IN.md](GOOGLE-SIGN-IN.md) for exact setup, dependency status and validation requirements.
 
 ## Large uploads: preserve existing 5 MB / 20 MB functionality
 
-Vercel Hobby's Function body cap is below the existing UGC evidence and itinerary document upload limits. The existing multipart routes cannot simply be moved unchanged. They are NOT currently wired to the Blob adapter. Direct private client upload, authenticated authorization, byte/type validation, metadata finalization and recovery must be implemented and tested. Do not silently lower size limits, use public Blob storage or mark this feature complete. Streaming file reads must keep the existing authorization routes and metadata checks.
+Direct private client uploads are implemented for UGC evidence and itinerary documents, preserving the original 5 MB / 20 MB limits. The browser obtains a short-lived, exact-path, no-overwrite Blob upload grant only after the original creator or Operations authorization succeeds. Completion rechecks authorization, resolves the server-generated path in the private store, verifies length/MIME/signature, and atomically saves the original authorization metadata. Existing download routes remain the only application read path.
+
+Target-only portable_uploads reservations enforce quota atomically across pending and saved UGC files. Abandoned/expired reservations stay charged until reconciled; no uncertain object is automatically deleted. Completion is idempotent. No source tables are changed. Original multipart behavior remains available on Sites. Real SQLite tests cover quotas, idempotence, revoked creator locks, actor isolation and expiry; policy tests cover exact limits and stream length/signature rejection. Live large-file verification remains pending the database bridge and source restoration. Do not mark largeDirectUploadsVerified true based on local tests alone.
 
 ## Data, secrets, credentials and activation remain pending
 
 The earlier source audit is a partial connector projection, not a native SQL/object backup. Long values in meta_settings and dashboard_save_receipts were truncated. Complete native D1 SQL and all object bodies/metadata are still required, together with the ORIGINAL META_ENCRYPTION_KEY and source secrets. Never regenerate the key to get the candidate running. No partial source data was imported into the empty target database.
 
-Vercel authorization succeeded and the bass19 Hobby plan was verified through the connector. Google login is approved and implemented in the candidate; provider credentials and real preview login verification remain pending.
+Vercel authorization succeeded and the bass19 Hobby plan was verified through the connector. Google login is approved, configured, and reported successful by the owner. Original source secrets and complete database/file exports remain unavailable through the connector.
 
 Future activation order: verify Hobby account/project; finish auth and direct uploads; obtain original source backups/secrets through private transfer; restore to approved target resources; validate counts/checksums/decryption/roles/public tokens/integrations/hourly schedule; measure quotas; review exact DNS/cutover and rollback with owner. Keep all live traffic on the original site until then.
 
@@ -49,3 +51,13 @@ Sources checked for this candidate:
 - https://vercel.com/docs/functions/limitations
 - https://vercel.com/docs/cron-jobs/usage-and-pricing
 - https://developers.cloudflare.com/d1/worker-api/d1-database/
+
+## Latest preparation and handoff
+
+- Candidate private Blob store: `store_SBtB8mxkO4CAbm2C`, sin1, private, empty at creation; Hobby no-overage policy verified in official docs.
+- Native Next build, original security/permission/Meta/save-queue tests, signed database bridge tests, direct-upload quota/policy tests, and scheduler signing/continuation tests pass. Worker dry-run passes; Worker bridge remains disabled and has no cron triggers.
+- The original source checkout remains clean at a8c182d; Sites still reports version 177. Sites now reports its live URL as https://go.localalike.com; no domain was changed by this migration. Confirm both tracking and planner domains during final cutover.
+- Available runtime settings were copied privately to the candidate. SALES_MASTER_SECRET is stored as a secret on Vercel even though the source classifies it as plain configuration.
+- Three required original secrets remain masked/unavailable: META_ENCRYPTION_KEY, PLANNER_WRITE_SECRET, SALES_PIPELINE_SECRET. Add their ORIGINAL values directly to Vercel Production settings from their original secure source. Never paste them in chat and never generate a replacement encryption key.
+- Full native SQL (including complete long meta_settings and receipt values) and every stored object/body/metadata are required. The connector's bounded audit is NOT a restore source. No partial import was attempted.
+- Cloudflare deployment authorization is still needed to install the prepared bridge into the existing Free Worker. Do not activate it against an incomplete database or enable its hourly cron while the original Sites automation remains active.

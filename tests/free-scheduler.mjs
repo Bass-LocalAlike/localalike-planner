@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {signScheduler,verifyScheduler} from '../lib/platform/scheduler-security.ts';
+import {runMetaSchedule} from '../cloudflare/meta-scheduler.ts';
+const secret='s'.repeat(48),body=JSON.stringify({hour:Math.floor(Date.now()/3600000),project:0,batch:0}),s=await signScheduler(body,secret);
+const request=(headers={})=>new Request('https://test/api/internal/meta-sync',{method:'POST',headers:{'X-Planner-Timestamp':s.timestamp,'X-Planner-Signature':s.signature,...headers},body});
+assert.equal(await verifyScheduler(request(),body,secret),true);
+assert.equal(await verifyScheduler(request({Origin:'https://test'}),body,secret),false);
+assert.equal(await verifyScheduler(request(),body+' ',secret),false);
+const old=await signScheduler(body,secret,String(Date.now()-60000));assert.equal(await verifyScheduler(request({'X-Planner-Timestamp':old.timestamp,'X-Planner-Signature':old.signature}),body,secret),false);
+let count=0;const env={PLANNER_META_SCHEDULER_ENABLED:'true',PLANNER_META_SCHEDULER_URL:'https://localalike-planner-bass19.vercel.app/api/internal/meta-sync',PLANNER_META_SCHEDULER_SECRET:secret};
+assert.deepEqual(await runMetaSchedule({},Date.now(),async()=>{throw Error('must remain off')}),{enabled:false});
+await assert.rejects(()=>runMetaSchedule({...env,PLANNER_META_SCHEDULER_URL:'https://evil.example/api/internal/meta-sync'},Date.now()));
+const result=await runMetaSchedule(env,Date.now(),async(url,options)=>{count++;assert.equal(await verifyScheduler(new Request(url,options),options.body,secret),true);return Response.json({next:count<3?{project:count,batch:0}:null})});assert.equal(count,3);assert.equal(result.complete,true);
+count=0;const capped=await runMetaSchedule(env,Date.now(),async()=>{count++;return Response.json({next:{project:0,batch:count}})});assert.equal(count,40);assert.equal(capped.complete,false);
+console.log('PASS scheduler default-off, signed calls, origin/tamper/expiry denial, destination lock and bounded continuations');

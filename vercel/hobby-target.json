@@ -13,7 +13,7 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_6ZYAzieiEmFmpHsd4PxQtJ8eFkuL",
+    "deploymentId": "dpl_GbpW8jnx4584oee3xCURAMGnLhmo",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
     "deployedCommit": "b22c6500879ccc1656bf4d26b1be26f881a22b5d",
     "vercelReportedTarget": "production",
@@ -31,22 +31,33 @@
   "files": {
     "provider": "Vercel private Blob",
     "hobbyNoOveragePolicyVerified": true,
-    "storeId": null,
+    "storeId": "store_SBtB8mxkO4CAbm2C",
     "sourceBytesMeasured": false,
     "fullSourceRestored": false,
-    "largeDirectUploadsVerified": false
+    "largeDirectUploadsVerified": false,
+    "access": "private",
+    "largeDirectUploadsImplementationPrepared": true,
+    "policyAndQuotaTestsPassed": true
   },
   "authentication": {
     "proposed": "Google sign-in with unchanged email allowlist/roles",
     "ownerApprovalReceived": true,
-    "configured": false,
+    "configured": true,
     "legacyHeaderTrustDisabled": true,
-    "implementationPrepared": true
+    "implementationPrepared": true,
+    "serverVariablesPresent": true,
+    "googleCredentialsEnvironments": [
+      "production"
+    ],
+    "realGoogleLoginVerified": true,
+    "verificationEvidence": "Owner reported successful Google login; current role rechecks tested locally. Restored-member verification pending."
   },
   "automations": {
     "hourlyScheduler": "Existing Cloudflare Free Worker",
     "enabled": false,
-    "verified": false
+    "verified": false,
+    "implementationPrepared": true,
+    "securityTestsPassed": true
   },
   "originalEncryptionKeyTransferred": false,
   "cutover": {
@@ -54,5 +65,22 @@
     "sourceSiteDisconnected": false,
     "paidServicesActivated": false,
     "approvalReceived": false
+  },
+  "sourceAudit": {
+    "version": 177,
+    "liveUrlReturnedBySites": "https://go.localalike.com",
+    "sourceCheckoutUnchanged": true,
+    "maskedRequiredSecrets": [
+      "META_ENCRYPTION_KEY",
+      "PLANNER_WRITE_SECRET",
+      "SALES_PIPELINE_SECRET"
+    ],
+    "availableConfigurationTransferred": [
+      "PLANNER_WRITE_URL",
+      "SALES_MASTER_SECRET",
+      "SALES_MASTER_URL",
+      "SALES_PIPELINE_URL",
+      "TRACKING_BASE_URL"
+    ]
   }
 }

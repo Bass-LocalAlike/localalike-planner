@@ -18,7 +18,9 @@
     "test:portable": "node tests/run-typescript-test.cjs tests/portable-d1.mjs && node tests/run-typescript-test.cjs tests/portable-files.mjs",
     "build:vercel": "node scripts/migration/build-vercel.mjs",
     "migration:hobby-audit": "node scripts/migration/hobby-preflight.mjs",
-    "test:google-auth": "node tests/google-auth-policy.mjs && node tests/google-auth-server.mjs"
+    "test:google-auth": "node tests/google-auth-policy.mjs && node tests/google-auth-server.mjs",
+    "test:migration-uploads": "node tests/direct-upload-policy.mjs && node tests/direct-upload-server.cjs",
+    "test:migration-scheduler": "node tests/run-typescript-test.cjs tests/free-scheduler.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
