@@ -114,3 +114,14 @@
 
 .studio-page .studio-calendar-compact .studio-calendar-item.studio-record-item.studio-state-overdue[class][class] {background:var(--danger-soft)!important}
 .studio-page .studio-calendar-compact .studio-calendar-item.studio-record-item.studio-state-priority[class][class] {background:var(--warning-soft)!important}
+
+/* Quiet weeks shrink naturally; recovered height belongs to unfinished work. */
+.studio-page .studio-calendar-mode-month .studio-week-days>article {min-height:0}
+.studio-page .studio-calendar-mode-month .is-quiet-week .studio-week-days>article {padding-bottom:3px}
+.studio-page .studio-calendar-compact .studio-calendar-item.studio-record-item.studio-state-publish[class][class],
+.studio-page .studio-calendar-compact .studio-calendar-item.studio-record-item.category-tasks.studio-state-ready[class][class] {background:var(--accent)!important;border-color:var(--primary)!important}
+.studio-page .studio-calendar-compact .studio-state-publish .studio-record-status,
+.studio-page .studio-calendar-compact .category-tasks.studio-state-ready .studio-record-status {color:var(--primary)!important}
+.studio-page .studio-calendar-compact .studio-state-blocked .studio-record-status {color:var(--purple)!important}
+.studio-page .studio-calendar-compact .studio-state-priority .studio-record-status {color:var(--warning)!important}
+.studio-page .studio-calendar-compact .studio-state-urgent .studio-record-status {color:var(--danger)!important}
