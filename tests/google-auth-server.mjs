@@ -3,8 +3,12 @@ import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {encode} from 'next-auth/jwt';
-const port=5176,origin=`http://127.0.0.1:${port}`,secret=randomBytes(48).toString('base64url');
+import {createServer} from 'node:net';
+import {once} from 'node:events';
+const allocation=createServer();allocation.listen(0,'127.0.0.1');await once(allocation,'listening');const port=allocation.address().port;await new Promise(r=>allocation.close(r));
+const origin=`http://127.0.0.1:${port}`,secret=randomBytes(48).toString('base64url');
 const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{env:{...process.env,PLANNER_RUNTIME:'vercel',AUTH_URL:origin.replace('http:','https:'),AUTH_SECRET:secret,AUTH_GOOGLE_ID:'test-only',AUTH_GOOGLE_SECRET:'test-only'},stdio:'ignore'});
+const exited=once(child,'exit');
 try {
  let ready=false;
  for(let i=0;i<100;i++){try {await fetch(origin+'/api/auth/providers');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}
@@ -30,4 +34,4 @@ try {
  const csrf=await fetch(origin+'/api/auth/signin/google',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'callbackUrl=/',redirect:'manual'});
  assert.ok(!csrf.headers.get('location')?.startsWith('https://accounts.google.com'));
  console.log('PASS real-server provider setup, encrypted owner session, unknown/tampered session denial, forged identity denial, safe redirects and CSRF rejection');
-} finally {child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));}
+} finally {if(child.exitCode===null)child.kill('SIGTERM');await exited;}

@@ -31,7 +31,7 @@ function testPdf(size:number){
  return new File([pdf],'migration-demo-20mb.pdf',{type:'application/pdf'});
 }
 export default function DemoCheck(){
- const [busy,setBusy]=useState(false),[messages,setMessages]=useState<string[]>([]),[fileUrl,setFileUrl]=useState('');
+ const [busy,setBusy]=useState(false),[messages,setMessages]=useState<string[]>([]),[fileUrl,setFileUrl]=useState(''),[snapshot,setSnapshot]=useState('');
  const log=(message:string)=>setMessages(v=>[...v,message]);
  async function run(action:()=>Promise<void>){setBusy(true);try{await action();}catch(e){log('FAILED: '+(e instanceof Error?e.message:'Unknown error'));}finally{setBusy(false);}}
  async function save(row:MasterRow,notes:string){await masterWrite(moduleName,{action:'itinerary.save',id,expectedVersion:row.version,changes:{Notes:notes}});return demoRow();}
@@ -66,5 +66,18 @@ export default function DemoCheck(){
   const saved=await demoRow();if(saved.values['Itinerary Link']!==new URL(result.url,location.origin).href)throw Error('Demo document link save not confirmed.');
   log('PASS: private document attached to demo itinerary and read back.');
  }
- return <section><p>Record: {id}</p><div style={{display:'flex',gap:16,marginBlock:24,flexWrap:'wrap'}}><button disabled={busy} onClick={()=>void run(notes)}>Test demo save and restore</button><button disabled={busy} onClick={()=>void run(recover)}>Recover original demo request</button><button disabled={busy} onClick={()=>void run(upload)}>Test 20 MB private upload</button></div><div role="status" aria-live="polite">{messages.map((m,i)=><p key={i}>{m}</p>)}</div>{fileUrl&&<a href={fileUrl} target="_blank" rel="noreferrer">Open private test PDF</a>}</section>;
+ async function attachRetained(){
+  const url='/api/sales-master/files?key='+encodeURIComponent('sales-itinerary/ITIN-DEMO-0001/2baa82ac-6b5b-4965-a233-a8d96dc7dccd');
+  const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Retained test PDF is unavailable');
+  const bytes=await response.arrayBuffer();if(bytes.byteLength!==20*1024*1024)throw Error('Retained test file size differs');
+  const row=await demoRow();await masterWrite(moduleName,{action:'itinerary.save',id,expectedVersion:row.version,changes:{},version:{itineraryLink:new URL(url,location.origin).href,quotationLink:row.values['Quotation Link']||'',comment:'Approved migration verification: retained generated demo PDF only.'}});
+  const saved=await demoRow();if(saved.values['Itinerary Link']!==new URL(url,location.origin).href)throw Error('Attachment readback differs');
+  setFileUrl(url);log('PASS: retained 20 MB PDF attached to demo itinerary and read back; no duplicate upload.');
+ }
+ async function restoreMeta(){
+  const response=await fetch('/api/internal/migration-meta',{method:'POST',headers:{'Content-Type':'application/json'},body:snapshot});
+  const result=await response.json() as {error?:string;restored:number;excludedPendingOrUnapproved:number};if(!response.ok)throw Error(result.error||'Snapshot restore failed');
+  log('PASS: '+result.restored+' existing approved Meta bindings restored; '+result.excludedPendingOrUnapproved+' excluded. Sheet values unchanged.');
+ }
+ return <section><p>Record: {id}</p><div style={{display:'flex',gap:16,marginBlock:24,flexWrap:'wrap'}}><button disabled={busy} onClick={()=>void run(notes)}>Test demo save and restore</button><button disabled={busy} onClick={()=>void run(recover)}>Recover original demo request</button><button disabled={busy} onClick={()=>void run(upload)}>Test 20 MB private upload</button><button disabled={busy} onClick={()=>void run(attachRetained)}>Attach retained test PDF</button></div><label>Original approved Meta snapshot<textarea aria-label="Original approved Meta snapshot" value={snapshot} onChange={e=>setSnapshot(e.target.value)}/></label><button disabled={busy||!snapshot} onClick={()=>void run(restoreMeta)}>Restore existing approved bindings</button><div role="status" aria-live="polite">{messages.map((m,i)=><p key={i}>{m}</p>)}</div>{fileUrl&&<a href={fileUrl} target="_blank" rel="noreferrer">Open private test PDF</a>}</section>;
 }

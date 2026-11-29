@@ -4,7 +4,7 @@ export type SchedulerEnv={PLANNER_META_SCHEDULER_ENABLED?:string;PLANNER_META_SC
 export async function runMetaSchedule(env:SchedulerEnv,scheduledTime:number,send:typeof fetch=fetch){
  if(env.PLANNER_META_SCHEDULER_ENABLED!=='true')return {enabled:false};
  const endpoint=new URL(env.PLANNER_META_SCHEDULER_URL||'');
- if(endpoint.protocol!=='https:'||endpoint.hostname!=='localalike-planner-bass19.vercel.app'||endpoint.pathname!=='/api/internal/meta-sync'||endpoint.search||endpoint.hash||endpoint.username||endpoint.password)throw Error('Invalid scheduler destination.');
+ if(endpoint.protocol!=='https:'||!['localalike-planner-bass19.vercel.app','planner.localalike.com','planner-origin.localalike.com'].includes(endpoint.hostname)||endpoint.pathname!=='/api/internal/meta-sync'||endpoint.search||endpoint.hash||endpoint.username||endpoint.password)throw Error('Invalid scheduler destination.');
  const secret=env.PLANNER_META_SCHEDULER_SECRET||'',hour=Math.floor(scheduledTime/3600000);
  let cursor:{project:number;batch:number}={project:0,batch:0};
  // Free Worker subrequest budget remains bounded. Continuation is deterministic;
