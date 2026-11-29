@@ -12,7 +12,7 @@ const mockFetch=async url=>{
 };
 const code=ts.transpile(fs.readFileSync('lib/meta/connections.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022});
 new Function('require','exports','module','process','fetch',code)(name=>{
- if(name==='./page-selection')return {candidatePageAllowed:p=>p.id!=='unwanted'};
+ if(name==='./page-selection')return {candidatePageAllowed:p=>p.id!=='unwanted',selectedInstagram:p=>p};
  if(name==='cloudflare:workers')return {env:{}};
  if(name==='@/lib/secure-value')return {};
  throw Error(name);
