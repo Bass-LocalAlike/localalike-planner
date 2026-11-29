@@ -13,9 +13,9 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_GbpW8jnx4584oee3xCURAMGnLhmo",
+    "deploymentId": "dpl_6GdrcaojcDdbmC8CuK9KBM6hMG7s",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "b22c6500879ccc1656bf4d26b1be26f881a22b5d",
+    "deployedCommit": "e88b5efd5b7b06945283fdabe773e01f7a5d6cab",
     "vercelReportedTarget": "production",
     "productionPlannerDomainAttached": false
   },
@@ -26,7 +26,8 @@
     "name": "localalike-planner-db",
     "planVerifiedFree": true,
     "bridgeEnabled": false,
-    "fullSourceRestored": false
+    "fullSourceRestored": false,
+    "bridgeLiveVerified": false
   },
   "files": {
     "provider": "Vercel private Blob",
@@ -50,7 +51,8 @@
       "production"
     ],
     "realGoogleLoginVerified": true,
-    "verificationEvidence": "Owner reported successful Google login; current role rechecks tested locally. Restored-member verification pending."
+    "verificationEvidence": "Owner reported successful Google login; current role rechecks tested locally. Restored-member verification pending.",
+    "restoredPermissionsVerified": false
   },
   "automations": {
     "hourlyScheduler": "Existing Cloudflare Free Worker",
