@@ -6,7 +6,7 @@ import {callUGC,type UGCPage,type UGCRow,type UGCCapabilities} from './server';
 import {buildIntegration,type IntegrationIndex} from './integration';
 async function pages(action:string,email:string){const out:UGCRow[]=[];let offset=0;for(let n=0;n<50;n++){const p=await callUGC<UGCPage>({action,offset,limit:200},email);out.push(...p.records);if(p.nextOffset==null)return out;if(p.nextOffset<=offset)throw Error('The UGC page cursor did not advance.');offset=p.nextOffset;}throw Error('The UGC index exceeds the supported page limit. No partial index is used for linking.');}
 export async function integrationIndex(email:string):Promise<IntegrationIndex>{
- const [ugc,content,projects,exhibitions,tours]=await Promise.all(['marketing.ugc','marketing.content_studio','marketing.projects','marketing.exhibitions','marketing.join_tour'].map(key=>pageAccess(email,key as Parameters<typeof pageAccess>[1])));
+ const [ugc,content,projects,exhibitions,tours,tasks]=await Promise.all(['marketing.ugc','marketing.content_studio','marketing.projects','marketing.exhibitions','marketing.join_tour','marketing.tasks'].map(key=>pageAccess(email,key as Parameters<typeof pageAccess>[1])));
  if(!ugc.view)throw Error('UGC access is required.');
  const cap=await callUGC<UGCCapabilities>({action:'getCapabilities'},email);
  if(!cap.permissions.staff)throw Error('UGC staff access is required.');
@@ -20,5 +20,6 @@ export async function integrationIndex(email:string):Promise<IntegrationIndex>{
  // Cross-sheet writes stay gated until their manually installed handlers are verified.
  index.capabilities.projectLinks=ugc.edit&&cap.permissions.marketing&&cap.writeActions.includes('setCollaborationProject');
  index.capabilities.deliverableLinks=await verifyRelationshipBackend(email,index);
+ index.capabilities.generation=index.capabilities.creatorLinks&&index.capabilities.deliverableLinks&&tasks.view&&tasks.edit;
  return index;
 }

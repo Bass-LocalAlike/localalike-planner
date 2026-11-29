@@ -34,3 +34,7 @@ The owner chose fresh integration connections after losing the original encrypti
 Final complete exports of the transferable tables are outside Git, in the protected private migration directory recorded in CUTOVER.md. Every row is read back before accepting a restore. Do not blindly replay old outboxes or replace new production data with an earlier export. Database rollback requires explicit reconciliation after new writes.
 
 Known historical KPI items awaiting source review are data-quality decisions, not permission to approve new values. Preserve pending journals and targets. Background refresh must remain approved-only and must not run two schedulers at once.
+
+## UGC generation development — 30 November 2026
+
+The confirmed-collaboration preview/generation slice and acceptance tests are documented in `docs/ugc-integration/GENERATION.md`. Existing Apps Script releases are Planner 36 (previous 35) and UGC 4 (previous 3), original URLs/settings preserved. UGC is missing the shared `UGC_RELATIONSHIP_SECRET`; owner private credential entry must match Planner before the signed gate allows native generation. Do not reset secrets, bypass readiness or invent a project association. Live business generation has not been run.

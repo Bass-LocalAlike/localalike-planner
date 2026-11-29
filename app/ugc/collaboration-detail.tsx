@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import type {UGCRow,UGCRights} from '@/lib/ugc/server';
 import type {DeliverableDraft,DraftItem} from '@/lib/ugc/draft';
 import CollaborationProject from './collaboration-project';
+import CollaborationGeneration from './collaboration-generation';
 import DeliverableContent from './deliverable-content';
 import InternalLinks from './internal-links';
 import DeliverableEditor from './deliverable-editor';
@@ -21,6 +22,7 @@ export default function CollaborationDetail({id,rights,canEdit,guidelines,onClos
  const [editing,setEditing]=useState(false),[form,setForm]=useState<Record<string,string>>({}),[action,setAction]=useState(''),[reason,setReason]=useState(''),[discount,setDiscount]=useState('');
  const [items,setItems]=useState<DraftItem[]>([]),[draft,setDraft]=useState<DeliverableDraft|null>(null),[draftReady,setDraftReady]=useState(false),[dirty,setDirty]=useState(false),[draftError,setDraftError]=useState(''),[closing,setClosing]=useState(false);
  const [copied,setCopied]=useState(false),[review,setReview]=useState<Record<string,string>>({}),[editDeliverable,setEditDeliverable]=useState('');
+ const [generationRequested,setGenerationRequested]=useState(false);
  const initialized=useRef(false),bodyRef=useRef<HTMLDivElement>(null),actionRef=useRef<HTMLFormElement>(null),errorRef=useRef<HTMLParagraphElement>(null);
  useEffect(()=>{if(action)actionRef.current?.scrollIntoView({block:'center',behavior:'smooth'});},[action]);
  useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'center',behavior:'smooth'});},[error]);
@@ -59,7 +61,7 @@ export default function CollaborationDetail({id,rights,canEdit,guidelines,onClos
   try{
    if(name==='confirmCollaboration')await saveDraft();
    await ugcWrite(name,{collaborationId:id,...args});saved=true;setAction('');setEditing(false);
-   if(name==='confirmCollaboration'){setDirty(false);setTab('reports');setNotice('Collaboration confirmed. Deliverables and the private reporting link are saved. Copy the link below for your creator.');}
+   if(name==='confirmCollaboration'){setDirty(false);setTab('deliverables');setGenerationRequested(true);setNotice('Collaboration confirmed. Deliverables and the private reporting link are saved. Preview the missing Planner content and follow-up tasks below. The creator link is in Reports.');}
    else setNotice(name==='approveCollaboration'?'Terms approved. Review the deliverables, then confirm to generate the creator link.':name==='reviewSponsorship'?'Sponsorship evaluation recorded. You can now approve the terms.':'Changes saved successfully.');
    await load();onChanged();
   }catch(e){setError(saved?'Your change was saved, but the refreshed details could not load. Close and reopen this collaboration before taking another action.':friendlyError(e instanceof Error?e.message:'Could not save this change. Your inputs are kept.'));}
@@ -111,6 +113,7 @@ export default function CollaborationDetail({id,rights,canEdit,guidelines,onClos
      </>}
      {action&&renderAction()}
     </>}
+    {confirmed&&tab==='deliverables'&&canEdit&&rights.marketing&&<CollaborationGeneration id={id} autoOpen={generationRequested} onChanged={()=>{void load();onChanged();}}/>}
     {confirmed&&(tab==='deliverables'||tab==='reports')&&<div className="ugc-deliverables">{data.deliverables.map(item=>{
      const child=val(item,'Deliverable ID'),status=val(item,'Verification Status'),submitted=!!item['Submitted At']||!!item['Content URL'];
      return <article key={child}><div className="ugc-deliverable-head"><strong>{val(item,'Content Type')} · {val(item,'Platform')}</strong><span className={'ugc-pill '+(status==='Verified'?'ugc-green':'')}>{status==='Pending Review'?'Under review':status==='Revision Requested'?'Changes requested':status}</span></div><small>{child} · Due {dateLabel(item['Due Date'])}</small><p className="ugc-rich-text">{val(item,'Content Brief')||'No additional instructions.'}</p>
