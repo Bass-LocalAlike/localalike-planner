@@ -61,3 +61,11 @@ Sources checked for this candidate:
 - Three required original secrets remain masked/unavailable: META_ENCRYPTION_KEY, PLANNER_WRITE_SECRET, SALES_PIPELINE_SECRET. Add their ORIGINAL values directly to Vercel Production settings from their original secure source. Never paste them in chat and never generate a replacement encryption key.
 - Full native SQL (including complete long meta_settings and receipt values) and every stored object/body/metadata are required. The connector's bounded audit is NOT a restore source. No partial import was attempted.
 - Cloudflare deployment authorization is still needed to install the prepared bridge into the existing Free Worker. Do not activate it against an incomplete database or enable its hourly cron while the original Sites automation remains active.
+
+## Owner-approved fresh Meta reconnection
+
+Owner approved proceeding with reconnection after confirming the original key is unavailable. A NEW 32-byte encryption key is configured as a Vercel Production secret only; the source key and source connections were not changed. Do not mistake this for originalEncryptionKeyTransferred or for recovery of old encrypted data.
+
+The original key also protects UGC settings and KPI sync/approval state, not only Meta tokens. Those ciphertext records must remain preserved in the complete original backup. Never silently discard them, treat decryption failures as restored settings, or import them as usable with the new key. A separate reviewed archival/reconnection plan is required before restoration/cutover; freshly connecting Meta alone does not satisfy full preservation.
+
+Candidate OAuth callbacks now use the fixed configured AUTH_URL; they no longer send the candidate's Meta authorization to the live site's callback. The source Cloudflare build retains its original callback. The existing Meta app must allow `https://localalike-planner-bass19.vercel.app/api/meta/callback`; its App Secret must be configured privately after the database bridge is ready. Do not reset the Meta App Secret or revoke live Page grants.

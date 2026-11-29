@@ -1,3 +1,4 @@
+import {metaRedirectUri} from '@/lib/meta/redirect-uri';
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { env } from "cloudflare:workers";
@@ -8,10 +9,10 @@ import { decryptValue, encryptValue } from "@/lib/secure-value";
 import { listPages, savePage } from "@/lib/meta/connections";
 
 const APP_ID = "1426024552882115";
-const REDIRECT_URI = "https://planner.localalike.com/api/meta/callback";
 const GRAPH = "https://graph.facebook.com/v26.0";
 
 export async function GET(request: Request) {
+  const REDIRECT_URI=metaRedirectUri();
   const user = await getChatGPTUser(), role = user ? await getRole(user.email) : null;
   if (!user || !canManageRoles(role)) return NextResponse.redirect(new URL("/?meta=unauthorized", REDIRECT_URI));
   const url = new URL(request.url), code = url.searchParams.get("code"), state = url.searchParams.get("state"), error = url.searchParams.get("error_description");

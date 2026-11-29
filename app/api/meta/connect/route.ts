@@ -1,3 +1,4 @@
+import {metaRedirectUri} from '@/lib/meta/redirect-uri';
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -5,9 +6,9 @@ import { canManageRoles, getRole } from "@/lib/access";
 
 const APP_ID = "1426024552882115";
 const CONFIG_ID = "1647329223442614";
-const REDIRECT_URI = "https://planner.localalike.com/api/meta/callback";
 
 export async function GET(request: Request) {
+  const REDIRECT_URI=metaRedirectUri();
   const user = await getChatGPTUser();
   const role = user ? await getRole(user.email) : null;
   if (!user || !canManageRoles(role)) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });

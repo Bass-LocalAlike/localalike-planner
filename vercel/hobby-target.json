@@ -84,5 +84,13 @@
       "SALES_PIPELINE_URL",
       "TRACKING_BASE_URL"
     ]
+  },
+  "reconnection": {
+    "ownerApproved": true,
+    "candidateEncryptionKeyCreated": true,
+    "originalKeyRecovered": false,
+    "metaConnected": false,
+    "legacyEncryptedDataReadable": false,
+    "legacyEncryptedDataMustBePreserved": true
   }
 }
