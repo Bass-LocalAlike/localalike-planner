@@ -23,3 +23,12 @@ export function calendarSections(items:Entry[],isFinished:(entry:Entry)=>boolean
  for(const entry of items)(isFinished(entry)?finished:active).push(entry);
  return {active,finished};
 }
+
+/** Spend reclaimed space on unfinished work instead of equal-height quiet weeks. */
+export function monthVisibleRows(activeCounts:number[],compact:boolean){
+ const base=compact?1:2;
+ const quiet=activeCounts.filter(count=>count===0).length;
+ const busy=activeCounts.filter(count=>count>base).length;
+ const bonus=busy?Math.floor(quiet/busy):0;
+ return activeCounts.map(count=>Math.min(count,base+Math.min(compact?3:4,bonus)));
+}
