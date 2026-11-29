@@ -46,3 +46,9 @@ Signing follow-up: the owner has saved the UGC relationship signing property (mi
 See `docs/DESIGN-SYSTEM.md`. Appearance is controlled by next-themes in the root layout and the header Appearance menu; semantic tokens in `app/design-system.css` serve every module. Keep body/content surfaces opaque, preserve category colors as data, and use semantic tokens for future styles. Contrast checks run in `npm run check`; exercise desktop/mobile navigation and both palettes after shared layout changes.
 
 UGC signing was subsequently verified through the live generation preflight, which advanced to the missing-project-association check. The owner chose to leave the existing BanBat collaboration without a project. No content/task generation was performed for it. Earlier missing-signing notes describe historical states.
+
+## Studio compact calendar — 30 November 2026
+
+Studio now uses a compact command bar with hover-preview/click-pinned Filters, Overview and Options. Finished calendar work is grouped into accessible count popovers; active daily/timeline overflow opens in floating lists. View switching, search, detailed filters, editing, date movement, printing and permissions retain existing callbacks. Neutral calendar surfaces replace solid category/status fills, and dark finished-card/detail-panel contrast is corrected. No Apps Script or data migration is needed.
+
+Validated with a read-only synthetic busy month, desktop and phone widths, light/dark history contrast, Month/Week/List controls and the existing detailed filter sheet. `npm run check` passes, including the new history-preservation/lane-recovery regression. Publish through the same explicit main-commit Vercel deployment process above; rollback is the preceding shared-interface release, main `0761afa951169df8780353e033321642ecd60bba`, deployment `dpl_DrQ6aQVYQqC61GHtC6iV64gtod7j`.
