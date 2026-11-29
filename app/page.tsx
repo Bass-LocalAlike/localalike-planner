@@ -3,7 +3,8 @@
 import SaveNotifications,{useSaveJobs} from "./save-queue/notifications";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpDown, BarChart3, Bell, BriefcaseBusiness, Cable, CalendarDays, Camera, CheckCircle2, ChevronRight, CircleDot, ClipboardPlus, Clock3, Eye, EyeOff, FileDown, FileImage, Filter, LayoutDashboard, Library, Link2, LogOut, Mail, Menu, MessageCircle, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, RefreshCw, Search, Send, ShieldCheck, Sparkles, Target, TrendingUp, Trophy, Users, X } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import {Toaster} from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -120,7 +121,7 @@ export default function Home({initialPage="Overview"}:{initialPage?:ActivePage})
  function navigatePage(page:ActivePage){if(!canViewPage(page))return;const path=PAGE_PATHS[page];if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);syncStudioLocation();}
  function toggleSidebar(){setSidebarCollapsed(current=>{const next=!current;window.localStorage.setItem("la-dashboard-sidebar-collapsed",String(next));return next})}
  const canEditPage=canEditPermission(permissions,PAGE_KEYS_BY_PAGE[activePage]);
- return <main className={`company-shell ${UPDATING_PAGES.has(activePage)?"updating-active":""} min-h-screen bg-[#f2f4ff] text-[#14182b] ${sidebarCollapsed?"nav-collapsed":""} ${activePage==="Assign to Marketing"?"assign-active":""} ${["Sales Performance","Sales Pipeline","Itinerary","Operations Itinerary","Project Performance","Operation","Project Reports","Marketing Tracks","Invoices & Payments"].includes(activePage)?"master-workspace":""} ${activePage==="Comments"?"comments-active":""}`}>
+ return <main className={`company-shell ${UPDATING_PAGES.has(activePage)?"updating-active":""} min-h-screen bg-background text-foreground ${sidebarCollapsed?"nav-collapsed":""} ${activePage==="Assign to Marketing"?"assign-active":""} ${["Sales Performance","Sales Pipeline","Itinerary","Operations Itinerary","Project Performance","Operation","Project Reports","Marketing Tracks","Invoices & Payments"].includes(activePage)?"master-workspace":""} ${activePage==="Comments"?"comments-active":""}`}>
   <Toaster position="top-right" richColors/>
   {activePage==="Comments"&&<CommentsPage query={query} canReply={canEditPage}/>}
   {activePage==="Link Tracker"&&<div className="link-tracker-overlay"><LinkTrackerPage items={items} canEdit={canEditPage}/></div>}
