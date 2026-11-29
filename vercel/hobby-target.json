@@ -13,9 +13,9 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_7xmPfwvDmUkUPw6pDx7ddBD1qhgK",
+    "deploymentId": "dpl_Fti2hwB9fT8FZJaRM6ZxXuvxU7AR",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "1994ab6710b091f765c682622e367dac01c29ab3",
+    "deployedCommit": "57076ac06dfebd1fc94b91b838f94f6cece10581",
     "vercelReportedTarget": "production",
     "productionPlannerDomainAttached": true,
     "canonicalOrigin": "https://planner.localalike.com",
@@ -112,7 +112,8 @@
     "itinerary20MBChecksumMatched": true,
     "anonymousPrivateReadDenied": true,
     "ugc5MBLiveVerified": false,
-    "verification": "Approved generated demo PDF exact 20971520 bytes uploaded and read back with matching SHA-256; anonymous access denied403. Subsequent attachment/read recheck is still being investigated; do not re-upload blindly."
+    "verification": "Retained exact-size 20 MB generated PDF streamed, attached to the approved demo and read back without another upload. Anonymous access denied403; UGC staff read ordering also repaired and covered by a route authorization test. Live creator UGC upload remains untested because no demo collaboration exists.",
+    "itineraryAttachmentReadbackVerified": true
   },
   "authentication": {
     "proposed": "Google sign-in with unchanged email allowlist/roles",
@@ -126,9 +127,10 @@
     ],
     "realGoogleLoginVerified": true,
     "verificationEvidence": "Owner signed-in session verified. Live /api/roles source and candidate: owner plus nine members; IDs, normalized roles and every effective page permission exactly match; no extra candidate accounts. Individual member Google sign-ins remain untested.",
-    "restoredPermissionsVerified": false,
+    "restoredPermissionsVerified": true,
     "livePermissionMatrixMatch": true,
-    "livePermissionMatrixAccounts": 10
+    "livePermissionMatrixAccounts": 10,
+    "canonicalOwnerGoogleLoginVerified": true
   },
   "automations": {
     "hourlyScheduler": "Existing Cloudflare Free Worker",
@@ -152,7 +154,7 @@
     "paidServicesActivated": false,
     "approvalReceived": true,
     "providerCname": "7e0fb4f273aa9a7d.vercel-dns-017.com",
-    "browserCachedDnsObserved": true
+    "browserCachedDnsObserved": false
   },
   "sourceAudit": {
     "version": 177,

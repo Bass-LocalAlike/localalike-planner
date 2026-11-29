@@ -25,6 +25,9 @@ export class PrivateFiles {
   const object=await this.provider.get(privateUrl(row.blob_url));if(!object||object.size!==row.size)throw Error('Private object integrity check failed.');
   return {key:row.key,size:row.size,body:object.body,httpMetadata:{contentType:row.content_type},customMetadata:JSON.parse(row.metadata_json) as Record<string,string>};
  }
+ async head(key:string){checkKey(key);const row=await this.db.prepare('SELECT key,blob_url,size,content_type,metadata_json FROM portable_files WHERE key=?').bind(key).first<FileMetadata>();if(!row)return null;
+  privateUrl(row.blob_url);return {key:row.key,size:row.size,httpMetadata:{contentType:row.content_type},customMetadata:JSON.parse(row.metadata_json) as Record<string,string>};
+ }
  async list(options:{prefix:string;limit:number}){
   if(!options.prefix||!Number.isInteger(options.limit)||options.limit<1||options.limit>1000)throw Error('A bounded object prefix is required.');
   const rows=await this.db.prepare('SELECT key,size FROM portable_files WHERE substr(key,1,?)=? ORDER BY key LIMIT ?').bind(options.prefix.length,options.prefix,options.limit+1).all<{key:string;size:number}>();

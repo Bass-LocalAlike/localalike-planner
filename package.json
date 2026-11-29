@@ -24,7 +24,7 @@
     "dev:legacy": "node scripts/run-framework.mjs dev",
     "build:legacy": "node scripts/run-framework.mjs build",
     "start:legacy": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
-    "check": "npm run build && node tests/sales-master.mjs && node tests/run-typescript-test.cjs tests/save-queue.mjs && npm run test:google-auth && npm run test:migration-uploads && npm run test:portable && npm run test:migration-scheduler && node tests/run-typescript-test.cjs tests/legacy-files.mjs && node tests/migration-meta-security.mjs && node tests/itinerary-file-read.cjs"
+    "check": "npm run build && node tests/sales-master.mjs && node tests/run-typescript-test.cjs tests/save-queue.mjs && npm run test:google-auth && npm run test:migration-uploads && npm run test:portable && npm run test:migration-scheduler && node tests/run-typescript-test.cjs tests/legacy-files.mjs && node tests/migration-meta-security.mjs && node tests/itinerary-file-read.cjs && node tests/ugc-file-read.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

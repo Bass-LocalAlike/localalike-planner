@@ -2,7 +2,7 @@
 
 Owner authorization: 30 November 2026 — finish migration, move the domain to the new version, and support continued development from any coding assistant using this repository. No paid service is authorized.
 
-Status: domains switched; final live checks in progress. Do not infer completion from this document until its observed results below are updated.
+Status: domains switched; owner live login, tracking redirect, retained PDF and hourly replacement verified. Final release closes temporary migration tools. Do not infer completion from this document until its observed results below are updated.
 
 ## Destinations and rollback
 
@@ -19,7 +19,7 @@ Do not simply revert DNS after new production writes: freeze the new writer, pre
 ## Verification and retained data
 
 - Sales Master shared Apps Script updated in place from deployment version 3 to version 4. Deployment ID/URL and secret unchanged. The exact original demo request recovered and TEST RECORD notes were restored/read back.
-- Exact-size 20 MB private PDF upload/download SHA-256 matched; anonymous app access returned 403. Attaching the retained PDF is tracked separately; do not create another copy for a retry.
+- Exact-size 20 MB private PDF upload/download SHA-256 matched; anonymous app access returned 403. The retained object was attached to the approved demo and read back without another upload. A late read failure was repaired by finishing record authorization before opening the Blob stream; route regression tests cover authorization ordering and mismatched metadata. UGC staff evidence reads use metadata-only authorization before opening their stream.
 - Live owner plus nine-member permission matrix matches the original exactly. Independent Google login for every employee has not been performed.
 - All complete transferable source tables were exported after the archive editing freeze and matched target reads: members 9; idea_boards 4; idea_positions 7; idea_scenes 2; project_shares 3; tracked_links 21; tracked_link_clicks 1161; idea_conversions/sales_action_revisions/sales_action_jobs/ugc_deliverable_drafts/ugc_record_links zero. Private exports: /Users/princebass/Documents/Codex/migrations/localalike-planner-2026-11-28/private/final-cutover.
 - The new click sequence starts beyond 1,000,000 to prevent collision with any retained old-source IDs during transition. Existing permanent IDs remain unchanged.
@@ -34,6 +34,6 @@ Five explicitly approved, non-pending matching bindings were restored with the o
 
 ## Observed completion
 
-Planner and go CNAME records now use the exact provider target above with TTL30minutes. System DNS resolves both to Vercel; HTTPS planner returns the app sign-in redirect. Browser cached connections still reached the original server at the first canonical Google POST; this is an observed verification limit, not a successful canonical login. Existing owner candidate login and all effective permissions were verified earlier. Google’s existing client now has the canonical callback and the exact ten existing members in its test-user list.
+Planner and go CNAME records now use the exact provider target above with TTL30minutes. System DNS resolves both to Vercel; HTTPS planner returns the app sign-in redirect. The initial cached browser connection reached the original server; a subsequent real Google owner sign-in completed on planner.localalike.com and opened the new application. All effective owner/member permissions match the original. Google’s existing client now has the canonical callback and the exact ten existing members in its test-user list.
 
-Pending: canonical browser login after cached DNS clears, final production release, retained PDF attachment/read recheck and temporary migration-tools shutdown. No new access grants or paid services were enabled.
+Final release: publish the UGC stream-order repair and turn MIGRATION_TOOLS_ENABLED off; the page and snapshot endpoint both require that flag. The protected archive, original files and encrypted history remain retained. The 5 MB creator upload was policy/quota tested but not live tested against the one real collaboration; no creator notifications were sent. No new access grants or paid services were enabled.
