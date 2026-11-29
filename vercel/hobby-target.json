@@ -13,9 +13,9 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_9s2rXRAn5KZU41MtdEdTbnHQ4W9d",
+    "deploymentId": "dpl_ZiPRLmx5XDkx1R5onuhPgB8pCayb",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "f5cbbe437674c5deb471a00226fd9a90eb899af4",
+    "deployedCommit": "9cb612ba72bdca88d2df03e25ce1e358ea135ba3",
     "vercelReportedTarget": "production",
     "productionPlannerDomainAttached": false
   },
@@ -132,7 +132,11 @@
     "enabled": false,
     "verified": false,
     "implementationPrepared": true,
-    "securityTestsPassed": true
+    "securityTestsPassed": true,
+    "sourceProjectOptInsObserved": [
+      "PRJ009"
+    ],
+    "sourceOptInCiphertextRecovered": false
   },
   "originalEncryptionKeyTransferred": false,
   "cutover": {
