@@ -8,9 +8,16 @@
     "teamId": "team_B9UmzQgwoQuHP6FI1qHOsjTK",
     "teamSlug": "bass19",
     "planVerified": true,
-    "projectId": null,
+    "projectId": "prj_bdNd6lasiYO38ojWREiKwERSL5ms",
     "accessVerified": true,
-    "matchingExistingProjectFound": false
+    "matchingExistingProjectFound": false,
+    "projectCreatedAfterDuplicateCheck": true,
+    "previewDeploymentStatus": "READY",
+    "deploymentId": "dpl_6ZYAzieiEmFmpHsd4PxQtJ8eFkuL",
+    "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
+    "deployedCommit": "b22c6500879ccc1656bf4d26b1be26f881a22b5d",
+    "vercelReportedTarget": "production",
+    "productionPlannerDomainAttached": false
   },
   "database": {
     "provider": "Cloudflare D1",
