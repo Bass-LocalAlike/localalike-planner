@@ -11,6 +11,6 @@ export function candidatePageAllowed(page:{id?:unknown;name?:unknown}):boolean {
 export function selectedInstagram<T extends {instagram_business_account?:{username?:string}}>(page:T):T {
  if(process.env.PLANNER_RUNTIME!=='vercel'&&process.env.VERCEL!=='1')return page;
  const username=page.instagram_business_account?.username?.replace(/^@/,'').toLowerCase();
- if(!username||!['localalike','localaroi'].includes(username))return {...page,instagram_business_account:undefined};
+ if(!username||!['localalike','local_aroi'].includes(username))return {...page,instagram_business_account:undefined};
  return page;
 }

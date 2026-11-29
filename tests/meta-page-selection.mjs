@@ -4,7 +4,7 @@ process.env.PLANNER_RUNTIME='vercel';
 for(const page of [{id:'572501476612707',name:'renamed Local Aroi'},{id:'926565724135069',name:'CPOT'},{id:'1',name:'Local Alike'},{id:'2',name:'แม่สาน้อย'},{id:'1044549515417567',name:'กลุ่มการท่องเที่ยวเชิงฟื้นสร้าง บ้านแม่สา'}])assert.equal(candidatePageAllowed(page),true);
 for(const page of [{id:'102486728173467',name:'Vijiter'},{id:'1',name:'Local Alike unrelated'},{id:'2',name:'แม่สาน้อย extra'},{}])assert.equal(candidatePageAllowed(page),false);
 assert.equal(selectedInstagram({instagram_business_account:{username:'localalike'}}).instagram_business_account.username,'localalike');
-assert.equal(selectedInstagram({instagram_business_account:{username:'localaroi'}}).instagram_business_account.username,'localaroi');
+assert.equal(selectedInstagram({instagram_business_account:{username:'local_aroi'}}).instagram_business_account.username,'local_aroi');
 assert.equal(selectedInstagram({instagram_business_account:{username:'unrelated'}}).instagram_business_account,undefined);
 delete process.env.PLANNER_RUNTIME;delete process.env.VERCEL;
 assert.equal(candidatePageAllowed({id:'102486728173467',name:'Vijiter'}),true,'source behavior remains unchanged');
