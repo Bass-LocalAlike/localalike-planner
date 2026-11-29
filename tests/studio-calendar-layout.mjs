@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {calendarSections,weekSpans} from '../lib/studio/calendar-layout.ts';
+const week=['2026-11-01','2026-11-02','2026-11-03','2026-11-04','2026-11-05','2026-11-06','2026-11-07'];
+const entry=(key,start,end,status)=>({key,start,end,status});
+const records=[entry('done','2026-10-01','2026-11-30','Done'),entry('active','2026-11-01','2026-11-03','Active'),entry('cancelled','2026-11-01','2026-11-30','Cancelled'),entry('later','2026-11-04','2026-11-07','Drafting'),entry('published','2026-11-02','2026-11-02','Published')];
+const snapshot=structuredClone(records);
+const {active,finished}=calendarSections(records,e=>['Done','Cancelled','Published'].includes(e.status));
+assert.deepEqual(active.map(e=>e.key),['active','later']);
+assert.deepEqual(finished.map(e=>e.key),['done','cancelled','published']);
+assert.equal(new Set([...active,...finished]).size,records.length,'every record remains available');
+assert.deepEqual(records,snapshot,'partition never mutates records or dates');
+const spans=weekSpans(active,week);
+assert.deepEqual(spans.map(s=>[s.entry.key,s.lane,s.start,s.end]),[['active',0,0,2],['later',0,3,6]],'finished history does not consume active lanes');
+assert.deepEqual(calendarSections([],()=>true),{active:[],finished:[]});
+console.log('PASS compact calendar preserves all history, order and dates while reclaiming active timeline lanes');

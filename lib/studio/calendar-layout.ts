@@ -16,3 +16,10 @@ export function weekSpans(items:Entry[],days:string[]){
   return {entry,start,end,lane};
  });
 }
+
+/** Keep history available without letting it consume active calendar lanes. */
+export function calendarSections(items:Entry[],isFinished:(entry:Entry)=>boolean){
+ const active:Entry[]=[],finished:Entry[]=[];
+ for(const entry of items)(isFinished(entry)?finished:active).push(entry);
+ return {active,finished};
+}

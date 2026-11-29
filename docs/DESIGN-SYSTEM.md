@@ -11,3 +11,11 @@ Use foreground/card for primary text, muted-foreground for secondary text, prima
 The base uses the system font stack, an 8-point spacing rhythm, restrained corners and tabular numerals for data. Desktop navigation supports expanded/collapsed modes. Phones retain a labelled menu, scrolling data tables and a full-width content column. Reduced motion, reduced transparency, increased contrast and printing have explicit styles.
 
 Validation: `npm run check` includes 4.5:1 contrast checks for both palettes. Browser verification uses a read-only fixture rendering the actual application components with synthetic data; it cannot write to production services. Check representative dashboards, forms/dialogs, tables and workspace metrics in both modes at desktop and phone sizes. Theme changes do not alter business logic, permissions, stored records or Apps Script deployments.
+
+## Studio calendar density
+
+The Studio command bar keeps view, date, search and New Record visible. Filters, Overview and Options use floating panels: mouse hover previews them, while click/keyboard/touch pins them until dismissed. Detailed filters remain in the existing sheet. Avoid putting summaries back above the calendar.
+
+Month view shows a small active daily sample and one active timeline lane. Extra active records and Done/Published/Cancelled history remain accessible in labelled count popovers, without increasing week height. Week view allows more active entries; Expanded density reveals all active entries. History grouping is a presentation change and must not alter records or move dates. Other quiet states, such as past active tours, must stay active rather than being mistaken for completed work.
+
+Calendar cards use opaque neutral surfaces with category/project dots and edges. Small status icons, with accessible status text, carry workflow state; amber/red soft surfaces highlight urgency. Detail and overflow panels have their own theme surfaces because they render outside the Studio DOM. Never use muted-foreground as a card background. The calendar partition/layout regression runs in `npm run check`; browser checks must include busy finished records in both themes, not only new active records.
