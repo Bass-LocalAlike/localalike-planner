@@ -1,3 +1,4 @@
+import {candidatePageAllowed} from './page-selection';
 import { env } from 'cloudflare:workers';
 import { decryptValue, encryptValue } from '@/lib/secure-value';
 export const GRAPH = 'https://graph.facebook.com/v26.0';
@@ -17,11 +18,12 @@ export async function connectedPages(){
  let list:PageAsset[]=[];try{list=JSON.parse(row.assetsJson)}catch{continue}
  // Existing grants remain untouched; discover Page tokens only server-side.
  if(!String(row.tokenType).startsWith('page:'))try{const live=await graph('me/accounts',token,{fields:'id,name,access_token,tasks,instagram_business_account{id,username,name}',limit:'100'});list=[...live.data,...list]}catch{}
- for(const asset of list)if(asset.id&&!found.has(asset.id))found.set(asset.id,{...asset,access_token:asset.access_token||token,expiresAt:row.expiresAt,updatedAt:row.updatedAt,connectedBy:row.connectedBy});
+ for(const asset of list)if(candidatePageAllowed(asset)&&asset.id&&!found.has(asset.id))found.set(asset.id,{...asset,access_token:asset.access_token||token,expiresAt:row.expiresAt,updatedAt:row.updatedAt,connectedBy:row.connectedBy});
  }
  return [...found.values()];
 }
 export async function savePage(asset:PageAsset,token:string,email:string,expiresAt:string|null){
+ if(!candidatePageAllowed(asset))throw new Error("This Page is not selected for this planner.");
  const now=new Date().toISOString();
  // Append-only grants preserve all previous credentials, including unrelated Pages.
  await env.DB!.prepare('INSERT INTO meta_connections (connected_by, encrypted_token, token_type, expires_at, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(email,await encryptValue(token),`page:${asset.id}`,expiresAt,JSON.stringify([publicPage(asset)]),now,now).run();
@@ -29,5 +31,5 @@ export async function savePage(asset:PageAsset,token:string,email:string,expires
 export async function listPages(token:string){
  const result:PageAsset[]=[];let after='';
  for(let n=0;n<20;n++){const body=await graph('me/accounts',token,{fields:'id,name,access_token,tasks,instagram_business_account{id,username,name}',limit:'100',...(after?{after}:{})});result.push(...body.data);if(!body.paging?.next)break;after=body.paging.cursors?.after;if(!after)break}
- return [...new Map(result.map(page=>[page.id,page])).values()];
+ return [...new Map(result.filter(candidatePageAllowed).map(page=>[page.id,page])).values()];
 }

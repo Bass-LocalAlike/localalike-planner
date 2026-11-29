@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     const pages = await listPages(token.access_token);
     const requestedPage = cookieStore.get("meta_oauth_page")?.value;
     const selected = requestedPage ? pages.filter(page => page.id === requestedPage) : pages;
-    if (!selected.length) throw new Error(requestedPage ? `Page ${requestedPage} was not granted. Existing connections are unchanged. Check the app Login configuration and Page permissions.` : "No Pages were granted. Existing connections are unchanged.");
+    if (!selected.length) throw new Error(requestedPage ? `Page ${requestedPage} was not granted. Existing connections are unchanged. Check the app Login configuration and Page permissions.` : "None of the selected planner Pages were granted. Authorize Local Alike, CPOT, แม่สาน้อย, or Local Aroi. Existing connections are unchanged.");
     const expiresAt = token.expires_in ? new Date(Date.now() + token.expires_in * 1000).toISOString() : null;
     for (const page of selected) await savePage(page, page.access_token || token.access_token, user.email, expiresAt);
     const response = NextResponse.redirect(new URL("/connections?meta=connected", REDIRECT_URI)); response.cookies.delete("meta_oauth_state"); response.cookies.delete("meta_oauth_page"); return response;
