@@ -130,7 +130,9 @@
     "restoredPermissionsVerified": true,
     "livePermissionMatrixMatch": true,
     "livePermissionMatrixAccounts": 10,
-    "canonicalOwnerGoogleLoginVerified": true
+    "canonicalOwnerGoogleLoginVerified": true,
+    "canonicalStaffGoogleLoginVerified": true,
+    "staffRoleAndAdminDenialVerified": true
   },
   "automations": {
     "hourlyScheduler": "Existing Cloudflare Free Worker",
@@ -154,9 +156,10 @@
     "paidServicesActivated": false,
     "approvalReceived": true,
     "providerCname": "7e0fb4f273aa9a7d.vercel-dns-017.com",
-    "browserCachedDnsObserved": false,
+    "browserCachedDnsObserved": true,
     "migrationToolsEnabled": false,
-    "functionalChecksPassed": true
+    "functionalChecksPassed": true,
+    "browserCachedDnsClearedAndOwnerLoginVerified": true
   },
   "sourceAudit": {
     "version": 177,
