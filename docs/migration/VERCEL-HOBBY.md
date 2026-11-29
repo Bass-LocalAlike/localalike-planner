@@ -17,7 +17,7 @@ Free limits can stop service. This is a zero-additional-charge design within ver
 - lib/platform/private-files.ts and vercel-blob-provider.ts: private object compatibility, bounded prefix listing and preserved custom metadata.
 - next.vercel.config.ts / scripts/migration/build-vercel.mjs: native Next build alias for cloudflare:workers, selected only for PLANNER_RUNTIME=vercel. Existing Cloudflare build remains available.
 - vercel.hobby.json: inactive candidate configuration; not active vercel.json. The existing Vercel project uses the native Next build command; the inactive file remains a reference.
-- cloudflare/wrangler.database-bridge.jsonc: exact existing Worker/D1; bridge disabled, workers.dev/preview URLs off, no routes/crons. Wrangler dry-run passed; never uploaded/deployed.
+- cloudflare/wrangler.database-bridge.jsonc: exact existing Worker/D1; candidate bridge enabled on workers.dev, preview URLs off, no custom routes/crons. Deployed to the existing Free Worker after the additional scope was granted.
 - npm run build:vercel: PASSED, including strict type checks. Existing unknown JSON response types, missing comment interfaces, nullable arithmetic, database optionality annotations and tuple inference were fixed; layouts/styles and permission rules were not redesigned. Null arithmetic retains the prior JavaScript zero-coercion behavior.
 - npm run test:portable: PASSED for signed transport, native batch use, zero/null values, unsigned/browser denial, no automatic uncertain-write retries, private files, preserved authorization metadata, quotas and uncertain metadata outcomes.
 - UGC security, relationship permissions, project scope, Meta approval and save-queue regression suites: PASSED.
@@ -55,12 +55,12 @@ Sources checked for this candidate:
 ## Latest preparation and handoff
 
 - Candidate private Blob store: `store_SBtB8mxkO4CAbm2C`, sin1, private, empty at creation; Hobby no-overage policy verified in official docs.
-- Native Next build, original security/permission/Meta/save-queue tests, signed database bridge tests, direct-upload quota/policy tests, and scheduler signing/continuation tests pass. Worker dry-run passes; Worker bridge remains disabled and has no cron triggers.
+- Native Next build, original security/permission/Meta/save-queue tests, signed database bridge tests, direct-upload quota/policy tests, and scheduler signing/continuation tests pass. Worker dry-run passes. The deployed bridge passed signed reads and native batch insert/read/delete checks; unsigned requests return 401 and browser Origins return 404. It has no cron triggers.
 - The original source checkout remains clean at a8c182d; Sites still reports version 177. Sites now reports its live URL as https://go.localalike.com; no domain was changed by this migration. Confirm both tracking and planner domains during final cutover.
 - Available runtime settings were copied privately to the candidate. SALES_MASTER_SECRET is stored as a secret on Vercel even though the source classifies it as plain configuration.
 - Three required original secrets remain masked/unavailable: META_ENCRYPTION_KEY, PLANNER_WRITE_SECRET, SALES_PIPELINE_SECRET. Add their ORIGINAL values directly to Vercel Production settings from their original secure source. Never paste them in chat and never generate a replacement encryption key.
 - Full native SQL (including complete long meta_settings and receipt values) and every stored object/body/metadata are required. The connector's bounded audit is NOT a restore source. No partial import was attempted.
-- Cloudflare deployment authorization is still needed to install the prepared bridge into the existing Free Worker. Do not activate it against an incomplete database or enable its hourly cron while the original Sites automation remains active.
+- Cloudflare deployment authorization is granted and the candidate bridge is installed in the existing Free Worker. The database remains a partial restore; do not cut over the live domain or enable its hourly cron while the original Sites automation remains active.
 
 ## Owner-approved fresh Meta reconnection
 
@@ -70,7 +70,7 @@ The original key also protects UGC settings and KPI sync/approval state, not onl
 
 Candidate OAuth callbacks now use the fixed configured AUTH_URL; they no longer send the candidate's Meta authorization to the live site's callback. The source Cloudflare build retains its original callback. The existing Meta app must allow `https://localalike-planner-bass19.vercel.app/api/meta/callback`; its App Secret must be configured privately after the database bridge is ready. Do not reset the Meta App Secret or revoke live Page grants.
 
-Cloudflare OAuth confirmed the intended account and D1. Target-only schema is installed. The complete members export (9 rows, no projection truncation) was restored and every member field/permission override matched on remote read-back. This is a partial migration, not a full data restore. No encrypted source rows were imported. The database bridge secret is configured in both target services, but Worker deployment was rejected because the initial OAuth grant lacks workers_scripts:write. An updated narrow consent request is pending; bridgeEnabled remains false.
+Cloudflare OAuth confirmed the intended account and D1. Target-only schema is installed. The complete members export (9 rows, no projection truncation) was restored and every member field/permission override matched on remote read-back. This is a partial migration, not a full data restore. No encrypted source rows were imported. The database bridge secret is configured in both target services. The additional workers_scripts:write grant was approved, Worker version 0674a43f-4033-4b1a-b504-197a1008a7cb deployed, and live signed read/native batch/unauthorized denial checks passed. bridgeEnabled and bridgeLiveVerified are true.
 
 ## Verified partial restoration while owner is away
 

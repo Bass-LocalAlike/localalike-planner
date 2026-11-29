@@ -13,9 +13,9 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_31QraRx39PxF5TCeVLqhEti42VrN",
+    "deploymentId": "dpl_FjzV7VV8Rf2THTXCmGkBrWKxM4zt",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "010702d269f3bbb62eeb4aeda24da576c6c536c7",
+    "deployedCommit": "069d127e5ec4d273e747177652ad53b8e338a7f5",
     "vercelReportedTarget": "production",
     "productionPlannerDomainAttached": false
   },
@@ -25,14 +25,14 @@
     "databaseId": "8c478e31-e49f-4854-ba18-55d4bc0077aa",
     "name": "localalike-planner-db",
     "planVerifiedFree": true,
-    "bridgeEnabled": false,
+    "bridgeEnabled": true,
     "fullSourceRestored": false,
-    "bridgeLiveVerified": false,
+    "bridgeLiveVerified": true,
     "schemaPrepared": true,
     "membersRestored": 9,
     "memberRowsReadBackVerified": true,
     "workerSecretConfigured": true,
-    "workerDeploymentBlocked": "Cloudflare OAuth requires workers_scripts:write",
+    "workerDeploymentBlocked": null,
     "additionalVerifiedTables": [
       {
         "table": "idea_boards",
@@ -90,7 +90,10 @@
         "allFieldsMatch": true
       }
     ],
-    "sourceDeltaCaptureStillRequired": true
+    "sourceDeltaCaptureStillRequired": true,
+    "workerVersion": "0674a43f-4033-4b1a-b504-197a1008a7cb",
+    "bridgeVerification": "Signed member count 9; native batch insert/read/delete passed; unsigned 401; browser Origin 404.",
+    "vercelBindingsCapabilityVerified": true
   },
   "files": {
     "provider": "Vercel private Blob",
