@@ -13,9 +13,9 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_6GdrcaojcDdbmC8CuK9KBM6hMG7s",
+    "deploymentId": "dpl_31QraRx39PxF5TCeVLqhEti42VrN",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "e88b5efd5b7b06945283fdabe773e01f7a5d6cab",
+    "deployedCommit": "010702d269f3bbb62eeb4aeda24da576c6c536c7",
     "vercelReportedTarget": "production",
     "productionPlannerDomainAttached": false
   },
@@ -32,7 +32,65 @@
     "membersRestored": 9,
     "memberRowsReadBackVerified": true,
     "workerSecretConfigured": true,
-    "workerDeploymentBlocked": "Cloudflare OAuth requires workers_scripts:write"
+    "workerDeploymentBlocked": "Cloudflare OAuth requires workers_scripts:write",
+    "additionalVerifiedTables": [
+      {
+        "table": "idea_boards",
+        "count": 4,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "idea_conversions",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "idea_positions",
+        "count": 7,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "idea_scenes",
+        "count": 2,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "project_shares",
+        "count": 3,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "sales_action_revisions",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "sales_action_jobs",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "tracked_links",
+        "count": 21,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "tracked_link_clicks",
+        "count": 1161,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "ugc_deliverable_drafts",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "ugc_record_links",
+        "count": 0,
+        "allFieldsMatch": true
+      }
+    ],
+    "sourceDeltaCaptureStillRequired": true
   },
   "files": {
     "provider": "Vercel private Blob",
