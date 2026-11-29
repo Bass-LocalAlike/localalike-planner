@@ -19,7 +19,7 @@ async function context(email:string,id:string):Promise<Context>{
  const access=await Promise.all(['marketing.ugc','marketing.content_studio','marketing.tasks'].map(k=>pageAccess(email,k as Parameters<typeof pageAccess>[1])));
  if(access.some(p=>!p.view||!p.edit))throw Error('UGC, content and task edit access are required.');
  const [index,detail,data,team]=await Promise.all([integrationIndex(email),callUGC<Detail>({action:'getCollaboration',collaborationId:id},email),callStudio({action:'v4.studio',sheets:['Planner','Tracker','Project']},1) as unknown as Promise<Dataset>,callStudio({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:false},1) as Promise<{headers:string[];rows:Array<{values:string[]}>}>]);
- if(!index.capabilities.creatorLinks||!index.capabilities.deliverableLinks)throw Error('The existing creator and reciprocal-link backends must be ready before generation.');
+ if(!index.capabilities.creatorLinks||!index.capabilities.deliverableLinks)throw Error(index.relationshipIssue||'The existing creator and reciprocal-link backends must be ready before generation.');
  const projectId=String(detail.collaboration['Project ID']||'');if(!index.projects.some(p=>p.id===projectId))throw Error('Associate this collaboration with a project permitted for your account.');
  if(!index.creators.some(c=>c.id===String(detail.collaboration['Creator ID'])))throw Error('The collaboration creator is unavailable.');
  const ni=team.headers.indexOf('Display Name'),ei=team.headers.findIndex(h=>/^(email|email address)$/i.test(h));

@@ -5,17 +5,23 @@ type Ticket={payload:{request:Record<string,unknown>;expires:number};signature:s
 const checked=new Map<string,number>();
 /** A signed nonexistent-ID request fails before receipt creation or any sheet write. */
 export async function verifyRelationshipBackend(email:string,index:IntegrationIndex){
- if(!index.capabilities.creatorLinks)return false;
+ delete index.relationshipIssue;
+ if(!index.capabilities.creatorLinks){index.relationshipIssue='UGC Marketing and content edit access, with an editable Creator IDs field, are required.';return false;}
  if((checked.get(email)||0)>Date.now())return true;
- const d=index.deliverables.find(d=>d.quantity===1&&d.creatorId&&d.collaborationId);if(!d)return false;
+ const d=index.deliverables.find(d=>d.quantity===1&&d.creatorId&&d.collaborationId);if(!d){index.relationshipIssue='A single-quantity deliverable is needed to verify the connection.';return false;}
  const contentId='__ugc_probe_'+crypto.randomUUID();if(index.content.some(c=>c.id===contentId))return false;
+ let stage='UGC';
  try{
   const ticket=await callUGC<Ticket>({action:'createRelationshipTicket',requestId:crypto.randomUUID(),intent:'link',contentId,deliverableId:d.id,expectedCreatorIds:'',expectedContentDeliverable:'',expectedDeliverableContent:d.contentId},email);
   if(ticket.payload?.request?.actor!==email)throw Error('Relationship actor mismatch.');
+  stage='Planner';
   await callStudio({action:'v4.relationship',ticket},1);
-  return false;
+  index.relationshipIssue='The Planner verification request returned an unexpected success. Linking remains disabled.';return false;
  }catch(e){
   if(e instanceof Error&&e.message==='Record ID missing or duplicated: '+contentId){checked.set(email,Date.now()+60000);return true;}
+  const message=e instanceof Error?e.message:'';
+  // Only fixed explanations reach the UI; never forward backend records or credentials.
+  index.relationshipIssue=message==='Relationship signing is not configured.'?stage+' signing is missing or shorter than the required 32 characters.':message==='Relationship authorization expired or invalid.'?'Planner rejected the UGC signature. The two projects must use the exact same signing value.':message==='Relationship actor mismatch.'?'UGC returned a different staff identity for the signed request.':message==='laLock_ is not defined'?'Planner is missing its shared writer lock helper.':stage+' connection verification failed. Check its deployed handler and existing authorization.';
   return false;
  }
 }

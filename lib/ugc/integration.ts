@@ -5,7 +5,7 @@ export type CreatorRef={id:string;name:string;platform:string;status:string};
 export type ContentRef={id:string;title:string;status:string;date:string;platform:string;projectId:string;creatorIds:string[];deliverableId:string;warnings:string[]};
 export type CollaborationRef={id:string;creatorId:string;projectId:string;name:string;status:string};
 export type DeliverableRef={id:string;collaborationId:string;creatorId:string;contentId:string;platform:string;type:string;brief:string;quantity:number;dueDate:string;status:string;verification:string;verifiedBy:string;url:string;metrics:Record<string,number|null>};
-export type IntegrationIndex={creators:CreatorRef[];content:ContentRef[];collaborations:CollaborationRef[];deliverables:DeliverableRef[];projects:Array<{id:string;name:string;type:string;status:string}>;warnings:string[];capabilities:{creatorLinks:boolean;deliverableLinks:boolean;projectLinks:boolean;generation:boolean;publication:boolean;kpiSync:boolean};};
+export type IntegrationIndex={relationshipIssue?:string;creators:CreatorRef[];content:ContentRef[];collaborations:CollaborationRef[];deliverables:DeliverableRef[];projects:Array<{id:string;name:string;type:string;status:string}>;warnings:string[];capabilities:{creatorLinks:boolean;deliverableLinks:boolean;projectLinks:boolean;generation:boolean;publication:boolean;kpiSync:boolean};};
 export const creatorIds=(input:unknown)=>Array.from(new Set(String(input||'').split(/[,;\n\s]+/).map(s=>s.trim()).filter(Boolean)));
 export const formatCreatorIds=(ids:readonly string[])=>Array.from(new Set(ids)).join(', ');
 const text=(r:IntegrationRow,k:string)=>String(r[k]??'').trim();

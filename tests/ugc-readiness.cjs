@@ -1,0 +1,11 @@
+const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
+let failure='',phase='Planner',probe='';
+const m={exports:{}};new Function('require','module','exports',ts.transpile(fs.readFileSync('lib/ugc/relationship-server.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(n=>n==='./server'?{callUGC:async(b,email)=>{probe=b.contentId;if(phase==='UGC')throw Error(failure);return {payload:{request:{actor:email}}};}}:{callStudio:async b=>{assert.equal(b.action,'v4.relationship');throw Error(failure==='expected'?'Record ID missing or duplicated: '+probe:failure);}},m,m.exports);
+(async()=>{let i=0;const check=async(error,stage='Planner')=>{failure=error;phase=stage;const index={capabilities:{creatorLinks:true},deliverables:[{id:'D1',quantity:1,creatorId:'C1',collaborationId:'COL1',contentId:''}],content:[]};const ready=await m.exports.verifyRelationshipBackend('staff'+i+++'@example.com',index);return {ready,issue:index.relationshipIssue};};
+assert.equal((await check('Relationship signing is not configured.','UGC')).issue,'UGC signing is missing or shorter than the required 32 characters.');
+assert.match((await check('Relationship authorization expired or invalid.')).issue,/signature/);
+assert.match((await check('laLock_ is not defined')).issue,/lock helper/);
+const unknown=await check('private credential or record text');assert.equal(unknown.ready,false);assert(!unknown.issue.includes('private credential'));
+const good=await check('expected');assert.equal(good.ready,true);assert.equal(good.issue,undefined);
+console.log('PASS signed readiness preserves write gate, identifies configuration stage and never exposes arbitrary backend errors');
+})().catch(e=>{console.error(e);process.exitCode=1;});
