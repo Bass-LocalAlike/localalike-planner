@@ -36,7 +36,7 @@ async function directFacebook(link:string,assets:Asset[]){let objectId="";try{co
 export async function POST(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
  const body=await request.json().catch(()=>null) as {posts?:RequestedPost[]}|null,requested=(body?.posts||[]).slice(0,500);
- const stored=await env.DB.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
+ const stored=await env.DB!.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
   const token=await decryptValue(stored.encryptedToken),assets=await connectedPages();if(!assets.length)throw new Error("No Facebook Pages are assigned to the connected Meta account");
   const facebook=new Map<string,Match>(),facebookPosts:Array<{post:FacebookPost;match:Match}>=[],instagram=new Map<string,Match>(),discoveryWarnings:string[]=[];

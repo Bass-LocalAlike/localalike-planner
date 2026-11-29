@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');const {RemoteDatabase,createRemoteTransport}=require('../lib/platform/remote-d1.ts');const {bridgeFetch}=require('../cloudflare/database-bridge.ts');
+let calls=0,batches=0,queries=[];const secret='a'.repeat(48);
+const native={prepare(sql){const s={bind(...params){queries.push({sql,params});return s},async all(){calls++;return {success:true,results:[{count:0,empty:null}],meta:{changes:1}}}};return s},async batch(statements){batches++;return Promise.all(statements.map(s=>s.all()))}};
+const env={DB:native,PLANNER_DATABASE_BRIDGE_SECRET:secret,PLANNER_DATABASE_BRIDGE_ENABLED:'true'};
+const sender=async(url,init)=>bridgeFetch(new Request(url,init),env);
+const db=new RemoteDatabase(createRemoteTransport({url:'https://test.workers.dev/_internal/d1',secret},sender));
+assert.equal(await db.prepare('SELECT ? as count').bind(0).first('count'),0);assert.equal(await db.prepare('SELECT null').first('empty'),null);assert.equal((await db.prepare('SELECT 1').all()).meta.changes,1);
+await db.batch([db.prepare('UPDATE one SET a=?').bind('x'),db.prepare('INSERT INTO two VALUES (?)').bind(null)]);assert.equal(batches,1);assert.deepEqual(queries.at(-1).params,[null]);
+const before=calls;assert.equal((await bridgeFetch(new Request('https://test/_internal/d1',{method:'POST',body:'{}'}),env)).status,401);assert.equal(calls,before);
+assert.equal((await bridgeFetch(new Request('https://test/_internal/d1',{method:'POST',headers:{origin:'https://browser'},body:'{}'}),env)).status,404);
+assert.equal((await bridgeFetch(new Request('https://test/_internal/d1'),{...env,PLANNER_DATABASE_BRIDGE_ENABLED:'false'})).status,503);
+let sends=0;const failing=new RemoteDatabase(createRemoteTransport({url:'https://test/_internal/d1',secret},async()=>{sends++;throw Error('lost response')}));await assert.rejects(()=>failing.prepare('INSERT INTO one VALUES (1)').run(),/lost response/);assert.equal(sends,1);
+assert.throws(()=>db.prepare('SELECT ?').bind(undefined),/bind value/);await assert.rejects(()=>db.batch([new RemoteDatabase(async()=>[]).prepare('SELECT 1')]),/different/);
+console.log('PASS signed transport, zero/null values, native transactional batch, blocked browser/unsigned access, inactive default and no unsafe retries');

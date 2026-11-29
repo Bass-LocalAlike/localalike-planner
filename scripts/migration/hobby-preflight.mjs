@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const t=JSON.parse(fs.readFileSync(new URL('../../vercel/hobby-target.json',import.meta.url),'utf8'));
+const blockers=[];
+if(!t.hosting.planVerified||!t.hosting.projectId)blockers.push('Authorize Vercel; verify Hobby and reuse the intended project.');
+if(!t.database.bridgeEnabled||!t.database.bridgeLiveVerified)blockers.push('Install and verify the signed database bridge in the existing Free Worker.');
+if(!t.authentication.livePermissionMatrixMatch)blockers.push('Compare all restored member roles and permission overrides with the live source.');
+if(!t.authentication.restoredPermissionsVerified)blockers.push('Verify individual restored-member Google sign-in and access; live permission parity alone is insufficient.');
+if(!t.authentication.ownerApprovalReceived||!t.authentication.configured)blockers.push('Choose and approve the portable sign-in method, then configure and verify it.');
+if(!t.database.fullSourceRestored||!t.files.fullSourceRestored)blockers.push('Complete source data/file inventory and final deltas; verify the retained-history/archive plan and independent backup.');
+if(!t.originalEncryptionKeyTransferred&&!(t.reconnection?.archivePlanApprovedByOwner&&t.reconnection?.legacyArchiveVerified))blockers.push('Verify the owner-approved fresh-connection archive path; the new key does not recover old encrypted history.');
+if(!t.integrationVerification?.salesMasterWriteVerified)blockers.push('Repair the shared Sales Master dropdown mapping, recover the original demo request and verify saves.');
+if(!t.files.sourceBytesMeasured||!t.files.storeId)blockers.push('Verify private Blob Hobby storage and source usage fit.');
+if(!t.files.largeDirectUploadsVerified)blockers.push('Finish live 5 MB UGC upload verification; 20 MB itinerary transfer/readback passed, attachment is blocked by the shared save.');
+if(!t.automations.verified)blockers.push('Verify the free hourly replacement before changing the existing schedule.');
+console.log(JSON.stringify({readyForTraffic:!blockers.length,paidServicesActivated:false,dnsChanged:false,blockers},null,2));if(blockers.length)process.exitCode=2;

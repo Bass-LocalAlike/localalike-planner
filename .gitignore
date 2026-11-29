@@ -44,3 +44,14 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# Migration exports contain private data and credentials; never commit.
+.dev.vars*
+/migration-private/
+/backups/
+*.bundle
+*.sqlite
+*.sqlite3
+*.sql.dump
+/cloudflare/runtime-secrets.json
+/cloudflare/dist/

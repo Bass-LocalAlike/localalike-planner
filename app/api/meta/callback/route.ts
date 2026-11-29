@@ -1,3 +1,4 @@
+import {metaRedirectUri} from '@/lib/meta/redirect-uri';
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { env } from "cloudflare:workers";
@@ -8,10 +9,10 @@ import { decryptValue, encryptValue } from "@/lib/secure-value";
 import { listPages, savePage } from "@/lib/meta/connections";
 
 const APP_ID = "1426024552882115";
-const REDIRECT_URI = "https://planner.localalike.com/api/meta/callback";
 const GRAPH = "https://graph.facebook.com/v26.0";
 
 export async function GET(request: Request) {
+  const REDIRECT_URI=metaRedirectUri();
   const user = await getChatGPTUser(), role = user ? await getRole(user.email) : null;
   if (!user || !canManageRoles(role)) return NextResponse.redirect(new URL("/?meta=unauthorized", REDIRECT_URI));
   const url = new URL(request.url), code = url.searchParams.get("code"), state = url.searchParams.get("state"), error = url.searchParams.get("error_description");
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   if (error) return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(error)}`, REDIRECT_URI));
   if (!code || !state || state !== expectedState) return NextResponse.redirect(new URL("/?meta=invalid-state", REDIRECT_URI));
   try {
-    const setting = await env.DB.prepare("SELECT encrypted_value AS encryptedValue FROM meta_settings WHERE key = 'app_secret'").first<{ encryptedValue: string }>();
+    const setting = await env.DB!.prepare("SELECT encrypted_value AS encryptedValue FROM meta_settings WHERE key = 'app_secret'").first<{ encryptedValue: string }>();
     if (!setting) throw new Error("Meta App Secret is not configured");
     const appSecret = await decryptValue(setting.encryptedValue);
     const tokenUrl = new URL(`${GRAPH}/oauth/access_token`);
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     const pages = await listPages(token.access_token);
     const requestedPage = cookieStore.get("meta_oauth_page")?.value;
     const selected = requestedPage ? pages.filter(page => page.id === requestedPage) : pages;
-    if (!selected.length) throw new Error(requestedPage ? `Page ${requestedPage} was not granted. Existing connections are unchanged. Check the app Login configuration and Page permissions.` : "No Pages were granted. Existing connections are unchanged.");
+    if (!selected.length) throw new Error(requestedPage ? `Page ${requestedPage} was not granted. Existing connections are unchanged. Check the app Login configuration and Page permissions.` : "None of the selected planner Pages were granted. Authorize Local Alike, CPOT, แม่สาน้อย, or Local Aroi. Existing connections are unchanged.");
     const expiresAt = token.expires_in ? new Date(Date.now() + token.expires_in * 1000).toISOString() : null;
     for (const page of selected) await savePage(page, page.access_token || token.access_token, user.email, expiresAt);
     const response = NextResponse.redirect(new URL("/connections?meta=connected", REDIRECT_URI)); response.cookies.delete("meta_oauth_state"); response.cookies.delete("meta_oauth_page"); return response;

@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {legacyFileRedirect}=require('../lib/platform/legacy-files.ts');
+const archive='https://content-command-center.bass107894.chatgpt.site';
+process.env.PLANNER_RUNTIME='vercel';process.env.PLANNER_LEGACY_ORIGIN=archive;
+const key='sales-itinerary/ITIN-DEMO-0001/2baa82ac-6b5b-4965-a233-a8d96dc7dccd';
+const response=legacyFileRedirect(new Request('https://planner.localalike.com/api/sales-master/files?key='+encodeURIComponent(key)+'&token=must-not-forward'));
+assert.equal(response.status,307);const destination=new URL(response.headers.get('location'));assert.equal(destination.origin,archive);assert.equal(destination.searchParams.get('key'),key);assert.equal(destination.searchParams.has('token'),false);assert.match(response.headers.get('cache-control'),/no-store/);
+assert.equal(legacyFileRedirect(new Request('https://planner.localalike.com/api/roles')),null);
+process.env.PLANNER_LEGACY_ORIGIN='https://attacker.example';assert.equal(legacyFileRedirect(new Request('https://planner.localalike.com/api/sales-master/files?key=x')),null);
+process.env.PLANNER_LEGACY_ORIGIN=archive;process.env.PLANNER_RUNTIME='sites';assert.equal(legacyFileRedirect(new Request('https://planner.localalike.com/api/sales-master/files?key=x')),null);
+console.log('PASS fixed archive origin, exact file routes, no extra query/credential forwarding, no-store and unchanged Sites runtime');

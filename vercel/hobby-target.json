@@ -1,0 +1,192 @@
+{
+  "nonCommercialUseConfirmedByOwner": true,
+  "repository": "Bass-LocalAlike/localalike-planner",
+  "branch": "migration/vercel-hobby",
+  "hosting": {
+    "provider": "Vercel",
+    "requiredPlan": "hobby",
+    "teamId": "team_B9UmzQgwoQuHP6FI1qHOsjTK",
+    "teamSlug": "bass19",
+    "planVerified": true,
+    "projectId": "prj_bdNd6lasiYO38ojWREiKwERSL5ms",
+    "accessVerified": true,
+    "matchingExistingProjectFound": false,
+    "projectCreatedAfterDuplicateCheck": true,
+    "previewDeploymentStatus": "READY",
+    "deploymentId": "dpl_ZiPRLmx5XDkx1R5onuhPgB8pCayb",
+    "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
+    "deployedCommit": "9cb612ba72bdca88d2df03e25ce1e358ea135ba3",
+    "vercelReportedTarget": "production",
+    "productionPlannerDomainAttached": false
+  },
+  "database": {
+    "provider": "Cloudflare D1",
+    "accountId": "0bf56deb1ff5e3c69b08fcf0d83d6d2a",
+    "databaseId": "8c478e31-e49f-4854-ba18-55d4bc0077aa",
+    "name": "localalike-planner-db",
+    "planVerifiedFree": true,
+    "bridgeEnabled": true,
+    "fullSourceRestored": false,
+    "bridgeLiveVerified": true,
+    "schemaPrepared": true,
+    "membersRestored": 9,
+    "memberRowsReadBackVerified": true,
+    "workerSecretConfigured": true,
+    "workerDeploymentBlocked": null,
+    "additionalVerifiedTables": [
+      {
+        "table": "idea_boards",
+        "count": 4,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "idea_conversions",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "idea_positions",
+        "count": 7,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "idea_scenes",
+        "count": 2,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "project_shares",
+        "count": 3,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "sales_action_revisions",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "sales_action_jobs",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "tracked_links",
+        "count": 21,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "tracked_link_clicks",
+        "count": 1161,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "ugc_deliverable_drafts",
+        "count": 0,
+        "allFieldsMatch": true
+      },
+      {
+        "table": "ugc_record_links",
+        "count": 0,
+        "allFieldsMatch": true
+      }
+    ],
+    "sourceDeltaCaptureStillRequired": true,
+    "workerVersion": "0674a43f-4033-4b1a-b504-197a1008a7cb",
+    "bridgeVerification": "Signed member count 9; native batch insert/read/delete passed; unsigned 401; browser Origin 404.",
+    "vercelBindingsCapabilityVerified": true
+  },
+  "files": {
+    "provider": "Vercel private Blob",
+    "hobbyNoOveragePolicyVerified": true,
+    "storeId": "store_SBtB8mxkO4CAbm2C",
+    "sourceBytesMeasured": false,
+    "fullSourceRestored": false,
+    "largeDirectUploadsVerified": false,
+    "access": "private",
+    "largeDirectUploadsImplementationPrepared": true,
+    "policyAndQuotaTestsPassed": true,
+    "itinerary20MBUploadReadbackVerified": true,
+    "itinerary20MBChecksumMatched": true,
+    "anonymousPrivateReadDenied": true,
+    "ugc5MBLiveVerified": false,
+    "verification": "Approved demo PDF: exact 20971520 bytes uploaded using production client, private read SHA-256 matched, unauthenticated request denied 403. Attaching link blocked by shared Sales Master pending save."
+  },
+  "authentication": {
+    "proposed": "Google sign-in with unchanged email allowlist/roles",
+    "ownerApprovalReceived": true,
+    "configured": true,
+    "legacyHeaderTrustDisabled": true,
+    "implementationPrepared": true,
+    "serverVariablesPresent": true,
+    "googleCredentialsEnvironments": [
+      "production"
+    ],
+    "realGoogleLoginVerified": true,
+    "verificationEvidence": "Owner signed-in session verified. Live /api/roles source and candidate: owner plus nine members; IDs, normalized roles and every effective page permission exactly match; no extra candidate accounts. Individual member Google sign-ins remain untested.",
+    "restoredPermissionsVerified": false,
+    "livePermissionMatrixMatch": true,
+    "livePermissionMatrixAccounts": 10
+  },
+  "automations": {
+    "hourlyScheduler": "Existing Cloudflare Free Worker",
+    "enabled": false,
+    "verified": false,
+    "implementationPrepared": true,
+    "securityTestsPassed": true,
+    "sourceProjectOptInsObserved": [
+      "PRJ009"
+    ],
+    "sourceOptInCiphertextRecovered": false
+  },
+  "originalEncryptionKeyTransferred": false,
+  "cutover": {
+    "productionDnsChanged": false,
+    "sourceSiteDisconnected": false,
+    "paidServicesActivated": false,
+    "approvalReceived": false
+  },
+  "sourceAudit": {
+    "version": 177,
+    "liveUrlReturnedBySites": "https://go.localalike.com",
+    "sourceCheckoutUnchanged": true,
+    "maskedRequiredSecrets": [
+      "META_ENCRYPTION_KEY (original unavailable; preserved source required)"
+    ],
+    "availableConfigurationTransferred": [
+      "PLANNER_WRITE_SECRET",
+      "PLANNER_WRITE_URL",
+      "SALES_MASTER_SECRET",
+      "SALES_MASTER_URL",
+      "SALES_PIPELINE_URL",
+      "TRACKING_BASE_URL",
+      "UGC_API_SECRET"
+    ]
+  },
+  "reconnection": {
+    "ownerApproved": true,
+    "candidateEncryptionKeyCreated": true,
+    "originalKeyRecovered": false,
+    "metaConnected": true,
+    "legacyEncryptedDataReadable": false,
+    "legacyEncryptedDataMustBePreserved": true,
+    "strategy": "Fresh connections with source site and private backups retained",
+    "archivePlanApprovedByOwner": true,
+    "ugcCredentialReadVerified": true,
+    "plannerCredentialReadVerified": true,
+    "salesMasterCredentialReadVerified": true
+  },
+  "integrationVerification": {
+    "readConnections": [
+      "Sales Master",
+      "Planner",
+      "UGC"
+    ],
+    "plannerItemsObserved": 240,
+    "salesMasterWriteVerified": false,
+    "salesMasterWriteBlocker": "Live Apps Script smTask_ writes Execution Source=Planner automation; live dropdown permits Manual/AI Approved/Scheduled. Local fix and strict regression passed, not deployed to shared Apps Script.",
+    "demoPendingRecovery": true,
+    "demoRecord": "ITIN-DEMO-0001",
+    "demoPrimaryNotePartiallySaved": true,
+    "demoOriginalNoteRestored": false
+  }
+}

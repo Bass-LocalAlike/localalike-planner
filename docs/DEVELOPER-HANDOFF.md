@@ -1,0 +1,36 @@
+# Local Alike development handoff
+
+This is one private GitHub codebase for ChatGPT, Claude and other development tools:
+https://github.com/Bass-LocalAlike/localalike-planner
+
+Read AGENTS.md and docs/migration/CUTOVER.md first. The production branch is main; use feature branches and pull requests for further development. Do not build a separate copy in ChatGPT Sites or another AI product.
+
+## Runtime
+
+- Native Next.js on the existing Vercel localalike-planner project in bass19. Canonical domain: planner.localalike.com. Public tracking: go.localalike.com.
+- Existing Cloudflare Free Worker localalike-planner provides the signed D1 bridge. Database: localalike-planner-db. Keep account, Worker and database IDs in the committed target manifest; do not create duplicates.
+- Private Vercel Blob stores new files. The original Site retains original uploaded files and encrypted history. A fixed-origin fallback keeps archived private file access behind the original authentication checks.
+- Google sign-in accepts only existing, verified-email members. Preserve permission overrides; signing in never creates a member.
+- Google Apps Script remains the shared Sheets backend for Planner/KPI, Sales Master and UGC. Apps Script source in this repository must be deployed separately to the existing Google deployment. Do not regenerate secrets or create a replacement sheet/project to fix a connection.
+
+## Working locally
+
+Use Node 24 and npm ci. npm run dev starts native Next; npm run build performs the production build and strict TypeScript check. npm start serves a built app. Commands ending in :legacy are historical Sites tooling, not the production workflow.
+
+Local authentication/data access requires explicitly configured server-only settings in an ignored .env.local. Never copy secrets into chat or source. Use the hosting platform's authenticated environment tooling. A separate local/staging callback must be registered before using Google login on another origin; do not loosen the fixed AUTH_URL policy.
+
+Server setting names: PLANNER_RUNTIME, AUTH_URL, AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, PLANNER_DATABASE_BRIDGE_URL, PLANNER_DATABASE_BRIDGE_SECRET, BLOB_READ_WRITE_TOKEN, META_ENCRYPTION_KEY, PLANNER_WRITE_URL, PLANNER_WRITE_SECRET, SALES_MASTER_URL, SALES_MASTER_SECRET, UGC_API_SECRET, TRACKING_BASE_URL, PLANNER_LEGACY_ORIGIN. Scheduler settings are documented in the cutover record. Values belong only in managed settings or ignored local files.
+
+## Checks and deployment
+
+Run npm run check (includes the production build before real-server tests). Tests exercise save ordering/recovery, Sales Master workflow/dropdowns, Google authentication, private upload authorization/quotas, signed data transport and archive routing. Add focused tests for meaningful changes; no broad UI rewrite is required for infrastructure work.
+
+Merge reviewed changes into main and verify Vercel reports READY for the intended commit. GitHub is authoritative; an AI chat's memory is not a deployment record. Keep PRs, migration status and rollback instructions accurate. If the Git integration needs repair, reconnect the EXISTING Vercel project to this repository rather than creating a duplicate.
+
+## Data and operations
+
+The owner chose fresh integration connections after losing the original encryption key. Old ciphertext was not imported as if it could decrypt with a new key. The original Site remains an independently authenticated retained archive. Do not delete it or its credentials, objects or encrypted state. A complete independent native export of old encrypted data/objects has not been obtained.
+
+Final complete exports of the transferable tables are outside Git, in the protected private migration directory recorded in CUTOVER.md. Every row is read back before accepting a restore. Do not blindly replay old outboxes or replace new production data with an earlier export. Database rollback requires explicit reconciliation after new writes.
+
+Known historical KPI items awaiting source review are data-quality decisions, not permission to approve new values. Preserve pending journals and targets. Background refresh must remain approved-only and must not run two schedulers at once.

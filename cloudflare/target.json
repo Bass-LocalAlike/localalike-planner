@@ -1,0 +1,38 @@
+{
+  "accountId": "0bf56deb1ff5e3c69b08fcf0d83d6d2a",
+  "workerName": "localalike-planner",
+  "repository": "Bass-LocalAlike/localalike-planner",
+  "sourceSiteVersion": 177,
+  "sourceCommit": "a8c182d743daeade963c138ab843c40cc3c86fb6",
+  "database": {
+    "id": "8c478e31-e49f-4854-ba18-55d4bc0077aa",
+    "name": "localalike-planner-db",
+    "createdForMigration": true,
+    "emptyAtCreation": true
+  },
+  "bucket": null,
+  "authentication": {
+    "provider": "Sign in with ChatGPT",
+    "portabilityVerified": false
+  },
+  "preservation": {
+    "databaseExportVerified": false,
+    "objectExportVerified": false,
+    "originalEncryptionKeyAvailable": false,
+    "secretsTransferred": false,
+    "automationParityVerified": false
+  },
+  "cost": {
+    "requiredPlan": "free",
+    "actualPlanVerified": true,
+    "usageMeasured": false,
+    "meteredServicesApproved": false
+  },
+  "release": {
+    "cloudflareProjectInspected": true,
+    "gitBuildTriggersInspected": true,
+    "dnsChangeApproved": false,
+    "productionPromotionApproved": false,
+    "targetAutomaticBuildsPaused": true
+  }
+}

@@ -1,3 +1,4 @@
+import {candidatePageAllowed} from "@/lib/meta/page-selection";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -35,9 +36,11 @@ export async function POST(request: Request) {
   }
   if (!assets.length) return NextResponse.json({ error: "Token is valid, but no Facebook Pages are assigned to this system user in Local Alike 2025." }, { status: 400 });
 
+  assets = assets.filter(asset => candidatePageAllowed(asset as {id?:unknown;name?:unknown}));
+  if (!assets.length) return NextResponse.json({error:"No selected planner Pages were granted. Authorize Local Alike, CPOT, แม่สาน้อย, or Local Aroi."},{status:400});
   const now = new Date().toISOString();
 
-  await env.DB.prepare("INSERT INTO meta_connections (connected_by, encrypted_token, token_type, expires_at, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+  await env.DB!.prepare("INSERT INTO meta_connections (connected_by, encrypted_token, token_type, expires_at, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .bind(user.email, await encryptValue(accessToken), "system_user", null, JSON.stringify(assets), now, now).run();
   return NextResponse.json({ ok: true, assets });
 }

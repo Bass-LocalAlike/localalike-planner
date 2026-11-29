@@ -1,3 +1,4 @@
+import {metaRedirectUri} from '@/lib/meta/redirect-uri';
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -5,13 +6,13 @@ import { canManageRoles, getRole } from "@/lib/access";
 
 const APP_ID = "1426024552882115";
 const CONFIG_ID = "1647329223442614";
-const REDIRECT_URI = "https://planner.localalike.com/api/meta/callback";
 
 export async function GET(request: Request) {
+  const REDIRECT_URI=metaRedirectUri();
   const user = await getChatGPTUser();
   const role = user ? await getRole(user.email) : null;
   if (!user || !canManageRoles(role)) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
-  const configured = await env.DB.prepare("SELECT 1 AS present FROM meta_settings WHERE key = 'app_secret'").first();
+  const configured = await env.DB!.prepare("SELECT 1 AS present FROM meta_settings WHERE key = 'app_secret'").first();
   if (!configured) return NextResponse.redirect(new URL("/?meta=secret-required", REDIRECT_URI));
   const state = crypto.randomUUID();
   const authorization = new URL("https://www.facebook.com/v26.0/dialog/oauth");
@@ -19,8 +20,9 @@ export async function GET(request: Request) {
   authorization.searchParams.set("redirect_uri", REDIRECT_URI);
   authorization.searchParams.set("state", state);
   const input = new URL(request.url), page = input.searchParams.get("page") || "";
-  if (input.searchParams.get("mode") === "pages") {
-    authorization.searchParams.set("scope", "pages_show_list,pages_read_engagement,read_insights");
+  if (["pages", "business-pages", "instagram"].includes(input.searchParams.get("mode") || "")) {
+    authorization.searchParams.set("scope", "pages_show_list,pages_read_engagement,read_insights" + (["business-pages", "instagram"].includes(input.searchParams.get("mode") || "") ? ",business_management" : ""));
+    if (input.searchParams.get("mode") === "instagram") authorization.searchParams.set("scope", authorization.searchParams.get("scope") + ",instagram_basic,instagram_manage_insights,ads_read");
     authorization.searchParams.set("auth_type", "rerequest");
   } else authorization.searchParams.set("config_id", CONFIG_ID);
   authorization.searchParams.set("response_type", "code");
