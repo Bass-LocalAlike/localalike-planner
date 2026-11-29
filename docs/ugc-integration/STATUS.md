@@ -1,3 +1,13 @@
+# Current update — 30 November 2026
+
+The reviewed confirmed-collaboration generation slice is implemented. See [GENERATION.md](GENERATION.md) for behavior, recovery and release limits. Earlier sections below are historical implementation-stage notes, not the current activation state.
+
+The existing Planner deployment was updated from version 35 to 36; the existing UGC deployment from version 3 to 4. Current editor source was reviewed before updating; unrelated source and original deployment URLs were retained. Planner's read-only installation check confirmed relationship headers, coordinator, writer guard and signing setting. The UGC Script Properties list does **not** contain `UGC_RELATIONSHIP_SECRET`. Consequently the live signed probe remains false, and generation and reciprocal linking remain locked. The owner must privately configure the same existing Planner signing value in UGC. Do not regenerate or expose either API credential. This is a credential-entry handoff, not permission to loosen the capability gate.
+
+No production collaboration, content, task, reporting link or project association was changed for acceptance testing. The existing confirmed collaboration also has no associated project; select its real permitted project before generating. No project was invented for it.
+
+---
+
 # UGC integration — staged implementation status
 
 ## Audit
