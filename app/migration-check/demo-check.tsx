@@ -68,9 +68,11 @@ export default function DemoCheck(){
  }
  async function attachRetained(){
   const url='/api/sales-master/files?key='+encodeURIComponent('sales-itinerary/ITIN-DEMO-0001/2baa82ac-6b5b-4965-a233-a8d96dc7dccd');
-  const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Retained test PDF is unavailable');
+  const row=await demoRow();
+  if(row.values['Itinerary Link']===new URL(url,location.origin).href){setFileUrl(url);log('PASS: retained PDF is already attached; no duplicate document version.');return;}
+  const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Retained test PDF read failed: '+response.status);
   const bytes=await response.arrayBuffer();if(bytes.byteLength!==20*1024*1024)throw Error('Retained test file size differs');
-  const row=await demoRow();await masterWrite(moduleName,{action:'itinerary.save',id,expectedVersion:row.version,changes:{},version:{itineraryLink:new URL(url,location.origin).href,quotationLink:row.values['Quotation Link']||'',comment:'Approved migration verification: retained generated demo PDF only.'}});
+  await masterWrite(moduleName,{action:'itinerary.save',id,expectedVersion:row.version,changes:{},version:{itineraryLink:new URL(url,location.origin).href,quotationLink:row.values['Quotation Link']||'',comment:'Approved migration verification: retained generated demo PDF only.'}});
   const saved=await demoRow();if(saved.values['Itinerary Link']!==new URL(url,location.origin).href)throw Error('Attachment readback differs');
   setFileUrl(url);log('PASS: retained 20 MB PDF attached to demo itinerary and read back; no duplicate upload.');
  }

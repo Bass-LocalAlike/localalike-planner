@@ -1,3 +1,5 @@
+> Current cutover status is recorded in [CUTOVER.md](CUTOVER.md). The notes below include historical blockers. The shared Sales Master deployment is now version 4, the original demo request was recovered and its notes restored, the planner/go DNS records point to Vercel, and the old hourly task is paused in favor of the existing Cloudflare Worker. Consult the current record before acting.
+
 # Free-only Vercel Hobby candidate
 
 Status: candidate deployed at https://localalike-planner-bass19.vercel.app ; Google sign-in succeeded according to the owner. NOT ready for production cutover. Owner confirmed non-commercial use. No paid service, subscription, DNS change or source-site change occurred. This branch explores the owner's later request to use free hosting after the original Cloudflare-only audit. The exact published source remains on main and the prior Cloudflare preparation remains in draft PR #1.

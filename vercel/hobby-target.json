@@ -1,7 +1,7 @@
 {
   "nonCommercialUseConfirmedByOwner": true,
   "repository": "Bass-LocalAlike/localalike-planner",
-  "branch": "migration/vercel-hobby",
+  "branch": "main",
   "hosting": {
     "provider": "Vercel",
     "requiredPlan": "hobby",
@@ -13,11 +13,14 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_ZiPRLmx5XDkx1R5onuhPgB8pCayb",
+    "deploymentId": "dpl_7xmPfwvDmUkUPw6pDx7ddBD1qhgK",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "9cb612ba72bdca88d2df03e25ce1e358ea135ba3",
+    "deployedCommit": "1994ab6710b091f765c682622e367dac01c29ab3",
     "vercelReportedTarget": "production",
-    "productionPlannerDomainAttached": false
+    "productionPlannerDomainAttached": true,
+    "canonicalOrigin": "https://planner.localalike.com",
+    "trackingOrigin": "https://go.localalike.com",
+    "gitAutomaticDeployConnected": false
   },
   "database": {
     "provider": "Cloudflare D1",
@@ -90,8 +93,8 @@
         "allFieldsMatch": true
       }
     ],
-    "sourceDeltaCaptureStillRequired": true,
-    "workerVersion": "0674a43f-4033-4b1a-b504-197a1008a7cb",
+    "sourceDeltaCaptureStillRequired": false,
+    "workerVersion": "5aa3ea74-9fd9-475c-9769-6005fcd0a23b",
     "bridgeVerification": "Signed member count 9; native batch insert/read/delete passed; unsigned 401; browser Origin 404.",
     "vercelBindingsCapabilityVerified": true
   },
@@ -109,7 +112,7 @@
     "itinerary20MBChecksumMatched": true,
     "anonymousPrivateReadDenied": true,
     "ugc5MBLiveVerified": false,
-    "verification": "Approved demo PDF: exact 20971520 bytes uploaded using production client, private read SHA-256 matched, unauthenticated request denied 403. Attaching link blocked by shared Sales Master pending save."
+    "verification": "Approved generated demo PDF exact 20971520 bytes uploaded and read back with matching SHA-256; anonymous access denied403. Subsequent attachment/read recheck is still being investigated; do not re-upload blindly."
   },
   "authentication": {
     "proposed": "Google sign-in with unchanged email allowlist/roles",
@@ -129,26 +132,32 @@
   },
   "automations": {
     "hourlyScheduler": "Existing Cloudflare Free Worker",
-    "enabled": false,
-    "verified": false,
+    "enabled": true,
+    "verified": true,
     "implementationPrepared": true,
     "securityTestsPassed": true,
     "sourceProjectOptInsObserved": [
       "PRJ009"
     ],
-    "sourceOptInCiphertextRecovered": false
+    "sourceOptInCiphertextRecovered": false,
+    "approvedMatchingBindingsRestored": 5,
+    "sourceSchedulePaused": true,
+    "schedule": "0 * * * *",
+    "verification": "Signed live run returned PRJ009, remaining=0; original Site schedule confirmed disabled; existing Free Worker deployed hourly."
   },
   "originalEncryptionKeyTransferred": false,
   "cutover": {
-    "productionDnsChanged": false,
+    "productionDnsChanged": true,
     "sourceSiteDisconnected": false,
     "paidServicesActivated": false,
-    "approvalReceived": false
+    "approvalReceived": true,
+    "providerCname": "7e0fb4f273aa9a7d.vercel-dns-017.com",
+    "browserCachedDnsObserved": true
   },
   "sourceAudit": {
     "version": 177,
     "liveUrlReturnedBySites": "https://go.localalike.com",
-    "sourceCheckoutUnchanged": true,
+    "sourceCheckoutUnchanged": false,
     "maskedRequiredSecrets": [
       "META_ENCRYPTION_KEY (original unavailable; preserved source required)"
     ],
@@ -160,7 +169,9 @@
       "SALES_PIPELINE_URL",
       "TRACKING_BASE_URL",
       "UGC_API_SECRET"
-    ]
+    ],
+    "archiveVersion": 180,
+    "archiveCommit": "ef6448b19dd78861d322ed7b877df797a7d21054"
   },
   "reconnection": {
     "ownerApproved": true,
@@ -173,7 +184,8 @@
     "archivePlanApprovedByOwner": true,
     "ugcCredentialReadVerified": true,
     "plannerCredentialReadVerified": true,
-    "salesMasterCredentialReadVerified": true
+    "salesMasterCredentialReadVerified": true,
+    "legacyEncryptedDataReadableAtOriginalArchive": true
   },
   "integrationVerification": {
     "readConnections": [
@@ -182,11 +194,12 @@
       "UGC"
     ],
     "plannerItemsObserved": 240,
-    "salesMasterWriteVerified": false,
-    "salesMasterWriteBlocker": "Live Apps Script smTask_ writes Execution Source=Planner automation; live dropdown permits Manual/AI Approved/Scheduled. Local fix and strict regression passed, not deployed to shared Apps Script.",
-    "demoPendingRecovery": true,
+    "salesMasterWriteVerified": true,
+    "salesMasterWriteBlocker": null,
+    "demoPendingRecovery": false,
     "demoRecord": "ITIN-DEMO-0001",
     "demoPrimaryNotePartiallySaved": true,
-    "demoOriginalNoteRestored": false
+    "demoOriginalNoteRestored": true,
+    "sharedAppsScriptVersion": 4
   }
 }

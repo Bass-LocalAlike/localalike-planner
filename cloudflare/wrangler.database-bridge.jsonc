@@ -6,8 +6,24 @@
   "compatibility_date": "2026-05-15",
   "workers_dev": true,
   "preview_urls": false,
-  "observability": {"enabled": false},
-  "vars": {"PLANNER_DATABASE_BRIDGE_ENABLED": "true"},
-  "d1_databases": [{"binding":"DB","database_name":"localalike-planner-db","database_id":"8c478e31-e49f-4854-ba18-55d4bc0077aa"}],
-  "triggers": {"crons":[]}
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "PLANNER_DATABASE_BRIDGE_ENABLED": "true",
+    "PLANNER_META_SCHEDULER_ENABLED": "true",
+    "PLANNER_META_SCHEDULER_URL": "https://planner.localalike.com/api/internal/meta-sync"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "localalike-planner-db",
+      "database_id": "8c478e31-e49f-4854-ba18-55d4bc0077aa"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "0 * * * *"
+    ]
+  }
 }

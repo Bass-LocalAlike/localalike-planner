@@ -2,7 +2,7 @@
 
 Owner authorization: 30 November 2026 — finish migration, move the domain to the new version, and support continued development from any coding assistant using this repository. No paid service is authorized.
 
-Status: cutover in progress. Do not infer completion from this document until its observed results below are updated.
+Status: domains switched; final live checks in progress. Do not infer completion from this document until its observed results below are updated.
 
 ## Destinations and rollback
 
@@ -12,7 +12,7 @@ Status: cutover in progress. Do not infer completion from this document until it
 - Previous planner/go records: CNAME custom-domains.chatgpt.site, TTL four hours. Preserve unrelated website, email, MX and verification records.
 - planner-origin.localalike.com is a fixed Vercel origin used to keep cached tracking requests on the new database while DNS changes propagate. DNS CNAME is configured and HTTPS verified. It is not a separate application/database.
 - Original Site: https://content-command-center.bass107894.chatgpt.site. Version 177/source a8c182d743daeade963c138ab843c40cc3c86fb6 remains the pre-migration rollback version.
-- Archive compatibility version 178/source 26b2bcca7859fedce53e93ba97c89b2c871c59de preserves authenticated reads/MCP, blocks ordinary API editing and forwards tracking GETs to the new origin. No original encryption key or objects were changed. Original data is still retained there.
+- Archive compatibility version 180/source ef6448b19dd78861d322ed7b877df797a7d21054 preserves authenticated reads/MCP, blocks ordinary API editing and forwards cached planner/tracking GETs to the new origin. The owner-only migration export page performs a read-only approval export. No original encryption key or objects were changed. Original data is still retained there.
 
 Do not simply revert DNS after new production writes: freeze the new writer, preserve both data sets, reconcile writes, then deliberately restore the original source/archive setting and traffic. Code rollback does not roll back D1, Sheets or Blob.
 
@@ -30,8 +30,10 @@ Do not simply revert DNS after new production writes: freeze the new writer, pre
 
 The original hourly approved Meta refresh is Automation_3a127041c0708191bb6708e2ba7a063b, project PRJ009. Existing calls were exercised to remaining=0. Five retained old sync requests require source review: KPC0002, KPC0018, KPC0022, KPC0024, KPC0035. Do not automatically approve changed sources or delete these journals.
 
-The Cloudflare replacement is prepared, initially disabled. Restore only explicitly approved, non-pending matching record bindings, verify a signed run, then pause the old schedule before enabling the replacement. Record actual activation below; two concurrent schedulers are prohibited.
+Five explicitly approved, non-pending matching bindings were restored with the owner-only migration endpoint; no Sheet values changed. A signed live run returned PRJ009, remaining=0. The original schedule was paused and confirmed is_enabled=false through Sites before deploying the existing Cloudflare Worker with cron 0 * * * *. Worker version 5aa3ea74-9fd9-475c-9769-6005fcd0a23b is enabled. Two concurrent schedulers are prohibited.
 
 ## Observed completion
 
-Pending: canonical/tracking DNS write and HTTPS verification, canonical Google login, final production commit/deployment, retained PDF attachment, old/new hourly handover and the temporary migration-tools shutdown.
+Planner and go CNAME records now use the exact provider target above with TTL30minutes. System DNS resolves both to Vercel; HTTPS planner returns the app sign-in redirect. Browser cached connections still reached the original server at the first canonical Google POST; this is an observed verification limit, not a successful canonical login. Existing owner candidate login and all effective permissions were verified earlier. Google’s existing client now has the canonical callback and the exact ten existing members in its test-user list.
+
+Pending: canonical browser login after cached DNS clears, final production release, retained PDF attachment/read recheck and temporary migration-tools shutdown. No new access grants or paid services were enabled.
