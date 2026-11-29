@@ -1,3 +1,5 @@
+> Current cutover status is recorded in [CUTOVER.md](CUTOVER.md). The notes below include historical blockers. The shared Sales Master deployment is now version 4, the original demo request was recovered and its notes restored, the planner/go DNS records point to Vercel, and the old hourly task is paused in favor of the existing Cloudflare Worker. Consult the current record before acting.
+
 # Live candidate verification — 30 November 2026
 
 Candidate: https://localalike-planner-bass19.vercel.app

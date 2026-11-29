@@ -25,7 +25,7 @@ Server setting names: PLANNER_RUNTIME, AUTH_URL, AUTH_SECRET, AUTH_GOOGLE_ID, AU
 
 Run npm run check (includes the production build before real-server tests). Tests exercise save ordering/recovery, Sales Master workflow/dropdowns, Google authentication, private upload authorization/quotas, signed data transport and archive routing. Add focused tests for meaningful changes; no broad UI rewrite is required for infrastructure work.
 
-Merge reviewed changes into main and verify Vercel reports READY for the intended commit. GitHub is authoritative; an AI chat's memory is not a deployment record. Keep PRs, migration status and rollback instructions accurate. If the Git integration needs repair, reconnect the EXISTING Vercel project to this repository rather than creating a duplicate.
+Merge reviewed changes into main, explicitly deploy that commit to the EXISTING Vercel project using the authenticated Vercel connector or CLI, and verify Vercel reports READY. Automatic Git deployments are not connected: the existing Vercel GitHub installation does not include this repository. A merge alone does not publish. Do not add a new GitHub app scope without the owner’s approval. GitHub is authoritative; an AI chat's memory is not a deployment record. Keep PRs, migration status and rollback instructions accurate. If the Git integration needs repair, reconnect the EXISTING Vercel project to this repository rather than creating a duplicate.
 
 ## Data and operations
 

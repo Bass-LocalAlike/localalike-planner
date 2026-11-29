@@ -8,7 +8,7 @@ Read `docs/DEVELOPER-HANDOFF.md` and the current `docs/migration/CUTOVER.md` bef
 - Keep credentials in managed secret settings. Never put secrets, live records, export files, browser sessions or private uploads in commits or PR descriptions.
 - Use a feature branch and PR for changes; production uses `main`. Run `npm run check` (including the production build) before merging. A source commit is not proof of a successful deployment.
 - `npm run dev`, `npm run build` and `npm start` use native Next.js/Vercel. The old Sites build commands are explicitly labelled `:legacy` and are not the production path.
-- The original ChatGPT Site is a retained archive and currently owns the legacy hourly refresh. Do not publish to it, disconnect it, reset its encryption key, remove its storage or run a duplicate scheduler.
+- The original ChatGPT Site is a retained archive with the legacy hourly refresh paused; the existing Cloudflare Worker now runs the approved-only replacement. Do not publish to it, disconnect it, reset its encryption key, remove its storage or run a duplicate scheduler.
 - Old encrypted state is retained there; a new key does not decrypt it. Missing archived files may redirect to that fixed original origin and retain its original authentication checks.
 - Google Apps Script files are deployed separately. Editing their copies in Git does not update Google. Keep existing deployment URLs/secrets and preserve request journals; recover uncertain saves with the original request ID.
 - Domain switching, paid services, new access grants and destructive changes require appropriate user authorization. Record rollback values before infrastructure changes.

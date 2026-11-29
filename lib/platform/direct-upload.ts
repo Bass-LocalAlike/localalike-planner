@@ -18,8 +18,8 @@ export async function authorizeUpload(kind:string,id:string,token?:unknown){
  }
  const user=await getChatGPTUser();if(!user)throw Error('Sign in required.');
  const permission=await pageAccess(user.email,'project.operation');if(!permission.edit)throw Error('Only the assigned Operations owner may upload.');
- const result=await callMaster({action:'read',module:'operationsItinerary',actor:user.email,role:await getRole(user.email)});
- if(!result.tables?.['ITINERARY BOARD']?.rows.some(row=>row.id===id))throw Error('Itinerary access denied.');
+ const result=await callMaster({action:'read',module:'operationsItinerary',sheets:['ITINERARY BOARD','SALES PIPELINE','STATUS EVENTS'],actor:user.email,role:await getRole(user.email)});
+ if(!result.tables?.['ITINERARY BOARD']?.rows?.some(row=>row.id===id))throw Error('Itinerary access denied.');
  return {scope:id,actor:user.email};
 }
 export async function reserveUpload(input:Record<string,unknown>){
