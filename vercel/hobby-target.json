@@ -154,7 +154,9 @@
     "paidServicesActivated": false,
     "approvalReceived": true,
     "providerCname": "7e0fb4f273aa9a7d.vercel-dns-017.com",
-    "browserCachedDnsObserved": false
+    "browserCachedDnsObserved": false,
+    "migrationToolsEnabled": false,
+    "functionalChecksPassed": true
   },
   "sourceAudit": {
     "version": 177,
