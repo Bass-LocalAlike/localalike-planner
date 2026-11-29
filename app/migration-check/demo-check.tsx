@@ -43,6 +43,17 @@ export default function DemoCheck(){
   const restored=await save(saved,original.values.Notes);if(restored.values.Notes!==original.values.Notes)throw Error('Original note restoration not confirmed.');
   log('PASS: original demo note restored and read back.');
  }
+ async function recover(){
+  const stored=sessionStorage.getItem('sales-master-write:'+moduleName+':'+id);
+  if(!stored)throw Error('No original demo request is saved in this browser.');
+  const pending=JSON.parse(stored),payload=JSON.parse(pending.canonical);
+  if(payload.id!==id||payload.action!=='itinerary.save'||Object.keys(payload.changes||{}).join()!=='Notes'||!String(payload.changes.Notes).startsWith('TEST RECORD\nMigration save verification '))throw Error('Pending request is not the approved demo note test.');
+  await demoRow();await masterWrite(moduleName,payload);
+  const row=await demoRow();if(row.values.Notes!==payload.changes.Notes)throw Error('Recovered request readback differs.');
+  log('PASS: original pending request recovered without a new request ID.');
+  const restored=await save(row,'TEST RECORD');if(restored.values.Notes!=='TEST RECORD')throw Error('Restoration readback differs.');
+  log('PASS: original demo note restored and read back.');
+ }
  async function upload(){
   await demoRow();const file=testPdf(20*1024*1024),form=new FormData();form.set('itineraryId',id);form.set('module',moduleName);form.set('file',file);
   log('Uploading generated 20 MB PDF through the normal private uploader…');
@@ -55,5 +66,5 @@ export default function DemoCheck(){
   const saved=await demoRow();if(saved.values['Itinerary Link']!==new URL(result.url,location.origin).href)throw Error('Demo document link save not confirmed.');
   log('PASS: private document attached to demo itinerary and read back.');
  }
- return <section><p>Record: {id}</p><div style={{display:'flex',gap:16,marginBlock:24}}><button disabled={busy} onClick={()=>void run(notes)}>Test demo save and restore</button><button disabled={busy} onClick={()=>void run(upload)}>Test 20 MB private upload</button></div><div role="status" aria-live="polite">{messages.map((m,i)=><p key={i}>{m}</p>)}</div>{fileUrl&&<a href={fileUrl} target="_blank" rel="noreferrer">Open private test PDF</a>}</section>;
+ return <section><p>Record: {id}</p><div style={{display:'flex',gap:16,marginBlock:24,flexWrap:'wrap'}}><button disabled={busy} onClick={()=>void run(notes)}>Test demo save and restore</button><button disabled={busy} onClick={()=>void run(recover)}>Recover original demo request</button><button disabled={busy} onClick={()=>void run(upload)}>Test 20 MB private upload</button></div><div role="status" aria-live="polite">{messages.map((m,i)=><p key={i}>{m}</p>)}</div>{fileUrl&&<a href={fileUrl} target="_blank" rel="noreferrer">Open private test PDF</a>}</section>;
 }

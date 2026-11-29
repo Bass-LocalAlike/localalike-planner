@@ -13,9 +13,9 @@
     "matchingExistingProjectFound": false,
     "projectCreatedAfterDuplicateCheck": true,
     "previewDeploymentStatus": "READY",
-    "deploymentId": "dpl_FjzV7VV8Rf2THTXCmGkBrWKxM4zt",
+    "deploymentId": "dpl_9s2rXRAn5KZU41MtdEdTbnHQ4W9d",
     "candidateOrigin": "https://localalike-planner-bass19.vercel.app",
-    "deployedCommit": "069d127e5ec4d273e747177652ad53b8e338a7f5",
+    "deployedCommit": "f5cbbe437674c5deb471a00226fd9a90eb899af4",
     "vercelReportedTarget": "production",
     "productionPlannerDomainAttached": false
   },
@@ -104,7 +104,12 @@
     "largeDirectUploadsVerified": false,
     "access": "private",
     "largeDirectUploadsImplementationPrepared": true,
-    "policyAndQuotaTestsPassed": true
+    "policyAndQuotaTestsPassed": true,
+    "itinerary20MBUploadReadbackVerified": true,
+    "itinerary20MBChecksumMatched": true,
+    "anonymousPrivateReadDenied": true,
+    "ugc5MBLiveVerified": false,
+    "verification": "Approved demo PDF: exact 20971520 bytes uploaded using production client, private read SHA-256 matched, unauthenticated request denied 403. Attaching link blocked by shared Sales Master pending save."
   },
   "authentication": {
     "proposed": "Google sign-in with unchanged email allowlist/roles",
@@ -117,8 +122,10 @@
       "production"
     ],
     "realGoogleLoginVerified": true,
-    "verificationEvidence": "Owner reported successful Google login; current role rechecks tested locally. Restored-member verification pending.",
-    "restoredPermissionsVerified": false
+    "verificationEvidence": "Owner signed-in session verified. Live /api/roles source and candidate: owner plus nine members; IDs, normalized roles and every effective page permission exactly match; no extra candidate accounts. Individual member Google sign-ins remain untested.",
+    "restoredPermissionsVerified": false,
+    "livePermissionMatrixMatch": true,
+    "livePermissionMatrixAccounts": 10
   },
   "automations": {
     "hourlyScheduler": "Existing Cloudflare Free Worker",
@@ -139,24 +146,43 @@
     "liveUrlReturnedBySites": "https://go.localalike.com",
     "sourceCheckoutUnchanged": true,
     "maskedRequiredSecrets": [
-      "META_ENCRYPTION_KEY",
-      "PLANNER_WRITE_SECRET",
-      "SALES_PIPELINE_SECRET"
+      "META_ENCRYPTION_KEY (original unavailable; preserved source required)"
     ],
     "availableConfigurationTransferred": [
+      "PLANNER_WRITE_SECRET",
       "PLANNER_WRITE_URL",
       "SALES_MASTER_SECRET",
       "SALES_MASTER_URL",
       "SALES_PIPELINE_URL",
-      "TRACKING_BASE_URL"
+      "TRACKING_BASE_URL",
+      "UGC_API_SECRET"
     ]
   },
   "reconnection": {
     "ownerApproved": true,
     "candidateEncryptionKeyCreated": true,
     "originalKeyRecovered": false,
-    "metaConnected": false,
+    "metaConnected": true,
     "legacyEncryptedDataReadable": false,
-    "legacyEncryptedDataMustBePreserved": true
+    "legacyEncryptedDataMustBePreserved": true,
+    "strategy": "Fresh connections with source site and private backups retained",
+    "archivePlanApprovedByOwner": true,
+    "ugcCredentialReadVerified": true,
+    "plannerCredentialReadVerified": true,
+    "salesMasterCredentialReadVerified": true
+  },
+  "integrationVerification": {
+    "readConnections": [
+      "Sales Master",
+      "Planner",
+      "UGC"
+    ],
+    "plannerItemsObserved": 240,
+    "salesMasterWriteVerified": false,
+    "salesMasterWriteBlocker": "Live Apps Script smTask_ writes Execution Source=Planner automation; live dropdown permits Manual/AI Approved/Scheduled. Local fix and strict regression passed, not deployed to shared Apps Script.",
+    "demoPendingRecovery": true,
+    "demoRecord": "ITIN-DEMO-0001",
+    "demoPrimaryNotePartiallySaved": true,
+    "demoOriginalNoteRestored": false
   }
 }
