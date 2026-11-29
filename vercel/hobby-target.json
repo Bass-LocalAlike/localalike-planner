@@ -27,7 +27,12 @@
     "planVerifiedFree": true,
     "bridgeEnabled": false,
     "fullSourceRestored": false,
-    "bridgeLiveVerified": false
+    "bridgeLiveVerified": false,
+    "schemaPrepared": true,
+    "membersRestored": 9,
+    "memberRowsReadBackVerified": true,
+    "workerSecretConfigured": true,
+    "workerDeploymentBlocked": "Cloudflare OAuth requires workers_scripts:write"
   },
   "files": {
     "provider": "Vercel private Blob",
