@@ -1,7 +1,7 @@
 /** Owner-selected Pages for the migration candidate. Source Sites is unchanged.
  * Prefer immutable IDs; exact names cover Pages still awaiting their first grant.
  * Unknown or renamed Pages fail closed until the owner confirms their ID. */
-const approvedIds = new Set(['572501476612707', '926565724135069']);
+const approvedIds = new Set(['572501476612707', '926565724135069', '1044549515417567']);
 const approvedNames = new Set(['local alike', 'cpot', 'แม่สาน้อย', 'local aroi', 'โลเคิล อร่อย - local aroi']);
 export function candidatePageAllowed(page:{id?:unknown;name?:unknown}):boolean {
  if(process.env.PLANNER_RUNTIME!=='vercel'&&process.env.VERCEL!=='1')return true;

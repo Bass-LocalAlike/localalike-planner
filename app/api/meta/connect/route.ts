@@ -20,8 +20,8 @@ export async function GET(request: Request) {
   authorization.searchParams.set("redirect_uri", REDIRECT_URI);
   authorization.searchParams.set("state", state);
   const input = new URL(request.url), page = input.searchParams.get("page") || "";
-  if (input.searchParams.get("mode") === "pages") {
-    authorization.searchParams.set("scope", "pages_show_list,pages_read_engagement,read_insights");
+  if (["pages", "business-pages"].includes(input.searchParams.get("mode") || "")) {
+    authorization.searchParams.set("scope", "pages_show_list,pages_read_engagement,read_insights" + (input.searchParams.get("mode") === "business-pages" ? ",business_management" : ""));
     authorization.searchParams.set("auth_type", "rerequest");
   } else authorization.searchParams.set("config_id", CONFIG_ID);
   authorization.searchParams.set("response_type", "code");
