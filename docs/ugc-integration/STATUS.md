@@ -1,3 +1,7 @@
+# Signing verification follow-up — 30 November 2026
+
+Owner has now saved the UGC signing property, and its minimum length passes. The signed live readiness probe still fails. The website now returns fixed, credential-free readiness explanations identifying the failing stage instead of collapsing every failure into the same missing-backend message. No capability gate is loosened, no credentials are changed, and no production content/tasks are created by this check. Historical missing-property notes below describe the earlier state.
+
 # Current update — 30 November 2026
 
 The reviewed confirmed-collaboration generation slice is implemented. See [GENERATION.md](GENERATION.md) for behavior, recovery and release limits. Earlier sections below are historical implementation-stage notes, not the current activation state.

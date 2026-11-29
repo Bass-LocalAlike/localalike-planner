@@ -38,3 +38,5 @@ Known historical KPI items awaiting source review are data-quality decisions, no
 ## UGC generation development — 30 November 2026
 
 The confirmed-collaboration preview/generation slice and acceptance tests are documented in `docs/ugc-integration/GENERATION.md`. Existing Apps Script releases are Planner 36 (previous 35) and UGC 4 (previous 3), original URLs/settings preserved. UGC is missing the shared `UGC_RELATIONSHIP_SECRET`; owner private credential entry must match Planner before the signed gate allows native generation. Do not reset secrets, bypass readiness or invent a project association. Live business generation has not been run.
+
+Signing follow-up: the owner has saved the UGC relationship signing property (minimum length confirmed), but live signed verification still fails. Read the fixed readiness explanation in the published workflow before requesting another credential change; do not assume the property is still absent. The safe diagnostic never returns arbitrary backend error text or credential values.
