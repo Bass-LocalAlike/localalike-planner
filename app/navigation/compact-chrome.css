@@ -1,0 +1,78 @@
+/* The shell reserves only an icon rail. Page menus float above the working canvas. */
+.company-shell.company-shell.company-shell {--company-rail:64px;--company-left:64px;--company-header:56px;--company-menu:256px;--space-page:clamp(16px,2vw,28px)}
+.company-shell.company-shell .company-topbar {height:var(--company-header);padding-inline:14px;gap:16px;background:var(--background);border:0;backdrop-filter:none;box-shadow:none}
+.company-shell .company-identity {width:auto;gap:0}
+.company-shell .company-logo>span,.company-shell .company-panel-toggle {display:none}
+.company-shell .company-logo img {width:30px;height:30px;border-radius:9px}
+.company-shell .company-breadcrumb {display:flex;min-width:0}
+.company-page-switch {display:flex;align-items:center;gap:8px;max-width:100%;min-height:36px;padding:5px 8px;border:0;border-radius:10px;background:transparent;color:var(--foreground);font-size:14px}
+.company-page-switch:hover,.company-page-switch[aria-expanded=true] {background:var(--muted)}
+.company-page-switch>strong {color:var(--foreground);font-size:14px}
+.company-page-switch>svg {width:13px;height:13px;rotate:90deg;color:var(--muted-foreground);flex:none}
+.company-shell .company-navigation {width:var(--company-rail);border:0;background:var(--background);overflow:visible}
+.company-shell .company-rail {width:var(--company-rail);border:0;background:var(--background);padding:7px 8px;overflow-x:hidden;scrollbar-width:none}
+.company-shell .company-rail>button {min-height:44px;height:44px;margin:0 0 4px;padding:0;border:0;border-radius:13px;box-shadow:none;background:transparent}
+.company-shell .company-rail>button>span {display:none}
+.company-shell .company-rail>button>svg {width:21px;height:21px;stroke-width:1.6}
+.company-shell .company-rail>button.current-section,.company-shell .company-rail>button.selected {background:var(--accent);color:var(--primary);border:0;box-shadow:none}
+.company-shell .company-rail>button.current-section:before {display:none}
+.company-shell .company-rail>button:hover {background:var(--muted);color:var(--foreground)}
+.company-shell .company-submenu {position:absolute;left:var(--company-rail);top:8px;bottom:12px;width:var(--company-menu);display:flex;background:var(--popover);color:var(--popover-foreground);border:0;border-radius:18px;box-shadow:var(--shadow-overlay);overflow:hidden}
+.company-shell .company-navigation.collapsed .company-submenu {display:none}
+.company-shell .company-submenu>header {display:flex;align-items:center;gap:4px;padding:14px 14px 9px}
+.company-shell .company-submenu>header h2 {margin:0 auto 0 0;font-size:15px;font-weight:650;line-height:1.4}
+.company-submenu>header>button {display:grid;place-items:center;flex:none;width:30px;height:30px;border:0;border-radius:8px;color:var(--muted-foreground)}
+.company-submenu>header>button:hover {background:var(--muted);color:var(--foreground)}
+.company-submenu>header>button>svg {width:15px;height:15px}
+.company-submenu>header>button[aria-pressed=true] {color:var(--primary);background:var(--accent)}
+.company-shell .company-submenu-scroll {padding:0 6px 10px}
+.company-shell .company-page-row {margin:2px 5px}
+.company-shell .company-page-row>button:first-child {font-size:13px;min-height:38px;padding:8px 27px 8px 10px}
+.company-shell .company-submenu>footer {border:0;padding:10px 16px;gap:16px}
+.company-shell .company-shortcuts {border-color:color-mix(in srgb,var(--border) 40%,transparent)}
+.company-search-trigger {display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:10px;color:var(--muted-foreground);background:transparent}
+.company-search-trigger:hover {background:var(--muted);color:var(--foreground)}
+.company-search-trigger>svg {width:19px;height:19px;stroke-width:1.7}
+.company-shell .company-header-actions {gap:5px;min-width:0}
+.company-shell .company-topbar :is(.icon-button,.appearance-trigger) {width:36px;height:36px;border:0;background:transparent}
+.company-shell .company-account>summary {border:0;width:32px;height:32px}
+.company-shell .company-search-results {top:62px;right:16px;border:0;border-radius:16px}
+.company-shell .company-search-results>header {padding:10px 12px;border:0}
+.company-search-field {display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:var(--muted);border-radius:10px;padding:9px 10px}
+.company-search-field>svg {width:17px;height:17px;color:var(--muted-foreground);flex:none}
+.company-search-field input {border:0;box-shadow:none;background:transparent;color:var(--foreground);font-size:14px;min-width:0;flex:1;outline:none}
+.company-search-field kbd {font-size:10px;color:var(--muted-foreground);white-space:nowrap}
+.company-search-field:focus-within {outline:2px solid var(--ring);outline-offset:1px}
+.company-shell.company-shell>.workspace,.company-shell.company-shell.sales-active>.sales-pipeline-page,.company-shell.company-shell.sales-active>.itinerary-page,.company-shell.company-shell.comments-active>.comments-page {padding-top:calc(var(--company-header) + 16px)!important;padding-bottom:28px!important}
+@media(max-width:760px) {
+ .company-shell.company-shell.company-shell {--company-left:0px;--company-header:56px;--company-rail:64px;--space-page:12px}
+ .company-shell.company-shell .company-topbar {padding-inline:8px;gap:6px}
+ .company-shell .company-identity {gap:3px}
+ .company-shell .company-logo {display:none}
+ .company-shell .company-mobile-trigger {display:grid;width:36px;height:40px;min-width:36px;color:var(--foreground)}
+ .company-shell .company-breadcrumb {flex:1}
+ .company-shell .company-page-switch {padding-inline:3px;min-width:0;max-width:100%;font-size:13px}
+ .company-page-switch>strong {font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .company-shell .company-header-actions {gap:0}
+ .company-shell .company-header-actions>button,.company-shell .company-topbar :is(.icon-button,.appearance-trigger) {width:34px;min-width:34px;height:40px}
+ .company-shell .company-navigation {width:min(370px,calc(100vw - 16px));grid-template-columns:64px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);background:var(--popover);border-radius:0 20px 20px 0}
+ .company-shell .company-navigation .company-rail {grid-column:1;grid-row:2;width:64px;background:transparent}
+ .company-shell .company-rail>button {height:44px;min-height:44px}
+ .company-shell .company-navigation .company-submenu,.company-shell .company-navigation.collapsed .company-submenu {position:static;grid-column:2;grid-row:2;width:auto;display:flex;border-radius:0;box-shadow:none;background:transparent}
+ .company-shell .company-submenu>header {padding:12px 12px 8px}
+ .company-shell .company-submenu>header>button {display:none}
+ .company-shell .company-page-row>button:first-child {min-height:44px}
+ .company-shell .company-drawer-head {padding:8px 16px;border:0;background:transparent}
+ .company-shell .company-search-results {top:60px;right:12px;max-width:calc(100vw - 24px)}
+ .company-shell.company-shell>.workspace {padding-inline:12px!important}
+}
+@media(prefers-contrast:more) {
+ .company-shell .company-submenu,.company-shell .company-search-results {border:1px solid var(--border)}
+}
+/* The current page is already named in the shell; keep only distinct project headings. */
+.company-shell .workspace-title-repeated {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.company-shell:has(.ugc-page) .workspace>.topbar {display:none!important}
+.company-shell .ugc-page-head>div>.eyebrow,.company-shell .ugc-page-head>div>p {display:none}
+@media print {
+ .company-shell .workspace-title-repeated {position:static;width:auto;height:auto;clip:auto;overflow:visible}
+}
