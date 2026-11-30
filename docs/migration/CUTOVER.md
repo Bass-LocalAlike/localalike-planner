@@ -41,3 +41,5 @@ The closing release includes the UGC stream-order repair and MIGRATION_TOOLS_ENA
 ### Studio interface follow-up — 30 November 2026
 
 Compact Studio calendar changes are presentation-only: floating command menus, finished-history counts, bounded active calendar lanes and theme contrast fixes. No backend, domain, secret, scheduler or Apps Script changes. Previous production rollback: `0761afa951169df8780353e033321642ecd60bba` / `dpl_DrQ6aQVYQqC61GHtC6iV64gtod7j`. Follow the handoff for explicit main deployment and live verification.
+
+Studio soft-calendar follow-up is CSS-only: soft workflow chips and tinted ribbons replace outlines; dividers are subdued. No infrastructure, backend or Apps Script changes. Rollback source/deployment: `ab833e55eee1ceaead7bc0d97815564761a0b0aa` / `dpl_GiyCMkMBLxA5rEwjtJZmE24sV2CD`.
