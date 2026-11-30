@@ -37,3 +37,6 @@
 @media(max-width:760px) {.workspace-opening-brand {top:18px;left:18px}.workspace-hiker {width:208px}}
 @media(prefers-reduced-motion:reduce) {.workspace-opening .workspace-hiker *,.company-shell {animation:none!important}}
 .workspace-opening.is-still .workspace-hiker * {animation:none!important}
+
+/* The mascot belongs to the pending records area; access checks stay quiet. */
+.workspace-opening--content {min-height:clamp(280px,calc(100dvh - 210px),720px);background:transparent}
