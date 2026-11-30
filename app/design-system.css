@@ -285,3 +285,24 @@ button:disabled {cursor:not-allowed;}
  .company-navigation:not(.mobile-open) {visibility:hidden;pointer-events:none;}
  .company-navigation.mobile-open {visibility:visible;pointer-events:auto;}
 }
+
+/* Group with surfaces and spacing; retain focus, validation and semantic selections. */
+:root {--border:#e6e6eb;--input:#d4d4dc}
+.dark {--border:#34343b;--input:#64646f}
+.company-shell :is(.panel,.ugc-panel,.master-panel,.sp-panel,.sales-filter-panel,.planner-table-panel,.kpi-panel,.kpi-card,.metric-card,.focus-card,.today-card,.sync-card,.studio-assign-panel,.workspace-header,.ideas-filters,.module-table-wrap) {border-color:transparent;box-shadow:none}
+.company-shell :is(.ugc-metric-grid,.ugc-overview-panels,.master-metrics,.sp-kpis,.marketing-overview-kpis,.performance-metrics,.sales-performance-metrics,.kpi-summary,.kpi-overview)>:is(button,section,article,div) {border-color:transparent;box-shadow:none}
+.company-shell [data-slot=button][data-variant=outline] {border-color:transparent;background:var(--muted);box-shadow:none}
+.company-shell [data-slot=button][data-variant=outline]:hover:not(:disabled) {border-color:transparent;background:var(--secondary)}
+.company-shell :is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger]):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset);box-shadow:none}
+.company-shell :is([data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content],[data-slot=dropdown-menu-content],.notification-panel,.company-account>div) {border-color:transparent}
+.company-shell table :is(td,th) {border-inline:0;border-block-color:color-mix(in srgb,var(--border) 50%,var(--card))}
+.company-shell :is(.ugc-table-tools,.ugc-filter-row,.ugc-action-panel,.studio-filter-strip,.sales-filter-head,.sales-filter-groups) {border-color:transparent}
+.company-shell :is(.ugc-table-tools,.ugc-filter-row,.master-controls,.sp-controls) :is(input,select):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset);box-shadow:none}
+@media(prefers-contrast:more) {
+ :root {--border:#8b8b94;--input:#74747e}
+ .dark {--border:#8a8a96;--input:#a0a0ad}
+ .company-shell :is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=button][data-variant=outline]):not(:focus):not([aria-invalid=true]) {border-color:var(--input)}
+ .company-shell table :is(td,th) {border-block-color:var(--border)}
+}
+.company-shell :is(.performance-overview>article,.performance-list,.ugc-connection,.ugc-form-section,.ugc-deliverable-form,.kpi-form,.tracker-detail-metrics>div) {border-color:transparent;box-shadow:none}
+.company-shell :is(.ugc-field,.ugc-search,.ugc-connection,.master-field,.sp-commentary) :is(input,textarea,select):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset)}
