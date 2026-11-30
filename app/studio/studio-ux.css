@@ -167,3 +167,15 @@
  white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
 }
 .studio-calendar-mode-week .studio-calendar-item:not(.studio-duration-card) {padding-block:7px}
+
+/* List hover/focus is a theme surface, never an inverse category background. */
+.studio-page .studio-list-row .studio-row-hover {--list-hover-surface:var(--surface-raised);background:var(--list-hover-surface)!important;color:var(--foreground)!important}
+.studio-page .studio-list-row:is(.studio-state-publish,.category-tasks.studio-state-ready) .studio-row-hover {--list-hover-surface:var(--accent)}
+.studio-page .studio-list-row.studio-state-blocked .studio-row-hover {--list-hover-surface:var(--purple-soft)}
+.studio-page .studio-list-row.studio-state-priority .studio-row-hover {--list-hover-surface:var(--warning-soft)}
+.studio-page .studio-list-row.studio-state-urgent .studio-row-hover {--list-hover-surface:var(--danger-soft)}
+.studio-page .studio-list-row .studio-row-hover :is(h3,.studio-participants) {color:var(--foreground)!important}
+.studio-page .studio-list-row .studio-row-hover :is(time,small,.studio-participants-label>span) {color:var(--muted-foreground)!important}
+.studio-page .studio-list-row .studio-row-hover .studio-record-actions :is(button,a) {background:var(--muted)!important;color:var(--foreground)!important;border:0;box-shadow:none}
+.studio-page .studio-list-row .studio-row-hover .studio-record-actions :is(button,a):hover {background:var(--secondary)!important}
+:root .studio-record-status:is(.tone-done,.tone-cancelled,.tone-normal) {--status:var(--muted-foreground);color:var(--muted-foreground)}
