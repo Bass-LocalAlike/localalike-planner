@@ -25,6 +25,8 @@ import UnifiedSalesPipelinePage from "./pipeline/unified-sales-pipeline";
 import RolesAccessPage from "./roles-access-page";
 import DatabaseModulePage,{type DatabaseModule} from "./marketing/database-module-page";
 import CompanyNavigation from "./navigation/company-navigation";
+import WorkspaceOpening from "./workspace-opening";
+import {readWorkspaceAccess} from "@/lib/workspace-access";
 import {futurePages,type FuturePage} from "./navigation/company-menu";
 import IdeasPage from "./ideas/ideas-page";
 import UGCPage from "./ugc/ugc-page";
@@ -80,6 +82,7 @@ const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","
 
 export default function Home({initialPage="Overview"}:{initialPage?:ActivePage}){
  const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[mobileHeaderVisible,setMobileHeaderVisible]=useState(true),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(null),[role,setRole]=useState<SiteRole>("custom"),[permissions,setPermissions]=useState<PermissionMap>(permissionsFor("custom")),[accessReady,setAccessReady]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false),[seenNoticeSignature,setSeenNoticeSignature]=useState("");
+ const [accessFailed,setAccessFailed]=useState(false);
  const [studioPreset,setStudioPreset]=useState<Category[]|undefined>(undefined);
  const [studioProject,setStudioProject]=useState({kind:null as import("@/lib/studio/project-scope").ProjectKind|null,id:"",all:false});
  const [studioCreateRequest,setStudioCreateRequest]=useState(0);
@@ -105,7 +108,7 @@ export default function Home({initialPage="Overview"}:{initialPage?:ActivePage})
  const saveJobs=useSaveJobs(),saveCount=saveJobs.filter(j=>["queued","saving","failed"].includes(j.state)).length;
  const noticeSignature=notices.map(notice=>notice.id).join("|");
  const unreadNotices=(noticeSignature&&noticeSignature!==seenNoticeSignature?notices.length:0)+saveCount;
- useEffect(()=>{void fetch("/api/me",{cache:"no-store"}).then(r=>r.json() as Promise<{user:CurrentUser|null;role:SiteRole;permissions:PermissionMap}>).then(data=>{if(data.user){setCurrentUser(data.user);setRole(data.role);setPermissions(data.permissions||permissionsFor(data.role));if(!["Studio","Assign to Marketing","Task Management","Projects & Campaigns","Exhibitions & Booths","Join Tour"].includes(initialPage)&&canView(data.permissions||permissionsFor(data.role),"marketing.content_studio"))void loadPlanner(false)}}).finally(()=>setAccessReady(true))},[]);
+ useEffect(()=>{let active=true;const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),20000);void readWorkspaceAccess(controller.signal).then(data=>{if(!active)return;setCurrentUser(data.user);setRole(data.role);setPermissions(data.permissions||permissionsFor(data.role));setAccessReady(true);if(!["Studio","Assign to Marketing","Task Management","Projects & Campaigns","Exhibitions & Booths","Join Tour"].includes(initialPage)&&canView(data.permissions||permissionsFor(data.role),"marketing.content_studio"))void loadPlanner(false);}).catch(()=>{if(active)setAccessFailed(true);}).finally(()=>window.clearTimeout(timeout));return()=>{active=false;window.clearTimeout(timeout);controller.abort();};},[]);
  useEffect(()=>{if(!accessReady||canViewPage(activePage))return;const fallback=(Object.keys(PAGE_PATHS) as ActivePage[]).find(page=>canViewPage(page))||"Overview";setActivePage(fallback);window.history.replaceState({page:fallback},"",PAGE_PATHS[fallback])},[accessReady,activePage,permissions]);
  useEffect(()=>{syncStudioLocation();},[]);
  useEffect(()=>{setSeenNoticeSignature(window.localStorage.getItem("planora-notifications-seen")||"");setSidebarCollapsed(true)},[]);
@@ -122,6 +125,7 @@ export default function Home({initialPage="Overview"}:{initialPage?:ActivePage})
  function navigatePage(page:ActivePage){if(!canViewPage(page))return;const path=PAGE_PATHS[page];if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);syncStudioLocation();}
  function toggleSidebar(){setSidebarCollapsed(current=>!current)}
  const canEditPage=canEditPermission(permissions,PAGE_KEYS_BY_PAGE[activePage]);
+ if(!accessReady)return <WorkspaceOpening failed={accessFailed} action={accessFailed?<button onClick={()=>window.location.reload()}>Retry</button>:undefined}/>;
  return <main className={`company-shell ${UPDATING_PAGES.has(activePage)?"updating-active":""} min-h-screen bg-background text-foreground ${sidebarCollapsed?"nav-collapsed":""} ${activePage==="Assign to Marketing"?"assign-active":""} ${["Sales Performance","Sales Pipeline","Itinerary","Operations Itinerary","Project Performance","Operation","Project Reports","Marketing Tracks","Invoices & Payments"].includes(activePage)?"master-workspace":""} ${activePage==="Comments"?"comments-active":""}`}>
   <Toaster position="top-right" richColors/>
   {activePage==="Comments"&&<CommentsPage query={query} canReply={canEditPage}/>}

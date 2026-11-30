@@ -1,3 +1,5 @@
+import {Suspense} from "react";
+import WorkspaceOpening from "./workspace-opening";
 import {AppearanceProvider} from "./appearance";
 import SaveQueueProvider from "./save-queue/provider";
 import "./save-queue/save-queue.css";
@@ -37,20 +39,15 @@ export const viewport: Viewport = {
   themeColor: [{media: "(prefers-color-scheme: light)", color: "#f5f5f7"}, {media: "(prefers-color-scheme: dark)", color: "#161618"}],
 };
 
-export default async function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const requestHeaders = await headers();
-  if(requestHeaders.get("x-public-project-view")==="1") return <html lang="en" suppressHydrationWarning><body className="antialiased"><AppearanceProvider>{children}</AppearanceProvider></body></html>;
-  const user = await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to") || "/");
-  const role = await getRole(user.email);
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased">
-        <AppearanceProvider>{role ? <SaveQueueProvider email={user.email}>{children}</SaveQueueProvider> : <main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>}</AppearanceProvider>
-      </body>
-    </html>
-  );
+/** Authentication still gates children; only the public loading illustration streams first. */
+async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
+ const requestHeaders=await headers();
+ if(requestHeaders.get("x-public-project-view")==="1")return children;
+ const user=await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to")||"/");
+ const role=await getRole(user.email);
+ return role?<SaveQueueProvider email={user.email}>{children}</SaveQueueProvider>:<main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>;
+}
+
+export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
+ return <html lang="en" suppressHydrationWarning><body className="antialiased"><AppearanceProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense></AppearanceProvider></body></html>;
 }

@@ -22,6 +22,14 @@ try {
  const owner=await fetch(origin+'/api/me',{headers:{cookie:await session('bass@localalike.com')}});
  assert.equal(owner.status,200);
  assert.equal((await owner.json()).role,'owner');
+ const signedPage=await fetch(origin+'/studio',{headers:{cookie:await session('bass@localalike.com')}});
+ assert.equal(signedPage.status,200);const signedHtml=await signedPage.text();
+ assert.match(signedHtml,/data-startup-state="loading"/,'opening UI is server-rendered before client bootstrap');
+ const unsignedPage=await fetch(origin+'/studio',{redirect:'manual'}),unsignedHtml=await unsignedPage.text();
+ assert.ok([200,307].includes(unsignedPage.status),'streamed sign-in redirect preserves authentication');
+ assert.doesNotMatch(unsignedHtml,/<header class="company-topbar"/,'unauthenticated request never renders the protected shell');
+ assert.ok(unsignedPage.headers.get('location')?.includes('signin')||unsignedHtml.includes('NEXT_REDIRECT')||unsignedHtml.includes('http-equiv="refresh"'),'unauthenticated page redirects to sign in');
+
  assert.equal((await fetch(origin+'/api/me',{headers:{cookie:await session('unknown@gmail.com')}})).status,401);
  assert.equal((await fetch(origin+'/api/me',{headers:{cookie:`${cookieName}=tampered`}})).status,401);
  const redirect=await fetch(origin+'/signin-with-chatgpt?return_to=https://evil.example',{redirect:'manual'});
