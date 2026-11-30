@@ -26,12 +26,12 @@ function HikingArm({side}:{side:'near'|'far'}){
 }
 
 /** Public artwork only: authentication, readiness and retry are owned by the existing callers. */
-export default function WorkspaceOpening({failed=false,action}:{failed?:boolean;action?:ReactNode}){
- const clipId=useId();
- return <main className={'workspace-opening'+(failed?' is-still':'')} aria-busy={!failed} data-startup-state={failed?'failed':'loading'}>
-  <span className="workspace-opening-brand">Local Alike</span>
+export default function WorkspaceOpening({failed=false,action,variant='access'}:{failed?:boolean;action?:ReactNode;variant?:'access'|'content'}){
+ const clipId=useId(),Container=variant==='content'?'section':'main';
+ return <Container className={'workspace-opening workspace-opening--'+variant+(failed?' is-still':'')} aria-busy={!failed} data-startup-state={failed?'failed':'loading'}>
+  {variant==='access'&&<span className="workspace-opening-brand">Local Alike</span>}
   <div className="workspace-opening-center">
-   <svg className="workspace-hiker" viewBox="0 0 260 240" fill="none" aria-hidden="true" focusable="false">
+   {variant==='content'&&<svg className="workspace-hiker" viewBox="0 0 260 240" fill="none" aria-hidden="true" focusable="false">
     <defs><clipPath id={clipId}><rect x="32" y="180" width="196" height="42" rx="20"/></clipPath></defs>
     <g clipPath={`url(#${clipId})`}>
      <path className="hiker-ground" d="M25 218 236 186v35H25Z"/>
@@ -74,9 +74,9 @@ export default function WorkspaceOpening({failed=false,action}:{failed?:boolean;
      </g>
      <g transform="translate(145 110)"><HikingArm side="near"/></g>
     </g>
-   </svg>
-   <div role={failed?'alert':'status'} aria-live="polite"><p>{failed?'Couldn’t open your workspace.':'Opening workspace…'}</p></div>
+   </svg>}
+   <div role={failed?'alert':'status'} aria-live="polite"><p>{failed?'Couldn’t open your workspace.':variant==='content'?'Loading records…':'Opening workspace…'}</p></div>
    {action&&<div className="workspace-opening-action">{action}</div>}
   </div>
- </main>;
+ </Container>;
 }

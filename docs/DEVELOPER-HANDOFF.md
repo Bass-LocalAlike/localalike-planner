@@ -98,3 +98,9 @@ The earlier pending-publication entries above are now resolved. Production sourc
 Live verification: existing Google sign-in with the site owner reached the new Opening workspace state, then the Studio shell and real calendar records. Month/List switching succeeded; the dark List focus overlay used rgb(43,43,47) with rgb(243,243,245) title text. Month view was restored. No browser console errors were captured, and the deployment-scoped error/fatal runtime-log query returned no matching entries during verification (this is a limited smoke check, not a long-term monitoring guarantee). The new animated hiker itself was previously reviewed in local light/dark responsive previews.
 
 Rollback source/deployment: `699f022529cff349323ce92874d5049c25c04a97` / `dpl_6yYZ1Tenkdp71ynvPcubGWLdLTgx`. Retain the rejected `dpl_3xWwSdEna3wfVJvC6QTmQF345g87` only as a diagnostic record. This documentation follow-up does not require another deployment.
+
+### Content-area mascot placement correction
+
+The hiker now renders only inside the pending Studio records area, below the visible command bar and global navigation. WorkspaceOpening defaults to a quiet text-only access fallback; its content variant renders a section (not a nested main), omits the duplicate brand and says Loading records. Studio renders it only while loading without data/error. Cached records remain visible on refresh, and existing error/retry states retain precedence. No authentication/readiness behavior changes.
+
+Validated with delayed synthetic Studio responses: toolbar/navigation remained visible with the content mascot, then the calendar replaced it without an extra delay. npm run check passed. Publish this source through the authorized existing Vercel-owner GitHub account; previous live rollback is `3d2a82636083696b2bc7580059ca4339d9d67fdf` / `dpl_Ba5Kitpm4eZp7z2TuoaQ7whN55ju`.
