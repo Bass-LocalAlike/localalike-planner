@@ -45,3 +45,5 @@ Compact Studio calendar changes are presentation-only: floating command menus, f
 Studio soft-calendar follow-up is CSS-only: soft workflow chips and tinted ribbons replace outlines; dividers are subdued. No infrastructure, backend or Apps Script changes. Rollback source/deployment: `ab833e55eee1ceaead7bc0d97815564761a0b0aa` / `dpl_GiyCMkMBLxA5rEwjtJZmE24sV2CD`.
 
 Global navigation/border follow-up changes presentation only: icon rail, floating dismissible page menus, on-demand search and softer shared surfaces. No domain, backend, secret, scheduler or Apps Script changes. Previous source/deployment rollback: `03e7c799f2b508c158a23585c6b8602f35938185` / `dpl_HrRV19m6zG8RqX3aUbU1NZ9Ldo6o`.
+
+Pending calendar-control release: PR #14 source `ac05451c241c025ae88e808c453a147e44a7ecd0` is merged/tested but publication was refused by Vercel daily deployment quota (`api-deployments-free-per-day`, 402). No deployment ID was created; live stays `699f022529cff349323ce92874d5049c25c04a97` / `dpl_6yYZ1Tenkdp71ynvPcubGWLdLTgx`. Resume explicit deployment to the existing project after the quota resets or owner resolves it; never bypass it with duplicate infrastructure.
