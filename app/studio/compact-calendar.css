@@ -55,11 +55,11 @@
 .studio-page .studio-calendar-compact .studio-record-item .studio-milestone-header>span {font-size:0!important;color:var(--muted-foreground)!important;gap:0}
 .studio-page .studio-calendar-compact .studio-milestone-body>small {display:none}
 .studio-page .studio-calendar-compact .studio-week-span .studio-record-item {height:22px!important;min-height:22px!important}
-.studio-page .studio-calendar-compact .studio-week-spans {top:20px;row-gap:2px}
+.studio-page .studio-calendar-compact .studio-week-spans {top:28px;row-gap:2px}
 .studio-week-overflow {grid-column:1 / -1;display:flex;gap:12px;align-items:center;padding:0 8px;pointer-events:auto;min-width:0}
 .studio-page .studio-calendar-compact .studio-week-days>article {min-height:114px;padding-inline:5px;padding-bottom:3px}
 .studio-page .studio-calendar-compact .studio-week-days time {top:3px;left:7px;font-size:11px}
-.studio-page .studio-calendar-compact .studio-week-days article.studio-today time {top:2px;min-width:19px;height:19px;background:var(--action-fill);color:var(--on-accent)}
+.studio-page .studio-calendar-compact .studio-week-days article.studio-today time {top:4px;min-width:20px;height:20px;background:var(--action-fill);color:var(--on-accent)}
 .studio-page .studio-calendar-compact>header {padding-block:7px;font-size:11px}
 .studio-day-overflow {display:flex;flex-wrap:wrap;gap:0 6px;align-items:center}
 .studio-calendar-overflow {display:inline-flex;align-items:center;gap:2px;padding:1px 0;min-height:18px;max-width:100%;font-size:11px;line-height:14px;font-weight:550;white-space:nowrap;color:var(--primary);background:transparent;border:0;border-radius:3px;text-align:left}
@@ -148,3 +148,9 @@
  .studio-page .studio-calendar-compact .studio-week-days .studio-record-status:is(.tone-publish,.tone-ready,.tone-blocked,.tone-priority) {width:auto;gap:3px;font-size:10px}
  .studio-page .studio-calendar-compact .studio-week-days .studio-record-status:is(.tone-publish,.tone-ready,.tone-blocked,.tone-priority)>span {position:static;width:auto;height:auto;margin:0;clip:auto;overflow:hidden}
 }
+
+/* The native view selector remains keyboard/touch accessible; its arrow has its own space. */
+.workspace-command-tools .studio-view-select {position:relative;display:block;flex:none;width:100px}
+.workspace-command-tools .studio-view-select>select {appearance:none;-webkit-appearance:none;width:100%;padding:5px 30px 5px 11px;border:0!important;background:var(--muted);color:var(--foreground);border-radius:8px;cursor:pointer}
+.workspace-command-tools .studio-view-select>svg {position:absolute;right:10px;top:50%;translate:0 -50%;width:13px;height:13px;pointer-events:none;color:var(--muted-foreground)}
+.workspace-command-tools .studio-view-select>select:focus-visible {outline:2px solid var(--ring);outline-offset:2px}

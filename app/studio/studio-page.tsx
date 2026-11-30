@@ -2,7 +2,7 @@
 import CreatorIndicator from '@/app/ugc/creator-indicator';
 import {enqueueSave} from '@/lib/save-queue';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {AlertCircle,CalendarDays,ChevronLeft,ChevronRight,List,Plus,Printer,RefreshCw} from 'lucide-react';
+import {AlertCircle,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,List,Plus,Printer,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
@@ -127,7 +127,7 @@ export default function StudioPage({moduleName,category,initialTypes,createReque
  kpiMetric={['Projects','Exhibitions'].includes(module)?<KpiPanel key={projectId||module} projectId={focused?projectId:''} summaryProjectIds={focused?undefined:overview.parentIds} compact onOpen={()=>selectedProject?open({source:selectedProject.source,record:selectedProject.record,tab:'KPIs'}):setPicker(true)} workspaceTrigger="metric"/>:undefined}
  kpiAction={module==='Join-Tour'&&focused?<KpiPanel key={projectId} projectId={projectId} compact onOpen={()=>selectedProject&&open({source:selectedProject.source,record:selectedProject.record,tab:'KPIs'})} workspaceTrigger="action"/>:undefined}
  actions={kind?<>{selectedProject&&data?.permissions[focusSource]?.edit&&<Button variant="ghost" onClick={()=>open({source:focusSource,record:selectedProject.record})}><Pencil/>Edit {focusLabel}</Button>}<Button variant="ghost" onClick={()=>setPicker(true)}>Change {focusLabel}</Button><Button variant="ghost" onClick={()=>goProject('',true)}>All {focusPlural}</Button>{focused&&selectedProject&&data?.permissions.Project?.edit&&<Button variant="ghost" onClick={()=>setSharing(true)}><Share2/>Share</Button>}</>:undefined}
- toolbar={<><select aria-label="Calendar view" value={view} onChange={e=>setView(e.target.value as typeof view)}>{(['Month','Week','Timeline','List'] as const).map(mode=><option key={mode}>{mode}</option>)}</select><Input aria-label="Search records" placeholder="Search records…" value={query} onChange={e=>setQuery(e.target.value)}/></>}
+ toolbar={<><span className="studio-view-select"><select aria-label="Calendar view" value={view} onChange={e=>setView(e.target.value as typeof view)}>{(['Month','Week','Timeline','List'] as const).map(mode=><option key={mode}>{mode}</option>)}</select><ChevronDown aria-hidden="true"/></span><Input aria-label="Search records" placeholder="Search records…" value={query} onChange={e=>setQuery(e.target.value)}/></>}
  options={<><label className="workspace-sort-option">Sort records<select aria-label="Sort records" value={sort} onChange={e=>setSort(e.target.value)}><option value="date">Date</option><option value="title">Name</option><option value="status">Status</option></select></label><div className="studio-view-preferences">
  {view!=='List'&&<label>Calendar density<select value={preferences.density} onChange={event=>changePreferences({density:event.target.value as StudioPreferences['density']})}>{densities.map(density=><option key={density}>{density}</option>)}</select></label>}
  <label><input type="checkbox" checked={preferences.hideCompleted} onChange={event=>changePreferences({hideCompleted:event.target.checked})}/> Hide completed</label>

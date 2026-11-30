@@ -306,3 +306,6 @@ button:disabled {cursor:not-allowed;}
 }
 .company-shell :is(.performance-overview>article,.performance-list,.ugc-connection,.ugc-form-section,.ugc-deliverable-form,.kpi-form,.tracker-detail-metrics>div) {border-color:transparent;box-shadow:none}
 .company-shell :is(.ugc-field,.ugc-search,.ugc-connection,.master-field,.sp-commentary) :is(input,textarea,select):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset)}
+/* Tooltip portals need explicit theme surfaces, independent of generated utility classes. */
+[data-slot=tooltip-content] {z-index:160;max-width:220px;width:max-content;padding:7px 10px;border:0;border-radius:9px;background:var(--popover);color:var(--popover-foreground);font-size:12px;line-height:1.4;box-shadow:var(--shadow-panel);pointer-events:none}
+[data-slot=tooltip-arrow] {fill:var(--popover);background:transparent;transform:none;translate:none;rotate:none}
