@@ -7,27 +7,25 @@ export default function WorkspaceOpening({failed=false,action}:{failed?:boolean;
   <span className="workspace-opening-brand">Local Alike</span>
   <div className="workspace-opening-center">
    <svg className="workspace-hiker" viewBox="0 0 180 160" fill="none" aria-hidden="true" focusable="false">
-    <svg x="14" y="101" width="152" height="49" viewBox="14 101 152 49" overflow="hidden">
-     <g className="hiker-terrain">
-      <path className="hiker-mountain" d="M-56 160-42 147-28 152-14 145 0 146 14 133 28 138 42 131 56 132 70 119 84 124 98 117 112 118 126 105 140 110 154 103 168 104 182 91 196 96 210 89 224 90 238 77 252 82 266 75 280 76V220H-56Z"/>
-      <path className="hiker-trail" d="m-56 160 14-13 14 5 14-7 14 1 14-13 14 5 14-7 14 1 14-13 14 5 14-7 14 1 14-13 14 5 14-7 14 1 14-13 14 5 14-7 14 1 14-13 14 5 14-7 14 1"/>
-     </g>
-    </svg>
+    <defs><clipPath id="workspace-hiker-trail-clip"><rect x="14" y="114" width="152" height="30" rx="15"/></clipPath></defs>
+    <g clipPath="url(#workspace-hiker-trail-clip)">
+     <g className="hiker-terrain"><path className="hiker-trail" d="M-112 151c32-10 64-2 96-12s64-2 96-12 64-2 96-12 64-2 96-12 64-2 96-12"/></g>
+    </g>
     <g className="hiker-walk">
-     <g className="hiker-arm-far"><path className="hiker-skin" d="m71 78-12 11c-4 5 3 12 8 10l4-4-6-5 12-8Z"/></g>
-     <g className="hiker-leg-far"><path className="hiker-trousers" d="m77 94-12 15-4 13 11 5 6-4-8-5 13-17Z"/></g>
-     <path className="hiker-pack" d="M65 73c-10-3-13 0-15 10l-2 11c-1 8 5 10 13 10l9-25Z"/>
-     <g className="hiker-leg-near"><path className="hiker-trousers" d="m83 95 11 14 2 9h9c4 0 5 5 1 6H91l-5-13-12-10Z"/></g>
-     <path className="hiker-body" d="M71 72c-5 6-8 16-6 23 6 7 17 9 25 3l-2-19Z"/>
-     <path className="hiker-strap" d="m72 75-6 18"/>
+     <g className="hiker-arm-far"><path className="hiker-sleeve" d="M73 75Q54 72 56 92"/><circle className="hiker-skin" cx="56" cy="94" r="4"/></g>
+     <g className="hiker-leg-far"><path className="hiker-trousers" d="m77 96-13 14-2 13 10 2"/></g>
+     <path className="hiker-pack" d="M66 72 53 75Q48 77 49 84l2 19 16-2Z"/>
+     <path className="hiker-body" d="m69 69 23-3 6 30-27 5Z"/>
+     <path className="hiker-strap" d="m73 72-3 21"/>
+     <g className="hiker-leg-near"><path className="hiker-trousers" d="m86 97 14 10 8 14 8-5"/></g>
      <g className="hiker-head">
-      <path className="hiker-skin" d="M70 29c8-7 20-9 29-3 10 6 14 18 10 29-3 11-14 18-26 17-15-1-26-12-25-25 0-7 4-13 12-18Z"/>
-      <path className="hiker-hair" d="M59 49c10-1 14-8 18-14 10 7 20 9 31 9-2-14-11-22-25-21l5-7c2 4 2 6 0 8-14-5-29 7-29 25Z"/>
-      <path className="hiker-skin" d="M64 53c-6-3-9 2-5 6l6 1"/>
-      <circle className="hiker-eye" cx="88" cy="49" r="1.8"/><circle className="hiker-eye" cx="101" cy="47" r="1.8"/>
-      <path className="hiker-smile" d="M90 57c3 3 6 3 9-1"/>
+      <path className="hiker-skin" d="m65 35 35-4 4 33-35 5Z"/>
+      <path className="hiker-hair" d="M63 48 59 36Q58 18 75 18q16-3 25 9l2-6q8 14 0 26l-5-13-29 3Z"/>
+      <path className="hiker-brows" d="m83 43 3-.4m10-1.2 3-.4"/>
+      <ellipse className="hiker-eye" cx="85" cy="48" rx="1.5" ry="2"/><ellipse className="hiker-eye" cx="98" cy="46.5" rx="1.5" ry="2"/>
+      <path className="hiker-smile" d="m88 54 7-1q0 9-5 6Z"/>
      </g>
-     <g className="hiker-arm-near"><path className="hiker-skin" d="m79 78 7 8 9-3c5-2 8 4 4 6l-12 5c-5 1-10-4-13-8Z"/></g>
+     <g className="hiker-arm-near"><path className="hiker-sleeve" d="M91 72q5 20 18 9"/><circle className="hiker-skin" cx="111" cy="79" r="4"/></g>
     </g>
    </svg>
    <div role={failed?'alert':'status'} aria-live="polite"><p>{failed?'Couldn’t open your workspace.':'Opening workspace…'}</p></div>

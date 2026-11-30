@@ -2,17 +2,21 @@
 .workspace-opening-brand {position:absolute;top:20px;left:24px;font-size:13px;font-weight:550;color:var(--muted-foreground,#626268)}
 .workspace-opening-center {display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center}
 .workspace-hiker {display:block;width:166px;height:148px;overflow:visible;color:var(--primary,#0066cc);stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
-.hiker-mountain {fill:color-mix(in srgb,var(--primary,#0066cc) 12%,var(--background,#f5f5f7));stroke:none}
-.hiker-trail {stroke:var(--subtle-foreground,#737379);stroke-width:2;fill:none}
-.hiker-terrain {animation:hiker-terrain 1.2s linear infinite}
-.hiker-skin {fill:#f6cfad;stroke:#72564c;stroke-width:1.6}
-.hiker-hair {fill:#49434a;stroke:#49434a;stroke-width:1.5}
-.hiker-body {fill:#8eb9f0;stroke:#527db5;stroke-width:1.7}
-.hiker-pack {fill:#b7cda5;stroke:#71866a;stroke-width:1.7}
-.hiker-trousers {fill:#59677c;stroke:#455163;stroke-width:1.6}
-.hiker-strap {stroke:#527db5;stroke-width:2;fill:none}
-.hiker-eye {fill:#554542;stroke:none}
-.hiker-smile {stroke:#72564c;stroke-width:1.6;fill:none}
+.hiker-landscape {width:152px;height:30px;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 20%,#000 80%,transparent)}
+.hiker-terrain {animation:hiker-terrain 2.4s linear infinite}
+.hiker-trail {fill:none;stroke:#87afe9;stroke-width:2.5}
+.hiker-skin {fill:#fff8ef;stroke:#182657;stroke-width:1.8}
+.hiker-hair {fill:#87afe9;stroke:#182657;stroke-width:1.8}
+.hiker-body {fill:#f7faff;stroke:#182657;stroke-width:2}
+.hiker-pack {fill:#87afe9;stroke:#182657;stroke-width:2}
+.hiker-trousers {fill:none;stroke:var(--hiker-leg-color,#182657);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.hiker-strap {stroke:#87afe9;stroke-width:3;fill:none}
+.hiker-eye {fill:#182657;stroke:none}
+.hiker-smile {stroke:#182657;stroke-width:1.6;fill:#fff}
+.hiker-brows {stroke:#182657;stroke-width:1.5;fill:none}
+.hiker-sleeve {stroke:#182657;stroke-width:5;fill:none;paint-order:stroke}
+.hiker-sleeve {stroke-width:3}
+.dark .workspace-hiker {--hiker-leg-color:#87afe9}
 .hiker-walk {transform-origin:80px 105px;animation:hiker-bob .6s cubic-bezier(.37,0,.63,1) infinite}
 .hiker-leg-near,.hiker-leg-far {transform-origin:80px 99px;animation:hiker-step 1.2s cubic-bezier(.37,0,.63,1) infinite}
 .hiker-leg-far {animation-delay:-.6s}
@@ -23,9 +27,9 @@
 .workspace-opening-action button:focus-visible {outline:3px solid var(--ring,#0066cc);outline-offset:3px}
 .workspace-opening.is-still .workspace-hiker * {animation:none}
 .company-shell {animation:workspace-reveal .16s ease-out}
-@keyframes hiker-terrain {to{transform:translate(-56px,14px)}}
+@keyframes hiker-terrain {to{transform:translate(-96px,12px)}}
 @keyframes hiker-bob {0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}
-@keyframes hiker-step {0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes hiker-step {0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
 @keyframes hiker-swing {0%,100%{transform:rotate(7deg)}50%{transform:rotate(-7deg)}}
 @keyframes workspace-reveal {from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce) {.workspace-opening .workspace-hiker *,.company-shell {animation:none!important}}
