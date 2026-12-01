@@ -1,17 +1,27 @@
 export const PROFILES = [
- {id:'social',name:'Social Media Manager',responsibility:'Prepare channel plans, captions and publishing packages.',deliverables:'Finished copy, channel notes and asset links. Publishing requires separate approval.'},
- {id:'research',name:'Researcher',responsibility:'Research audiences, competitors and campaign opportunities.',deliverables:'A sourced report with findings, dates and evidence links.'},
- {id:'video',name:'Video Editor',responsibility:'Turn supplied footage into reviewable edits.',deliverables:'An actual playable video file. A script or edit plan is not a finished video.'},
+ {id:'coordinator',name:'Team Coordinator',responsibility:'Coordinate data requests, follow-ups, deadlines and handoffs across teams.',deliverables:'Requests with a named data owner and deadline; received and verified evidence; one concise briefing for Bass.',boundary:'Email existing planner contacts from Bass’s connected account. Confirm the recipient, deadline and delivery evidence; escalate unresolved requests.'},
+ {id:'social',name:'Content & Social Media Manager',responsibility:'Plan content, write captions and manage approved Facebook/Instagram publishing.',deliverables:'Finished copy and publishing packages, correct-account checks and confirmed live post links.',boundary:'Publish only within the owner’s standing rules; multiple daily content items need explicit approval.'},
+ {id:'quality',name:'Brand & Quality Checker',responsibility:'Check P’A’s finished creative against the current CI and approved brief.',deliverables:'An evidence-based pass, corrections or blocker report with CI and reviewed-asset references.',boundary:'P’A owns creative production. AI review does not replace human approval or authorize publishing.'},
+ {id:'research',name:'Research & Strategy Analyst',responsibility:'Research audiences, competitors, destination facts and campaign opportunities.',deliverables:'Sourced findings, dates, confidence and practical recommendations.',boundary:'Distinguish verified facts from assumptions; request missing business data through the Coordinator.'},
+ {id:'ads',name:'Ads & Performance Manager',responsibility:'Prepare campaign plans, tracking checks, performance reports and budget recommendations.',deliverables:'Reviewable ad proposals and evidence-based performance recommendations.',boundary:'No ad launch, boost, spend, budget increase or account changes without explicit owner approval. No paid AI APIs or credits.'},
 ] as const;
-export type ProfileId=(typeof PROFILES)[number]['id'];
+export const LEGACY_VIDEO = {id:'video',name:'Video Editor · retained history',responsibility:'Previous assignments are retained for reference.',deliverables:'Creative production now belongs to P’A.',boundary:'This legacy AI role accepts no new assignments.'} as const;
+export type ProfileId=(typeof PROFILES)[number]['id']|'video';
+export function profileInfo(id:ProfileId){return PROFILES.find(p=>p.id===id)||LEGACY_VIDEO;}
+export function isProfileId(id:unknown):id is ProfileId{return id==='video'||PROFILES.some(p=>p.id===id);}
+export type DataRequest={department:string;recipient:string;stage:'requested'|'received'|'verified';evidenceUrl?:string;lastFollowupAt?:string;email?:{status:'sent'|'unknown';sentCount:number;messageId?:string;threadId?:string;lastSentAt?:string;to?:string;from?:string}};
+export type QualityDecision='pass'|'changes_requested'|'blocked';
 export type State='queued'|'working'|'blocked'|'review'|'revision'|'approved';
-export type Event={at:string;actor:string;action:string;text:string;requestId?:string;requestHash?:string};
-export type Assignment={version:1;profile:ProfileId;state:State;events:Event[];deliverable?:{text:string;url:string;at:string;actor:string};};
+export type Event={at:string;actor:string;action:string;text:string;requestId?:string;requestHash?:string;emailReceipt?:{messageId:string;threadId:string;kind:string}};
+export type Assignment={version:1;profile:ProfileId;state:State;events:Event[];deliverable?:{text:string;url:string;at:string;actor:string};request?:DataRequest;ciSourceUrl?:string;qualityReview?:{decision:QualityDecision;assetUrl:string;at:string;actor:string};};
 const PREFIX='[AI-WORKFORCE:v1]\n';
 export function decode(raw:string):Assignment|null {
  if(!raw.startsWith(PREFIX))return null;
  try{const data=JSON.parse(raw.slice(PREFIX.length)) as Assignment;
- if(data.version!==1||!PROFILES.some(p=>p.id===data.profile)||!['queued','working','blocked','review','revision','approved'].includes(data.state)||!Array.isArray(data.events)||!data.events.every(e=>typeof e.at==='string'&&typeof e.actor==='string'&&typeof e.action==='string'&&typeof e.text==='string'))return null;
+ if(data.version!==1||!isProfileId(data.profile)||!['queued','working','blocked','review','revision','approved'].includes(data.state)||!Array.isArray(data.events)||!data.events.every(e=>typeof e.at==='string'&&typeof e.actor==='string'&&typeof e.action==='string'&&typeof e.text==='string'))return null;
+ if(data.request){if(data.profile!=='coordinator'||typeof data.request.department!=='string'||typeof data.request.recipient!=='string'||!['requested','received','verified'].includes(data.request.stage))return null;if(data.request.evidenceUrl)data.request.evidenceUrl=safeUrl(data.request.evidenceUrl);if(data.request.email&&(!['sent','unknown'].includes(data.request.email.status)||!Number.isInteger(data.request.email.sentCount)||data.request.email.sentCount<0||data.request.email.sentCount>3))return null;}
+ if(data.ciSourceUrl)data.ciSourceUrl=safeUrl(data.ciSourceUrl);
+ if(data.qualityReview){if(data.profile!=='quality'||!['pass','changes_requested','blocked'].includes(data.qualityReview.decision))return null;data.qualityReview.assetUrl=safeUrl(data.qualityReview.assetUrl);}
  if(data.deliverable){if(typeof data.deliverable.text!=='string'||typeof data.deliverable.actor!=='string'||typeof data.deliverable.at!=='string')return null;data.deliverable.url=safeUrl(data.deliverable.url);}
  return data;
  }catch{return null;}
@@ -19,14 +29,43 @@ export function decode(raw:string):Assignment|null {
 export function encode(data:Assignment){const raw=PREFIX+JSON.stringify(data);if(raw.length>28000)throw Error('Task history is full. Keep this record and create a follow-up assignment.');return raw;}
 export function text(value:unknown,max=6000){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error('Enter text within the allowed length.');return value.trim();}
 export function safeUrl(value:unknown){if(!value)return '';const url=new URL(text(value,2000));if(url.protocol!=='https:')throw Error('Deliverable links must use HTTPS.');return url.href;}
-export function advance(current:Assignment,action:string,input:{text?:unknown;url?:unknown},actor:string,at:string):Assignment{
- const next:Assignment={...current,events:[...current.events]};let note='';
- if(action==='message'){note=text(input.text,3000);}
+export function advance(current:Assignment,action:string,input:{text?:unknown;url?:unknown;qualityDecision?:unknown;providerMessageId?:unknown;providerThreadId?:unknown;recipientEmail?:unknown;senderEmail?:unknown;emailKind?:unknown},actor:string,at:string):Assignment{
+ const next:Assignment={...current,events:[...current.events],...(current.request?{request:{...current.request,...(current.request.email?{email:{...current.request.email}}:{})}}:{})};let note='';
+ if(action==='recordEmailSent'||action==='recordEmailUnknown'){
+  if(current.profile!=='coordinator'||!next.request||next.request.stage!=='requested'||current.state==='approved'||current.state==='blocked')throw Error('Select an open Coordinator data request.');
+  note=text(input.text,3000);
+  if(action==='recordEmailUnknown'){next.request.email={...next.request.email,status:'unknown',sentCount:next.request.email?.sentCount||0};}
+  else{
+   const previous=next.request.email;if(!['request','followup'].includes(String(input.emailKind)))throw Error('Select request or follow-up evidence.');
+   if(input.emailKind==='request'&&previous?.lastSentAt)throw Error('An initial email is already recorded.');
+   if(input.emailKind==='followup'&&(!previous?.lastSentAt||Date.parse(at)-Date.parse(previous.lastSentAt)<86400000))throw Error('Follow-up requires a previous send at least one day ago.');
+   if((previous?.sentCount||0)>=3)throw Error('Escalate after the initial request and two follow-ups.');
+   const messageId=text(input.providerMessageId,200);if(!/^[a-zA-Z0-9_-]+$/.test(messageId))throw Error('Record the actual provider message ID.');
+   if(previous?.messageId===messageId||current.events.some(e=>e.emailReceipt?.messageId===messageId))throw Error('This provider message is already recorded.');
+   if(input.senderEmail!=='bass@localalike.com')throw Error('Use the connected Bass email account.');
+   const to=text(input.recipientEmail,254);if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to))throw Error('A verified recipient email is required.');
+   next.request.email={status:'sent',sentCount:(previous?.sentCount||0)+1,messageId,threadId:typeof input.providerThreadId==='string'?text(input.providerThreadId,200):'',lastSentAt:at,to,from:'bass@localalike.com'};
+  }
+ }
+ else if(['followup','receive','verify'].includes(action)){
+  if(current.profile!=='coordinator'||!next.request)throw Error('Select a Coordinator data request.');
+  if(current.state==='approved'||current.request?.stage==='verified')throw Error('This data request is already closed or verified.');
+  note=text(input.text,3000);
+  if(action==='followup'){
+   const last=Date.parse(next.request.lastFollowupAt||'');if(Number.isFinite(last)&&Date.parse(at)-last<86400000)throw Error('A site follow-up is already recorded within the last day.');
+   next.request.lastFollowupAt=at;note='Site follow-up (no external message sent): '+note;
+  }else if(action==='receive'){
+   if(next.request.stage!=='requested')throw Error('Receipt is already recorded.');next.request.stage='received';
+  }else{
+   if(next.request.stage!=='received')throw Error('Record received data before verifying it.');const evidence=safeUrl(input.url);if(!evidence)throw Error('Verification needs an HTTPS source link.');next.request.stage='verified';next.request.evidenceUrl=evidence;
+  }
+ }
+ else if(action==='message'){note=text(input.text,3000);}
  else if(action==='start'){if(!['queued','revision','blocked'].includes(current.state))throw Error('This assignment cannot start from its current state.');next.state='working';note=text(input.text,3000);}
  else if(action==='block'){if(current.state==='approved')throw Error('Approved work cannot be blocked.');next.state='blocked';note=text(input.text,3000);}
- else if(action==='submit'){if(!['working','revision'].includes(current.state))throw Error('Record work started before returning a deliverable.');note=text(input.text,10000);const url=safeUrl(input.url);if(current.profile==='video'&&!url)throw Error('Video work needs a playable deliverable link.');next.deliverable={text:note,url,actor,at};next.state='review';}
+ else if(action==='submit'){if(!['working','revision'].includes(current.state))throw Error('Record work started before returning a deliverable.');note=text(input.text,10000);const url=safeUrl(input.url);if(current.request&&current.request.stage!=='verified')throw Error('Verify the requested data before returning it as complete.');if(current.profile==='quality'){if(!current.ciSourceUrl)throw Error('A current CI source is required.');if(!['pass','changes_requested','blocked'].includes(String(input.qualityDecision)))throw Error('Select the quality review outcome.');if(input.qualityDecision!=='blocked'&&!url)throw Error('Link the reviewed creative for this quality decision.');next.qualityReview={decision:input.qualityDecision as QualityDecision,assetUrl:url,at,actor};}if(current.profile==='video'&&!url)throw Error('Video work needs a playable deliverable link.');next.deliverable={text:note,url,actor,at};next.state='review';}
  else if(action==='approve'||action==='revise'){if(current.state!=='review'||!current.deliverable)throw Error('A returned deliverable is required before review.');note=text(input.text,3000);next.state=action==='approve'?'approved':'revision';}
  else throw Error('Unsupported action.');
- next.events.push({at,actor,action,text:note});return next;
+ next.events.push({at,actor,action,text:note,...(action==='recordEmailSent'&&next.request?.email?{emailReceipt:{messageId:next.request.email.messageId!,threadId:next.request.email.threadId||'',kind:String(input.emailKind)}}:{})});return next;
 }
 export const STATE_LABELS:Record<State,string>={queued:'Queued · awaiting pickup',working:'Work started · recorded by member',blocked:'Blocked',review:'Deliverable awaiting approval',revision:'Revision requested',approved:'Approved'};

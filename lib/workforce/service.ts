@@ -1,7 +1,8 @@
-import {advance,decode,encode,PROFILES,text,type Assignment,type ProfileId} from './model';
+import {directoryContacts,requestContact,COORDINATOR_SENDER} from './email';
+import {advance,decode,encode,PROFILES,text,safeUrl,type Assignment,type ProfileId} from './model';
 import {validDate,value,type Dataset,type Table} from '../studio/model';
 type Call=(body:Record<string,unknown>)=>Promise<unknown>;
-export type Command={action:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string};
+export type Command={action:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string;requestDepartment?:string;ciSourceUrl?:string;qualityDecision?:string;providerMessageId?:string;providerThreadId?:string;recipientEmail?:string;senderEmail?:string;emailKind?:string};
 export async function saveAssignment(call:Call,body:Command,actor:string,canReadParent:(source:string,id:string)=>Promise<boolean>,at=new Date().toISOString()){
  if(!/^[A-Za-z0-9._:-]{8,100}$/.test(body.requestId||''))throw Error('A stable request ID is required.');
  const data=await call({action:'v4.studio',sheets:['Tracker'],currentUserEmail:actor}) as Dataset;
@@ -18,6 +19,8 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   if(column<0||!body.assignee||!directory.rows.some(r=>r.values[column]===body.assignee))throw Error('Choose an existing accountable team member.');
   if(body.deadline&&!validDate(body.deadline))throw Error('Use a valid deadline.');
   const assignment:Assignment={version:1,profile:body.profile!,state:'queued',events:[{at,actor,action:'assign',requestId:body.requestId,requestHash,text:'Assignment queued; no automated pickup has been verified.'}]};
+  if(body.requestDepartment){if(body.profile!=='coordinator')throw Error('Data requests belong to the Team Coordinator.');if(!body.deadline)throw Error('A data request needs a deadline.');assignment.request={department:text(body.requestDepartment,100),recipient:body.assignee,stage:'requested'};}
+  if(body.profile==='quality'){const ci=safeUrl(body.ciSourceUrl);if(!ci)throw Error('Link the current CI before assigning a quality review.');assignment.ciSourceUrl=ci;}
   changes={'Task Description':text(body.title,200),'Task Brief':text(body.brief,6000),'Assigned To':body.assignee,'Related Record Type':body.parentSource==='Planner'?'Content':'Project','Content Reference / Planner Row':body.parentId,Remarks:encode(assignment)};
   if(body.deadline)changes.Deadline=body.deadline;
   const initial=table.schema.fields.find(f=>f.name==='Status')?.options?.find(s=>s==='Not Started');if(initial)changes.Status=initial;
@@ -25,6 +28,7 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   const row=table.rows.find(r=>r.id===body.id);if(!row)throw Error('Task unavailable.');
   const raw=value(table,row,'Remarks'),current=decode(raw);if(!current)throw Error('This is not a workforce assignment.');
   if(body.expectedRemarks!==raw)throw Error('This task changed. Refresh before applying your update.');
+  if(body.action==='recordEmailSent'){const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as Parameters<typeof directoryContacts>[0],contact=requestContact(value(table,row,'Assigned To'),directoryContacts(directory));if(!contact||current.request?.recipient!==contact.name||body.recipientEmail!==contact.email||body.senderEmail!==COORDINATOR_SENDER)throw Error('Email evidence must match the current unique planner recipient and Bass sender.');}
   const next=advance(current,body.action,body,actor,at);Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next)};expectedValues={Remarks:raw};
  }
  for(const field of Object.keys(changes)){const schema=table.schema.fields.find(f=>f.name===field);if(!schema?.editable||schema.formulaControlled)throw Error('Task field is unavailable for safe editing: '+field);}

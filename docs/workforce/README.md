@@ -1,6 +1,6 @@
 # AI Workforce
 
-The Operations → AI Workforce page (`/ai-workforce`) adds Social Media Manager, Researcher and Video Editor role profiles to the existing planner. These are task roles, not new members, login accounts or autonomous workers. There is no paid AI API, credit purchase, provider dependency, new database, extra infrastructure, Apps Script deployment or scheduler in this change.
+The Operations → AI Workforce page (`/ai-workforce`) provides Team Coordinator, Content & Social Media Manager, Brand & Quality Checker, Research & Strategy Analyst, and Ads & Performance Manager role profiles to the existing planner. These are task roles, not new members, login accounts or autonomous workers. There is no paid AI API, credit purchase, provider dependency, new database, extra infrastructure, Apps Script deployment or scheduler in this change.
 
 ## Existing records and permissions
 
@@ -19,7 +19,7 @@ Messages, briefs and history are bounded to fit an existing Sheets cell. Full hi
 
 ## Supported execution bridge and current blockers
 
-`/mcp` retains `sync_approved_meta_kpis` and advertises `read_ai_workforce` and `return_ai_workforce_work`. The latter permits only start/message/block/submit, never approvals, assignment creation, publishing or spending. Calls use the same authenticated user and task permissions as the dashboard. New tools may require connector tool-list refresh.
+`/mcp` retains `sync_approved_meta_kpis` and advertises `read_ai_workforce` and `return_ai_workforce_work`. The latter permits progress, deliverable, data receipt/verification and email-evidence actions, never approvals, assignment creation, publishing or spending. Prepared email is not a send; delivery uses the existing authorized Gmail connection. Calls use the same authenticated user and task permissions as the dashboard. New tools may require connector tool-list refresh.
 
 **Native Vercel authentication is Google-session based.** `getChatGPTUser` deliberately ignores Sites identity headers in this runtime. Adding tool definitions does not establish a remote authenticated connection. There is no approved OAuth bridge or service credential for unattended workforce access. Do not weaken that check, forward browser cookies, add a shared-secret runner, or grant new member access as a shortcut.
 
@@ -37,3 +37,13 @@ The existing ChatGPT subscription is the target execution allowance. No paid API
 - Local browser fixture: actual production UI + Next handlers + synthetic Sheets service; queue assignment, record start, return finished caption and confirm review state/readback. Dark desktop and phone layout inspected. This fixture uses only generated test authentication and synthetic records; it is not live automation evidence.
 
 Record live release and live acceptance separately in the development handoff. Never infer a production deployment or autonomous execution from these checks.
+
+## Marketing team and coordination
+
+The owner is Marketing Lead; existing planner member A (P’A) owns human creative production. AI quality checking references the current CI on each quality assignment, requires a pass/corrections/blocked outcome and the reviewed asset for a conclusive result. It returns a report for review and never changes graphic approval. Historical Video Editor records remain readable; that role accepts no new assignments.
+
+Coordinator data requests reuse Tracker with an existing directory recipient, department, exact required information and a deadline. Prepared email always derives the current unique recipient email from Team Directory and uses Bass’s connected sender. Missing/ambiguous contacts, changed owners and uncertain sends block delivery. Provider message/thread evidence is recorded separately from site notes. Received replies are not verified data; a source link and explicit verification are required before returning the request complete. The desktop workflow checks actual Sent mail/replies before sending and follows up only after the Bangkok deadline, at least 24 hours apart, at most twice before escalation. The site itself does not send email, poll Gmail or run an autonomous agent. It uses no new mail service, OAuth scope, Apps Script deployment or paid API.
+
+Ads work is planning/read-only analysis until the owner explicitly authorizes the exact launch/spend/account change. This team setup never authorizes ad spend. Research must cite original sources and distinguish assumptions. Coordinator standing instructions and current CI references belong in live assignment briefs, not private record exports in Git.
+
+Focused tests cover directory ambiguity, prepared-versus-sent state, provider receipt duplication, Bangkok midnight/deadline boundaries, follow-up caps, data verification gates, CI/asset requirements and legacy role readability. These are synthetic checks, not evidence of unattended execution or actual email delivery. The existing local hourly heartbeat is the execution bridge; update it rather than creating a duplicate. It depends on desktop availability, existing browser/Gmail sessions and included usage. Keep the visible unverified status until a real scheduled round trip is observed.
