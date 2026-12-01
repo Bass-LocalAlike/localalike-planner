@@ -196,3 +196,11 @@ Recovery follow-up: legacy Related Record Type `General` with an empty reference
 Release record (1 Dec 2026): PRs #44/#45 merged. Production application source `4417f55eeced11380755e0443d415a2bd602be78`, deployment `dpl_8aU5WjvGWYBa2k2nXTm1mLBoZAJk` READY with planner/go production aliases and no alias error. Existing Apps Script deployment advanced from version 36 through 37 to version 38; deployment ID, URL, execute-as account and access settings retained. Live source patched narrowly, preserving unrelated live code. Full `npm run check` passed after the legacy General follow-up.
 
 Live recovery verified: original T456 background-save item now Saved; editor shows Completed. The original queued request was retried, with no replacement task or invented project relationship. Existing legacy General category and empty reference retained.
+
+## Shared team and access directory (1 Dec 2026)
+
+Team Management now contains Directory and Access tabs; existing /roles remains an access deep link. The email-keyed joined roster shows team profiles without granting sign-in or pages. Access managers explicitly control Allow sign-in and granular overrides; removing access retains the team profile. Role saves first ensure a unique directory identity. The explicit Match existing access profiles operation backfills existing access-only identities without changing grants, existing names, status or other profile fields. Unknown names use the known email, never a guessed name.
+
+Assignment schemas and recipient lists use canonical Active Members plus Active status, refreshed from Team Directory; stale Display Name formulas no longer define assignment choices. Duplicate names are excluded from new assignment choices, duplicate emails block access reconciliation. Existing source IDs and formulas remain retained; only a missing single-row Display Name formula may be extended from its existing template. Apps Script dispatch/helpers must be deployed separately, preserving the current deployment URL.
+
+Pre-release rollback: application `4417f55eeced11380755e0443d415a2bd602be78` / `dpl_8aU5WjvGWYBa2k2nXTm1mLBoZAJk`; existing Apps Script version 38. No new scopes, accounts, databases, or grants are part of this release.

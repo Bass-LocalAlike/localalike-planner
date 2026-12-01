@@ -33,6 +33,8 @@ var LA_V3_MODULES = {
 
 function laV3Dispatch_(body) {
   var action = String(body.action || '');
+  if(action==='v4.teamDirectory')return laTeamDirectory_();
+  if(action==='v4.ensureTeamMember')return laEnsureTeamMember_(body);
   if(action==='v4.studio')return laV4Studio_(body);
   if(action==='v4.writeRecord')return laV4WriteRecord_(body);
   if(action==='v4.validateRecord')return laV4ValidateOnly_(body);
@@ -130,6 +132,7 @@ function laV3SchemaUnlocked_(sheet) {
       formulaControlled:formula
     });
   });
+  laTeamAssignmentSchema_(sheet,schema);
   schema.apiVersion = LA_V3_VERSION;
   return schema;
 }
@@ -140,7 +143,7 @@ function laV3SchemaAction_(body) {
   var key = 'LA_SCHEMA_V3_' + sheet.getSheetId();
   if (!body.refresh) {
     var cached = cache.get(key);
-    if (cached) return JSON.parse(cached);
+    if (cached) {var cachedSchema=JSON.parse(cached);laTeamAssignmentSchema_(sheet,cachedSchema);return cachedSchema;}
   }
   var schema = laV3SchemaUnlocked_(sheet);
   var json = JSON.stringify(schema);
@@ -430,4 +433,37 @@ function laV4UniqueId_(sheet,id){
  var cfg=LA_ID_CONFIG[sheet.getName()],count=0;
  if(sheet.getLastRow()>1)sheet.getRange(2,cfg.idCol,sheet.getLastRow()-1,1).getDisplayValues().forEach(function(row){if(String(row[0]).trim()===String(id).trim())count++;});
  if(count>1)throw new Error('Duplicate permanent ID '+id+' in '+sheet.getName()+'. Resolve the source conflict before editing or linking tasks.');
+}
+
+/** Canonical roster names come from editable identity, never a stale formula spill. */
+function laTeamDirectory_(){
+ var sheet=laV3Sheet_('Team Directory'),h=sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0],name=h.indexOf('Active Members');if(name<0)name=h.indexOf('Display Name');
+ var email=h.findIndex(function(n){return /^(email|email address)$/i.test(n);}),status=h.indexOf('Status'),cfg=LA_ID_CONFIG['Team Directory'];
+ if(name<0||email<0||!cfg)throw new Error('Team identity columns are unavailable');
+ var rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,h.length).getDisplayValues():[];
+ return {ok:true,people:rows.map(function(v,i){return {id:String(v[cfg.idCol-1]||''),row:i+2,name:String(v[name]||'').trim(),email:String(v[email]||'').trim().toLowerCase(),status:String(v[status]||'').trim()};}).filter(function(p){return p.id&&p.name;})};
+}
+function laTeamAssignmentSchema_(sheet,schema){
+ var fields=schema.fields.filter(function(f){return f.editable&&['Assigned To','Owner','Assigned by'].indexOf(f.name)>=0;});if(!fields.length||sheet.getName()==='Team Directory')return;
+ var people=laTeamDirectory_().people.filter(function(p){return p.status.toLowerCase()==='active';});
+ var names=people.filter(function(p){return people.filter(function(q){return q.name.toLowerCase()===p.name.toLowerCase();}).length===1;}).map(function(p){return p.name;});
+ fields.forEach(function(f){f.options=names;f.type='dropdown';});
+}
+/** Email-keyed create is idempotent even if a response is lost. Never changes access or existing profile fields. */
+function laEnsureTeamMember_(body){
+ var email=String(body.email||'').trim().toLowerCase(),name=String(body.name||email).trim();if(!/^\S+@\S+\.\S+$/.test(email)||!name||name.length>160)throw new Error('Valid member name and email required');
+ var lock=laLock_();lock.waitLock(30000);try{
+ var sheet=laV3Sheet_('Team Directory'),schema=laV3SchemaUnlocked_(sheet),h=schema.headers,people=laTeamDirectory_().people,matches=people.filter(function(p){return p.email===email;});
+ if(matches.length>1)throw new Error('Duplicate team email; resolve the directory before changing access');
+ var row=matches.length?matches[0].row:null;
+ if(!row){var cfg=LA_ID_CONFIG['Team Directory'],ids=sheet.getRange(2,cfg.idCol,Math.max(1,sheet.getLastRow()-1),1).getDisplayValues();row=2;ids.forEach(function(v,i){if(v[0])row=i+3;});if(row>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),row-sheet.getMaxRows());
+ var existing=sheet.getRange(row,1,1,h.length).getDisplayValues()[0];if(schema.fields.some(function(f){return f.editable&&existing[f.column-1];}))throw new Error('Next team row contains unfinished data');
+ var changes={'Active Members':name,'Email':email,'Status':'Active'};
+ Object.keys(changes).forEach(function(n){var f=schema.fields.find(function(f){return f.name===n;});if(!f||!f.editable||f.formulaControlled)throw new Error('Team identity field unavailable: '+n);});
+ Object.keys(changes).forEach(function(n){var v=changes[n];sheet.getRange(row,h.indexOf(n)+1).setValue(/^[=+@\t\r]/.test(v)?"'"+v:v);});laAssignIdsUnlocked_(sheet,row,1);
+ }
+ // Extend an existing single-row display formula only into a genuinely empty cell.
+ var col=h.indexOf('Display Name')+1;if(col>0){var cell=sheet.getRange(row,col);if(!cell.getFormula()&&!cell.getDisplayValue()){for(var r=2;r<row;r++){var formula=sheet.getRange(r,col).getFormulaR1C1();if(formula&&!/ARRAYFORMULA|FILTER|QUERY|SEQUENCE/i.test(formula)){cell.setFormulaR1C1(formula);break;}}}}
+ SpreadsheetApp.flush();return {ok:true,person:laTeamDirectory_().people.filter(function(p){return p.email===email;})[0]};
+ }finally{lock.releaseLock();}
 }
