@@ -1,0 +1,23 @@
+import {studioAssetAccess,CreativeError} from '@/lib/studio/creative-access';
+import {loadCreative,saveCreative} from '@/lib/studio/creative-store';
+import {prepareCreativeImage} from '@/lib/studio/creative-images';
+import {directUploadsEnabled} from '@/lib/platform/direct-upload';
+import type {CreativeCommand} from '@/lib/studio/creative-model';
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+function failure(error:unknown){return Response.json({error:error instanceof CreativeError?error.message:'Could not save this review. Refresh to check whether your change was saved.'},{status:error instanceof CreativeError?error.status:502,headers});}
+export async function GET(request:Request){try{const id=new URL(request.url).searchParams.get('content')||'',access=await studioAssetAccess(id);return Response.json({...await loadCreative(id),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});}catch(error){return failure(error);}}
+export async function POST(request:Request){
+ if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'Open this review from Planner.'},{status:403,headers});
+ try{
+  if(Number(request.headers.get('content-length')||0)>12000)throw new CreativeError('Request too large.',413);
+  const reader=request.body?.getReader();if(!reader)throw new CreativeError('Choose a review action.');
+  const chunks:Uint8Array[]=[];let length=0;for(;;){const chunk=await reader.read();if(chunk.done)break;length+=chunk.value.length;if(length>12000){await reader.cancel();throw new CreativeError('Request too large.',413);}chunks.push(chunk.value);}
+  const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}const text=new TextDecoder().decode(bytes);
+  const body=JSON.parse(text) as CreativeCommand&{content:string};
+  const access=await studioAssetAccess(body.content,true);
+  // Reject a stale editor before doing expensive image processing.
+  const before=await loadCreative(body.content);if(before.revision!==body.revision)throw new CreativeError('Someone updated this review. Refresh before saving.',409);
+  const version=body.action==='attach'?await prepareCreativeImage(body.content,body.upload||'',access.user.email):undefined;
+  return Response.json({...await saveCreative(body.content,body,access.user.email,access.canApprove,version),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});
+ }catch(error){return failure(error);}
+}

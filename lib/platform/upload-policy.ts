@@ -1,8 +1,8 @@
-export type UploadKind='ugc'|'itinerary';
-export const LIMITS={ugc:5*1024*1024,itinerary:20*1024*1024};
-export const TYPES={ugc:['image/jpeg','image/png','image/webp','application/pdf'],itinerary:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation','image/jpeg','image/png']};
+export type UploadKind='ugc'|'itinerary'|'studio';
+export const LIMITS={ugc:5*1024*1024,itinerary:20*1024*1024,studio:20*1024*1024};
+export const TYPES={ugc:['image/jpeg','image/png','image/webp','application/pdf'],itinerary:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation','image/jpeg','image/png'],studio:['image/jpeg','image/png','image/webp']};
 export function uploadInput(input:Record<string,unknown>){
- const kind=input.kind;if(kind!=='ugc'&&kind!=='itinerary')throw Error('Invalid upload type.');
+ const kind=input.kind;if(kind!=='ugc'&&kind!=='itinerary'&&kind!=='studio')throw Error('Invalid upload type.');
  const size=input.size,type=input.contentType,id=input.recordId,name=input.name;
  if(typeof size!=='number'||!Number.isInteger(size)||size<1||size>LIMITS[kind])throw Error('File exceeds the upload limit.');
  if(typeof type!=='string'||!TYPES[kind].includes(type))throw Error('Unsupported file type.');
