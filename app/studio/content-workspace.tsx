@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useId,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Popover,Tabs} from 'radix-ui';
 import {CalendarDays,ChartNoAxesColumn,FolderOpen,House,ListChecks,PenTool,Send,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -9,6 +9,7 @@ import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} 
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import CreativeReview from './creative-review';
+import MetaPublishing from './meta-publishing';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
 import {RecordStatus,recordPresentation} from './record-status';
@@ -23,15 +24,17 @@ const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy,contentDirty=false,onPublishingDirty}:{
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;platform:string;onPlatform:(platform:string)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
  taskContent:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
- onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;onCreativeBusy?:(busy:boolean)=>void;
+ onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;
 }){
  const [expanded,setExpanded]=useState<string[]>([]);
  const [creativeBusy,setCreativeBusy]=useState(false);
  const reportCreativeBusy=useCallback((busy:boolean)=>{setCreativeBusy(busy);onCreativeBusy?.(busy);},[onCreativeBusy]);
+ const [publishingVisited,setPublishingVisited]=useState(tab==='Publishing');
+ useEffect(()=>{if(tab==='Publishing')setPublishingVisited(true);},[tab]);
  const positions=useRef<Partial<Record<ContentTab,number>>>({});
 
 
@@ -124,6 +127,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
 
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
+     {publishingVisited&&<MetaPublishing active={tab==='Publishing'} content={entry.record.id} contentDirty={contentDirty} onBusyChange={reportCreativeBusy} onDirtyChange={onPublishingDirty}/>}
      <section className="content-card"><h3>Publishing setup</h3><p className="content-readiness">{readiness}</p><p className="content-help">{progressText}</p><div className="content-field-grid">{shared.filter(field=>!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link/i.test(field.name)).map(render)}</div></section>
      {shared.some(isPromotion)&&<section className="content-publishing-section"><h3>Promotion</h3><div className="content-field-grid">{shared.filter(isPromotion).map(render)}</div></section>}
      {additional.length>0&&<details className="content-additional"><summary>Additional details</summary><div className="content-field-grid">{additional.filter(field=>!/^prior\/status$/i.test(field.name)).map(render)}</div></details>}

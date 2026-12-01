@@ -1,0 +1,86 @@
+import 'server-only';
+import {canManageRoles,getRole,pageAccess} from '@/lib/access';
+import {graph} from '@/lib/meta/connections';
+import {studioAssetAccess,CreativeError} from '../creative-access';
+import {creativeApproved,creativeManifest} from '../creative-model';
+import {loadCreative} from '../creative-store';
+import {callStudio} from '../server';
+import {value,type Table,type RecordRow} from '../model';
+import {advancePublishing} from './engine';
+import {publishingAccounts,publishingPage,metaPublishPost,MetaPublishingError} from './meta';
+import {publishingMediaUrl} from './media';
+import {claimPublishingJob,getPublishingJob,listPublishingJobs,publishingDb,updatePublishingJob} from './database';
+import {validateDraft,livePostUrl,type PublishingDraft,type PublishingPayload,type PublishingJob} from './model';
+export async function publishingAccess(content:string,write=false){
+ const access=await studioAssetAccess(content,write),permission=await pageAccess(access.user.email,'marketing.post_today');
+ const canPublish=access.canApprove&&permission.edit;if(write&&!canPublish)throw new CreativeError('Publishing requires a marketing head or administrator with Post Today edit access.',403);
+ return {...access,canPublish,canConnect:canManageRoles(await getRole(access.user.email))};
+}
+const sourceSignature=(table:Table,row:RecordRow)=>JSON.stringify(['Caption','Platform','Publish Date','Prior/Status','Content Title'].map(name=>value(table,row,name)));
+const linkField=(platform:string)=>platform==='facebook'?'FB Post':'IG Post';
+export async function publishingOverview(content:string){const access=await publishingAccess(content),creative=await loadCreative(content);return {jobs:await listPublishingJobs(content),accounts:await publishingAccounts(),canPublish:access.canPublish,canConnect:access.canConnect,creative,sourceCaption:value(access.data.tables.Planner!,access.record,'Caption')};}
+export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[]){
+ const access=await publishingAccess(content,true),creative=await loadCreative(content);
+ if(creative.revision!==revision||!creativeApproved(creative.state))throw new CreativeError('Approve the current graphics before reviewing a publishing draft.',409);
+ if(!Array.isArray(drafts)||!drafts.length||drafts.length>8||new Set(drafts.map(d=>d.pageId+':'+d.platform)).size!==drafts.length)throw new CreativeError('Choose distinct publishing destinations.');
+ const table=access.data.tables.Planner!,record=access.record;
+ if(/^(posted|published|cancell?ed)$/i.test(value(table,record,'Prior/Status').trim()))throw new CreativeError('This content is already posted or cancelled.');
+ await publishingMediaUrl(crypto.randomUUID(),0); // fail closed before approval if media signing is not configured
+ const db=await publishingDb(),now=new Date().toISOString(),signature=sourceSignature(table,record);
+ const jobs:PublishingJob[]=[];
+ for(const draft of drafts){
+  const graphics=validateDraft(draft,creative.state),page=await publishingPage(draft.pageId,draft.platform,true);
+  if(value(table,record,linkField(draft.platform)).trim())throw new CreativeError('This content already has a live '+draft.platform+' link. Review it before creating another post.');
+  const payload:PublishingPayload={pageId:draft.pageId,platform:draft.platform,assets:[...draft.assets],caption:draft.caption.trim(),graphics,account:draft.platform==='instagram'?'@'+page.instagram_business_account?.username:page.name||page.id,targetId:draft.platform==='instagram'?page.instagram_business_account!.id!:page.id,creativeRevision:revision,creativeManifest:creativeManifest(creative.state),approvedBy:access.user.email,approvedAt:now,sourceSignature:signature};
+  jobs.push({id:crypto.randomUUID(),contentId:content,status:'ready',payload,checkpoint:{media:[]},revision:0,lease:'',leaseUntil:0,createdAt:now});
+ }
+ const existing=await listPublishingJobs(content);if(jobs.some(job=>existing.some(old=>old.payload.pageId===job.payload.pageId&&old.payload.platform===job.payload.platform&&old.status!=='cancelled')))throw new CreativeError('A draft or receipt already exists for this destination. Continue, retry or cancel that draft.',409);
+ const results=await db.batch(jobs.map(job=>db.prepare("INSERT INTO studio_publishing (id,content_id,page_id,platform,status,payload_json,checkpoint_json,created_at,updated_at) SELECT ?,?,?,?,'ready',?,'{\"media\":[]}',?,? WHERE EXISTS(SELECT 1 FROM studio_creative WHERE content_id=? AND revision=?)").bind(job.id,content,job.payload.pageId,job.payload.platform,JSON.stringify(job.payload),now,now,content,revision)));
+ if(results.some(r=>r.meta.changes!==1))throw new CreativeError('Graphics changed while preparing this draft. Refresh before publishing.',409);
+ return listPublishingJobs(content);
+}
+export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string){
+ const access=await publishingAccess(content,true),initial=await getPublishingJob(id);if(initial.contentId!==content)throw new CreativeError('Publishing job not found.',404);
+ if(action==='advance'&&['published','cancelled','uncertain','failed'].includes(initial.status))return initial;
+ const {job,lease}=await claimPublishingJob(id);
+ try{
+  if(action==='cancel'){
+   if(job.checkpoint.postId||job.status==='published'||job.status==='checking'||job.status==='uncertain'||job.status==='publishing'&&job.checkpoint.inflight)throw new CreativeError('This post may already be public. Verify its live link before changing it.',409);
+   job.status='cancelled';job.checkpoint.inflight=false;await updatePublishingJob(job,lease,true);return job;
+  }
+  if(action==='saveLink'){
+   if(job.status!=='published'||!job.checkpoint.permalink)throw new CreativeError('Wait for a verified live post.');
+   const table=access.data.tables.Planner!,field=linkField(job.payload.platform),before=value(table,access.record,field);
+   if(before&&before!==job.checkpoint.permalink)throw new CreativeError('A different live link is already saved. Review the content links instead of overwriting it.',409);
+   if(!before)await callStudio({action:'v4.writeRecord',sheet:'Planner',id:content,changes:{[field]:job.checkpoint.permalink},expectedValues:{[field]:before},requestId:'social-link:'+job.id,actorEmail:access.user.email,actorName:access.user.email},1);
+   job.checkpoint.linkSaved=true;await updatePublishingJob(job,lease,true);return job;
+  }
+  const page=await publishingPage(job.payload.pageId,job.payload.platform,false);
+  if(job.payload.targetId!==(job.payload.platform==='facebook'?page.id:page.instagram_business_account?.id))throw new CreativeError('The connected destination changed. Cancel and review a new draft.',409);
+  if(action==='reconcile'){
+   if(!['uncertain','checking'].includes(job.status)||!url||!livePostUrl(job.payload.platform,url))throw new CreativeError('Paste the live post link for this publishing attempt.');
+   const result=await graph(job.payload.targetId+(job.payload.platform==='facebook'?'/published_posts':'/media'),page.access_token!,{fields:job.payload.platform==='facebook'?'id,message,created_time,permalink_url':'id,caption,timestamp,permalink',limit:'50'});
+   const normalized=(v:string)=>{const u=new URL(v);return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'');};
+   const post=(result.data as Array<Record<string,string>>).find(p=>{try{return (!job.checkpoint.postId||p.id===job.checkpoint.postId)&&normalized(p.permalink_url||p.permalink)===normalized(url)&&String(p.message||p.caption||'').trim()===job.payload.caption.trim()&&Date.parse(p.created_time||p.timestamp)>=Date.parse(job.createdAt)-60000;}catch{return false;}});
+   if(!post)throw new CreativeError('That link was not verified on the selected account with this caption and publishing time. Keep the job on hold.',409);
+   job.status='published';job.checkpoint={...job.checkpoint,inflight:false,postId:post.id,permalink:post.permalink_url||post.permalink,error:''};await updatePublishingJob(job,lease,true);return job;
+  }
+  // Persisted post receipts only need read-only verification; never send them again.
+  if(!['published','checking','cancelled','uncertain'].includes(job.status)&&!job.checkpoint.inflight){
+   const creative=await loadCreative(content);
+   if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);
+   if(value(access.data.tables.Planner!,access.record,linkField(job.payload.platform)).trim())throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
+   if(action==='retry'){if(job.status!=='failed')throw new CreativeError('Only a confirmed failed attempt can be retried.');job.checkpoint.error='';job.status=job.payload.platform==='instagram'&&job.checkpoint.container?'processing':'preparing';}
+   if(job.status==='ready'||job.status==='publishing')await publishingPage(job.payload.pageId,job.payload.platform,true);
+  }
+  await advancePublishing(job,{save:()=>updatePublishingJob(job,lease),post:(path,params)=>metaPublishPost(path,page.access_token!,params),read:(path,params)=>graph(path,page.access_token!,params),mediaUrl:index=>publishingMediaUrl(job.id,index)});
+  await updatePublishingJob(job,lease,true);return job;
+ }catch(error){
+  // Release only our own lease. An uncertain metadata response is inspected by the next request.
+  try{await(await publishingDb()).prepare('UPDATE studio_publishing SET lease_until=0,lease=\'\' WHERE id=? AND lease=?').bind(job.id,lease).run();}catch{}
+  if(error instanceof MetaPublishingError)throw new CreativeError(error.message,403);
+  throw error;
+ }
+}
+export async function assertNoPendingPublishing(content:string){if(await(await publishingDb()).prepare("SELECT 1 AS pending FROM studio_publishing WHERE content_id=? AND status NOT IN ('published','cancelled') LIMIT 1").bind(content).first())throw new CreativeError('Finish or cancel each publishing destination before marking the whole content Posted.',409);}
+export async function assertPublishingEditable(content:string){if(await(await publishingDb()).prepare("SELECT 1 AS pending FROM studio_publishing WHERE content_id=? AND status NOT IN ('published','cancelled','failed') LIMIT 1").bind(content).first())throw new CreativeError('Cancel the active publishing draft before editing this content.',409);}
