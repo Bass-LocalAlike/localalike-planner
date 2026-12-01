@@ -3,6 +3,7 @@ import {futurePages} from "../navigation/company-menu";
 import Dashboard from "../page";
 
 const sections = {
+  "ai-workforce": "AI Workforce",
   ugc: "UGC Management",
   "studio":"Studio",
   "marketing-overview": "Marketing Overview",

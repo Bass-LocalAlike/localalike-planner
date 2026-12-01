@@ -1,0 +1,35 @@
+import {advance,decode,encode,PROFILES,text,type Assignment,type ProfileId} from './model';
+import {validDate,value,type Dataset,type Table} from '../studio/model';
+type Call=(body:Record<string,unknown>)=>Promise<unknown>;
+export type Command={action:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string};
+export async function saveAssignment(call:Call,body:Command,actor:string,canReadParent:(source:string,id:string)=>Promise<boolean>,at=new Date().toISOString()){
+ if(!/^[A-Za-z0-9._:-]{8,100}$/.test(body.requestId||''))throw Error('A stable request ID is required.');
+ const data=await call({action:'v4.studio',sheets:['Tracker'],currentUserEmail:actor}) as Dataset;
+ const table=data.tables.Tracker;if(!table)throw Error('Task source unavailable.');
+ const hashBytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(Object.entries(body).sort(([a],[b])=>a.localeCompare(b)))));
+ const requestHash=Array.from(new Uint8Array(hashBytes)).map(n=>n.toString(16).padStart(2,'0')).join('');
+ for(const row of table.rows){const previous=decode(value(table,row,'Remarks'))?.events.find(e=>e.requestId===body.requestId);if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');return {ok:true,id:row.id,replayed:true};}}
+ let changes:Record<string,string>,expectedValues:Record<string,string>|undefined;
+ if(body.action==='assign'){
+  if(!PROFILES.some(p=>p.id===body.profile))throw Error('Select an AI profile.');
+  if(!['Planner','Project'].includes(body.parentSource||'')||!body.parentId||!await canReadParent(body.parentSource!,body.parentId))throw Error('Select an accessible saved content or project record.');
+  const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>;total?:number};
+  const headers=directory.headers||directory.schema?.headers||[],column=headers.indexOf('Display Name');
+  if(column<0||!body.assignee||!directory.rows.some(r=>r.values[column]===body.assignee))throw Error('Choose an existing accountable team member.');
+  if(body.deadline&&!validDate(body.deadline))throw Error('Use a valid deadline.');
+  const assignment:Assignment={version:1,profile:body.profile!,state:'queued',events:[{at,actor,action:'assign',requestId:body.requestId,requestHash,text:'Assignment queued; no automated pickup has been verified.'}]};
+  changes={'Task Description':text(body.title,200),'Task Brief':text(body.brief,6000),'Assigned To':body.assignee,'Related Record Type':body.parentSource==='Planner'?'Content':'Project','Content Reference / Planner Row':body.parentId,Remarks:encode(assignment)};
+  if(body.deadline)changes.Deadline=body.deadline;
+  const initial=table.schema.fields.find(f=>f.name==='Status')?.options?.find(s=>s==='Not Started');if(initial)changes.Status=initial;
+ }else{
+  const row=table.rows.find(r=>r.id===body.id);if(!row)throw Error('Task unavailable.');
+  const raw=value(table,row,'Remarks'),current=decode(raw);if(!current)throw Error('This is not a workforce assignment.');
+  if(body.expectedRemarks!==raw)throw Error('This task changed. Refresh before applying your update.');
+  const next=advance(current,body.action,body,actor,at);Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next)};expectedValues={Remarks:raw};
+ }
+ for(const field of Object.keys(changes)){const schema=table.schema.fields.find(f=>f.name===field);if(!schema?.editable||schema.formulaControlled)throw Error('Task field is unavailable for safe editing: '+field);}
+ // The existing locked write validates permanent relationships, optimistic values,
+ // request replay and Tracker operation-log processing. Do not duplicate its journal.
+ return call({action:'v4.writeRecord',sheet:'Tracker',id:body.action==='assign'?undefined:body.id,changes,expectedValues,requestId:body.requestId,actorEmail:actor});
+}
+export function queue(table:Table){return table.rows.flatMap(row=>{const raw=value(table,row,'Remarks'),assignment=decode(raw);return assignment?[{id:row.id,title:value(table,row,'Task Description'),brief:value(table,row,'Task Brief'),deadline:value(table,row,'Deadline'),assignee:value(table,row,'Assigned To'),taskStatus:value(table,row,'Status'),raw,assignment}]:[];});}
