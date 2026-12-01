@@ -20,9 +20,10 @@ export async function GET(request: Request) {
   authorization.searchParams.set("redirect_uri", REDIRECT_URI);
   authorization.searchParams.set("state", state);
   const input = new URL(request.url), page = input.searchParams.get("page") || "";
-  if (["pages", "business-pages", "instagram"].includes(input.searchParams.get("mode") || "")) {
+  if (["pages", "business-pages", "instagram", "publishing"].includes(input.searchParams.get("mode") || "")) {
     authorization.searchParams.set("scope", "pages_show_list,pages_read_engagement,read_insights" + (["business-pages", "instagram"].includes(input.searchParams.get("mode") || "") ? ",business_management" : ""));
     if (input.searchParams.get("mode") === "instagram") authorization.searchParams.set("scope", authorization.searchParams.get("scope") + ",instagram_basic,instagram_manage_insights,ads_read");
+    if(input.searchParams.get("mode")==="publishing")authorization.searchParams.set("scope","pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish");
     authorization.searchParams.set("auth_type", "rerequest");
   } else authorization.searchParams.set("config_id", CONFIG_ID);
   authorization.searchParams.set("response_type", "code");

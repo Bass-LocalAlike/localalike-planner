@@ -7,11 +7,12 @@ import {callMaster} from '@/lib/sales-master/server';
 import {reportFor,evidencePrefix} from '@/lib/ugc/evidence';
 import {uploadInput,uploadSignature,readBoundedStream} from './upload-policy';
 import {studioAssetAccess} from '@/lib/studio/creative-access';
+import {publishingDb} from '@/lib/studio/publishing/database';
 export type Reservation={id:string;object_key:string;kind:'ugc'|'itinerary'|'studio';scope:string;actor:string;record_id:string;size:number;content_type:string;name:string;expires_at:number;completed:number};
 export function directUploadsEnabled(){return process.env.PLANNER_RUNTIME==='vercel'&&!!env.DB&&!!process.env.BLOB_READ_WRITE_TOKEN;}
 function db(){if(!directUploadsEnabled()||!env.DB)throw Error('Private uploads are not configured.');return env.DB;}
 export async function authorizeUpload(kind:string,id:string,token?:unknown){
- if(kind==='studio'){const access=await studioAssetAccess(id,true);if(!access.writable)throw Error('This content is read only.');return {scope:id,actor:access.user.email};}
+ if(kind==='studio'){const access=await studioAssetAccess(id,true);if(!access.writable)throw Error('This content is read only.');if(await(await publishingDb()).prepare("SELECT 1 AS pending FROM studio_publishing WHERE content_id=? AND status NOT IN ('published','cancelled','failed') LIMIT 1").bind(id).first())throw Error('Cancel the active publishing draft before uploading a new graphic.');return {scope:id,actor:access.user.email};}
  if(kind==='ugc'){
   if(typeof token!=='string')throw Error('Open your reporting link to upload evidence.');
   const report=await reportFor(token),item=report.deliverables.find(d=>d['Deliverable ID']===id);

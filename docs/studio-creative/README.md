@@ -1,5 +1,7 @@
 # Studio graphics upload and review
 
+The image foundation below is extended by [Direct publishing](PUBLISHING.md). That extension adds attended feed publishing when the owner authorizes Meta publishing access. Scheduling, video and automatic retention remain inactive.
+
 First slice of the agreed upload → review → approve → publish workflow. This release adds still-image uploads and graphic review only. It does not publish to Meta, schedule social posts, automatically complete production tasks, delete originals, or replace the existing Final URL field/Drive archive.
 
 ## Product behavior
@@ -22,4 +24,4 @@ Each original is decoded server-side with sharp, rejecting animated/unsupported/
 
 npm run check includes tests/studio-creative.cjs: real in-memory SQLite for reservations, atomic revision races and state storage; real sharp-derived images; actor isolation, revoked permissions, forged attachment/foreign file denial, origin and size checks, version/comment binding and approval invalidation. Existing upload/UGC/itinerary/auth/workforce suites remain included. Local isolated UI exercised light/dark rendering, ordering, pinned feedback, approval, removal/restoration; its image fixture and API state are synthetic and never production records. No real campaign files have been uploaded as test data.
 
-Direct Meta publishing, per-destination approval/caption/crop manifests, upload-to-public-ingestion handoff, processing verification, idempotent publishing jobs, destination receipts and five-day retention are NOT enabled. Keep originals and thumbnails until that verified publishing path exists. Video/Reels, calendar thumbnail integration, drag ordering and automatic Drive archival are later slices. Existing Drive links continue to work.
+The subsequent publishing extension is documented in PUBLISHING.md. It adds destination-specific caption/image review, private-to-signed ingestion, processing verification and durable destination receipts. Automatic five-day retention remains inactive; keep originals and thumbnails. Video/Reels, calendar thumbnail integration, drag ordering and automatic Drive archival are later slices. Existing Drive links continue to work.

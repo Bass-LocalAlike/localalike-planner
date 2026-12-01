@@ -13,5 +13,5 @@ export async function studioAssetAccess(id:string,write=false){
  const records=data.tables.Planner?.rows.filter(row=>row.id===id)||[];
  if(records.length!==1)throw new CreativeError('Content unavailable or duplicated.',404);
  const role=await getRole(user.email);
- return {user,writable:permission.edit,canApprove:permission.edit&&['owner','admin','marketing_head'].includes(role||'')};
+ return {data,record:records[0],user,writable:permission.edit,canApprove:permission.edit&&['owner','admin','marketing_head'].includes(role||'')};
 }
