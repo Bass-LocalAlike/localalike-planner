@@ -1,0 +1,39 @@
+# AI Workforce
+
+The Operations → AI Workforce page (`/ai-workforce`) adds Social Media Manager, Researcher and Video Editor role profiles to the existing planner. These are task roles, not new members, login accounts or autonomous workers. There is no paid AI API, credit purchase, provider dependency, new database, extra infrastructure, Apps Script deployment or scheduler in this change.
+
+## Existing records and permissions
+
+- Each assignment is a normal Tracker record with its permanent ID, a valid accessible Planner/Project relationship, an existing accountable Team Directory member, Task Brief, Deadline and normal Status. Team membership and permission overrides are unchanged.
+- The AI role, asynchronous messages, progress evidence, returned deliverable and review decisions are a versioned envelope in the task's existing Remarks cell. This creates no parallel task table. Legacy tasks without that envelope are untouched. Do not replace a workforce task's Remarks in the generic editor unless intentionally removing its workforce metadata.
+- `marketing.tasks` view/edit grants apply on both page and server. Related-record options obey existing content/project/tour/exhibition viewing grants. Team assignee selection follows the existing Studio task-assignment directory behavior.
+- Locked `v4.writeRecord` retains schema/dropdown/formula protections, permanent parent validation, expected-value conflict checks and existing `olProcessApiTrackerWriteUnlocked_` processing. Operation Log remains the existing incident-detection system, not a duplicate event feed. Detailed workforce actions are attributed to the signed-in member and recorded on the task.
+- Workforce review state is distinct from Tracker Status. Approving a returned deliverable does not complete a business task, publish a post, change financial approval or spend. Agent tools cannot approve or request revisions; those are member review actions in the dashboard.
+- No simulated online indicators, progress percentages or fabricated activity. Work-start labels explicitly describe member-recorded actions and show the actual saved timestamp. Refresh reads the source again.
+
+## Save recovery and review
+
+Stable request IDs and payload hashes are retained in the task events, allowing lost-response replay without duplicate task creation/events even beyond the Apps Script cache lifetime. Existing expected Remarks are checked both before and inside the locked source write. The interface retains an uncertain request in memory for exact retry and blocks other edits until resolved. Do not queue a second assignment to resolve an uncertain save. Reload first to inspect the actual saved task. It does not implement a persistent offline outbox.
+
+Messages, briefs and history are bounded to fit an existing Sheets cell. Full history is retained until the cap is reached; then create a follow-up task instead of truncating audit evidence. Finished text can be returned inline; external deliverables require HTTPS links. Video submissions require a link but cannot be automatically certified as playable; reviewers must open the actual file.
+
+## Supported execution bridge and current blockers
+
+`/mcp` retains `sync_approved_meta_kpis` and advertises `read_ai_workforce` and `return_ai_workforce_work`. The latter permits only start/message/block/submit, never approvals, assignment creation, publishing or spending. Calls use the same authenticated user and task permissions as the dashboard. New tools may require connector tool-list refresh.
+
+**Native Vercel authentication is Google-session based.** `getChatGPTUser` deliberately ignores Sites identity headers in this runtime. Adding tool definitions does not establish a remote authenticated connection. There is no approved OAuth bridge or service credential for unattended workforce access. Do not weaken that check, forward browser cookies, add a shared-secret runner, or grant new member access as a shortcut.
+
+An existing authenticated browser session can operate the dashboard in an attended Work/Codex run. Scheduled desktop browser operation remains conditional on computer/browser availability, session validity, supported automation tools and included plan allowance. A successful attended browser return is not proof that an unattended scheduled run works. Keep the dashboard's automatic-execution status unverified until a scheduled assignment pickup and real returned deliverable have been observed. Do not enable a duplicate KPI scheduler or claim this worker is always online.
+
+The existing ChatGPT subscription is the target execution allowance. No paid API or credits are authorized. Scheduled/model usage remains subject to the user's plan; stop at included limits and never enable paid fallback or purchases. Sources checked during implementation:
+- https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt
+- https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites
+
+## Validation
+
+- `npm run check` includes production compilation, existing regression suites, the synthetic workforce service cycle, and real-server authentication/MCP tests.
+- Synthetic service acceptance covers assign → message → start → submit → revise → resubmit → approve; unchanged ordinary Tracker status, valid parent access, existing member selection, invalid dates, stale edits, lost-response retries, request ID conflicts, URL restrictions and missing video files.
+- Real production-server tests reject absent/forged identities for reads/writes/tools and ensure the agent tool cannot approve. Existing KPI tool discovery is retained.
+- Local browser fixture: actual production UI + Next handlers + synthetic Sheets service; queue assignment, record start, return finished caption and confirm review state/readback. Dark desktop and phone layout inspected. This fixture uses only generated test authentication and synthetic records; it is not live automation evidence.
+
+Record live release and live acceptance separately in the development handoff. Never infer a production deployment or autonomous execution from these checks.
