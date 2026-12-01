@@ -45,17 +45,18 @@ console.log('PASS workforce service: assignment → message → start → delive
 // Real request state transitions and delivery evidence remain separate from preparation.
 const {directoryContacts,requestContact,requestEmail}=await import('../lib/workforce/email.ts');
 const contacts=directoryContacts({headers:['Display Name','Email'],rows:[{values:['A','a@example.invalid']},{values:['Bass','bass@localalike.com']}]});
-assert.equal(requestContact('A',contacts).email,'a@example.invalid');
+assert.equal(requestContact('A',contacts).email,'bass@localalike.com');
 assert.equal(requestContact('A',[...contacts,contacts[0]]),null,'ambiguous names block delivery');
 assert.equal(requestContact('Missing',contacts),null);
-assert.equal(requestContact('A',[...contacts,{name:'Another person',email:'a@example.invalid'}]),null,'one address mapped to different people needs confirmation');
+assert.equal(requestContact('A',[...contacts,{name:'Another person',email:'a@example.invalid'}]).email,'bass@localalike.com','owner explicitly confirmed central routing for all Local Alike tasks');
+assert.equal(requestContact('Bow',[{name:'Bow',email:''}]).email,'bass@localalike.com','missing personal email does not block confirmed central routing');
 let coordinator={version:1,profile:'coordinator',state:'working',events:[],request:{department:'Projects',recipient:'A',stage:'requested'}};
 const task={id:'TEST-DATA',title:'TEST ONLY: source request',brief:'Provide the source and confirmed date.',deadline:'2026-12-01',assignee:'A',assignment:coordinator};
 const draft=requestEmail(task,contacts,'2026-12-01T10:00:00Z');
-assert.equal(draft.to,'a@example.invalid');assert.equal(draft.canSend,true);assert.equal(coordinator.request.email,undefined,'preparing never records a send');
+assert.equal(draft.to,'bass@localalike.com');assert.equal(draft.canSend,true);assert.equal(coordinator.request.email,undefined,'preparing never records a send');
 assert.throws(()=>advance(coordinator,'verify',{text:'Unreceived',url:'https://example.invalid/source'},actor,'2026-12-01T10:00:00Z'),/received/);
 assert.throws(()=>advance(coordinator,'submit',{text:'Done'},actor,'2026-12-01T10:00:00Z'),/Verify/);
-const sent={text:'Actual test provider receipt (synthetic fixture only)',providerMessageId:'test-message-1',providerThreadId:'test-thread-1',senderEmail:'bass@localalike.com',recipientEmail:'a@example.invalid',emailKind:'request'};
+const sent={text:'Actual test provider receipt (synthetic fixture only)',providerMessageId:'test-message-1',providerThreadId:'test-thread-1',senderEmail:'bass@localalike.com',recipientEmail:'bass@localalike.com',emailKind:'request'};
 coordinator=advance(coordinator,'recordEmailSent',sent,actor,'2026-11-30T16:00:00Z');
 assert.equal(coordinator.request.email.sentCount,1);
 assert.equal(requestEmail({...task,assignment:coordinator},contacts,'2026-12-01T17:01:00Z').canSend,true,'Bangkok Dec 2 allows overdue follow-up even while UTC is Dec 1');
@@ -84,3 +85,12 @@ await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-retired
 await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-data-no-date',profile:'coordinator',requestDepartment:'Projects'},actor,async()=>true),/deadline/);
 await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-quality-no-ci',profile:'quality'},actor,async()=>true),/CI/);
 console.log('PASS coordinator directory/email evidence, Bangkok deadlines, duplicate receipts, capped follow-ups, received/verified gates, quality CI/assets and retained video history. Synthetic only; no email sent.');
+// Server receipt attribution must use the explicit shared mailbox, not a supplied personal address.
+const emailAssignment={version:1,profile:'coordinator',state:'working',events:[],request:{department:'Test',recipient:'Existing member',stage:'requested'}};
+table.rows[0].values[names.indexOf('Remarks')]=encode(emailAssignment);
+const sharedCurrent=queue(table)[0];
+const receiptBody={action:'recordEmailSent',id:sharedCurrent.id,requestId:'test-shared-routing',expectedRemarks:sharedCurrent.raw,text:'Synthetic Gmail receipt only',providerMessageId:'test-central-message',senderEmail:'bass@localalike.com',recipientEmail:'personal@example.invalid',emailKind:'request'};
+await assert.rejects(()=>saveAssignment(call,receiptBody,actor,async()=>true),/current unique planner recipient/);
+await saveAssignment(call,{...receiptBody,recipientEmail:'bass@localalike.com'},actor,async()=>true);
+assert.equal(queue(table)[0].assignment.request.email.to,'bass@localalike.com');
+console.log('PASS owner-confirmed central mailbox retains named ownership and rejects mismatched receipt attribution. Synthetic only.');

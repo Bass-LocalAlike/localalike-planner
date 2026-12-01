@@ -70,8 +70,8 @@ export default function WorkforcePage(){
     {profile==='quality'&&<label>Current CI reference (HTTPS)<Input type="url" value={ciSourceUrl} maxLength={2000} onChange={e=>setCiSourceUrl(e.target.value)}/></label>}
     <label>Related record<select aria-label="Related record" value={parent} onChange={e=>setParent(e.target.value)}><option value="">Select content or project</option>{data.parents.map(p=><option key={p.source+':'+p.id} value={p.source+':'+p.id}>{p.title} · {p.id}</option>)}</select></label>
     <label>{requestMode&&profile==='coordinator'?'Data owner / recipient':'Accountable team member'}<select aria-label="Accountable team member" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Choose existing member</option>{data.team.map(n=><option key={n}>{n}</option>)}</select></label>
-    {requestMode&&profile==='coordinator'&&<small>{data.contacts?.filter(c=>c.name===assignee).length===1&&data.contacts.find(c=>c.name===assignee)?.email||'Missing or ambiguous directory email blocks sending.'}</small>}
-    <small>Roles receive no separate login or additional access. Email requests use current planner contacts and Bass’s connected account.</small>
+    {requestMode&&profile==='coordinator'&&<small>Local Alike shared mailbox: bass@localalike.com. The selected member remains the named data owner.</small>}
+    <small>Roles receive no separate login or additional access. All Local Alike task emails use bass@localalike.com, as confirmed by you; named ownership stays with the selected planner member.</small>
     <label>Deadline<Input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
     <Button disabled={!title.trim()||!brief.trim()||!parent||!assignee||profile==='quality'&&!ciSourceUrl.trim()||profile==='coordinator'&&requestMode&&(!department.trim()||!deadline)} onClick={()=>void save('assign')}>{requestMode&&profile==='coordinator'?'Queue data request':'Queue assignment'}</Button>
    </fieldset></details>}
