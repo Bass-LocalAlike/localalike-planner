@@ -123,3 +123,5 @@ Five active roles, P’A/A human creative ownership, current-directory Coordinat
 Rollback: `820889e3449284de6d5d6f05ec91aa73911cde6b` / `dpl_Hbo7PpXBYGtctAEGu2S5X3d4pcdx`. Retain Tracker messages, provider receipts and all existing graphic/publishing records. Documentation follow-up requires no deployment.
 
 Live setup readback: four standing specialist/Coordinator charters saved; current CI attached to Quality, existing Social duty preserved. A conflicting/missing directory contact blocks the affected requests. User clarification requested; no guessed address or external email. The existing desktop workflow must honor this hold and recheck current mappings.
+
+The owner subsequently confirmed one central mailbox, bass@localalike.com, for all Local Alike task emails. This supersedes the earlier mapping hold. Coordinator keeps the named existing planner data owner while routing to the confirmed shared mailbox; no private contact correction, new scope or account was needed.
