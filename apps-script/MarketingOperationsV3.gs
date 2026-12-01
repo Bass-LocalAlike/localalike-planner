@@ -347,10 +347,14 @@ function laV4Prepare_(body){
  function merged(name){var i=laV2HeaderIndex_(headers,name);return Object.prototype.hasOwnProperty.call(changes,name)?String(changes[name]||'').trim():String(existing[i]||'').trim();}
  if(body.sheet==='Tracker'){
   var type=merged('Related Record Type'),id=merged('Content Reference / Planner Row');
+  // Existing standalone tasks may change status without inventing a project link.
+  var standaloneStatus=!!row&&!type&&!id&&keys.every(function(name){return name==='Status';});
+  if(!standaloneStatus){
   var parentSheet=LA_V4_PARENT_SHEETS[type];
   if(parentSheet&&id)laV4UniqueId_(laV3Sheet_(parentSheet),id);
   if(!parentSheet||!id||!laV3FindRowById_(laV3Sheet_(parentSheet),id))throw new Error('Select a valid related record for '+(type||'this task'));
   if(Object.prototype.hasOwnProperty.call(changes,'Related Record Type')&&String(existing[laV2HeaderIndex_(headers,'Related Record Type')])!==type&&!Object.prototype.hasOwnProperty.call(changes,'Content Reference / Planner Row'))throw new Error('Select a new related record when changing its type');
+  }
  }
  return {sheet:sheet,schema:schema,headers:headers,row:row,existing:existing,prepared:prepared,cfg:cfg};
 }
