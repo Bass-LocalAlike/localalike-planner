@@ -11,6 +11,7 @@ const table={sheet:'Tracker',schema:{headers:taskFields,fields:taskFields.map(na
 let sourceWrites=0;
 const source=httpServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;const b=JSON.parse(raw);let result;
  if(b.action==='v4.studio')result={ok:true,tables:Object.fromEntries(b.sheets.map(name=>[name,name==='Tracker'?table:{sheet:name,schema:{headers:['Project Name','Project Type'],fields:[]},rows:name==='Project'?[{id:'TEST-P1',row:2,values:['TEST ONLY','Project']}]:[]}]))};
+ else if(b.action==='v4.teamDirectory')result={ok:true,people:[{id:'TEST-M1',row:2,name:'Test member',email:'bass@localalike.com',status:'Active'}]};
  else if(b.action==='v3.readRecords')result={ok:true,headers:['Display Name'],rows:[{values:['Test member']}]};
  else if(b.action==='v4.writeRecord'){sourceWrites++;const row={id:'TEST-T1',row:2,values:taskFields.map(name=>b.changes[name]||'')};table.rows.push(row);req.socket.destroy();return;}
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));});
@@ -24,6 +25,7 @@ try{
  let ready=false;for(let i=0;i<100;i++){try{await fetch(origin+'/api/auth/providers');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}assert.ok(ready);
  for(const headers of [{},{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'bass@localalike.com'}]){
  assert.equal((await fetch(origin+'/api/workforce',{headers})).status,401);
+ assert.equal((await fetch(origin+'/api/task-notifications',{headers})).status,401);
  assert.equal((await fetch(origin+'/api/workforce',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'approve',id:'invented'})})).status,401);
  const mcp=await (await fetch(origin+'/mcp',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'read_ai_workforce',arguments:{}}})})).json();assert.equal(mcp.result.isError,true);assert.match(mcp.result.content[0].text,/Sign in/);
  }
@@ -36,6 +38,7 @@ try{
  const uncertain=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(assignment)});assert.equal(uncertain.status,502,'unconfirmed writes must remain retryable');
  const retry=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(assignment)});assert.equal(retry.status,200);assert.equal((await retry.json()).id,'TEST-T1');assert.equal(sourceWrites,1,'same request after lost acknowledgement cannot recreate the task');
  const readback=await fetch(origin+'/api/workforce',{headers:{cookie}});assert.equal(readback.status,200);assert.equal((await readback.json()).tasks.length,1);
+ const notices=await fetch(origin+'/api/task-notifications?email=another@example.invalid',{headers:{cookie}});assert.equal(notices.status,200);assert.equal(notices.headers.get('cache-control'),'no-store');assert.deepEqual((await notices.json()).notices.map(n=>n.taskId),['TEST-T1'],'recipient comes from authenticated identity, not query input');
  console.log('PASS real-server lost-acknowledgement recovery, source readback and cross-origin rejection. Synthetic backend only.');
  console.log('PASS real-server workforce GET/POST and MCP reject missing/forged identity; existing KPI tool retained; agent tool cannot approve.');
 }finally{if(child.exitCode===null)child.kill('SIGTERM');await exited;await new Promise(r=>source.close(r));}
