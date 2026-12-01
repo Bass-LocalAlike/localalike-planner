@@ -1,0 +1,52 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript'),sharp=require('sharp');
+const {DatabaseSync}=require('node:sqlite');
+const sql=new DatabaseSync(':memory:');sql.exec(fs.readFileSync('cloudflare/portable-files-schema.sql','utf8'));
+function statement(query){let values=[];return {bind(...v){values=v;return this},async first(){return sql.prepare(query).get(...values)||null},async all(){return {success:true,results:sql.prepare(query).all(...values),meta:{changes:0}}},async run(){const r=sql.prepare(query).run(...values);return {success:true,results:[],meta:{changes:Number(r.changes)}}},runSync(){const r=sql.prepare(query).run(...values);return {success:true,results:[],meta:{changes:Number(r.changes)}}}};}
+const db={prepare:statement,async batch(statements){sql.exec('BEGIN');try{const results=statements.map(s=>s.runSync());sql.exec('COMMIT');return results;}catch(e){sql.exec('ROLLBACK');throw e}}};
+let actor='bass@localalike.com',role='owner',view=true,edit=true,records=[{id:'M130'}];
+const objects=new Map(),env={DB:db};
+const stream=bytes=>new ReadableStream({start(controller){controller.enqueue(bytes);controller.close();}});
+const provider={async put(key,bytes,type){objects.set(key,{bytes,type});return {url:'https://test.private.blob.vercel-storage.com/'+key}},async get(url){const o=objects.get(new URL(url).pathname.slice(1));return o?{body:stream(o.bytes),size:o.bytes.length}:null},async remove(){throw Error('Deletion is not enabled')}};
+const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async()=>({view,edit}),getRole:async()=>role},'@/lib/studio/server':{callStudio:async()=>({tables:{Planner:{rows:records}}})},'@/lib/sales-master/server':{},'@/lib/ugc/evidence':{},'@vercel/blob':{head:async key=>({pathname:key,size:objects.get(key).bytes.length,contentType:objects.get(key).type,url:'https://test.private.blob.vercel-storage.com/'+key}),get:async key=>({statusCode:200,stream:stream(objects.get(key).bytes)})}};
+const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name+'.ts'));return require(name)},mod,mod.exports);return mod.exports;}
+(async()=>{
+ const {PrivateFiles}=load('lib/platform/private-files.ts');env.BUCKET=new PrivateFiles(db,provider);
+ const access=load('lib/studio/creative-access.ts'),store=load('lib/studio/creative-store.ts'),model=load('lib/studio/creative-model.ts'),images=load('lib/studio/creative-images.ts'),uploads=load('lib/platform/direct-upload.ts'),route=load('app/api/studio/assets/route.ts'),fileRoute=load('app/api/studio/assets/file/route.ts');
+ process.env.PLANNER_RUNTIME='vercel';process.env.BLOB_READ_WRITE_TOKEN='test';
+ assert.equal((await access.studioAssetAccess('M130')).canApprove,true);
+ actor=null;await assert.rejects(()=>access.studioAssetAccess('M130'),/Sign in/);actor='designer@localalike.com';role='marketing_outsource';assert.equal((await access.studioAssetAccess('M130')).canApprove,false);
+ view=false;await assert.rejects(()=>access.studioAssetAccess('M130'),/access/);view=true;edit=false;await assert.rejects(()=>access.studioAssetAccess('M130',true),/access/);edit=true;
+ records=[{id:'M130'},{id:'M130'}];await assert.rejects(()=>access.studioAssetAccess('M130'),/duplicated/);records=[{id:'M130'}];
+ const bytes=await sharp({create:{width:2000,height:1000,channels:3,background:'#3388cc'}}).png().toBuffer();
+ const reservation=await uploads.reserveUpload({kind:'studio',recordId:'M130',name:'art.png',size:bytes.length,contentType:'image/png'});objects.set(reservation.key,{bytes,type:'image/png'});
+ await uploads.completeUpload(reservation.id);
+ actor='other@localalike.com';await assert.rejects(()=>images.prepareCreativeImage('M130',reservation.id,actor),/Finish/);actor='designer@localalike.com';
+ const version=await images.prepareCreativeImage('M130',reservation.id,actor);
+ const preview=await sharp(objects.get(version.preview).bytes).metadata(),thumbnail=await sharp(objects.get(version.thumbnail).bytes).metadata();assert.equal(preview.width,1600);assert.equal(thumbnail.width,240);assert.equal(preview.format,'webp');assert.equal(version.digest.length,64);
+ await images.prepareCreativeImage('M130',reservation.id,actor);assert.equal(objects.size,3,'image preparation can safely reconcile existing derived keys');
+ let result=await store.saveCreative('M130',{action:'attach',revision:0},actor,false,version);assert.equal(result.revision,1);
+ await assert.rejects(()=>store.saveCreative('M130',{action:'approve',revision:0},actor,true),/Someone updated/);
+ await assert.rejects(()=>store.saveCreative('M130',{action:'approve',revision:1},actor,false),/marketing head/);
+ result=await store.saveCreative('M130',{action:'approve',revision:1},'bass@localalike.com',true);assert(model.creativeApproved(result.state));
+ result=await store.saveCreative('M130',{action:'comment',revision:2,asset:version.id,version:version.id,x:.25,y:.8,text:'Move logo'},actor,false);assert(!model.creativeApproved(result.state));
+ result=await store.saveCreative('M130',{action:'resolve',revision:3,comment:result.state.comments[0].id,resolved:true},actor,false);assert(!model.creativeApproved(result.state),'resolving feedback requires fresh approval');
+ result=await store.saveCreative('M130',{action:'approve',revision:4},'bass@localalike.com',true);assert(model.creativeApproved(result.state));
+ const second={...version,id:crypto.randomUUID(),digest:'new-digest'};result=await store.saveCreative('M130',{action:'attach',revision:5,asset:version.id},actor,false,second);assert(!model.creativeApproved(result.state));assert.equal(result.state.assets[0].versions.length,2);assert.equal(result.state.comments[0].version,version.id);
+ assert.throws(()=>model.applyCreativeCommand(result.state,{action:'comment',revision:6,asset:version.id,version:second.id,x:NaN,y:.5,text:'x'},actor,false),/point/);
+ assert.throws(()=>model.applyCreativeCommand(result.state,{action:'reorder',revision:6,order:['not-this-record']},actor,false),/order/);
+ let archived=model.applyCreativeCommand(result.state,{action:'remove',revision:6,asset:version.id},actor,false);assert.equal(archived.assets.length,0);assert.equal(archived.archived[0].versions.length,2);archived=model.applyCreativeCommand(archived,{action:'restore',revision:6,asset:version.id},actor,false);assert.equal(archived.assets[0].id,version.id);assert.equal(archived.comments.length,1);
+ const third={...version,id:crypto.randomUUID()};result=await store.saveCreative('M130',{action:'attach',revision:6},actor,false,third);
+ result=await store.saveCreative('M130',{action:'approve',revision:7},'bass@localalike.com',true);assert(model.creativeApproved(result.state));
+ result=await store.saveCreative('M130',{action:'reorder',revision:8,order:[third.id,version.id]},actor,false);assert(!model.creativeApproved(result.state));assert.equal(result.state.assets[0].id,third.id);
+ const origin='https://planner.localalike.com';const url=origin+'/api/studio/assets/file?content=M130&key='+encodeURIComponent(version.preview);
+ let response=await fileRoute.GET(new Request(url));assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');assert.deepEqual(Buffer.from(await response.arrayBuffer()),objects.get(version.preview).bytes);
+ view=false;response=await fileRoute.GET(new Request(url));assert.equal(response.status,403);view=true;
+ actor=null;response=await fileRoute.GET(new Request(url));assert.equal(response.status,401);actor='designer@localalike.com';
+ response=await fileRoute.GET(new Request(origin+'/api/studio/assets/file?content=M131&key='+encodeURIComponent(version.preview)));assert.equal(response.status,404);
+ response=await fileRoute.GET(new Request(origin+'/api/studio/assets/file?content=M130&key=studio-assets/M130/not-attached'));assert.equal(response.status,404);
+ response=await route.POST(new Request(origin+'/api/studio/assets',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}));assert.equal(response.status,403);
+ response=await route.POST(new Request(origin+'/api/studio/assets',{method:'POST',headers:{origin,'content-length':'13000'},body:'{}'}));assert.equal(response.status,413);
+ // Actor cannot insert client-supplied storage URLs or forge an attachment.
+ response=await route.POST(new Request(origin+'/api/studio/assets',{method:'POST',headers:{origin},body:JSON.stringify({content:'M130',action:'attach',revision:9,upload:crypto.randomUUID(),original:'https://evil.example'})}));assert.equal(response.status,403);
+ console.log('PASS Studio permissions, private direct upload, real server image previews, actor isolation, version history, pinned comments, approval invalidation, SQLite optimistic concurrency and private file routes');
+})().catch(error=>{console.error(error);process.exitCode=1;});

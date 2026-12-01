@@ -1,6 +1,6 @@
 'use client';
 
-import {useId,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {useCallback,useId,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Popover,Tabs} from 'radix-ui';
 import {CalendarDays,ChartNoAxesColumn,FolderOpen,House,ListChecks,PenTool,Send,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -8,6 +8,7 @@ import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
+import CreativeReview from './creative-review';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
 import {RecordStatus,recordPresentation} from './record-status';
@@ -22,13 +23,15 @@ const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy}:{
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;platform:string;onPlatform:(platform:string)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
  taskContent:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
- onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;
+ onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;onCreativeBusy?:(busy:boolean)=>void;
 }){
  const [expanded,setExpanded]=useState<string[]>([]);
+ const [creativeBusy,setCreativeBusy]=useState(false);
+ const reportCreativeBusy=useCallback((busy:boolean)=>{setCreativeBusy(busy);onCreativeBusy?.(busy);},[onCreativeBusy]);
  const positions=useRef<Partial<Record<ContentTab,number>>>({});
 
 
@@ -44,7 +47,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const overdue=linked.filter(row=>taskLate(data,row)).length;
  const linkedKeys=new Set(linked.map(record=>`Tracker:${record.id}:${record.row}`));
  const blocked=entries(data).filter(task=>linkedKeys.has(task.key)&&!terminal(data,task.status,'Tracker')&&taskWorkflow(data,task).previous.length).length;
- const selectTab=(next:ContentTab)=>{positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
+ const selectTab=(next:ContentTab)=>{if(creativeBusy)return;positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
  const publishing=fields.filter(field=>isPublishing(field.name));
  const creative=fields.filter(field=>!publishing.includes(field)&&isCreative(field.name));
  const details=fields.filter(field=>!publishing.includes(field)&&!creative.includes(field)&&!['ID','Creator IDs','UGC Deliverable ID'].includes(field.name));
@@ -92,7 +95,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </DialogHeader>
-  <Tabs.List className="content-workspace-tabs" aria-label="Content workspace">{contentTabs.map(name=>{const Icon=tabIcons[name];return <Tabs.Trigger key={name} type="button" value={name}><Icon size={16}/>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>;})}</Tabs.List>
+  <Tabs.List className="content-workspace-tabs" aria-label="Content workspace">{contentTabs.map(name=>{const Icon=tabIcons[name];return <Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}><Icon size={16}/>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>;})}</Tabs.List>
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
     <Tabs.Content forceMount value="Overview" data-content-tab="Overview" className="content-workspace-panel">
@@ -115,6 +118,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
      {fields.some(field=>field.name==='Creator IDs')&&<div className="content-relations-section"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></div>}
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
+     {tab==='Creative'&&<CreativeReview key={entry.record.id} content={entry.record.id} canEdit={canEdit} onBusyChange={reportCreativeBusy}/>}
 
      <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context"><h3>Final assets</h3>{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:null}{tab!=='Publishing'&&assetEditor}<div className="content-context-divider"/><h3>Content details</h3><dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
 
