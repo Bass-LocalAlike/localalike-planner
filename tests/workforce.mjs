@@ -48,6 +48,7 @@ const contacts=directoryContacts({headers:['Display Name','Email'],rows:[{values
 assert.equal(requestContact('A',contacts).email,'a@example.invalid');
 assert.equal(requestContact('A',[...contacts,contacts[0]]),null,'ambiguous names block delivery');
 assert.equal(requestContact('Missing',contacts),null);
+assert.equal(requestContact('A',[...contacts,{name:'Another person',email:'a@example.invalid'}]),null,'one address mapped to different people needs confirmation');
 let coordinator={version:1,profile:'coordinator',state:'working',events:[],request:{department:'Projects',recipient:'A',stage:'requested'}};
 const task={id:'TEST-DATA',title:'TEST ONLY: source request',brief:'Provide the source and confirmed date.',deadline:'2026-12-01',assignee:'A',assignment:coordinator};
 const draft=requestEmail(task,contacts,'2026-12-01T10:00:00Z');
