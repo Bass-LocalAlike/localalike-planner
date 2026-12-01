@@ -14,7 +14,7 @@ export function studioSaveRecovery(body:Body,call:Call,actor?:{email:string;name
   // The original source request ID, unique permanent ID, script lock/cache and expected status remain mandatory.
   if(!actor||body.sheet!=='Tracker'||Object.keys(body.changes||{}).length!==1||body.changes?.Status!=='Completed'||!body.expectedValues?.Status||body.expectedValues.Status==='Completed'||!body.requestId)return null;
   const data=await call({action:'v4.studio',sheets:['Tracker']},1) as Dataset,table=data.tables.Tracker,rows=table?.rows.filter(row=>row.id===body.id)||[];
-  if(!table||rows.length!==1)return null;const row=rows[0];if(value(table,row,'Related Record Type').trim()||value(table,row,'Content Reference / Planner Row').trim()||value(table,row,'Status')!==body.expectedValues.Status)return null;
+  if(!table||rows.length!==1)return null;const row=rows[0];const relatedType=value(table,row,'Related Record Type').trim();if((relatedType&&relatedType!=='General')||value(table,row,'Content Reference / Planner Row').trim()||value(table,row,'Status')!==body.expectedValues.Status)return null;
   return await call({...body,action:'v4.writeRecord',actorEmail:actor.email,actorName:actor.name},1) as Record<string,unknown>;
  }};
 }

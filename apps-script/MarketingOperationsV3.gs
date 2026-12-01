@@ -348,7 +348,7 @@ function laV4Prepare_(body){
  if(body.sheet==='Tracker'){
   var type=merged('Related Record Type'),id=merged('Content Reference / Planner Row');
   // Existing standalone tasks may change status without inventing a project link.
-  var standaloneStatus=!!row&&!type&&!id&&keys.every(function(name){return name==='Status';});
+  var standaloneStatus=!!row&&(!type||type==='General')&&!id&&keys.every(function(name){return name==='Status';});
   if(!standaloneStatus){
   var parentSheet=LA_V4_PARENT_SHEETS[type];
   if(parentSheet&&id)laV4UniqueId_(laV3Sheet_(parentSheet),id);
