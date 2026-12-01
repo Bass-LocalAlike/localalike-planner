@@ -47,3 +47,7 @@ Coordinator data requests reuse Tracker with an existing directory recipient, de
 Ads work is planning/read-only analysis until the owner explicitly authorizes the exact launch/spend/account change. This team setup never authorizes ad spend. Research must cite original sources and distinguish assumptions. Coordinator standing instructions (including owner-confirmed mailbox routing) and current CI references belong in live assignment briefs, not private record exports in Git.
 
 Focused tests cover directory ambiguity, prepared-versus-sent state, provider receipt duplication, Bangkok midnight/deadline boundaries, follow-up caps, data verification gates, CI/asset requirements and legacy role readability. These are synthetic checks, not evidence of unattended execution or actual email delivery. The existing local hourly heartbeat is the execution bridge; update it rather than creating a duplicate. It depends on desktop availability, existing browser/Gmail sessions and included usage. Keep the visible unverified status until a real scheduled round trip is observed.
+
+## Additional role profiles — awaiting owner review
+
+Added Join-tour Manager, Marketing Project Manager, Marketing Fund Outreach, and Proposal and Fund Manager as profile cards only. Their task scopes/deliverables await the owner’s review; no standing charter, task, assignment, automated execution, email, financial authority, member account or permission is created. Existing five-role work and histories remain. The hourly worker is not expanded to execute these four pending roles.
