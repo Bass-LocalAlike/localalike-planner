@@ -135,3 +135,11 @@ Immediate rollback is source `48996929675e9437c1e367acc64c52c8f9f3938d` / `dpl_9
 PR #35 / source `3a6179439ebaa37e7920a67737073c87ae5d3aa3` reached READY as `dpl_BKBB3EVPcmh4c7pz9sscumMmiD6U`; existing aliases assigned, aliasError null. Live authenticated AI Workforce confirms Join-tour Manager, Marketing Project Manager, Marketing Fund Outreach, and Proposal and Fund Manager, each awaiting owner task review. Role details explicitly authorize no assignments/execution until that review. No Tracker write, charter, email, access, account, automation activation or paid service was created. npm run check passed.
 
 Rollback: source `b93fef70633ccf69c29b5d9fea1720a5b07677cd` / `dpl_VXjMLxGgn3jzZMqtDZ8GdMvBTGJX`. Existing workforce history/assignments are unchanged. This documentation-only release record needs no deployment.
+
+### Independent project team maps — 1 December 2026
+
+PR #36 / source a6be785f5a0ab14e069eabc4562f5cffd9ab655d is READY as dpl_9Z4n44krzUMpbBR5d3thbyA3FJ8f; canonical and tracking aliases assigned, aliasError null. Team roster and coordination layout use additive project_team_maps in the existing D1 database, independent of tasks and creator collaborations. Profile images are small raster avatars, retained privately with the roster. No new scopes, account, paid service, scheduler, email, source formula or Apps Script deployment. Project membership grants no permissions; source directory contacts are resolved with current viewer rights and excluded from public project shares.
+
+Full npm run check passed with the latest workforce-profile changes included. Synthetic API/SQLite checks cover auth/write boundaries, cycles, opaque references, redaction, conflicts and body limits; browser fixture checks cover drag/keyboard movement, arrange, coordination links, photo save/reload, light/dark and phone layouts. Live PRJ036 Team opens and both source directory lists load. No real person was added or task created in production. See docs/studio/PROJECT-TEAM.md. Layout follow-up deployment is recorded below when verified.
+
+Rollback before this feature: source 3a6179439ebaa37e7920a67737073c87ae5d3aa3 / dpl_BKBB3EVPcmh4c7pz9sscumMmiD6U. Preserve project_team_maps, Tracker, graphics, publishing records and shared-mailbox routing during rollback.
