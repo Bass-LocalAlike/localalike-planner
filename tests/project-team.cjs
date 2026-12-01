@@ -1,0 +1,28 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript');
+const {DatabaseSync}=require('node:sqlite');const sql=new DatabaseSync(':memory:');
+const db={prepare(query){let values=[];return {bind(...v){values=v;return this},async first(){return sql.prepare(query).get(...values)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...values).changes)}}}}}};
+let actor='owner@example.com',view=true,edit=true,directory=true,duplicates=false;let ugcFails=false;
+const mocks={'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>key==='marketing.team'||key==='marketing.ugc'?{view:directory,edit:false}:{view,edit}},'@/lib/studio/server':{callStudio:async body=>body.action==='v3.readRecords'?{headers:['Display Name','Email'],rows:[{values:['Alex','alex@example.com']}]}:{tables:{Project:{schema:{headers:['Project Type']},rows:[{id:'PRJTEST',values:['Project']},...(duplicates?[{id:'PRJTEST',values:['Project']}]:[])]}}}},'@/lib/ugc/server':{callUGC:async()=>{if(ugcFails)throw Error();return {records:[{'Creator ID':'CR1','Creator Name':'Creator'}],nextOffset:null}}}};
+const cache=new Map();function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name+'.ts'));return require(name)},mod,mod.exports);return mod.exports;}
+const url='https://planner.example.com/api/studio/project-team?project=PRJTEST&kind=Projects';
+const person={id:'person1',source:'contact',ref:'',name:'Taylor',email:'taylor@example.com',phone:'+66 123 456',photo:'',responsibility:'Coordinate design',parent:'',x:32,y:32};
+(async()=>{const model=load('lib/studio/project-team-model.ts'),api=load('app/api/studio/project-team/route.ts');
+ const get=()=>api.GET(new Request(url));const put=(revision,people,origin='https://planner.example.com')=>api.PUT(new Request(url,{method:'PUT',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({revision,people})}));
+ assert.throws(()=>model.validatePeople([person,{...person,id:'p2',parent:'person1'},{...person,id:'p3',parent:'absent'}]),/tree/);
+ assert.throws(()=>model.validatePeople([{...person,parent:'p2'},{...person,id:'p2',parent:'person1'}]),/tree/);
+ assert.throws(()=>model.validatePeople([{...person,photo:'https://evil.example/a.svg'}]),/photo/);
+ assert.throws(()=>model.validatePeople([{...person,x:Infinity}]),/inside/);
+ const arranged=model.arrangePeople([{...person},{...person,id:'p2',parent:'person1'}]);assert(arranged[1].y>arranged[0].y);
+ const initial=await (await get()).json();assert.equal(initial.people.length,0);const teammate=initial.options.find(p=>p.source==='team');assert(teammate);assert(!teammate.ref.includes('@'));assert.equal((await put(0,[person],'https://other.example')).status,403);
+ actor=null;assert.equal((await get()).status,401);actor='owner@example.com';view=false;assert.equal((await get()).status,403);view=true;edit=false;assert.equal((await put(0,[person])).status,403);edit=true;
+ duplicates=true;assert.equal((await get()).status,404);duplicates=false;
+ let result=await (await get()).json();const team=result.options.find(p=>p.source==='team');assert.notEqual(team.ref,team.email,'private directory reference must be opaque');
+ assert.equal((await put(0,[person,{...team,id:'p2',parent:'person1'}])).status,200);
+ assert.equal((await put(0,[])).status,409,'stale writer cannot overwrite map');
+ directory=false;result=await (await get()).json();assert.equal(result.people[0].name,'Taylor');assert.equal(result.people[1].email,'');assert.equal(result.people[1].name,'Directory person unavailable');assert(!JSON.stringify(result).includes('alex@example.com'));
+ assert.equal((await put(1,[{...person,source:'team',ref:'unknown'}])).status,403);
+ directory=true;ugcFails=true;result=await (await get()).json();assert(result.warnings.length);assert(result.options.every(p=>p.source!=='creator'));
+ const stored=JSON.parse(sql.prepare('SELECT people_json FROM project_team_maps').get().people_json);assert.equal(stored[1].name,'');assert.equal(stored[1].email,'','directory contact data is resolved with current permissions, never copied');
+ const body='x'.repeat(1500001);assert.equal((await api.PUT(new Request(url,{method:'PUT',headers:{origin:'https://planner.example.com'},body}))).status,413);
+ console.log('Project team: coordination trees, source privacy, permissions, duplicate IDs, revision conflicts and bounded requests passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});
