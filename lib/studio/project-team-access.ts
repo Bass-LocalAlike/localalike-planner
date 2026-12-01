@@ -1,0 +1,9 @@
+import 'server-only';
+import {env} from 'cloudflare:workers';
+import {getChatGPTUser} from '@/app/chatgpt-auth';
+import {pageAccess} from '@/lib/access';
+import {callStudio} from './server';
+import {projectCategory,value,type Dataset} from './model';
+import {projectKind} from './project-scope';
+export class TeamError extends Error {constructor(message:string,readonly status=400){super(message);}}
+export async function projectTeamAccess(request:Request,write=false){const user=await getChatGPTUser();if(!user)throw new TeamError('Sign in required.',401);if(write&&request.headers.get('origin')!==new URL(request.url).origin)throw new TeamError('Open the team map from Planner.',403);const q=new URL(request.url).searchParams,id=q.get('project')||'',kind=projectKind(q.get('kind'));if(!id||id.length>100||!kind)throw new TeamError('Choose a saved project.');const permission=await pageAccess(user.email,kind==='Join-Tour'?'marketing.join_tour':kind==='Exhibitions'?'marketing.exhibitions':'marketing.projects');if(write?!permission.edit:!permission.view)throw new TeamError('Project access is not assigned.',403);const data=await callStudio({action:'v4.studio',sheets:['Project'],currentUserEmail:user.email}) as unknown as Dataset,t=data.tables.Project,matches=t?.rows.filter(r=>r.id===id)||[];if(!t||matches.length!==1||projectCategory(value(t,matches[0],'Project Type'))!==kind)throw new TeamError('Project unavailable or duplicated.',404);if(!env.DB)throw new TeamError('Team storage is unavailable.',503);await env.DB.prepare('CREATE TABLE IF NOT EXISTS project_team_maps (project_id TEXT NOT NULL, kind TEXT NOT NULL, revision INTEGER NOT NULL, people_json TEXT NOT NULL, updated_by TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(project_id,kind))').run();return {id,kind,user,permission,db:env.DB};}
