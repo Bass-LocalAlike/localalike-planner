@@ -175,3 +175,9 @@ Verified release: PR #47 source `879ce6564772fd669ed80bfd3aabade8f3cb7469`; prod
 ### Coordinator-only scope — 2 December 2026, pending release
 
 Planner tasks/notifications replace outgoing Coordinator email; incoming Local Alike work in bass@localalike.com is approved for triage and internal next steps. All other roles remain paused. No infrastructure, paid API/credits, permission or Apps Script changes. Rollback before release: 879ce6564772fd669ed80bfd3aabade8f3cb7469 / dpl_ErHQZUUBgrhfyMfRQgXB84i1G6hA. See the handoff for activation and verification state.
+
+### Coordinator notifications live; Coordinator-only heartbeat enabled
+
+PR #49 source bb9ea6978c999f33a78f6e4cc0e092603a521ce1 / dpl_A5TgyieqU8sbexvS151A4zoZHiWD READY with existing aliases. Live owner task notices and exact task URL navigation observed; isolated update/unread/readback cycle passed. T463 approved scope saved/read back. Existing local heartbeat rewritten to Coordinator only and ACTIVE hourly, new-email cutoff 2026-12-01 17:43:26 UTC. All other AI roles/publishing paused. Incoming inbox read works separately; full unattended email intake remains unverified. No outbound email was sent. See the handoff for delivery limits, rollback and the PR #50 viewport follow-up.
+
+PR #50 viewport follow-up is READY: b5054610216f75504b9f9b64f4f71c07303be083 / dpl_DATPXciiq1rwRXqHpykZMjfADoaH, existing aliases assigned and aliasError null. This source also retains the Coordinator-only role text and private notifications.
