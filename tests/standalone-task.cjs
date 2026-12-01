@@ -5,6 +5,8 @@ const ctx={laV3Sheet_:()=>sheet,laV3SchemaUnlocked_:()=>({headers,fields}),LA_ID
 const body={sheet:'Tracker',id:'TEST-T1',changes:{Status:'Completed'},expectedValues:{Status:'Not Started'}};
 assert.equal(ctx.laV4Prepare_(body).row,2);assert.equal(ctx.laV4Prepare_(body).prepared[0].value,'Completed');
 assert.throws(()=>ctx.laV4Prepare_({...body,id:undefined,expectedValues:undefined}),/valid related record/,'new task still requires a link');
+existing=['TEST-T1','Not Started','General',''];assert.equal(ctx.laV4Prepare_(body).row,2,'legacy General is standalone');
+existing=['TEST-T1','Not Started','General','missing'];assert.throws(()=>ctx.laV4Prepare_(body),/valid related record/,'General with a nonempty reference is not standalone');
 existing=['TEST-T1','Not Started','Project','missing'];assert.throws(()=>ctx.laV4Prepare_(body),/valid related record/,'broken existing project links are not silently bypassed');
 existing=['TEST-T1','Not Started','',''];assert.throws(()=>ctx.laV4Prepare_({...body,changes:{'Related Record Type':''}}),/valid related record/,'status exception cannot unlink tasks');assert.throws(()=>ctx.laV4Prepare_({...body,changes:{Status:'Unexpected'}}),/Invalid dropdown/);assert.throws(()=>ctx.laV4Prepare_({...body,expectedValues:{Status:'Completed'}}),/Concurrent edit/);found=false;assert.throws(()=>ctx.laV4Prepare_(body),/not found/);
 console.log('PASS existing standalone status changes, unchanged new/broken-link guards, status validation, expected values and permanent identity');
