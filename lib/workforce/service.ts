@@ -15,8 +15,8 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   if(!PROFILES.some(p=>p.id===body.profile))throw Error('Select an AI profile.');
   if(!['Planner','Project'].includes(body.parentSource||'')||!body.parentId||!await canReadParent(body.parentSource!,body.parentId))throw Error('Select an accessible saved content or project record.');
   const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>;total?:number};
-  const headers=directory.headers||directory.schema?.headers||[],column=headers.indexOf('Display Name');
-  if(column<0||!body.assignee||!directory.rows.some(r=>r.values[column]===body.assignee))throw Error('Choose an existing accountable team member.');
+  const contacts=directoryContacts(directory);
+  if(!body.assignee||contacts.filter(person=>person.name===body.assignee).length!==1)throw Error('Choose an existing accountable team member.');
   if(body.deadline&&!validDate(body.deadline))throw Error('Use a valid deadline.');
   const assignment:Assignment={version:1,profile:body.profile!,state:'queued',events:[{at,actor,action:'assign',requestId:body.requestId,requestHash,text:'Assignment queued; no automated pickup has been verified.'}]};
   if(body.requestDepartment){if(body.profile!=='coordinator')throw Error('Data requests belong to the Team Coordinator.');if(!body.deadline)throw Error('A data request needs a deadline.');assignment.request={department:text(body.requestDepartment,100),recipient:body.assignee,stage:'requested'};}
