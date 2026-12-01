@@ -6,7 +6,7 @@ export function directoryContacts(directory:{headers?:string[];schema?:{headers:
  const headers=directory.headers||directory.schema?.headers||[],name=headers.indexOf('Display Name'),email=headers.findIndex(h=>/^(email|email address)$/i.test(h.trim()));
  return directory.rows.flatMap(row=>{const n=String(row.values[name]||'').trim(),e=String(row.values[email]||'').trim().toLowerCase();return n?[{name:n,email:/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e)?e:''}]:[];});
 }
-export function requestContact(name:string,contacts:Contact[]){const matches=contacts.filter(c=>c.name.toLowerCase()===name.trim().toLowerCase());return matches.length===1&&matches[0].email?matches[0]:null;}
+export function requestContact(name:string,contacts:Contact[]){const matches=contacts.filter(c=>c.name.toLowerCase()===name.trim().toLowerCase());return matches.length===1&&matches[0].email&&!contacts.some(c=>c.email===matches[0].email&&c.name.toLowerCase()!==matches[0].name.toLowerCase())?matches[0]:null;}
 export function requestEmail(task:{id:string;title:string;brief:string;deadline:string;assignee:string;assignment:Assignment},contacts:Contact[],now=new Date().toISOString()){
  const r=task.assignment.request;if(!r)return null;
  const owner=requestContact(task.assignee,contacts),deadline=isoDate(task.deadline),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now)),email=r.email;

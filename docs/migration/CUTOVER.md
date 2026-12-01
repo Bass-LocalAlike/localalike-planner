@@ -113,3 +113,13 @@ Scheduling, videos/Reels/Stories and automatic five-day deletion remain inactive
 Owner returned after completing the Meta consent flow on 1 December 2026. The callback reached Connections with the connected confirmation. Refreshed the live Studio Publishing capability check: Facebook selection is enabled for all four selected Pages, and Instagram selection is enabled for @localalike and @local_aroi. No Needs authorization warnings remain. This resolves the pending owner-consent note above; there is no deployment or credential configuration change in this follow-up.
 
 No publishing destination was selected, publishing job created, content/asset changed, or public social post sent in this verification. The example content still requires uploaded/approved graphics before its publishing review can proceed. Live token/account-readiness verification is complete; a real Meta publication remains untested until an explicitly selected human-approved pilot. Preserve that distinction.
+
+### Published — AI marketing team and Coordinator requests
+
+PR #31 / production source `8b1861167eb4042a4a9f68b023f8b086746fb879` is READY as `dpl_6ZBCKyXaUZZPPJzs8Yg5oY2qZfkf`; existing canonical/tracking aliases assigned, aliasError null. Released through the existing authorized naraitruk1234-pixel account. Existing Studio publishing release is retained. No infrastructure, database, scope, billing, secret or Apps Script change.
+
+Five active roles, P’A/A human creative ownership, current-directory Coordinator email preparation/evidence and received/verified stages, CI/asset quality reports, and ad-spend approval boundaries reuse Tracker and permissions. Existing hourly desktop heartbeat updated, no duplicate scheduler. Live page confirms five role cards; synthetic local browser request/verification/return and full npm run check pass. No actual team request or ad spend was sent during setup. Unattended execution/email remain unverified and visibly labelled. See docs/workforce/README.md.
+
+Rollback: `820889e3449284de6d5d6f05ec91aa73911cde6b` / `dpl_Hbo7PpXBYGtctAEGu2S5X3d4pcdx`. Retain Tracker messages, provider receipts and all existing graphic/publishing records. Documentation follow-up requires no deployment.
+
+Live setup readback: four standing specialist/Coordinator charters saved; current CI attached to Quality, existing Social duty preserved. A conflicting/missing directory contact blocks the affected requests. User clarification requested; no guessed address or external email. The existing desktop workflow must honor this hold and recheck current mappings.
