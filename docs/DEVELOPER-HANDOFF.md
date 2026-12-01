@@ -162,3 +162,9 @@ Immediate rollback is source `48996929675e9437c1e367acc64c52c8f9f3938d` / `dpl_9
 ## Additional role profiles — awaiting owner review
 
 Added Join-tour Manager, Marketing Project Manager, Marketing Fund Outreach, and Proposal and Fund Manager as profile cards only. Their task scopes/deliverables await the owner’s review; no standing charter, task, assignment, automated execution, email, financial authority, member account or permission is created. Existing five-role work and histories remain. The hourly worker is not expanded to execute these four pending roles.
+
+### Published — four additional review-only workforce profiles
+
+PR #35 / source `3a6179439ebaa37e7920a67737073c87ae5d3aa3` reached READY as `dpl_BKBB3EVPcmh4c7pz9sscumMmiD6U`; existing aliases assigned, aliasError null. Live authenticated AI Workforce confirms Join-tour Manager, Marketing Project Manager, Marketing Fund Outreach, and Proposal and Fund Manager, each awaiting owner task review. Role details explicitly authorize no assignments/execution until that review. No Tracker write, charter, email, access, account, automation activation or paid service was created. npm run check passed.
+
+Rollback: source `b93fef70633ccf69c29b5d9fea1720a5b07677cd` / `dpl_VXjMLxGgn3jzZMqtDZ8GdMvBTGJX`. Existing workforce history/assignments are unchanged. This documentation-only release record needs no deployment.
