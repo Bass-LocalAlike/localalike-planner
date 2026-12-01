@@ -3,38 +3,102 @@ import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
-import {PROFILES,STATE_LABELS,type Assignment,type ProfileId} from '@/lib/workforce/model';
+import {PROFILES,LEGACY_VIDEO,profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDecision} from '@/lib/workforce/model';
+import {ROLE_BRIEFS} from '@/lib/workforce/briefs';
 import type {Command} from '@/lib/workforce/service';
+import type {Contact,requestEmail} from '@/lib/workforce/email';
 import './workforce.css';
-type Task={id:string;title:string;brief:string;deadline:string;assignee:string;taskStatus:string;raw:string;assignment:Assignment};
-type Data={tasks:Task[];parents:Array<{source:'Planner'|'Project';id:string;title:string}>;team:string[];canEdit:boolean;execution:{detail:string}};
+
+type Task={id:string;title:string;brief:string;deadline:string;assignee:string;taskStatus:string;raw:string;assignment:Assignment;emailDraft:ReturnType<typeof requestEmail>};
+type Data={tasks:Task[];parents:Array<{source:'Planner'|'Project';id:string;title:string}>;team:string[];contacts:Contact[];canEdit:boolean;execution:{detail:string}};
 export default function WorkforcePage(){
- const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[profile,setProfile]=useState<ProfileId>('social'),[selected,setSelected]=useState(''),[title,setTitle]=useState(''),[brief,setBrief]=useState(''),[parent,setParent]=useState(''),[assignee,setAssignee]=useState(''),[deadline,setDeadline]=useState(''),[note,setNote]=useState(''),[url,setUrl]=useState(''),[filter,setFilter]=useState('all'),[saved,setSaved]=useState('');
+ const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[profile,setProfile]=useState<ProfileId>('coordinator'),[selected,setSelected]=useState('');
+ const [title,setTitle]=useState(''),[brief,setBrief]=useState(''),[parent,setParent]=useState(''),[assignee,setAssignee]=useState(''),[deadline,setDeadline]=useState('');
+ const [note,setNote]=useState(''),[url,setUrl]=useState(''),[filter,setFilter]=useState('all'),[saved,setSaved]=useState('');
+ const [requestMode,setRequestMode]=useState(false),[department,setDepartment]=useState(''),[ciSourceUrl,setCiSourceUrl]=useState(''),[qualityDecision,setQualityDecision]=useState<QualityDecision>('changes_requested');
+ const [messageId,setMessageId]=useState(''),[threadId,setThreadId]=useState('');
  const pending=useRef<{body:Command;at:number}|null>(null);
- async function load(){setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok)throw Error(result.error||"Unable to load workforce");setData(result);}catch(e){setError(e instanceof Error?e.message:'Unable to load workforce');}}
+ async function load(){
+  setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok)throw Error(result.error||'Unable to load workforce');setData(result);}catch(e){setError(e instanceof Error?e.message:'Unable to load workforce');}
+ }
  useEffect(()=>{void load();},[]);
- const task=data?.tasks.find(t=>t.id===selected),visible=data?.tasks.filter(t=>t.assignment.profile===profile&&(filter==='all'||t.assignment.state===filter))||[];
- async function save(action:string){if(busy)return;setBusy(true);setError('');setSaved('');try{
-  if(!pending.current){const p=data?.parents.find(p=>p.source+':'+p.id===parent);pending.current={at:Date.now(),body:{action,requestId:crypto.randomUUID(),...(action==='assign'?{profile,title,brief,assignee,deadline,parentId:p?.id,parentSource:p?.source}:{id:task?.id,expectedRemarks:task?.raw,text:note,url})}};}
-  if(Date.now()-pending.current.at>5*60*60*1000)throw Error('The retry window has ended. Check Task Management for the saved result before creating another assignment.');
-  const response=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending.current.body)}),result=await response.json() as {error?:string;id?:string};
-  if(!response.ok){if(response.status<500)pending.current=null;throw Error(result.error||'Save not confirmed.');}
-  const assigned=pending.current.body.action==='assign';pending.current=null;setSaved('Saved to Task Management.');if(assigned){setTitle('');setBrief('');if(result.id)setSelected(result.id);}setNote('');setUrl('');await load();
- }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');}finally{setBusy(false);}}
- function choose(id:ProfileId){setProfile(id);setSelected('');setNote('');setUrl('');}
- return <div className="workforce"><header className="workforce-heading"><div><span className="eyebrow">Operations</span><h1>AI Workforce</h1><p>Assign work, exchange updates and review returned deliverables.</p></div><Button variant="outline" disabled={busy} onClick={()=>void load()}>Refresh activity</Button></header>
- <aside className="workforce-connection"><strong>Automatic execution · not verified</strong><p>{data?.execution.detail||'Checking existing task sources. Profiles do not imply active AI workers.'}</p><small>Uses existing task permissions and accountable team members. Approval here does not publish content or authorize spending.</small></aside>
- {error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p role="status">{saved}</p>}{pending.current&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
- <div className="workforce-profiles" aria-label="AI roles">{PROFILES.map(p=><button key={p.id} aria-pressed={profile===p.id} disabled={busy||!!pending.current} onClick={()=>choose(p.id)}><strong>{p.name}</strong><span>{p.responsibility}</span><small>{data?data.tasks.filter(t=>t.assignment.profile===p.id&&t.assignment.state!=='approved').length+' open assignments':'Loading assignments…'}</small></button>)}</div>
- <p>{PROFILES.find(p=>p.id===profile)?.deliverables}</p>
- {!data&&!error&&<p role="status">Loading task records…</p>}
- {data&&<div className="workforce-columns"><section><div className="workforce-queue-head"><h3>Task queue</h3><label>Show<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{Object.entries(STATE_LABELS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
- {visible.length?visible.map(t=><button className="workforce-task" key={t.id} aria-pressed={selected===t.id} disabled={busy||!!pending.current} onClick={()=>{setSelected(t.id);setNote('');setUrl('');}}><strong>{t.title}</strong><span>{STATE_LABELS[t.assignment.state]}</span><small>{t.id} · {t.assignee} · {t.deadline||'No deadline'}</small><small>Last record: {t.assignment.events.at(-1)?.at||'Unavailable'}</small></button>):<p>No assignments in this view.</p>}
- {data.canEdit&&<details className="workforce-assign"><summary>Assign new work</summary><fieldset disabled={busy||!!pending.current}><label>Title<Input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label><label>Brief and acceptance criteria<Textarea value={brief} maxLength={6000} onChange={e=>setBrief(e.target.value)}/></label><label>Related record<select value={parent} onChange={e=>setParent(e.target.value)}><option value="">Select content or project</option>{data.parents.map(p=><option key={p.source+':'+p.id} value={p.source+':'+p.id}>{p.title} · {p.id}</option>)}</select></label><label>Accountable team member<select value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Choose existing member</option>{data.team.map(n=><option key={n}>{n}</option>)}</select></label><small>AI profiles receive no login, membership or additional access.</small><label>Deadline<Input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label><Button disabled={!title.trim()||!brief.trim()||!parent||!assignee} onClick={()=>void save('assign')}>Queue assignment</Button></fieldset></details>}
- </section><section className="workforce-detail">{task?<><h3>{task.title}</h3><p>{STATE_LABELS[task.assignment.state]}</p><p className="workforce-text">{task.brief}</p><small>Task Management status: {task.taskStatus||'Unset'} · {task.id}</small>
- {task.assignment.deliverable&&<article className="workforce-deliverable"><h4>Returned deliverable</h4><p className="workforce-text">{task.assignment.deliverable.text}</p>{task.assignment.deliverable.url&&<a href={task.assignment.deliverable.url} target="_blank" rel="noopener noreferrer">Open deliverable</a>}<small>Submitted by {task.assignment.deliverable.actor} · {task.assignment.deliverable.at}</small></article>}
- <h4>Messages and activity</h4><p>Updates are asynchronous and attributed to the signed-in member. “Work started” is a recorded action, not a live presence indicator.</p><ol className="workforce-events">{task.assignment.events.map((e,i)=><li key={i}><strong>{e.action} · {e.actor}</strong><small>{e.at}</small><p className="workforce-text">{e.text}</p></li>)}</ol>
- {data.canEdit&&<fieldset disabled={busy||!!pending.current}><label>Message, progress evidence or review note<Textarea value={note} maxLength={10000} onChange={e=>setNote(e.target.value)}/></label><label>Deliverable link (HTTPS)<Input type="url" value={url} maxLength={2000} onChange={e=>setUrl(e.target.value)}/></label><div className="workforce-actions"><Button disabled={!note.trim()} onClick={()=>void save('message')}>Send update</Button>{['queued','revision','blocked'].includes(task.assignment.state)&&<Button disabled={!note.trim()} onClick={()=>void save('start')}>Record work started</Button>}{['working','revision'].includes(task.assignment.state)&&<Button disabled={!note.trim()} onClick={()=>void save('submit')}>Return deliverable</Button>}{task.assignment.state!=='approved'&&<Button variant="outline" disabled={!note.trim()} onClick={()=>void save('block')}>Report blocker</Button>}{task.assignment.state==='review'&&<><Button disabled={!note.trim()} onClick={()=>void save('approve')}>Approve deliverable</Button><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('revise')}>Request revision</Button></>}</div></fieldset>}
- </>:<p>Select an assignment to read messages and review work.</p>}</section></div>}
+ const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
+ const visible=data?.tasks.filter(t=>t.assignment.profile===profile&&(filter==='all'||t.assignment.state===filter))||[];
+ const profiles:ReadonlyArray<ReturnType<typeof profileInfo>>=data?.tasks.some(t=>t.assignment.profile==='video')?[...PROFILES,LEGACY_VIDEO]:PROFILES;
+ const locked=busy||!!pending.current;
+ const email=task?.emailDraft;
+ function resetEvidence(){setNote('');setUrl('');setMessageId('');setThreadId('');setQualityDecision('changes_requested');}
+ function choose(id:ProfileId){setProfile(id);setSelected('');setRequestMode(false);setDepartment('');resetEvidence();}
+ function template(){const t=ROLE_BRIEFS[profile];if(t){setTitle(t.title);setBrief(t.brief);}}
+ async function save(action:string){
+  if(busy)return;setBusy(true);setError('');setSaved('');
+  try{
+   if(!pending.current){
+    const p=data?.parents.find(p=>p.source+':'+p.id===parent);
+    pending.current={at:Date.now(),body:{action,requestId:crypto.randomUUID(),...(action==='assign'?{profile,title,brief,assignee,deadline,parentId:p?.id,parentSource:p?.source,...(profile==='coordinator'&&requestMode?{requestDepartment:department}:{}),...(profile==='quality'?{ciSourceUrl}:{})}:{id:task?.id,expectedRemarks:task?.raw,text:note,url,qualityDecision,...(action==='recordEmailSent'?{providerMessageId:messageId,...(threadId?{providerThreadId:threadId}:{}),recipientEmail:email?.to,senderEmail:email?.from,emailKind:email?.kind}:{})})}};
+   }
+   if(Date.now()-pending.current.at>5*60*60*1000)throw Error('The retry window has ended. Check Task Management for the saved result before creating another assignment.');
+   const response=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending.current.body)}),result=await response.json() as {error?:string;id?:string};
+   if(!response.ok){if(response.status<500)pending.current=null;throw Error(result.error||'Save not confirmed.');}
+   const assigned=pending.current.body.action==='assign';pending.current=null;setSaved('Saved to Task Management.');
+   if(assigned){setTitle('');setBrief('');if(result.id)setSelected(result.id);}
+   resetEvidence();await load();
+  }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');}finally{setBusy(false);}
+ }
+ return <div className="workforce">
+  <header className="workforce-heading"><div><span className="eyebrow">Operations</span><h1>AI Marketing Team</h1><p>One coordinator, specialist roles and clear human ownership.</p></div><Button variant="outline" disabled={busy} onClick={()=>void load()}>Refresh activity</Button></header>
+  <section className="workforce-ownership" aria-label="Team structure">
+   <div><strong>You · Marketing Lead</strong><p>Direction, priorities, budgets and final decisions.</p></div>
+   <div><strong>P’A · Human Creative Owner</strong><p>Planner member A owns graphics, video and creative production. AI checks the finished work against your CI.</p></div>
+   <div><strong>Team Coordinator · AI coordination</strong><p>Requests data from planner contacts, follows up, checks evidence and brings decisions to you. Specialists report through the Coordinator.</p></div>
+  </section>
+  <aside className="workforce-connection"><strong>Automatic execution · not verified</strong><p>{data?.execution.detail||'Checking existing task sources. Profiles describe responsibilities, not live presence.'}</p><small>Existing task permissions and accountable team members apply. No paid AI API, credits or extra service is configured. Ad spending and launches need your explicit approval.</small></aside>
+  {error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p role="status">{saved}</p>}
+  {pending.current&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
+  <div className="workforce-profiles" aria-label="AI roles">{profiles.map(p=><button key={p.id} aria-pressed={profile===p.id} disabled={locked} onClick={()=>choose(p.id)}><strong>{p.name}</strong><span>{p.responsibility}</span><small>{data?data.tasks.filter(t=>t.assignment.profile===p.id&&t.assignment.state!=='approved').length+' open assignments':'Loading assignments…'}</small></button>)}</div>
+  <section className="workforce-role-brief" aria-label="Selected role responsibilities"><h2>{role.name}</h2><p>{role.deliverables}</p><small>{role.boundary}</small></section>
+  {!data&&!error&&<p role="status">Loading task records…</p>}
+  {data&&<div className="workforce-columns"><section>
+   <div className="workforce-queue-head"><h3>Task queue</h3><label>Show<select aria-label="Task state filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{Object.entries(STATE_LABELS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
+   {visible.length?visible.map(t=><button className="workforce-task" key={t.id} aria-pressed={selected===t.id} disabled={locked} onClick={()=>{setSelected(t.id);resetEvidence();}}><strong>{t.title}</strong><span>{STATE_LABELS[t.assignment.state]}</span>{t.assignment.request&&<span>Data · {t.assignment.request.stage}{t.assignment.request.email?' · email '+t.assignment.request.email.status:' · email not sent'}</span>}<small>{t.id} · {t.assignee} · {t.deadline||'No deadline'}</small><small>Last record: {t.assignment.events.at(-1)?.at||'Unavailable'}</small></button>):<p>No assignments in this view.</p>}
+   {data.canEdit&&profile!=='video'&&<details className="workforce-assign"><summary>Assign new work</summary><fieldset disabled={locked}>
+    <Button variant="outline" onClick={template}>Use role brief</Button>
+    {profile==='coordinator'&&<label className="workforce-checkbox"><input type="checkbox" checked={requestMode} onChange={e=>setRequestMode(e.target.checked)}/>This is a data request</label>}
+    <label>Title<Input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label>
+    <label>{requestMode&&profile==='coordinator'?'Exact information needed and acceptance criteria':'Brief and acceptance criteria'}<Textarea value={brief} maxLength={6000} onChange={e=>setBrief(e.target.value)}/></label>
+    {requestMode&&profile==='coordinator'&&<label>Department / team<Input value={department} maxLength={100} onChange={e=>setDepartment(e.target.value)}/></label>}
+    {profile==='quality'&&<label>Current CI reference (HTTPS)<Input type="url" value={ciSourceUrl} maxLength={2000} onChange={e=>setCiSourceUrl(e.target.value)}/></label>}
+    <label>Related record<select aria-label="Related record" value={parent} onChange={e=>setParent(e.target.value)}><option value="">Select content or project</option>{data.parents.map(p=><option key={p.source+':'+p.id} value={p.source+':'+p.id}>{p.title} · {p.id}</option>)}</select></label>
+    <label>{requestMode&&profile==='coordinator'?'Data owner / recipient':'Accountable team member'}<select aria-label="Accountable team member" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Choose existing member</option>{data.team.map(n=><option key={n}>{n}</option>)}</select></label>
+    {requestMode&&profile==='coordinator'&&<small>{data.contacts?.filter(c=>c.name===assignee).length===1&&data.contacts.find(c=>c.name===assignee)?.email||'Missing or ambiguous directory email blocks sending.'}</small>}
+    <small>Roles receive no separate login or additional access. Email requests use current planner contacts and Bass’s connected account.</small>
+    <label>Deadline<Input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
+    <Button disabled={!title.trim()||!brief.trim()||!parent||!assignee||profile==='quality'&&!ciSourceUrl.trim()||profile==='coordinator'&&requestMode&&(!department.trim()||!deadline)} onClick={()=>void save('assign')}>{requestMode&&profile==='coordinator'?'Queue data request':'Queue assignment'}</Button>
+   </fieldset></details>}
+  </section><section className="workforce-detail">{task?<>
+   <h3>{task.title}</h3><p>{STATE_LABELS[task.assignment.state]}</p><p className="workforce-text">{task.brief}</p><small>Task Management status: {task.taskStatus||'Unset'} · {task.id}</small>
+   {task.assignment.request&&<article className="workforce-deliverable"><h4>Data request · {task.assignment.request.stage}</h4><p>{task.assignment.request.department} · {task.assignment.request.recipient}</p><p>Email: {task.assignment.request.email?.status==='sent'?'Sent · recorded from provider evidence':task.assignment.request.email?.status==='unknown'?'Uncertain · reconcile Sent mail first':'Not sent'}</p>{task.assignment.request.email?.lastSentAt&&<small>Last sent: {task.assignment.request.email.lastSentAt} · {task.assignment.request.email.sentCount} recorded sends</small>}{task.assignment.request.evidenceUrl&&<a href={task.assignment.request.evidenceUrl} target="_blank" rel="noopener noreferrer">Open verified data source</a>}
+    {email&&<details><summary>Prepared email and delivery evidence</summary><p>From: {email.from}<br/>To: {email.to||'Missing directory email'}</p><strong>{email.subject}</strong><p className="workforce-text">{email.body}</p><small>{email.deliveryNote}</small>{email.blocked&&<p>{email.blocked}</p>}
+     {data.canEdit&&<fieldset disabled={locked}><label>Gmail message reference<Input value={messageId} maxLength={200} onChange={e=>setMessageId(e.target.value)}/></label><label>Gmail thread reference (optional)<Input value={threadId} maxLength={200} onChange={e=>setThreadId(e.target.value)}/></label><small>Only record an actual Gmail send result. Preparing this draft does not send email.</small><Button disabled={!note.trim()||!messageId.trim()||!email.to} onClick={()=>void save('recordEmailSent')}>Record confirmed email</Button><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('recordEmailUnknown')}>Record uncertain delivery</Button></fieldset>}
+    </details>}
+   </article>}
+   {task.assignment.ciSourceUrl&&<p><a href={task.assignment.ciSourceUrl} target="_blank" rel="noopener noreferrer">Open this assignment’s CI reference</a></p>}
+   {task.assignment.qualityReview&&<p>Quality outcome: {task.assignment.qualityReview.decision.replaceAll('_',' ')}. This report does not change graphic or publishing approval.</p>}
+   {task.assignment.deliverable&&<article className="workforce-deliverable"><h4>Returned deliverable</h4><p className="workforce-text">{task.assignment.deliverable.text}</p>{task.assignment.deliverable.url&&<a href={task.assignment.deliverable.url} target="_blank" rel="noopener noreferrer">Open deliverable</a>}<small>Submitted by {task.assignment.deliverable.actor} · {task.assignment.deliverable.at}</small></article>}
+   <h4>Messages and activity</h4><p>Updates are asynchronous and attributed to the signed-in member. Recorded work is not a live presence indicator.</p>
+   <ol className="workforce-events">{task.assignment.events.map((e,i)=><li key={i}><strong>{e.action} · {e.actor}</strong><small>{e.at}</small><p className="workforce-text">{e.text}</p></li>)}</ol>
+   {data.canEdit&&<fieldset disabled={locked}>
+    <label>Message, progress evidence or review note<Textarea value={note} maxLength={10000} onChange={e=>setNote(e.target.value)}/></label>
+    <label>{task.assignment.profile==='quality'?'Reviewed creative / evidence link (HTTPS)':'Deliverable / verified source link (HTTPS)'}<Input type="url" value={url} maxLength={2000} onChange={e=>setUrl(e.target.value)}/></label>
+    {task.assignment.profile==='quality'&&<label>Quality outcome<select aria-label="Quality outcome" value={qualityDecision} onChange={e=>setQualityDecision(e.target.value as QualityDecision)}><option value="changes_requested">Changes requested</option><option value="pass">Pass</option><option value="blocked">Blocked / cannot verify</option></select></label>}
+    <div className="workforce-actions"><Button disabled={!note.trim()} onClick={()=>void save('message')}>Send update</Button>
+     {['queued','revision','blocked'].includes(task.assignment.state)&&<Button disabled={!note.trim()} onClick={()=>void save('start')}>Record work started</Button>}
+     {task.assignment.request&&task.assignment.request.stage!=='verified'&&task.assignment.state!=='approved'&&<><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('followup')}>Record site follow-up</Button>{task.assignment.request.stage==='requested'&&<Button disabled={!note.trim()} onClick={()=>void save('receive')}>Record data received</Button>}{task.assignment.request.stage==='received'&&<Button disabled={!note.trim()||!url.trim()} onClick={()=>void save('verify')}>Verify received data</Button>}</>}
+     {['working','revision'].includes(task.assignment.state)&&<Button disabled={!note.trim()||!!task.assignment.request&&task.assignment.request.stage!=='verified'} onClick={()=>void save('submit')}>Return deliverable</Button>}
+     {task.assignment.state!=='approved'&&<Button variant="outline" disabled={!note.trim()} onClick={()=>void save('block')}>Report blocker</Button>}
+     {task.assignment.state==='review'&&<><Button disabled={!note.trim()} onClick={()=>void save('approve')}>Approve deliverable</Button><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('revise')}>Request revision</Button></>}
+    </div>
+   </fieldset>}
+  </>:<p>Select an assignment to read requests, messages and returned work.</p>}</section></div>}
  </div>;
 }
