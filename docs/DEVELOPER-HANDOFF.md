@@ -310,3 +310,10 @@ Validation: full npm run check passed, TypeScript and focused lint passed. Synth
 
 
 Shared orb release verified: PR #71 / source 7b3a62dfb4c581c65b9d56e6e147af008b965e44 deployed READY as dpl_CmxvDzaCezUp2H4NGsNJMWikM5os, canonical/tracking aliases present and aliasError null. Live AI page rendered the shared orb in the main AI rail (30px), top bar (29px), workspace and Coordinator panel/launcher; all inspected face animations were none at idle and during conversation loading. Top-bar chat opened/closed and restored focus. Studio also retained a visible chat launcher. No live command or business record was submitted.
+
+
+## AI sidebar fit and duplicate-icon cleanup — 2 December 2026
+
+Removed the top-bar Coordinator shortcut and breadcrumb orb as requested. The main company AI destination and global chat launcher remain. The desktop local rail now uses 244px with shrink-safe grid rows, wrapping role labels and dedicated switch space. Navigation labels no longer inherit badge styling; only counts do. Phone Team settings uses a two-column card grid (single column below360px), with no horizontal role carousel.
+
+Validation: full npm run check and focused workbench lint passed. Synthetic desktop and390px phone browser review found zero clipped switches and no horizontal document overflow; all nine roles remain available. No agent switch, approval or message was submitted. Rollback: source7b3a62dfb4c581c65b9d56e6e147af008b965e44 / dpl_CmxvDzaCezUp2H4NGsNJMWikM5os. Access and saved work unchanged.
