@@ -83,7 +83,7 @@ const fmt=(v:number|null|undefined)=>v===null||v===undefined?"—":v>=1e6?`${(v/
 const WAITING_STATUSES=new Set(["urgent","general","drafting","wait for approve","ready to post"]);
 const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-export default function Home({initialPage="Overview"}:{initialPage?:ActivePage}){
+export default function Home({initialPage="AI Workforce"}:{initialPage?:ActivePage}){
  const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[mobileHeaderVisible,setMobileHeaderVisible]=useState(true),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(null),[role,setRole]=useState<SiteRole>("custom"),[permissions,setPermissions]=useState<PermissionMap>(permissionsFor("custom")),[accessReady,setAccessReady]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false),[seenNoticeSignature,setSeenNoticeSignature]=useState("");
  const [accessFailed,setAccessFailed]=useState(false);
  const [studioPreset,setStudioPreset]=useState<Category[]|undefined>(undefined);
@@ -96,7 +96,7 @@ export default function Home({initialPage="Overview"}:{initialPage?:ActivePage})
   const selected=params.get('types')?.split('/')[0].replace(/^JoinTour$/,'Join-Tour').split(',').filter((type):type is Category=>['Content','Tasks','Projects','Exhibitions','Join-Tour'].includes(type));
   setStudioPreset(selected?.length?selected:undefined);
   const shortcut=Object.entries(PAGE_PATHS).find(([page,path])=>path===url&&page!=="Marketing Calendar");
-  setActivePage(project.kind?(project.kind==="Exhibitions"?"Exhibitions & Booths":project.kind==="Projects"?"Projects & Campaigns":"Join Tour"):shortcut?.[0]==="Planner"?"Studio":(shortcut?.[0] as ActivePage)||PATH_PAGES[window.location.pathname]||"Overview");
+  setActivePage(project.kind?(project.kind==="Exhibitions"?"Exhibitions & Booths":project.kind==="Projects"?"Projects & Campaigns":"Join Tour"):shortcut?.[0]==="Planner"?"Studio":(window.location.pathname==='/'?"AI Workforce":(shortcut?.[0] as ActivePage)||PATH_PAGES[window.location.pathname]||"AI Workforce"));
   if(window.location.pathname==='/studio'&&params.get('create')==='1')setStudioCreateRequest(current=>current+1);
  }
  const canViewPage=(page:ActivePage)=>page==="Studio"?(["marketing.content_studio","marketing.tasks","marketing.projects","marketing.exhibitions","marketing.join_tour","marketing.calendar"] as PageKey[]).some(key=>canView(permissions,key)):canView(permissions,PAGE_KEYS_BY_PAGE[page]);

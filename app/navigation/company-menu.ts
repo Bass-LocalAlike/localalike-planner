@@ -1,4 +1,4 @@
-import {House,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug} from 'lucide-react';
+import {BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug} from 'lucide-react';
 import AIOrb from '../workforce/ai-orb';
 export const futurePages=[
  ['Long-Term Partnerships','/long-term-partnerships','marketing.partnerships','Partnership management is being updated.'],
@@ -19,7 +19,6 @@ export const futurePages=[
 ] as const;
 export type FuturePage=(typeof futurePages)[number][0];
 export const COMPANY_MENU=[
- {id:'home',label:'Home',icon:House,description:'Your starting point',items:[['Overview','Overview',LayoutDashboard]]},
  {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Personalized Dashboard',ChartNoAxesCombined]]},
  {id:'workspace',label:'My Workspace',icon:UserRound,description:'Your work & decisions',items:[['My Tasks','My Tasks',ListTodo],['My Approvals','My Approvals',FileCheck2]]},
  {id:'ai',label:'AI',icon:AIOrb,description:'Your AI workspace',items:[['AI Workforce','AI Workspace',AIOrb]]},

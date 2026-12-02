@@ -47,7 +47,8 @@ export function createOffice(host:HTMLDivElement,labels:HTMLDivElement,options:O
  }
  type Actor={group:T.Group;body:T.Group;left:T.Group;right:T.Group;feet:T.Mesh[];tea:T.Group;badge:HTMLButtonElement;ignore:string[];seat:number;completion:string;celebrate:number;wait:number;eyes:T.Mesh[];id:OfficeAgent|'bass';home:FloorPoint;target:FloorPoint;path:FloorPoint[];label:HTMLButtonElement;enabled:boolean;phase:number};
  const actors:Actor[]=[];
- function character(id:OfficeAgent|'bass',p:FloorPoint){const group=new T.Group(),body=new T.Group();group.position.set(p.x,0,p.z);group.scale.setScalar(1.2);group.add(body);room.add(group);const color=id==='bass'?'#b1a0df':palette[id],skin=material(color,.78,0),trim=material('#f6f4ff',.65),accent=material(id==='coordinator'?'#a58afb':'#78658e',.7);
+ function character(id:OfficeAgent|'bass',p:FloorPoint){const group=new T.Group(),body=new T.Group();group.position.set(p.x,0,p.z);group.scale.setScalar(1.2);group.add(body);room.add(group);const color=id==='bass'?'#b1a0df':palette[id],skin=material(color,.28,.08),trim=material('#f6f4ff',.65),accent=material(id==='coordinator'?'#a58afb':'#78658e',.7);
+ skin.emissive.set(color);skin.emissiveIntensity=.1;
  sphere(body,.53,0,1.09,0,skin,1,.96,.94);sphere(body,.3,0,.57,0,skin,.96,1,.9);
  function arm(x:number){const pivot=new T.Group();pivot.position.set(x,.8,.02);body.add(pivot);mesh(new T.CapsuleGeometry(.105,.23,6,12),skin,pivot,0,-.13,0);sphere(pivot,.12,0,-.3,.01,skin);return pivot;}const left=arm(-.4),right=arm(.4);
  const feet=[sphere(body,.135,-.17,.22,.1,skin,1,.8,1.5),sphere(body,.135,.17,.22,.1,skin,1,.8,1.5)];const eyes=[box(body,.055,.17,.04,-.14,1.12,.49,trim,.025),box(body,.055,.17,.04,.14,1.12,.49,trim,.025)];
@@ -55,7 +56,7 @@ export function createOffice(host:HTMLDivElement,labels:HTMLDivElement,options:O
  const headgear=new T.Group();body.add(headgear);
  if(id==='coordinator'){const cap=sphere(headgear,.5,0,1.35,0,accent,1,.42,1);cap.rotation.z=-.08;box(headgear,.61,.055,.34,0,1.34,.32,accent,.06);torus(headgear,.49,.045,0,1.12,0,trim);sphere(headgear,.16,-.49,1.06,0,accent,.5,1,1);sphere(headgear,.16,.49,1.06,0,accent,.5,1,1);box(headgear,.04,.045,.34,.49,.93,.18,accent,.02);sphere(headgear,.055,.47,.93,.35,trim);}
  if(id==='social'){const hat=sphere(headgear,.51,0,1.4,0,material('#df9652'),1,.42,1);hat.rotation.z=.07;for(const x of [-.23,.23])box(headgear,.35,.18,.09,x,1.51,.24,dark,.07);box(headgear,.36,.25,.15,.46,.55,.3,dark,.04);const lens=cyl(headgear,.09,.09,.07,.46,.55,.4,silver);lens.rotation.x=Math.PI/2;}
- if(id==='quality'){for(const x of [-.16,.16]){torus(headgear,.17,.025,x,1.12,.43,trim);}box(headgear,.12,.025,.02,0,1.12,.46,trim,.009);box(headgear,.28,.4,.045,.42,.6,.28,green,.025);for(let i=0;i<3;i++)box(headgear,.15,.018,.01,.43,.69-i*.09,.31,trim,.004);}
+ if(id==='quality'){for(const x of [-.16,.16]){torus(headgear,.18,.025,x,1.12,.535,trim);}box(headgear,.12,.025,.02,0,1.12,.55,trim,.009);box(headgear,.28,.4,.045,.42,.6,.28,green,.025);for(let i=0;i<3;i++)box(headgear,.15,.018,.01,.43,.69-i*.09,.31,trim,.004);}
  if(id==='research'||id==='join_tour'){const hat=material(id==='research'?'#bb9e7b':'#e3b6a8');const brim=cyl(headgear,.65,.65,.055,0,1.43,0,hat);brim.rotation.z=-.05;cyl(headgear,.27,.4,.3,0,1.58,-.03,hat);box(headgear,.27,.42,.2,-.35,.66,-.24,wood,.07);if(id==='research')box(headgear,.35,.3,.045,.43,.65,.2,material('#c6e3f5'),.025);}
  if(id==='ads'){for(const x of [-.52,.52])sphere(headgear,.17,x,1.1,0,trim,.5,1,1);box(headgear,.69,.2,.1,0,1.39,.25,accent,.07);for(let i=0;i<3;i++)box(headgear,.06,.1+i*.08,.04,.36+i*.08,.65,.4,trim,.01);}
  if(id==='marketing_project'){for(const x of [-.51,.51])sphere(headgear,.15,x,1.09,0,trim,.5,1,1);box(headgear,.45,.3,.04,.4,.61,.26,silver,.03);}
@@ -90,6 +91,11 @@ export function createOffice(host:HTMLDivElement,labels:HTMLDivElement,options:O
    a.left.rotation.x=working?-.85+gesture*.3:gesture;a.right.rotation.x=working?-.85-gesture*.3:-gesture;if(working&&a.id==='quality')a.right.rotation.x=-1.6+Math.sin(phase)*.1;if(working&&a.id==='research')a.right.rotation.x=-1.2;if(status?.kind==='meeting'){a.left.rotation.x=-.45;a.right.rotation.x=-.5;}a.left.rotation.z=0;a.right.rotation.z=0;
    if(waiting&&!reduced){a.right.rotation.z=age<900000||Math.sin(phase*.35)>.97?-1.8:age>7200000?-.5:-.12;}
    if(thinking&&!reduced){a.right.rotation.x=-.9;a.right.rotation.z=-.25;}
+   // Ambient looking/stretching expresses presence, never task execution.
+   const ambient=!reduced&&!moving&&!working&&!thinking&&!talking&&status?.kind!=='meeting';
+   a.body.rotation.y=T.MathUtils.damp(a.body.rotation.y,ambient?Math.sin(phase*.23)*.09:0,5,dt);
+   const stretch=ambient&&active?Math.pow(Math.max(0,Math.sin(phase*.09)),24):0;
+   if(stretch>.02){a.left.rotation.z=stretch*.65;a.right.rotation.z=-stretch*.65;a.left.rotation.x=-stretch*.3;a.right.rotation.x=-stretch*.3;}
    // Tea breaks are cosmetic; productive poses require explicit current activity evidence.
    const sip=rest&&!reduced?Math.pow(Math.max(0,Math.sin(phase*.32)),12):0;a.tea.visible=rest;if(rest){a.right.rotation.x=-sip*1.2;a.right.rotation.z=-sip*1.2;}
    a.feet.forEach((foot,i)=>{foot.position.y=.22+(moving&&!reduced?Math.max(0,Math.sin(phase*10+i*Math.PI))*.1:0);foot.position.z=.1+(moving&&!reduced?Math.sin(phase*10+i*Math.PI)*.08:0);});a.eyes.forEach(eye=>eye.scale.y=active?(reduced?1:Math.sin(phase*.9)>.997?.12:waiting&&age>7200000?.6:1):.14);
