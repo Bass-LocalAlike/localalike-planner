@@ -482,3 +482,6 @@ Chat-identity release: PR110 merged as9b6dc5b45a9ba033b13cdfc4bcf394311cdacc73; 
 
 
 Character attention polish: added a restrained, damped eye lead toward the nearby leader while available/waiting, plus small staggered idle glances. Walking and productive poses retain focus; quiet/reduced motion and paused agents centre the eyes. Only eye positions move, leaving glasses/hats fixed and source statuses unchanged. Synthetic browser approached Clara, inspected the zoomed scene during conversation and after close, and confirmed recognisable glasses/eyes with no errors. This is subtle character acting, not a claim of cinematic animation fidelity. Full check/build, TypeScript and focused lint passed. Rollback9b6dc5b45a9ba033b13cdfc4bcf394311cdacc73 / dpl_Eo4jHGmAxiAzG965P1L7GAKDPNck.
+
+
+Eye-focus release: PR112 merged as e2ebd5cef18c3b63f2755a954560038696d104ac; explicit deployment dpl_62nRBdfj5z3TN9AaFhv8vw3X3mgD verified READY with exact source SHA, canonical aliases and aliasError null. Synthetic rendered scene and full checks above; no agent message or source data write.
