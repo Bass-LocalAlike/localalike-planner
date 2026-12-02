@@ -455,3 +455,10 @@ Validation: full npm run check/build, focused lint and standalone TypeScript. Ne
 
 
 Ambient-break release verified: PR96 merge7fe16843cfeef4f564b4dea073f9c4f6cf0d5033 explicitly deployed READY as dpl_ApDMdJyo971q1wYhdW4ET2unBWWA, canonical planner/tracking aliases and aliasError null. Live root showed Ari leave his workstation, follow the aisle and arrive at the tea corner while preserving Waiting for you and the accessible Decorative tea break annotation. Quiet/reduced preferences were read correctly (both false during this test), no browser errors, and no business write or live worker execution was submitted. Complete build/check, sampled break-route tests and synthetic interruption/return checks passed as recorded above. Current next-pass work remains richer original activity stories, phone/reduced-motion interaction QA, selected/scroll retention and authenticated site-wide help; preserve the existing bounded ten-minute continuation.
+
+
+## AI view memory — overnight 3 December 2026
+
+Reviews, questions and team panels now remain mounted and hidden when inactive, preserving native expansion state, report scroll and form inputs. A small view-memory controller captures central scroll before switching and restores it in the layout phase, without animated scroll jumps. Hidden panels are forcibly removed from layout/focus; the already-retained office still pauses its renderer. The dock effect now uses its stable setter directly, removing the earlier hook-dependency warning. No localStorage, server writes or new data access introduced.
+
+Synthetic browser verified two expanded question cards and an unsent draft survived Office and Team switches; central scroll439.5px restored exactly after a settled scroll. No browser errors. Full npm run check/build, standalone TypeScript and focused lint validation recorded for this source. Prior rollback application7fe16843cfeef4f564b4dea073f9c4f6cf0d5033 / dpl_ApDMdJyo971q1wYhdW4ET2unBWWA; documentation mainb77d09b24dc1fc10344a3aa5f8ede3155f9f1648. Continue phone/reduced-motion verification and broader authenticated help in subsequent bounded overnight passes.
