@@ -470,3 +470,6 @@ Compact-control release: PR106 merged as d66e853314b86723593c7a085f96c631d58c136
 
 
 Proposal note memory repair: switching review packets previously erased the unsent review note. Notes are now kept separately by permanent proposal task ID for this mounted workspace session; packet switching still resets action mode, and successful review clears its own note. No browser storage or new source writes introduced. Synthetic browser typed distinct drafts into two proposals, switched back and forth and confirmed each original text remained isolated; no approval/send performed and no console errors. Full npm run check/build, TypeScript and focused lint passed. Rollback d66e853314b86723593c7a085f96c631d58c1363 / dpl_Gc554xek82nsXtL8h4ugoJjyjA1j.
+
+
+Review-note release: PR108 merged as c0ce6c407afcbdaf6472c5099ae857e71f17e75b. Explicit deployment dpl_5xztqd7qCh4jXV1pjzXTXFX9WEhY verified READY, canonical aliases and aliasError null. Note isolation was browser-verified on synthetic proposals; no live notes/approvals were submitted. Late confirmed review receipts clear the matching task draft even if another proposal is selected.
