@@ -514,3 +514,6 @@ Review-note release: PR108 merged as c0ce6c407afcbdaf6472c5099ae857e71f17e75b. E
 
 
 Office chat identity repair: quiet-mode approach QA found the desktop dock compressed Clara’s role into a tall word stack. The header now gives name/role a full bounded text row and moves history/close controls below it, with a smaller avatar spanning both rows. Role text truncates as one line rather than letter wrapping; accessible full heading remains. Browser measured Clara heading106×25px with role10px high and verified compact readable rendering, retained scene clearance, and no console errors. Quiet-mode direct approach opened the correct agent without a send. Full check/build passed. Rollback c0ce6c407afcbdaf6472c5099ae857e71f17e75b / dpl_5xztqd7qCh4jXV1pjzXTXFX9WEhY.
+
+
+Chat-identity release: PR110 merged as9b6dc5b45a9ba033b13cdfc4bcf394311cdacc73; explicit deployment dpl_Eo4jHGmAxiAzG965P1L7GAKDPNck verified READY, exact SHA, canonical aliases and aliasError null. Desktop synthetic visual QA and full check/build documented above. No live record or message changes.
