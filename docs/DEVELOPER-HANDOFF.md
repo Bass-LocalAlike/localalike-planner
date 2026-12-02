@@ -544,3 +544,6 @@ Eyewear release: PR118 merged as20c8b31321a6c549ecbd721c999b8e742de517a7; explic
 
 
 Ambient break fairness: fixed-order scanning could let early sidebar roles start another break before long-overdue later roles. When no visitor is active, candidates are now considered by oldest due time; eligibility, one-visitor limit, cooldowns and collision checks remain. No per-frame sorting while a visitor is circulating. Browser observed Ari tea → Clara plant care → Atlas look-around → Milo stretch, with zero errors. Full check/build, TypeScript and lint passed. No source status or business changes. Rollback20c8b31321a6c549ecbd721c999b8e742de517a7 / dpl_7843ojKz2CyZxqjYUeX6cMDfu9aJ.
+
+
+Fair-break release: PR120 merged as708fd0201eed781601800900113a8563cac03bac; explicit deployment dpl_2dEA5SP34qT9QWjJvYWgWsjw4gfF verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and four-activity synthetic browser sequence above. No record/message changes.
