@@ -533,3 +533,6 @@ Camera interruption repair: Reset and OrbitControls start events now cancel an i
 
 
 Camera-interruption release: PR128 merged asf61a0adf1813aa1e32ce5eeecffbada2cfd9b8bf; explicit deployment dpl_Dbvv9mDV6y1uZWLzRiUkE5krPQxf verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and390px synthetic reset QA above. No record/message changes.
+
+
+Gesture separation repair: the canvas formerly compared only release distance to the last contact start, so a pinch, cancelled contact or out-and-back drag could become a floor/character tap. Added a small contact tracker that rejects multi-touch for the whole gesture, remembers crossed drag threshold, ignores unstarted/right-button releases and resets after all contacts end. Pointer move/cancel listeners are disposed. Focused regressions cover pinch release order, cancelled contacts, circular drag return and recovery to a clean tap. Browser drag opened no chat, then an explicit Clara selection opened the correct chat with no errors. Full check/build, TypeScript and lint passed. Physical touch remains unverified. Rollbackf61a0adf1813aa1e32ce5eeecffbada2cfd9b8bf / dpl_Dbvv9mDV6y1uZWLzRiUkE5krPQxf.
