@@ -70,3 +70,5 @@ body:has(.ai-stable-shell) .ai-office-chat .ai-command-header h2{color:var(--off
 .ai-stable-shell .ai-view-content>section{animation:workspace-content-in 130ms ease-out}@keyframes workspace-content-in{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.ai-stable-shell:not(.is-office-view) .ai-view-content{inset:88px 4px calc(var(--office-dock-height,65px) + 24px) 64px;padding:8px}.ai-stable-shell .ai-welcome h1{font-size:21px}.ai-stable-shell .ai-packet-picker{grid-template-columns:1fr}.ai-stable-shell .ai-report-panel{padding:8px 12px;max-height:none}.ai-stable-shell .ai-artifact>header,.ai-stable-shell .ai-review-footer{padding:14px}.ai-stable-shell .ai-review-buttons{flex-wrap:wrap;margin-left:0}.ai-stable-shell .ai-report-tabs{padding:0 12px}.ai-stable-shell .ai-question-card>summary{padding:12px}}
 @media(prefers-reduced-motion:reduce){.ai-stable-shell .ai-view-content>section{animation:none}}
+
+.ai-workbench.ai-stable-shell{color:var(--office-text,var(--foreground))}
