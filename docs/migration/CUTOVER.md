@@ -518,3 +518,6 @@ Report-memory release: PR122 merged as3f29d634e9b5f5ca2ea9c8fdddbbed83b3c71b0d; 
 
 
 Quiet-quality pose repair: audit found Clara’s working-arm sinusoid bypassed the shared quiet/reduced-motion gate. It now retains the static review pose while suppressing that oscillation. Synthetic fixture supplied an explicitly fresh quality activity lease; browser verified Working remained visible after Quiet mode and no errors occurred. This is synthetic activity, not a live-worker claim. OS-level reduced-motion remains untested physically. Full check/build, TypeScript and lint passed. Rollback3f29d634e9b5f5ca2ea9c8fdddbbed83b3c71b0d / dpl_BnDCMEqppRswtCZ6M93EqQDKW6mA.
+
+
+Quiet-quality release: PR124 merged as36a3f569e0f453cbca93a7d5e89a8d4a041763f9; explicit deployment dpl_6LBMwba9QdBijorYZDqK1f52aJnD verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic quiet-working QA above. No live worker invocation or record/message changes.
