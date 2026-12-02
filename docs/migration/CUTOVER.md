@@ -181,3 +181,9 @@ Planner tasks/notifications replace outgoing Coordinator email; incoming Local A
 PR #49 source bb9ea6978c999f33a78f6e4cc0e092603a521ce1 / dpl_A5TgyieqU8sbexvS151A4zoZHiWD READY with existing aliases. Live owner task notices and exact task URL navigation observed; isolated update/unread/readback cycle passed. T463 approved scope saved/read back. Existing local heartbeat rewritten to Coordinator only and ACTIVE hourly, new-email cutoff 2026-12-01 17:43:26 UTC. All other AI roles/publishing paused. Incoming inbox read works separately; full unattended email intake remains unverified. No outbound email was sent. See the handoff for delivery limits, rollback and the PR #50 viewport follow-up.
 
 PR #50 viewport follow-up is READY: b5054610216f75504b9f9b64f4f71c07303be083 / dpl_DATPXciiq1rwRXqHpykZMjfADoaH, existing aliases assigned and aliasError null. This source also retains the Coordinator-only role text and private notifications.
+
+## Link Tracker optional associations (2 Dec 2026)
+
+New tracking links may reference one unposted content record, one Active project record, or neither. No-Asset content is allowed; Posted/Published content and non-Active projects are omitted and rejected on new association saves. Source category/page permissions and unique permanent IDs are checked on the server. Manual URLs do not require the source backend. Existing tracked URLs, UTMs, click history and redirects remain intact.
+
+An additive `tracked_link_associations` table stores the selected permanent record ID/type, transactionally with the link insert; legacy planner_row and association snapshots remain supported. The table is created idempotently on the existing database. No Apps Script release is required. Rollback application: source `b5054610216f75504b9f9b64f4f71c07303be083`, deployment `dpl_DATPXciiq1rwRXqHpykZMjfADoaH`; leave additive association rows intact if rolling back.
