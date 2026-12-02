@@ -91,3 +91,5 @@ body:has(.ai-stable-shell) .ai-office-chat .ai-command-header h2{color:var(--off
 /* The workspace owns document scrolling; avoid a second trapped scroll region. */
 .ai-stable-shell .ai-report-panel{max-height:none;overflow:visible}
 .ai-stable-shell .ai-review-footer{top:0}
+
+.ai-stable-shell .ai-report-tabs>button{white-space:nowrap}.ai-stable-shell .ai-report-tabs>button>small{font-size:9px;opacity:.7;font-weight:500}

@@ -559,3 +559,6 @@ Quiet-quality pose repair: audit found Clara’s working-arm sinusoid bypassed t
 
 
 Quiet-quality release: PR124 merged as36a3f569e0f453cbca93a7d5e89a8d4a041763f9; explicit deployment dpl_6LBMwba9QdBijorYZDqK1f52aJnD verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic quiet-working QA above. No live worker invocation or record/message changes.
+
+
+Distinct report labels: multiple same-role supporting reports previously had identical tab names. Tabs now include their permanent report ID and expose the full report title as a tooltip, retaining Proposal as the primary label. Synthetic browser selected Research TEST-T3 and rendered its correct evidence with no errors. Full check/build, TypeScript and lint passed. No approval/send. Rollback36a3f569e0f453cbca93a7d5e89a8d4a041763f9 / dpl_6LBMwba9QdBijorYZDqK1f52aJnD.
