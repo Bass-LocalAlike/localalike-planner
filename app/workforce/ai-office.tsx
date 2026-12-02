@@ -20,7 +20,7 @@ export default function AIOffice({tasks,controls,canEdit,canControl,observedAt,a
  const {resolvedTheme}=useTheme();
  const chat=useCoordinatorChat(),viewport=useRef<HTMLDivElement>(null);
  const [walking,setWalking]=useState(false),[near,setNear]=useState<ProfileId|null>(null),[quiet,setQuiet]=useState(false),[meetingOpen,setMeetingOpen]=useState(false),[participants,setParticipants]=useState<ProfileId[]>([]),[project,setProject]=useState(''),[meetingRecord,setMeetingRecord]=useState(''),[agenda,setAgenda]=useState(''),[notice,setNotice]=useState(''),[artReady,setArtReady]=useState(false),[artError,setArtError]=useState(false),[artAttempt,setArtAttempt]=useState(0);
- const {setOfficeMode,commandLocked,openChat}=chat;
+ const {commandLocked,openChat}=chat;
  useEffect(()=>{document.body.classList.toggle('office-quiet',quiet);return()=>document.body.classList.remove('office-quiet');},[quiet]);
  const finished=useRef(chat.conversationFinished);
  const [clock,setClock]=useState(Date.now),[offset,setOffset]=useState(0);
@@ -31,7 +31,7 @@ export default function AIOffice({tasks,controls,canEdit,canControl,observedAt,a
  const activeMeetingId=activeMeeting?.id;
 
  const projects=Array.from(new Map([...tasks.filter(t=>t.parentSource==='Project'&&t.parentId).map(t=>[t.parentId!,{id:t.parentId!,title:t.parentId!}] as const),...parents.filter(p=>p.source==='Project').map(p=>[p.id,{id:p.id,title:p.title}] as const)]).values());
- useEffect(()=>{setOfficeMode(true);const host=viewport.current?.querySelector<HTMLElement>('.office-webgl');function measure(){if(!host)return;const r=host.getBoundingClientRect();const width=Math.min(r.width,680);document.documentElement.style.setProperty('--office-dock-left',`${r.left+(r.width-width)/2}px`);document.documentElement.style.setProperty('--office-dock-width',`${width}px`);}const resize=new ResizeObserver(measure);if(host)resize.observe(host);window.addEventListener('resize',measure);measure();return()=>{setOfficeMode(false);resize.disconnect();window.removeEventListener('resize',measure);};},[setOfficeMode]);
+ useEffect(()=>{const host=viewport.current?.querySelector<HTMLElement>('.office-webgl');function measure(){if(!host)return;const r=host.getBoundingClientRect();const width=Math.min(r.width,680);document.documentElement.style.setProperty('--office-dock-left',`${r.left+(r.width-width)/2}px`);document.documentElement.style.setProperty('--office-dock-width',`${width}px`);}const resize=new ResizeObserver(measure);if(host)resize.observe(host);window.addEventListener('resize',measure);measure();return()=>{resize.disconnect();window.removeEventListener('resize',measure);};},[]);
  useEffect(()=>{if(finished.current!==chat.conversationFinished){finished.current=chat.conversationFinished;queueMicrotask(()=>{setNear(null);setNotice('Message saved to the task.');});}},[chat.conversationFinished]);
  const engine=useRef<OfficeEngine|null>(null),canvas=useRef<HTMLDivElement>(null),labels=useRef<HTMLDivElement>(null),live=useRef({commandLocked,openChat,onTask});
  useEffect(()=>{live.current={commandLocked,openChat,onTask};},[commandLocked,openChat,onTask]);
