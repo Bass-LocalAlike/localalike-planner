@@ -59,3 +59,6 @@ assert.equal(floorSegmentOpen({x:0,z:-7},{x:0,z:-5.5}),false,'board interior blo
 assert.equal(floorSegmentOpen({x:-5,z:-2},{x:-5,z:2}),true,'clear aisle remains traversable');
 assert.equal(floorSegmentOpen({x:-5,z:-2},{x:-5,z:2},[],[{id:'person',x:-5,z:0,w:2,d:2,radius:1}]),false,'occupied actor circle blocks smoothing');
 console.log('PASS exact rectangle/circle segment tests reject the previously missed thin desk corner.');
+
+const {createOfficeTap}=await import('../app/workforce/office-pointer.ts');
+const tap=createOfficeTap();tap.down(1,0,0);assert.equal(tap.up(1,2,2),true);tap.down(1,0,0);tap.move(1,20,0);assert.equal(tap.up(1,0,0),false);tap.down(1,0,0);tap.down(2,1,1);assert.equal(tap.up(2,1,1),false);assert.equal(tap.up(1,0,0),false);tap.down(1,0,0);tap.cancel(1);assert.equal(tap.up(1,0,0),false);tap.down(3,4,4);assert.equal(tap.up(3,4,4),true);assert.equal(tap.up(99,0,0),false);console.log('PASS floor tap rejects multi-touch, cancelled contacts, unstarted releases and out-and-back drags; next clean tap recovers.');
