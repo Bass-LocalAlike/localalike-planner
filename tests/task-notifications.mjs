@@ -19,3 +19,12 @@ assert.equal(taskNotices(table,people,'',now).length,0);assert.equal(taskNotices
 const alert={...charter,events:[{at:now.toISOString(),actor:'bass@localalike.com',action:'message',text:'[Decision needed] Confirm the data owner.'}]};table.rows[5].values[headers.indexOf('Remarks')]=encode(alert);assert.equal(taskNotices(table,people,'a@example.invalid',now).some(n=>n.taskId==='T6'),true,'actionable Coordinator escalation appears');assert.equal(taskNotices(table,people,'a@example.invalid',now).find(n=>n.taskId==='T6').href,'/ai-workforce?task=T6');
 add('T7',{'Task Description':'Custom closed','Assigned To':'A',Status:'Archived'});assert.equal(taskNotices(table,people,'a@example.invalid',now,['Archived']).some(n=>n.taskId==='T7'),false);
 console.log('PASS private task notices: exact ownership/email precedence, ambiguous identities denied, terminal/charter suppression, changed-message versions, deep links and Bangkok deadlines.');
+
+const {advance}=await import('../lib/workforce/model.ts');
+const {pendingQuestions}=await import('../lib/workforce/controls.ts');
+const withToggle={...alert,events:[...alert.events,{at:now.toISOString(),actor:'bass@localalike.com',action:'setAgent',text:'social off'}]};
+table.rows[5].values[headers.indexOf('Remarks')]=encode(withToggle);
+assert.match(taskNotices(table,people,'a@example.invalid',now).find(n=>n.taskId==='T6').detail,/Confirm the data owner/,'switching does not hide unanswered questions');
+const replied=advance(withToggle,'answer',{text:'Existing project owner.',questionRef:pendingQuestions(withToggle)[0].ref},'bass@localalike.com',now.toISOString());
+table.rows[5].values[headers.indexOf('Remarks')]=encode(replied);
+assert.equal(taskNotices(table,people,'a@example.invalid',now).some(n=>n.taskId==='T6'),false,'answered charter question leaves the inbox and bell');

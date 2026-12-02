@@ -1,3 +1,4 @@
+import {agentStates,controlTask,isOwner} from '@/lib/workforce/controls';
 import {directoryContacts,type Contact} from '@/lib/workforce/email';
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
@@ -24,7 +25,7 @@ export async function GET(){try{
  const data=await callStudio({action:'v4.studio',sheets:['Tracker'],currentUserEmail:ctx.user.email}) as unknown as Dataset;
  if(!data.tables.Tracker)throw Error('Task source unavailable.');
  let team:string[]=[],contacts:Contact[]=[];if(ctx.permission.edit){const directory=await callStudio({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as unknown as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>};contacts=directoryContacts(directory);team=contacts.map(c=>c.name);}
- return NextResponse.json({tasks:queue(data.tables.Tracker).map(task=>({...task,emailDraft:null})),contacts,parents:ctx.permission.edit?await parents(ctx.user.email):[],team,canEdit:ctx.permission.edit,execution:{verified:false,mode:'external-workflow',detail:'Assignments are saved here. An authorized desktop workflow can pick them up using existing connections. Unattended pickup, email and delivery remain unverified until a real scheduled round trip is recorded.'}}, {headers});
+ return NextResponse.json({controls:agentStates(controlTask(queue(data.tables.Tracker))?.assignment),controlTaskId:controlTask(queue(data.tables.Tracker))?.id,canControl:isOwner(ctx.user.email),tasks:queue(data.tables.Tracker).map(task=>({...task,emailDraft:null})),contacts,parents:ctx.permission.edit?await parents(ctx.user.email):[],team,canEdit:ctx.permission.edit,execution:{verified:false,mode:'external-workflow',detail:'Assignments are saved here. An authorized desktop workflow can pick them up using existing connections. Unattended pickup, email and delivery remain unverified until a real scheduled round trip is recorded.'}}, {headers});
  }catch{return NextResponse.json({error:'Workforce sources could not be loaded. Refresh or check the existing Planner connection.'},{status:502,headers});}}
 export async function POST(request:Request){try{
  const ctx=await context();if(!ctx)return NextResponse.json({error:'Sign in required'},{status:401,headers});if(!ctx.permission.edit)return NextResponse.json({error:'Task editing permission required'},{status:403,headers});

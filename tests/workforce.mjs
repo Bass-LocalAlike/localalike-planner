@@ -96,3 +96,32 @@ assert.equal(queue(table)[0].assignment.request.email.to,'bass@localalike.com');
 console.log('PASS owner-confirmed central mailbox retains named ownership and rejects mismatched receipt attribution. Synthetic only.');
 
 assert.deepEqual(directoryContacts({headers:['Display Name','Active Members','Email','Status'],rows:[{values:['Stale','Canonical','real@example.invalid','Active']},{values:['Old','Inactive','old@example.invalid','Inactive']}]}),[{name:'Canonical',email:'real@example.invalid'}],'workforce uses the canonical active assignment roster');
+
+// Owner controls and question replies must remain safe through replay and conflicts.
+const {agentEnabled,controlTask,pendingQuestions}=await import('../lib/workforce/controls.ts');
+const control={version:1,profile:'coordinator',state:'queued',events:[]};
+const controlRow={id:'TEST-CONTROL',row:3,values:names.map(name=>name==='Task Description'?'Standing charter — Team Coordinator':name==='Remarks'?encode(control):'')};
+table.rows.push(controlRow);
+assert.equal(agentEnabled('social',control),true);
+assert.equal(agentEnabled('ads',control),false);
+const toggle={action:'setAgent',id:'TEST-CONTROL',profile:'social',enabled:false,requestId:'test-toggle-off-001',expectedRemarks:encode(control)};
+await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Marketing Lead/);
+await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);
+const countBeforeReplay=writes;await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);assert.equal(writes,countBeforeReplay);
+assert.equal(agentEnabled('social',controlTask(queue(table)).assignment),false);
+table.rows.push({id:'TEST-PAUSED-SOCIAL',row:4,values:names.map(name=>name==='Task Description'?'Paused execution test':name==='Remarks'?encode({version:1,profile:'social',state:'queued',events:[]}):'')});
+const currentSocial=queue(table).find(t=>t.id==='TEST-PAUSED-SOCIAL');
+await assert.rejects(()=>saveAssignment(call,{action:'start',id:currentSocial.id,requestId:'test-paused-start',expectedRemarks:currentSocial.raw,text:'Attempt execution'},actor,async()=>true),/agent is off/);
+await assert.rejects(()=>saveAssignment(call,{...toggle,requestId:'test-stale-toggle',enabled:true},'bass@localalike.com',async()=>true),/changed/);
+const question1=advance(control,'ask',{text:'Who owns the confirmed campaign report?'},actor,'2026-12-02T10:00:00Z');
+const question2=advance(question1,'ask',{text:'What deadline has the data owner agreed?'},actor,'2026-12-02T10:01:00Z');
+const first=pendingQuestions(question2)[0];
+const answered=advance(question2,'answer',{text:'Use the existing project owner.',questionRef:first.ref},'bass@localalike.com','2026-12-02T10:02:00Z');
+assert.equal(pendingQuestions(answered).length,1);assert.equal(answered.state,'queued','reply does not approve or execute');
+assert.throws(()=>advance(answered,'answer',{text:'repeat',questionRef:first.ref},actor,'2026-12-02T10:03:00Z'),/already answered/);
+assert.throws(()=>advance(answered,'answer',{text:'invented',questionRef:'not-a-question'},actor,'2026-12-02T10:03:00Z'),/unavailable/);
+const definition={version:1,profile:'quality',purpose:'definition_review',state:'working',events:[]};
+const proposal=advance(definition,'submit',{text:'Proposed brief, acceptance criteria and unresolved questions.'},actor,'2026-12-02T10:04:00Z');
+assert.equal(proposal.state,'review');assert.equal(proposal.qualityReview,undefined,'brief improvement is not a quality pass');
+assert.equal(decode(encode(proposal)).purpose,'definition_review');
+console.log('PASS owner-only agent controls, paused execution gate, optimistic/replayed toggles, independent question replies and definition-only review.');
