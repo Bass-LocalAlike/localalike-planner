@@ -76,3 +76,5 @@
 @media print {
  .company-shell .workspace-title-repeated {position:static;width:auto;height:auto;clip:auto;overflow:visible}
 }
+.company-header-actions .company-ai-command{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:var(--accent);color:var(--primary);cursor:pointer}.company-ai-command svg{width:19px;height:19px}.company-ai-command:hover{background:var(--muted)}.company-ai-command:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+@media(max-width:760px){.company-header-actions .company-ai-command{width:32px;height:34px}.company-header-actions{gap:4px!important}}
