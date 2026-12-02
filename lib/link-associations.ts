@@ -1,11 +1,17 @@
+import {ongoing} from './studio/project-scope';
 import {projectCategory,value,type Dataset} from './studio/model';
 export type LinkAssociation={type:'content'|'project';id:string;row:number;title:string;campaign:string;channel:string;destination:string};
 export function linkAssociationChoices(data:Dataset):LinkAssociation[]{
+ const normalized=(s:string)=>s.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLowerCase();
+ const done=new Set(['posted','published','complete','completed','done','finished','closed','cancel','cancelled','canceled','archived','ลงแล้ว','ยกเลิก',...(data.completedStatuses||[]).map(normalized)]);
  const result:LinkAssociation[]=[];
  for(const source of ['Planner','Project'] as const){const table=data.tables[source];if(!table)continue;
  for(const row of table.rows){if(!row.id||table.rows.filter(r=>r.id===row.id).length!==1)continue;
  const get=(name:string)=>value(table,row,name),content=source==='Planner',status=get(content?'Prior/Status':'Status').trim().toLowerCase();
- if(content?['posted','published'].includes(status):status!=='active'||!projectCategory(get('Project Type')))continue;
+ const lifecycle=normalized(status);
+ const publishedLink=content&&['FB Post','IG Post'].some(field=>/^https?:\/\//i.test(get(field).trim()));
+ // Use the same project category and ongoing semantics as Studio's project picker.
+ if(content?(done.has(lifecycle)||publishedLink):projectCategory(get('Project Type'))!=='Projects'||!ongoing(lifecycle))continue;
  result.push({type:content?'content':'project',id:row.id,row:row.row,title:get(content?'Topic / Campaign':'Project Name')||row.id,campaign:get(content?'Project':'Project Name'),channel:content?get('Platform'):'',destination:content?get('Call to Action'):''});
  }}return result;
 }
