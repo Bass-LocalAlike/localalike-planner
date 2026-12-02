@@ -1,0 +1,46 @@
+'use client';
+import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
+import type {ProfileId} from '@/lib/workforce/model';
+import {AGENT_IDENTITIES,type AgentActivityState} from './agent-identity';
+import './agent-character.css';
+const watched=new Set<HTMLElement>();let observer:IntersectionObserver|undefined;
+function pauseHidden(){for(const el of watched)el.dataset.hidden=String(document.hidden);}
+function observe(el:HTMLElement){
+ if(!watched.size)document.addEventListener('visibilitychange',pauseHidden);
+ watched.add(el);el.dataset.hidden=String(document.hidden);el.style.setProperty('--agent-phase',`${-performance.now()/1000}s`);
+ observer??=new IntersectionObserver(entries=>{for(const entry of entries)(entry.target as HTMLElement).dataset.offscreen=String(!entry.isIntersecting);},{rootMargin:'20px'});observer.observe(el);
+ return()=>{observer?.unobserve(el);watched.delete(el);if(!watched.size){observer?.disconnect();observer=undefined;document.removeEventListener('visibilitychange',pauseHidden);}};
+}
+type Props={profile?:ProfileId;size?:number;state?:AgentActivityState;className?:string;audioLevel?:number};
+export default function AgentCharacter({profile='coordinator',size=40,state='idle',className='',audioLevel=0}:Props){
+ const [feedback,setFeedback]=useState<AgentActivityState|null>(null);
+ const feedbackTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ useEffect(()=>{function receive(event:Event){const detail=(event as CustomEvent<{profile:ProfileId;state:'completed'|'error'}>).detail;if(detail.profile!==profile)return;if(feedbackTimer.current)clearTimeout(feedbackTimer.current);setFeedback(detail.state);feedbackTimer.current=setTimeout(()=>setFeedback(null),1400);}window.addEventListener('la-agent-feedback',receive);return()=>{window.removeEventListener('la-agent-feedback',receive);if(feedbackTimer.current)clearTimeout(feedbackTimer.current);};},[profile]);
+ const shown=state==='working'?state:feedback||state;
+ const root=useRef<HTMLSpanElement>(null),id='agent-'+useId().replace(/[^\w-]/g,''),a=AGENT_IDENTITIES[profile];
+ useEffect(()=>root.current?observe(root.current):undefined,[]);
+ const compact=size<=44;
+ return <span ref={root} aria-hidden="true" className={`agent-character agent-${profile} state-${shown} ${compact?'is-compact':''} ${className}`} data-state={shown} style={{width:size,height:size,'--agent-color':a.color,'--agent-light':a.light,'--agent-period':a.period,'--audio-level':Math.max(0,Math.min(1,audioLevel))} as CSSProperties} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--look-x',`${((e.clientX-r.left)/r.width-.5)*3}px`);e.currentTarget.style.setProperty('--look-y',`${((e.clientY-r.top)/r.height-.5)*2}px`);}} onPointerLeave={e=>{e.currentTarget.style.setProperty('--look-x','0px');e.currentTarget.style.setProperty('--look-y','0px');}}>
+ <svg viewBox="0 0 100 100" fill="none" focusable="false"><defs>
+ <radialGradient id={id+'-body'} cx=".28" cy=".2" r=".85"><stop stopColor={a.light}/><stop offset=".42" stopColor={a.color}/><stop offset=".78" stopColor={a.color}/><stop offset="1" stopColor={a.light}/></radialGradient>
+ <radialGradient id={id+'-shine'} cx=".26" cy=".15" r=".7"><stop stopColor="white" stopOpacity=".8"/><stop offset=".55" stopColor="white" stopOpacity=".05"/><stop offset="1" stopColor="white" stopOpacity="0"/></radialGradient>
+ <linearGradient id={id+'-rim'} x1="50" y1="50" x2="50" y2="84" gradientUnits="userSpaceOnUse"><stop stopColor="#a8ecff" stopOpacity="0"/><stop offset="1" stopColor="#abf2ff" stopOpacity=".85"/></linearGradient>
+ <linearGradient id={id+'-metal'} x1="20" y1="20" x2="70" y2="80" gradientUnits="userSpaceOnUse"><stop stopColor={a.light}/><stop offset=".5" stopColor={a.color}/><stop offset="1" stopColor="#414762"/></linearGradient>
+ </defs><ellipse className="agent-shadow" cx="50" cy="91" rx="23" ry="3" fill={a.color} opacity=".2"/>
+ <g className="agent-float"><g className="agent-tilt"><g className="agent-breathe">
+ <circle className="agent-aura" cx="50" cy="51" r="36" fill={a.color} opacity=".12"/>
+ {['hiking','explorer'].includes(a.accessory)&&<g><rect x="12" y="49" width="17" height="29" rx="7" fill={`url(#${id}-metal)`} stroke={a.light}/><path d="M16 54h8m-8 5h8m-6 12h7" stroke={a.light} strokeWidth="2" strokeLinecap="round"/></g>}
+ <circle cx="50" cy="51" r="32" fill={`url(#${id}-body)`}/><circle cx="50" cy="51" r="32" fill={`url(#${id}-rim)`}/><circle className="agent-reflection" cx="50" cy="51" r="32" fill={`url(#${id}-shine)`}/><circle cx="50" cy="51" r="31.4" stroke={a.light} strokeOpacity=".6" strokeWidth="1.2"/>
+ <g className="agent-eyes"><g className="agent-blink"><rect className="agent-eye-open" x="39" y="43" width="5" height="14" rx="2.5" fill="white"/><rect className="agent-eye-open" x="56" y="43" width="5" height="14" rx="2.5" fill="white"/><path className="agent-eye-closed" d="M38 51q5 5 9 0m8 0q5 5 9 0" stroke="white" strokeWidth="3" strokeLinecap="round"/></g></g>
+ {['cap','laptop','visor'].includes(a.accessory)&&<g stroke={a.light} strokeWidth="1.5"><path d="M16 49C12 15 83 10 85 49" stroke={`url(#${id}-metal)`} strokeWidth="5"/><rect x="12" y="43" width="12" height="24" rx="6" fill={`url(#${id}-metal)`}/><rect x="78" y="43" width="12" height="24" rx="6" fill={`url(#${id}-metal)`}/></g>}
+ {a.accessory==='cap'&&<g><path d="M21 34Q29 8 56 15Q73 18 78 33L56 31Q37 40 21 34Z" fill={`url(#${id}-metal)`} stroke={a.light} strokeWidth="1.3"/><path d="M40 32Q65 22 85 34Q78 42 57 34" fill={a.color} stroke={a.light} strokeWidth="1.4"/><path d="m44 25 5-7 5 6" stroke="white" strokeWidth="2.8" strokeLinecap="round"/><path d="M18 65q4 13 26 9" stroke={a.light} strokeWidth="2"/><rect x="40" y="71" width="9" height="4" rx="2" fill="#444268"/></g>}
+ {a.accessory==='beanie'&&<g><path d="M20 35Q20 9 49 10Q78 10 81 35Z" fill="#e9a164" stroke="#ffe5bd" strokeWidth="1.4"/><path d="M28 28l2-11m10 10V13m12 14V12m11 17-2-15m11 17-4-13" stroke="#ffe2b4" strokeWidth="2" opacity=".7"/><rect x="19" y="28" width="63" height="9" rx="4.5" fill="#f3b77c" stroke="#ffe9c9"/><g stroke="#3f4762" strokeWidth="2.5"><rect x="28" y="14" width="20" height="13" rx="5" fill="#58697e"/><rect x="53" y="14" width="20" height="13" rx="5" fill="#58697e"/><path d="M48 18h5"/></g><g className="agent-prop"><rect x="67" y="65" width="23" height="18" rx="4" fill="#394457" stroke="#ffe4be"/><circle cx="79" cy="74" r="6" fill="#222e43" stroke="#9fb8d0" strokeWidth="2"/></g></g>}
+ {a.accessory==='glasses'&&<g stroke="#eaffef" strokeWidth="2.7"><circle cx="38" cy="48" r="12" fill="#7ec8b4" fillOpacity=".18"/><circle cx="65" cy="48" r="12" fill="#7ec8b4" fillOpacity=".18"/><path d="M50 47h3m-28-2-7-2m59 2 6-2"/><g className="agent-prop"><rect x="70" y="62" width="20" height="25" rx="3" fill="#e9f8ef" stroke="#71ad9b"/><path d="m74 70 2 2 4-5m-6 12 2 2 4-5m2-5h4m-4 9h4" stroke="#6da88f" strokeWidth="2"/></g></g>}
+ {['explorer','hiking'].includes(a.accessory)&&<g><path d="M25 31 33 15Q39 11 47 18Q60 9 67 18L77 33Z" fill={a.accessory==='hiking'?'#e9b1b3':'#b99b85'} stroke="#ffe1ce" strokeWidth="1.5"/><path d="M27 28q25-5 47 3" stroke={a.light} strokeWidth="5"/><path d="M16 37Q47 22 86 36Q90 43 76 43Q45 33 24 43Q13 45 16 37Z" fill={a.accessory==='hiking'?'#edbbc3':'#c1a58d'} stroke="#ffe5d0" strokeWidth="1.5"/>{a.accessory==='explorer'?<g className="agent-prop"><path d="m67 66 10-4 8 5 9-3v22l-9 3-9-5-9 3Z" fill="#dcecff" stroke="#9bb8e9"/><path d="m77 63-1 21m9-17v22" stroke="#9bb8e9"/><path d="M81 69c-9 0-6 10 0 14 6-5 9-14 0-14" fill="#86abef"/><circle cx="81" cy="73" r="2" fill="white"/></g>:<path d="m17 68-3 12q2 7 7 1l3-12" stroke="#ffdc9e" strokeWidth="3"/>}</g>}
+ {a.accessory==='visor'&&<g><path d="M25 30q26-13 51 0l-2 14q-10 4-19-3h-6q-9 7-22 2Z" fill="#9671d7" fillOpacity=".85" stroke="#f8dcff" strokeWidth="2.5"/><path d="m32 30 21-4" stroke="white" strokeOpacity=".6" strokeWidth="2"/><g className="agent-prop"><rect x="68" y="62" width="24" height="23" rx="4" fill="#68608e" stroke="#dfc2ff"/><path d="M74 78v-4m6 4v-8m6 8V66" stroke="#f0d9ff" strokeWidth="3" strokeLinecap="round"/></g></g>}
+ {a.accessory==='laptop'&&<g className="agent-prop"><path d="m65 64 25-5-4 22-24 2Z" fill="#74788b" stroke="#fff0ce" strokeWidth="1.5"/><path d="m52 81 10 2 24-2-8 5H60Z" fill="#c5c2be" stroke="#fff1cd"/><path d="m70 75 4-5 3 2 4-5" stroke="#d9c9ff" strokeWidth="2"/></g>}
+ {a.accessory==='collar'&&<g><path d="m28 74 22 8 23-8-4 15-19-4-17 4Z" fill="#edf4ff" stroke="#accdec"/><path d="m47 82 6 0 2 5-4 8-5-8Z" fill="#4f7096"/><g className="agent-prop"><rect x="68" y="63" width="24" height="19" rx="3" fill="#e0edff" stroke="#b1c8ec"/><path d="m73 72 5-4 5 1 5 5-4 4-6-3-2 1-4-3" stroke="#7c9bc6" strokeWidth="2"/></g></g>}
+ {a.accessory==='books'&&<g className="agent-prop"><path d="M12 72h25v7H12q-5-4 0-7m-1 9h25v7H11q-5-4 0-7" fill="#8fc1a1" stroke="#d1efcf"/><path d="M69 65h18l-3 24H65Z" fill="#edf5e8" stroke="#abcdb0"/><path d="M72 71h10m-11 5h9m-9 5h6" stroke="#9ab5a1" strokeWidth="1.5"/><path d="m80 82 10-18 3 2-10 18-4 2Z" fill="#6c9f86" stroke="#d0e4ca"/></g>}
+ <circle className="agent-energy" cx="50" cy="51" r="37" stroke={a.light} strokeWidth="1.5" strokeDasharray="30 12 4 12"/>
+ </g></g></g></svg></span>;
+}
