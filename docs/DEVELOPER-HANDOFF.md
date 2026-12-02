@@ -547,3 +547,6 @@ Ambient break fairness: fixed-order scanning could let early sidebar roles start
 
 
 Fair-break release: PR120 merged as708fd0201eed781601800900113a8563cac03bac; explicit deployment dpl_2dEA5SP34qT9QWjJvYWgWsjw4gfF verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and four-activity synthetic browser sequence above. No record/message changes.
+
+
+Supporting-report selection memory: switching review packets previously reset the selected report to Proposal. Each proposal now retains its chosen report by permanent task ID during the mounted workspace session; missing reports still safely fall back to the primary proposal. Synthetic browser selected Research, switched to an unrelated proposal (correctly Proposal), then returned and recovered Research, with no errors or send. Full check/build, TypeScript and lint passed. Rollback708fd0201eed781601800900113a8563cac03bac / dpl_2dEA5SP34qT9QWjJvYWgWsjw4gfF.
