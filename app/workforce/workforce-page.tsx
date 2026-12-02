@@ -28,7 +28,8 @@ export default function WorkforcePage(){
  const toolsOpener=useRef<HTMLElement|null>(null);
  function openTools(){toolsOpener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setToolsOpen(true);}
  const [savePending,setSavePending]=useState(false);
- const {commandLocked,setPageBusy}=useCoordinatorChat();
+ const {commandLocked,setPageBusy,setCoordinatorEnabled}=useCoordinatorChat();
+ useEffect(()=>{if(data)setCoordinatorEnabled(!!data.controls.coordinator);},[data,setCoordinatorEnabled]);
  useEffect(()=>{setPageBusy(busy||savePending);return()=>setPageBusy(false);},[busy,savePending,setPageBusy]);
  const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
  const assignForm=useRef<HTMLDetailsElement>(null);
@@ -60,15 +61,15 @@ export default function WorkforcePage(){
    if(Date.now()-pending.current.at>5*60*60*1000)throw Error('The retry window has ended. Check Task Management for the saved result before creating another assignment.');
    const response=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending.current.body)}),result=await response.json() as {error?:string;id?:string};
    if(!response.ok){if(response.status<500)pending.current=null;throw Error(result.error||'Save not confirmed.');}
-   const confirmed=pending.current.body,assigned=confirmed.action==='assign';pending.current=null;window.dispatchEvent(new CustomEvent('la-workforce-confirmed',{detail:confirmed}));setSaved('Saved to Task Management.');
+   const confirmed=pending.current.body,assigned=confirmed.action==='assign';if(confirmed.action==='approve')window.dispatchEvent(new CustomEvent('la-agent-feedback',{detail:{profile:confirmed.profile||data?.tasks.find(t=>t.id===confirmed.id)?.assignment.profile,state:'completed'}}));pending.current=null;window.dispatchEvent(new CustomEvent('la-workforce-confirmed',{detail:confirmed}));setSaved('Saved to Task Management.');
    if(assigned){setTitle('');setBrief('');if(result.id)setSelected(result.id);}
    resetEvidence();window.dispatchEvent(new Event('la-task-notices-change'));await load();return true;
-  }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');return false;}finally{setSavePending(!!pending.current);setBusy(false);}
+  }catch(e){window.dispatchEvent(new CustomEvent('la-agent-feedback',{detail:{profile:pending.current?.body.profile||data?.tasks.find(t=>t.id===pending.current?.body.id)?.assignment.profile||task?.assignment.profile||profile,state:'error'}}));setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');return false;}finally{setSavePending(!!pending.current);setBusy(false);}
  }
  return <div className="workforce ai-hub">
   {busy&&<p className="ai-save-status" role="status">Saving your update…</p>}{error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p className="ai-save-status" role="status">{saved.replace('Saved to Task Management.','Saved. Your team has the update.')}</p>}
   {savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
-  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} onTools={openTools} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setAssignOpen(false);openTools();}} onAssign={id=>{choose(id);setAssignOpen(true);openTools();}}/>
+  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} savingProfile={busy&&pending.current?(pending.current.body.profile||data?.tasks.find(t=>t.id===pending.current?.body.id)?.assignment.profile||task?.assignment.profile||profile):undefined} onTools={openTools} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setAssignOpen(false);openTools();}} onAssign={id=>{choose(id);setAssignOpen(true);openTools();}}/>
   <Dialog open={toolsOpen} onOpenChange={setToolsOpen}><DialogContent className="workforce ai-task-panel" onCloseAutoFocus={e=>{e.preventDefault();toolsOpener.current?.focus();}}><header className="ai-task-panel-heading"><DialogTitle>Task tools & history</DialogTitle><DialogDescription>Inspect assignments and records without leaving your workspace.</DialogDescription></header><div className="ai-task-panel-body">{error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p role="status">{saved}</p>}{savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
   <section className="workforce-role-brief" aria-label="Selected role responsibilities"><span className="workforce-agent-icon"><RoleIcon size={21}/></span><div><h2>{role.name}</h2><p>{role.deliverables}</p><details><summary>Scope & boundaries</summary><small>{role.boundary}</small></details></div></section>
   {!data&&!error&&<p role="status">Loading task records…</p>}

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {agentActivity,AGENT_IDENTITIES} from '../app/workforce/agent-identity.ts';
+const task=state=>({assignment:{profile:'social',state}});
+assert.equal(agentActivity(true,[task('working')]),'idle','a saved work-start record cannot imply current execution');
+assert.equal(agentActivity(true,[task('approved'),task('review')]),'approval','finishing one assignment must retain another pending review');
+assert.equal(agentActivity(true,[task('review')],true),'working','real pending save takes precedence');
+assert.equal(agentActivity(false,[task('review')]),'sleeping','disabled character rests without changing its retained records');
+assert.equal(agentActivity(undefined,[]),'idle','unknown availability does not invent a process');
+assert.equal(new Set(Object.values(AGENT_IDENTITIES).map(a=>a.name)).size,10);
+console.log('PASS character activity: no false live execution, concurrent reviews retained, real save priority and disabled rest.');
