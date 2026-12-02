@@ -238,3 +238,13 @@ Link Tracker now uses Studio’s Projects category and ongoing lifecycle, includ
 Rollback before correction: source `1ec37cae04138f92c2b2c3e0b24335c87638e590`, deployment `dpl_Qd6kK7QJf286WK8JMaqFuRzg6hTW`. No source-record status edits, Apps Script release, access grants, schema or scheduler changes.
 
 Lifecycle correction verified: PR #54 source `0617c03dd848fc2eee0bd0f444b29cfc58849140`, production `dpl_DRhkaAVyoBQdwjpjQgqcPJwmLCFe` READY with canonical/tracking aliases and no alias error. Full npm run check passed. A previously offered content record was confirmed Cancelled in its live editor, then absent from the corrected selector. The owner-reported missing project was present and selectable after release, matching Studio’s ongoing-project list; tour rows were absent from Projects. No live tracking URL or source-record change was created during verification.
+
+## Link library and branded QR (2 Dec 2026)
+
+Type-first creation offers unfinished Content, ongoing Projects, Join tours and Exhibitions (including the native Exhibition source), plus Unlinked. Category permissions and lifecycle checks apply on the server. New links have a manual title and opaque automatic lnk ID. Titles can be renamed without changing URLs or click history. The compact library groups by permanent record kind/ID; legacy planner-row groups retain snapshots and genuinely unlinked links remain Unlinked.
+
+Creation transactionally adds tracked_link_details (title, association kind/snapshot and account-scoped request receipt) on the existing D1 database. The old association table retains content/project compatibility. Retrying the same request recovers its original link; changed payloads are rejected. Keep both additive tables on rollback. No Apps Script, permissions, infrastructure or scheduler change.
+
+The authenticated QR route generates a rounded, branded 1200px PNG from the stored tracking URL, with black/white modules and solid/transparent background. The supplied logo is a local asset; no external QR service receives URLs. Creation opens copy/export automatically; existing links have the same share dialog. QR reads never record tracking clicks. qrcode and Sharp run server-side; jsQR is test-only.
+
+Validation: full npm run check, focused lint, isolated SQLite create/replay/rename/group/permission tests, QR decoding for short/long URLs in all four modes at 1200/320/256px, browser fixture creation/copy/download and responsive light/dark review. Pre-release rollback is source 0617c03dd848fc2eee0bd0f444b29cfc58849140 / deployment dpl_DRhkaAVyoBQdwjpjQgqcPJwmLCFe. Publication is recorded separately after READY verification.
