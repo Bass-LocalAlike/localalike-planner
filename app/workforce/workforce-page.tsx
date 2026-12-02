@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Activity,AudioLines,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,ShieldCheck,Sparkles,Users,Waypoints} from 'lucide-react';
+import {Activity,AudioLines,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,ShieldCheck,Users,Waypoints} from 'lucide-react';
 import {useCoordinatorChat} from './coordinator-chat-provider';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -9,6 +9,7 @@ import {profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDeci
 import {ROLE_BRIEFS} from '@/lib/workforce/briefs';
 import type {Command} from '@/lib/workforce/service';
 import type {Contact,requestEmail} from '@/lib/workforce/email';
+import AIOrb from './ai-orb';
 import AIWorkbench from './ai-workbench';
 import './workforce.css';
 import './ai-workbench.css';
@@ -112,6 +113,6 @@ export default function WorkforcePage(){
      {task.assignment.state==='review'&&<><Button disabled={!note.trim()} onClick={()=>void save('approve')}>Approve deliverable</Button><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('revise')}>Request revision</Button></>}
     </div>
    </fieldset>}
-  </>:<div className="workforce-empty-detail"><Sparkles size={30}/><h3>Work, in focus.</h3><p>Select an assignment to read requests, messages and returned work.</p></div>}</section></div>}
+  </>:<div className="workforce-empty-detail"><AIOrb size={44}/><h3>Work, in focus.</h3><p>Select an assignment to read requests, messages and returned work.</p></div>}</section></div>}
  </details></div>;
 }
