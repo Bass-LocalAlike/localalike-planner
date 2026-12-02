@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Activity,ArrowUpRight,AudioLines,CheckCheck,ChevronDown,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,RefreshCw,ShieldCheck,Sparkles,Users,Waypoints} from 'lucide-react';
-import CoordinatorCommand from './coordinator-command';
+import {useCoordinatorChat} from './coordinator-chat-provider';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
@@ -21,7 +21,9 @@ export default function WorkforcePage(){
  const [requestMode,setRequestMode]=useState(false),[department,setDepartment]=useState(''),[ciSourceUrl,setCiSourceUrl]=useState(''),[qualityDecision,setQualityDecision]=useState<QualityDecision>('changes_requested');
  const [messageId,setMessageId]=useState(''),[threadId,setThreadId]=useState('');
 
- const [savePending,setSavePending]=useState(false),[commandLocked,setCommandLocked]=useState(false);
+ const [savePending,setSavePending]=useState(false);
+ const {commandLocked,setPageBusy}=useCoordinatorChat();
+ useEffect(()=>{setPageBusy(busy||savePending);return()=>setPageBusy(false);},[busy,savePending,setPageBusy]);
  const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
  const [answers,setAnswers]=useState<Record<string,string>>({});
  const assignForm=useRef<HTMLDetailsElement>(null);
@@ -116,7 +118,6 @@ export default function WorkforcePage(){
     </div>
    </fieldset>}
   </>:<div className="workforce-empty-detail"><Sparkles size={30}/><h3>Work, in focus.</h3><p>Select an assignment to read requests, messages and returned work.</p></div>}</section></div>}
- {data&&<CoordinatorCommand tasks={data.tasks} controlTaskId={data.controlTaskId} canEdit={data.canEdit} enabled={!!data.controls.coordinator} locked={busy||savePending} onLock={setCommandLocked} onRefresh={load}/>}
  </div>;
 }
 function MessageInbox(){return <CheckCheck size={17}/>;}
