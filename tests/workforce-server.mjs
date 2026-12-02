@@ -8,8 +8,9 @@ import {createServer as httpServer} from 'node:http';
 import {encode} from 'next-auth/jwt';
 const taskFields=['Task Description','Task Brief','Assigned To','Related Record Type','Content Reference / Planner Row','Remarks','Deadline','Status'];
 const table={sheet:'Tracker',schema:{headers:taskFields,fields:taskFields.map(name=>({name,editable:true,options:name==='Status'?['Not Started']:undefined}))},rows:[]};
-let sourceWrites=0;
+let sourceWrites=0,sourceUnavailable=false;
 const source=httpServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;const b=JSON.parse(raw);let result;
+ if(b.action==='v4.studio'&&sourceUnavailable){res.statusCode=503;res.end(JSON.stringify({error:'Synthetic outage'}));return;}
  if(b.action==='v4.studio')result={ok:true,tables:Object.fromEntries(b.sheets.map(name=>[name,name==='Tracker'?table:{sheet:name,schema:{headers:['Project Name','Project Type'],fields:[]},rows:name==='Project'?[{id:'TEST-P1',row:2,values:['TEST ONLY','Project']}]:[]}]))};
  else if(b.action==='v4.teamDirectory')result={ok:true,people:[{id:'TEST-M1',row:2,name:'Test member',email:'bass@localalike.com',status:'Active'}]};
  else if(b.action==='v3.readRecords')result={ok:true,headers:['Display Name'],rows:[{values:['Test member']}]};
@@ -25,7 +26,7 @@ try{
  let ready=false;for(let i=0;i<100;i++){try{await fetch(origin+'/api/auth/providers');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}assert.ok(ready);
  for(const headers of [{},{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'bass@localalike.com'}]){
  assert.equal((await fetch(origin+'/api/workforce',{headers})).status,401);assert.equal((await fetch(origin+'/api/workforce?activity=1',{headers})).status,401);
- assert.equal((await fetch(origin+'/api/task-notifications',{headers})).status,401);
+ assert.equal((await fetch(origin+'/api/task-notifications',{headers})).status,401);assert.equal((await fetch(origin+'/api/workforce/help?q=TEST',{headers})).status,401);
  assert.equal((await fetch(origin+'/api/workforce',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'approve',id:'invented'})})).status,401);
  const mcp=await (await fetch(origin+'/mcp',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'read_ai_workforce',arguments:{}}})})).json();assert.equal(mcp.result.isError,true);assert.match(mcp.result.content[0].text,/Sign in/);
  }
@@ -38,6 +39,8 @@ try{
  const uncertain=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(assignment)});assert.equal(uncertain.status,502,'unconfirmed writes must remain retryable');
  const retry=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(assignment)});assert.equal(retry.status,200);assert.equal((await retry.json()).id,'TEST-T1');assert.equal(sourceWrites,1,'same request after lost acknowledgement cannot recreate the task');
  const readback=await fetch(origin+'/api/workforce',{headers:{cookie}});assert.equal(readback.status,200);assert.equal((await readback.json()).tasks.length,1);
+ const help=await fetch(origin+'/api/workforce/help?q=TEST',{headers:{cookie}});assert.equal(help.status,200);assert.equal(help.headers.get('cache-control'),'no-store');const found=await help.json();assert.equal(found.sourceAvailable,true);assert.ok(found.records.some(r=>r.id==='TEST-P1'));assert.equal(found.records.some(r=>'raw' in r||'assignment' in r||'brief' in r),false);assert.equal((await fetch(origin+'/api/workforce/help?q='+encodeURIComponent('x'.repeat(101)),{headers:{cookie}})).status,400);
+ sourceUnavailable=true;const unavailable=await fetch(origin+'/api/workforce/help?q=publish',{headers:{cookie}});assert.equal(unavailable.status,200);const unavailableHelp=await unavailable.json();assert.equal(unavailableHelp.sourceAvailable,false);assert.deepEqual(unavailableHelp.records,[]);assert.ok(unavailableHelp.guides.length>0);sourceUnavailable=false;
  const snapshot=await fetch(origin+'/api/workforce?activity=1',{headers:{cookie}});assert.equal(snapshot.status,200);assert.equal(snapshot.headers.get('cache-control'),'no-store');const compact=await snapshot.json();assert.equal(compact.tasks.length,1);assert.equal(compact.contacts,undefined);assert.equal(compact.parents,undefined);assert.ok(compact.observedAt);
  const notices=await fetch(origin+'/api/task-notifications?email=another@example.invalid',{headers:{cookie}});assert.equal(notices.status,200);assert.equal(notices.headers.get('cache-control'),'no-store');assert.deepEqual((await notices.json()).notices.map(n=>n.taskId),['TEST-T1'],'recipient comes from authenticated identity, not query input');
  console.log('PASS real-server lost-acknowledgement recovery, source readback and cross-origin rejection. Synthetic backend only.');

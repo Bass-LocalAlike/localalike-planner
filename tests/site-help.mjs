@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {permissionsFor} from '../lib/page-permissions.ts';
+import {helpRecords,helpSheets,permittedGuides,helpTokens} from '../lib/workforce/site-help.ts';
+const table=(sheet,headers,values)=>({sheet,schema:{headers,fields:[]},rows:values.map((values,i)=>({id:sheet+'-'+i,row:i+2,values}))});
+const data={tables:{Planner:table('Planner',['Topic / Campaign','Prior/Status','Remarks'],[['Local is Calling content','Posted','PRIVATE NOTE']]),Project:table('Project',['Project Name','Project Type','Status'],[['Local is Calling','Marketing Project','Active'],['Local Fair','Exhibition','Active'],['Local tour','Join Tour','Active'],['Local partnership','Long-term partnership','Active']]),Tracker:table('Tracker',['Task Description','Task Brief'],[['Local task','PRIVATE BRIEF']])},completedStatuses:[],syncedAt:'2026-12-03'};
+const onlyProjects={...permissionsFor('custom'),'marketing.projects':'read'};
+assert.deepEqual(helpSheets(onlyProjects),['Project']);const projectMatches=helpRecords(data,onlyProjects,'where is local');assert.deepEqual(projectMatches.map(r=>r.title),['Local is Calling']);assert.match(projectMatches[0].href,/types=Projects/);assert.ok(!JSON.stringify(projectMatches).includes('PRIVATE'));
+assert.equal(permittedGuides(onlyProjects,'role access').length,0);assert.deepEqual(helpRecords(data,permissionsFor('custom'),'local'),[]);assert.deepEqual(helpSheets(permissionsFor('custom')),[]);
+const owner=permissionsFor('admin');assert.deepEqual(helpTokens('Where is Local is Calling?'),['local','calling']);assert.equal(helpRecords(data,owner,'Local is Calling').length,2);assert.equal(helpRecords(data,owner,'local').length,5);assert.equal(helpRecords(data,owner,'how do I').length,0);assert.ok(permittedGuides(owner,'how do I publish').some(g=>g.href.includes('Content')));assert.equal(helpRecords(data,owner,'Planner-0')[0].id,'Planner-0');assert.ok(!JSON.stringify(helpRecords(data,owner,'local')).includes('PRIVATE'));
+console.log('PASS workspace help filters categories/fields by existing permissions, rejects unsupported matches and returns only bounded source links.');

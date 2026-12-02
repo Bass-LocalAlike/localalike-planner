@@ -465,3 +465,12 @@ Synthetic browser verified two expanded question cards and an unsent draft survi
 
 
 View-memory release: PR98 merged as dfb69a2cd05e01b8b2b14eecb9130f724101356f; explicit production deployment dpl_2AEbuZH7PsQZHhwXSX5y4YDSereD READY with canonical aliases/aliasError null and exact source SHA. Live read-only QA expanded an existing question, switched Office/back and retained expansion; hidden review and office canvas remained mounted but inaccessible. Zero browser errors; no input sent or business record changed. Full check/build and synthetic draft/exact-scroll checks are recorded above. Continue remaining overnight work without routine notifications.
+
+
+## Permission-aware workspace finder — overnight 3 December 2026
+
+Added a small Find & help control shared by every AI view. It offers permission-filtered page guides and source-backed title/ID lookup across permitted content, project categories and tasks, with existing-record deep links and observed time. It explicitly labels itself a source lookup, not a generated AI answer; interpretation remains asynchronous via Ari. Other modules have navigation guidance only, not unverified data answers. No paid inference, new source, credentials or write action was introduced.
+
+The no-store help endpoint derives identity from the existing session and permissions server-side, requests only permitted sheets, filters project categories again, caps query length100/results20, and returns only title/ID/category/status/link rather than raw remarks/briefs. Source failure leaves guides available and marks records unavailable rather than pretending no matches. Each opening revalidates; abort/generation fencing prevents stale search responses from replacing newer queries.
+
+Validation: complete npm run check/build, standalone TypeScript and clean focused lint. Pure regressions cover denied categories, restricted guide visibility, natural-query tokens, bounded fields and retained partnership exclusion. Actual server tests reject missing/forged auth, verify no-store/read-only result shape and100-character cap, and simulate a source outage with explicit unavailable state and retained guides. Synthetic browser resolved Winter campaign with its real fixture link and gave Content & publishing guidance for a how-to query with no matching records, with no console errors. No live business write. Rollback applicationdfb69a2cd05e01b8b2b14eecb9130f724101356f / dpl_2AEbuZH7PsQZHhwXSX5y4YDSereD; docs main7256ab0555d24bd4d7ebe307072ba26c943e43bd. Broader site reasoning/instant model replies are not claimed.
