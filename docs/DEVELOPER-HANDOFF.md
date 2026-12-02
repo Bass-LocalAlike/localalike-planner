@@ -499,3 +499,6 @@ Fixed a thin desk-corner path-smoothing miss with exact segment/rectangle and dy
 
 
 Ambient-stories release: PR104 merged as b38483bba39da602bb61ba448a83854921391d04; explicit deployment dpl_7pR4exuuNb7uXTKbWMLRc5TaQMz4 confirmed READY with exact SHA, canonical planner/tracking aliases and aliasError null. Live read-only desktop scene loaded correctly with no console errors and Ari entered a decorative walking break. Plant-care sequence was verified on the synthetic preview, not claimed as live-observed in the bounded follow-up. No agent send, switch or business record write.
+
+
+Compact control alignment: CSS uses a760px compact breakpoint while3D labels previously switched at500px of scene width and pan at600px. Aligned compact label spacing and one-finger/mouse panning with the visible mobile interface while retaining narrow-scene fallback. Cached live media-query objects avoid rebuilding the reduced-motion query every animation frame. Browser740×430 and740×900 showed anchored compact labels and no horizontal overflow; actual drag at740×900 panned the room with no console errors. Full check/build, TypeScript and focused lint passed. Physical-device and OS reduced-motion QA remain pending. Rollback b38483bba39da602bb61ba448a83854921391d04 / dpl_7pR4exuuNb7uXTKbWMLRc5TaQMz4.
