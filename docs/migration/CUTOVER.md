@@ -524,3 +524,6 @@ Quiet-quality release: PR124 merged as36a3f569e0f453cbca93a7d5e89a8d4a041763f9; 
 
 
 Distinct report labels: multiple same-role supporting reports previously had identical tab names. Tabs now include their permanent report ID and expose the full report title as a tooltip, retaining Proposal as the primary label. Synthetic browser selected Research TEST-T3 and rendered its correct evidence with no errors. Full check/build, TypeScript and lint passed. No approval/send. Rollback36a3f569e0f453cbca93a7d5e89a8d4a041763f9 / dpl_6LBMwba9QdBijorYZDqK1f52aJnD.
+
+
+Report-label release: PR126 merged as669a5bde3216d8233d2d76d3595902a63217ad7a; explicit deployment dpl_BKiy7Rk6vniyLGgVwBSUPgMj6MvM verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic tab/evidence QA above. No record/message changes.
