@@ -10,9 +10,9 @@ import type {Command} from '@/lib/workforce/service';
 import ReviewDocument from './review-document';
 type Task={id:string;title:string;raw:string;brief:string;parentId?:string;parentSource?:string;assignment:Assignment};
 type Data={tasks:Task[];controls:Partial<Record<ProfileId,boolean>>;controlTaskId?:string;canControl:boolean;canEdit:boolean};
-type Props={data:Data|null;locked:boolean;profile:ProfileId;onSave:(action:string,extra?:Partial<Command>)=>Promise<boolean>;onSelect:(task:Task)=>void;onProfile:(profile:ProfileId)=>void;focusTaskId?:string;onAssign:(profile:ProfileId)=>void;onRefresh:()=>void};
+type Props={data:Data|null;locked:boolean;profile:ProfileId;onSave:(action:string,extra?:Partial<Command>)=>Promise<boolean>;onSelect:(task:Task)=>void;onProfile:(profile:ProfileId)=>void;focusTaskId?:string;onAssign:(profile:ProfileId)=>void;onRefresh:()=>void;onTools:()=>void};
 const shortNames:Partial<Record<ProfileId,string>>={coordinator:'Coordinator',social:'Social Media',research:'Research & Strategy',quality:'Quality & Consistency',ads:'Ads & Performance',join_tour:'Join-tour',marketing_project:'Marketing Projects',fund_outreach:'Fund Outreach',proposal_fund:'Proposals & Funds'};
-export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfile,focusTaskId,onAssign,onRefresh}:Props){
+export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfile,focusTaskId,onAssign,onRefresh,onTools}:Props){
  const [view,setView]=useState<'review'|'questions'|'team'>('review'),[packetId,setPacketId]=useState(''),[reportId,setReportId]=useState(''),[reviewNote,setReviewNote]=useState(''),[revision,setRevision]=useState(false),[noteOpen,setNoteOpen]=useState(false),[answer,setAnswer]=useState<Record<string,string>>({}),[motion,setMotion]=useState(false);
  const chat=useCoordinatorChat();
  const packets=reviewPackets(data?.tasks||[]),ready=packets.filter(p=>p.primary.assignment.state==='review');
@@ -34,7 +34,7 @@ export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfi
    <button className="ai-sidebar-chat ai-secondary" disabled={!chat.available} onClick={chat.openChat}><MessageCircle size={16}/>Talk to Coordinator</button>
    <div className="ai-rail-foot"><button onClick={()=>setMotion(!motion)} aria-pressed={motion}>{motion?'Pause':'Enable'} ambient motion</button><small>Recorded work. No simulated live status.</small></div>
   </aside>
-  <main className="ai-main"><header className="ai-topline"><span>AI workspace <ChevronRight size={12}/> {view==='review'?'For you':view==='questions'?'Your decisions':shortNames[profile]}</span><button aria-label="Refresh AI workspace" disabled={locked} onClick={onRefresh}><RefreshCw size={16}/></button></header>
+  <main className="ai-main"><header className="ai-topline"><span>AI workspace <ChevronRight size={12}/> {view==='review'?'For you':view==='questions'?'Your decisions':shortNames[profile]}</span><button className="ai-tools-trigger" onClick={onTools}><SlidersHorizontal size={14}/>Task tools</button><button aria-label="Refresh AI workspace" disabled={locked} onClick={onRefresh}><RefreshCw size={16}/></button></header>
    <section className="ai-welcome"><div><h1>{!data?'Loading your workspace…':view==='review'?'Work for review':view==='questions'?'Needs your answer':'Your AI team'}</h1><p>{view==='review'?'Review the proposal and supporting reports, then give your decision.':view==='questions'?'Answer a question to move the right task forward.':'Manage agent availability and assigned work.'}</p></div></section>
    {!data&&<div className="ai-loading" role="status"><span/>Reading your team’s saved work…</div>}
    {data&&view==='review'&&<section className="ai-review-space" aria-label="Work ready for approval">

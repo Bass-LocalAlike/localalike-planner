@@ -279,3 +279,10 @@ Validation: full npm run check and focused workbench lint passed. Synthetic desk
 
 
 Sidebar cleanup release verified: PR #73 / source4f13d5790e2245e370d705381ceaa7a9fb7ff5fd deployed READY as dpl_CxM6iPBn8HQRUswPy3EsqjYcggoX with canonical/tracking aliases and aliasError null. Live Team settings had all nine switches, zero clipped switches and equal rail client/scroll width243px. Header shortcut and breadcrumb orb counts were zero; global chat launcher and main-menu AI destination remained. No live controls or business records were changed.
+
+
+## In-place collapsible task inspector — 2 December 2026
+
+Replaced the bottom-of-page Task tools & history section with a right-side dialog inspector, opened by the workspace Task tools button, task history links or Assign task. Selecting a task no longer scrolls the workspace to the bottom. The assignment queue collapses when a task is selected; scope, brief, returned work, activity and update form are independent disclosures. Inspector header/close stay fixed while its body scrolls. Phone uses an inset full-height sheet. Existing forms, permissions, uncertain-save retries and retained draft state remain in the parent component. Panel sits above the chat launcher to prevent overlapping controls.
+
+Validation: full npm run check passed after final changes. Synthetic browser checked current-position opening (scrollY0), collapsed sections, independent expansion, focus returned to task opener, retained unsent update draft, assignment entry and390px phone sheet374×828 at8,8 without document overflow. No message, assignment or approval submitted. Rollback: source4f13d5790e2245e370d705381ceaa7a9fb7ff5fd / dpl_CxM6iPBn8HQRUswPy3EsqjYcggoX. Data/access/worker/App Script unchanged.
