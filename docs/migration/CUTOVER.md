@@ -479,3 +479,6 @@ Office chat identity repair: quiet-mode approach QA found the desktop dock compr
 
 
 Chat-identity release: PR110 merged as9b6dc5b45a9ba033b13cdfc4bcf394311cdacc73; explicit deployment dpl_Eo4jHGmAxiAzG965P1L7GAKDPNck verified READY, exact SHA, canonical aliases and aliasError null. Desktop synthetic visual QA and full check/build documented above. No live record or message changes.
+
+
+Character attention polish: added a restrained, damped eye lead toward the nearby leader while available/waiting, plus small staggered idle glances. Walking and productive poses retain focus; quiet/reduced motion and paused agents centre the eyes. Only eye positions move, leaving glasses/hats fixed and source statuses unchanged. Synthetic browser approached Clara, inspected the zoomed scene during conversation and after close, and confirmed recognisable glasses/eyes with no errors. This is subtle character acting, not a claim of cinematic animation fidelity. Full check/build, TypeScript and focused lint passed. Rollback9b6dc5b45a9ba033b13cdfc4bcf394311cdacc73 / dpl_Eo4jHGmAxiAzG965P1L7GAKDPNck.
