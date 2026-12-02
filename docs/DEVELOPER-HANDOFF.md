@@ -523,3 +523,6 @@ Character attention polish: added a restrained, damped eye lead toward the nearb
 
 
 Eye-focus release: PR112 merged as e2ebd5cef18c3b63f2755a954560038696d104ac; explicit deployment dpl_62nRBdfj5z3TN9AaFhv8vw3X3mgD verified READY with exact source SHA, canonical aliases and aliasError null. Synthetic rendered scene and full checks above; no agent message or source data write.
+
+
+Active-motion cadence: renderer previously used its higher cadence only for the leader path, leaving teammate walks and camera drags throttled like idle life. Active teammate routes, conversations, camera focus and direct orbit/pan now request the higher cadence, including a short damping tail. Idle retains the lower cadence and hidden views still suspend rendering; listeners are disposed. Small timestamp tolerance avoids accidentally skipping a nominal refresh boundary. Browser drag and Office→Review→Office retained the rotated room with no console errors. Full check/build, TypeScript and focused lint passed. Higher cadence is a rendering target, not a measured hardware FPS guarantee. Rollback e2ebd5cef18c3b63f2755a954560038696d104ac / dpl_62nRBdfj5z3TN9AaFhv8vw3X3mgD.
