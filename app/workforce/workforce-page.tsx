@@ -30,14 +30,14 @@ export default function WorkforcePage(){
  const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
  const assignForm=useRef<HTMLDetailsElement>(null);
  const [assignOpen,setAssignOpen]=useState(false);
- useEffect(()=>{if(assignOpen)assignForm.current?.scrollIntoView({behavior:'smooth',block:'start'});},[assignOpen,profile]);
+ useEffect(()=>{if(assignOpen)assignForm.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});},[assignOpen,profile]);
  const openedLink=useRef('');
  const pending=useRef<{body:Command;at:number}|null>(null);
  async function load(){
   setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok)throw Error(result.error||'Unable to load workforce');setData(result);}catch(e){setError(e instanceof Error?e.message:'Unable to load workforce');}
  }
  useEffect(()=>{queueMicrotask(()=>void load());},[]);
- useEffect(()=>{function openLinkedTask(){const id=new URLSearchParams(window.location.search).get('task'),found=data?.tasks.find(t=>t.id===id);if(found&&openedLink.current!==id){openedLink.current=id!;setProfile(found.assignment.profile);setSelected(found.id);}}openLinkedTask();function onPop(){openedLink.current='';openLinkedTask();}window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[data]);
+ useEffect(()=>{function openLinkedTask(){const id=new URLSearchParams(window.location.search).get('task'),found=data?.tasks.find(t=>t.id===id);if(found&&openedLink.current!==id){openedLink.current=id!;setProfile(found.assignment.profile);setSelected(found.id);if(!found.assignment.deliverable){setToolsOpen(true);requestAnimationFrame(()=>tools.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));}}}openLinkedTask();function onPop(){openedLink.current='';openLinkedTask();}window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[data]);
  const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
  const visible=data?.tasks.filter(t=>t.assignment.profile===profile&&(filter==='all'||t.assignment.state===filter))||[];
  const locked=busy||savePending||commandLocked;
@@ -65,7 +65,7 @@ export default function WorkforcePage(){
  return <div className="workforce ai-hub">
   {busy&&<p className="ai-save-status" role="status">Saving your update…</p>}{error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p className="ai-save-status" role="status">{saved.replace('Saved to Task Management.','Saved. Your team has the update.')}</p>}
   {savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
-  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setToolsOpen(true);requestAnimationFrame(()=>tools.current?.scrollIntoView({behavior:'smooth',block:'start'}));}} onAssign={id=>{choose(id);setAssignOpen(true);setToolsOpen(true);}}/>
+  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setToolsOpen(true);requestAnimationFrame(()=>tools.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));}} onAssign={id=>{choose(id);setAssignOpen(true);setToolsOpen(true);}}/>
   <details className="ai-task-tools" ref={tools} open={toolsOpen} onToggle={e=>setToolsOpen(e.currentTarget.open)}><summary>Task tools & history</summary>
   <section className="workforce-role-brief" aria-label="Selected role responsibilities"><span className="workforce-agent-icon"><RoleIcon size={21}/></span><div><h2>{role.name}</h2><p>{role.deliverables}</p><details><summary>Scope & boundaries</summary><small>{role.boundary}</small></details></div></section>
   {!data&&!error&&<p role="status">Loading task records…</p>}
