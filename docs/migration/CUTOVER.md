@@ -333,3 +333,12 @@ Validation: complete npm run check, focused lint/TypeScript and all workstation-
 
 
 3D office release verified: PR #83 / source9dd770e424c26919bc34473fa2ab702399aaad5d deployed READY as dpl_3tV1auWDB9LvbNUnHKNt6YeUot5v, with planner.localalike.com, go.localalike.com and other canonical aliases; aliasError null. Live Office rendered one WebGL canvas, ten projected character labels (nine agents plus Bass), nine team-rail members and zero panorama/background-image elements. Milo approach opened the correct role header; the live scene bottom663.2px remained above the chat top685.2px. Existing Ari task options/history read back, without submitting a message. Expanded history clearance was verified synthetically (room bottom511px, dock top533px), quiet control toggled and leaving Office removed its canvas and quiet body class while retaining nine team members. All live actions were view-only; no business writes or role changes. Full release npm run check, standalone TypeScript and focused ESLint passed.
+
+
+## Spend evidence and workforce scope repair — 3 December 2026
+
+PR #85 / production source `6ca503fe6f8b3df39a9f3aae7984b44fcb6832e6` deployed explicitly to existing Vercel bass19/localalike-planner as `dpl_96dCgdck6ShAb1M4aK3X2RUFue4h`. Verified READY, exact source metadata, canonical planner/tracking aliases and aliasError null. The merge tree is identical to checked PR head `cf21eeab086c946ca3d967c65817e0f0fcc27daa`; full npm run check and standalone TypeScript passed.
+
+Aggregate Meta spend now distinguishes verified zero from failed/incomplete/mixed-currency evidence; unavailable totals stay null and the dashboard labels availability/coverage and currency. Four newer role descriptions now reflect capabilities while retaining saved-scope/on-off/approval boundaries. No agent switch, business record, permissions, ad-management action, provider integration, scheduler, Worker, Apps Script, credential or billing changes. Deployment readiness is not an end-to-end ad-stop/file-sync/booking reconciliation claim.
+
+Rollback before this repair: source `9dd770e424c26919bc34473fa2ab702399aaad5d`, deployment `dpl_3tV1auWDB9LvbNUnHKNt6YeUot5v`. Preserve live data and journals; rollback does not restore or rewrite business records.
