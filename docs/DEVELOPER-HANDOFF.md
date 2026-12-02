@@ -550,3 +550,6 @@ Fair-break release: PR120 merged as708fd0201eed781601800900113a8563cac03bac; exp
 
 
 Supporting-report selection memory: switching review packets previously reset the selected report to Proposal. Each proposal now retains its chosen report by permanent task ID during the mounted workspace session; missing reports still safely fall back to the primary proposal. Synthetic browser selected Research, switched to an unrelated proposal (correctly Proposal), then returned and recovered Research, with no errors or send. Full check/build, TypeScript and lint passed. Rollback708fd0201eed781601800900113a8563cac03bac / dpl_2dEA5SP34qT9QWjJvYWgWsjw4gfF.
+
+
+Report-memory release: PR122 merged as3f29d634e9b5f5ca2ea9c8fdddbbed83b3c71b0d; explicit deployment dpl_BnDCMEqppRswtCZ6M93EqQDKW6mA verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic selection-retention QA above. No record/message changes.
