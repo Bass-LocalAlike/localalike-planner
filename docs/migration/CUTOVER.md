@@ -500,3 +500,6 @@ Single-scroll release: PR116 merged as80de73b985cd275292ed48402951d1a0f8106fbf; 
 
 
 Eyewear identity repair: front accessories intersected the3D head/hat, leaving Milo’s sunglasses and Max’s visor looking like disconnected eyebrows. Positioned framed lenses and bridges on the visible surface, retaining their beanie/headset, eyes and role colours. Synthetic desktop browser verified distinct sunglasses and lavender visor in dark and light themes, with no errors; original local preview appearance restored. Full check/build, TypeScript and focused lint passed. Geometry/accessory polish only, no status or business changes. Rollback80de73b985cd275292ed48402951d1a0f8106fbf / dpl_BCeqbD8cAa5jcv3XBUo2XjJ18FTY.
+
+
+Eyewear release: PR118 merged as20c8b31321a6c549ecbd721c999b8e742de517a7; explicit deployment dpl_7843ojKz2CyZxqjYUeX6cMDfu9aJ verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and dark/light synthetic visual QA above. No record/message changes.
