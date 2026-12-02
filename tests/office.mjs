@@ -24,3 +24,20 @@ for(const a of Object.values(STATIONS))for(const b of Object.values(STATIONS)){
 }
 const tableRoute=floorRoute({x:-2.8,z:3.3},{x:0,z:0});assert.ok(floorOpen(tableRoute.at(-1)),'clicking the table footprint lands on a walkable edge');
 console.log('PASS real 3D workstation paths, bounded floor clicks and table/desk clearance.');
+
+const {MEETING_SEATS,LEADER_HOME}=await import('../app/workforce/office-spatial.ts');
+for(const [id,home] of Object.entries(STATIONS))for(let i=0;i<9;i++){
+ const ignore=['chair-'+id,'seat-'+i],route=floorRoute(home,MEETING_SEATS[i],ignore);
+ assert.ok(route.length>1&&Math.hypot(route.at(-1).x-MEETING_SEATS[i].x,route.at(-1).z-MEETING_SEATS[i].z)<.3,'every agent reaches each assigned meeting seat');
+ for(let j=1;j<route.length;j++)for(let n=0;n<=80;n++){const t=n/80;assert.ok(floorOpen({x:route[j-1].x+(route[j].x-route[j-1].x)*t,z:route[j-1].z+(route[j].z-route[j-1].z)*t},ignore),'seating route clears all furniture except its own seat');}
+ const back=floorRoute(route.at(-1),home,ignore);assert.ok(Math.hypot(back.at(-1).x-home.x,back.at(-1).z-home.z)<.3,'agent can return to its workstation');
+}
+assert.ok(floorOpen(LEADER_HOME));
+const {officeStatus}=await import('../app/workforce/office-status.ts');
+const a={version:1,profile:'social',state:'working',events:[]};
+assert.equal(officeStatus([{id:'S',title:'Social task',assignment:a}],true).kind,'idle','historical working is not live execution');
+assert.equal(officeStatus([],false).kind,'offline');assert.equal(officeStatus([],true,true).kind,'saving');
+const r={id:'R',title:'Review real draft',deadline:'2026-01-01',assignment:{...a,state:'review',deliverable:{at:'2026-01-01T00:00:00Z',text:'Draft',actor:'Test',url:''}}};
+const status=officeStatus([r],true,false,Date.parse('2026-01-03T00:00:00Z'));assert.equal(status.kind,'waiting');assert.equal(status.count,1);assert.equal(status.taskId,'R');assert.equal(status.urgent,true);
+assert.equal(officeStatus([{id:'B',title:'Blocked',assignment:{...a,state:'blocked',events:[{action:'block',at:'2026-01-01',text:'Missing source',actor:'Test'}]}}],true).detail,'Missing source');
+console.log('PASS all assigned meeting seats/returns, chair/plant clearance and evidence-backed office status.');
