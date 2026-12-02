@@ -41,3 +41,10 @@ const r={id:'R',title:'Review real draft',deadline:'2026-01-01',assignment:{...a
 const status=officeStatus([r],true,false,Date.parse('2026-01-03T00:00:00Z'));assert.equal(status.kind,'waiting');assert.equal(status.count,1);assert.equal(status.taskId,'R');assert.equal(status.urgent,true);
 assert.equal(officeStatus([{id:'B',title:'Blocked',assignment:{...a,state:'blocked',events:[{action:'block',at:'2026-01-01',text:'Missing source',actor:'Test'}]}}],true).detail,'Missing source');
 console.log('PASS all assigned meeting seats/returns, chair/plant clearance and evidence-backed office status.');
+
+const {TEA_BREAK_SPOT,canTakeAmbientBreak,breakRoute}=await import('../app/workforce/office-life.ts');
+assert.ok(floorOpen(TEA_BREAK_SPOT));
+for(const [id,home] of Object.entries(STATIONS)){for(const [start,end] of [[home,TEA_BREAK_SPOT],[TEA_BREAK_SPOT,home]]){const route=breakRoute(start,end,'chair-'+id);assert.ok(route.length>1,id+' has a tea/return path');assert.ok(Math.hypot(route.at(-1).x-end.x,route.at(-1).z-end.z)<.4);for(let i=1;i<route.length;i++)for(let t=0;t<=1;t+=.01)assert.ok(floorOpen({x:route[i-1].x+(route[i].x-route[i-1].x)*t,z:route[i-1].z+(route[i].z-route[i-1].z)*t},['chair-'+id]),id+' tea path clears furniture');}}
+for(const state of ['working','thinking','blocked','unknown','offline','meeting','saving','error'])assert.equal(canTakeAmbientBreak(true,state,false,false,false),false);
+assert.equal(canTakeAmbientBreak(true,'waiting',false,false,false),true);assert.equal(canTakeAmbientBreak(true,'idle',true,false,false),false);assert.equal(canTakeAmbientBreak(true,'idle',false,true,false),false);assert.equal(canTakeAmbientBreak(true,'idle',false,false,true),false);assert.equal(canTakeAmbientBreak(false,'idle',false,false,false),false);
+console.log('PASS decorative tea routes/returns clear all furniture and cannot override live work, quiet mode, meetings or direct conversation.');

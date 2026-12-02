@@ -74,3 +74,5 @@ body:has(.ai-stable-shell) .ai-office-chat .ai-command-header h2{color:var(--off
 .ai-workbench.ai-stable-shell{color:var(--office-text,var(--foreground))}
 
 .ai-workbench.ai-stable-shell .ai-office[hidden]{display:none!important}
+
+.office-3d-label[data-ambient="Tea break"]:before{content:'☕';width:auto;height:auto;background:none;font-size:10px}.office-3d-label[data-ambient="Walking · break"]:before{content:'↝';width:auto;height:auto;background:none;color:var(--character-color);font-size:12px}
