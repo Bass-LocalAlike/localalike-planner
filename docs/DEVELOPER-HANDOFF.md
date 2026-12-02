@@ -565,3 +565,6 @@ Distinct report labels: multiple same-role supporting reports previously had ide
 
 
 Report-label release: PR126 merged as669a5bde3216d8233d2d76d3595902a63217ad7a; explicit deployment dpl_BKiy7Rk6vniyLGgVwBSUPgMj6MvM verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic tab/evidence QA above. No record/message changes.
+
+
+Camera interruption repair: Reset and OrbitControls start events now cancel an in-flight teammate focus glide. Previously Reset could be pulled back toward the old target, and wheel/gesture control could compete with focus. Native pointer-down cancellation remains. Synthetic390px browser selected Max then immediately Reset and showed the complete overview with no errors; viewport restored. Full check/build, TypeScript and lint passed. No messages or records changed. Rollback669a5bde3216d8233d2d76d3595902a63217ad7a / dpl_BKiy7Rk6vniyLGgVwBSUPgMj6MvM.
