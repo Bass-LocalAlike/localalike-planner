@@ -34,7 +34,7 @@ export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfi
    <button className="ai-sidebar-chat ai-secondary" disabled={!chat.available} onClick={chat.openChat}><MessageCircle size={16}/>Talk to Coordinator</button>
    <div className="ai-rail-foot"><button onClick={()=>setMotion(!motion)} aria-pressed={motion}>{motion?'Pause':'Enable'} ambient motion</button><small>Recorded work. No simulated live status.</small></div>
   </aside>
-  <main className="ai-main"><header className="ai-topline"><span><AIOrb size={20}/> AI workspace <ChevronRight size={12}/> {view==='review'?'For you':view==='questions'?'Your decisions':shortNames[profile]}</span><button aria-label="Refresh AI workspace" disabled={locked} onClick={onRefresh}><RefreshCw size={16}/></button></header>
+  <main className="ai-main"><header className="ai-topline"><span>AI workspace <ChevronRight size={12}/> {view==='review'?'For you':view==='questions'?'Your decisions':shortNames[profile]}</span><button aria-label="Refresh AI workspace" disabled={locked} onClick={onRefresh}><RefreshCw size={16}/></button></header>
    <section className="ai-welcome"><div><h1>{!data?'Loading your workspace…':view==='review'?'Work for review':view==='questions'?'Needs your answer':'Your AI team'}</h1><p>{view==='review'?'Review the proposal and supporting reports, then give your decision.':view==='questions'?'Answer a question to move the right task forward.':'Manage agent availability and assigned work.'}</p></div></section>
    {!data&&<div className="ai-loading" role="status"><span/>Reading your team’s saved work…</div>}
    {data&&view==='review'&&<section className="ai-review-space" aria-label="Work ready for approval">
