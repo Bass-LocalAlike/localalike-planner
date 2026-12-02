@@ -72,3 +72,5 @@ body:has(.ai-stable-shell) .ai-office-chat .ai-command-header h2{color:var(--off
 @media(prefers-reduced-motion:reduce){.ai-stable-shell .ai-view-content>section{animation:none}}
 
 .ai-workbench.ai-stable-shell{color:var(--office-text,var(--foreground))}
+
+.ai-workbench.ai-stable-shell .ai-office[hidden]{display:none!important}
