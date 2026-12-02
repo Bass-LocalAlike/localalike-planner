@@ -317,3 +317,6 @@ Shared orb release verified: PR #71 / source 7b3a62dfb4c581c65b9d56e6e147af008b9
 Removed the top-bar Coordinator shortcut and breadcrumb orb as requested. The main company AI destination and global chat launcher remain. The desktop local rail now uses 244px with shrink-safe grid rows, wrapping role labels and dedicated switch space. Navigation labels no longer inherit badge styling; only counts do. Phone Team settings uses a two-column card grid (single column below360px), with no horizontal role carousel.
 
 Validation: full npm run check and focused workbench lint passed. Synthetic desktop and390px phone browser review found zero clipped switches and no horizontal document overflow; all nine roles remain available. No agent switch, approval or message was submitted. Rollback: source7b3a62dfb4c581c65b9d56e6e147af008b965e44 / dpl_CmxvDzaCezUp2H4NGsNJMWikM5os. Access and saved work unchanged.
+
+
+Sidebar cleanup release verified: PR #73 / source4f13d5790e2245e370d705381ceaa7a9fb7ff5fd deployed READY as dpl_CxM6iPBn8HQRUswPy3EsqjYcggoX with canonical/tracking aliases and aliasError null. Live Team settings had all nine switches, zero clipped switches and equal rail client/scroll width243px. Header shortcut and breadcrumb orb counts were zero; global chat launcher and main-menu AI destination remained. No live controls or business records were changed.
