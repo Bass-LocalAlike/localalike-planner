@@ -541,3 +541,6 @@ Eyewear identity repair: front accessories intersected the3D head/hat, leaving M
 
 
 Eyewear release: PR118 merged as20c8b31321a6c549ecbd721c999b8e742de517a7; explicit deployment dpl_7843ojKz2CyZxqjYUeX6cMDfu9aJ verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and dark/light synthetic visual QA above. No record/message changes.
+
+
+Ambient break fairness: fixed-order scanning could let early sidebar roles start another break before long-overdue later roles. When no visitor is active, candidates are now considered by oldest due time; eligibility, one-visitor limit, cooldowns and collision checks remain. No per-frame sorting while a visitor is circulating. Browser observed Ari tea → Clara plant care → Atlas look-around → Milo stretch, with zero errors. Full check/build, TypeScript and lint passed. No source status or business changes. Rollback20c8b31321a6c549ecbd721c999b8e742de517a7 / dpl_7843ojKz2CyZxqjYUeX6cMDfu9aJ.
