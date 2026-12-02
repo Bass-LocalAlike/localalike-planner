@@ -451,3 +451,10 @@ Validation: complete npm run check/build, focused lint and standalone TypeScript
 
 
 Phone repair release: PR102 merged as57e1cc827d5eeb812999e1d546c5165b8b61f0f5; explicit deployment dpl_GpfBq4ABViT2yVmAPL51nL6t8z8C READY, canonical aliases/aliasError null and exact SHA confirmed. Live390px root/Team retained all nine readable names and visible selected-role owner switch without invoking it; document width matched390px. Office→Max selection brought its scene label into view, and scene bottom682.99px remained above dock top703.14px. Zero browser console errors; no message/switch/record write performed. Temporary viewport reset. Full check/build and synthetic expanded-history clearance are recorded above. Next responsive pass should examine landscape/tablet breakpoints and physical touch/reduced-motion devices; current mouse-driven phone viewport QA is not a physical-device claim.
+
+
+## Role-specific ambient office stories — 3 December 2026
+
+Added staggered tea, plant-care, stretching and board look-around breaks with standing anticipation, swinging walk arms, pouring gestures/drops and smooth return poses. Only one decorative visitor moves at a time; actual work, conversation, meetings, quiet mode and reduced motion retain priority. These are labelled cosmetic breaks and do not claim agent execution. Back plants moved into the visible side aisles after browser QA found the first plant destination offscreen.
+
+Fixed a thin desk-corner path-smoothing miss with exact segment/rectangle and dynamic-circle intersection checks. Destination, outbound and return routes are covered for every role; existing per-step occupancy checks remain. Complete npm run check/build passed. Desktop synthetic browser observed tea and visible plant-care sequences with zero console errors. Physical touch and OS reduced-motion review remain pending. Rollback application 57e1cc827d5eeb812999e1d546c5165b8b61f0f5 / dpl_GpfBq4ABViT2yVmAPL51nL6t8z8C.

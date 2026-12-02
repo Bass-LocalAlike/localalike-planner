@@ -5,8 +5,17 @@ export const STATIONS:Record<OfficeAgent,FloorPoint>={coordinator:{x:-7.6,z:-6},
 export const MEETING_SEATS:FloorPoint[]=[{x:-1.65,z:-2.25},{x:0,z:-2.25},{x:1.65,z:-2.25},{x:-1.65,z:2.25},{x:0,z:2.25},{x:1.65,z:2.25},{x:-3.25,z:0},{x:3.25,z:0},{x:3.25,z:1.8},{x:-3.25,z:1.8}];
 export const LEADER_HOME:FloorPoint={x:-4.4,z:3.4};
 export type Footprint={id:string;x:number;z:number;w:number;d:number;radius?:number};
-export const OBSTACLES:Footprint[]=[{id:'table',x:0,z:0,w:6.1,d:3.8},...Object.entries(STATIONS).flatMap(([id,p])=>[{id:'desk-'+id,x:p.x,z:p.z+1.2,w:3.45,d:2.25},{id:'chair-'+id,x:p.x,z:p.z,w:2.02,d:2.02}]),...MEETING_SEATS.map((p,i)=>({id:'seat-'+i,...p,w:2,d:2})),{id:'board',x:0,z:-7.4,w:4,d:1.85},{id:'tea',x:-9.1,z:-1.8,w:2.3,d:2},...[-9.2,9.2].flatMap(x=>[-7.4,6.6].map(z=>({id:`plant-${x}-${z}`,x,z,w:2.4,d:2.4})))];
+export const OBSTACLES:Footprint[]=[{id:'table',x:0,z:0,w:6.1,d:3.8},...Object.entries(STATIONS).flatMap(([id,p])=>[{id:'desk-'+id,x:p.x,z:p.z+1.2,w:3.45,d:2.25},{id:'chair-'+id,x:p.x,z:p.z,w:2.02,d:2.02}]),...MEETING_SEATS.map((p,i)=>({id:'seat-'+i,...p,w:2,d:2})),{id:'board',x:0,z:-7.4,w:4,d:1.85},{id:'tea',x:-9.1,z:-1.8,w:2.3,d:2},...[-9.2,9.2].flatMap(x=>[-4,6.6].map(z=>({id:`plant-${x}-${z}`,x,z,w:2.4,d:2.4})))];
 export function floorOpen(p:FloorPoint,ignore:readonly string[]=[],extra:readonly Footprint[]=[]){return Math.abs(p.x)<=10&&p.z>=-8.2&&p.z<=7.5&&![...OBSTACLES,...extra].some(b=>!ignore.includes(b.id)&&(b.radius?Math.hypot(p.x-b.x,p.z-b.z)<b.radius:Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2));}
+/** Exact segment/interior intersection avoids corner cuts between sampling points. */
+export function floorSegmentOpen(a:FloorPoint,b:FloorPoint,ignore:readonly string[]=[],extra:readonly Footprint[]=[]){
+ if(!floorOpen(a,ignore,extra)||!floorOpen(b,ignore,extra))return false;
+ const dx=b.x-a.x,dz=b.z-a.z;
+ return ![...OBSTACLES,...extra].some(o=>{if(ignore.includes(o.id))return false;
+  if(o.radius){const length=dx*dx+dz*dz,t=length?Math.max(0,Math.min(1,((o.x-a.x)*dx+(o.z-a.z)*dz)/length)):0;return Math.hypot(a.x+t*dx-o.x,a.z+t*dz-o.z)<o.radius-1e-7;}
+  let lo=0,hi=1;for(const [start,delta,center,half] of [[a.x,dx,o.x,o.w/2-1e-7],[a.z,dz,o.z,o.d/2-1e-7]]){if(Math.abs(delta)<1e-12){if(Math.abs(start-center)>=half)return false;}else{const t1=(center-half-start)/delta,t2=(center+half-start)/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>hi)return false;}}return lo<=hi;
+ });
+}
 export function stationApproach(p:FloorPoint):FloorPoint{return{x:p.x+(p.x<-.5?1.85:p.x>.5?-1.85:1.85),z:p.z-.1};}
 /** Chairs/desk/table/plant footprints include the actor radius. Only the actor's own seat can be entered. */
 export function floorRoute(start:FloorPoint,end:FloorPoint,ignore:readonly string[]=[],extra:readonly Footprint[]=[]):FloorPoint[]{
@@ -15,7 +24,7 @@ export function floorRoute(start:FloorPoint,end:FloorPoint,ignore:readonly strin
  if(!valid(start))return [start];const a=nearest(start),b=nearest(end),open=new Set([a]),cost=new Map([[a,0]]),from=new Map<number,number>();
  while(open.size){let here=-1,best=Infinity;for(const i of open){const p=point(i),q=point(b),score=cost.get(i)!+Math.hypot(p.x-q.x,p.z-q.z);if(score<best){best=score;here=i;}}
   if(here===b){const result=[point(b)];let n=b;while(from.has(n)){n=from.get(n)!;result.unshift(point(n));}const raw=[start,...result],smooth=[start];let at=0;
-   while(at<raw.length-1){let far=at+1;for(let j=at+2;j<raw.length;j++){const distance=Math.hypot(raw[j].x-raw[at].x,raw[j].z-raw[at].z),samples=Math.ceil(distance/.04);let clear=true;for(let k=1;k<=samples;k++){const t=k/samples;if(!valid({x:raw[at].x+(raw[j].x-raw[at].x)*t,z:raw[at].z+(raw[j].z-raw[at].z)*t})){clear=false;break;}}if(clear)far=j;else break;}smooth.push(raw[far]);at=far;}return smooth;}
+   while(at<raw.length-1){let far=at+1;for(let j=at+2;j<raw.length;j++){const clear=floorSegmentOpen(raw[at],raw[j],ignore,extra);if(clear)far=j;else break;}smooth.push(raw[far]);at=far;}return smooth;}
   open.delete(here);for(const offset of [-cols,cols,-1,1]){const n=here+offset;if(n<0||n>=cols*rows||Math.abs(n%cols-here%cols)>1||!valid(point(n)))continue;const next=cost.get(here)!+step;if(next<(cost.get(n)??Infinity)){from.set(n,here);cost.set(n,next);open.add(n);}}
  }
  return [start];

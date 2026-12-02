@@ -48,3 +48,14 @@ for(const [id,home] of Object.entries(STATIONS)){for(const [start,end] of [[home
 for(const state of ['working','thinking','blocked','unknown','offline','meeting','saving','error'])assert.equal(canTakeAmbientBreak(true,state,false,false,false),false);
 assert.equal(canTakeAmbientBreak(true,'waiting',false,false,false),true);assert.equal(canTakeAmbientBreak(true,'idle',true,false,false),false);assert.equal(canTakeAmbientBreak(true,'idle',false,true,false),false);assert.equal(canTakeAmbientBreak(true,'idle',false,false,true),false);assert.equal(canTakeAmbientBreak(false,'idle',false,false,false),false);
 console.log('PASS decorative tea routes/returns clear all furniture and cannot override live work, quiet mode, meetings or direct conversation.');
+
+const {ambientPlan}=await import('../app/workforce/office-life.ts');
+const kinds=new Set();for(const [id,home] of Object.entries(STATIONS)){const plan=ambientPlan(id);kinds.add(plan.kind);assert.ok(floorOpen(plan.point),id+' ambient destination is clear');for(const [a,b] of [[home,plan.point],[plan.point,home]]){const path=breakRoute(a,b,'chair-'+id);assert.ok(path.length>1,id+' ambient route exists');assert.ok(Math.hypot(path.at(-1).x-b.x,path.at(-1).z-b.z)<.4);for(let i=1;i<path.length;i++)for(let t=0;t<=1;t+=.01)assert.ok(floorOpen({x:path[i-1].x+(path[i].x-path[i-1].x)*t,z:path[i-1].z+(path[i].z-path[i-1].z)*t},['chair-'+id]),id+' ambient route clears furniture');}}
+assert.deepEqual([...kinds].sort(),['plant','stretch','tea','view']);console.log('PASS four role-specific decorative break plans have clear destinations and sampled outbound/return paths.');
+
+const {floorSegmentOpen}=await import('../app/workforce/office-spatial.ts');
+assert.equal(floorSegmentOpen({x:0,z:-5.5},{x:1,z:-6},['chair-research']),false,'a thin research desk corner cannot be skipped');
+assert.equal(floorSegmentOpen({x:0,z:-7},{x:0,z:-5.5}),false,'board interior blocks a segment');
+assert.equal(floorSegmentOpen({x:-5,z:-2},{x:-5,z:2}),true,'clear aisle remains traversable');
+assert.equal(floorSegmentOpen({x:-5,z:-2},{x:-5,z:2},[],[{id:'person',x:-5,z:0,w:2,d:2,radius:1}]),false,'occupied actor circle blocks smoothing');
+console.log('PASS exact rectangle/circle segment tests reject the previously missed thin desk corner.');
