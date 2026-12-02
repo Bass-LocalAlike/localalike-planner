@@ -94,3 +94,5 @@ await assert.rejects(()=>saveAssignment(call,receiptBody,actor,async()=>true),/c
 await saveAssignment(call,{...receiptBody,recipientEmail:'bass@localalike.com'},actor,async()=>true);
 assert.equal(queue(table)[0].assignment.request.email.to,'bass@localalike.com');
 console.log('PASS owner-confirmed central mailbox retains named ownership and rejects mismatched receipt attribution. Synthetic only.');
+
+assert.deepEqual(directoryContacts({headers:['Display Name','Active Members','Email','Status'],rows:[{values:['Stale','Canonical','real@example.invalid','Active']},{values:['Old','Inactive','old@example.invalid','Inactive']}]}),[{name:'Canonical',email:'real@example.invalid'}],'workforce uses the canonical active assignment roster');

@@ -17,11 +17,13 @@ export default function WorkforcePage(){
  const [note,setNote]=useState(''),[url,setUrl]=useState(''),[filter,setFilter]=useState('all'),[saved,setSaved]=useState('');
  const [requestMode,setRequestMode]=useState(false),[department,setDepartment]=useState(''),[ciSourceUrl,setCiSourceUrl]=useState(''),[qualityDecision,setQualityDecision]=useState<QualityDecision>('changes_requested');
  const [messageId,setMessageId]=useState(''),[threadId,setThreadId]=useState('');
+
  const pending=useRef<{body:Command;at:number}|null>(null);
  async function load(){
   setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok)throw Error(result.error||'Unable to load workforce');setData(result);}catch(e){setError(e instanceof Error?e.message:'Unable to load workforce');}
  }
  useEffect(()=>{void load();},[]);
+ useEffect(()=>{function openLinkedTask(){const id=new URLSearchParams(window.location.search).get('task'),found=data?.tasks.find(t=>t.id===id);if(found){setProfile(found.assignment.profile);setSelected(found.id);}}openLinkedTask();window.addEventListener('popstate',openLinkedTask);return()=>window.removeEventListener('popstate',openLinkedTask);},[data]);
  const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
  const visible=data?.tasks.filter(t=>t.assignment.profile===profile&&(filter==='all'||t.assignment.state===filter))||[];
  const profiles:ReadonlyArray<ReturnType<typeof profileInfo>>=data?.tasks.some(t=>t.assignment.profile==='video')?[...PROFILES,LEGACY_VIDEO]:PROFILES;
@@ -42,7 +44,7 @@ export default function WorkforcePage(){
    if(!response.ok){if(response.status<500)pending.current=null;throw Error(result.error||'Save not confirmed.');}
    const assigned=pending.current.body.action==='assign';pending.current=null;setSaved('Saved to Task Management.');
    if(assigned){setTitle('');setBrief('');if(result.id)setSelected(result.id);}
-   resetEvidence();await load();
+   resetEvidence();window.dispatchEvent(new Event('la-task-notices-change'));await load();
   }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');}finally{setBusy(false);}
  }
  return <div className="workforce">
@@ -60,7 +62,7 @@ export default function WorkforcePage(){
   {!data&&!error&&<p role="status">Loading task records…</p>}
   {data&&<div className="workforce-columns"><section>
    <div className="workforce-queue-head"><h3>Task queue</h3><label>Show<select aria-label="Task state filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{Object.entries(STATE_LABELS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
-   {visible.length?visible.map(t=><button className="workforce-task" key={t.id} aria-pressed={selected===t.id} disabled={locked} onClick={()=>{setSelected(t.id);resetEvidence();}}><strong>{t.title}</strong><span>{STATE_LABELS[t.assignment.state]}</span>{t.assignment.request&&<span>Data · {t.assignment.request.stage}{t.assignment.request.email?' · email '+t.assignment.request.email.status:' · email not sent'}</span>}<small>{t.id} · {t.assignee} · {t.deadline||'No deadline'}</small><small>Last record: {t.assignment.events.at(-1)?.at||'Unavailable'}</small></button>):<p>No assignments in this view.</p>}
+   {visible.length?visible.map(t=><button className="workforce-task" key={t.id} aria-pressed={selected===t.id} disabled={locked} onClick={()=>{setSelected(t.id);resetEvidence();}}><strong>{t.title}</strong><span>{STATE_LABELS[t.assignment.state]}</span>{t.assignment.request&&<span>Data · {t.assignment.request.stage}{t.assignment.request.email?' · email '+t.assignment.request.email.status:' · planner coordination'}</span>}<small>{t.id} · {t.assignee} · {t.deadline||'No deadline'}</small><small>Last record: {t.assignment.events.at(-1)?.at||'Unavailable'}</small></button>):<p>No assignments in this view.</p>}
    {data.canEdit&&profile!=='video'&&<details className="workforce-assign"><summary>Assign new work</summary><fieldset disabled={locked}>
     {ROLE_BRIEFS[profile]&&<Button variant="outline" onClick={template}>Use role brief</Button>}
     {profile==='coordinator'&&<label className="workforce-checkbox"><input type="checkbox" checked={requestMode} onChange={e=>setRequestMode(e.target.checked)}/>This is a data request</label>}
@@ -70,14 +72,14 @@ export default function WorkforcePage(){
     {profile==='quality'&&<label>Current CI reference (HTTPS)<Input type="url" value={ciSourceUrl} maxLength={2000} onChange={e=>setCiSourceUrl(e.target.value)}/></label>}
     <label>Related record<select aria-label="Related record" value={parent} onChange={e=>setParent(e.target.value)}><option value="">Select content or project</option>{data.parents.map(p=><option key={p.source+':'+p.id} value={p.source+':'+p.id}>{p.title} · {p.id}</option>)}</select></label>
     <label>{requestMode&&profile==='coordinator'?'Data owner / recipient':'Accountable team member'}<select aria-label="Accountable team member" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Choose existing member</option>{data.team.map(n=><option key={n}>{n}</option>)}</select></label>
-    {requestMode&&profile==='coordinator'&&<small>Local Alike shared mailbox: bass@localalike.com. The selected member remains the named data owner.</small>}
-    <small>Roles receive no separate login or additional access. All Local Alike task emails use bass@localalike.com, as confirmed by you; named ownership stays with the selected planner member.</small>
+    {requestMode&&profile==='coordinator'&&<small>Requests and follow-ups stay in planner tasks and notifications. The selected member remains the named data owner.</small>}
+    <small>Roles receive no separate login or additional access. The Coordinator can receive Local Alike work from bass@localalike.com; outgoing coordination stays in the planner.</small>
     <label>Deadline<Input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
     <Button disabled={!title.trim()||!brief.trim()||!parent||!assignee||profile==='quality'&&!ciSourceUrl.trim()||profile==='coordinator'&&requestMode&&(!department.trim()||!deadline)} onClick={()=>void save('assign')}>{requestMode&&profile==='coordinator'?'Queue data request':'Queue assignment'}</Button>
    </fieldset></details>}
   </section><section className="workforce-detail">{task?<>
    <h3>{task.title}</h3><p>{STATE_LABELS[task.assignment.state]}</p><p className="workforce-text">{task.brief}</p><small>Task Management status: {task.taskStatus||'Unset'} · {task.id}</small>
-   {task.assignment.request&&<article className="workforce-deliverable"><h4>Data request · {task.assignment.request.stage}</h4><p>{task.assignment.request.department} · {task.assignment.request.recipient}</p><p>Email: {task.assignment.request.email?.status==='sent'?'Sent · recorded from provider evidence':task.assignment.request.email?.status==='unknown'?'Uncertain · reconcile Sent mail first':'Not sent'}</p>{task.assignment.request.email?.lastSentAt&&<small>Last sent: {task.assignment.request.email.lastSentAt} · {task.assignment.request.email.sentCount} recorded sends</small>}{task.assignment.request.evidenceUrl&&<a href={task.assignment.request.evidenceUrl} target="_blank" rel="noopener noreferrer">Open verified data source</a>}
+   {task.assignment.request&&<article className="workforce-deliverable"><h4>Data request · {task.assignment.request.stage}</h4><p>{task.assignment.request.department} · {task.assignment.request.recipient}</p><p>Historical email record: {task.assignment.request.email?.status==='sent'?'Sent · recorded from provider evidence':task.assignment.request.email?.status==='unknown'?'Uncertain · reconcile Sent mail first':'Not sent'}</p>{task.assignment.request.email?.lastSentAt&&<small>Last sent: {task.assignment.request.email.lastSentAt} · {task.assignment.request.email.sentCount} recorded sends</small>}{task.assignment.request.evidenceUrl&&<a href={task.assignment.request.evidenceUrl} target="_blank" rel="noopener noreferrer">Open verified data source</a>}
     {email&&<details><summary>Prepared email and delivery evidence</summary><p>From: {email.from}<br/>To: {email.to||'Missing directory email'}</p><strong>{email.subject}</strong><p className="workforce-text">{email.body}</p><small>{email.deliveryNote}</small>{email.blocked&&<p>{email.blocked}</p>}
      {data.canEdit&&<fieldset disabled={locked}><label>Gmail message reference<Input value={messageId} maxLength={200} onChange={e=>setMessageId(e.target.value)}/></label><label>Gmail thread reference (optional)<Input value={threadId} maxLength={200} onChange={e=>setThreadId(e.target.value)}/></label><small>Only record an actual Gmail send result. Preparing this draft does not send email.</small><Button disabled={!note.trim()||!messageId.trim()||!email.to} onClick={()=>void save('recordEmailSent')}>Record confirmed email</Button><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('recordEmailUnknown')}>Record uncertain delivery</Button></fieldset>}
     </details>}
