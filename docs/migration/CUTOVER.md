@@ -536,3 +536,6 @@ Camera-interruption release: PR128 merged asf61a0adf1813aa1e32ce5eeecffbada2cfd9
 
 
 Gesture separation repair: the canvas formerly compared only release distance to the last contact start, so a pinch, cancelled contact or out-and-back drag could become a floor/character tap. Added a small contact tracker that rejects multi-touch for the whole gesture, remembers crossed drag threshold, ignores unstarted/right-button releases and resets after all contacts end. Pointer move/cancel listeners are disposed. Focused regressions cover pinch release order, cancelled contacts, circular drag return and recovery to a clean tap. Browser drag opened no chat, then an explicit Clara selection opened the correct chat with no errors. Full check/build, TypeScript and lint passed. Physical touch remains unverified. Rollbackf61a0adf1813aa1e32ce5eeecffbada2cfd9b8bf / dpl_Dbvv9mDV6y1uZWLzRiUkE5krPQxf.
+
+
+Gesture-separation release: PR130 merged as109991de2571c84f8fe6a1d4ffd4fe11c1331129; explicit deployment dpl_2CL9sBiEf5jK6LZ41vcp7TwYNXgg verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build, focused gesture regressions and synthetic browser QA above. No record/message changes.
