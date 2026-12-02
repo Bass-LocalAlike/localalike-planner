@@ -530,3 +530,6 @@ Report-label release: PR126 merged as669a5bde3216d8233d2d76d3595902a63217ad7a; e
 
 
 Camera interruption repair: Reset and OrbitControls start events now cancel an in-flight teammate focus glide. Previously Reset could be pulled back toward the old target, and wheel/gesture control could compete with focus. Native pointer-down cancellation remains. Synthetic390px browser selected Max then immediately Reset and showed the complete overview with no errors; viewport restored. Full check/build, TypeScript and lint passed. No messages or records changed. Rollback669a5bde3216d8233d2d76d3595902a63217ad7a / dpl_BKiy7Rk6vniyLGgVwBSUPgMj6MvM.
+
+
+Camera-interruption release: PR128 merged asf61a0adf1813aa1e32ce5eeecffbada2cfd9b8bf; explicit deployment dpl_Dbvv9mDV6y1uZWLzRiUkE5krPQxf verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and390px synthetic reset QA above. No record/message changes.
