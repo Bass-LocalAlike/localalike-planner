@@ -24,7 +24,7 @@ const exited=once(child,'exit');
 try{
  let ready=false;for(let i=0;i<100;i++){try{await fetch(origin+'/api/auth/providers');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}assert.ok(ready);
  for(const headers of [{},{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'bass@localalike.com'}]){
- assert.equal((await fetch(origin+'/api/workforce',{headers})).status,401);
+ assert.equal((await fetch(origin+'/api/workforce',{headers})).status,401);assert.equal((await fetch(origin+'/api/workforce?activity=1',{headers})).status,401);
  assert.equal((await fetch(origin+'/api/task-notifications',{headers})).status,401);
  assert.equal((await fetch(origin+'/api/workforce',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'approve',id:'invented'})})).status,401);
  const mcp=await (await fetch(origin+'/mcp',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'read_ai_workforce',arguments:{}}})})).json();assert.equal(mcp.result.isError,true);assert.match(mcp.result.content[0].text,/Sign in/);
@@ -38,6 +38,7 @@ try{
  const uncertain=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(assignment)});assert.equal(uncertain.status,502,'unconfirmed writes must remain retryable');
  const retry=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(assignment)});assert.equal(retry.status,200);assert.equal((await retry.json()).id,'TEST-T1');assert.equal(sourceWrites,1,'same request after lost acknowledgement cannot recreate the task');
  const readback=await fetch(origin+'/api/workforce',{headers:{cookie}});assert.equal(readback.status,200);assert.equal((await readback.json()).tasks.length,1);
+ const snapshot=await fetch(origin+'/api/workforce?activity=1',{headers:{cookie}});assert.equal(snapshot.status,200);assert.equal(snapshot.headers.get('cache-control'),'no-store');const compact=await snapshot.json();assert.equal(compact.tasks.length,1);assert.equal(compact.contacts,undefined);assert.equal(compact.parents,undefined);assert.ok(compact.observedAt);
  const notices=await fetch(origin+'/api/task-notifications?email=another@example.invalid',{headers:{cookie}});assert.equal(notices.status,200);assert.equal(notices.headers.get('cache-control'),'no-store');assert.deepEqual((await notices.json()).notices.map(n=>n.taskId),['TEST-T1'],'recipient comes from authenticated identity, not query input');
  console.log('PASS real-server lost-acknowledgement recovery, source readback and cross-origin rejection. Synthetic backend only.');
  console.log('PASS real-server workforce GET/POST and MCP reject missing/forged identity; existing KPI tool retained; agent tool cannot approve.');

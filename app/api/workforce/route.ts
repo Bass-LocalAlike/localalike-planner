@@ -20,8 +20,9 @@ async function parents(email:string){
  for(const source of ['Planner','Project'] as const){const table=data.tables[source];if(!table)continue;for(const row of table.rows){const category=source==='Project'?projectCategory(value(table,row,'Project Type')):null;if(source==='Project'&&(!category||!categories[category as keyof typeof categories]?.view))continue;result.push({source,id:row.id,title:value(table,row,source==='Planner'?'Topic / Campaign':'Project Name')||row.id});}}
  return result;
 }
-export async function GET(){try{
+export async function GET(request:Request){try{
  const ctx=await context();if(!ctx)return NextResponse.json({error:'Sign in required'},{status:401,headers});if(!ctx.permission.view)return NextResponse.json({error:'Task access required'},{status:403,headers});
+ if(request&&new URL(request.url).searchParams.get('activity')==='1'){const source=await callStudio({action:'v4.studio',sheets:['Tracker'],currentUserEmail:ctx.user.email}) as unknown as Dataset;if(!source.tables.Tracker)throw Error('Task source unavailable.');const tasks=queue(source.tables.Tracker);return NextResponse.json({tasks,controls:agentStates(controlTask(tasks)?.assignment),observedAt:new Date().toISOString(),actorEmail:ctx.user.email},{headers});}
  const [source,directory,relatedParents]=await Promise.all([
   callStudio({action:'v4.studio',sheets:['Tracker'],currentUserEmail:ctx.user.email}),
   ctx.permission.edit?callStudio({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}):Promise.resolve(null),
@@ -30,7 +31,7 @@ export async function GET(){try{
  const data=source as unknown as Dataset;if(!data.tables.Tracker)throw Error('Task source unavailable.');
  let team:string[]=[],contacts:Contact[]=[];
  if(directory){contacts=directoryContacts(directory as unknown as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>});team=contacts.map(c=>c.name);}
- return NextResponse.json({controls:agentStates(controlTask(queue(data.tables.Tracker))?.assignment),controlTaskId:controlTask(queue(data.tables.Tracker))?.id,canControl:isOwner(ctx.user.email),tasks:queue(data.tables.Tracker).map(task=>({...task,emailDraft:null})),contacts,parents:relatedParents,team,canEdit:ctx.permission.edit,execution:{verified:false,mode:'external-workflow',detail:'Assignments are saved here. An authorized desktop workflow can pick them up using existing connections. Unattended pickup, email and delivery remain unverified until a real scheduled round trip is recorded.'}}, {headers});
+ return NextResponse.json({controls:agentStates(controlTask(queue(data.tables.Tracker))?.assignment),controlTaskId:controlTask(queue(data.tables.Tracker))?.id,canControl:isOwner(ctx.user.email),actorEmail:ctx.user.email,observedAt:new Date().toISOString(),tasks:queue(data.tables.Tracker).map(task=>({...task,emailDraft:null})),contacts,parents:relatedParents,team,canEdit:ctx.permission.edit,execution:{verified:false,mode:'external-workflow',detail:'Assignments are saved here. An authorized desktop workflow can pick them up using existing connections. Unattended pickup, email and delivery remain unverified until a real scheduled round trip is recorded.'}}, {headers});
  }catch{return NextResponse.json({error:'Workforce sources could not be loaded. Refresh or check the existing Planner connection.'},{status:502,headers});}}
 export async function POST(request:Request){try{
  const ctx=await context();if(!ctx)return NextResponse.json({error:'Sign in required'},{status:401,headers});if(!ctx.permission.edit)return NextResponse.json({error:'Task editing permission required'},{status:403,headers});

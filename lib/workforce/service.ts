@@ -1,16 +1,17 @@
+import {ACTIVITY_TTL_MS,MEETING_TTL_MS,activeSession,controlStamp,openMeeting,finishSession,type ActivityPhase} from './activity';
 import {agentEnabled,controlTask,isOwner} from './controls';
 import {directoryContacts,requestContact,COORDINATOR_SENDER} from './email';
 import {advance,decode,encode,PROFILES,text,safeUrl,type Assignment,type ProfileId} from './model';
 import {validDate,value,type Dataset,type Table} from '../studio/model';
 type Call=(body:Record<string,unknown>)=>Promise<unknown>;
-export type Command={action:string;enabled?:boolean;purpose?:'definition_review';questionRef?:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string;requestDepartment?:string;ciSourceUrl?:string;qualityDecision?:string;providerMessageId?:string;providerThreadId?:string;recipientEmail?:string;senderEmail?:string;emailKind?:string};
+export type Command={sessionId?:string;phase?:ActivityPhase;meetingTaskId?:string;meetingId?:string;participants?:ProfileId[];action:string;enabled?:boolean;purpose?:'definition_review';questionRef?:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string;requestDepartment?:string;ciSourceUrl?:string;qualityDecision?:string;providerMessageId?:string;providerThreadId?:string;recipientEmail?:string;senderEmail?:string;emailKind?:string};
 export async function saveAssignment(call:Call,body:Command,actor:string,canReadParent:(source:string,id:string)=>Promise<boolean>,at=new Date().toISOString()){
  if(!/^[A-Za-z0-9._:-]{8,100}$/.test(body.requestId||''))throw Error('A stable request ID is required.');
  const data=await call({action:'v4.studio',sheets:['Tracker'],currentUserEmail:actor}) as Dataset;
  const table=data.tables.Tracker;if(!table)throw Error('Task source unavailable.');
  const hashBytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(Object.entries(body).sort(([a],[b])=>a.localeCompare(b)))));
  const requestHash=Array.from(new Uint8Array(hashBytes)).map(n=>n.toString(16).padStart(2,'0')).join('');
- for(const row of table.rows){const previous=decode(value(table,row,'Remarks'))?.events.find(e=>e.requestId===body.requestId);if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');return {ok:true,id:row.id,replayed:true};}}
+ for(const row of table.rows){const previous=(()=>{const a=decode(value(table,row,'Remarks'));return [...(a?.events||[]),...(a?.activityReceipts||[])].find(e=>e.requestId===body.requestId);})();if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');return {ok:true,id:row.id,replayed:true};}}
  let changes:Record<string,string>,expectedValues:Record<string,string>|undefined;
  if(body.action==='assign'){
   if(!PROFILES.some(p=>p.id===body.profile))throw Error('Select an AI profile.');
@@ -33,13 +34,45 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   if(body.action==='recordEmailSent'){const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as Parameters<typeof directoryContacts>[0],contact=requestContact(value(table,row,'Assigned To'),directoryContacts(directory));if(!contact||current.request?.recipient!==contact.name||body.recipientEmail!==contact.email||body.senderEmail!==COORDINATOR_SENDER)throw Error('Email evidence must match the current unique planner recipient and Bass sender.');}
   if(body.action==='answer'&&!isOwner(actor))throw Error('Only the Marketing Lead can answer the daily inbox.');
   const control=controlTask(queue(table));
-  if(['start','submit','followup','receive','verify','recordEmailSent'].includes(body.action)&&!agentEnabled(current.profile,control?.assignment))throw Error('This agent is off. Existing work is retained; turn it on before execution.');
+  if(['start','submit','followup','receive','verify','recordEmailSent','activity_start','activity_heartbeat','meeting_open'].includes(body.action)&&!agentEnabled(current.profile,control?.assignment))throw Error('This agent is off. Existing work is retained; turn it on before execution.');
   let next:Assignment;
-  if(body.action==='setAgent'){
+  if(body.action.startsWith('activity_')){
+   if(!['activity_start','activity_heartbeat','activity_end'].includes(body.action))throw Error('Unsupported activity action.');
+   if(current.profile==='video')throw Error('Archived roles cannot report live activity.');
+   next={...current,events:[...current.events]};const now=Date.parse(at),stamp=controlStamp(control?.assignment,current.profile),old=current.activity;
+   if(body.action==='activity_end'){
+    if(!old||old.id!==body.sessionId||old.actor!==actor)throw Error('Only this session reporter may end the session.');finishSession(next,at);
+   }else{
+    const phase=body.phase||'working';if(!['working','thinking','meeting'].includes(phase))throw Error('Select a supported activity phase.');
+    if(phase!=='meeting'&&current.state!=='working')throw Error('Record actual work started before reporting live work.');
+    if(current.state==='approved')throw Error('Approved work cannot start a live session.');
+    if(phase==='meeting'){
+     const invitation=queue(table).find(t=>t.id===body.meetingTaskId),m=invitation&&openMeeting(invitation.assignment,now);
+     if(!m||m.id!==body.meetingId||!m.participants.includes(current.profile))throw Error('This agent has no open invitation to that meeting.');
+    }
+    if(body.action==='activity_heartbeat'&&(!old||old.id!==body.sessionId||old.actor!==actor||!activeSession(current,now,stamp)))throw Error('Session expired or changed. Start a fresh session for work actually continuing.');
+    if(body.action==='activity_start'){
+     if(activeSession(current,now,stamp))throw Error('A live session is already active on this task.');
+     const other=queue(table).find(t=>t.id!==body.id&&t.assignment.profile===current.profile&&activeSession(t.assignment,now,stamp));if(other)throw Error('End this agent’s other session first: '+other.id);
+    }
+    next.activity={id:body.action==='activity_start'?body.requestId:old!.id,actor,phase,startedAt:body.action==='activity_start'?at:old!.startedAt,heartbeatAt:at,expiresAt:new Date(now+ACTIVITY_TTL_MS).toISOString(),controlStamp:stamp,...(phase==='meeting'?{meetingTaskId:body.meetingTaskId,meetingId:body.meetingId}:{})};
+   }
+   next.activityReceipts=[...(current.activityReceipts||[]),{requestId:body.requestId,requestHash,actor}].slice(-16);
+   if(body.action!=='activity_heartbeat')next.events.push({at,actor,action:body.action,text:body.action==='activity_end'?'Live session ended. Saved work and approvals remain unchanged.':'Reporter began '+next.activity!.phase+' on this task. Heartbeats expire after three minutes.',requestId:body.requestId,requestHash});
+  }else if(body.action==='meeting_open'||body.action==='meeting_close'){
+   if(!isOwner(actor)||current.profile!=='coordinator')throw Error('Only the Marketing Lead can open or close a meeting on a Coordinator task.');
+   next={...current,events:[...current.events]};
+   if(body.action==='meeting_open'){
+    if(queue(table).some(t=>openMeeting(t.assignment,Date.parse(at))))throw Error('Close the existing meeting before opening another.');
+    const invited=body.participants;if(!invited?.length||invited.length>9||new Set(invited).size!==invited.length||invited.some(id=>!PROFILES.some(p=>p.id===id)||!agentEnabled(id,control?.assignment)))throw Error('Choose unique, enabled agents.');
+    next.meeting={id:body.requestId,actor,openedAt:at,expiresAt:new Date(Date.parse(at)+MEETING_TTL_MS).toISOString(),participants:invited,agenda:text(body.text,1800)};
+   }else{if(!current.meeting||current.meeting.id!==body.meetingId)throw Error('This meeting changed. Refresh first.');next.meeting={...current.meeting,closedAt:at};}
+   next.events.push({at,actor,action:body.action,text:body.action==='meeting_open'?'Meeting opened. Invited agents: '+body.participants!.join(', ')+'. Agenda: '+next.meeting!.agenda:'Meeting closed. Saved messages and work remain.',requestId:body.requestId,requestHash});
+  }else if(body.action==='setAgent'){
    if(!isOwner(actor))throw Error('Only the Marketing Lead can switch agents on or off.');
    if(control?.id!==body.id||!PROFILES.some(p=>p.id===body.profile)||typeof body.enabled!=='boolean')throw Error('Refresh the team control record.');
    next={...current,agentControls:{...current.agentControls,[body.profile!]:body.enabled},events:[...current.events,{at,actor,action:'setAgent',text:body.profile+' turned '+(body.enabled?'on':'off')+'. Scope and final approval boundaries remain unchanged.'}]};
-  }else next=advance(current,body.action,body,actor,at);Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next)};expectedValues={Remarks:raw};
+  }else next=advance(current,body.action,body,actor,at);if(!body.action.startsWith('activity_'))Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next)};expectedValues={Remarks:raw};
  }
  for(const field of Object.keys(changes)){const schema=table.schema.fields.find(f=>f.name===field);if(!schema?.editable||schema.formulaControlled)throw Error('Task field is unavailable for safe editing: '+field);}
  // The existing locked write validates permanent relationships, optimistic values,

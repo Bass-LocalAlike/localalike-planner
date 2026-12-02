@@ -1,0 +1,13 @@
+import type {Assignment,ProfileId} from './model';
+export const ACTIVITY_TTL_MS=180000;
+export const MEETING_TTL_MS=3600000;
+export type ActivityPhase='working'|'thinking'|'meeting';
+export type RuntimeSession={id:string;actor:string;phase:ActivityPhase;startedAt:string;heartbeatAt:string;expiresAt:string;controlStamp:string;meetingTaskId?:string;meetingId?:string;endedAt?:string};
+export type MeetingRecord={id:string;actor:string;openedAt:string;expiresAt:string;participants:ProfileId[];agenda:string;closedAt?:string};
+export type ActivityReceipt={requestId:string;requestHash:string;actor:string};
+export function controlStamp(control:Assignment|undefined,profile:ProfileId){return control?.events.filter(e=>e.action==='setAgent'&&e.text.startsWith(profile+' turned ')).at(-1)?.at||'initial';}
+export function validRuntime(value:unknown):value is RuntimeSession{const s=value as RuntimeSession;if(!s||typeof s.id!=='string'||!/^[A-Za-z0-9._:-]{8,100}$/.test(s.id)||typeof s.actor!=='string'||s.actor.length>254||!['working','thinking','meeting'].includes(s.phase)||typeof s.controlStamp!=='string')return false;const started=Date.parse(s.startedAt),pulse=Date.parse(s.heartbeatAt),end=Date.parse(s.expiresAt);return Number.isFinite(started)&&pulse>=started&&end>=pulse&&end-pulse<=ACTIVITY_TTL_MS&&(!s.endedAt||Number.isFinite(Date.parse(s.endedAt)))&&(s.phase!=='meeting'||typeof s.meetingTaskId==='string'&&typeof s.meetingId==='string');}
+export function activeSession(a:Assignment,now:number,stamp?:string){const s=a.activity;return s&&validRuntime(s)&&!s.endedAt&&Date.parse(s.heartbeatAt)<=now+5000&&Date.parse(s.expiresAt)>now&&(!stamp||s.controlStamp===stamp)?s:undefined;}
+export function validMeeting(value:unknown):value is MeetingRecord{const m=value as MeetingRecord;return !!m&&typeof m.id==='string'&&typeof m.actor==='string'&&typeof m.agenda==='string'&&m.agenda.length<=1800&&Array.isArray(m.participants)&&m.participants.length>0&&m.participants.length<=9&&new Set(m.participants).size===m.participants.length&&Number.isFinite(Date.parse(m.openedAt))&&Date.parse(m.expiresAt)>Date.parse(m.openedAt)&&Date.parse(m.expiresAt)-Date.parse(m.openedAt)<=MEETING_TTL_MS&&(!m.closedAt||Number.isFinite(Date.parse(m.closedAt)));}
+export function openMeeting(a:Assignment,now:number){return a.meeting&&validMeeting(a.meeting)&&!a.meeting.closedAt&&Date.parse(a.meeting.openedAt)<=now+5000&&Date.parse(a.meeting.expiresAt)>now?a.meeting:undefined;}
+export function finishSession(a:Assignment,at:string){if(a.activity&&!a.activity.endedAt)a.activity={...a.activity,endedAt:at,expiresAt:new Date(Math.min(Date.parse(a.activity.expiresAt),Date.parse(at))).toISOString()};}
