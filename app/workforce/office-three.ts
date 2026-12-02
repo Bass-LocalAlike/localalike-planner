@@ -119,7 +119,7 @@ outgoingLight=mix(outgoingLight,luminous*.72,.24)+mix(luminous,vec3(.91,.97,1.0)
    const handBefore=[a.left.rotation.x,a.left.rotation.z,a.right.rotation.x,a.right.rotation.z];
    a.body.position.y=T.MathUtils.damp(a.body.position.y,(atSeat?.18:0)+(reduced?0:Math.sin(phase*(moving?10:1.8))*(moving?.045:.018)),8,dt);a.body.rotation.z=reduced?0:Math.sin(phase*(talking?3:1.2))*(talking?.025:.01);a.body.rotation.x=reduced?0:thinking||waiting&&age>7200000?.08:0;a.body.scale.y=reduced?1:1+Math.sin(phase*1.8)*.009;
    const gesture=reduced?0:working?Math.sin(phase*(a.id==='social'?7:4))*.18:moving?Math.sin(phase*10)*.4:talking?Math.sin(phase*3)*.12:active?Math.sin(phase*1.4)*.045:0;
-   a.left.rotation.x=working?-.85+gesture*.3:gesture;a.right.rotation.x=working?-.85-gesture*.3:-gesture;if(working&&a.id==='quality')a.right.rotation.x=-1.6+Math.sin(phase)*.1;if(working&&a.id==='research')a.right.rotation.x=-1.2;if(status?.kind==='meeting'){a.left.rotation.x=-.45;a.right.rotation.x=-.5;}a.left.rotation.z=0;a.right.rotation.z=0;
+   a.left.rotation.x=working?-.85+gesture*.3:gesture;a.right.rotation.x=working?-.85-gesture*.3:-gesture;if(working&&a.id==='quality')a.right.rotation.x=-1.6+(reduced?0:Math.sin(phase)*.1);if(working&&a.id==='research')a.right.rotation.x=-1.2;if(status?.kind==='meeting'){a.left.rotation.x=-.45;a.right.rotation.x=-.5;}a.left.rotation.z=0;a.right.rotation.z=0;
    if(waiting&&!moving&&!talking&&!reduced){a.right.rotation.z=-.12-.45*Math.pow(Math.max(0,Math.sin(phase*.21)),24);}
    if(thinking&&!reduced){a.right.rotation.x=-.9;a.right.rotation.z=-.25;}
    // Ambient looking/stretching expresses presence, never task execution.
