@@ -125,3 +125,19 @@ const proposal=advance(definition,'submit',{text:'Proposed brief, acceptance cri
 assert.equal(proposal.state,'review');assert.equal(proposal.qualityReview,undefined,'brief improvement is not a quality pass');
 assert.equal(decode(encode(proposal)).purpose,'definition_review');
 console.log('PASS owner-only agent controls, paused execution gate, optimistic/replayed toggles, independent question replies and definition-only review.');
+
+{
+const {reviewPackets}=await import('../lib/workforce/review.ts');
+const returned=(id,profile,parentId,state='review')=>({id,title:'A real proposal '+id,parentId,parentSource:'Project',assignment:{version:1,profile,state,events:[],deliverable:{text:'A returned result',url:'',actor,at:'2026-12-02T10:00:00Z'}}});
+const primary=returned('DEMO-PLAN','social','DEMO-PROJECT'),research=returned('DEMO-RESEARCH','research','DEMO-PROJECT'),quality=returned('DEMO-QUALITY','quality','DEMO-PROJECT');
+let packets=reviewPackets([primary,research,quality,{...primary,id:'DEMO-TEST',title:'TEST ONLY — retained history'},{...primary,id:'DEMO-CHARTER',title:'Standing charter — retained'}]);
+assert.equal(packets.length,1);assert.deepEqual(packets[0].support.map(t=>t.id),['DEMO-RESEARCH','DEMO-QUALITY']);
+assert.equal(reviewPackets([primary,research,{...quality,parentId:'OTHER'}]).length,2,'unrelated parent evidence is not attached');
+assert.equal(reviewPackets([primary,{...primary,id:'OTHER-PLAN'},research]).length,2,'separate deliverables on the same project are not hidden');
+assert.equal(reviewPackets([{...primary,assignment:{...primary.assignment,state:'approved'}},research,quality]).filter(p=>p.primary.assignment.state==='review').length,0,'approving a proposal does not resurface its unapproved supporting reports as a new proposal');
+assert.equal(reviewPackets([returned('NO-PARENT','social',''),returned('NO-PARENT-REPORT','research','')]).length,2,'missing relationships are never guessed');
+assert.equal(queue(table).find(t=>t.id==='TEST-CONTROL').parentSource,undefined);
+assert.equal(reviewPackets([{...primary,parentSource:undefined},{...research,parentSource:undefined}]).length,2,'unknown parent types do not merge work');
+console.log('PASS review packets: real returned work discoverable, exact-parent reports, separate proposals retained, archived tests suppressed without deletion.');
+
+}

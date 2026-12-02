@@ -1,18 +1,19 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Activity,ArrowUpRight,AudioLines,CheckCheck,ChevronDown,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,RefreshCw,ShieldCheck,Sparkles,Users,Waypoints} from 'lucide-react';
+import {Activity,AudioLines,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,ShieldCheck,Sparkles,Users,Waypoints} from 'lucide-react';
 import {useCoordinatorChat} from './coordinator-chat-provider';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
-import {PROFILES,LEGACY_VIDEO,profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDecision} from '@/lib/workforce/model';
+import {profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDecision} from '@/lib/workforce/model';
 import {ROLE_BRIEFS} from '@/lib/workforce/briefs';
 import type {Command} from '@/lib/workforce/service';
 import type {Contact,requestEmail} from '@/lib/workforce/email';
-import {pendingQuestions} from '@/lib/workforce/controls';
+import AIWorkbench from './ai-workbench';
 import './workforce.css';
+import './ai-workbench.css';
 
-type Task={id:string;title:string;brief:string;deadline:string;assignee:string;taskStatus:string;raw:string;assignment:Assignment;emailDraft:ReturnType<typeof requestEmail>};
+type Task={parentId?:string;parentSource?:string;id:string;title:string;brief:string;deadline:string;assignee:string;taskStatus:string;raw:string;assignment:Assignment;emailDraft:ReturnType<typeof requestEmail>};
 type Data={controls:Partial<Record<ProfileId,boolean>>;controlTaskId?:string;canControl:boolean;tasks:Task[];parents:Array<{source:'Planner'|'Project';id:string;title:string}>;team:string[];contacts:Contact[];canEdit:boolean;execution:{detail:string}};
 export default function WorkforcePage(){
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[profile,setProfile]=useState<ProfileId>('coordinator'),[selected,setSelected]=useState('');
@@ -21,32 +22,33 @@ export default function WorkforcePage(){
  const [requestMode,setRequestMode]=useState(false),[department,setDepartment]=useState(''),[ciSourceUrl,setCiSourceUrl]=useState(''),[qualityDecision,setQualityDecision]=useState<QualityDecision>('changes_requested');
  const [messageId,setMessageId]=useState(''),[threadId,setThreadId]=useState('');
 
+ const [toolsOpen,setToolsOpen]=useState(false);
+ const tools=useRef<HTMLDetailsElement>(null);
  const [savePending,setSavePending]=useState(false);
  const {commandLocked,setPageBusy}=useCoordinatorChat();
  useEffect(()=>{setPageBusy(busy||savePending);return()=>setPageBusy(false);},[busy,savePending,setPageBusy]);
  const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
- const [answers,setAnswers]=useState<Record<string,string>>({});
  const assignForm=useRef<HTMLDetailsElement>(null);
  const [assignOpen,setAssignOpen]=useState(false);
  useEffect(()=>{if(assignOpen)assignForm.current?.scrollIntoView({behavior:'smooth',block:'start'});},[assignOpen,profile]);
+ const openedLink=useRef('');
  const pending=useRef<{body:Command;at:number}|null>(null);
  async function load(){
   setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok)throw Error(result.error||'Unable to load workforce');setData(result);}catch(e){setError(e instanceof Error?e.message:'Unable to load workforce');}
  }
  useEffect(()=>{queueMicrotask(()=>void load());},[]);
- useEffect(()=>{function openLinkedTask(){const id=new URLSearchParams(window.location.search).get('task'),found=data?.tasks.find(t=>t.id===id);if(found){setProfile(found.assignment.profile);setSelected(found.id);}}openLinkedTask();window.addEventListener('popstate',openLinkedTask);return()=>window.removeEventListener('popstate',openLinkedTask);},[data]);
+ useEffect(()=>{function openLinkedTask(){const id=new URLSearchParams(window.location.search).get('task'),found=data?.tasks.find(t=>t.id===id);if(found&&openedLink.current!==id){openedLink.current=id!;setProfile(found.assignment.profile);setSelected(found.id);}}openLinkedTask();function onPop(){openedLink.current='';openLinkedTask();}window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[data]);
  const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
  const visible=data?.tasks.filter(t=>t.assignment.profile===profile&&(filter==='all'||t.assignment.state===filter))||[];
- const profiles:ReadonlyArray<ReturnType<typeof profileInfo>>=data?.tasks.some(t=>t.assignment.profile==='video')?[...PROFILES,LEGACY_VIDEO]:PROFILES;
  const locked=busy||savePending||commandLocked;
- const questions=data?.tasks.flatMap(t=>pendingQuestions(t.assignment))||[],openTasks=data?.tasks.filter(t=>t.assignment.state!=='approved')||[],reviewTasks=openTasks.filter(t=>t.assignment.state==='review');
+
  const RoleIcon=roleIcons[profile];
  const email=task?.emailDraft;
  function resetEvidence(){setNote('');setUrl('');setMessageId('');setThreadId('');setQualityDecision('changes_requested');}
  function choose(id:ProfileId){setProfile(id);setSelected('');setRequestMode(false);setDepartment('');resetEvidence();}
  function template(){const t=ROLE_BRIEFS[profile];if(t){setTitle(t.title);setBrief(t.brief);}}
  async function save(action:string,extra:Partial<Command>={}){
-  if(busy||commandLocked)return;setBusy(true);setError('');setSaved('');
+  if(busy||commandLocked)return false;setBusy(true);setError('');setSaved('');
   try{
    if(!pending.current){
     const p=data?.parents.find(p=>p.source+':'+p.id===parent);
@@ -55,23 +57,16 @@ export default function WorkforcePage(){
    if(Date.now()-pending.current.at>5*60*60*1000)throw Error('The retry window has ended. Check Task Management for the saved result before creating another assignment.');
    const response=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending.current.body)}),result=await response.json() as {error?:string;id?:string};
    if(!response.ok){if(response.status<500)pending.current=null;throw Error(result.error||'Save not confirmed.');}
-   const assigned=pending.current.body.action==='assign';pending.current=null;setSaved('Saved to Task Management.');
+   const confirmed=pending.current.body,assigned=confirmed.action==='assign';pending.current=null;window.dispatchEvent(new CustomEvent('la-workforce-confirmed',{detail:confirmed}));setSaved('Saved to Task Management.');
    if(assigned){setTitle('');setBrief('');if(result.id)setSelected(result.id);}
-   if(pending.current===null&&action==='answer')setAnswers(a=>({...a,[String(extra.questionRef)]:''}));
-   resetEvidence();window.dispatchEvent(new Event('la-task-notices-change'));await load();
-  }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');}finally{setSavePending(!!pending.current);setBusy(false);}
+   resetEvidence();window.dispatchEvent(new Event('la-task-notices-change'));await load();return true;
+  }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');return false;}finally{setSavePending(!!pending.current);setBusy(false);}
  }
- return <div className="workforce">
-  <header className="workforce-heading"><div className="workforce-title"><span className="ai-workspace-mark"><Sparkles size={25}/></span><div><span className="eyebrow">Local Alike · Intelligence workspace</span><h1>Your AI team.</h1><p>One place to direct work and review what comes back.</p></div></div><Button variant="ghost" disabled={busy||commandLocked} onClick={()=>void load()}><RefreshCw size={15}/>Refresh</Button></header>
-  <section className="workforce-overview" aria-label="Workspace summary"><article className="workforce-coordinator-card"><span className="workforce-card-label"><Waypoints size={16}/>Team Coordinator</span><strong>Clarity across every project.</strong><p>Follow-ups, evidence and decisions, brought together.</p><span className="workforce-live-state"><i className={data?.controls.coordinator?'is-enabled':''}/>{data?(data.controls.coordinator?'Enabled for assigned work':'Paused'):'Loading status…'}</span></article><article><span className="workforce-card-label">Needs your answer</span><strong>{data?questions.length:'—'}</strong><p>Decisions waiting for you</p></article><article><span className="workforce-card-label">Open work</span><strong>{data?openTasks.length:'—'}</strong><p>{data?reviewTasks.length+' ready for review':'Reading assignments…'}</p></article></section>
-  <details className="workforce-guidance"><summary><ShieldCheck size={15}/>Ownership & execution<span>Human decisions. Recorded progress.</span></summary><section className="workforce-ownership" aria-label="Team structure"><div><strong>You · Marketing Lead</strong><p>Direction, priorities, budgets and final decisions.</p></div><div><strong>P’A · Human Creative Owner</strong><p>Planner member A owns graphics, video and creative production. AI checks the finished work against your CI.</p></div><div><strong>Team Coordinator</strong><p>Requests data, follows up, checks evidence and brings decisions to you.</p></div></section><aside className="workforce-connection"><strong>Automatic execution · not verified</strong><p>{data?.execution.detail||'Checking existing task sources. Profiles describe responsibilities, not live presence.'}</p><small>Existing task permissions and accountable team members apply. No paid AI API, credits or extra service is configured. Ad spending and launches need your explicit approval.</small></aside></details>
-  {error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p role="status">{saved}</p>}
+ return <div className="workforce ai-hub">
+  {busy&&<p className="ai-save-status" role="status">Saving your update…</p>}{error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p className="ai-save-status" role="status">{saved.replace('Saved to Task Management.','Saved. Your team has the update.')}</p>}
   {savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
-  {data&&<section className="workforce-inbox" aria-label="Needs your answer"><div className="workforce-section-title"><h2><MessageInbox/>Needs your answer</h2><span>{questions.length} waiting</span></div><p>Your answer returns to the linked task. Approval stays separate.</p>
-   {data.tasks.flatMap(t=>pendingQuestions(t.assignment).map(q=><details className="workforce-question" key={t.id+q.ref}><summary><span><strong>{t.title}</strong><small>{t.id} · {q.text.slice(0,110)}{q.text.length>110?'…':''}</small></span><ChevronDown size={15}/></summary><article><strong>{t.title} · {t.id}</strong><small>{q.at}</small><details><summary>{q.text.slice(0,160)}{q.text.length>160?'…':''}</summary><p className="workforce-text">{q.text}</p></details><Button variant="outline" onClick={()=>{setProfile(t.assignment.profile);setSelected(t.id);}}>Open task</Button>{data.canControl&&<><label>Your answer<Textarea maxLength={3000} value={answers[q.ref]||''} disabled={locked} onChange={e=>setAnswers(a=>({...a,[q.ref]:e.target.value}))}/></label><Button disabled={locked||!answers[q.ref]?.trim()} onClick={()=>void save('answer',{id:t.id,expectedRemarks:t.raw,questionRef:q.ref,text:answers[q.ref]})}>Send answer to Coordinator</Button></>}</article></details>))}
-   {!data.tasks.some(t=>pendingQuestions(t.assignment).length>0)&&<p>You’re all caught up. New questions will appear here.</p>}
-  </section>}
-  <div className="workforce-section-title workforce-agents-title"><h2>Agents</h2><span>{data?Object.values(data.controls).filter(Boolean).length:0} enabled · select a role to see its work</span></div><div className="workforce-profiles" aria-label="AI roles">{profiles.map(p=>{const Icon=roleIcons[p.id];return <article key={p.id} className={profile===p.id?'is-selected':''}><button aria-pressed={profile===p.id} disabled={locked} onClick={()=>choose(p.id)}><span className="workforce-agent-top"><span className="workforce-agent-icon"><Icon size={19}/></span><ArrowUpRight size={14}/></span><strong>{p.name}</strong><span>{p.responsibility}</span><small>{data?data.tasks.filter(t=>t.assignment.profile===p.id&&t.assignment.state!=='approved').length+' open assignments':'Loading assignments…'}</small></button><div className="workforce-agent-actions"><span className="workforce-agent-state"><i className={data?.controls[p.id]?'is-enabled':''}/>{data?(data.controls[p.id]?'Enabled':'Paused'):'Loading…'}</span>{data?.canControl&&p.id!=='video'&&<Button variant="outline" role="switch" aria-checked={!!data.controls[p.id]} aria-label={p.name+' on or off'} disabled={locked||!data.controlTaskId} onClick={()=>{const control=data.tasks.find(t=>t.id===data.controlTaskId);if(control)void save('setAgent',{id:control.id,expectedRemarks:control.raw,profile:p.id,enabled:!data.controls[p.id]});}}>{data.controls[p.id]?'Turn off':'Turn on'}</Button>}{data?.canEdit&&p.id!=='video'&&<Button variant="outline" disabled={locked} onClick={()=>{choose(p.id);setAssignOpen(true);}}>Assign task</Button>}</div></article>;})}</div>
+  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setToolsOpen(true);requestAnimationFrame(()=>tools.current?.scrollIntoView({behavior:'smooth',block:'start'}));}} onAssign={id=>{choose(id);setAssignOpen(true);setToolsOpen(true);}}/>
+  <details className="ai-task-tools" ref={tools} open={toolsOpen} onToggle={e=>setToolsOpen(e.currentTarget.open)}><summary>Task tools & history</summary>
   <section className="workforce-role-brief" aria-label="Selected role responsibilities"><span className="workforce-agent-icon"><RoleIcon size={21}/></span><div><h2>{role.name}</h2><p>{role.deliverables}</p><details><summary>Scope & boundaries</summary><small>{role.boundary}</small></details></div></section>
   {!data&&!error&&<p role="status">Loading task records…</p>}
   {data&&<div className="workforce-columns"><section>
@@ -118,6 +113,5 @@ export default function WorkforcePage(){
     </div>
    </fieldset>}
   </>:<div className="workforce-empty-detail"><Sparkles size={30}/><h3>Work, in focus.</h3><p>Select an assignment to read requests, messages and returned work.</p></div>}</section></div>}
- </div>;
+ </details></div>;
 }
-function MessageInbox(){return <CheckCheck size={17}/>;}
