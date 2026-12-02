@@ -532,3 +532,6 @@ Active-cadence release: PR114 merged as6ad409f6ea8afbdf2b134a92468ddea88609763e;
 
 
 Single review scroll repair: the stable workspace already scrolls, but desktop reports retained their own capped scroll region. Reports now flow inside the workspace; review actions stick at that content edge rather than the old64px offset. Browser scrolled a24-section synthetic report: workspace scrollTop1603, report scrollTop0 and report client/scroll height1910; Office→Review restored1603. Follow-up screenshot verified actions at the top edge and one visible scrollbar. Zero console errors; no approval/send. Full npm run check/build passed. Rollback6ad409f6ea8afbdf2b134a92468ddea88609763e / dpl_2HtscVRHoAZeKTPhbufdi2B957Xs.
+
+
+Single-scroll release: PR116 merged as80de73b985cd275292ed48402951d1a0f8106fbf; explicit deployment dpl_BCeqbD8cAa5jcv3XBUo2XjJ18FTY verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic document/restoration QA above. No record/message changes.
