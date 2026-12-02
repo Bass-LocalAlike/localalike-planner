@@ -31,11 +31,11 @@ export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfi
  const document=packet&&[packet.primary,...packet.support].find(t=>t.id===(reportId||focusTaskId))||packet?.primary;
  const reviewNote=reviewNotes[packet?.primary.id||'']||'';
  const reviewPacketId=packet?.primary.id;
- const setReviewNote=useCallback((text:string)=>{if(reviewPacketId)setReviewNotes(notes=>({...notes,[reviewPacketId]:text}));},[reviewPacketId]);
+ function setReviewNote(text:string){if(reviewPacketId)setReviewNotes(notes=>({...notes,[reviewPacketId]:text}));}
  const control=data?.tasks.find(t=>t.id===data.controlTaskId);
  const questions=(data?.tasks||[]).flatMap(task=>pendingQuestions(task.assignment).map(q=>({...q,task})));
  const work=(data?.tasks||[]).filter(t=>t.assignment.profile===profile&&!isRoutineTask(t));
- useEffect(()=>{function confirmed(event:Event){const c=(event as CustomEvent<Command>).detail;if(c.action==='answer'&&c.questionRef)setAnswer(previous=>({...previous,[c.questionRef!]:''}));if(['approve','revise'].includes(c.action)&&c.id===packet?.primary.id){setReviewNote('');setRevision(false);setNoteOpen(false);}}window.addEventListener('la-workforce-confirmed',confirmed);return()=>window.removeEventListener('la-workforce-confirmed',confirmed);},[control?.id,packet?.primary.id,setReviewNote]);
+ useEffect(()=>{function confirmed(event:Event){const c=(event as CustomEvent<Command>).detail;if(c.action==='answer'&&c.questionRef)setAnswer(previous=>({...previous,[c.questionRef!]:''}));if(['approve','revise'].includes(c.action)&&c.id){setReviewNotes(notes=>({...notes,[c.id!]:''}));if(c.id===packet?.primary.id){setRevision(false);setNoteOpen(false);}}}window.addEventListener('la-workforce-confirmed',confirmed);return()=>window.removeEventListener('la-workforce-confirmed',confirmed);},[control?.id,packet?.primary.id]);
  async function review(action:'approve'|'revise'){
   if(!packet)return;const text=reviewNote.trim()||(action==='approve'?'Approved this returned proposal. Existing per-post creative, publication, financial and external-email approvals remain separate.':'');
   if(!text)return;if(await onSave(action,{id:packet.primary.id,expectedRemarks:packet.primary.raw,text})){setReviewNote('');setRevision(false);setNoteOpen(false);}
