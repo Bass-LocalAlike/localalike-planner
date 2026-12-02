@@ -1,3 +1,4 @@
+import {validRuntime,validMeeting,finishSession,type RuntimeSession,type MeetingRecord,type ActivityReceipt} from './activity';
 export const PROFILES = [
  {id:'coordinator',name:'Team Coordinator',responsibility:'Coordinate data requests, follow-ups, deadlines and handoffs across teams.',deliverables:'Requests with a named data owner and deadline; received and verified evidence; one concise briefing for Bass.',boundary:'Coordinate through planner tasks and in-site notifications. Receive Local Alike work from bass@localalike.com; do not send email or activate other agents.'},
  {id:'social',name:'Content & Social Media Manager',responsibility:'Plan content, write captions and manage approved Facebook/Instagram publishing.',deliverables:'Finished copy and publishing packages, correct-account checks and confirmed live post links.',boundary:'Publish only within the owner’s standing rules; at most two distinct daily items at separate times; a third needs explicit approval.'},
@@ -17,13 +18,16 @@ export type DataRequest={department:string;recipient:string;stage:'requested'|'r
 export type QualityDecision='pass'|'changes_requested'|'blocked';
 export type State='queued'|'working'|'blocked'|'review'|'revision'|'approved';
 export type Event={at:string;actor:string;action:string;text:string;requestId?:string;requestHash?:string;questionRef?:string;emailReceipt?:{messageId:string;threadId:string;kind:string}};
-export type Assignment={version:1;profile:ProfileId;state:State;purpose?:'definition_review';agentControls?:Partial<Record<ProfileId,boolean>>;events:Event[];deliverable?:{text:string;url:string;at:string;actor:string};request?:DataRequest;ciSourceUrl?:string;qualityReview?:{decision:QualityDecision;assetUrl:string;at:string;actor:string};};
+export type Assignment={activity?:RuntimeSession;activityReceipts?:ActivityReceipt[];meeting?:MeetingRecord;version:1;profile:ProfileId;state:State;purpose?:'definition_review';agentControls?:Partial<Record<ProfileId,boolean>>;events:Event[];deliverable?:{text:string;url:string;at:string;actor:string};request?:DataRequest;ciSourceUrl?:string;qualityReview?:{decision:QualityDecision;assetUrl:string;at:string;actor:string};};
 const PREFIX='[AI-WORKFORCE:v1]\n';
 export function decode(raw:string):Assignment|null {
  if(!raw.startsWith(PREFIX))return null;
  try{const data=JSON.parse(raw.slice(PREFIX.length)) as Assignment;
  if(data.version!==1||!isProfileId(data.profile)||!['queued','working','blocked','review','revision','approved'].includes(data.state)||!Array.isArray(data.events)||!data.events.every(e=>typeof e.at==='string'&&typeof e.actor==='string'&&typeof e.action==='string'&&typeof e.text==='string'))return null;
  if(data.agentControls&&(!Object.entries(data.agentControls).every(([key,v])=>isProfileId(key)&&typeof v==='boolean')))return null;
+ if(data.activity&&!validRuntime(data.activity))return null;
+ if(data.meeting&&(!validMeeting(data.meeting)||data.meeting.participants.some(id=>!PROFILES.some(p=>p.id===id))))return null;
+ if(data.activityReceipts&&(!Array.isArray(data.activityReceipts)||data.activityReceipts.length>16||data.activityReceipts.some(r=>typeof r.requestId!=='string'||typeof r.requestHash!=='string'||typeof r.actor!=='string')))return null;
  if(data.purpose&&data.purpose!=='definition_review')return null;
  if(data.request){if(data.profile!=='coordinator'||typeof data.request.department!=='string'||typeof data.request.recipient!=='string'||!['requested','received','verified'].includes(data.request.stage))return null;if(data.request.evidenceUrl)data.request.evidenceUrl=safeUrl(data.request.evidenceUrl);if(data.request.email&&(!['sent','unknown'].includes(data.request.email.status)||!Number.isInteger(data.request.email.sentCount)||data.request.email.sentCount<0||data.request.email.sentCount>3))return null;}
  if(data.ciSourceUrl)data.ciSourceUrl=safeUrl(data.ciSourceUrl);
@@ -74,6 +78,7 @@ export function advance(current:Assignment,action:string,input:{text?:unknown;qu
  else if(action==='submit'){if(!['working','revision'].includes(current.state))throw Error('Record work started before returning a deliverable.');note=text(input.text,10000);const url=safeUrl(input.url);if(current.request&&current.request.stage!=='verified')throw Error('Verify the requested data before returning it as complete.');if(current.profile==='quality'&&current.purpose!=='definition_review'){if(!current.ciSourceUrl)throw Error('A current CI source is required.');if(!['pass','changes_requested','blocked'].includes(String(input.qualityDecision)))throw Error('Select the quality review outcome.');if(input.qualityDecision!=='blocked'&&!url)throw Error('Link the reviewed creative for this quality decision.');next.qualityReview={decision:input.qualityDecision as QualityDecision,assetUrl:url,at,actor};}if(current.profile==='video'&&!url)throw Error('Video work needs a playable deliverable link.');next.deliverable={text:note,url,actor,at};next.state='review';}
  else if(action==='approve'||action==='revise'){if(current.state!=='review'||!current.deliverable)throw Error('A returned deliverable is required before review.');note=text(input.text,3000);next.state=action==='approve'?'approved':'revision';}
  else throw Error('Unsupported action.');
+ if(['ask','block','submit','approve','revise'].includes(action)||action==='message'&&/^\[(Decision needed|Coordination gap|Review needed)\]/i.test(note))finishSession(next,at);
  next.events.push({at,actor,action,text:note,...(action==='answer'?{questionRef:input.questionRef}:{}),...(action==='recordEmailSent'&&next.request?.email?{emailReceipt:{messageId:next.request.email.messageId!,threadId:next.request.email.threadId||'',kind:String(input.emailKind)}}:{})});return next;
 }
 export const STATE_LABELS:Record<State,string>={queued:'Queued · awaiting pickup',working:'Work started · recorded by member',blocked:'Blocked',review:'Deliverable awaiting approval',revision:'Revision requested',approved:'Approved'};
