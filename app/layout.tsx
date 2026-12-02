@@ -13,6 +13,9 @@ import "./navigation/company-navigation.css";
 import "./ideas/ideas.css";
 import "./design-system.css";
 import { requireChatGPTUser, chatGPTSignOutPath } from "./chatgpt-auth";
+import CoordinatorChatProvider from "./workforce/coordinator-chat-provider";
+import "./workforce/workforce.css";
+import { pageAccess } from "@/lib/access";
 import { getRole } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +48,8 @@ async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
  if(requestHeaders.get("x-public-project-view")==="1")return children;
  const user=await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to")||"/");
  const role=await getRole(user.email);
- return role?<SaveQueueProvider email={user.email}>{children}</SaveQueueProvider>:<main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>;
+ const taskAccess=role?await pageAccess(user.email,"marketing.tasks"):null;
+ return role?<SaveQueueProvider email={user.email}>{taskAccess?.view?<CoordinatorChatProvider>{children}</CoordinatorChatProvider>:children}</SaveQueueProvider>:<main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>;
 }
 
 export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
