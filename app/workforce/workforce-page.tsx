@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {Activity,ArrowUpRight,AudioLines,CheckCheck,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,RefreshCw,ShieldCheck,Sparkles,Users,Waypoints} from 'lucide-react';
+import CoordinatorCommand from './coordinator-command';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
@@ -19,7 +21,8 @@ export default function WorkforcePage(){
  const [requestMode,setRequestMode]=useState(false),[department,setDepartment]=useState(''),[ciSourceUrl,setCiSourceUrl]=useState(''),[qualityDecision,setQualityDecision]=useState<QualityDecision>('changes_requested');
  const [messageId,setMessageId]=useState(''),[threadId,setThreadId]=useState('');
 
- const [savePending,setSavePending]=useState(false);
+ const [savePending,setSavePending]=useState(false),[commandLocked,setCommandLocked]=useState(false);
+ const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
  const [answers,setAnswers]=useState<Record<string,string>>({});
  const assignForm=useRef<HTMLDetailsElement>(null);
  const [assignOpen,setAssignOpen]=useState(false);
@@ -33,13 +36,15 @@ export default function WorkforcePage(){
  const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
  const visible=data?.tasks.filter(t=>t.assignment.profile===profile&&(filter==='all'||t.assignment.state===filter))||[];
  const profiles:ReadonlyArray<ReturnType<typeof profileInfo>>=data?.tasks.some(t=>t.assignment.profile==='video')?[...PROFILES,LEGACY_VIDEO]:PROFILES;
- const locked=busy||savePending;
+ const locked=busy||savePending||commandLocked;
+ const questions=data?.tasks.flatMap(t=>pendingQuestions(t.assignment))||[],openTasks=data?.tasks.filter(t=>t.assignment.state!=='approved')||[],reviewTasks=openTasks.filter(t=>t.assignment.state==='review');
+ const RoleIcon=roleIcons[profile];
  const email=task?.emailDraft;
  function resetEvidence(){setNote('');setUrl('');setMessageId('');setThreadId('');setQualityDecision('changes_requested');}
  function choose(id:ProfileId){setProfile(id);setSelected('');setRequestMode(false);setDepartment('');resetEvidence();}
  function template(){const t=ROLE_BRIEFS[profile];if(t){setTitle(t.title);setBrief(t.brief);}}
  async function save(action:string,extra:Partial<Command>={}){
-  if(busy)return;setBusy(true);setError('');setSaved('');
+  if(busy||commandLocked)return;setBusy(true);setError('');setSaved('');
   try{
    if(!pending.current){
     const p=data?.parents.find(p=>p.source+':'+p.id===parent);
@@ -55,24 +60,20 @@ export default function WorkforcePage(){
   }catch(e){setError(e instanceof Error?e.message:'Save not confirmed. Retry the same request.');}finally{setSavePending(!!pending.current);setBusy(false);}
  }
  return <div className="workforce">
-  <header className="workforce-heading"><div><span className="eyebrow">Operations</span><h1>AI Marketing Team</h1><p>One coordinator, specialist roles and clear human ownership.</p></div><Button variant="outline" disabled={busy} onClick={()=>void load()}>Refresh activity</Button></header>
-  <section className="workforce-ownership" aria-label="Team structure">
-   <div><strong>You · Marketing Lead</strong><p>Direction, priorities, budgets and final decisions.</p></div>
-   <div><strong>P’A · Human Creative Owner</strong><p>Planner member A owns graphics, video and creative production. AI checks the finished work against your CI.</p></div>
-   <div><strong>Team Coordinator · AI coordination</strong><p>Requests data from planner contacts, follows up, checks evidence and brings decisions to you. Specialists report through the Coordinator.</p></div>
-  </section>
-  <aside className="workforce-connection"><strong>Automatic execution · not verified</strong><p>{data?.execution.detail||'Checking existing task sources. Profiles describe responsibilities, not live presence.'}</p><small>Existing task permissions and accountable team members apply. No paid AI API, credits or extra service is configured. Ad spending and launches need your explicit approval.</small></aside>
+  <header className="workforce-heading"><div className="workforce-title"><span className="ai-workspace-mark"><Sparkles size={25}/></span><div><span className="eyebrow">Local Alike · Intelligence workspace</span><h1>Your AI team.</h1><p>One place to direct work and review what comes back.</p></div></div><Button variant="ghost" disabled={busy||commandLocked} onClick={()=>void load()}><RefreshCw size={15}/>Refresh</Button></header>
+  <section className="workforce-overview" aria-label="Workspace summary"><article className="workforce-coordinator-card"><span className="workforce-card-label"><Waypoints size={16}/>Team Coordinator</span><strong>Clarity across every project.</strong><p>Follow-ups, evidence and decisions, brought together.</p><span className="workforce-live-state"><i className={data?.controls.coordinator?'is-enabled':''}/>{data?(data.controls.coordinator?'Enabled for assigned work':'Paused'):'Loading status…'}</span></article><article><span className="workforce-card-label">Needs your answer</span><strong>{data?questions.length:'—'}</strong><p>Decisions waiting for you</p></article><article><span className="workforce-card-label">Open work</span><strong>{data?openTasks.length:'—'}</strong><p>{data?reviewTasks.length+' ready for review':'Reading assignments…'}</p></article></section>
+  <details className="workforce-guidance"><summary><ShieldCheck size={15}/>Ownership & execution<span>Human decisions. Recorded progress.</span></summary><section className="workforce-ownership" aria-label="Team structure"><div><strong>You · Marketing Lead</strong><p>Direction, priorities, budgets and final decisions.</p></div><div><strong>P’A · Human Creative Owner</strong><p>Planner member A owns graphics, video and creative production. AI checks the finished work against your CI.</p></div><div><strong>Team Coordinator</strong><p>Requests data, follows up, checks evidence and brings decisions to you.</p></div></section><aside className="workforce-connection"><strong>Automatic execution · not verified</strong><p>{data?.execution.detail||'Checking existing task sources. Profiles describe responsibilities, not live presence.'}</p><small>Existing task permissions and accountable team members apply. No paid AI API, credits or extra service is configured. Ad spending and launches need your explicit approval.</small></aside></details>
   {error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p role="status">{saved}</p>}
   {savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
-  {data&&<section className="workforce-inbox" aria-label="Needs your answer"><h2>Needs your answer</h2><p>Check here each day. Your answer returns to the linked task; it does not approve a deliverable, spending or publication.</p>
+  {data&&<section className="workforce-inbox" aria-label="Needs your answer"><div className="workforce-section-title"><h2><MessageInbox/>Needs your answer</h2><span>{questions.length} waiting</span></div><p>Your answer returns to the linked task. Approval stays separate.</p>
    {data.tasks.flatMap(t=>pendingQuestions(t.assignment).map(q=><article key={t.id+q.ref}><strong>{t.title} · {t.id}</strong><small>{q.at}</small><details><summary>{q.text.slice(0,160)}{q.text.length>160?'…':''}</summary><p className="workforce-text">{q.text}</p></details><Button variant="outline" onClick={()=>{setProfile(t.assignment.profile);setSelected(t.id);}}>Open task</Button>{data.canControl&&<><label>Your answer<Textarea maxLength={3000} value={answers[q.ref]||''} disabled={locked} onChange={e=>setAnswers(a=>({...a,[q.ref]:e.target.value}))}/></label><Button disabled={locked||!answers[q.ref]?.trim()} onClick={()=>void save('answer',{id:t.id,expectedRemarks:t.raw,questionRef:q.ref,text:answers[q.ref]})}>Send answer to Coordinator</Button></>}</article>))}
-   {!data.tasks.some(t=>pendingQuestions(t.assignment).length>0)&&<p>No unanswered questions.</p>}
+   {!data.tasks.some(t=>pendingQuestions(t.assignment).length>0)&&<p>You’re all caught up. New questions will appear here.</p>}
   </section>}
-  <div className="workforce-profiles" aria-label="AI roles">{profiles.map(p=><article key={p.id}><button aria-pressed={profile===p.id} disabled={locked} onClick={()=>choose(p.id)}><strong>{p.name}</strong><span>{p.responsibility}</span><small>{data?data.tasks.filter(t=>t.assignment.profile===p.id&&t.assignment.state!=='approved').length+' open assignments':'Loading assignments…'}</small></button><div className="workforce-agent-actions"><strong>{data?(data.controls[p.id]?'On':'Off'):'Loading…'}</strong>{data?.canControl&&p.id!=='video'&&<Button variant="outline" role="switch" aria-checked={!!data.controls[p.id]} aria-label={p.name+' on or off'} disabled={locked||!data.controlTaskId} onClick={()=>{const control=data.tasks.find(t=>t.id===data.controlTaskId);if(control)void save('setAgent',{id:control.id,expectedRemarks:control.raw,profile:p.id,enabled:!data.controls[p.id]});}}>{data.controls[p.id]?'Turn off':'Turn on'}</Button>}{data?.canEdit&&p.id!=='video'&&<Button variant="outline" disabled={locked} onClick={()=>{choose(p.id);setAssignOpen(true);}}>Assign task</Button>}</div></article>)}</div>
-  <section className="workforce-role-brief" aria-label="Selected role responsibilities"><h2>{role.name}</h2><p>{role.deliverables}</p><small>{role.boundary}</small></section>
+  <div className="workforce-section-title workforce-agents-title"><h2>Agents</h2><span>{data?Object.values(data.controls).filter(Boolean).length:0} enabled · select a role to see its work</span></div><div className="workforce-profiles" aria-label="AI roles">{profiles.map(p=>{const Icon=roleIcons[p.id];return <article key={p.id} className={profile===p.id?'is-selected':''}><button aria-pressed={profile===p.id} disabled={locked} onClick={()=>choose(p.id)}><span className="workforce-agent-top"><span className="workforce-agent-icon"><Icon size={19}/></span><ArrowUpRight size={14}/></span><strong>{p.name}</strong><span>{p.responsibility}</span><small>{data?data.tasks.filter(t=>t.assignment.profile===p.id&&t.assignment.state!=='approved').length+' open assignments':'Loading assignments…'}</small></button><div className="workforce-agent-actions"><span className="workforce-agent-state"><i className={data?.controls[p.id]?'is-enabled':''}/>{data?(data.controls[p.id]?'Enabled':'Paused'):'Loading…'}</span>{data?.canControl&&p.id!=='video'&&<Button variant="outline" role="switch" aria-checked={!!data.controls[p.id]} aria-label={p.name+' on or off'} disabled={locked||!data.controlTaskId} onClick={()=>{const control=data.tasks.find(t=>t.id===data.controlTaskId);if(control)void save('setAgent',{id:control.id,expectedRemarks:control.raw,profile:p.id,enabled:!data.controls[p.id]});}}>{data.controls[p.id]?'Turn off':'Turn on'}</Button>}{data?.canEdit&&p.id!=='video'&&<Button variant="outline" disabled={locked} onClick={()=>{choose(p.id);setAssignOpen(true);}}>Assign task</Button>}</div></article>;})}</div>
+  <section className="workforce-role-brief" aria-label="Selected role responsibilities"><span className="workforce-agent-icon"><RoleIcon size={21}/></span><div><h2>{role.name}</h2><p>{role.deliverables}</p><details><summary>Scope & boundaries</summary><small>{role.boundary}</small></details></div></section>
   {!data&&!error&&<p role="status">Loading task records…</p>}
   {data&&<div className="workforce-columns"><section>
-   <div className="workforce-queue-head"><h3>Task queue</h3><label>Show<select aria-label="Task state filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{Object.entries(STATE_LABELS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
+   <div className="workforce-queue-head"><h3><ListChecks size={17}/>Task queue</h3><label>Show<select aria-label="Task state filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{Object.entries(STATE_LABELS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
    {visible.length?visible.map(t=><button className="workforce-task" key={t.id} aria-pressed={selected===t.id} disabled={locked} onClick={()=>{setSelected(t.id);resetEvidence();}}><strong>{t.title}</strong><span>{STATE_LABELS[t.assignment.state]}</span>{t.assignment.request&&<span>Data · {t.assignment.request.stage}{t.assignment.request.email?' · email '+t.assignment.request.email.status:' · planner coordination'}</span>}<small>{t.id} · {t.assignee} · {t.deadline||'No deadline'}</small><small>Last record: {t.assignment.events.at(-1)?.at||'Unavailable'}</small></button>):<p>No assignments in this view.</p>}
    {data.canEdit&&profile!=='video'&&<details ref={assignForm} open={assignOpen} onToggle={e=>setAssignOpen(e.currentTarget.open)} className="workforce-assign"><summary>Assign new work</summary><fieldset disabled={locked}>
     {ROLE_BRIEFS[profile]&&<Button variant="outline" onClick={template}>Use role brief</Button>}
@@ -114,6 +115,8 @@ export default function WorkforcePage(){
      {task.assignment.state==='review'&&<><Button disabled={!note.trim()} onClick={()=>void save('approve')}>Approve deliverable</Button><Button variant="outline" disabled={!note.trim()} onClick={()=>void save('revise')}>Request revision</Button></>}
     </div>
    </fieldset>}
-  </>:<p>Select an assignment to read requests, messages and returned work.</p>}</section></div>}
+  </>:<div className="workforce-empty-detail"><Sparkles size={30}/><h3>Work, in focus.</h3><p>Select an assignment to read requests, messages and returned work.</p></div>}</section></div>}
+ {data&&<CoordinatorCommand tasks={data.tasks} controlTaskId={data.controlTaskId} canEdit={data.canEdit} enabled={!!data.controls.coordinator} locked={busy||savePending} onLock={setCommandLocked} onRefresh={load}/>}
  </div>;
 }
+function MessageInbox(){return <CheckCheck size={17}/>;}

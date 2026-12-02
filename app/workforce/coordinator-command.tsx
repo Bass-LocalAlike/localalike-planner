@@ -1,0 +1,30 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {ArrowUp,ArrowUpRight,Check,MessageCircle,RefreshCw,Sparkles,X} from 'lucide-react';
+import {Dialog,DialogContent,DialogDescription,DialogTitle,DialogTrigger} from '@/components/ui/dialog';
+import type {Assignment} from '@/lib/workforce/model';
+import type {Command} from '@/lib/workforce/service';
+type ThreadTask={id:string;title:string;raw:string;assignment:Assignment};
+type Props={tasks:ThreadTask[];controlTaskId?:string;canEdit:boolean;enabled:boolean;locked:boolean;onLock:(locked:boolean)=>void;onRefresh:()=>Promise<void>};
+export default function CoordinatorCommand({tasks,controlTaskId,canEdit,enabled,locked,onLock,onRefresh}:Props){
+ const [open,setOpen]=useState(false),[target,setTarget]=useState(''),[text,setText]=useState(''),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState('');
+ const pending=useRef<Command|null>(null),end=useRef<HTMLDivElement>(null),composer=useRef<HTMLTextAreaElement>(null);
+ const available=tasks.filter(t=>t.assignment.profile==='coordinator'),defaultTask=available.find(t=>t.id===controlTaskId)||available.find(t=>t.assignment.state!=='approved'),task=available.find(t=>t.id===(target||defaultTask?.id));
+ useEffect(()=>{if(open)end.current?.scrollIntoView({block:'nearest'});},[open,task?.id,task?.assignment.events.length]);
+ async function send(){
+  if(busy||locked&&!uncertain)return;
+  const body=pending.current||(task&&text.trim()?{action:'message',id:task.id,expectedRemarks:task.raw,text:text.trim(),requestId:crypto.randomUUID()}:null);if(!body)return;
+  pending.current=body;setBusy(true);onLock(true);setError('');setSent('');
+  try{const response=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),result=await response.json() as {error?:string};if(!response.ok){if(response.status<500){pending.current=null;setUncertain(false);onLock(false);}throw Error(result.error||'The save was not confirmed.');}
+   pending.current=null;setUncertain(false);onLock(false);setText('');setSent(`Sent to Coordinator · ${body.id}`);window.dispatchEvent(new Event('la-task-notices-change'));await onRefresh();
+  }catch(reason){const waiting=!!pending.current;setUncertain(waiting);onLock(waiting);setError(reason instanceof Error?reason.message:'Connection interrupted. Retry this same command.');}finally{setBusy(false);}
+ }
+ return <Dialog modal={false} open={open} onOpenChange={setOpen}><DialogTrigger asChild><button className="ai-command-launcher" aria-label="Open AI command chat"><span className="ai-command-glyph"><Sparkles size={20}/></span><span>AI command<small>{uncertain?'Retry needed':'Coordinator'}</small></span><MessageCircle size={17}/></button></DialogTrigger>
+ <DialogContent className="ai-command-panel" showCloseButton={false} onOpenAutoFocus={event=>{if(canEdit&&task){event.preventDefault();composer.current?.focus();}}}><header className="ai-command-header"><span className="ai-command-glyph"><Sparkles size={20}/></span><div><DialogTitle>Coordinator</DialogTitle><DialogDescription>{enabled?'Enabled · task-based replies':'Paused · commands are saved for later'}</DialogDescription></div><button aria-label="Refresh Coordinator messages" disabled={busy} onClick={()=>void onRefresh()}><RefreshCw size={16}/></button><button aria-label="Close AI command chat" onClick={()=>setOpen(false)}><X size={18}/></button></header>
+ <div className="ai-command-target"><label htmlFor="ai-command-task">Conversation</label><select id="ai-command-task" value={task?.id||''} disabled={busy||uncertain} onChange={e=>{setTarget(e.target.value);setSent('');setError('');}}>{!task&&<option value="">Choose a Coordinator task</option>}{available.map(t=><option value={t.id} key={t.id}>{t.title} · {t.id}</option>)}</select></div>
+ <div className="ai-command-thread" role="log" aria-label="Coordinator conversation" aria-live="polite">
+ {!task?<div className="ai-command-empty"><Sparkles size={28}/><h3>Your coordination space</h3><p>Create a Coordinator assignment to start a conversation.</p></div>:<><div className="ai-command-context"><small>{task.id}</small><strong>{task.title}</strong><a href={'/ai-workforce?task='+encodeURIComponent(task.id)}>Open task <ArrowUpRight size={13}/></a></div>{task.assignment.events.filter(e=>e.text).slice(-30).map((event,index)=><article className={'ai-command-message '+(event.action==='message'?'is-message':'is-record')} key={`${event.at}-${index}`}><div><strong>{event.actor}</strong><small>{event.action.replaceAll('_',' ')} · {new Date(event.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div><p>{event.text}</p></article>)}<p className="ai-command-thread-note">Showing the latest recorded activity. Replies appear after the Coordinator updates this task.</p></>}
+ <div ref={end}/></div>
+ <form className="ai-command-composer" onSubmit={e=>{e.preventDefault();void send();}}>{sent&&<p className="ai-command-sent" role="status"><Check size={14}/>{sent}</p>}{error&&<div role="alert" className="ai-command-error"><p>{error}</p>{uncertain&&<button type="button" disabled={busy} onClick={()=>void send()}>Retry original command</button>}</div>}<div><textarea ref={composer} aria-label="Command to Coordinator" placeholder={canEdit?'Ask for a follow-up, briefing or project check…':'You have read-only access'} value={text} maxLength={3000} rows={3} disabled={!canEdit||!task||busy||uncertain} onChange={e=>{setText(e.target.value);setSent('');}} onKeyDown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();void send();}}}/><button type="submit" aria-label="Send command to Coordinator" disabled={!canEdit||!task||!text.trim()||busy||locked||uncertain}>{busy?<span className="ai-command-working">···</span>:<ArrowUp size={19}/>}</button></div><small>{busy?'Saving your command…':uncertain?'Keep this panel open until the original save is confirmed.':'Saved in the task · replies are asynchronous · ⌘ / Ctrl + Enter to send'}</small></form>
+ </DialogContent></Dialog>;
+}
