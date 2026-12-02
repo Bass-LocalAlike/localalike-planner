@@ -505,3 +505,6 @@ Compact control alignment: CSS uses a760px compact breakpoint while3D labels pre
 
 
 Compact-control release: PR106 merged as d66e853314b86723593c7a085f96c631d58c1363. Explicit deployment dpl_Gc554xek82nsXtL8h4ugoJjyjA1j verified READY with canonical planner/tracking aliases and aliasError null. Synthetic responsive drag and layout verification above; source-only compact interaction change, no business action.
+
+
+Proposal note memory repair: switching review packets previously erased the unsent review note. Notes are now kept separately by permanent proposal task ID for this mounted workspace session; packet switching still resets action mode, and successful review clears its own note. No browser storage or new source writes introduced. Synthetic browser typed distinct drafts into two proposals, switched back and forth and confirmed each original text remained isolated; no approval/send performed and no console errors. Full npm run check/build, TypeScript and focused lint passed. Rollback d66e853314b86723593c7a085f96c631d58c1363 / dpl_Gc554xek82nsXtL8h4ugoJjyjA1j.
