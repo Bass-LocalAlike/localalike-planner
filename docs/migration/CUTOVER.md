@@ -464,3 +464,6 @@ Ambient-stories release: PR104 merged as b38483bba39da602bb61ba448a83854921391d0
 
 
 Compact control alignment: CSS uses a760px compact breakpoint while3D labels previously switched at500px of scene width and pan at600px. Aligned compact label spacing and one-finger/mouse panning with the visible mobile interface while retaining narrow-scene fallback. Cached live media-query objects avoid rebuilding the reduced-motion query every animation frame. Browser740×430 and740×900 showed anchored compact labels and no horizontal overflow; actual drag at740×900 panned the room with no console errors. Full check/build, TypeScript and focused lint passed. Physical-device and OS reduced-motion QA remain pending. Rollback b38483bba39da602bb61ba448a83854921391d04 / dpl_7pR4exuuNb7uXTKbWMLRc5TaQMz4.
+
+
+Compact-control release: PR106 merged as d66e853314b86723593c7a085f96c631d58c1363. Explicit deployment dpl_Gc554xek82nsXtL8h4ugoJjyjA1j verified READY with canonical planner/tracking aliases and aliasError null. Synthetic responsive drag and layout verification above; source-only compact interaction change, no business action.
