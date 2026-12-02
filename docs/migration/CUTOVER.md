@@ -515,3 +515,6 @@ Supporting-report selection memory: switching review packets previously reset th
 
 
 Report-memory release: PR122 merged as3f29d634e9b5f5ca2ea9c8fdddbbed83b3c71b0d; explicit deployment dpl_BnDCMEqppRswtCZ6M93EqQDKW6mA verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic selection-retention QA above. No record/message changes.
+
+
+Quiet-quality pose repair: audit found Clara’s working-arm sinusoid bypassed the shared quiet/reduced-motion gate. It now retains the static review pose while suppressing that oscillation. Synthetic fixture supplied an explicitly fresh quality activity lease; browser verified Working remained visible after Quiet mode and no errors occurred. This is synthetic activity, not a live-worker claim. OS-level reduced-motion remains untested physically. Full check/build, TypeScript and lint passed. Rollback3f29d634e9b5f5ca2ea9c8fdddbbed83b3c71b0d / dpl_BnDCMEqppRswtCZ6M93EqQDKW6mA.
