@@ -136,3 +136,7 @@ body:has(.ai-stable-shell) .ai-command-panel.ai-office-chat{display:flex!importa
  body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view .office-toolbar{right:480px}
  body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view .office-footer{right:480px;bottom:20px}
 }
+
+/* Pearl office lighting meets the surrounding canvas in both colour modes. */
+.ai-workbench.ai-stable-shell.is-office-view{--office-bg:#f3f0f5}
+.dark .ai-workbench.ai-stable-shell.is-office-view{--office-bg:#252332}
