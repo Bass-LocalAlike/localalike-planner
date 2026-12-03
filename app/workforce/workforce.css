@@ -32,3 +32,6 @@
 .ai-task-response-dock textarea{display:block;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--background);color:var(--foreground);font:13px/1.55 system-ui;min-width:0}
 .ai-command-panel>.ai-command-composer{flex-shrink:0}.ai-command-panel>.ai-command-thread{min-height:0;flex:1}
 @media(max-width:760px){.ai-task-response-dock button{min-height:44px}.ai-task-response-dock textarea{font-size:16px}.ai-command-panel>.ai-task-response-dock{padding:10px 12px}}
+/* Leave a useful reading region on shorter desktop windows. */
+.ai-task-response-dock .ai-approval-composer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:4px 8px}.ai-task-response-dock .ai-approval-composer>form,.ai-task-response-dock .ai-approval-composer>[role=status]{grid-column:1/-1}.ai-task-response-dock .ai-approval-composer>h3,.ai-task-response-dock .ai-approval-composer>p{margin:0}.ai-task-response-dock .ai-approval-actions>button{width:auto!important;flex:1 1 auto;min-width:0;padding:7px 8px;min-height:34px}.ai-command-panel .ai-growing-textarea{max-height:clamp(64px,calc(100dvh - 620px),200px)!important}
+@media(max-width:760px){.ai-task-response-dock .ai-approval-actions>button{min-height:44px}.ai-command-panel .ai-growing-textarea{max-height:min(200px,26dvh)!important}}
