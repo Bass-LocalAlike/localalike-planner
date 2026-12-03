@@ -1,3 +1,4 @@
+import {addDecimal} from './decimal.mjs';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -14,9 +15,10 @@ const relations = {
   PAYMENTS: [['Booking ID','SALES PIPELINE',true],['Invoice ID (optional)','INVOICES']],
 };
 const compositeKeys = { TARGETS: ['Year','Month','Owner / Team'], 'MONTH-END SNAPSHOTS': ['Month (1st day)','Snapshot As Of','Source Watermark'] };
+const entities = new Set([...required.filter(n=>!compositeKeys[n]),'CRM ACTIVITIES','CUSTOMER FEEDBACK','AI RECOMMENDATIONS','AI REVISIONS','AI ACTION LOG','AI RULES']);
 const blank = value => value === '' || value === null || value === undefined;
 export function auditSnapshot(snapshot) {
-  const issues = [], counts = {}, money = {}, indexes = {};
+  const issues = [], counts = {}, money = {}, indexes = {}, unvalidatedTables = [];
   const fail = (table,row,field,code) => issues.push({table,row,field,code});
   const tables = snapshot?.tables;
   if (!tables || typeof tables !== 'object' || Array.isArray(tables)) throw new Error('Expected snapshot.tables object');
@@ -25,7 +27,9 @@ export function auditSnapshot(snapshot) {
     if (!Array.isArray(table?.rows) || !Array.isArray(table?.headers)) { fail(name,null,null,'invalid_table'); continue; }
     counts[name] = table.rows.length;
     indexes[name] = new Map();
-    if (new Set(table.headers).size !== table.headers.length) fail(name,null,null,'duplicate_header');
+    if (!entities.has(name) && !compositeKeys[name]) { unvalidatedTables.push(name); continue; }
+    const nonblankHeaders=table.headers.filter(Boolean);
+    if (new Set(nonblankHeaders).size !== nonblankHeaders.length) fail(name,null,null,'duplicate_header');
     table.rows.forEach((row,i) => {
       if (!row || !row.values || typeof row.values !== 'object' || Array.isArray(row.values)) { fail(name,i,null,'invalid_row'); return; }
       const keyFields = compositeKeys[name];
@@ -44,16 +48,11 @@ export function auditSnapshot(snapshot) {
       for (const [field,value] of Object.entries(row.values)) {
         if (!/\(THB\)$/.test(field)) continue;
         const key = `${name}/${field}`;
-        money[key] ??= {known:0,unknown:0,totalMinor:'0'};
+        money[key] ??= {known:0,unknown:0,totalDecimal:'0'};
         const summary = money[key];
         if (blank(value)) { summary.unknown++; continue; }
-        // Strict, lossless decimal parsing: never convert unknown/formatted/formula errors to zero.
-        const text = String(value);
-        if (!/^-?\d+(?:\.\d{1,2})?$/.test(text) || (typeof value === 'number' && !Number.isSafeInteger(value * 100))) { fail(name,i,field,'invalid_money'); continue; }
-        const negative = text.startsWith('-');
-        const [whole,fraction=''] = text.replace(/^-/, '').split('.');
-        const minor = (BigInt(whole)*100n + BigInt(fraction.padEnd(2,'0'))) * (negative ? -1n : 1n);
-        summary.known++; summary.totalMinor = String(BigInt(summary.totalMinor)+minor);
+        try { const total=addDecimal(summary.totalDecimal,value); summary.known++; summary.totalDecimal=total; }
+        catch { fail(name,i,field,'invalid_money'); }
       }
     });
   }
@@ -80,7 +79,7 @@ export function auditSnapshot(snapshot) {
       }
     }
   }
-  return {ok:issues.length===0,counts,money,issues};
+  return {ok:issues.length===0,counts,money,issues,unvalidatedTables};
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
