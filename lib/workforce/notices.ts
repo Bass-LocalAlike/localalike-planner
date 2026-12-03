@@ -15,7 +15,7 @@ export function taskNotices(table:Table,people:TeamIdentity[],email:string,now=n
   if(!isMyTask(read('Assigned Email'),read('Assigned To'),email,names))return [];
   if(['completed','done','cancelled','canceled',...completedStatuses.map(norm)].includes(norm(status))||assignment?.state==='approved'||assignment?.request&&assignment.request.stage!=='requested')return [];
   const last=assignment?.events.at(-1),question=assignment?pendingQuestions(assignment).at(-1):undefined,isCharter=/^Standing (charter|duty)\b/i.test(title);
-  if(isCharter&&!question)return [];
+  if((isCharter||assignment?.conversationRootId)&&!question)return [];
   const overdue=/^\d{4}-\d{2}-\d{2}$/.test(deadline)&&deadline<today;
   return [{id:row.id+':'+version(JSON.stringify([title,read('Task Brief'),status,deadline,raw])),taskId:row.id,title,detail:[overdue?'Overdue':status||'Assigned to you',deadline?'Due '+deadline:'',(question?.text||last?.text)?.slice(0,180)||'Open the task for the brief and latest updates.'].filter(Boolean).join(' · '),href:assignment?'/ai-workforce?task='+encodeURIComponent(row.id):'/studio?item='+encodeURIComponent('Tracker:'+row.id),overdue}];
  }).sort((a,b)=>Number(b.overdue)-Number(a.overdue)||a.taskId.localeCompare(b.taskId));

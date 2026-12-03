@@ -32,7 +32,7 @@ export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfi
  const packet=packets.find(p=>p.primary.id===packetId)||(!packetId&&packets.find(p=>[p.primary,...p.support].some(t=>t.id===focusTaskId)))||ready[0]||packets[0];
  const reportId=reportIds[packet?.primary.id||'']||'';
  function setReportId(id:string){if(packet)setReportIds(ids=>({...ids,[packet.primary.id]:id}));}
- const document=packet&&[packet.primary,...packet.support].find(t=>t.id===(reportId||focusTaskId))||packet?.primary;
+ const document=packet&&[packet.primary,...packet.support].find(t=>t.id===(reportId||(!packetId?focusTaskId:undefined)))||packet?.primary;
  const reviewNote=reviewNotes[packet?.primary.id||'']||'';
  const reviewPacketId=packet?.primary.id;
  const selectionVersions=useRef<Record<string,string>>({});

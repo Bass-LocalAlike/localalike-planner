@@ -141,3 +141,33 @@ assert.equal(reviewPackets([{...primary,parentSource:undefined},{...research,par
 console.log('PASS review packets: real returned work discoverable, exact-parent reports, separate proposals retained, archived tests suppressed without deletion.');
 
 }
+
+// A full standing record must not break the single chat or duplicate a lost reply.
+const chatRoot={id:'T900',row:900,values:names.map(()=> '')};
+chatRoot.values[names.indexOf('Task Description')]='Standing charter — Team Coordinator';
+chatRoot.values[names.indexOf('Assigned To')]='Existing member';
+chatRoot.values[names.indexOf('Related Record Type')]='Project';
+chatRoot.values[names.indexOf('Content Reference / Planner Row')]='TEST-P1';
+chatRoot.values[names.indexOf('Remarks')]=encode({version:1,profile:'coordinator',state:'queued',agentControls:{ads:false},events:[{action:'message',actor,at:'2026-12-01T00:00:00Z',text:'x'.repeat(27400)}]});
+const originalRoot=chatRoot.values[names.indexOf('Remarks')],chatTable={...table,rows:[chatRoot]};let chatWrites=0;
+async function chatCall(body){
+ if(body.action==='v4.studio')return {tables:{Tracker:chatTable}};
+ assert.equal(body.action,'v4.writeRecord');
+ let row=chatTable.rows.find(r=>r.id===body.id);
+ if(row)for(const [key,v]of Object.entries(body.expectedValues||{}))assert.equal(row.values[names.indexOf(key)],v);
+ if(!row){row={id:'T'+(901+chatWrites),row:901+chatWrites,values:names.map(()=> '')};chatTable.rows.push(row);}
+ for(const [key,v]of Object.entries(body.changes))row.values[names.indexOf(key)]=v;
+ chatWrites++;return {ok:true,id:row.id};
+}
+const chatBody={action:'chat',id:'T900',requestId:'chat-full-history-001',text:'A real new request. '.repeat(80)};
+await assert.rejects(()=>saveAssignment(chatCall,chatBody,actor,async()=>false),/access/);
+const chatResult=await saveAssignment(chatCall,chatBody,actor,async()=>true,'2026-12-03T00:00:00Z');
+assert.equal(chatTable.rows.length,2);assert.notEqual(chatResult.id,'T900');
+assert.equal(chatRoot.values[names.indexOf('Remarks')],originalRoot,'never trim or overwrite the standing scope/history');
+const continuation=queue(chatTable).find(t=>t.id!==chatRoot.id);
+assert.equal(continuation.assignment.conversationRootId,'T900');assert.equal(continuation.assignment.profile,'coordinator');assert.equal(continuation.assignment.agentControls,undefined,'continuation cannot replace controls');
+await saveAssignment(chatCall,chatBody,actor,async()=>true);assert.equal(chatWrites,1,'lost acknowledgement reuses the same source record');
+await saveAssignment(chatCall,{...chatBody,requestId:'chat-next-message-002',text:'Next message'},actor,async()=>true,'2026-12-03T00:01:00Z');
+assert.equal(chatTable.rows.length,2);assert.equal(queue(chatTable).find(t=>t.id===continuation.id).assignment.events.length,2);
+await assert.rejects(()=>saveAssignment(chatCall,{...chatBody,id:continuation.id,requestId:'chat-reject-root-003'},actor,async()=>true),/standing conversation/);
+console.log('PASS full chat rolls over without trimming history, changing controls, inventing business work, bypassing parent access or duplicating retries.');
