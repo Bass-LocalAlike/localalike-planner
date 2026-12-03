@@ -663,3 +663,10 @@ Final implementation confirmation: npm run check completed with exit 0 on the un
 ### Existing AI question readability
 
 Render-only question layout now supports bold status/decision labels, a darker decision callout, divided remarks and muted source/audit footer. Original text/history, state, replies and approval boundaries retained. Full check and source-word preservation test passed; synthetic visual preview verified. No new access, paid service, dependency or data migration. Source readiness is not release proof; verify exact production deployment before claiming live.
+
+
+## Company workspace production release — 3 December 2026
+
+PR #153 merged as 0e9e4c0f50e24a92a80ae634d16befb54837d078. Vercel deployment dpl_F9HScofn1PiJ1fn78Sb1zDSepii5 is READY for that exact source; planner.localalike.com and go.localalike.com aliases verified with no alias error. This release also includes the previously quota-blocked sticky reply panel fix.
+
+Read-only production browser verification: page search lists the formerly unfinished company pages without Updating labels; Expenses & Reimbursements completed its database read and exposed New record with an honest empty state; Personalized Dashboard completed loading real linked source records without an alert; Sales Pipeline loaded existing opportunities, distinguished Not recorded monetary values, opened advanced filters and applied Overdue follow-ups successfully. No production record, comment, approval, claim or payment was created. Source integrations can still take time to return; no zero-loading-time claim. Full npm run check passed before merge; save/comment/draft/replay flows were verified with synthetic records locally, not seeded in production. Existing financial and external publishing boundaries remain. Rollback source e820cc5bdec3894a88e062ebc1e0b0b8347bcc94 / deployment dpl_5FyeeUXJz58crH3YHE74H8ir7JGf.
