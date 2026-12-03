@@ -1,6 +1,6 @@
 # Sales, itinerary and tour-operations migration assessment
 
-Status: code-level assessment and proposed migration design. No live database, spreadsheet, file, permission, scheduler or connection changed. This document does not claim a live data/formula audit or a completed migration.
+Status: migration preparation. The dedicated Local Alike organization and Local Alike Sales project have been created. No source records imported, schema applied or website provider changed. This document does not claim a live data/formula audit or a completed migration.
 
 ## Decision
 
@@ -98,8 +98,14 @@ Use one-way exports to clearly labelled reporting sheets. Keep the previous mast
 
 ## Decisions still needed
 
-- Destination: dedicated Local Alike project versus an explicitly approved isolated staging environment. The currently connected active project is personal/staging; it is not assumed to be the company's sales destination.
+- Destination selected: Local Alike organization `cnricrudedjhpwriqaen`, Local Alike Sales project `regbofzmeqfwmbpjjjsj`, Singapore. Dashboard creation verified; latest dashboard status remains Coming up. The current connector is a different account and returned permission denied; reconnect to the company account before database changes.
 - Which direct Sheet editing/formula practices must remain during transition, and who owns each exception.
 - Cutover window and business owners for Sales, Operations and Finance sign-off, after rehearsal evidence exists.
 
 No production cutover is authorized or scheduled by this document.
+
+## Preparation evidence — 4 December 2026
+
+`node tests/sales-migration-audit.mjs` passes for synthetic complete snapshot structures. The read-only checker at `scripts/sales-migration/audit-snapshot.mjs` accepts `{tables:{name:{headers,rows:[{id,version,values}]}}}` and detects duplicate IDs/headers, missing source versions, missing domain tables, dangling references, cross-booking links, duplicate itinerary/operation booking links and payment transaction references. Decimal text is summed with integer minor units; blanks remain unknown. Invalid or ambiguous money is flagged, never coerced. Reports omit row values and IDs but include financial aggregates: keep both snapshots and reports under ignored `migration-private/`, never in Git. Exit 0 means these structural checks passed only, not migration approval. Live headers, formulas, dates, access scope, events, receipts and source completeness still require independent verification.
+
+Usage: `node scripts/sales-migration/audit-snapshot.mjs migration-private/snapshot.json`. No source download, importer, database access or provider switch is performed by this tool.
