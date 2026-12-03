@@ -31,7 +31,6 @@ vec3 luminous=mix(soulColor,vec3(.48,.94,1.0),.24+.34*rim);
 outgoingLight=mix(outgoingLight,luminous*.72,.24)+mix(luminous,vec3(.91,.97,1.0),.6)*rim*.28;
 #include <opaque_fragment>`);};m.customProgramCacheKey=()=> 'soul-volume-v1';return m;}
  const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=64;const haloContext=haloCanvas.getContext('2d')!;const haloGradient=haloContext.createRadialGradient(32,32,6,32,32,32);haloGradient.addColorStop(0,'rgba(255,255,255,.22)');haloGradient.addColorStop(.48,'rgba(255,255,255,.12)');haloGradient.addColorStop(1,'rgba(255,255,255,0)');haloContext.fillStyle=haloGradient;haloContext.fillRect(0,0,64,64);const haloTexture=new T.CanvasTexture(haloCanvas);textures.push(haloTexture);
- const pearl=new T.MeshPhysicalMaterial({color:'#f8f3ed',roughness:.34,metalness:.02,clearcoat:.28,clearcoatRoughness:.36});mats.push(pearl);
  const upholstery=material('#847089',.94),rattan=material('#b99361',.88);
  const lampGlow=material('#ffdbab',.5);lampGlow.emissive.set('#ffc785');lampGlow.emissiveIntensity=1.5;
  const ivory=material('#eee9df'),white=material('#fffdf8'),wood=material('#caa77d'),dark=material('#50545e'),silver=material('#aeb4bc',.3,.5),green=material('#659675');
@@ -86,14 +85,14 @@ outgoingLight=mix(outgoingLight,luminous*.72,.24)+mix(luminous,vec3(.91,.97,1.0)
  const actors:Actor[]=[];
  function character(id:OfficeAgent|'bass',p:FloorPoint){const group=new T.Group(),body=new T.Group();group.position.set(p.x,0,p.z);group.scale.setScalar(1.2);group.add(body);room.add(group);const color=id==='bass'?'#b1a0df':palette[id],skin=soulMaterial(color),trim=material('#f6f4ff',.65),accent=material(id==='coordinator'?'#a58afb':'#78658e',.7);
 
- // The coloured head remains intact; the floating body and fins use the shared satin pearl material requested in the latest office reference.
+ // The coloured head remains intact; the floating body and fins use the same colour and luminous material as its own head.
  const head=new T.Group();head.position.y=.4;body.add(head);
  sphere(head,.53,0,1.09,0,skin,1,.96,.94);
- const silhouette=new T.SplineCurve([new T.Vector2(0,.28),new T.Vector2(.1,.31),new T.Vector2(.22,.45),new T.Vector2(.3,.65),new T.Vector2(.34,.88),new T.Vector2(.33,1.04),new T.Vector2(.25,1.13),new T.Vector2(0,1.13)]);mesh(new T.LatheGeometry(silhouette.getPoints(48).map(p=>new T.Vector2(Math.max(0,p.x),p.y)),40),pearl,body,0,0,0);
+ const silhouette=new T.SplineCurve([new T.Vector2(0,.28),new T.Vector2(.1,.31),new T.Vector2(.22,.45),new T.Vector2(.3,.65),new T.Vector2(.34,.88),new T.Vector2(.33,1.04),new T.Vector2(.25,1.13),new T.Vector2(0,1.13)]);mesh(new T.LatheGeometry(silhouette.getPoints(48).map(p=>new T.Vector2(Math.max(0,p.x),p.y)),40),skin,body,0,0,0);
  cyl(body,.255,.25,.055,0,1.12,0,skin);
  box(body,.17,.065,.04,.12,.94,.307,skin,.03);
  function arm(x:number){const pivot=new T.Group(),elbow=new T.Group(),wrist=new T.Group();pivot.position.set(x,1.02,.015);body.add(pivot);
- const fin=mesh(new T.LatheGeometry([new T.Vector2(0,-.5),new T.Vector2(.055,-.43),new T.Vector2(.1,-.28),new T.Vector2(.115,-.12),new T.Vector2(.075,0),new T.Vector2(0,.025)],24),pearl,pivot,0,0,0);fin.scale.z=.48;
+ const fin=mesh(new T.LatheGeometry([new T.Vector2(0,-.5),new T.Vector2(.055,-.43),new T.Vector2(.1,-.28),new T.Vector2(.115,-.12),new T.Vector2(.075,0),new T.Vector2(0,.025)],24),skin,pivot,0,0,0);fin.scale.z=.48;
  pivot.add(elbow);wrist.position.y=-.43;elbow.add(wrist);return {pivot,elbow,wrist};}
  const leftArm=arm(-.31),rightArm=arm(.31),left=leftArm.pivot,right=rightArm.pivot,elbows=[leftArm.elbow,rightArm.elbow],wrists=[leftArm.wrist,rightArm.wrist];
  const eyes=[box(head,.055,.17,.04,-.14,1.12,.49,trim,.025),box(head,.055,.17,.04,.14,1.12,.49,trim,.025)];
