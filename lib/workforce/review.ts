@@ -1,6 +1,6 @@
 import type {Assignment} from './model';
 export type ReviewTask={id:string;title:string;parentId?:string;parentSource?:string;assignment:Assignment};
-export function isRoutineTask(task:ReviewTask){return /^(TEST ONLY|Standing (?:charter|duty))\b/i.test(task.title);}
+export function isRoutineTask(task:ReviewTask){return !!task.assignment.conversationRootId||/^(TEST ONLY|Standing (?:charter|duty))\b/i.test(task.title);}
 /** Each real deliverable remains reviewable; reports accompany, never replace, its approval. */
 export function reviewPackets<T extends ReviewTask>(tasks:T[]){
  const delivered=tasks.filter(t=>!isRoutineTask(t)&&t.assignment.deliverable);

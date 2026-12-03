@@ -19,7 +19,7 @@ export type DataRequest={department:string;recipient:string;stage:'requested'|'r
 export type QualityDecision='pass'|'changes_requested'|'blocked';
 export type State='queued'|'working'|'blocked'|'review'|'revision'|'approved';
 export type Event={brief?:AgentBrief;at:string;actor:string;action:string;text:string;requestId?:string;requestHash?:string;questionRef?:string;emailReceipt?:{messageId:string;threadId:string;kind:string}};
-export type Assignment={activity?:RuntimeSession;activityReceipts?:ActivityReceipt[];meeting?:MeetingRecord;version:1;profile:ProfileId;state:State;purpose?:'definition_review';agentControls?:Partial<Record<ProfileId,boolean>>;events:Event[];deliverable?:{brief?:AgentBrief;text:string;url:string;at:string;actor:string};request?:DataRequest;ciSourceUrl?:string;qualityReview?:{decision:QualityDecision;assetUrl:string;at:string;actor:string};};
+export type Assignment={conversationRootId?:string;activity?:RuntimeSession;activityReceipts?:ActivityReceipt[];meeting?:MeetingRecord;version:1;profile:ProfileId;state:State;purpose?:'definition_review';agentControls?:Partial<Record<ProfileId,boolean>>;events:Event[];deliverable?:{brief?:AgentBrief;text:string;url:string;at:string;actor:string};request?:DataRequest;ciSourceUrl?:string;qualityReview?:{decision:QualityDecision;assetUrl:string;at:string;actor:string};};
 const PREFIX='[AI-WORKFORCE:v1]\n';
 export function decode(raw:string):Assignment|null {
  if(!raw.startsWith(PREFIX))return null;
@@ -29,6 +29,7 @@ export function decode(raw:string):Assignment|null {
  if(data.activity&&!validRuntime(data.activity))return null;
  if(data.meeting&&(!validMeeting(data.meeting)||data.meeting.participants.some(id=>!PROFILES.some(p=>p.id===id))))return null;
  if(data.activityReceipts&&(!Array.isArray(data.activityReceipts)||data.activityReceipts.length>16||data.activityReceipts.some(r=>typeof r.requestId!=='string'||typeof r.requestHash!=='string'||typeof r.actor!=='string')))return null;
+ if(data.conversationRootId&&(typeof data.conversationRootId!=='string'||!/^T[0-9]+$/.test(data.conversationRootId)))return null;
  if(data.purpose&&data.purpose!=='definition_review')return null;
  if(data.request){if(data.profile!=='coordinator'||typeof data.request.department!=='string'||typeof data.request.recipient!=='string'||!['requested','received','verified'].includes(data.request.stage))return null;if(data.request.evidenceUrl)data.request.evidenceUrl=safeUrl(data.request.evidenceUrl);if(data.request.email&&(!['sent','unknown'].includes(data.request.email.status)||!Number.isInteger(data.request.email.sentCount)||data.request.email.sentCount<0||data.request.email.sentCount>3))return null;}
  if(data.ciSourceUrl)data.ciSourceUrl=safeUrl(data.ciSourceUrl);
