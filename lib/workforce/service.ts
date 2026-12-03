@@ -13,7 +13,24 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
  const requestHash=Array.from(new Uint8Array(hashBytes)).map(n=>n.toString(16).padStart(2,'0')).join('');
  for(const row of table.rows){const previous=(()=>{const a=decode(value(table,row,'Remarks'));return [...(a?.events||[]),...(a?.activityReceipts||[])].find(e=>e.requestId===body.requestId);})();if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');return {ok:true,id:row.id,replayed:true};}}
  let changes:Record<string,string>,expectedValues:Record<string,string>|undefined;
- if(body.action==='assign'){
+ let writeId=body.action==='assign'?undefined:body.id;
+ if(body.action==='chat'){
+  const root=table.rows.find(r=>r.id===body.id),rootAssignment=root&&decode(value(table,root,'Remarks'));
+  if(!root||!rootAssignment||rootAssignment.conversationRootId||!/^Standing (?:charter|duty)\b/i.test(value(table,root,'Task Description')))throw Error('Refresh the standing conversation before sending.');
+  const related=value(table,root,'Related Record Type'),source=related==='Project'?'Project':related==='Content'?'Planner':'';
+  if(!source||!await canReadParent(source,value(table,root,'Content Reference / Planner Row')))throw Error('Conversation project access required.');
+  const continuations=table.rows.filter(r=>{const a=decode(value(table,r,'Remarks'));return a?.conversationRootId===root.id&&a.profile===rootAssignment.profile;}).sort((a,b)=>(decode(value(table,b,'Remarks'))!.events.at(-1)?.at||'').localeCompare(decode(value(table,a,'Remarks'))!.events.at(-1)?.at||''));
+  const currentRow=continuations[0]||root,raw=value(table,currentRow,'Remarks'),current=decode(raw)!;
+  const next=advance(current,'message',body,actor,at);Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});
+  try{changes={Remarks:encode(next)};expectedValues={Remarks:raw};writeId=currentRow.id;}
+  catch(error){
+   if(!(error instanceof Error)||!error.message.startsWith('Task history is full.'))throw error;
+   const assignment:Assignment={version:1,profile:rootAssignment.profile,conversationRootId:root.id,state:'queued',events:[{at,actor,action:'message',text:text(body.text,3000),requestId:body.requestId,requestHash}]};
+   changes={'Task Description':'Chat continuation · '+rootAssignment.profile,'Task Brief':'Conversation continues from '+root.id+'. Retain original history and standing scope; no separate business assignment.', 'Assigned To':value(table,root,'Assigned To'),'Related Record Type':related,'Content Reference / Planner Row':value(table,root,'Content Reference / Planner Row'),Remarks:encode(assignment)};
+   const initial=table.schema.fields.find(f=>f.name==='Status')?.options?.find(s=>s==='Not Started');if(initial)changes.Status=initial;
+   writeId=undefined;
+  }
+ }else if(body.action==='assign'){
   if(!PROFILES.some(p=>p.id===body.profile))throw Error('Select an AI profile.');
   if(!['Planner','Project'].includes(body.parentSource||'')||!body.parentId||!await canReadParent(body.parentSource!,body.parentId))throw Error('Select an accessible saved content or project record.');
   const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>;total?:number};
@@ -77,6 +94,6 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
  for(const field of Object.keys(changes)){const schema=table.schema.fields.find(f=>f.name===field);if(!schema?.editable||schema.formulaControlled)throw Error('Task field is unavailable for safe editing: '+field);}
  // The existing locked write validates permanent relationships, optimistic values,
  // request replay and Tracker operation-log processing. Do not duplicate its journal.
- return call({action:'v4.writeRecord',sheet:'Tracker',id:body.action==='assign'?undefined:body.id,changes,expectedValues,requestId:body.requestId,actorEmail:actor});
+ return call({action:'v4.writeRecord',sheet:'Tracker',id:writeId,changes,expectedValues,requestId:body.requestId,actorEmail:actor});
 }
 export function queue(table:Table){return table.rows.flatMap(row=>{const raw=value(table,row,'Remarks'),assignment=decode(raw);return assignment?[{id:row.id,parentId:value(table,row,'Content Reference / Planner Row'),parentSource:value(table,row,'Related Record Type')==='Project'?'Project':value(table,row,'Related Record Type')==='Content'?'Planner':undefined,title:value(table,row,'Task Description'),brief:value(table,row,'Task Brief'),deadline:value(table,row,'Deadline'),assignee:value(table,row,'Assigned To'),taskStatus:value(table,row,'Status'),raw,assignment}]:[];});}

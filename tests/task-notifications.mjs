@@ -28,3 +28,5 @@ assert.match(taskNotices(table,people,'a@example.invalid',now).find(n=>n.taskId=
 const replied=advance(withToggle,'answer',{text:'Existing project owner.',questionRef:pendingQuestions(withToggle)[0].ref},'bass@localalike.com',now.toISOString());
 table.rows[5].values[headers.indexOf('Remarks')]=encode(replied);
 assert.equal(taskNotices(table,people,'a@example.invalid',now).some(n=>n.taskId==='T6'),false,'answered charter question leaves the inbox and bell');
+add('T8',{'Task Description':'Chat continuation · coordinator','Assigned To':'A',Remarks:encode({...charter,conversationRootId:'T6',events:[{at:now.toISOString(),actor:'bass@localalike.com',action:'message',text:'A new chat message.'}]})});
+assert.equal(taskNotices(table,people,'a@example.invalid',now).some(n=>n.taskId==='T8'),false,'chat storage is not a new business-task notice');
