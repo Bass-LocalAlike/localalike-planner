@@ -1,9 +1,12 @@
+import {questionRecords} from './questions';
+import {isOwner} from './controls';
+import {historical,oldTest} from './work-status';
 import {pendingQuestions} from './controls';
 import {decode} from './model';
 import {isMyTask} from '../studio/task-owner';
 import {value,isoDate,type Table} from '../studio/model';
 import type {TeamIdentity} from '../team-directory';
-export type TaskNotice={id:string;taskId:string;title:string;detail:string;href:string;overdue:boolean};
+export type TaskNotice={id:string;taskId:string;title:string;detail:string;href:string;overdue:boolean;questionRef?:string;kind?:'question'|'reminder'|'overdue'|'result'};
 function version(s:string){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(36);}
 export function taskNotices(table:Table,people:TeamIdentity[],email:string,now=new Date(),completedStatuses:string[]=[]):TaskNotice[]{
  const norm=(s:string)=>s.trim().toLowerCase(),mine=people.filter(p=>norm(p.email)===norm(email));
@@ -12,11 +15,24 @@ export function taskNotices(table:Table,people:TeamIdentity[],email:string,now=n
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  return table.rows.flatMap(row=>{
   const read=(key:string)=>value(table,row,key),status=read('Status'),raw=read('Remarks'),assignment=decode(raw),title=read('Task Description')||row.id,deadline=row.rawDates?.Deadline?.slice(0,10)||isoDate(read('Deadline'));
-  if(!isMyTask(read('Assigned Email'),read('Assigned To'),email,names))return [];
-  if(['completed','done','cancelled','canceled',...completedStatuses.map(norm)].includes(norm(status))||assignment?.state==='approved'||assignment?.request&&assignment.request.stage!=='requested')return [];
-  const last=assignment?.events.at(-1),question=assignment?pendingQuestions(assignment).at(-1):undefined,isCharter=/^Standing (charter|duty)\b/i.test(title);
-  if((isCharter||assignment?.conversationRootId)&&!question)return [];
+  if(/^TEST ONLY\b/i.test(title))return [];
+  const owned=isMyTask(read('Assigned Email'),read('Assigned To'),email,names);
+  if(!owned&&!(assignment&&isOwner(email)))return [];
+  if(assignment){
+   const task={id:row.id,title,taskStatus:status,assignment};if(oldTest(task)||historical(task)||completedStatuses.some(s=>norm(s)===norm(status)))return [];
+   const notices:TaskNotice[]=questionRecords(assignment).filter(q=>q.status==='open'&&!q.uncertain).flatMap(q=>{
+    if(q.snoozeUntil&&Date.parse(q.snoozeUntil)>now.getTime())return [];
+    const date=q.dates.agreed||q.dates.external,due=date&&Date.parse(date.at),overdue=!!due&&now.getTime()>due,reminder=!!due&&!overdue&&due-now.getTime()<=24*3600000;
+    const kind=overdue?'overdue':reminder?'reminder':'question',label=overdue?'Answer overdue':reminder?'Answer reminder':'Needs your answer',ref=encodeURIComponent(q.ref);
+    return [{id:row.id+':question:'+q.ref+':'+kind+':'+(date?.at||'no-agreed-date')+':'+q.snoozeUntil,taskId:row.id,questionRef:q.ref,title:label+' · '+title,detail:(q.brief?.request||(q.text.length<=180?q.text:'Open the saved decision. No structured summary was supplied.'))+(date?' · '+(q.dates.agreed?'Agreed answer deadline':'External deadline')+' '+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}).format(new Date(date.at))+' Bangkok':''),href:'/ai-workforce?task='+encodeURIComponent(row.id)+'&question='+ref,overdue,kind}];
+   });
+   const result=assignment.events.findLast(e=>['submit','block','wait','handoff','question_update','question_pickup'].includes(e.action));
+   if(isOwner(email)&&result&&!notices.length)notices.push({id:row.id+':result:'+(result.requestId||result.at+':'+result.action),taskId:row.id,title:result.action==='submit'?'Deliverable ready for review':result.action==='wait'||result.action==='block'?'New blocker or dependency':'Work update',detail:result.brief?.request||'A saved update is available. Open its details.',href:'/ai-workforce?task='+encodeURIComponent(row.id)+(result.questionRef?'&question='+encodeURIComponent(result.questionRef):''),overdue:false,kind:'result'});
+   if(!notices.length&&owned&&!/^Standing (charter|duty)\b/i.test(title)&&!assignment.conversationRootId&&assignment.state==='queued'){const created=assignment.events.find(e=>e.action==='assign');notices.push({id:row.id+':assigned:'+(created?.requestId||created?.at||'legacy'),taskId:row.id,title,detail:'Not started · assignment saved; no execution claimed.',href:'/ai-workforce?task='+encodeURIComponent(row.id),overdue:false});}return notices;
+  }
+
+  if(['completed','done','cancelled','canceled',...completedStatuses.map(norm)].includes(norm(status))||/^Standing (charter|duty)\b/i.test(title))return [];
   const overdue=/^\d{4}-\d{2}-\d{2}$/.test(deadline)&&deadline<today;
-  return [{id:row.id+':'+version(JSON.stringify([title,read('Task Brief'),status,deadline,raw])),taskId:row.id,title,detail:[overdue?'Overdue':status||'Assigned to you',deadline?'Due '+deadline:'',(question?.text||last?.text)?.slice(0,180)||'Open the task for the brief and latest updates.'].filter(Boolean).join(' · '),href:assignment?'/ai-workforce?task='+encodeURIComponent(row.id):'/studio?item='+encodeURIComponent('Tracker:'+row.id),overdue}];
+  return [{id:row.id+':'+version(JSON.stringify([title,read('Task Brief'),status,deadline,raw])),taskId:row.id,title,detail:[overdue?'Overdue':status||'Assigned to you',deadline?'Due '+deadline:'',raw.length<=180?raw:'Open the task for its full saved update.'].filter(Boolean).join(' · '),href:'/studio?item='+encodeURIComponent('Tracker:'+row.id),overdue}];
  }).sort((a,b)=>Number(b.overdue)-Number(a.overdue)||a.taskId.localeCompare(b.taskId));
 }

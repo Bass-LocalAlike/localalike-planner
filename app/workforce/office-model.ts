@@ -1,3 +1,4 @@
+import {historical,oldTest} from '../../lib/workforce/work-status';
 import type {ProfileId} from '@/lib/workforce/model';
 import {isRoutineTask} from '../../lib/workforce/review';
 export type Point={x:number;y:number};
@@ -25,7 +26,7 @@ export function deskApproach(p:Point):Point{return{x:p.x>=75?Math.max(78,p.x-6):
 export function agentTaskSections<T extends {id:string;title:string;taskStatus?:string;assignment:import('@/lib/workforce/model').Assignment}>(tasks:T[], profile:ProfileId, controlTaskId?:string){
  const available=tasks.filter(t=>t.assignment.profile===profile);
  const chat=available.find(t=>t.id===controlTaskId)||available.find(t=>/^Standing (?:charter|duty)\b/i.test(t.title));
- const history=available.filter(t=>t!==chat&&!t.assignment.conversationRootId&&(/^TEST ONLY\b/i.test(t.title)||t.assignment.state==='approved'||/^(completed|cancelled|canceled|done)$/i.test(t.taskStatus||'')));
+ const history=available.filter(t=>t!==chat&&!t.assignment.conversationRootId&&(oldTest(t)||historical(t)));
  const active=available.filter(t=>t!==chat&&!t.assignment.conversationRootId&&!history.includes(t)&&!/^Standing (?:charter|duty)\b/i.test(t.title));
  const messages=available.filter(t=>t===chat||t.assignment.conversationRootId===chat?.id&&!!chat).flatMap(t=>(t.assignment.events||[]).map(event=>({...event,taskId:t.id}))).sort((a,b)=>a.at.localeCompare(b.at));
  return {chat,active,history,messages};

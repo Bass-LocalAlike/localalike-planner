@@ -8,13 +8,13 @@ import {createServer as httpServer} from 'node:http';
 import {encode} from 'next-auth/jwt';
 const taskFields=['Task Description','Task Brief','Assigned To','Related Record Type','Content Reference / Planner Row','Remarks','Deadline','Status'];
 const table={sheet:'Tracker',schema:{headers:taskFields,fields:taskFields.map(name=>({name,editable:true,options:name==='Status'?['Not Started']:undefined}))},rows:[]};
-let sourceWrites=0,sourceUnavailable=false;
+let sourceWrites=0,sourceUnavailable=false,loseNext=false;
 const source=httpServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;const b=JSON.parse(raw);let result;
  if(b.action==='v4.studio'&&sourceUnavailable){res.statusCode=503;res.end(JSON.stringify({error:'Synthetic outage'}));return;}
  if(b.action==='v4.studio')result={ok:true,tables:Object.fromEntries(b.sheets.map(name=>[name,name==='Tracker'?table:{sheet:name,schema:{headers:['Project Name','Project Type'],fields:[]},rows:name==='Project'?[{id:'TEST-P1',row:2,values:['TEST ONLY','Project']}]:[]}]))};
  else if(b.action==='v4.teamDirectory')result={ok:true,people:[{id:'TEST-M1',row:2,name:'Test member',email:'bass@localalike.com',status:'Active'}]};
  else if(b.action==='v3.readRecords')result={ok:true,headers:['Display Name'],rows:[{values:['Test member']}]};
- else if(b.action==='v4.writeRecord'){sourceWrites++;const row={id:'TEST-T1',row:2,values:taskFields.map(name=>b.changes[name]||'')};table.rows.push(row);req.socket.destroy();return;}
+ else if(b.action==='v4.writeRecord'){sourceWrites++;let row=table.rows.find(r=>r.id===b.id);if(row){for(const[k,v]of Object.entries(b.expectedValues||{}))assert.equal(row.values[taskFields.indexOf(k)],v);for(const[k,v]of Object.entries(b.changes))row.values[taskFields.indexOf(k)]=v;}else{row={id:'TEST-T1',row:2,values:taskFields.map(name=>b.changes[name]||'')};table.rows.push(row);loseNext=true;}if(loseNext){loseNext=false;req.socket.destroy();return;}result={ok:true,id:row.id};}
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));});
 source.listen(0,'127.0.0.1');await once(source,'listening');
 const sourceUrl='http://127.0.0.1:'+source.address().port,secret=randomBytes(48).toString('base64url');
@@ -44,7 +44,20 @@ try{
  const help=await fetch(origin+'/api/workforce/help?q=TEST',{headers:{cookie}});assert.equal(help.status,200);assert.equal(help.headers.get('cache-control'),'no-store');const found=await help.json();assert.equal(found.sourceAvailable,true);assert.ok(found.records.some(r=>r.id==='TEST-P1'));assert.equal(found.records.some(r=>'raw' in r||'assignment' in r||'brief' in r),false);assert.equal((await fetch(origin+'/api/workforce/help?q='+encodeURIComponent('x'.repeat(101)),{headers:{cookie}})).status,400);
  sourceUnavailable=true;const unavailable=await fetch(origin+'/api/workforce/help?q=publish',{headers:{cookie}});assert.equal(unavailable.status,200);const unavailableHelp=await unavailable.json();assert.equal(unavailableHelp.sourceAvailable,false);assert.deepEqual(unavailableHelp.records,[]);assert.ok(unavailableHelp.guides.length>0);sourceUnavailable=false;
  const snapshot=await fetch(origin+'/api/workforce?activity=1',{headers:{cookie}});assert.equal(snapshot.status,200);assert.equal(snapshot.headers.get('cache-control'),'no-store');const compact=await snapshot.json();assert.equal(compact.tasks.length,1);assert.equal(compact.contacts,undefined);assert.equal(compact.parents,undefined);assert.ok(compact.observedAt);
- const notices=await fetch(origin+'/api/task-notifications?email=another@example.invalid',{headers:{cookie}});assert.equal(notices.status,200);assert.equal(notices.headers.get('cache-control'),'no-store');assert.deepEqual((await notices.json()).notices.map(n=>n.taskId),['TEST-T1'],'recipient comes from authenticated identity, not query input');
+ const notices=await fetch(origin+'/api/task-notifications?email=another@example.invalid',{headers:{cookie}});assert.equal(notices.status,200);assert.equal(notices.headers.get('cache-control'),'no-store');assert.deepEqual((await notices.json()).notices.map(n=>n.taskId),[],'old test work never generates production reminders, irrespective of query input');
+ // Exercise the production API with a saved synthetic task, including an uncertain answer.
+ const taskRead=async()=>(await(await fetch(origin+'/api/workforce',{headers:{cookie}})).json()).tasks[0];
+ let seq=0;
+ const post=async(action,extra={})=>{const t=await taskRead();const payload={action,id:t.id,requestId:'http-lifecycle-'+(++seq),expectedRemarks:t.raw,...extra};const response=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(payload)});assert.equal(response.status,200,await response.clone().text());return{payload,result:await response.json()};};
+ const question=await post('ask',{text:'Which date should this synthetic test use?',nextAction:'Revise the synthetic schedule.'});const questionRef=question.payload.requestId;
+ await post('question_deadline',{questionRef,answerAt:'2026-12-20T12:00:00+07:00',answerReason:'Allow preparation.',lateConsequence:'Synthetic revision waits.'});
+ const beforeAnswer=await taskRead(),answerPayload={action:'answer',id:beforeAnswer.id,requestId:'http-answer-lost-ack',expectedRemarks:beforeAnswer.raw,questionRef,text:'Use Friday for this test only.'};loseNext=true;
+ assert.equal((await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(answerPayload)})).status,502);
+ const recovered=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(answerPayload)});assert.equal(recovered.status,200);const receipt=await recovered.json();assert.equal(receipt.replayed,true);assert.equal(receipt.answerReceipt.stage,'waiting_pickup');
+ const persisted=await taskRead();assert.equal(persisted.assignment.events.filter(e=>e.action==='answer').length,1);assert.equal(persisted.assignment.state,'queued');
+ await post('question_pickup',{questionRef,text:'Picked up by the synthetic executor.',nextAction:'Revise the synthetic schedule.'});
+ await post('wait',{text:'Waiting for the test file.',waitingOwner:'Test member',nextAction:'Verify the test file.'});await post('start',{text:'Synthetic source received.'});await post('submit',{text:'Synthetic revised schedule for review.'});await post('approve',{text:'Approve the test deliverable only.'});await post('complete',{text:'Complete synthetic validation.'});assert.equal((await taskRead()).assignment.lifecycle.state,'completed');
+ console.log('PASS production HTTP question/deadline/answer persistence, lost-answer acknowledgement replay, pickup, named wait, deliverable, review and completion using isolated synthetic source.');
  console.log('PASS real-server lost-acknowledgement recovery, source readback and cross-origin rejection. Synthetic backend only.');
  console.log('PASS real-server workforce GET/POST and MCP reject missing/forged identity; existing KPI tool retained; agent tool cannot approve.');
 }finally{if(child.exitCode===null)child.kill('SIGTERM');await exited;await new Promise(r=>source.close(r));}
