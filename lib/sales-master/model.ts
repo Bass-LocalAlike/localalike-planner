@@ -1,6 +1,6 @@
 export const MASTER_ID='1v0OKkTFnIgTRttU1cPHg1WL-fUiHCv9n_ZFnyZGSWOA';
 export type MasterRow={id:string;row:number;version:string;values:Record<string,string>};
-export type MasterTable={sheet:string;rows:MasterRow[];headers:string[];editableHeaders?:string[]};
+export type MasterTable={sheet:string;rows:MasterRow[];headers:string[];editableHeaders?:string[];fieldOptions?:Record<string,string[]>};
 export const stages=['Assigned','In Progress','Draft Ready','Sent to Sales','Revision Requested','Finalized'] as const;
 export const winning=(s:string)=>/^Winning(?::|$)/i.test(s);
 export const demo=(r:MasterRow)=>/^(yes|true)$/i.test(r.values['Is Demo']||'')||/^(DEMO-|ITIN-DEMO-|TASK-DEMO-)/i.test(r.id);

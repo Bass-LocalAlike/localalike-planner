@@ -14,6 +14,12 @@ try{
  await assert.rejects(call({...targetRequest,requestId:request('target-denied')},{...targetEditor,canEditTargets:false}),e=>e.status===403);check(true);
  const updatedTarget=await call({action:'target.save',id:firstTarget.item.id,expectedVersion:firstTarget.item.version,changes:{...targetRequest.changes,Notes:'Synthetic updated target'}},targetEditor);check(updatedTarget.item.version!==firstTarget.item.version);
  await assert.rejects(call({action:'target.save',id:firstTarget.item.id,expectedVersion:firstTarget.item.version,changes:targetRequest.changes},targetEditor),e=>e.status===409);check(true);
+ const directoryEditor={...sales,module:'pipeline',canEditDirectory:true};
+ const customerRequest={action:'customer.save',requestId:request('customer'),changes:{'Customer / Organization':'SYNTHETIC CUSTOMER '+nonce}};
+ const [customerA,customerB]=await Promise.all([call(customerRequest,directoryEditor),call(customerRequest,directoryEditor)]);assert.deepEqual(customerA,customerB);check(!!customerA.item.id);
+ const customerContact=(await call({action:'contact.save',changes:{'Customer ID':customerA.item.id,'Full Name':'SYNTHETIC CONTACT '+nonce}},directoryEditor)).item;check(customerContact.values['Customer ID']===customerA.item.id);
+ await assert.rejects(call({action:'customer.save',changes:{'Customer / Organization':'Must not save'}},{...directoryEditor,canEditDirectory:false}),e=>e.status===403);check(true);
+ await assert.rejects(call({action:'customer.save',id:customerA.item.id,expectedVersion:'stale',changes:{'Customer / Organization':'Stale'}},directoryEditor),e=>e.status===409);check(true);
  const create={action:'booking.save',requestId:request('create'),changes:{'Project / Inquiry':'SYNTHETIC MIGRATION REHEARSAL '+nonce,Client:'Synthetic customer',Status:'Pipeline: New','Quoted Value (THB)':'0.29'}};
  const [a,b]=await Promise.all([call(create),call(create)]);assert.deepEqual(a,b);let booking=a.item;check(!!booking.id);
  // Lost acknowledgement after commit: replay the same exact request/result.

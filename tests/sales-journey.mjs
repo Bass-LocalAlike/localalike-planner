@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';const require=createRequire(import.meta.url),ts=require('typescript'),fs=require('fs'),vm=require('vm');
+const mod={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/sales-master/journey.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:mod.exports,require});const m=mod.exports;
+const booking={id:'BOOK-A&B',values:{'Project / Inquiry':'Synthetic journey','Travel Start':'2027-01-03','Travel End':'2027-01-05'}},itinerary={id:'ITIN-A',values:{'Trip Start':'2027-01-04','Trip End':'2027-01-06',Pax:'12','Quotation Link':'https://example.com/quote'}};
+assert.equal(m.bookingHref('/itinerary',booking.id,true),'/itinerary?booking=BOOK-A%26B&create=1');
+assert.equal(m.itineraryDefaults(booking)['Trip Start'],'2027-01-03');
+assert.equal(m.operationDefaults(booking,itinerary)['Trip Start'],'2027-01-04');assert.equal(m.operationDefaults(booking,itinerary)['Booking ID'],booking.id);
+assert.equal(m.matchesBooking({values:{'Booking ID':'BOOK-A'}},'BOOK-A'),true);assert.equal(m.matchesBooking({values:{'Booking ID':'BOOK-AB'}},'BOOK-A'),false);
+assert.equal(m.journeySteps(booking)[1].detail,'Request needed');booking.values['Itinerary ID']='ITIN-A';assert.equal(m.journeySteps(booking)[1].detail,'Request linked');
+console.log('PASS exact booking scope, encoded links, source-to-itinerary defaults and itinerary-to-tour handover defaults');
