@@ -11,3 +11,7 @@ const retry=reads.beginFull();reads.finishFull(retry,false);assert.notEqual(read
 console.log('PASS slow first read survives activity ticks, duplicate reads coalesce, late snapshots cannot overwrite tasks and revoked access stays empty.');
 
 reads.revoke();assert.notEqual(reads.beginFull(),null);reads.revoke();assert.notEqual(reads.beginFull(),null,'revocation during a full read cannot strand a later authorised retry');
+
+const ordering=new WorkforceReadOrder(),beforeSave=ordering.beginFull(),afterSave=ordering.beginFull(true);assert.notEqual(afterSave,null);assert.equal(ordering.finishFull(beforeSave,true),false);assert.equal(ordering.finishFull(afterSave,true),true);assert.equal(ordering.acceptsActivity(afterSave),true);assert.equal(ordering.finishFull(beforeSave,false),false,'a stale failed read cannot replace the latest success with an error');
+
+assert.equal(ordering.isCurrent(beforeSave),false);assert.equal(ordering.isCurrent(afterSave),true);
