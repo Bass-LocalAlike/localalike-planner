@@ -126,6 +126,8 @@ outgoingLight=mix(outgoingLight,luminous*.72,.24)+mix(luminous,vec3(.91,.97,1.0)
    a.left.rotation.x=working?-.85+gesture*.3:gesture;a.right.rotation.x=working?-.85-gesture*.3:-gesture;if(working&&a.id==='quality')a.right.rotation.x=-1.6+(reduced?0:Math.sin(phase)*.1);if(working&&a.id==='research')a.right.rotation.x=-1.2;if(status?.kind==='meeting'){a.left.rotation.x=-.45;a.right.rotation.x=-.5;}a.left.rotation.z=0;a.right.rotation.z=0;
    if(waiting&&!moving&&!talking&&!reduced){a.right.rotation.z=.12+.65*Math.pow(Math.max(0,Math.sin(phase*.21)),24);}
    if(thinking&&!reduced){a.right.rotation.x=-.9;a.right.rotation.z=-.25;}
+   // Opening a conversation gives a calm, asymmetric open-hand pose; it does not imply an agent reply.
+   if(talking&&!moving&&!reduced){const explain=.5+.5*Math.sin(phase*1.8);a.left.rotation.x=-.35-explain*.2;a.right.rotation.x=-.55+explain*.15;a.left.rotation.z=-.35-explain*.12;a.right.rotation.z=.5+explain*.15;}
    // Ambient looking/stretching expresses presence, never task execution.
    const ambient=!reduced&&!moving&&!working&&!thinking&&!talking&&status?.kind!=='meeting';
    a.body.rotation.y=T.MathUtils.damp(a.body.rotation.y,ambient?Math.sin(phase*.23)*.09:0,5,dt);

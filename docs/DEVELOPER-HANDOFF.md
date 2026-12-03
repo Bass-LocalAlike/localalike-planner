@@ -602,3 +602,7 @@ Replaced rigid arms with shoulder, elbow, wrist and rounded hand/finger geometry
 Validation: full npm run check passed, including production build and collision/activity suites. Synthetic browser preview rendered articulated hands without console errors. Production browser authentication expired, so this is not a live authenticated visual verification. No activity sources, permissions or furniture path rules changed. Pre-release rollback: cefc0551cf2626760ca80fa0231f466ae3f78dfa / dpl_EVietHHwD4awGDDLbVGraBFmvbxY. Deployment verification follows after release.
 
 Release verified: source 5a76773bd485204f335d78baec7cc522a4b5b481, deployment dpl_EtaEhM3XrNdLY1uSQ77guPp5BDec READY; exact Git SHA confirmed, planner.localalike.com and go.localalike.com aliases assigned, aliasError null. Full checks passed before merge.
+
+## Calm open-hand conversations — 3 December 2026
+
+Opening a character conversation now blends into asymmetric outward shoulder gestures so the articulated hands stay readable beside the body. Quiet/reduced mode suppresses the gesture. This is a selected conversation pose, not evidence of an agent speaking or generating a reply. Existing task status, movement collision and asynchronous chat semantics remain unchanged. Full npm run check passed; synthetic rendered browser preview verified Clara open-hand pose and quiet suppression with no console errors. Live authenticated visual QA remains unavailable after session expiry. Rollback: source 5a76773bd485204f335d78baec7cc522a4b5b481, deployment dpl_EtaEhM3XrNdLY1uSQ77guPp5BDec.
