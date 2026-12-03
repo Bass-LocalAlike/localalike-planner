@@ -948,3 +948,10 @@ Shared record forms use authorized backend dropdown definitions and named linked
 
 
 Connected-flow release: PR184 merged at 7577c7ea262c30e162e4b782770177cf927e6d45. Production deployment dpl_6Zoj8z2fXTD8CmXdP9zczeVh1zhN is READY at that exact source with canonical aliases. Full npm run check passed in the final clean run. Authenticated live verification confirmed the journey, customer/contact controls, source-free next steps, scoped itinerary/operations context and tour/task actions, with empty browser errors. Writes were exercised only in synthetic local/remote rehearsal; live verification was read-only. Existing Supabase saves remain enabled, source Sheet remains protected, and no configuration, grant or scheduler changed.
+
+
+## Office department layout — 4 December 2026
+
+Existing agents are grouped visually into Coordination, Research & Quality, Marketing & Growth, and Partnerships & Funding. Shared STATIONS coordinates drive desks, avatars, picking and collision paths; wider separation keeps the central meeting area and hospitality routes open. Department colours are muted, smoothly feathered floor tints in the existing seamless shader. Static projected signs identify departments independently of colour, have no pointer/focus interception, hide on compact views and clean up with the engine. They stay outside framing bounds. Existing task status colours, agent roles, permissions, messages and histories are unchanged; these areas do not introduce new departments with execution authority. No backend, database, scheduler or source Sheet changes.
+
+Validation: workstation/meeting/return paths, decorative destinations and visitor routes, unique department membership, furniture clearance, synthetic visual preview and the full required check suite before merge. Release verification and exact deployment reference will be recorded after publication.
