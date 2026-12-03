@@ -3,6 +3,9 @@ export class MasterError extends Error{constructor(message:string,public status=
 type Result={ok?:boolean;error?:string;status?:number;spreadsheetId?:string;tables?:Record<string,MasterTable>;[key:string]:unknown};
 const reads=new Map<string,{until:number;promise:Promise<Result>}>();let revision=0;
 export async function callMaster(body:Record<string,unknown>):Promise<Result>{
+ if(process.env.SALES_WRITE_PAUSED==='true'&&!['read','ai.source'].includes(String(body.action)))throw new MasterError('Sales is briefly paused for migration. Your draft is retained; retry the original request shortly.',503);
+ if(process.env.SALES_STORAGE_PROVIDER==='supabase'){const {callSalesDatabase}=await import('./database');return callSalesDatabase(body);}
+ if(process.env.SALES_STORAGE_PROVIDER&&process.env.SALES_STORAGE_PROVIDER!=='sheets')throw new MasterError('Unknown sales storage provider',503);
  const url=process.env.SALES_MASTER_URL,secret=process.env.SALES_MASTER_SECRET;if(!url||!secret)throw new MasterError('The Sales master connection is not configured.',503);
  const read=body.action==='read',key=JSON.stringify([url,body.module,body.actor,body.role,body.sheets]),existing=reads.get(key);if(read&&existing&&existing.until>Date.now())return existing.promise;
  if(!read){revision++;reads.clear();}const generation=revision;
