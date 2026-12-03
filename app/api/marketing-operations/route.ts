@@ -1,7 +1,7 @@
 import {queuedWrite} from '@/lib/save-receipts';
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { pageAccess } from "@/lib/access";
+import { pageAccess,getProjectScope } from "@/lib/access";
 import type { PageKey } from "@/lib/page-permissions";
 
 const MODULES={
@@ -30,7 +30,7 @@ const ASSET_FIELDS=[
 function configuration(){const url=process.env.PLANNER_WRITE_URL,secret=process.env.PLANNER_WRITE_SECRET;if(!url||!secret)throw new Error("Marketing Operations connection is not configured");return {url,secret}}
 async function call(body:Record<string,unknown>,attempts=2){const {url,secret}=configuration();let last="Google Sheets did not respond";for(let attempt=0;attempt<attempts;attempt++){try{const response=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,secret}),cache:"no-store"});const result=await response.json() as AppsResult;if(result.ok)return result;last=result.error||`Google Sheets returned ${response.status}`}catch(error){last=error instanceof Error?error.message:last}}throw new Error(last)}
 function selected(request:Request){const url=new URL(request.url),moduleName=url.searchParams.get("module") as ModuleName|null,moduleConfig=moduleName&&MODULES[moduleName];if(!moduleConfig)throw new Error("Unknown Marketing Operations module");const sheet=url.searchParams.get("sheet")||moduleConfig.sheets[0]||"";if(moduleConfig.sheets.length&&!moduleConfig.sheets.some(allowedSheet=>allowedSheet===sheet))throw new Error("Sheet is not assigned to this module");return {url,moduleName:moduleName!,moduleConfig,sheet}}
-async function access(request:Request,write=false){const user=await getChatGPTUser();if(!user)return {error:NextResponse.json({error:"Sign in required"},{status:401})};const {moduleConfig}=selected(request),permission=await pageAccess(user.email,moduleConfig.key);if(write?!permission.edit:!permission.view)return {error:NextResponse.json({error:write?"This page is read only for your account":"You do not have access to this page"},{status:403})};return {user,moduleConfig}}
+async function access(request:Request,write=false){const user=await getChatGPTUser();if(!user)return {error:NextResponse.json({error:"Sign in required"},{status:401})};if(await getProjectScope(user.email)!==null)return {error:NextResponse.json({error:'Use the selected project in Projects & Campaigns.'},{status:403})};const {moduleConfig}=selected(request),permission=await pageAccess(user.email,moduleConfig.key);if(write?!permission.edit:!permission.view)return {error:NextResponse.json({error:write?"This page is read only for your account":"You do not have access to this page"},{status:403})};return {user,moduleConfig}}
 
 export async function GET(request:Request){
  try{

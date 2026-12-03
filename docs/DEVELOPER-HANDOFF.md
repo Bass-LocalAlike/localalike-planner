@@ -860,3 +860,11 @@ Synthetic browser checks at 1440px and 1280px verified independent tabs, toolbar
 Rollback source `aa0a14217eb57b1d05d70b2e6574012fcc1c6202`, deployment `dpl_CcogbfQCPHjrpW9N6zyjsrHngYD7`. This rollback retains current question/agent-date decoding and journals. Layout changes need no data rollback; preserve records, drafts, approvals and current agent settings.
 
 Live canonical verification completed after reload: tabs/controls and controls/chat had no intersecting bounds; chat used the expected 24px blur; Find & help was absent. Switching to For approval left the 560px CTA fully clear of the actual sidebar. Browser error logs were empty. No message, answer, approval, deadline or agent setting was changed.
+
+## 3 December 2026 — selected-project access
+
+Team Management → Access adds Selected projects only with explicit project checkboxes and Read only/Edit. Restrictions are stored alongside existing page overrides in members.permissions_json (__projectIds); no new identity store or paid service. Existing members without this field retain their permissions. Selected members receive only Projects & Campaigns, a Custom role and the existing per-project KPI viewer/editor grant. Studio reads and writes, KPI context, team-map access and search are scoped; legacy unscoped Marketing Operations routes are denied. New projects, publishing, roles, connections and unrelated pages are unavailable. Existing backend edit/approval rules remain in force.
+
+Tests use isolated SQLite and synthetic source calls: scoped grant persistence, owner preservation, selected-project read/write, other-project URL/payload denial, creation/type-change denial, broad-role containment, KPI/share escape denial, team-map and legacy-route denial. Full npm run check passes. Recipient access is granted separately through the standard site UI and must be read back after saving; code deployment alone does not grant access.
+
+Rollback safety: do not restore code that ignores __projectIds while selected-project accounts remain enabled. First disable their sign-in through Access, verify it, then restore the prior deployment; retained KPI grants alone must not be treated as site membership. No source data reset or credential changes.
