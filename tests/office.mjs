@@ -69,3 +69,5 @@ assert.deepEqual(sections.active.map(t=>t.id),['G','H'],'review is still active 
 assert.deepEqual(sections.history.map(t=>t.id),['E','F','I']);
 assert.equal(agentTaskSections(tasks,'quality','A').chat,undefined,'missing charter never routes messages to another role');
 console.log('PASS simple chat keeps the charter, separates active/review work, and retains tests/completed records in history.');
+const continued=agentTaskSections([{id:'T1',title:'Standing charter — Ari',assignment:{profile:'coordinator',state:'queued',events:[{at:'2026-12-01',text:'First'}]}},{id:'T2',title:'Chat continuation',assignment:{profile:'coordinator',state:'queued',conversationRootId:'T1',events:[{at:'2026-12-02',text:'Second'}]}}],'coordinator','T1');
+assert.equal(continued.active.length,0);assert.equal(continued.history.length,0);assert.deepEqual(continued.messages.map(e=>e.text),['First','Second']);
