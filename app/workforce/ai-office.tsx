@@ -35,7 +35,7 @@ export default function AIOffice({active=true,tasks,controls,canEdit,canControl,
  const activeMeetingId=activeMeeting?.id;
 
  const projects=Array.from(new Map([...tasks.filter(t=>t.parentSource==='Project'&&t.parentId).map(t=>[t.parentId!,{id:t.parentId!,title:t.parentId!}] as const),...parents.filter(p=>p.source==='Project').map(p=>[p.id,{id:p.id,title:p.title}] as const)]).values());
- useEffect(()=>{if(!active)return;const host=viewport.current?.querySelector<HTMLElement>('.office-webgl');function measure(){if(!host)return;const r=host.getBoundingClientRect();const width=Math.min(r.width,680);document.documentElement.style.setProperty('--office-dock-left',`${r.left+(r.width-width)/2}px`);document.documentElement.style.setProperty('--office-dock-width',`${width}px`);}const resize=new ResizeObserver(measure);if(host)resize.observe(host);window.addEventListener('resize',measure);measure();return()=>{resize.disconnect();window.removeEventListener('resize',measure);};},[active]);
+
  useEffect(()=>{if(finished.current!==chat.conversationFinished){finished.current=chat.conversationFinished;queueMicrotask(()=>{setNear(null);setNotice('Message saved to the task.');});}},[chat.conversationFinished]);
  const engine=useRef<OfficeEngine|null>(null),canvas=useRef<HTMLDivElement>(null),labels=useRef<HTMLDivElement>(null),live=useRef({commandLocked,openChat,onTask,tasks});
  useEffect(()=>{live.current={commandLocked,openChat,onTask,tasks};},[commandLocked,openChat,onTask,tasks]);

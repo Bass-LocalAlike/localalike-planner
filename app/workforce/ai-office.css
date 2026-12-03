@@ -186,3 +186,20 @@ body:has(.ai-stable-shell) .office-rest-dock,.ai-workbench.ai-stable-shell .ai-v
 
 .ai-question-summary{width:100%;text-align:left;color:inherit;font:inherit;background:none;border:0;cursor:pointer;box-sizing:border-box}.ai-question-summary:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
 .ai-stable-shell .ai-view-content>section{animation:none}
+
+/* Office chrome has independent lanes; opening chat never moves controls into tabs. */
+body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view .office-toolbar,.ai-workbench.ai-stable-shell .office-toolbar{right:16px!important;left:auto!important}
+@media(min-width:761px) and (max-width:1280px){.ai-workbench.ai-stable-shell .office-toolbar{top:64px!important}.ai-workbench.ai-stable-shell .ai-view-tabs{max-width:calc(100% - var(--office-rail) - 52px)}}
+@media(max-width:760px){.ai-workbench.ai-stable-shell .office-toolbar{top:50px!important;right:8px!important}}
+@media(min-width:1100px){body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view :is(.office-webgl,.office-3d-labels){right:400px}}
+/* A soft inspector surface over the office, with quiet inner content surfaces. */
+body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{background:color-mix(in srgb,var(--card) 82%,transparent)!important;backdrop-filter:blur(24px) saturate(1.04);-webkit-backdrop-filter:blur(24px) saturate(1.04);border:1px solid color-mix(in srgb,var(--border) 45%,transparent)!important;box-shadow:0 12px 40px #00000012!important}
+body:has(.ai-stable-shell) .ai-office-sidepanel :is(.ai-command-thread,.ai-command-composer,.ai-command-header){background:transparent!important}
+body:has(.ai-stable-shell) .ai-office-sidepanel .ai-command-message{background:color-mix(in srgb,var(--muted) 80%,transparent);box-shadow:none;border:0;border-radius:12px}
+body:has(.ai-stable-shell) .ai-office-sidepanel .ai-chat-tabs{margin-inline:16px;gap:4px}
+body:has(.ai-stable-shell) .ai-office-sidepanel .ai-chat-tabs>button{min-height:36px;border-radius:10px}
+body:has(.ai-stable-shell) .ai-office-sidepanel .ai-command-composer textarea{background:color-mix(in srgb,var(--background) 90%,transparent)!important}
+@media(prefers-reduced-transparency:reduce){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{background:var(--card)!important;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(min-width:761px){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{top:calc(var(--company-header,64px) + 64px)!important;bottom:24px!important;transform:none!important;translate:none!important;height:auto!important;max-height:none!important}}
+@media(min-width:761px) and (max-width:1280px){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{top:calc(var(--company-header,64px) + 116px)!important}}
+@media(max-width:760px){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{top:calc(var(--company-header,64px) + 96px)!important;bottom:12px!important;left:auto!important;right:12px!important;transform:none!important;translate:none!important;height:auto!important;max-height:none!important;width:min(440px,calc(100vw - 84px))!important}}
