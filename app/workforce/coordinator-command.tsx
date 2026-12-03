@@ -14,7 +14,7 @@ export default function CoordinatorCommand({profile='coordinator',dock=false,pre
  const [open,setOpen]=useState(false),[drafts,setDrafts]=useState<Partial<Record<ProfileId,{text?:string}>>>({}),[section,setSection]=useState<'chat'|'active'|'history'>('chat'),[replyProfile,setReplyProfile]=useState<ProfileId>(profile),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState('');
  const identity=AGENT_IDENTITIES[profile],draft=drafts[profile]||{},text=draft.text||'';
  function setText(text:string){setDrafts(d=>({...d,[profile]:{...d[profile],text}}));}
- const changeOpen=useCallback((next:boolean)=>{setOpen(next);onStateChange?.(next);},[onStateChange]);
+ const changeOpen=useCallback((next:boolean)=>{setOpen(next);if(next)setSection('chat');onStateChange?.(next);},[onStateChange]);
  const handledPrefill=useRef(0);
  useEffect(()=>{if(prefill&&prefill.signal>handledPrefill.current){handledPrefill.current=prefill.signal;setDrafts(d=>({...d,[profile]:{...d[profile],text:d[profile]?.text?d[profile]!.text+'\n\n'+prefill.text:prefill.text}}));}},[prefill,profile]);
  const [feedback,setFeedback]=useState<AgentActivityState|null>(null);
