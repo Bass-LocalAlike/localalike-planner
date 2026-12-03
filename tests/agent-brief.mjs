@@ -9,3 +9,8 @@ const updated=advance(original,'summarize',{quickReview:brief},'bass@localalike.
 let writes=0;const denied=await workforceToolCall('return_ai_workforce_work',{action:'submit'},async()=>new Response('{}'),async()=>{writes++;return new Response('{}');});assert.equal(denied.isError,true);assert.equal(writes,0);
 await workforceToolCall('return_ai_workforce_work',{action:'message',quickReview:brief},async()=>new Response('{}'),async r=>{assert.deepEqual((await r.json()).quickReview,brief);writes++;return new Response('{}');});assert.equal(writes,1);
 console.log('PASS agent quick-review contract rejects omissions/overflow, preserves reports/states, and forwards structured agent messages.');
+const questioned={version:1,profile:'social',state:'working',events:[{action:'ask',actor:'Agent',at:'2026-12-03T01:00:00Z',requestId:'question-one',text:'Which date should we use?'}]};
+const commented=advance(questioned,'message',{questionRef:'question-one',text:'Please include Wednesday as an option.'},'bass@localalike.com','2026-12-03T03:00:00Z');
+assert.equal(commented.events.at(-1).questionRef,'question-one');assert.equal(commented.state,'working');assert.equal(commented.events.filter(e=>e.action==='answer').length,0);
+assert.throws(()=>advance(questioned,'message',{questionRef:'another-task-question',text:'Comment'},'bass@localalike.com','2026-12-03T03:00:00Z'),/unavailable/);
+console.log('PASS question comments bind to a real question without resolving it or changing work state.');
