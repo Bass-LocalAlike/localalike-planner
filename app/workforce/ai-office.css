@@ -115,3 +115,15 @@ body:has(.ai-stable-shell) .ai-command-panel.ai-office-chat{display:flex!importa
 .ai-approval-card .ai-question-reading,.ai-approval-card .ai-question-response{box-sizing:border-box;max-height:60vh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.ai-approval-card .ai-approval-composer{position:static}.ai-approval-card .ai-approval-support{margin:16px 0;padding:0 0 12px;border-top:0}.ai-approval-card .ai-question-reading:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}@media(max-width:950px){.ai-approval-card .ai-question-reading{max-height:48vh}.ai-approval-card .ai-question-response{max-height:none;overflow:visible;scrollbar-gutter:auto}}
 
 .ai-approval-support summary>.agent-character{flex:0 0 28px;max-width:28px}.ai-approval-card textarea{min-height:140px}
+
+/* Sticky replies follow the workspace scroll, bounded by their own card. */
+.ai-stable-shell:not(.is-office-view) .ai-view-content{container-type:size}
+.ai-question-card{overflow:clip}
+.ai-stable-shell .ai-question-split .ai-question-body{align-items:start}
+.ai-question-split .ai-question-reading{box-sizing:border-box;max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+.ai-question-split .ai-question-response{position:sticky;top:8px;align-self:start;box-sizing:border-box;max-height:calc(100cqh - 16px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border-bottom:1px solid var(--border)}
+.ai-question-split .ai-question-response textarea{box-sizing:border-box;width:100%;min-width:0;min-height:100px;height:140px;max-height:min(240px,32cqh)}
+.ai-question-split .ai-question-comments[open]{max-height:32cqh;overflow:auto;overscroll-behavior:contain}
+.ai-question-split .ai-question-response:focus-within{scroll-margin-block:8px}
+@media(max-width:950px){.ai-question-split .ai-question-reading{max-height:40cqh;overflow:auto;overscroll-behavior:contain}.ai-question-split .ai-question-response{position:static;max-height:none;overflow:visible;scrollbar-gutter:auto;border-bottom:0}.ai-question-split .ai-question-response textarea{max-height:240px}.ai-question-split .ai-question-comments[open]{max-height:240px}}
+.ai-question-split .ai-question-reading:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
