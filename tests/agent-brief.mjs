@@ -14,3 +14,7 @@ const commented=advance(questioned,'message',{questionRef:'question-one',text:'P
 assert.equal(commented.events.at(-1).questionRef,'question-one');assert.equal(commented.state,'working');assert.equal(commented.events.filter(e=>e.action==='answer').length,0);
 assert.throws(()=>advance(questioned,'message',{questionRef:'another-task-question',text:'Comment'},'bass@localalike.com','2026-12-03T03:00:00Z'),/unavailable/);
 console.log('PASS question comments bind to a real question without resolving it or changing work state.');
+
+const missingTiming=await workforceToolCall('return_ai_workforce_work',{action:'ask',quickReview:brief},async()=>new Response('{}'),async()=>{throw Error('Must not write without an agent-set deadline');});assert.equal(missingTiming.isError,true);
+const timed=advance({version:1,profile:'social',state:'working',events:[]},'ask',{text:'Choose a date.',answerAt:'2026-12-10T12:00:00+07:00',answerReason:'Allow revisions.',lateConsequence:'Revisions wait.',nextAction:'Revise the plan.'},'Agent','2026-12-03T00:00:00Z');assert.equal(timed.events[0].questionUpdate.kind,'agent');assert.equal(timed.events[0].questionUpdate.at,'2026-12-10T05:00:00.000Z');
+console.log('PASS agents supply reasoned follow-up dates with questions; no owner date form is required.');

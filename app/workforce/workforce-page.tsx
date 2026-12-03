@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Activity,AudioLines,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,ShieldCheck,Users,Waypoints} from 'lucide-react';
+import {WorkforceReadOrder} from '@/lib/workforce/read-order';
 import {useCoordinatorChat} from './coordinator-chat-provider';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -30,8 +31,8 @@ export default function WorkforcePage(){
  const toolsOpener=useRef<HTMLElement|null>(null);
  function openTools(){toolsOpener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setToolsOpen(true);}
  const [savePending,setSavePending]=useState(false),[savingAgent,setSavingAgent]=useState<ProfileId|undefined>(undefined);
- const {openChat,commandLocked,setPageBusy,setCoordinatorEnabled}=useCoordinatorChat();
- useEffect(()=>{if(data)setCoordinatorEnabled(!!data.controls.coordinator);},[data,setCoordinatorEnabled]);
+ const {openChat,commandLocked,setPageBusy,setCoordinatorEnabled,setWorkforceData}=useCoordinatorChat();
+ useEffect(()=>{setWorkforceData(data);if(data)setCoordinatorEnabled(!!data.controls.coordinator);},[data,setCoordinatorEnabled,setWorkforceData]);
  useEffect(()=>{setPageBusy(busy||savePending);return()=>setPageBusy(false);},[busy,savePending,setPageBusy]);
  const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
  const assignForm=useRef<HTMLDetailsElement>(null);
@@ -39,13 +40,13 @@ export default function WorkforcePage(){
  useEffect(()=>{if(assignOpen)assignForm.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});},[assignOpen,profile]);
  const openedLink=useRef('');
  const pending=useRef<{body:Command;at:number}|null>(null);
- const loadGeneration=useRef(0),snapshotBusy=useRef(false),lockedSnapshot=useRef(false);
+ const readOrder=useRef(new WorkforceReadOrder()),snapshotBusy=useRef(false),lockedSnapshot=useRef(false);
  useEffect(()=>{lockedSnapshot.current=busy||savePending||commandLocked;},[busy,savePending,commandLocked]);
  async function load(){
-  const ticket=++loadGeneration.current;setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok)throw Error(result.error||'Unable to load workforce');if(ticket===loadGeneration.current)setData({...result,activityAvailable:true});}catch(e){setError(e instanceof Error?e.message:'Unable to load workforce');}
+  const ticket=readOrder.current.beginFull();if(ticket===null)return;setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!response.ok){if(response.status===401||response.status===403){readOrder.current.revoke();setData(null);}throw Error(result.error||'Unable to load workforce');}if(readOrder.current.finishFull(ticket,true)){setData({...result,activityAvailable:true});}}catch(e){readOrder.current.finishFull(ticket,false);setError(e instanceof Error?e.message:'Unable to load workforce');}
  }
  useEffect(()=>{queueMicrotask(()=>void load());},[]);
- useEffect(()=>{let stopped=false;async function refresh(){if(document.hidden||!document.querySelector('.ai-office:not([hidden])')||lockedSnapshot.current||snapshotBusy.current)return;snapshotBusy.current=true;const ticket=++loadGeneration.current;try{const response=await fetch('/api/workforce?activity=1',{cache:'no-store'}),result=await response.json() as Pick<Data,'tasks'|'controls'|'observedAt'>;if(stopped||ticket!==loadGeneration.current)return;if(response.status===401||response.status===403){setData(null);setError('Workforce access is no longer available.');return;}if(!response.ok)throw Error('Activity read unavailable');setData(previous=>previous?{...previous,tasks:result.tasks,controls:result.controls,observedAt:result.observedAt,activityAvailable:true}:previous);}catch{if(!stopped&&ticket===loadGeneration.current)setData(previous=>previous?{...previous,activityAvailable:false}:previous);}finally{snapshotBusy.current=false;}}
+ useEffect(()=>{let stopped=false;async function refresh(){if(document.hidden||!document.querySelector('.ai-office:not([hidden])')||lockedSnapshot.current||snapshotBusy.current)return;const ticket=readOrder.current.beginActivity();if(ticket===null)return;snapshotBusy.current=true;try{const response=await fetch('/api/workforce?activity=1',{cache:'no-store'}),result=await response.json() as Pick<Data,'tasks'|'controls'|'observedAt'>;if(stopped||!readOrder.current.acceptsActivity(ticket))return;if(response.status===401||response.status===403){readOrder.current.revoke();setData(null);setError('Workforce access is no longer available.');return;}if(!response.ok)throw Error('Activity read unavailable');setData(previous=>previous?{...previous,tasks:result.tasks,controls:result.controls,observedAt:result.observedAt,activityAvailable:true}:previous);}catch{if(!stopped&&readOrder.current.acceptsActivity(ticket))setData(previous=>previous?{...previous,activityAvailable:false}:previous);}finally{snapshotBusy.current=false;}}
  const timer=setInterval(()=>void refresh(),20000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('la-task-notices-change',refresh);return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('la-task-notices-change',refresh);};},[]);
 
  useEffect(()=>{function openLinkedTask(){const params=new URLSearchParams(window.location.search),id=params.get('task'),ref=params.get('question')||undefined,found=data?.tasks.find(t=>t.id===id),key=id+'|'+(ref||'');if(found&&openedLink.current!==key){openedLink.current=key;setProfile(found.assignment.profile);openChat(found.assignment.profile,undefined,found.id,ref);}}openLinkedTask();function onPop(){openedLink.current='';openLinkedTask();}window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[data,openChat]);
