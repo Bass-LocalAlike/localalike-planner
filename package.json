@@ -29,7 +29,7 @@
     "test:ugc-generation": "node tests/ugc-generation.cjs && node tests/ugc-generation-api.cjs && node tests/ugc-readiness.cjs && node tests/run-typescript-test.cjs tests/ugc-integration.mjs && node tests/run-typescript-test.cjs tests/studio-post-content.mjs",
     "preview:office": "node scripts/preview-office.cjs",
     "preview:office-site": "node scripts/preview-office-site.cjs",
-    "test:sales-database": "node scripts/sales-migration/generate-contract.mjs --check && node tests/sales-migration-audit.mjs && node tests/sales-database-engine.mjs"
+    "test:sales-database": "node scripts/sales-migration/generate-contract.mjs --check && node tests/sales-migration-audit.mjs && node tests/sales-database-engine.mjs && node tests/sales-journey.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

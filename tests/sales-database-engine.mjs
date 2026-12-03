@@ -59,3 +59,18 @@ assert.throws(()=>invoke({action:'target.save',id:previousTarget.id,expectedVers
 assert.throws(()=>invoke({action:'target.save',changes:{...targetValues,Month:'2','Monthly Winning Goal (THB)':'-1'}},editor),/Targets must/);
 assert.equal(state['STATUS EVENTS'].rows.filter(r=>r[state['STATUS EVENTS'].headers.indexOf('Event Type')]==='target.save').length,2);
 console.log('PASS target permissions, compound identity, precise values, stale edits, duplicates and audit history');
+const directoryEditor={...sales,module:'pipeline',canEditDirectory:true};
+const customer=invoke({action:'customer.save',changes:{'Customer / Organization':'Synthetic organization'}},directoryEditor).item;
+const contact=invoke({action:'contact.save',changes:{'Customer ID':customer.id,'Full Name':'Synthetic contact'}},directoryEditor).item;
+assert.equal(contact.values['Customer ID'],customer.id);
+assert.throws(()=>invoke({action:'customer.save',changes:{'Customer / Organization':'Denied'}},{...directoryEditor,canEditDirectory:false}),/not available/);
+assert.throws(()=>invoke({action:'customer.save',id:customer.id,expectedVersion:'stale',changes:{'Customer / Organization':'Stale'}},directoryEditor),/Record changed/);
+const currentBooking=invoke({action:'read'},sales).tables['SALES PIPELINE'].rows.find(r=>r.id===booking.id);
+const linked=invoke({action:'booking.save',id:booking.id,expectedVersion:currentBooking.version,changes:{'Customer ID':customer.id,'Primary Contact ID':contact.id}},sales).item;
+assert.equal(linked.values['Primary Contact ID'],contact.id);
+const otherCustomer=invoke({action:'customer.save',changes:{'Customer / Organization':'Other synthetic organization'}},directoryEditor).item;
+assert.throws(()=>invoke({action:'booking.save',id:booking.id,expectedVersion:linked.version,changes:{'Customer ID':otherCustomer.id}},sales),/contact belonging/);
+assert.throws(()=>invoke({action:'contact.save',id:contact.id,expectedVersion:contact.version,changes:{'Customer ID':otherCustomer.id}},directoryEditor),/cannot move/);
+assert.throws(()=>invoke({action:'customer.save',id:customer.id,expectedVersion:customer.version,changes:{'Customer ID':'replacement'}},directoryEditor),/Protected/);
+assert.throws(()=>invoke({action:'task.save',changes:{'Booking ID':'another-booking','Operation ID':state['TOUR OPERATIONS'].rows.find(r=>r[0])[0],Task:'Invalid tour link'}}),/another booking/);
+console.log('PASS native customers/contacts, edit permission, protected identity, stale writes and cross-booking relationship guards');
