@@ -19,4 +19,11 @@ assert.ok(!JSON.stringify(result).includes('source-version'));
 s=snapshot(); delete s.tables.CONTACTS;
 assert.equal(auditSnapshot(s).ok,false);
 assert.throws(()=>auditSnapshot({}));
+
+s=snapshot();
+s.tables.TARGETS.rows=[row('2026',{Year:'2026',Month:'1','Owner / Team':'Team'}),row('2026',{Year:'2026',Month:'2','Owner / Team':'Team'})];
+assert.equal(auditSnapshot(s).ok,true);
+s.tables.TARGETS.rows.push(row('2026',{Year:'2026',Month:'1','Owner / Team':'Team'}));
+assert.ok(auditSnapshot(s).issues.some(x=>x.code==='duplicate_composite_key'));
+
 console.log('Sales migration snapshot audit tests passed');

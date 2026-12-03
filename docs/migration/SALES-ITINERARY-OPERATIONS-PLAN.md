@@ -1,6 +1,6 @@
 # Sales, itinerary and tour-operations migration assessment
 
-Status: migration preparation. The dedicated Local Alike organization and Local Alike Sales project have been created. No source records imported, schema applied or website provider changed. This document does not claim a live data/formula audit or a completed migration.
+Status: migration preparation. The dedicated Local Alike organization and Local Alike Sales project have been created. Private migration staging schema applied; no source records imported or website provider changed. This document does not claim a live data/formula audit or a completed migration.
 
 ## Decision
 
@@ -109,3 +109,20 @@ No production cutover is authorized or scheduled by this document.
 `node tests/sales-migration-audit.mjs` passes for synthetic complete snapshot structures. The read-only checker at `scripts/sales-migration/audit-snapshot.mjs` accepts `{tables:{name:{headers,rows:[{id,version,values}]}}}` and detects duplicate IDs/headers, missing source versions, missing domain tables, dangling references, cross-booking links, duplicate itinerary/operation booking links and payment transaction references. Decimal text is summed with integer minor units; blanks remain unknown. Invalid or ambiguous money is flagged, never coerced. Reports omit row values and IDs but include financial aggregates: keep both snapshots and reports under ignored `migration-private/`, never in Git. Exit 0 means these structural checks passed only, not migration approval. Live headers, formulas, dates, access scope, events, receipts and source completeness still require independent verification.
 
 Usage: `node scripts/sales-migration/audit-snapshot.mjs migration-private/snapshot.json`. No source download, importer, database access or provider switch is performed by this tool.
+
+## Live source baseline — initial bounded inspection
+
+The company connector now reaches the dedicated project and reports ACTIVE_HEALTHY. Four empty private staging tables are applied via `supabase/migrations/20261203191035_sales_private_staging.sql`. These are not production business tables. No external grants or row policies; RLS default deny is intentional. SQL synthetic transaction tests rolled back and retained row counts are zero.
+
+Source: existing Sales Master spreadsheet, metadata and first three rows of the primary sales/itinerary/operations/finance tables plus bounded ID columns. Initial ID-column inventory: 274 sales records, 297 customers, 116 contacts, 5 itineraries, 123 operations, 2 task rows, 12 target rows and 4 event rows; no invoice/payment/snapshot IDs observed. These are source row counts, not validated business totals or a complete data-quality assessment. Formula-only rows and records missing IDs require full row inspection before import. No duplicate entity IDs or missing booking references found in those sampled ID/reference columns.
+
+Findings to preserve/resolve before validation:
+
+- Sales Pipeline X2 (Data Quality) currently has a REF array-expansion error because existing content blocks the output below it. Preserve both formula and manual quality notes; do not overwrite the notes to clear it. Derived outputs must not be imported as trustworthy calculated data.
+- Spreadsheet timezone is Etc/GMT, while existing service converts Date cells using Asia/Bangkok. Capture raw cell type/number format and compare service output before converting dates; never reinterpret serial dates blindly.
+- Targets use Year + Month + Owner / Team, not a globally unique first-column ID. The audit now recognizes that composite identity. Snapshot identity also requires captured-month/as-of/source metadata; do not invent record IDs.
+- Live itinerary validation includes legacy stage labels; the service normalizes them. Preserve raw values and test normalized page output.
+- INVOICES contains additional finance workflow/task linkage fields beyond the editable whitelist. Preserve those derived states and history even though its current ID column is empty.
+- Request/pending journals live in Apps Script properties as well as events. A Sheets-only export cannot settle uncertain writes. Preserve the existing service and recover its original requests before cutover.
+
+Next gates remain: complete raw snapshot/formula and pending-journal audit, import/reconciliation rehearsal, full transactional action adapter and permission tests, managed server connection, preview end-to-end rehearsal, then an explicitly scheduled coherent provider cutover. No source cells, business state, pending jobs or production settings changed in this preparation step.

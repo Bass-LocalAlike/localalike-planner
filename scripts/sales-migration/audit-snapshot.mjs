@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 // This checks a complete, unfiltered snapshot. It never connects or writes to either source.
 const required = ['SALES PIPELINE','CUSTOMERS','CONTACTS','ITINERARY BOARD','TOUR OPERATIONS','TASKS & FOLLOWUPS','INVOICES','PAYMENTS','TARGETS','STATUS EVENTS','MONTH-END SNAPSHOTS'];
 const relations = {
+  CONTACTS: [['Customer ID','CUSTOMERS']],
   'SALES PIPELINE': [['Customer ID','CUSTOMERS'],['Primary Contact ID','CONTACTS'],['Itinerary ID','ITINERARY BOARD'],['Operation ID','TOUR OPERATIONS']],
   'ITINERARY BOARD': [['Booking ID','SALES PIPELINE',true]],
   'TOUR OPERATIONS': [['Booking ID','SALES PIPELINE',true],['Itinerary ID','ITINERARY BOARD']],
@@ -12,6 +13,7 @@ const relations = {
   INVOICES: [['Booking ID','SALES PIPELINE',true]],
   PAYMENTS: [['Booking ID','SALES PIPELINE',true],['Invoice ID (optional)','INVOICES']],
 };
+const compositeKeys = { TARGETS: ['Year','Month','Owner / Team'], 'MONTH-END SNAPSHOTS': ['Month (1st day)','Snapshot As Of','Source Watermark'] };
 const blank = value => value === '' || value === null || value === undefined;
 export function auditSnapshot(snapshot) {
   const issues = [], counts = {}, money = {}, indexes = {};
@@ -26,7 +28,15 @@ export function auditSnapshot(snapshot) {
     if (new Set(table.headers).size !== table.headers.length) fail(name,null,null,'duplicate_header');
     table.rows.forEach((row,i) => {
       if (!row || !row.values || typeof row.values !== 'object' || Array.isArray(row.values)) { fail(name,i,null,'invalid_row'); return; }
-      if (typeof row.id !== 'string' || !row.id.trim()) fail(name,i,'id','missing_id');
+      const keyFields = compositeKeys[name];
+      if (keyFields) {
+        if (keyFields.some(field => blank(row.values[field]))) fail(name,i,null,'missing_composite_key');
+        else {
+          const key = JSON.stringify(keyFields.map(field => row.values[field]));
+          if (indexes[name].has(key)) fail(name,i,null,'duplicate_composite_key');
+          else indexes[name].set(key,row);
+        }
+      } else if (typeof row.id !== 'string' || !row.id.trim()) fail(name,i,'id','missing_id');
       else if (row.id !== row.id.trim()) fail(name,i,'id','padded_id');
       else if (indexes[name].has(row.id)) fail(name,i,'id','duplicate_id');
       else indexes[name].set(row.id,row);

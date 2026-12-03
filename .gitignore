@@ -55,3 +55,6 @@ next-env.d.ts
 *.sql.dump
 /cloudflare/runtime-secrets.json
 /cloudflare/dist/
+
+# Supabase CLI machine-local cache
+/supabase/.temp/
