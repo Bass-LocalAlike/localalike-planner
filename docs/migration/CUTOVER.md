@@ -568,3 +568,5 @@ Release verified: source 5a76773bd485204f335d78baec7cc522a4b5b481, deployment dp
 ## Calm open-hand conversations — 3 December 2026
 
 Opening a character conversation now blends into asymmetric outward shoulder gestures so the articulated hands stay readable beside the body. Quiet/reduced mode suppresses the gesture. This is a selected conversation pose, not evidence of an agent speaking or generating a reply. Existing task status, movement collision and asynchronous chat semantics remain unchanged. Full npm run check passed; synthetic rendered browser preview verified Clara open-hand pose and quiet suppression with no console errors. Live authenticated visual QA remains unavailable after session expiry. Rollback: source 5a76773bd485204f335d78baec7cc522a4b5b481, deployment dpl_EtaEhM3XrNdLY1uSQ77guPp5BDec.
+
+Conversation gesture release verified: c5c4bdae1bc806707d3221c9396a315b5e872d1d / dpl_EumZ2Tfbh7Xi8zUxcCH7CRFeSxWY READY, exact source confirmed, canonical planner/go aliases present, aliasError null. No pending application changes.
