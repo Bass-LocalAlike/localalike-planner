@@ -7,5 +7,5 @@ export function agentStates(control?:Assignment){return Object.fromEntries(PROFI
 export function pendingQuestions(assignment:Assignment){return assignment.events.flatMap((event,index)=>{
  if(event.action!=='ask'&&!(event.action==='message'&&/^\[(Decision needed|Coordination gap|Review needed)\]/i.test(event.text)))return [];
  const ref=event.requestId||event.at+':'+index;
- return assignment.events.some(e=>e.action==='answer'&&e.questionRef===ref)?[]:[{ref,text:event.text,at:event.at}];
+ return assignment.events.some(e=>e.action==='answer'&&e.questionRef===ref)?[]:[{ref,text:event.text,at:event.at,brief:event.brief}];
 });}

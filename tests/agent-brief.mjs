@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {validateBrief,wordCount} from '../lib/workforce/brief.ts';
+import {advance,encode,decode} from '../lib/workforce/model.ts';
+import {workforceToolCall} from '../lib/workforce/mcp.ts';
+const brief={request:'Please review the revised caption.',done:'Shortened the caption and checked the booking link.',blocked:'None.',decision:'Approve the caption, or request changes.',kind:'facebook',priority:'normal'};
+assert.equal(validateBrief(brief).kind,'facebook');assert.throws(()=>validateBrief({...brief,done:Array(65).fill('word').join(' ')}),/60 words/);assert.throws(()=>validateBrief({...brief,priority:'urgent'}),/why/);assert.ok(wordCount('ตรวจสอบข้อมูลก่อนอนุมัติ')>1);
+const original={version:1,profile:'social',state:'approved',events:[],deliverable:{text:'Full original report remains untouched.',url:'https://example.com/evidence',at:'2026-12-03T00:00:00Z',actor:'Agent'}};
+const updated=advance(original,'summarize',{quickReview:brief},'bass@localalike.com','2026-12-03T02:00:00Z');assert.equal(updated.state,'approved');assert.equal(updated.deliverable.text,original.deliverable.text);assert.equal(updated.deliverable.at,original.deliverable.at);assert.equal(updated.events[0].action,'summarize');assert.deepEqual(decode(encode(updated)).deliverable.brief,brief);
+let writes=0;const denied=await workforceToolCall('return_ai_workforce_work',{action:'submit'},async()=>new Response('{}'),async()=>{writes++;return new Response('{}');});assert.equal(denied.isError,true);assert.equal(writes,0);
+await workforceToolCall('return_ai_workforce_work',{action:'message',quickReview:brief},async()=>new Response('{}'),async r=>{assert.deepEqual((await r.json()).quickReview,brief);writes++;return new Response('{}');});assert.equal(writes,1);
+console.log('PASS agent quick-review contract rejects omissions/overflow, preserves reports/states, and forwards structured agent messages.');

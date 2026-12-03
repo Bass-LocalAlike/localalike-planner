@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-function linked(text:string):ReactNode[]{return text.split(/(https:\/\/[^\s<>]+)/g).map((part,i)=>part.startsWith('https://')?<a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a>:part);}
+function linked(text:string):ReactNode[]{return text.split(/(https:\/\/[^\s<>]+)/g).map((part,i)=>part.startsWith('https://')?<a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a>:part.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((chunk,j)=>chunk.startsWith('**')?<strong key={j}>{chunk.slice(2,-2)}</strong>:chunk.startsWith('*')?<em key={j}>{chunk.slice(1,-1)}</em>:chunk));}
 /** Plain text only: readable sections and dated proposals, without HTML or inferred approval. */
 export default function ReviewDocument({text,compactIntro=false}:{text:string;compactIntro?:boolean}){
  const blocks=text.split(/\n\s*\n/).filter(Boolean),firstDate=blocks.findIndex(b=>/^\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/i.test(b));
