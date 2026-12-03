@@ -1,7 +1,9 @@
+import {COMPANY_MODULES,COMPANY_PATHS} from '../company/modules';
 import {canView,type PageKey,type PermissionMap} from '../page-permissions';
 import {entries,type Dataset} from '../studio/model';
 export type HelpGuide={title:string;description:string;href:string;permission:PageKey;terms:string};
 export const HELP_GUIDES:HelpGuide[]=[
+ ...Object.entries(COMPANY_MODULES).filter(([key])=>key!=='overview').map(([module,m])=>({title:m.title,description:m.description,href:COMPANY_PATHS[module],permission:m.key,terms:m.title+' '+m.description})),
  {title:'Content & publishing',description:'Open a content record to review its assets, approval and publishing controls. Check saved publishing results before retrying.',href:'/studio?types=Content',permission:'marketing.content_studio',terms:'content post publish facebook instagram graphic asset caption review'},
  {title:'Projects & campaigns',description:'Open the project to coordinate its team, linked creators, tasks and saved progress.',href:'/studio?types=Projects',permission:'marketing.projects',terms:'project campaign team creator'},
  {title:'Join tours',description:'Open a tour project to review its planning records and linked work.',href:'/studio?types=Join-Tour',permission:'marketing.join_tour',terms:'join tour trip departure booking'},

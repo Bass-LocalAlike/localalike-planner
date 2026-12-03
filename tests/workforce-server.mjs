@@ -25,12 +25,14 @@ const exited=once(child,'exit');
 try{
  let ready=false;for(let i=0;i<100;i++){try{await fetch(origin+'/api/auth/providers');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}assert.ok(ready);
  for(const headers of [{},{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'bass@localalike.com'}]){
+ assert.equal((await fetch(origin+'/api/company?module=expenses',{headers})).status,401);
+ const companyMcp=await (await fetch(origin+'/mcp',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({id:99,method:'tools/call',params:{name:'read_company_workspace',arguments:{module:'expenses'}}})})).json();assert.equal(companyMcp.result.isError,true);assert.match(companyMcp.result.content[0].text,/Sign in/);
  assert.equal((await fetch(origin+'/api/workforce',{headers})).status,401);assert.equal((await fetch(origin+'/api/workforce?activity=1',{headers})).status,401);
  assert.equal((await fetch(origin+'/api/task-notifications',{headers})).status,401);assert.equal((await fetch(origin+'/api/workforce/help?q=TEST',{headers})).status,401);
  assert.equal((await fetch(origin+'/api/workforce',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'approve',id:'invented'})})).status,401);
  const mcp=await (await fetch(origin+'/mcp',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'read_ai_workforce',arguments:{}}})})).json();assert.equal(mcp.result.isError,true);assert.match(mcp.result.content[0].text,/Sign in/);
  }
- const listed=await (await fetch(origin+'/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:2,method:'tools/list'})})).json();assert.deepEqual(listed.result.tools.map(t=>t.name),['read_ai_workforce','return_ai_workforce_work','sync_approved_meta_kpis']);
+ const listed=await (await fetch(origin+'/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:2,method:'tools/list'})})).json();assert.deepEqual(listed.result.tools.map(t=>t.name),['read_company_workspace','read_ai_workforce','return_ai_workforce_work','sync_approved_meta_kpis']);
  const denied=await (await fetch(origin+'/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:3,method:'tools/call',params:{name:'return_ai_workforce_work',arguments:{action:'approve'}}})})).json();assert.equal(denied.result.isError,true);assert.match(denied.result.content[0].text,/cannot approve/);
  const cookieName='__Secure-authjs.session-token',cookie=cookieName+'='+await encode({token:{email:'bass@localalike.com',sub:'test-owner',name:'TEST ONLY'},secret,salt:cookieName,maxAge:60});
  const assignment={action:'assign',requestId:'test-lost-confirmation',profile:'social',title:'TEST ONLY caption',brief:'Return copy, do not publish.',parentSource:'Project',parentId:'TEST-P1',assignee:'Test member'};
