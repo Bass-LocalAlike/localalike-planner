@@ -1,6 +1,6 @@
 /** Presentation only. Every original word remains in a visible section. */
 export function questionLayout(text:string){
- const blocks=text.split(/\n\s*\n/).filter(Boolean);
+ const blocks=text.replace(/\s+(?=Source:\s*https:\/\/)/gi,'\n\n').split(/\n\s*\n/).filter(Boolean);
  let label='';const first=blocks[0]?.match(/^\[(Decision needed|Coordination gap|Review needed)\]\s*/i);
  if(first){label=first[0].trim();blocks[0]=blocks[0].slice(first[0].length);}
  const intro:string[]=[],body:string[]=[],remarks:string[]=[],sources:string[]=[];
@@ -21,5 +21,5 @@ export function questionLayout(text:string){
    else intro.push(block);
   }else body.push(block);
  }
- return {label,intro,decisionLabel,decision,body,remarks,sources};
+ return {label,intro,decisionLabel,decision,body:body.flatMap(part=>part.split(/\s+(?=Coordinator will\b)/)),remarks,sources};
 }
