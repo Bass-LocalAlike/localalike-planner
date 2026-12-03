@@ -23,3 +23,12 @@
 
 /* Keep the shared composer anchored while only the conversation scrolls. */
 .ai-command-panel>.ai-command-header,.ai-command-panel>.ai-command-composer{flex-shrink:0}
+
+/* Writing stays outside the scrollable task document, in every chat context. */
+.ai-command-panel>.ai-task-response-dock{flex:none;min-height:0;max-height:60%;overflow:auto;padding:12px 16px;border-top:1px solid var(--border);background:var(--card);overscroll-behavior:contain}
+.ai-command-panel>.ai-task-response-dock:empty,.ai-command-panel>.ai-task-response-dock[hidden]{display:none}
+.ai-task-response-dock .ai-approval-composer{position:static}.ai-task-response-dock h3{font-size:13px;font-weight:600;margin:0 0 4px}.ai-task-response-dock p,.ai-task-response-dock small{font-size:11px;line-height:1.5;color:var(--muted-foreground);margin:4px 0}.ai-task-response-dock form{display:grid;gap:8px}.ai-task-response-dock label{display:grid;gap:6px;font-size:12px}.ai-task-response-dock .ai-question-draft{font-size:10px}.ai-task-response-dock :is(.ai-approval-actions,.ai-question-response-actions){display:flex;flex-wrap:wrap;gap:8px}.ai-task-response-dock button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border:0;border-radius:8px;background:var(--muted);color:var(--foreground);font:inherit;font-size:12px;min-height:36px}.ai-task-response-dock button.ai-primary{background:var(--action-fill);color:var(--on-accent)}.ai-task-response-dock button:disabled{opacity:.5}
+.ai-command-panel .ai-growing-textarea{box-sizing:border-box;width:100%;height:var(--response-input-height,64px)!important;min-height:64px!important;max-height:min(200px,28dvh)!important;resize:none!important;overflow-y:auto;line-height:1.55}
+.ai-task-response-dock textarea{display:block;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--background);color:var(--foreground);font:13px/1.55 system-ui;min-width:0}
+.ai-command-panel>.ai-command-composer{flex-shrink:0}.ai-command-panel>.ai-command-thread{min-height:0;flex:1}
+@media(max-width:760px){.ai-task-response-dock button{min-height:44px}.ai-task-response-dock textarea{font-size:16px}.ai-command-panel>.ai-task-response-dock{padding:10px 12px}}
