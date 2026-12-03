@@ -9,3 +9,8 @@ for(const [id,home] of Object.entries(STATIONS)){
  for(let i=1;i<route.length;i++)assert.equal(floorSegmentOpen(route[i-1],route[i]),true,'no new furniture corner cuts');
 }
 console.log('PASS new office areas block furniture interiors while every agent stays reachable from the review desk.');
+
+const {OFFICE_ENTRY}=await import('../lib/workforce/presence.ts');
+const visitorStops=[OFFICE_ENTRY,{x:-10.4,z:8.1},{x:-3,z:11.3},OFFICE_ENTRY];
+for(let i=1;i<visitorStops.length;i++){const route=floorRoute(visitorStops[i-1],visitorStops[i]);assert.ok(route.length>1,'visitor activity areas remain reachable');assert.ok(Math.hypot(route.at(-1).x-visitorStops[i].x,route.at(-1).z-visitorStops[i].z)<.5,'visitor reaches the actual activity area');}
+console.log('PASS human entrance and customer visit route reach the lounge, review space and exit around existing furniture.');
