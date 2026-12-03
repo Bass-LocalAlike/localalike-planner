@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {officeRoute,conversationForAgent,DESKS,deskApproach} from '../app/workforce/office-model.ts';
+import {officeRoute,conversationForAgent,agentTaskSections,DESKS,deskApproach} from '../app/workforce/office-model.ts';
 for(const a of Object.values(DESKS))for(const b of Object.values(DESKS)){
  const start=deskApproach(a),end=deskApproach(b);
  const route=officeRoute(start,end);assert.deepEqual(route[0],start);
@@ -62,3 +62,10 @@ console.log('PASS exact rectangle/circle segment tests reject the previously mis
 
 const {createOfficeTap}=await import('../app/workforce/office-pointer.ts');
 const tap=createOfficeTap();tap.down(1,0,0);assert.equal(tap.up(1,2,2),true);tap.down(1,0,0);tap.move(1,20,0);assert.equal(tap.up(1,0,0),false);tap.down(1,0,0);tap.down(2,1,1);assert.equal(tap.up(2,1,1),false);assert.equal(tap.up(1,0,0),false);tap.down(1,0,0);tap.cancel(1);assert.equal(tap.up(1,0,0),false);tap.down(3,4,4);assert.equal(tap.up(3,4,4),true);assert.equal(tap.up(99,0,0),false);console.log('PASS floor tap rejects multi-touch, cancelled contacts, unstarted releases and out-and-back drags; next clean tap recovers.');
+
+const sections=agentTaskSections([...tasks,{id:'E',title:'TEST ONLY — retained',assignment:{profile:'coordinator',state:'queued'}},{id:'F',title:'Approved report',assignment:{profile:'coordinator',state:'approved'}},{id:'G',title:'Group research',assignment:{profile:'coordinator',state:'queued'}},{id:'H',title:'Awaiting approval',assignment:{profile:'coordinator',state:'review'}},{id:'I',title:'Completed task',taskStatus:'Completed',assignment:{profile:'coordinator',state:'working'}}],'coordinator','A');
+assert.equal(sections.chat.id,'A');
+assert.deepEqual(sections.active.map(t=>t.id),['G','H'],'review is still active work, tests are never active');
+assert.deepEqual(sections.history.map(t=>t.id),['E','F','I']);
+assert.equal(agentTaskSections(tasks,'quality','A').chat,undefined,'missing charter never routes messages to another role');
+console.log('PASS simple chat keeps the charter, separates active/review work, and retains tests/completed records in history.');
