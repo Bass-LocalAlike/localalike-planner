@@ -11,6 +11,7 @@ import {ROLE_BRIEFS} from '@/lib/workforce/briefs';
 import type {Command} from '@/lib/workforce/service';
 import type {Contact,requestEmail} from '@/lib/workforce/email';
 import AIOrb from './ai-orb';
+import {QuickReview} from './agent-brief';
 import AIWorkbench from './ai-workbench';
 import LiveActivityControls from './live-activity-controls';
 import './workforce.css';
@@ -110,7 +111,7 @@ export default function WorkforcePage(){
    {task.assignment.deliverable&&<details className="workforce-deliverable ai-task-disclosure"><summary>Returned deliverable</summary><p className="workforce-text">{task.assignment.deliverable.text}</p>{task.assignment.deliverable.url&&<a href={task.assignment.deliverable.url} target="_blank" rel="noopener noreferrer">Open deliverable</a>}<small>Submitted by {task.assignment.deliverable.actor} · {task.assignment.deliverable.at}</small></details>}
    {data.canEdit&&<LiveActivityControls task={task} tasks={data.tasks} enabled={!!data.controls[task.assignment.profile]} actor={data.actorEmail} locked={locked} onSave={save}/>}
    <details className="ai-task-disclosure"><summary>Messages and activity · {task.assignment.events.length}</summary><p>Updates are asynchronous and attributed to the signed-in member. Recorded work is not a live presence indicator.</p>
-   <ol className="workforce-events">{task.assignment.events.map((e,i)=><li key={i}><strong>{e.action} · {e.actor}</strong><small>{e.at}</small><p className="workforce-text">{e.text}</p></li>)}</ol></details>
+   <ol className="workforce-events">{task.assignment.events.map((e,i)=><li key={i}><strong>{e.action} · {e.actor}</strong><small>{e.at}</small><QuickReview brief={e.brief}/><details><summary>Full record</summary><p className="workforce-text">{e.text}</p></details></li>)}</ol></details>
    {data.canEdit&&<details className="ai-task-disclosure"><summary>Update task</summary><fieldset disabled={locked}>
     <label>Message, progress evidence or review note<Textarea value={note} maxLength={10000} onChange={e=>setNote(e.target.value)}/></label>
     <label>{task.assignment.profile==='quality'?'Reviewed creative / evidence link (HTTPS)':'Deliverable / verified source link (HTTPS)'}<Input type="url" value={url} maxLength={2000} onChange={e=>setUrl(e.target.value)}/></label>
