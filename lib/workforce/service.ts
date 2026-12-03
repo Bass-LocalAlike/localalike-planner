@@ -1,17 +1,18 @@
+import {answerNext,questionRecords} from './questions';
 import {ACTIVITY_TTL_MS,MEETING_TTL_MS,activeSession,controlStamp,openMeeting,finishSession,type ActivityPhase} from './activity';
 import {agentEnabled,controlTask,isOwner} from './controls';
 import {directoryContacts,requestContact,COORDINATOR_SENDER} from './email';
 import {advance,decode,encode,PROFILES,text,safeUrl,type Assignment,type ProfileId} from './model';
 import {validDate,value,type Dataset,type Table} from '../studio/model';
 type Call=(body:Record<string,unknown>)=>Promise<unknown>;
-export type Command={quickReview?:import('./brief').AgentBrief;sessionId?:string;phase?:ActivityPhase;meetingTaskId?:string;meetingId?:string;participants?:ProfileId[];action:string;enabled?:boolean;purpose?:'definition_review';questionRef?:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string;requestDepartment?:string;ciSourceUrl?:string;qualityDecision?:string;providerMessageId?:string;providerThreadId?:string;recipientEmail?:string;senderEmail?:string;emailKind?:string};
+export type Command={answerAt?:string;answerReason?:string;lateConsequence?:string;answerSourceUrl?:string;nextAction?:string;waitingOwner?:string;handoffTaskId?:string;handoffReceiptId?:string;handoffProfile?:ProfileId;disposition?:'withdrawn'|'cancelled'|'superseded';replacementRef?:string;replacementTaskId?:string;quickReview?:import('./brief').AgentBrief;sessionId?:string;phase?:ActivityPhase;meetingTaskId?:string;meetingId?:string;participants?:ProfileId[];action:string;enabled?:boolean;purpose?:'definition_review';questionRef?:string;id?:string;requestId:string;expectedRemarks?:string;profile?:ProfileId;title?:string;brief?:string;deadline?:string;parentSource?:'Planner'|'Project';parentId?:string;assignee?:string;text?:string;url?:string;requestDepartment?:string;ciSourceUrl?:string;qualityDecision?:string;providerMessageId?:string;providerThreadId?:string;recipientEmail?:string;senderEmail?:string;emailKind?:string};
 export async function saveAssignment(call:Call,body:Command,actor:string,canReadParent:(source:string,id:string)=>Promise<boolean>,at=new Date().toISOString()){
  if(!/^[A-Za-z0-9._:-]{8,100}$/.test(body.requestId||''))throw Error('A stable request ID is required.');
  const data=await call({action:'v4.studio',sheets:['Tracker'],currentUserEmail:actor}) as Dataset;
  const table=data.tables.Tracker;if(!table)throw Error('Task source unavailable.');
  const hashBytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(Object.entries(body).sort(([a],[b])=>a.localeCompare(b)))));
  const requestHash=Array.from(new Uint8Array(hashBytes)).map(n=>n.toString(16).padStart(2,'0')).join('');
- for(const row of table.rows){const previous=(()=>{const a=decode(value(table,row,'Remarks'));return [...(a?.events||[]),...(a?.activityReceipts||[])].find(e=>e.requestId===body.requestId);})();if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');return {ok:true,id:row.id,replayed:true};}}
+ for(const row of table.rows){const previous=(()=>{const a=decode(value(table,row,'Remarks'));return [...(a?.events||[]),...(a?.activityReceipts||[])].find(e=>e.requestId===body.requestId);})();if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');const a=decode(value(table,row,'Remarks'))!;return {ok:true,id:row.id,replayed:true,...(body.action==='answer'?{answerReceipt:answerNext(a,body.questionRef||'')}:{} )};}}
  let changes:Record<string,string>,expectedValues:Record<string,string>|undefined;
  let writeId=body.action==='assign'?undefined:body.id;
  if(body.action==='chat'){
@@ -48,10 +49,16 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   const row=table.rows.find(r=>r.id===body.id);if(!row)throw Error('Task unavailable.');
   const raw=value(table,row,'Remarks'),current=decode(raw);if(!current)throw Error('This is not a workforce assignment.');
   if(body.expectedRemarks!==raw)throw Error('This task changed. Refresh before applying your update.');
+  if((current.lifecycle&&current.lifecycle.state!=='waiting'||current.state==='approved'||/^(completed|done|cancelled|canceled|superseded|archived)$/i.test(value(table,row,'Status')))&&!['message','summarize','complete','setAgent','meeting_close','activity_end'].includes(body.action))throw Error('This work is in History. Retain the record instead of restarting or changing its decisions.');
+  if(body.action==='question_close'&&body.disposition!=='withdrawn'&&!isOwner(actor))throw Error('Only the owner may cancel or supersede a decision.');
+  if(body.action==='question_close'&&body.disposition==='superseded'&&!questionRecords(current).some(q=>q.ref===body.replacementRef&&q.ref!==body.questionRef))throw Error('Link the existing replacement question.');
   if(body.action==='recordEmailSent'){const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as Parameters<typeof directoryContacts>[0],contact=requestContact(value(table,row,'Assigned To'),directoryContacts(directory));if(!contact||current.request?.recipient!==contact.name||body.recipientEmail!==contact.email||body.senderEmail!==COORDINATOR_SENDER)throw Error('Email evidence must match the current unique planner recipient and Bass sender.');}
-  if(body.action==='answer'&&!isOwner(actor))throw Error('Only the Marketing Lead can answer the daily inbox.');
+  if(['answer','approve','revise','question_agree','question_snooze','question_more','complete','cancel','supersede'].includes(body.action)&&!isOwner(actor))throw Error('Only the Marketing Lead can answer, agree deadlines or approve this work.');
+  if(body.action==='wait'){const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as Parameters<typeof directoryContacts>[0];if(!body.waitingOwner||directoryContacts(directory).filter(p=>p.name===body.waitingOwner).length!==1)throw Error('Choose a uniquely verified existing person to wait on.');}
+  if(body.action==='handoff'){const target=queue(table).find(t=>t.id===body.handoffTaskId),receipt=target?.assignment.events.find(e=>e.requestId===body.handoffReceiptId&&e.action==='message'&&e.text.startsWith('Decision from '+body.id+'/'+body.questionRef+':'));if(!target||target.id===body.id||!receipt||!target.parentId||!target.parentSource||!await canReadParent(target.parentSource,target.parentId))throw Error('Save the exact decision message on an accessible existing recipient task first.');if(body.handoffProfile!==target.assignment.profile)throw Error('Recipient agent must match the saved handoff task.');}
+  if(body.action==='supersede'&&!queue(table).some(t=>t.id===body.replacementTaskId&&t.id!==body.id))throw Error('Choose an existing replacement task.');
   const control=controlTask(queue(table));
-  if(['start','submit','followup','receive','verify','recordEmailSent','activity_start','activity_heartbeat','meeting_open'].includes(body.action)&&!agentEnabled(current.profile,control?.assignment))throw Error('This agent is off. Existing work is retained; turn it on before execution.');
+  if(['question_pickup','handoff','start','submit','followup','receive','verify','recordEmailSent','activity_start','activity_heartbeat','meeting_open'].includes(body.action)&&!agentEnabled(current.profile,control?.assignment))throw Error('This agent is off. Existing work is retained; turn it on before execution.');
   let next:Assignment;
   if(body.action.startsWith('activity_')){
    if(!['activity_start','activity_heartbeat','activity_end'].includes(body.action))throw Error('Unsupported activity action.');
@@ -94,6 +101,6 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
  for(const field of Object.keys(changes)){const schema=table.schema.fields.find(f=>f.name===field);if(!schema?.editable||schema.formulaControlled)throw Error('Task field is unavailable for safe editing: '+field);}
  // The existing locked write validates permanent relationships, optimistic values,
  // request replay and Tracker operation-log processing. Do not duplicate its journal.
- return call({action:'v4.writeRecord',sheet:'Tracker',id:writeId,changes,expectedValues,requestId:body.requestId,actorEmail:actor});
+ const result=await call({action:'v4.writeRecord',sheet:'Tracker',id:writeId,changes,expectedValues,requestId:body.requestId,actorEmail:actor}) as Record<string,unknown>;if(body.action==='answer'){const current=decode(changes.Remarks)!;return {...result,answerReceipt:answerNext(current,body.questionRef||'')};}return result;
 }
 export function queue(table:Table){return table.rows.flatMap(row=>{const raw=value(table,row,'Remarks'),assignment=decode(raw);return assignment?[{id:row.id,parentId:value(table,row,'Content Reference / Planner Row'),parentSource:value(table,row,'Related Record Type')==='Project'?'Project':value(table,row,'Related Record Type')==='Content'?'Planner':undefined,title:value(table,row,'Task Description'),brief:value(table,row,'Task Brief'),deadline:value(table,row,'Deadline'),assignee:value(table,row,'Assigned To'),taskStatus:value(table,row,'Status'),raw,assignment}]:[];});}

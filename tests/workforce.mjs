@@ -23,8 +23,8 @@ await saveAssignment(call,initial,actor,async()=>true);assert.equal(writes,1);
 await saveAssignment(call,initial,actor,async()=>true);assert.equal(writes,1,'assignment replay cannot duplicate records');
 await assert.rejects(()=>saveAssignment(call,{...initial,title:'Changed payload'},actor,async()=>true),/different work/);
 const original=queue(table)[0];
-await assert.rejects(()=>saveAssignment(call,{action:'approve',id:original.id,requestId:'test-approve-early',expectedRemarks:original.raw,text:'Approve'},actor,async()=>true),/returned deliverable/);
-async function action(name,text,url){const current=queue(table)[0],body={action:name,id:current.id,requestId:'test-'+name+'-'+writes,expectedRemarks:current.raw,text,url};await saveAssignment(call,body,actor,async()=>true);const count=writes;await saveAssignment(call,body,actor,async()=>true);assert.equal(writes,count,'lost-response replay must not duplicate events');return body;}
+await assert.rejects(()=>saveAssignment(call,{action:'approve',id:original.id,requestId:'test-approve-early',expectedRemarks:original.raw,text:'Approve'},'bass@localalike.com',async()=>true),/returned deliverable/);
+async function action(name,text,url){const current=queue(table)[0],body={action:name,id:current.id,requestId:'test-'+name+'-'+writes,expectedRemarks:current.raw,text,url};const reporter=['approve','revise'].includes(name)?'bass@localalike.com':actor;await saveAssignment(call,body,reporter,async()=>true);const count=writes;await saveAssignment(call,body,reporter,async()=>true);assert.equal(writes,count,'lost-response replay must not duplicate events');return body;}
 await action('message','Prepare a complete caption, not an outline.');
 await action('start','Test executor began drafting the supplied brief.');
 const stale=queue(table)[0].raw;
@@ -131,10 +131,10 @@ const {reviewPackets}=await import('../lib/workforce/review.ts');
 const returned=(id,profile,parentId,state='review')=>({id,title:'A real proposal '+id,parentId,parentSource:'Project',assignment:{version:1,profile,state,events:[],deliverable:{text:'A returned result',url:'',actor,at:'2026-12-02T10:00:00Z'}}});
 const primary=returned('DEMO-PLAN','social','DEMO-PROJECT'),research=returned('DEMO-RESEARCH','research','DEMO-PROJECT'),quality=returned('DEMO-QUALITY','quality','DEMO-PROJECT');
 let packets=reviewPackets([primary,research,quality,{...primary,id:'DEMO-TEST',title:'TEST ONLY — retained history'},{...primary,id:'DEMO-CHARTER',title:'Standing charter — retained'}]);
-assert.equal(packets.length,1);assert.deepEqual(packets[0].support.map(t=>t.id),['DEMO-RESEARCH','DEMO-QUALITY']);
-assert.equal(reviewPackets([primary,research,{...quality,parentId:'OTHER'}]).length,2,'unrelated parent evidence is not attached');
-assert.equal(reviewPackets([primary,{...primary,id:'OTHER-PLAN'},research]).length,2,'separate deliverables on the same project are not hidden');
-assert.equal(reviewPackets([{...primary,assignment:{...primary.assignment,state:'approved'}},research,quality]).filter(p=>p.primary.assignment.state==='review').length,0,'approving a proposal does not resurface its unapproved supporting reports as a new proposal');
+assert.equal(packets.length,3);assert.deepEqual(packets[0].support.map(t=>t.id),['DEMO-RESEARCH','DEMO-QUALITY']);
+assert.equal(reviewPackets([primary,research,{...quality,parentId:'OTHER'}]).length,3,'unrelated parent evidence is not attached');
+assert.equal(reviewPackets([primary,{...primary,id:'OTHER-PLAN'},research]).length,3,'separate deliverables on the same project are not hidden');
+assert.equal(reviewPackets([{...primary,assignment:{...primary.assignment,state:'approved'}},research,quality]).filter(p=>p.primary.assignment.state==='review').length,2,'approving a proposal does not implicitly approve its separately returned supporting reports');
 assert.equal(reviewPackets([returned('NO-PARENT','social',''),returned('NO-PARENT-REPORT','research','')]).length,2,'missing relationships are never guessed');
 assert.equal(queue(table).find(t=>t.id==='TEST-CONTROL').parentSource,undefined);
 assert.equal(reviewPackets([{...primary,parentSource:undefined},{...research,parentSource:undefined}]).length,2,'unknown parent types do not merge work');
