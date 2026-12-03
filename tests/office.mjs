@@ -71,3 +71,10 @@ assert.equal(agentTaskSections(tasks,'quality','A').chat,undefined,'missing char
 console.log('PASS simple chat keeps the charter, separates active/review work, and retains tests/completed records in history.');
 const continued=agentTaskSections([{id:'T1',title:'Standing charter — Ari',assignment:{profile:'coordinator',state:'queued',events:[{at:'2026-12-01',text:'First'}]}},{id:'T2',title:'Chat continuation',assignment:{profile:'coordinator',state:'queued',conversationRootId:'T1',events:[{at:'2026-12-02',text:'Second'}]}}],'coordinator','T1');
 assert.equal(continued.active.length,0);assert.equal(continued.history.length,0);assert.deepEqual(continued.messages.map(e=>e.text),['First','Second']);
+
+const attentionStatus=officeStatus([r,{id:'Q',title:'Standing charter — Ari',assignment:{...a,events:[{action:'ask',at:'2026-01-01',text:'Confirm the date',actor:'Test',requestId:'Q1'},{action:'ask',at:'2026-01-02',text:'Confirm the owner',actor:'Test',requestId:'Q2'},{action:'answer',at:'2026-01-03',text:'Owner confirmed',actor:'Test',questionRef:'Q2'}]}}],true);
+assert.equal(attentionStatus.questionCount,1,'answered questions are absent from question badges');
+assert.equal(attentionStatus.reviewCount,1,'review and question badges count independently');
+assert.equal(attentionStatus.questionTaskId,'Q','question badge targets the actual saved question task, including charters');
+assert.equal(attentionStatus.reviewTaskId,'R','review badge targets the returned report');
+console.log('PASS independent office attention counts retain exact question/review targets and exclude resolved questions.');
