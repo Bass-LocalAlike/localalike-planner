@@ -336,7 +336,13 @@ function laV4Prepare_(body){
  var prepared=keys.map(function(name){
   var index=laV2HeaderIndex_(headers,name),field=schema.fields[index];
   if(index<0||!field||!field.editable||field.formulaControlled||field.id)throw new Error('Protected or unknown column: '+name);
-  if(body.sheet==='Planner'&&normalizeHeader_(name)===normalizeHeader_('Prior/Status')&&!(body.intent==='markPosted'&&String(changes[name])==='Posted'))throw new Error('Use Mark Posted to update Content status');
+  if(body.sheet==='Planner'&&normalizeHeader_(name)===normalizeHeader_('Prior/Status')){
+   var nextStatus=String(changes[name]),oldStatus=String(existing[index]||'').trim();
+   // Cancellation is a normal edit on an existing unpublished item, not a publication.
+   // Keep old queued payloads recoverable without changing their request identity.
+   var cancelling=!!row&&nextStatus==='Cancelled'&&body.intent!=='markPosted'&&!/^(posted|published)$/i.test(oldStatus);
+   if(!cancelling&&!(body.intent==='markPosted'&&nextStatus==='Posted'))throw new Error('Use Mark Posted to update Content status');
+  }
   var value=changes[name];if(value===null||value===undefined)value='';
   if(Array.isArray(value)){if(!field.multiple)throw new Error('Multiple selection not permitted: '+name);value=value.join(', ');}
   if(field.options){var selections=field.multiple?String(value).split(',').map(function(v){return v.trim();}).filter(Boolean):[String(value)];selections.forEach(function(v){if(v&&field.options.indexOf(v)<0)throw new Error('Invalid dropdown value: '+name);});}
