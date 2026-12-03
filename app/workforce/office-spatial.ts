@@ -1,7 +1,16 @@
 import type {ProfileId} from '../../lib/workforce/model';
 export type FloorPoint={x:number;z:number};
 export type OfficeAgent=Exclude<ProfileId,'video'>;
-export const STATIONS:Record<OfficeAgent,FloorPoint>={coordinator:{x:-7.6,z:-6},quality:{x:-2.55,z:-6},research:{x:2.55,z:-6},ads:{x:7.6,z:-6},social:{x:-7.6,z:.5},join_tour:{x:7.6,z:.5},fund_outreach:{x:-7.6,z:4.8},marketing_project:{x:7.6,z:4.8},proposal_fund:{x:0,z:5.1}};
+/** Shared station coordinates drive desks, avatars, picking and collision routes. */
+export const STATIONS:Record<OfficeAgent,FloorPoint>={coordinator:{x:-11,z:-7},quality:{x:-2.55,z:-6},research:{x:2.55,z:-6},ads:{x:10,z:-6},social:{x:10,z:.5},join_tour:{x:10,z:5},marketing_project:{x:5.5,z:6},fund_outreach:{x:-8,z:5},proposal_fund:{x:-6.8,z:0}};
+/** Visual departments reflect existing roles; membership does not change work permissions. */
+export const DEPARTMENTS:readonly {id:string;name:string;color:string;centre:FloorPoint;radius:FloorPoint;sign:FloorPoint;agents:readonly OfficeAgent[]}[]=[
+ {id:'coordination',name:'Coordination',color:'#b2a3c9',centre:{x:-11,z:-6},radius:{x:3.4,z:3.5},sign:{x:-12.8,z:-11.2},agents:['coordinator']},
+ {id:'research-quality',name:'Research & Quality',color:'#91b7ad',centre:{x:0,z:-5.5},radius:{x:5,z:3.4},sign:{x:0,z:-11.8},agents:['quality','research']},
+ {id:'marketing-growth',name:'Marketing & Growth',color:'#c2a0ae',centre:{x:8.6,z:.4},radius:{x:4.5,z:8},sign:{x:11,z:-11.5},agents:['social','ads','join_tour','marketing_project']},
+ {id:'partnerships-funding',name:'Partnerships & Funding',color:'#b9ad8c',centre:{x:-7.6,z:3},radius:{x:4,z:5},sign:{x:-7,z:7.8},agents:['fund_outreach','proposal_fund']},
+];
+
 export const MEETING_SEATS:FloorPoint[]=[{x:-1.65,z:-2.25},{x:0,z:-2.25},{x:1.65,z:-2.25},{x:-1.65,z:2.25},{x:0,z:2.25},{x:1.65,z:2.25},{x:-3.25,z:0},{x:3.25,z:0},{x:3.25,z:1.8},{x:-3.25,z:1.8}];
 export const LEADER_HOME:FloorPoint={x:0,z:11.3};
 export type Footprint={id:string;x:number;z:number;w:number;d:number;radius?:number};

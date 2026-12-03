@@ -14,3 +14,10 @@ const {OFFICE_ENTRY}=await import('../lib/workforce/presence.ts');
 const visitorStops=[OFFICE_ENTRY,{x:-10.4,z:8.1},{x:-3,z:11.3},OFFICE_ENTRY];
 for(let i=1;i<visitorStops.length;i++){const route=floorRoute(visitorStops[i-1],visitorStops[i]);assert.ok(route.length>1,'visitor activity areas remain reachable');assert.ok(Math.hypot(route.at(-1).x-visitorStops[i].x,route.at(-1).z-visitorStops[i].z)<.5,'visitor reaches the actual activity area');}
 console.log('PASS human entrance and customer visit route reach the lounge, review space and exit around existing furniture.');
+
+const {DEPARTMENTS}=await import('../app/workforce/office-spatial.ts');
+const members=DEPARTMENTS.flatMap(d=>d.agents);
+assert.deepEqual([...members].sort(),Object.keys(STATIONS).sort(),'every existing agent belongs to exactly one visual department');
+for(const department of DEPARTMENTS)for(const id of department.agents){const p=STATIONS[id];assert.ok(Math.hypot((p.x-department.centre.x)/department.radius.x,(p.z-department.centre.z)/department.radius.z)<1.05,id+' stays within its department floor');}
+for(const [id,home] of Object.entries(STATIONS)){assert.ok(floorOpen(home,['chair-'+id]),id+' home never overlaps other furniture');for(const d of DEPARTMENTS)for(const other of d.agents)if(other!==id)assert.ok(Math.hypot(home.x-STATIONS[other].x,home.z-STATIONS[other].z)>=4.5,'desks preserve circulation space');}
+console.log('PASS visual departments cover existing agents once, retain station clearance and keep every desk within its blended floor.');

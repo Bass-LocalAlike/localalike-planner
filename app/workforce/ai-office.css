@@ -203,3 +203,11 @@ body:has(.ai-stable-shell) .ai-office-sidepanel .ai-command-composer textarea{ba
 @media(min-width:761px){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{top:calc(var(--company-header,64px) + 64px)!important;bottom:24px!important;transform:none!important;translate:none!important;height:auto!important;max-height:none!important}}
 @media(min-width:761px) and (max-width:1280px){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{top:calc(var(--company-header,64px) + 116px)!important}}
 @media(max-width:760px){body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{top:calc(var(--company-header,64px) + 96px)!important;bottom:12px!important;left:auto!important;right:12px!important;transform:none!important;translate:none!important;height:auto!important;max-height:none!important;width:min(440px,calc(100vw - 84px))!important}}
+
+/* Floor tint identifies a department, never a task status. Names remain readable without colour. */
+.office-department-label{position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.4;color:var(--muted-foreground);background:color-mix(in srgb,var(--background) 82%,transparent);border:1px solid color-mix(in srgb,var(--department-color) 28%,var(--border));border-radius:8px;padding:5px 9px;box-shadow:none}
+.office-department-label::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--department-color);margin-right:7px;vertical-align:middle}
+.office-department-label[hidden]{display:none}
+@media(prefers-contrast:more){.office-department-label{color:var(--foreground);background:var(--background);border-color:var(--foreground)}}
+
+.office-department-label{z-index:0}.office-3d-label{z-index:1}
