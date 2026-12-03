@@ -17,16 +17,11 @@ import {agentTaskSections} from './office-model';
 import WorkspaceFinder from './workspace-finder';
 import {QuickReview} from './agent-brief';
 import ApprovalCards from './approval-cards';
-type Task={id:string;title:string;raw:string;brief:string;parentId?:string;parentSource?:string;assignment:Assignment};
+type Task={id:string;title:string;raw:string;brief:string;parentId?:string;parentSource?:string;taskStatus?:string;assignment:Assignment};
 type Data={actorEmail?:string;observedAt?:string;activityAvailable?:boolean;parents?:Array<{source:string;id:string;title:string}>;tasks:Task[];controls:Partial<Record<ProfileId,boolean>>;controlTaskId?:string;canControl:boolean;canEdit:boolean};
 type Props={data:Data|null;locked:boolean;profile:ProfileId;onSave:(action:string,extra?:Partial<Command>)=>Promise<boolean>;onSelect:(task:Task)=>void;onProfile:(profile:ProfileId)=>void;focusTaskId?:string;onAssign:(profile:ProfileId)=>void;onRefresh:()=>void;onTools:()=>void;savingProfile?:ProfileId};
 export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfile,focusTaskId,onAssign,onRefresh,onTools,savingProfile}:Props){
- const [view,setView]=useState<'office'|'review'|'questions'|'team'|'work'>('office'),[answer,setAnswer]=useState<Record<string,string>>({}),[motion,setMotion]=useState(false),[questionFilter,setQuestionFilter]=useState('');
- const [openQuestions,setOpenQuestions]=useState<Record<string,boolean>>({}),[draftOwner,setDraftOwner]=useState('');
- const draftKey=data?.actorEmail?'la-question-drafts:v1:'+data.actorEmail.toLowerCase():'';
- useEffect(()=>{if(!draftKey)return;let drafts:Record<string,string>={};try{const saved=JSON.parse(sessionStorage.getItem(draftKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))drafts=Object.fromEntries(Object.entries(saved).filter((entry):entry is [string,string]=>typeof entry[1]==='string'&&entry[1].length<=3000));}catch{}queueMicrotask(()=>{setAnswer(drafts);setDraftOwner(draftKey);});},[draftKey]);
- useEffect(()=>{if(draftKey&&draftOwner===draftKey)try{sessionStorage.setItem(draftKey,JSON.stringify(answer));}catch{}},[draftKey,draftOwner,answer]);
- const questionDrafts=!draftKey||draftOwner===draftKey?answer:{};
+ const [view,setView]=useState<'office'|'review'|'questions'|'team'|'work'>('office'),[motion,setMotion]=useState(false),[questionFilter,setQuestionFilter]=useState('');
  const chat=useCoordinatorChat(),{setOfficeMode}=chat;
  const content=useRef<HTMLDivElement>(null),viewMemory=useRef<Partial<Record<'office'|'review'|'questions'|'team'|'work',number>>>({}),currentView=useRef<'office'|'review'|'questions'|'team'|'work'>('office');
  const changeView=useCallback((next:'office'|'review'|'questions'|'team'|'work')=>{if(next===currentView.current)return;viewMemory.current[currentView.current]=content.current?.scrollTop||0;currentView.current=next;setView(next);},[]);
@@ -39,9 +34,8 @@ export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfi
  const packets=reviewPackets((data?.tasks||[]).filter(t=>!historical(t)&&!oldTest(t))),ready=packets.filter(p=>p.primary.assignment.state==='review');
  const control=data?.tasks.find(t=>t.id===data.controlTaskId);
  const questions=(data?.tasks||[]).filter(t=>!historical(t)&&!oldTest(t)).flatMap(task=>pendingQuestions(task.assignment).filter(q=>!q.uncertain).map(q=>({...q,task})));
- const visibleQuestions=questions.filter(q=>[q.task.id,q.task.title,AGENT_IDENTITIES[q.task.assignment.profile].name,q.text].join(' ').toLocaleLowerCase().includes(questionFilter.trim().toLocaleLowerCase()));
  const {active:work,history:pastWork}=agentTaskSections(data?.tasks||[],profile,data?.controlTaskId);
- useEffect(()=>{function confirmed(event:Event){const c=(event as CustomEvent<Command>).detail;if(c.action==='answer'&&c.questionRef&&c.id)setAnswer(previous=>({...previous,[JSON.stringify([c.id,c.questionRef])]:''}));}window.addEventListener('la-workforce-confirmed',confirmed);return()=>window.removeEventListener('la-workforce-confirmed',confirmed);},[]);
+
  return <div className={'ai-workbench ai-stable-shell is-'+view+'-view '+(!motion?'is-still':'')}>
   <aside className="ai-team-rail"><div className="ai-brand"><AgentCharacter profile="coordinator" size={36} state={agentActivity(data?!!data.controls.coordinator:undefined,workFor('coordinator'),chat.commandSaving&&chat.chatProfile==='coordinator')}/><strong>AI workspace<span>Review · decide · coordinate</span></strong></div>
 
