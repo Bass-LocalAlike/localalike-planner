@@ -539,3 +539,6 @@ Gesture separation repair: the canvas formerly compared only release distance to
 
 
 Gesture-separation release: PR130 merged as109991de2571c84f8fe6a1d4ffd4fe11c1331129; explicit deployment dpl_2CL9sBiEf5jK6LZ41vcp7TwYNXgg verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build, focused gesture regressions and synthetic browser QA above. No record/message changes.
+
+
+Question finding: added local filtering by agent name, task ID/title or actual saved question text, with matched/total count and a distinct no-match state. The filter stays through Office/Questions switches, and existing answer drafts remain keyed by question reference. No new request, inference or source write. Browser reduced6synthetic questions to1, retained the filter across views, showed no-match correctly and restored6on clearing, with no errors. Full check/build, TypeScript and lint passed. Rollback109991de2571c84f8fe6a1d4ffd4fe11c1331129 / dpl_2CL9sBiEf5jK6LZ41vcp7TwYNXgg.
