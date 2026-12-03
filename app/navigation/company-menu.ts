@@ -1,7 +1,7 @@
 import {BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug} from 'lucide-react';
 import AIOrb from '../workforce/ai-orb';
 export const futurePages=[
- ['Long-Term Partnerships','/long-term-partnerships','marketing.partnerships','Partnership management is being updated.'],
+ ['Long-Term Partnerships','/long-term-partnerships','marketing.partnerships','Track partner relationships, commitments and review dates.'],
  ['Personalized Dashboard','/executive-dashboard','executive.dashboard','A personalized view of company performance, priorities and decisions.'],
  ['My Tasks','/my-tasks','workspace.tasks','Your assigned work across company departments.'],
  ['My Approvals','/my-approvals','workspace.approvals','Pending decisions, with links to their original modules.'],
