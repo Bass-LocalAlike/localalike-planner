@@ -736,3 +736,7 @@ Validation: full npm run check passed on final source. Actual real-layout browse
 
 ### Office zoom preview correction
 Removed the canvas opacity mask so zoomed characters and furniture never dim at viewport edges. The scene and projected labels now fill the office workspace beneath floating menus, team rail and bottom controls; an open desktop conversation still reserves horizontal room. Theme-derived world-space ground lighting remains intact. Verified zoom and camera reset in the real-layout local preview. Visual changes remain unreleased.
+
+
+### Office labels, view filters and inline attention
+Removed vertical collision stacking that detached labels from their characters. View selects names or positions and independently shows pending-question and pending-review badges. Counts derive from unresolved saved questions and returned review records; separate exact task IDs open the responsible agent panel without route changes. Active task links also expand inside that panel. Existing approval cards preserve supporting reports, owner permissions, proposal-only approval and comments. Question responses preserve question references. The existing command save lock and retained request ID handle uncertain saves; actor-scoped session drafts survive closing/switching panels. Browser verified both badge routes, position labels, question visibility and both draft types using synthetic data with writes disabled. Full npm run check passed. Preview only; no release or real business write.
