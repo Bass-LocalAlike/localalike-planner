@@ -1,3 +1,4 @@
+import {scopedPermissions} from '@/lib/project-access-policy';
 import {callStudio} from "@/lib/studio/server";
 import {matchTeamAccess,type TeamIdentity} from "@/lib/team-directory";
 import { NextResponse } from "next/server";
@@ -18,13 +19,14 @@ async function directory(){const source=await callStudio({action:"v4.teamDirecto
 export async function GET() {try{
   const user = await manager();
   if (!user) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
-  return NextResponse.json({ members: await directory() }, { headers: { "Cache-Control": "no-store" } });
+  const source=await callStudio({action:"v4.studio",sheets:["Project"]}) as any;const t=source.tables.Project;const projects=t.rows.filter((r:any)=>/^PRJ/.test(r.id)).map((r:any)=>({id:r.id,name:r.values[t.schema.headers.indexOf("Project Name")]||r.id}));
+  return NextResponse.json({ members: await directory(),projects }, { headers: { "Cache-Control": "no-store" } });
 }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Directory unavailable"},{status:502});}}
 
 export async function POST(request: Request) {try{
   const user = await manager();
   if (!user) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
-  const body = await request.json().catch(() => null) as { email?: string; name?:string; command?:string; enabled?:boolean; role?: string; permissions?:Partial<PermissionMap> } | null;
+  const body = await request.json().catch(() => null) as { email?: string; name?:string; command?:string; enabled?:boolean; role?: string; permissions?:Partial<PermissionMap>; projectIds?:string[]|null } | null;
   if(body?.command==='syncDirectory'){const members=await listMembers();for(const member of members)await callStudio({action:'v4.ensureTeamMember',email:member.email});return NextResponse.json({ok:true,members:await directory()});}
   const email = body?.email?.trim().toLowerCase() ?? "";
   const role = body?.role;
@@ -34,13 +36,25 @@ export async function POST(request: Request) {try{
   const allowed=new Set<PagePermission>(["none","read","edit"]);
   const supplied=body?.permissions||{};
   if(Object.entries(supplied).some(([key,value])=>!(PAGE_KEYS as readonly string[]).includes(key)||!allowed.has(value as PagePermission)))return NextResponse.json({error:"Invalid page permissions"},{status:400});
-  const permissions=permissionsFor(role,supplied);
+  if(request.headers.get('origin')!==new URL(request.url).origin)return NextResponse.json({error:'Open access settings from Planner.'},{status:403});
+  const projects=body?.projectIds;
+  if(projects!==undefined&&projects!==null&&(!Array.isArray(projects)||projects.length>100||projects.some(id=>typeof id!=='string'||!/^PRJ[\w-]+$/.test(id))))return NextResponse.json({error:'Choose valid projects.'},{status:400});
+  const existing=await listMembers(),prior=existing.find(m=>m.email===email);
+  const scope=projects===undefined?(prior?.projectIds??null):projects===null?null:[...new Set(projects)];
+  if(scope!==null){
+   const data=await callStudio({action:'v4.studio',sheets:['Project']}) as any;
+   if(scope.some(id=>data.tables.Project.rows.filter((r:any)=>r.id===id).length!==1))return NextResponse.json({error:'A selected project is missing or duplicated.'},{status:400});
+  }
+  const permissions=scopedPermissions(permissionsFor(role,supplied),scope);
   // Identity must exist before access is saved. This never changes an existing profile or other users' permissions.
   await callStudio({action:'v4.ensureTeamMember',email,name:body?.name||email});
   if(body?.enabled===false){await env.DB!.prepare('DELETE FROM members WHERE email = ?').bind(email).run();return NextResponse.json({ok:true,members:await directory()});}
+  // Use the existing per-project KPI grant service; no new global role or backend bypass.
+  if(scope!==null)for(const projectId of scope)await callStudio({action:'kpi.setAccess',actorEmail:user.email,projectId,email,role:permissions['marketing.projects']==='edit'?'editor':'viewer'});
+  const stored=scope===null?permissions:{...permissions,__projectIds:scope};
   const now = new Date().toISOString();
   await env.DB!.prepare("INSERT INTO members (email, role, permissions_json, added_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, added_by = excluded.added_by, updated_at = excluded.updated_at")
-    .bind(email, role, JSON.stringify(permissions), user.email, now, now).run();
+    .bind(email, scope===null?role:'custom', JSON.stringify(stored), user.email, now, now).run();
   return NextResponse.json({ ok: true, members: await directory() });
 }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Could not save access"},{status:502});}}
 
