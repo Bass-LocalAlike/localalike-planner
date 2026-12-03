@@ -545,3 +545,14 @@ Question finding: added local filtering by agent name, task ID/title or actual s
 
 
 Question-filter release: PR132 merged ascefc0551cf2626760ca80fa0231f466ae3f78dfa; explicit deployment dpl_EVietHHwD4awGDDLbVGraBFmvbxY verified READY with exact source SHA, canonical aliases and aliasError null. Full check/build and synthetic filter/view-retention QA above. No record/message changes.
+
+
+## Consolidated overnight checkpoint — 3 December 2026
+
+Current application source: cefc0551cf2626760ca80fa0231f466ae3f78dfa, deployment dpl_EVietHHwD4awGDDLbVGraBFmvbxY, verified READY with canonical aliases. Subsequent main changes are release documentation only. No active fixture server or uncommitted implementation remains at this checkpoint.
+
+Delivered: stable rail/tabs/chat and AI home; retained view scroll, per-proposal review notes and supporting-report selection; identifiable report IDs; single review scroll region and aligned actions; compact expandable questions with local filtering; permission-filtered source finder; phone labels/panning/focus/reset and gesture separation; source-backed worker leases and confirmed meeting participation; staggered tea/plant/stretch/look-around routines with fair turns, collision-safe paths, anticipation/hand gestures, gaze and corrected eyewear; higher active render cadence with hidden-view pause and quiet/reduced-motion gates. Individual release entries contain exact validation and rollback values.
+
+Live read-only verification additionally confirmed the question filter matched one existing task and clearing restored all twelve questions, with no console errors. No production answer, message, agent toggle, approval or business record was submitted by the UI-development work. The separate operational workforce scheduler remains unchanged.
+
+Limits to carry into the morning report: this remains an original procedural miniature office, not film-studio animation fidelity. The material uses depth-tested shader/halo approximation rather than costly volumetric transmission. A stronger inner-light study was discarded because it washed out role colours. Physical touch devices, OS-level reduced-motion switching and hardware FPS/battery profiling remain unverified. The site finder gives authenticated bounded records and page guidance; interpretation/replies are asynchronous task-backed work, not universal instant AI answers. Real execution and meetings require fresh worker evidence; decorative life does not prove backend autonomy. No new paid inference/service, access or credentials were introduced.
