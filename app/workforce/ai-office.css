@@ -141,8 +141,15 @@ body:has(.ai-stable-shell) .ai-command-panel.ai-office-chat{display:flex!importa
 .ai-workbench.ai-stable-shell.is-office-view{--office-bg:#f3f0f5}
 .dark .ai-workbench.ai-stable-shell.is-office-view{--office-bg:#252332}
 
-/* Theme-exact canvas edges. Only rendered pixels fade; labels and interface stay crisp. */
+/* The world-space ground blends into the theme. Never fade rendered objects:
+   the office fills the workspace beneath floating navigation and controls. */
 .ai-workbench.ai-stable-shell,.dark .ai-workbench.ai-stable-shell,
 .ai-workbench.ai-stable-shell.is-office-view,.dark .ai-workbench.ai-stable-shell.is-office-view{--office-bg:var(--background);background:var(--background)}
 .office-webgl{background:var(--background)}
-.office-webgl canvas{mask-image:linear-gradient(to right,transparent 2%,#000 16%,#000 84%,transparent 98%),linear-gradient(to bottom,transparent 2%,#000 16%,#000 84%,transparent 98%);mask-composite:intersect;-webkit-mask-image:linear-gradient(to right,transparent 2%,#000 16%,#000 84%,transparent 98%),linear-gradient(to bottom,transparent 2%,#000 16%,#000 84%,transparent 98%);-webkit-mask-composite:source-in}
+.office-webgl canvas{mask-image:none;-webkit-mask-image:none}
+.ai-stable-shell.is-office-view .office-webgl,
+.ai-stable-shell.is-office-view .office-3d-labels{inset:0;width:auto;height:auto}
+@media(min-width:1100px){
+ body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view .office-webgl,
+ body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view .office-3d-labels{right:480px;top:0;bottom:0;left:0}
+}

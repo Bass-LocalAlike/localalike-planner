@@ -772,3 +772,7 @@ Office shell/viewport/canvas host now use the existing --background theme token.
 Real-layout preview: npm run preview:office-site / http://127.0.0.1:4328, using the actual CompanyNavigation, AIWorkbench, AppearanceProvider and chat components with synthetic tasks, read-only callbacks and rejected API writes. Requires a local build for compiled site CSS. This is not the live production site. Existing standalone animation demo remains separate at 4326.
 
 Validation: full npm run check passed on final source. Actual real-layout browser verified dark theme page/shell/canvas host all rgb(22,22,24) (#161618), light all rgb(245,245,247) (#f5f5f7); label opacity 1 with no mask and chat mask none. Shader compiled with no browser console errors. Orbit, zoom, reset, 1040px resize, theme switching and chat opening checked; transient resize redraw completed normally, no persistent missing scene or hard canvas boundary. Temporary viewport reset and preview left in dark mode. No business records, production deployment or new permissions. Draft PR remains unreleased for user review.
+
+
+### Office zoom preview correction
+Removed the canvas opacity mask so zoomed characters and furniture never dim at viewport edges. The scene and projected labels now fill the office workspace beneath floating menus, team rail and bottom controls; an open desktop conversation still reserves horizontal room. Theme-derived world-space ground lighting remains intact. Verified zoom and camera reset in the real-layout local preview. Visual changes remain unreleased.
