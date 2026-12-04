@@ -40,3 +40,12 @@ export async function saveHeadPolicy(body:Record<string,unknown>,actorEmail:stri
  const receipt=await db.prepare('SELECT fingerprint,actor FROM assignment_head_receipts WHERE request=?').bind(request).first<{fingerprint:string;actor:string}>();if(!receipt||receipt.fingerprint!==fingerprint||receipt.actor!==actor)throw new HeadPolicyError('Account or head acceptance settings changed. Refresh before saving.',409);return {ok:true};}
 /** Caller must pass the authenticated server principal, never browser actor fields. */
 export async function acceptanceDepartmentsFor(actor:Actor):Promise<Department[]>{if(actor.kind!=='human')return [];const email=normalized(actor.email),db=await database(),row=await db.prepare('SELECT email,revision,member_version,departments_json FROM assignment_head_policies WHERE email=?').bind(email).first<Row>();if(!row)return [];const {version,account}=await accountVersion(email);if(row.member_version!==version)return [];try{const d=await callStudio({action:'v4.teamDirectory'}) as unknown as {people:TeamIdentity[]};if(!Array.isArray(d.people)||eligibility(email,d.people,account))return [];}catch{return [];}return departments(row);}
+
+/** Fence a receiving decision against a concurrent policy/account edit. Directory eligibility is verified by requestContext first. */
+export async function reviewWriteFence(email:string,department:Department){
+ const actor=normalized(email),db=await database(),row=await db.prepare('SELECT email,revision,member_version,departments_json FROM assignment_head_policies WHERE email=?').bind(actor).first<Row>(),current=await accountVersion(actor);
+ if(!row||row.member_version!==current.version||!departments(row).includes(department))throw new HeadPolicyError('Head acceptance changed. Refresh before deciding.',409);
+ let sql='EXISTS(SELECT 1 FROM assignment_head_policies WHERE email=? AND revision=? AND member_version=?)';const values:unknown[]=[actor,row.revision,row.member_version];
+ if(actor!==OWNER_EMAIL){const account=current.account;if(!account)throw new HeadPolicyError('Account access changed.',409);sql+=' AND EXISTS(SELECT 1 FROM members WHERE email=? AND role=? AND permissions_json IS ? AND updated_at IS ? AND created_at IS ?)';values.push(actor,account.role,account.permissions_json,account.updated_at,account.created_at);}
+ return {sql,values};
+}

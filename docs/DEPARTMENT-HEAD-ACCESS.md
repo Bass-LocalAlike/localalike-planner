@@ -29,3 +29,5 @@ This release enables configuration of acceptance scope, not request sending. The
 ## Request storage phase — 4 December 2026
 
 The current runtime now supports private personal drafts, submission to an explicitly configured active head, and sender/head inbox views. See [Saved requests](SAVED-REQUESTS.md) for the current authority, recovery and release boundaries. Earlier non-submitting descriptions are historical. Human acceptance and execution creation are still not exposed; no real grants were created.
+
+Human review is now implemented in the request API/detail panel: prepare, respond, accept and decline. Owner choices currently use explicit effective receiving heads; staff delegation remains separate. See SAVED-REQUESTS.md for current authority/fencing and release limits. Earlier disabled-acceptance descriptions are historical.
