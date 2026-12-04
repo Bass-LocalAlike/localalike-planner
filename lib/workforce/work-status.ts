@@ -4,12 +4,13 @@ import {PROFILES,type Assignment} from './model';
 export type WorkTask={id:string;title:string;taskStatus?:string;assignment:Assignment};
 export type WorkGroup='answer'|'working'|'waiting'|'approval'|'not_started'|'history';
 export const WORK_GROUPS:Record<WorkGroup,string>={answer:'Needs your answer',working:'Working on it',waiting:'Waiting on others',approval:'For your approval',not_started:'Not started',history:'History'};
-export function historical(t:WorkTask){return !!t.assignment.lifecycle&&['completed','cancelled','superseded'].includes(t.assignment.lifecycle.state)||t.assignment.state==='approved'||/^(completed|cancelled|canceled|done|superseded|archived)$/i.test(t.taskStatus||'');}
+export function historical(t:WorkTask){return t.assignment.state==='approved'&&!t.assignment.approvalDecision||!!t.assignment.lifecycle&&['completed','cancelled','superseded'].includes(t.assignment.lifecycle.state)||/^(completed|cancelled|canceled|done|superseded|archived)$/i.test(t.taskStatus||'');}
 export function oldTest(t:WorkTask){return /^TEST ONLY\b/i.test(t.title);}
 export function workStatus(t:WorkTask,now=Date.now(),control?:Assignment){
  const a=t.assignment,name=PROFILES.find(p=>p.id===a.profile)?.name||a.profile,qs=questionRecords(a),questions=qs.filter(q=>q.status==='open'),live=activeSession(a,now,controlStamp(control,a.profile)),answered=qs.filter(q=>q.answer).at(-1),next=answered&&answerNext(a,answered.ref);
  let group:WorkGroup,label:string,uncertain=false;
  if(historical(t)||oldTest(t)){group='history';label=oldTest(t)?'Test history':a.lifecycle?.state||a.state==='approved'&&'Approved'||t.taskStatus||'History';}
+ else if(a.state==='approved'){group='waiting';label='Internal deliverable approved · outcome completion not recorded';}
  else if(questions.some(q=>!q.uncertain)){group='answer';label='Decision needed';}
  else if(a.state==='review'&&a.deliverable){group='approval';label='Deliverable ready for review';}
  else if(a.lifecycle?.state==='waiting'||qs.some(q=>q.status==='clarifying')||a.state==='blocked'||next?.stage==='handed_off'){group='waiting';label=a.lifecycle?.owner?'Waiting on '+a.lifecycle.owner:qs.some(q=>q.status==='clarifying')?'Waiting for '+name+' to clarify':next?.stage==='handed_off'?'Handoff recorded; awaiting recipient pickup':'Blocked · owner needs confirmation';uncertain=a.state==='blocked'&&!a.lifecycle?.owner;}
