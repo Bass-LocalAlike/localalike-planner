@@ -6,7 +6,7 @@ export type Actor={email:string;kind:'human'|'agent'|'workflow'};
 /** Trusted server-derived authority; never deserialize this from a submitted form. */
 export type Authority={actor:Actor;acceptDepartments:readonly Department[];coordinateDepartments:readonly Department[];visibleDepartments:readonly Department[];assignableOwners:readonly string[];representations:readonly {department:Department;authorizationRef:string}[]};
 export type Representation={kind:'personal'}|{kind:'department';department:Department;authorizationRef:string};
-export type ExecutionLink={domain:'marketing.task'|'marketing.content'|'marketing.project'|'company.project'|'sales.booking'|'operations.itinerary'|'operations.tour';id:string};
+export type ExecutionLink={domain:'company.task'|'marketing.task'|'marketing.content'|'marketing.project'|'company.project'|'sales.booking'|'operations.itinerary'|'operations.tour';id:string};
 export type IntakeRequest={id:string;revision:number;state:'draft'|'submitted'|'clarifying'|'awaiting_acceptance'|'accepted'|'declined'|'withdrawn';origin:{submittedBy:string;representation:Representation;receivingDepartment:Department;source?:{system:string;kind:string;id:string}};brief:RequestBrief;prepared?:{summary:string;deliverables:string;questions:string[];proposedOwner?:string;proposedDate?:string};acceptance?:{actor:string;at:string;ownerEmail:string;agreedDate:string;scope:string;approvalScope:'work-intake'};execution:Array<ExecutionLink&{requestId:string;submittedBy:string;representation:Representation}>;events:Array<{requestId:string;actor:string;at:string;action:string;fingerprint:string;text?:string}>};
 export type Command={requestId:string;expectedRevision:number;action:'submit'|'prepare'|'respond'|'accept'|'decline'|'withdraw'|'link_execution';prepared?:IntakeRequest['prepared'];text?:string;ownerEmail?:string;agreedDate?:string;scope?:string;execution?:ExecutionLink};
 const norm=(s:string)=>s.trim().toLowerCase();
@@ -48,7 +48,7 @@ export function transitionIntake(current:IntakeRequest,command:Command,authority
  case 'withdraw':if(!human||!requester||!['draft','submitted','clarifying','awaiting_acceptance'].includes(current.state))throw Error('This request cannot be withdrawn by its requester.');next.state='withdrawn';break;
  case 'link_execution':{
   if(current.state!=='accepted'||!current.acceptance)throw Error('Human acceptance is required before linking execution work.');if(!lead&&!(authority.actor.kind==='workflow'&&coordinator))throw Error('Authorised execution adapter access required.');
-  const link=command.execution,domains=['marketing.task','marketing.content','marketing.project','company.project','sales.booking','operations.itinerary','operations.tour'];if(!link||!domains.includes(link.domain)||typeof link.id!=='string'||!link.id.trim()||link.id.length>180)throw Error('Choose a valid execution record.');
+  const link=command.execution,domains=['company.task','marketing.task','marketing.content','marketing.project','company.project','sales.booking','operations.itinerary','operations.tour'];if(!link||!domains.includes(link.domain)||typeof link.id!=='string'||!link.id.trim()||link.id.length>180)throw Error('Choose a valid execution record.');
   if(!next.execution.some(e=>e.domain===link.domain&&e.id===link.id))next.execution.push({...link,requestId:current.id,submittedBy:current.origin.submittedBy,representation:structuredClone(current.origin.representation)});break;
  }
  default:throw Error('Unknown request action.');

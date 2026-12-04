@@ -33,3 +33,7 @@ Human heads now prepare/clarify, accept or decline in the request detail panel. 
 Until verified department staff membership is configured, an owner can only be an effective head for that receiving department. Candidates are derived on the server; client owner lists or scope fields confer no authority. Both the deciding head and selected owner are fenced in the atomic receipt transaction against concurrent D1 policy revisions and account edits. Directory eligibility is checked when resolving current authority; the Sheet directory cannot participate in the D1 transaction. Revocations are enforced on the next verified read/action. No real settings or assignments were changed for validation.
 
 Acceptance remains work-intake authority only: no publishing/spending permission, task/content/tour creation, execution-link API, email or automated notification is added. The existing request tables are retained with additional review audit events; no destructive migration. Rollback keeps these tables and receipts.
+
+## Supabase execution phase — 5 December 2026
+
+Current implementation now creates one shared app task from an accepted request and stores requests/tasks in the existing Local Alike Supabase project behind readiness/cutover checks. Original request origin and accepted terms remain immutable. See SHARED-STUDIO-SUPABASE.md for the current authority, database, migration and rollback boundaries. Earlier D1-only and disabled-execution descriptions are historical once this release is activated. Legacy marketing storage migration remains gated.

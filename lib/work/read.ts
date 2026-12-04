@@ -1,3 +1,6 @@
+import {taskList} from '@/lib/assignments/task-store';
+import {requestContext} from '@/lib/assignments/request-context';
+import {executionWork} from './execution';
 import {GET as studio} from '@/app/api/studio/route';
 import {GET as master} from '@/app/api/sales-master/route';
 import {pageAccess} from '@/lib/access';
@@ -19,6 +22,7 @@ export async function readWork(scope:string,email:string):Promise<WorkFeed>{
  const permitted=async(key:PageKey)=>(await pageAccess(email,key)).view;
  const accept=async(id:string,label:string,load:()=>Promise<WorkItem[]>)=>{try{const rows=await load();items.push(...rows);sources.push({id,label,state:'ready',count:rows.length});}catch{sources.push({id,label,state:'unavailable',count:0});}};
  const json=async<T,>(r:Response):Promise<T>=>{if(!r.ok)throw Error('Source unavailable.');return r.json() as Promise<T>;};
+ if(await permitted('workspace.tasks'))await accept('native-tasks','Accepted request tasks',async()=>(await taskList(email,await requestContext(email),scope==='personal'||scope==='executive'?undefined:config.department)).map(executionWork));
  await Promise.all(config.sources.map(async source=>{
   if(source==='marketing'){
    if(!(await Promise.all(['marketing.content_studio','marketing.tasks','marketing.projects','marketing.exhibitions','marketing.join_tour'].map(key=>permitted(key as PageKey)))).some(Boolean))return;
@@ -38,5 +42,5 @@ export async function readWork(scope:string,email:string):Promise<WorkFeed>{
   result=personalWork(result,email,names);
  }
  // Counts describe the returned scope, not another person's hidden work.
- return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,observedAt:new Date().toISOString()};
+ return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='native-tasks'?item.kind==='work.task':s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,observedAt:new Date().toISOString()};
 }
