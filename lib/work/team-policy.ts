@@ -1,0 +1,9 @@
+import type {WorkDepartment} from './model';
+const aliases:Record<string,WorkDepartment>={'marketing':'marketing','sales':'sales','operations':'operations','operation':'operations','central':'central','central team':'central','projects':'projects','project teams':'projects','project team':'projects','executive':'executive','c-levels':'executive'};
+/** Membership comes from saved identity, never the pages someone is allowed to browse. */
+export function resolveTeamDepartments(email:string,role:string|null,people:Array<{status:string;fields:Record<string,string>}>):WorkDepartment[]{
+ const roleDepartment=role?.startsWith('marketing_')?'marketing':role?.startsWith('sales_')?'sales':role?.startsWith('project_')?'projects':undefined;
+ const matches=people.filter(p=>p.fields.email?.trim().toLowerCase()===email.trim().toLowerCase());
+ if(matches.length){if(matches.length!==1||!['active','away'].includes(matches[0].status.trim().toLowerCase()))return [];const department=aliases[matches[0].fields.department?.trim().toLowerCase()];return department&&(department===roleDepartment||role==='admin'||role==='owner')?[department]:[];}
+ return roleDepartment?[roleDepartment]:[];
+}

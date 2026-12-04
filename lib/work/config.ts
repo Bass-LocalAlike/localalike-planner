@@ -1,6 +1,7 @@
 import type {PageKey} from '../page-permissions';
 import type {WorkDepartment} from './model';
 export const WORK_VIEWS:Record<string,{page:string;title:string;permission:PageKey;department?:WorkDepartment;sources:readonly string[]}>= {
+ team:{page:'My Team Tasks',title:'My team’s tasks',permission:'workspace.tasks',sources:['marketing','operations','projects']},
  personal:{page:'My Tasks',title:'My work',permission:'workspace.tasks',sources:['marketing','sales','itineraries','operations','company']},
  marketing:{page:'Marketing Work Hub',title:'Marketing work',permission:'marketing.tasks',department:'marketing',sources:['marketing']},
  sales:{page:'Sales Work Hub',title:'Sales work',permission:'sales.pipeline',department:'sales',sources:['sales']},

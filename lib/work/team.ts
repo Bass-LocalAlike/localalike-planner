@@ -1,0 +1,10 @@
+import {getRole,getProjectScope} from '@/lib/access';
+import {companyRecords} from '@/lib/company/store';
+import {resolveTeamDepartments} from './team-policy';
+export async function teamDepartmentsFor(email:string){
+ // Selected-project-only accounts must never gain department-wide visibility.
+ if(await getProjectScope(email)!==null)return [];
+ const [role,people]=await Promise.all([getRole(email),companyRecords('directory')]);
+ if(people.length>=1000)throw Error('Team directory needs a narrower membership lookup.');
+ return resolveTeamDepartments(email,role,people);
+}
