@@ -1,6 +1,6 @@
 'use client';
 import {useState,type ReactNode} from 'react';
-import {ChevronDown} from 'lucide-react';
+import {ChevronDown} from "@/components/ui/chevron";
 import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import type {Entry} from '@/lib/studio/model';
 export default function CalendarOverflow({items,label,context,record,finished=false}:{items:Entry[];label:string;context:string;record:(entry:Entry)=>ReactNode;finished?:boolean}){

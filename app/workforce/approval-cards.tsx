@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,useId} from 'react';
-import {Check,ChevronRight} from 'lucide-react';
+import {Check} from "lucide-react";
+import {ChevronRight} from "@/components/ui/chevron";
 import type {Assignment} from '@/lib/workforce/model';
 import type {Command} from '@/lib/workforce/service';
 import AgentCharacter from './agent-character';

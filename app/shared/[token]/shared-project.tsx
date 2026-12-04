@@ -1,6 +1,7 @@
  'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {CalendarDays,List,RefreshCw,LockKeyhole,ChevronLeft,ChevronRight} from 'lucide-react';
+import {CalendarDays, List, RefreshCw, LockKeyhole} from "lucide-react";
+import {ChevronLeft, ChevronRight} from "@/components/ui/chevron";
 import {entries,dateLabel,addDays,iso,value,type Dataset,type Entry,type Category} from '@/lib/studio/model';
 import {attention,todayInBangkok} from '@/lib/studio/actions';
 import {contentReadiness} from '@/lib/studio/workflow';

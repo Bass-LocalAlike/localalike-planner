@@ -1,7 +1,8 @@
 'use client';
 import {useCoordinatorChat} from '../workforce/coordinator-chat-provider';
 import {useMemo,useState} from 'react';
-import {ChevronLeft,ChevronRight,RefreshCw,Download,ChartColumn,TriangleAlert,ExternalLink} from 'lucide-react';
+import {RefreshCw, Download, ChartColumn, TriangleAlert, ExternalLink} from "lucide-react";
+import {ChevronLeft, ChevronRight} from "@/components/ui/chevron";
 import {Button} from '@/components/ui/button';import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '@/components/ui/sheet';
 import TargetEditor from './target-editor';
 import BookingWorkspace from './booking-workspace';import {useMaster} from './use-master';import {money,numeric,MASTER_ID,type MasterRow} from '@/lib/sales-master/model';import {bangkokToday,performanceModel,periods,periodFigures,financials,dateOf,estimate} from '@/lib/sales-master/performance';import './master.css';import './performance.css';

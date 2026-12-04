@@ -1,7 +1,8 @@
 'use client';
 import {enqueueSave,queueSnapshot} from '@/lib/save-queue';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Target,Plus,RefreshCw,ArrowUpRight,Pencil,Archive,RotateCcw,History,Search,ChevronLeft,ChevronRight,ShieldCheck,CheckCircle2,AlertCircle} from 'lucide-react';
+import {Target, Plus, RefreshCw, ArrowUpRight, Pencil, Archive, RotateCcw, History, Search, ShieldCheck, CheckCircle2, AlertCircle} from "lucide-react";
+import {ChevronLeft, ChevronRight} from "@/components/ui/chevron";
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '@/components/ui/sheet';
