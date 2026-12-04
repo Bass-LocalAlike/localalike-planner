@@ -19,3 +19,6 @@ export function personalWork(items:WorkItem[],email:string,names:readonly string
 export function finishedWork(item:WorkItem){return /^(completed|done|posted|published|cancelled|canceled|ended|closed|retired|archived|reimbursed)$/i.test(item.status.trim())||/^Closed:/i.test(item.status.trim());}
 export function uniqueWork(items:WorkItem[]){return [...new Map(items.map(item=>[item.key,item])).values()];}
 export function filterWork(items:WorkItem[],query:string,kind:string,status:'active'|'all'|'finished',date=''){const q=query.trim().toLowerCase();return items.filter(item=>(!kind||item.kind===kind)&&(status==='all'||finishedWork(item)===(status==='finished'))&&(!date||!!item.start&&item.start<=date&&item.end>=date)&&(!q||[item.title,item.status,item.owner,item.source.id,item.label,item.parent?.id].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.start||'9999').localeCompare(b.start||'9999')||a.title.localeCompare(b.title));}
+
+/** Actual task domains; owning a project/booking does not turn it into a task. */
+export function isTaskWork(item:WorkItem){return ['marketing.Tasks','work.task','sales-master.followup'].includes(item.kind);}

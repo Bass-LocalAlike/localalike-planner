@@ -179,3 +179,5 @@
 .studio-page .studio-list-row .studio-row-hover .studio-record-actions :is(button,a) {background:var(--muted)!important;color:var(--foreground)!important;border:0;box-shadow:none}
 .studio-page .studio-list-row .studio-row-hover .studio-record-actions :is(button,a):hover {background:var(--secondary)!important}
 :root .studio-record-status:is(.tone-done,.tone-cancelled,.tone-normal) {--status:var(--muted-foreground);color:var(--muted-foreground)}
+
+.studio-personal-filters{display:grid;gap:12px;max-width:460px}.studio-personal-filters p{margin:0;font-size:13px;font-weight:600}.studio-personal-filters small{color:var(--muted-foreground);line-height:1.6}.studio-personal-filters label{display:grid;gap:7px;font-size:13px}
