@@ -10,3 +10,9 @@ const marketing=menuModule.exports.COMPANY_MENU.find(g=>g.id==='marketing');asse
 const r=render(marketing.items[0][0]);assert.equal(r.all.find(n=>n.props?.id==='company-page-menu').props.hidden,false);
 const page=marketing.items[0][0],restricted=render(page,p=>p===page,true);assert.ok(restricted.all.find(n=>n.props?.id==='company-page-menu').props.hidden);assert.ok(restricted.all.some(n=>n.props?.className?.includes('mobile-open direct-menu')));
 console.log('PASS direct single-page navigation, shared department menus, permission-filtered sections and mobile menu');
+const sections=menuModule.exports.menuSections('marketing',menuModule.exports.MENU_ITEMS),categorized=sections.flatMap(s=>s.items.map(i=>i.page));
+assert.deepEqual([...categorized].sort(),Array.from(marketing.items,i=>i[0]).sort());assert.equal(new Set(categorized).size,categorized.length);
+const allowed=menuModule.exports.MENU_ITEMS.filter(i=>['Studio','Assets'].includes(i.page)),scoped=menuModule.exports.menuSections('marketing',allowed);
+assert.equal(scoped.length,2);assert.ok(scoped.every(s=>s.items.length));assert.deepEqual(Array.from(scoped.flatMap(s=>s.items.map(i=>i.page))),['Studio','Assets']);
+assert.equal(menuModule.exports.menuSections('sales',menuModule.exports.MENU_ITEMS)[0].label,'');
+console.log('PASS every Marketing page categorized once, denied pages and empty headings excluded, other departments unchanged');
