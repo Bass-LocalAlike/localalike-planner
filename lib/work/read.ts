@@ -11,20 +11,23 @@ import type {MasterTable} from '@/lib/sales-master/model';
 import {COMPANY_MODULES,COMPANY_PATHS} from '@/lib/company/modules';
 import {companyRecords} from '@/lib/company/store';
 import {WORK_VIEWS} from './config';
-import {marketingWork,masterWork,personalWork,uniqueWork,workDate,type WorkItem,type WorkSource,type WorkFeed} from './model';
+import {isTaskWork,marketingWork,masterWork,personalWork,uniqueWork,workDate,type WorkItem,type WorkSource,type WorkFeed} from './model';
 import type {PageKey} from '@/lib/page-permissions';
 const root='https://planner.localalike.com';
 const masterSources:Record<string,{module:string;permission:PageKey;label:string}>={sales:{module:'pipeline',permission:'sales.pipeline',label:'Sales pipeline'},itineraries:{module:'operationsItinerary',permission:'project.operation',label:'Itineraries'},operations:{module:'operation',permission:'project.operation',label:'Tour operations & follow-ups'},projects:{module:'projects',permission:'project.performance',label:'Project operations'}};
 const companyDepartments:Record<string,'central'|'operations'|'marketing'>={bookings:'operations',partners:'operations',incidents:'operations',budgets:'central',expenses:'central',leave:'central',policies:'central',documents:'central',chats:'marketing',reports:'marketing',engagement:'marketing',campaign:'marketing',outsource:'marketing',ads:'marketing',partnerships:'marketing'};
-export async function readWork(scope:string,email:string):Promise<WorkFeed>{
+export async function readWork(scope:string,email:string,options:{tasksOnly?:boolean}={}):Promise<WorkFeed>{
  const config=Object.prototype.hasOwnProperty.call(WORK_VIEWS,scope)?WORK_VIEWS[scope]:undefined;if(!config)throw Error('Unknown work view.');
+ const tasksOnly=scope==='personal'&&options.tasksOnly===true;
  const sources:WorkSource[]=[],items:WorkItem[]=[];
  const permitted=async(key:PageKey)=>(await pageAccess(email,key)).view;
  const accept=async(id:string,label:string,load:()=>Promise<WorkItem[]>)=>{try{const rows=await load();items.push(...rows);sources.push({id,label,state:'ready',count:rows.length});}catch{sources.push({id,label,state:'unavailable',count:0});}};
  const json=async<T,>(r:Response):Promise<T>=>{if(!r.ok)throw Error('Source unavailable.');return r.json() as Promise<T>;};
  if(await permitted('workspace.tasks'))await accept('native-tasks','Accepted request tasks',async()=>(await taskList(email,await requestContext(email),scope==='personal'||scope==='executive'?undefined:config.department)).map(executionWork));
  await Promise.all(config.sources.map(async source=>{
+  if(tasksOnly&&['sales','itineraries','company'].includes(source))return;
   if(source==='marketing'){
+   if(tasksOnly&&!await permitted('marketing.tasks'))return;
    if(!(await Promise.all(['marketing.content_studio','marketing.tasks','marketing.projects','marketing.exhibitions','marketing.join_tour'].map(key=>permitted(key as PageKey)))).some(Boolean))return;
    await accept(source,'Marketing',async()=>marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))));
   }else if(source==='company'){
@@ -40,6 +43,7 @@ export async function readWork(scope:string,email:string):Promise<WorkFeed>{
   let names:string[]=[];
   if(sources.some(s=>s.id==='marketing'&&s.state==='ready'))try{const directory=await callStudio({action:'v4.teamDirectory',currentUserEmail:email}) as unknown as {people:TeamIdentity[]};const mine=directory.people.filter(p=>p.email.trim().toLowerCase()===email.trim().toLowerCase());if(mine.length===1&&mine[0].name.trim()&&directory.people.filter(p=>p.name.trim().toLowerCase()===mine[0].name.trim().toLowerCase()).length===1)names=[mine[0].name];}catch{/* Email-based ownership remains available. */}
   result=personalWork(result,email,names);
+  if(tasksOnly)result=result.filter(isTaskWork);
  }
  // Counts describe the returned scope, not another person's hidden work.
  return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='native-tasks'?item.kind==='work.task':s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,observedAt:new Date().toISOString()};
