@@ -15,7 +15,7 @@ Acceptance authorises work intake only. It is not publishing permission, spendin
 
 ## Trusted authority boundary
 
-lib/assignments/model.ts is a pure server-side policy module with explicit Actor and Authority context. Actor kind, verified email, receiving lead/coordinator departments, visible departments, assignable owner emails and representation authorisation references must be resolved from trusted server configuration. Never accept these as browser-submitted authority or infer them from an ordinary page permission, job title or display name. No leads are configured by this release.
+lib/assignments/model.ts is a pure server-side policy module with explicit Actor and Authority context. Actor kind, verified email, receiving lead/coordinator departments, visible departments, assignable owner emails and representation authorisation references must be resolved from trusted server configuration. Never accept these as browser-submitted authority or infer them from an ordinary page permission, job title or display name. Roles & Access now supports explicit per-person department acceptance configuration; role presets alone grant nothing. See docs/DEPARTMENT-HEAD-ACCESS.md. No actual lead assignments were made during implementation.
 
 The policy preserves immutable original identity, receiving department, source and submitted brief. Transitions check scope, human/agent distinction, state and expected revision. Request-specific fingerprints preserve exact retry identity; a replay returns the latest state and cannot roll back later links. Execution links deduplicate by domain+ID. Requester and assignee are separate identities.
 
@@ -27,7 +27,7 @@ Assign Work retains department selection and now offers an on-page brief preview
 
 ## Activation gates
 
-- Confirm named human leads for each of C-Levels, Marketing, Central Team, Sales, Operations and Project Teams; one person can cover several. Match accounts by verified email and record who authorised the appointment. User confirmation is pending.
+- Configure department heads in Roles & Access using Department head acceptance. One person can cover several departments. Save the explicit scopes for verified active accounts; the setting records the manager, expected revision and request receipt.
 - Resolve real department memberships, coordinator identities, representation/delegation rights and allowed execution owners, without broadening existing source access implicitly.
 - Add durable request/receipt/outbox storage, server-checked intake APIs and request-specific visibility. No API is exposed in this preparation release.
 - Implement source-validated request links, notifications, sent/incoming views and human acceptance UI against the same policy. Keep existing production records and source writers intact while Tracker migration remains staged.
