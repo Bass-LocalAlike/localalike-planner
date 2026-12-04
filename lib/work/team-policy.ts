@@ -7,3 +7,6 @@ export function resolveTeamDepartments(email:string,role:string|null,people:Arra
  if(matches.length){if(matches.length!==1||!['active','away'].includes(matches[0].status.trim().toLowerCase()))return [];const department=aliases[matches[0].fields.department?.trim().toLowerCase()];return department&&(department===roleDepartment||role==='admin'||role==='owner')?[department]:[];}
  return roleDepartment?[roleDepartment]:[];
 }
+
+/** Descriptive directory affiliation alone never grants team-wide viewing. */
+export function directoryDepartment(email:string,people:Array<{status:string;fields:Record<string,string>}>):WorkDepartment|undefined{const matches=people.filter(p=>p.fields.email?.trim().toLowerCase()===email.trim().toLowerCase());return matches.length===1&&['active','away'].includes(matches[0].status.trim().toLowerCase())?aliases[matches[0].fields.department?.trim().toLowerCase()]:undefined;}

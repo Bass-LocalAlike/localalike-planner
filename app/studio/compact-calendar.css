@@ -154,3 +154,6 @@
 .workspace-command-tools .studio-view-select>select {appearance:none;-webkit-appearance:none;width:100%;padding:5px 30px 5px 11px;border:0!important;background:var(--muted);color:var(--foreground);border-radius:8px;cursor:pointer}
 .workspace-command-tools .studio-view-select>svg {position:absolute;right:10px;top:50%;translate:0 -50%;width:13px;height:13px;pointer-events:none;color:var(--muted-foreground)}
 .workspace-command-tools .studio-view-select>select:focus-visible {outline:2px solid var(--ring);outline-offset:2px}
+
+.studio-page .studio-calendar-compact .studio-record-item.studio-duty-followup:not(.studio-state-overdue):not(.studio-record-quiet)[class][class]{--calendar-chip-surface:var(--accent)}
+.studio-page .studio-calendar-compact .studio-record-item.studio-duty-review:not(.studio-state-overdue):not(.studio-record-quiet)[class][class]{--calendar-chip-surface:var(--warning-soft)}

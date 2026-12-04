@@ -35,3 +35,5 @@ if(typeof window!=='undefined')window.addEventListener('la-save-complete',event=
  const job=(event as CustomEvent<SaveJob>).detail;if(!job.url.startsWith('/api/studio'))return;
  for(const [url,state]of stores){if(!state.data)continue;state.updated=0;emit(state);if(state.listeners.size)void loadStudio(url,true);}
 });
+
+if(typeof window!=='undefined'){const refreshWork=()=>{for(const state of stores.values())state.updated=0;for(const [url,state]of stores)if(state.listeners.size)void loadStudio(url,true);};window.addEventListener('sales-master-updated',refreshWork);window.addEventListener('la-work-change',refreshWork);window.addEventListener('la-workforce-confirmed',refreshWork);}
