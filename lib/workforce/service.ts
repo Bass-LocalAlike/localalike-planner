@@ -23,7 +23,7 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   const continuations=table.rows.filter(r=>{const a=decode(value(table,r,'Remarks'));return a?.conversationRootId===root.id&&a.profile===rootAssignment.profile;}).sort((a,b)=>(decode(value(table,b,'Remarks'))!.events.at(-1)?.at||'').localeCompare(decode(value(table,a,'Remarks'))!.events.at(-1)?.at||''));
   const currentRow=continuations[0]||root,raw=value(table,currentRow,'Remarks'),current=decode(raw)!;
   const next=advance(current,'message',body,actor,at);Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});
-  try{changes={Remarks:encode(next)};expectedValues={Remarks:raw};writeId=currentRow.id;}
+  try{changes={Remarks:encode(next,28000)};expectedValues={Remarks:raw};writeId=currentRow.id;}
   catch(error){
    if(!(error instanceof Error)||!error.message.startsWith('Task history is full.'))throw error;
    const assignment:Assignment={version:1,profile:rootAssignment.profile,conversationRootId:root.id,state:'queued',events:[{at,actor,action:'message',text:text(body.text,3000),requestId:body.requestId,requestHash}]};

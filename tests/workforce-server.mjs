@@ -9,7 +9,7 @@ import {encode} from 'next-auth/jwt';
 const taskFields=['Task Description','Task Brief','Assigned To','Related Record Type','Content Reference / Planner Row','Remarks','Deadline','Status'];
 const table={sheet:'Tracker',schema:{headers:taskFields,fields:taskFields.map(name=>({name,editable:true,options:name==='Status'?['Not Started']:undefined}))},rows:[]};
 let sourceWrites=0,sourceUnavailable=false,loseNext=false;
-const source=httpServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;const b=JSON.parse(raw);let result;
+const source=httpServer(async(req,res)=>{const chunks=[];for await(const part of req)chunks.push(part);const b=JSON.parse(Buffer.concat(chunks).toString('utf8'));let result;
  if(b.action==='v4.studio'&&sourceUnavailable){res.statusCode=503;res.end(JSON.stringify({error:'Synthetic outage'}));return;}
  if(b.action==='v4.studio')result={ok:true,tables:Object.fromEntries(b.sheets.map(name=>[name,name==='Tracker'?table:{sheet:name,schema:{headers:['Project Name','Project Type'],fields:[]},rows:name==='Project'?[{id:'TEST-P1',row:2,values:['TEST ONLY','Project']}]:[]}]))};
  else if(b.action==='v4.teamDirectory')result={ok:true,people:[{id:'TEST-M1',row:2,name:'Test member',email:'bass@localalike.com',status:'Active'}]};
@@ -51,7 +51,12 @@ try{
  const post=async(action,extra={})=>{const t=await taskRead();const payload={action,id:t.id,requestId:'http-lifecycle-'+(++seq),expectedRemarks:t.raw,...extra};const response=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(payload)});assert.equal(response.status,200,await response.clone().text());return{payload,result:await response.json()};};
  const question=await post('ask',{text:'Which date should this synthetic test use?',nextAction:'Revise the synthetic schedule.'});const questionRef=question.payload.requestId;
  await post('question_deadline',{questionRef,answerAt:'2026-12-20T12:00:00+07:00',answerReason:'Allow preparation.',lateConsequence:'Synthetic revision waits.'});
+ // A long Thai journal must not block a short answer or exceed a byte-based 50KB request gate.
+ const remarksIndex=taskFields.indexOf('Remarks'),journal=JSON.parse(table.rows[0].values[remarksIndex].split('\n').slice(1).join('\n'));
+ journal.events.push({at:'2026-12-04T00:00:00Z',actor:'bass@localalike.com',action:'message',text:'ก'.repeat(28000)});
+ table.rows[0].values[remarksIndex]='[AI-WORKFORCE:v1]\n'+JSON.stringify(journal);
  const beforeAnswer=await taskRead(),answerPayload={action:'answer',id:beforeAnswer.id,requestId:'http-answer-lost-ack',expectedRemarks:beforeAnswer.raw,questionRef,text:'Use Friday for this test only.'};loseNext=true;
+ assert.ok(Buffer.byteLength(JSON.stringify(answerPayload))>50000);
  assert.equal((await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(answerPayload)})).status,502);
  const recovered=await fetch(origin+'/api/workforce',{method:'POST',headers:signedHeaders,body:JSON.stringify(answerPayload)});assert.equal(recovered.status,200);const receipt=await recovered.json();assert.equal(receipt.replayed,true);assert.equal(receipt.answerReceipt.stage,'waiting_pickup');
  const persisted=await taskRead();assert.equal(persisted.assignment.events.filter(e=>e.action==='answer').length,1);assert.equal(persisted.assignment.state,'queued');
