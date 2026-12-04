@@ -1,7 +1,8 @@
 "use client";
 import {enqueueSave,type SaveJob} from "@/lib/save-queue";
 import { useCallback,useEffect,useMemo,useState } from "react";
-import { ChevronLeft,ChevronRight,Database,Edit3,Plus,RefreshCw,Search,ShieldCheck } from "lucide-react";
+import {Database, Edit3, Plus, RefreshCw, Search, ShieldCheck} from "lucide-react";
+import {ChevronLeft, ChevronRight} from "@/components/ui/chevron";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

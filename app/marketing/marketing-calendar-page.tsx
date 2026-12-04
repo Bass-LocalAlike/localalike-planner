@@ -1,6 +1,7 @@
 "use client";
 import { useCallback,useEffect,useMemo,useState } from "react";
-import { CalendarDays,ChevronLeft,ChevronRight,RefreshCw } from "lucide-react";
+import {CalendarDays, RefreshCw} from "lucide-react";
+import {ChevronLeft, ChevronRight} from "@/components/ui/chevron";
 import { Button } from "@/components/ui/button";
 
 type EventItem={date:string;title:string;id:string;sheet:string;row:number;type:string};

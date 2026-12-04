@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ChevronRight,Clock3,LogOut,Mail,Menu,Pin,PinOff,Search,ShieldCheck,Star,X} from 'lucide-react';
+import {Clock3, LogOut, Mail, Menu, Pin, PinOff, Search, ShieldCheck, Star, X} from "lucide-react";
+import {ChevronRight} from "@/components/ui/chevron";
 import {Tooltip,TooltipContent,TooltipProvider,TooltipTrigger} from '@/components/ui/tooltip';
 import './compact-chrome.css';
 import AIOrb from '../workforce/ai-orb';

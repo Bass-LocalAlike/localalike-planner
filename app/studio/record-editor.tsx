@@ -1,7 +1,8 @@
 'use client';
 import {enqueueSave} from '@/lib/save-queue';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowDown,ArrowUp,Link2,Plus,Mail,CheckCircle2,ChevronDown,ClipboardPlus,ExternalLink,Pencil} from 'lucide-react';
+import {ArrowDown, ArrowUp, Link2, Plus, Mail, CheckCircle2, ClipboardPlus, ExternalLink, Pencil} from "lucide-react";
+import {ChevronDown} from "@/components/ui/chevron";
 import {TITLE_FIELD,EDITOR_GROUPS} from './editor-layout';
 import {completed,completionValue,parentOf,taskLate,writeStudio} from '@/lib/studio/actions';
 import {Button} from '@/components/ui/button';

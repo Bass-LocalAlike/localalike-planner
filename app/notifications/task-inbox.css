@@ -25,3 +25,17 @@
 .company-shell .notification-panel:has(.task-inbox) .notification-head{border-bottom:0;padding:16px}.company-shell .notification-panel:has(.task-inbox) .notification-refresh{background:transparent;border-top:1px solid var(--border);font-weight:500}
 @media(max-width:760px){.task-inbox>nav>button,.inbox-card>footer>a,.inbox-card>footer>button,.inbox-card summary,.inbox-card>footer>details button{min-height:44px}.inbox-cards{max-height:52dvh}}
 @media(prefers-contrast:more){.inbox-card>p{color:var(--foreground)}}
+/* One scroll surface: categories travel with their content instead of sitting against a second viewport. */
+.company-shell .notification-panel{display:flex;flex-direction:column;max-height:min(780px,calc(100dvh - var(--company-header,56px) - 40px));overflow:hidden}
+.notification-panel>.notification-head,.notification-panel>.notification-refresh{flex:none}
+.notification-panel>.notification-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-bottom:8px}
+.notification-scroll .task-inbox{padding-top:16px}
+.notification-scroll .task-inbox>nav{position:static;margin:0 18px 6px;gap:6px;padding:4px}
+.notification-scroll .inbox-cards{max-height:none;overflow:visible;scrollbar-gutter:auto;padding:0 18px}
+.notification-scroll .inbox-card{padding:20px 0}
+.notification-scroll .inbox-note{padding:16px 18px 8px}
+.notification-scroll .save-active-list,.notification-scroll .save-history>div{max-height:none;overflow:visible}
+.notification-scroll .inbox-planner-overview{margin-top:12px}
+@media(max-width:760px){.company-shell .notification-panel{max-height:calc(100dvh - var(--company-header,62px) - 24px)}.notification-scroll .task-inbox>nav{margin-inline:16px}.notification-scroll .inbox-cards{padding-inline:16px}}
+/* Keep the compact assistant launcher from covering inbox actions. */
+body:has(.notification-panel) .ai-command-launcher{visibility:hidden;pointer-events:none}
