@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SaveQueue} from '../lib/save-queue';
+import {SaveQueue,saveJobHref} from '../lib/save-queue';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -36,3 +36,11 @@ const pending={...input('optimistic'),id:'optimistic',state:'queued',createdAt:1
 const overlay=studioQueueOverlay(dataset,0,[pending]);assert.equal(overlay.tables.Planner.rows[0].rawDates['Publish Date'],'2026-12-03');assert.equal(dataset.tables.Planner.rows[0].rawDates['Publish Date'],'2026-11-30');
 const rollback=studioQueueOverlay(dataset,0,[{...pending,state:'failed'}]);assert.equal(rollback.tables.Planner.rows[0].rawDates['Publish Date'],'2026-11-30');
 console.log('PASS normalized date chaining, immediate calendar overlay, immutable cache and failed-save rollback');
+
+const creation={...input('create-test','Tracker:new',{sheet:'Tracker',id:undefined}),state:'saved',id:'create-test',attempts:1,createdAt:1,result:{id:'T-new:with space',row:40}};
+assert.equal(saveJobHref(creation),'/studio?item=Tracker%3AT-new%3Awith%20space','old created receipts recover their exact confirmed record link');
+assert.equal(saveJobHref({...creation,result:undefined,payload:{...creation.payload,id:'T-existing'}}),'/studio?item=Tracker%3AT-existing');
+assert.equal(saveJobHref({...creation,state:'queued',result:undefined}),'','unsent creates never pretend the Studio landing page is a record');
+assert.equal(saveJobHref({...creation,url:'/api/kpi',href:'/kpis?record=K1'}),'/kpis?record=K1','other workspace links are preserved');
+const created=harness(async()=>({ok:true,id:'T-confirmed',row:50}));await created.q.enqueue({...input('new-record','Tracker:new',{sheet:'Tracker',id:undefined}),href:'/studio'});await idle(created.q);assert.equal(created.storage.read()[0].href,'/studio?item=Tracker%3AT-confirmed');assert.equal(created.storage.read()[0].payload.id,undefined,'navigation repair never rewrites the original create request');
+console.log('PASS new and retained save receipts resolve permanent Studio IDs without altering original requests or unrelated links.');
