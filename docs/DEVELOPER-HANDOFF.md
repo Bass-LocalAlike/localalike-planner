@@ -1160,3 +1160,5 @@ Human setup required: primary owners, backups, escalation contacts and any separ
 ## Shared loading appearance — 5 December 2026
 
 Replaced the oversized hiking illustration in WorkspaceOpening content states with a compact blue LoaderCircle in the existing muted surface, border and rounded-control styling. Typography, spacing and semantic failure colour use the current design tokens in light/dark mode. Reduced-motion disables rotation. Authentication/loading status, failure text, action rendering, readiness and retry ownership remain with the existing callers. Both theme previews and full npm run check including production build passed; deployment verification follows.
+
+Loading design published: PR234, code 3f825068cd1fb184f778eddc335fdbdf780f270d, READY dpl_2sZPRh2gtmYC9kQzdun3AK4CquQQ, canonical aliases assigned with aliasError=null. Live My Tasks showed the new blue loader and correct Loading records… label, without the old illustration, then loaded its personal records without alerts. Both light/dark previews and the full application check/build passed. No data, workflow, permission or save behavior changed.
