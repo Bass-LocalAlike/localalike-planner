@@ -1,6 +1,14 @@
 /** Browser-owned outbox. Every write retains its original idempotency key. No credentials are persisted. */
 export type SaveState='queued'|'saving'|'failed'|'saved'|'stopped';
 export type SaveJob={id:string;url:string;payload:Record<string,unknown>;label:string;entity:string;href:string;state:SaveState;createdAt:number;finishedAt?:number;attempts:number;error?:string;result?:Record<string,unknown>;fieldColumns?:Record<string,number>};
+/** Use permanent confirmed IDs for created records, including older retained save receipts. */
+export function saveJobHref(job:SaveJob):string{
+ if(/^\/api\/studio(?:\?|$)/.test(job.url)&&['Planner','Tracker','Project','Exhibition'].includes(String(job.payload.sheet))){
+  const confirmed=job.state==='saved'?job.result?.id:undefined,id=typeof confirmed==='string'&&confirmed.trim()?confirmed:typeof job.payload.id==='string'?job.payload.id:'';
+  return id?'/studio?item='+encodeURIComponent(String(job.payload.sheet)+':'+id):'';
+ }
+ return job.href;
+}
 export type QueueStorage={read:()=>SaveJob[];write:(jobs:SaveJob[])=>void};
 export class SaveQueue {
  jobs:SaveJob[]=[];listeners=new Set<()=>void>();running=false;
@@ -25,7 +33,7 @@ export class SaveQueue {
   await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
   for(;;){let next:SaveJob|undefined;await this.change(jobs=>{next=jobs.find((j,i)=>j.state==='queued'&&!jobs.slice(0,i).some(p=>p.entity===j.entity&&['failed','saving','queued'].includes(p.state)));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
    if(!next)break;const job=next;
-   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row};j.finishedAt=Date.now();saved={...j,result};
+   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
     // Only a never-sent successor may adopt the returned version of its own predecessor.
     const following=jobs.find(x=>x.entity===j.entity&&x.state==='queued'&&x.attempts===0&&x.createdAt>=j.createdAt);
     if(following&&j.url.startsWith('/api/studio')&&Array.isArray(result.values)&&j.fieldColumns){const expected={...(following.payload.expectedValues as Record<string,unknown>||{})},changes=j.payload.changes as Record<string,unknown>||{};for(const key of Object.keys(expected)){const c=j.fieldColumns[key];if(c!==undefined&&Object.prototype.hasOwnProperty.call(changes,key)&&(String(expected[key]??'')===String(changes[key]??'')||String(expected[key]??'')===String((j.payload.expectedValues as Record<string,unknown>)?.[key]??'')))expected[key]=result.values[c]??'';}following.payload.expectedValues=expected;}
