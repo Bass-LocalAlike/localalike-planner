@@ -33,3 +33,7 @@ Marketing baseline records remain on their existing Sheet-backed writers. This i
 ## Verification
 
 Full check includes SQLite/API request/task atomic rollback, exact retry, stale changes, immutable lineage, owner/head access, progress history, source permission and shared Studio projection tests. PostgreSQL schema/unique-relationship rollback probe and private-role privilege inspection passed; the probe left zero records. The connector cannot SET ROLE to the application role, so this is not a real application-credential write test. Security advisors reported only the existing intentionally closed Sales archive tables (RLS without public policies), with no new work-schema warning. Actual Studio server rendering passed for personal and all department contexts. Authenticated production browser/save verification remains pending; no real business requests, tasks or account grants were created.
+
+## Published state
+
+Production source c9437f7ef5c385268021336ae6c9243d3494d264 / deployment dpl_DQHEYFryTTm7b8NH8heG7PNKep6J is READY. Final source request counts [0,0,0] were reconciled under the verified old-writer fence; Supabase readiness is enabled. Remote migration version is 20261204193848. See the current CUTOVER.md release entry for exact evidence and rollback boundaries. Legacy marketing cutover and authenticated browser verification are still pending.
