@@ -5,7 +5,7 @@ Approved scope: prepare navigation and page layouts first. Leave unfinished feat
 ## Shared navigation
 
 - My Work: My Tasks uses the shared personal calendar/list over authorised assigned records; My Approvals retains its existing flow and My Requests is Updating.
-- Assign Work: six department choices and a read-only intake requirements preview. No submit/save action yet.
+- Assign Work: six department choices and an on-page brief preparation preview with required human acceptance. No submit/save action yet.
 - Inbox: entry to the existing permission-filtered notification panel. Cross-department intake notifications are not implemented.
 - AI Office: existing workforce page and existing agents. All existing agents remain in Marketing; other department coordinators are setup pending.
 - Company Settings: existing access/roles and connections.
@@ -44,3 +44,7 @@ No payment, scheduler, role activation, financial authority or final approval ch
 ## Shared work foundation
 
 My Tasks and all six work hubs now use one read-only calendar/list surface over existing authorised sources. Hub stages remain future intake design, not live request queues. Existing Studio and specialist editors remain available via source links. Source/domain/ownership and migration mapping: docs/SHARED-WORKSPACE-RECORD-MAP.md.
+
+## Confirmed acceptance policy
+
+Every department request requires a configured human receiving lead to accept initially. Coordinators prepare and clarify; they cannot accept or confirm commitments. The human confirms owner, scope and agreed deadline before an execution adapter may create/link work. This is work-intake acceptance only. Tested policy, preview scope and activation gates: docs/ASSIGNMENT-ACCEPTANCE.md. Named lead configuration is pending.
