@@ -5,6 +5,7 @@ export const futurePages=[
  ...STRUCTURE_PAGES,
  ['Long-Term Partnerships','/long-term-partnerships','marketing.partnerships','Track partner relationships, commitments and review dates.'],
  ['Personalized Dashboard','/executive-dashboard','executive.dashboard','A personalized view of company performance, priorities and decisions.'],
+ ['My Team Tasks','/my-team-tasks','workspace.tasks',"Tasks assigned to your department, within your existing access."],
  ['My Tasks','/my-tasks','workspace.tasks','Your assigned work across company departments.'],
  ['My Approvals','/my-approvals','workspace.approvals','Pending decisions, with links to their original modules.'],
  ['Advertisement','/advertisement','marketing.advertisement','Plan and monitor advertising campaigns.'],
@@ -21,7 +22,7 @@ export const futurePages=[
 ] as const;
 export type FuturePage=(typeof futurePages)[number][0];
 export const COMPANY_MENU=[
- {id:'workspace',label:'My Work',icon:UserRound,description:'Your work & decisions',items:[['My Tasks','My tasks',ListTodo],['My Requests','My requests',ClipboardList],['My Approvals','My decisions',FileCheck2]]},
+ {id:'workspace',label:'My Work',icon:UserRound,description:'Your work & decisions',items:[['My Tasks','My tasks',ListTodo],['My Team Tasks',"My team’s tasks",Users],['My Requests','My requests',ClipboardList],['My Approvals','My decisions',FileCheck2]]},
  {id:'assign',label:'Assign Work',icon:ClipboardPlus,description:'Send work to a department',items:[['Assign Work','Assign work',ClipboardPlus]]},
  {id:'inbox',label:'Inbox',icon:MessagesSquare,description:'Notifications & handovers',items:[['Inbox','Inbox',MessagesSquare]]},
  {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Company overview',ChartNoAxesCombined],['Executive Work Hub','Work hub',ClipboardList],['Executive Decisions','Executive decisions',FileCheck2]]},
