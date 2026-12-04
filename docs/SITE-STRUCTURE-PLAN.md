@@ -1,0 +1,42 @@
+# Department site structure
+
+Approved scope: prepare navigation and page layouts first. Leave unfinished features clearly Updating. Do not activate cross-department assignment routing, acceptance, AI intake or new coordinators in this release.
+
+## Shared navigation
+
+- My Work: existing My Tasks and My Approvals; My Requests is Updating.
+- Assign Work: six department choices and a read-only intake requirements preview. No submit/save action yet.
+- Inbox: entry to the existing permission-filtered notification panel. Cross-department intake notifications are not implemented.
+- AI Office: existing workforce page and existing agents. All existing agents remain in Marketing; other department coordinators are setup pending.
+- Company Settings: existing access/roles and connections.
+
+## Department homes
+
+| Department | Prepared hub | Existing working tools retained |
+| --- | --- | --- |
+| C-Levels | /executive-work | Executive dashboard and existing approvals |
+| Marketing | /marketing-work | Overview, Studio, tasks, projects, exhibitions, join tours, ideas, assets, performance, creators/UGC, links and communications |
+| Central Team | /central-work | Team management, employee directory, leave, policies, documents, budgets, expenses and invoices |
+| Sales | /sales-work | Sales performance, pipeline and leads |
+| Operations | /operations-work | Existing itinerary, operations itinerary, tour operations, bookings/departures, suppliers/communities and incidents |
+| Project Teams | /project-work | Project portfolio/performance, reports and marketing tracks |
+
+New central/operations overviews, executive decisions, customer/contact, quotation, booking and tour-calendar pages are Updating. Their existing related tools remain available; do not duplicate or replace their records to fill a new page.
+
+Prepared hub stages: Incoming, Needs clarification, Awaiting acceptance, Active, Delivered & history. These are structure labels, not live queues or fabricated counts. The preparatory pages issue no business writes and do not alter permission maps. Existing access keys are reused; moving a page into another department does not grant access to it.
+
+The old /assign-marketing route redirects to /assign-work. Explicit Studio create links (/studio?create=1) retain their existing creation behaviour. Other existing URLs, IDs, records, receipts and favourites remain associated with their original page keys.
+
+## Next phase: assignment intake
+
+Implement separately after structure review:
+
+1. Authenticated submitting person, represented identity (personal or authorised department/delegation), receiving department and coordinator.
+2. Original source type/ID, immutable submitted brief and attachments. A request can originate without an existing business record; do not invent one.
+3. AI prepared brief, known facts, essential missing questions, requested deadline, proposed deliverables and dependencies. No guessed commitments.
+4. Send and receipt notification, clarification, routing and receiving-lead acceptance. Requested versus agreed dates must stay separate.
+5. Create/link execution records only at the agreed acceptance boundary. Deduplicate and keep existing execution records linked.
+6. Permanent request lineage on content, tasks, itineraries, bookings and handovers. Requester and represented party remain separate from current assignee.
+7. Sent by me and Incoming to my department views with server-side visibility, memberships/delegation checks, stable request IDs and audit events.
+
+No payment, scheduler, role activation, financial authority or final approval changes are included in the structure release.
