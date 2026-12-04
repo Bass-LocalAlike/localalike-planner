@@ -1,0 +1,3369 @@
+{
+  "scope": "Audit declarations only; not connected to runtime authorization",
+  "records": [
+    {
+      "type": "marketing.Asset",
+      "module": "marketing",
+      "recordType": "Asset",
+      "route": "/assets",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Asset)",
+      "identifier": "Asset ID",
+      "permission": "marketing.assets",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Asset Name",
+        "Asset Type",
+        "Credit"
+      ],
+      "internalFields": [
+        "Check ",
+        "Date created",
+        "Asset ID",
+        "Region",
+        "Province",
+        "Village",
+        "Asset Style + Activity / Subject",
+        "Asset Link",
+        "Preview / Thumbnail",
+        "Tags",
+        "Remark",
+        "About"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Selected licensed media; raw Asset Link needs file authorization",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Competitor Activity",
+      "module": "marketing",
+      "recordType": "Competitor Activity",
+      "route": "/competition",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Competitor Activity)",
+      "identifier": "record_id; Activity ID",
+      "permission": "marketing.competition",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Activity ID",
+        "Observed Date",
+        "Competitor ID",
+        "Platform",
+        "Activity Type",
+        "Campaign / Topic",
+        "Observation",
+        "Engagement / Metrics",
+        "Source URL",
+        "Opportunity / Implication",
+        "Recorded By",
+        "Remarks"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Competitors",
+      "module": "marketing",
+      "recordType": "Competitors",
+      "route": "/competition",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Competitors)",
+      "identifier": "record_id; Competitor ID",
+      "permission": "marketing.competition",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Competitor ID",
+        "Name",
+        "Category",
+        "Website",
+        "Facebook URL",
+        "Instagram URL",
+        "TikTok URL",
+        "Market / Audience",
+        "Positioning",
+        "Status",
+        "Remarks"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Data Sources",
+      "module": "marketing",
+      "recordType": "Data Sources",
+      "route": "/connections",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Data Sources)",
+      "identifier": "record_id; Source ID",
+      "permission": "settings.connections",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Source ID",
+        "Website Page",
+        "Provider",
+        "Dataset / Endpoint",
+        "Source Tab",
+        "Sync Mode",
+        "Sync Status",
+        "Last Sync",
+        "Owner",
+        "Notes"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Database Guide",
+      "module": "marketing",
+      "recordType": "Database Guide",
+      "route": "/connections",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Database Guide)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "settings.connections",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Website Page",
+        "Source Tab / Service",
+        "Record Key",
+        "Relationship / Notes",
+        "Data Ownership"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Ideas",
+      "module": "marketing",
+      "recordType": "Ideas",
+      "route": "/ideation",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Ideas)",
+      "identifier": "Idea ID",
+      "permission": "marketing.ideation",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Idea Title",
+        "Description",
+        "Content Type",
+        "Platform"
+      ],
+      "internalFields": [
+        "Idea ID",
+        "Created Date",
+        "Suggested By",
+        "Campaign ID",
+        "Priority",
+        "Evaluation Status",
+        "Assigned To",
+        "Planned Publish Date",
+        "Content ID",
+        "Reference Link",
+        "Remarks",
+        "Board ID",
+        "Idea Group",
+        "Updated At",
+        "Archived At"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Board, campaign, converted content; no automatic scene exposure",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.KPI Records",
+      "module": "marketing",
+      "recordType": "KPI Records",
+      "route": "/kpi",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=KPI Records)",
+      "identifier": "Record ID",
+      "permission": "Project-specific kpi.permissions (view/report/create/edit/admin/history), project scope; not page permission alone",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Record Name",
+        "Record Type",
+        "Record Date",
+        "Metric Name",
+        "Metric Value",
+        "Verification Status"
+      ],
+      "internalFields": [
+        "Record ID",
+        "Project ID",
+        "Category",
+        "Source Type",
+        "Channel",
+        "Source Reference",
+        "Planned Date",
+        "Status",
+        "Evidence URL",
+        "Related KPI IDs",
+        "Owner",
+        "Baseline",
+        "Created At",
+        "Updated At",
+        "Source Details",
+        "Record Target",
+        "Reviewed By",
+        "Reviewed At",
+        "Verification Binding"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Project, KPI IDs, evidence",
+      "current": "Existing project-token read projection in /api/kpi?share=token; no token-authorized writes",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts; app/api/kpi/route.ts; lib/kpi/model.ts"
+    },
+    {
+      "type": "marketing.KPI Track",
+      "module": "marketing",
+      "recordType": "KPI Track",
+      "route": "/kpi",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=KPI Track)",
+      "identifier": "KPI ID",
+      "permission": "Project-specific kpi.permissions (view/report/create/edit/admin/history), project scope; not page permission alone",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "KPI Name",
+        "KPI Description",
+        "Start Date",
+        "Deadline",
+        "Metric Unit",
+        "Calculated Current Value",
+        "Calculated Progress (%)"
+      ],
+      "internalFields": [
+        "KPI ID",
+        "Project ID",
+        "Project Name",
+        "KPI Category",
+        "Direction",
+        "Owner",
+        "Update Frequency",
+        "Last Updated",
+        "Data Source",
+        "Remarks",
+        "Active",
+        "Aggregation Mode",
+        "Platform",
+        "Required Clips",
+        "Created At",
+        "Created By",
+        "Updated At",
+        "Version",
+        "Request ID",
+        "Request Hash",
+        "Calculated KPI Status",
+        "Calculated Last Updated",
+        "Calculation Notes"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Project, updates, evidence; only stakeholder-approved metrics",
+      "current": "Existing project-token read projection in /api/kpi?share=token; no token-authorized writes",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts; app/api/kpi/route.ts; lib/kpi/model.ts"
+    },
+    {
+      "type": "marketing.KPI Updates",
+      "module": "marketing",
+      "recordType": "KPI Updates",
+      "route": "/kpi",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=KPI Updates)",
+      "identifier": "Update ID",
+      "permission": "Project-specific kpi.permissions (view/report/create/edit/admin/history), project scope; not page permission alone",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Reporting Date",
+        "Reported Value",
+        "Value Type"
+      ],
+      "internalFields": [
+        "Update ID",
+        "KPI ID",
+        "Notes",
+        "Evidence URL",
+        "Updated By",
+        "Created At",
+        "Record Status",
+        "Project ID",
+        "Clip ID",
+        "Request ID",
+        "Request Hash",
+        "Supersedes Update ID",
+        "Definition Version",
+        "Definition JSON"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "KPI, project, clip; snapshots and definition JSON internal",
+      "current": "No external raw update-history access; derived values may appear in project-token metrics",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts; app/api/kpi/route.ts; lib/kpi/model.ts"
+    },
+    {
+      "type": "marketing.Leads",
+      "module": "marketing",
+      "recordType": "Leads",
+      "route": "/leads",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Leads)",
+      "identifier": "record_id; Lead ID",
+      "permission": "marketing.leads",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Lead ID",
+        "Created Date",
+        "Contact Name",
+        "Organization",
+        "Email",
+        "Phone",
+        "Source",
+        "Campaign ID",
+        "Interested Service",
+        "Lead Status",
+        "Priority",
+        "Owner",
+        "Next Follow-up",
+        "Last Contact",
+        "Estimated Value (THB)",
+        "Conversion Date",
+        "Remarks"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Operation Log",
+      "module": "marketing",
+      "recordType": "Operation Log",
+      "route": "/operation-log",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Operation Log)",
+      "identifier": "record_id; Log ID",
+      "permission": "marketing.operation_log",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Log ID",
+        "Date Recorded",
+        "Content ID",
+        "Task ID",
+        "Issue Type",
+        "Assigned To",
+        "Reported By",
+        "Original Deadline",
+        "Revised Deadline",
+        "Delay (Days)",
+        "Issue Description",
+        "Reason",
+        "Action Required",
+        "Resolution Status",
+        "Resolved Date",
+        "Impact Level",
+        "Remarks"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Planner",
+      "module": "marketing",
+      "recordType": "Planner",
+      "route": "/studio?types=Content",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Planner)",
+      "identifier": "ID",
+      "permission": "marketing.content_studio",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Topic / Campaign",
+        "Platform",
+        "Content Type",
+        "Publish Date",
+        "Caption",
+        "Words on Images/Videos",
+        "Call to Action"
+      ],
+      "internalFields": [
+        "ID",
+        "Mark",
+        "Prior/Status",
+        "Project",
+        "Preference ID",
+        "Brief or Raw Assets Link",
+        "Final URL",
+        "No Ads",
+        "FB Post",
+        "IG Post",
+        "Assigned by",
+        "Note",
+        "Creator IDs",
+        "UGC Deliverable ID"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Project, creative versions, UGC deliverable; selected approved media",
+      "current": "Projected child read through existing project token only",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Project",
+      "module": "marketing",
+      "recordType": "Project",
+      "route": "/studio?types=Projects",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Project)",
+      "identifier": "Project ID",
+      "permission": "marketing.projects",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Project Name",
+        "Project Type",
+        "Start Date",
+        "End Date",
+        "Departure Date",
+        "Status"
+      ],
+      "internalFields": [
+        "Project ID",
+        "Objective",
+        "Owner",
+        "Target Audience",
+        "Platforms",
+        "Budget (THB)",
+        "KPI / Target",
+        "Actual Result",
+        "Drive Folder / Brief",
+        "Remarks",
+        "Booking Deadline",
+        "Minimum Pax",
+        "Maximum Pax",
+        "Confirmed Pax",
+        "Booking / CTA Link",
+        "",
+        "[Help] Active Project"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Planner content, Tracker tasks, KPI, team, UGC; children require individual authorization",
+      "current": "Existing project token read + revoke; linked projected content/tasks",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Team Directory",
+      "module": "marketing",
+      "recordType": "Team Directory",
+      "route": "/team",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Team Directory)",
+      "identifier": "record_id; Member ID",
+      "permission": "marketing.team",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Member ID",
+        "Active Members",
+        "Email",
+        "Role",
+        "Team Type",
+        "Status",
+        "Start Date",
+        "Primary Responsibilities",
+        "Remarks",
+        "",
+        "Display Name"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Team Performance",
+      "module": "marketing",
+      "recordType": "Team Performance",
+      "route": "/performance",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Team Performance)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "marketing.performance",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Team Member",
+        "Assigned Tasks",
+        "Completed",
+        "In Progress",
+        "Overdue",
+        "Completion Rate",
+        "On-Time Completion Rate",
+        "Total Issues",
+        "Open Issues",
+        "Resolved Issues",
+        "Revisions / Rebounds",
+        "Delay Incidents",
+        "Total Delay Days",
+        "Average Delay Days",
+        "High / Critical Issues",
+        "Issue Resolution Rate"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Tracker",
+      "module": "marketing",
+      "recordType": "Tracker",
+      "route": "/studio?types=Tasks",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Tracker)",
+      "identifier": "Task ID",
+      "permission": "marketing.tasks",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Task Description",
+        "Workflow Stage",
+        "Start Date",
+        "Deadline",
+        "Status"
+      ],
+      "internalFields": [
+        "Task ID",
+        "Content Reference / Planner Row",
+        "Sequence",
+        "Task Brief",
+        "Related Record Type",
+        "Assigned To",
+        "Assigned Email",
+        "Priority",
+        "Completed Date",
+        "Days Remaining",
+        "Deadline Status",
+        "Topic / Campaign",
+        "Remarks",
+        "Platform",
+        "Publish Date"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Content/Project reference; task evidence; original assignment provenance stays internal",
+      "current": "Projected child read through existing project token only",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes",
+        "submit-deliverable"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Activity Log",
+      "module": "marketing",
+      "recordType": "UGC:Activity Log",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Activity Log)",
+      "identifier": "record_id; Log ID",
+      "permission": "marketing.ugc",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Log ID",
+        "Timestamp",
+        "Record Type",
+        "Record ID",
+        "Action",
+        "Field Changed",
+        "Previous Value",
+        "New Value",
+        "Changed By",
+        "Notes",
+        "Request ID",
+        "Request State",
+        "Request Fingerprint",
+        "Result JSON",
+        "Request Error"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Collaborations",
+      "module": "marketing",
+      "recordType": "UGC:Collaborations",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Collaborations)",
+      "identifier": "Collaboration ID",
+      "permission": "marketing.ugc + ugc.approve/ugc.finance",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Experience / Tour",
+        "Experience Date",
+        "Agreed Marketing Scope",
+        "Report Due Date"
+      ],
+      "internalFields": [
+        "Collaboration ID",
+        "Creator ID",
+        "Assessment ID",
+        "Request Date",
+        "Request Source",
+        "Request Owner",
+        "Collaboration Type",
+        "Guests",
+        "Standard Price (THB)",
+        "Direct Cost (THB)",
+        "Suggested Discount (%)",
+        "Proposed Discount (%)",
+        "Approved Discount (%)",
+        "Discount Amount (THB)",
+        "Final Selling Price (THB)",
+        "Gross Profit (THB)",
+        "Gross Margin (%)",
+        "Approval Status",
+        "Approved By",
+        "Approval Date",
+        "Collaboration Status",
+        "Offer Sent Date",
+        "Confirmed Date",
+        "Next Action",
+        "Follow-up Date",
+        "Assigned To",
+        "Agreement URL",
+        "Notes",
+        "Created At",
+        "Updated At",
+        "Reporting Token Reference",
+        "Creator Reporting Link",
+        "Reporting Status",
+        "Reporting Access Expires",
+        "Reporting Access Revoked At",
+        "Rejection Reason",
+        "Rejected By",
+        "Rejected At",
+        "Sponsorship Reviewed By",
+        "Sponsorship Review Date",
+        "Project ID"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Creator, assessment, deliverables, project, agreement; creator portal exists",
+      "current": "Existing collaboration token portal; scoped deliverable reporting/upload",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Creators",
+      "module": "marketing",
+      "recordType": "UGC:Creators",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Creators)",
+      "identifier": "Creator ID",
+      "permission": "marketing.ugc",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Creator Name",
+        "Country",
+        "Instagram URL",
+        "TikTok URL",
+        "YouTube URL",
+        "Portfolio URL"
+      ],
+      "internalFields": [
+        "Creator ID",
+        "Contact Name",
+        "Email",
+        "Instagram Followers",
+        "TikTok Followers",
+        "YouTube Subscribers",
+        "Primary Platform",
+        "Primary Followers",
+        "Audience Target",
+        "Editing Quality",
+        "Creator Status",
+        "Metrics Updated",
+        "Notes",
+        "Created At",
+        "Updated At"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Collaborations and eligibility; contact information not public",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Deliverables",
+      "module": "marketing",
+      "recordType": "UGC:Deliverables",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Deliverables)",
+      "identifier": "Deliverable ID",
+      "permission": "marketing.ugc",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Platform",
+        "Content Type",
+        "Content Brief",
+        "Quantity",
+        "Due Date",
+        "Published Date",
+        "Status",
+        "Content URL",
+        "Views",
+        "Likes",
+        "Comments",
+        "Shares",
+        "Saves"
+      ],
+      "internalFields": [
+        "Deliverable ID",
+        "Collaboration ID",
+        "Creator ID",
+        "Total Engagements",
+        "Engagement Rate (%)",
+        "Organic Repost Rights",
+        "Paid Ad Rights",
+        "Rights Expiry",
+        "Verified By",
+        "Metrics Updated",
+        "Notes",
+        "Submitted By",
+        "Submitted At",
+        "Screenshot / Evidence URL",
+        "Verification Status",
+        "Revision Notes",
+        "Content ID"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Collaboration, creator, content, selected evidence; existing token submissions",
+      "current": "Existing collaboration token portal; scoped deliverable reporting/upload",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes",
+        "submit-deliverable"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Eligibility Assessments",
+      "module": "marketing",
+      "recordType": "UGC:Eligibility Assessments",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Eligibility Assessments)",
+      "identifier": "record_id; Assessment ID",
+      "permission": "marketing.ugc",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Assessment ID",
+        "Creator ID",
+        "Assessment Date",
+        "Target Audience",
+        "Followers",
+        "Editing Quality",
+        "Additional Content",
+        "Target Points",
+        "Follower Points",
+        "Editing Points",
+        "Content Points",
+        "Total Score",
+        "Suggested Discount (%)",
+        "Eligibility Status",
+        "Required Deliverables",
+        "Reviewer",
+        "Collaboration ID",
+        "Decision / Notes",
+        "Created At"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Guidelines",
+      "module": "marketing",
+      "recordType": "UGC:Guidelines",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Guidelines)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "ugc.approve",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Tier / Discount (%)",
+        "Minimum Score",
+        "Target Deliverables",
+        "Additional Conditions",
+        "Internal Approval",
+        "Active",
+        "Effective Date",
+        "Notes"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.UGC:Settings",
+      "module": "marketing",
+      "recordType": "UGC:Settings",
+      "route": "/ugc",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=UGC:Settings)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "marketing.ugc",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Category",
+        "Option / Key",
+        "Value / Score",
+        "Description",
+        "Active"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "sales.AI ACTION LOG",
+      "module": "sales",
+      "recordType": "AI ACTION LOG",
+      "route": "/operation",
+      "database": "sales_runtime.records (dataset_id=live; table_name=AI ACTION LOG)",
+      "identifier": "record_id; Action Job ID",
+      "permission": "module-scoped AI execution",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Action Job ID",
+        "Recommendation ID",
+        "Approved Revision",
+        "Action Type",
+        "Target Record Type",
+        "Target Record ID",
+        "Approved Payload / Link",
+        "Approved By",
+        "Approved At",
+        "Execute After",
+        "Job Status",
+        "Attempt Count",
+        "Last Attempt At",
+        "Completed At",
+        "Result / Output Link",
+        "Error Details",
+        "Idempotency Key",
+        "Validation Check",
+        "Approved Revision Link Check"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.AI RECOMMENDATIONS",
+      "module": "sales",
+      "recordType": "AI RECOMMENDATIONS",
+      "route": "/operation",
+      "database": "sales_runtime.records (dataset_id=live; table_name=AI RECOMMENDATIONS)",
+      "identifier": "record_id; Recommendation ID",
+      "permission": "module-scoped AI reviewer",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Recommendation ID",
+        "Module",
+        "Related Record Type",
+        "Related Record ID",
+        "Rule ID",
+        "Detected At",
+        "Priority",
+        "AI Original Suggestion",
+        "Evidence / Source Link",
+        "AI Proposed Action Type",
+        "AI Proposed Owner",
+        "AI Proposed Due Date",
+        "Edited Action Type",
+        "Edited Instructions / Draft",
+        "Edited Owner",
+        "Edited Due Date",
+        "Edited By",
+        "Edited At",
+        "Review Status",
+        "Approved By",
+        "Approved At",
+        "Approved Revision",
+        "Execution Mode",
+        "Execution Status",
+        "Action Job ID",
+        "Last Checked At",
+        "Review Check",
+        "Notes",
+        "Approved Revision Verification"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.AI REVISIONS",
+      "module": "sales",
+      "recordType": "AI REVISIONS",
+      "route": "/operation",
+      "database": "sales_runtime.records (dataset_id=live; table_name=AI REVISIONS)",
+      "identifier": "record_id; Revision ID",
+      "permission": "module-scoped AI reviewer",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Revision ID",
+        "Recommendation ID",
+        "Revision Number",
+        "Revision Created At",
+        "Edited By",
+        "Revision Source",
+        "Action Type",
+        "Action Instructions / Draft",
+        "Assigned Owner",
+        "Action Due Date",
+        "Execution Mode",
+        "Approved Payload Snapshot / Link",
+        "Change Reason",
+        "Revision Status",
+        "Approved By",
+        "Approved At",
+        "Action Job ID",
+        "Revision Check",
+        "Notes",
+        "Source Evidence Link"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.AI RULES",
+      "module": "sales",
+      "recordType": "AI RULES",
+      "route": "/operation",
+      "database": "sales_runtime.records (dataset_id=live; table_name=AI RULES)",
+      "identifier": "record_id; Rule ID",
+      "permission": "module-scoped AI control",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Rule ID",
+        "Module",
+        "Detection Rule",
+        "Trigger Type",
+        "Check Frequency",
+        "Priority",
+        "Default Owner",
+        "Approval Required",
+        "Enabled",
+        "Recommended Action",
+        "Default Delay (Hours)",
+        "Evidence Source",
+        "Last Run At",
+        "Next Run At",
+        "Rule Owner",
+        "Rule Notes",
+        "Validation Check"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.CONTACTS",
+      "module": "sales",
+      "recordType": "CONTACTS",
+      "route": "/customers",
+      "database": "sales_runtime.records (dataset_id=live; table_name=CONTACTS)",
+      "identifier": "Contact ID",
+      "permission": "sales.pipeline",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Full Name",
+        "Job Title"
+      ],
+      "internalFields": [
+        "Contact ID",
+        "Customer ID",
+        "Email",
+        "Phone",
+        "Preferred Channel",
+        "Primary Contact",
+        "Last Contact",
+        "Next Follow-up",
+        "Notes",
+        "Linked Customer",
+        "Error Flag"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Customer; named participant consent required",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.CUSTOMERS",
+      "module": "sales",
+      "recordType": "CUSTOMERS",
+      "route": "/customers",
+      "database": "sales_runtime.records (dataset_id=live; table_name=CUSTOMERS)",
+      "identifier": "Customer ID",
+      "permission": "sales.pipeline",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Customer / Organization",
+        "Country"
+      ],
+      "internalFields": [
+        "Customer ID",
+        "Customer Type",
+        "Segment",
+        "Source",
+        "Relationship Owner",
+        "Relationship Status",
+        "First Contact",
+        "Last Activity",
+        "Next Follow-up",
+        "Email",
+        "Phone",
+        "Total Bookings",
+        "Total Won (THB)",
+        "Notes",
+        "Data Quality",
+        "Created At"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Contacts/bookings; only own-client projection",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.INVOICES",
+      "module": "sales",
+      "recordType": "INVOICES",
+      "route": "/invoices-payments",
+      "database": "sales_runtime.records (dataset_id=live; table_name=INVOICES)",
+      "identifier": "Invoice ID",
+      "permission": "finance.invoices",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Invoice Number",
+        "Invoice Date",
+        "Invoice Amount (THB)",
+        "VAT (THB)",
+        "WHT (THB)",
+        "Net Invoice (THB)",
+        "Payment Due Date",
+        "Balance Due (THB)"
+      ],
+      "internalFields": [
+        "Invoice ID",
+        "Booking ID",
+        "Legacy Payment Status (Manual)",
+        "Legacy Paid Date (Manual)",
+        "Legacy Paid Amount (Manual)",
+        "Document Folder",
+        "Notes",
+        "Linked Project",
+        "Linked Client",
+        "Linked Sales Status",
+        "Invoice Type",
+        "Installment #",
+        "Document Status (Finance)",
+        "Reconciled Paid (THB)",
+        "Computed Payment State",
+        "DMC / Partner",
+        "External Booking Reference",
+        "Quotation No.",
+        "Program (Finance Reference)",
+        "Trip Date",
+        "Invoice Sending Date",
+        "Payment Date (Team Tracker)",
+        "Team Workflow Status",
+        "Task Sync Status",
+        "Task ID — Issue",
+        "Task ID — Send",
+        "Task ID — Payment Due",
+        "Team Workflow Check",
+        "Suggested Next Action",
+        "Source Tracker / Notes",
+        "Finance Data Quality",
+        "Task Completion Check",
+        "Finance Action Status"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Own booking/invoice document only; no reconciliation history",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.ITINERARY BOARD",
+      "module": "sales",
+      "recordType": "ITINERARY BOARD",
+      "route": "/itinerary; /operations-itinerary",
+      "database": "sales_runtime.records (dataset_id=live; table_name=ITINERARY BOARD)",
+      "identifier": "Itinerary ID",
+      "permission": "sales.itinerary / project.operation",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Itinerary Title",
+        "Destination",
+        "Trip Start",
+        "Trip End",
+        "Pax",
+        "Version"
+      ],
+      "internalFields": [
+        "Itinerary ID",
+        "Booking ID",
+        "Brief Owner",
+        "Draft Owner",
+        "Current Stage",
+        "Draft Due",
+        "Client Feedback Due",
+        "Final Due",
+        "Itinerary Link",
+        "Quotation Link",
+        "Client Approved",
+        "Brief / Requirements",
+        "Notes",
+        "Error Flag",
+        "Linked Project",
+        "Linked Client",
+        "Linked Sales Status",
+        "Linked Sales Owner",
+        "Linked Quoted Value"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Booking, operation, selected itinerary version/file; client feedback is not internal approval",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.MONTH-END SNAPSHOTS",
+      "module": "sales",
+      "recordType": "MONTH-END SNAPSHOTS",
+      "route": "/sales-performance",
+      "database": "sales_runtime.records (dataset_id=live; table_name=MONTH-END SNAPSHOTS)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "sales.performance",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Month (1st day)",
+        "Snapshot As Of",
+        "Active Pipeline Count",
+        "Active Pipeline Value (THB)",
+        "Data Coverage",
+        "Approved By",
+        "Source Watermark",
+        "Snapshot Method",
+        "Notes"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.PAYMENTS",
+      "module": "sales",
+      "recordType": "PAYMENTS",
+      "route": "/invoices-payments",
+      "database": "sales_runtime.records (dataset_id=live; table_name=PAYMENTS)",
+      "identifier": "Payment ID",
+      "permission": "finance.invoices",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Payment Date",
+        "Amount Received (THB)",
+        "Payment Type"
+      ],
+      "internalFields": [
+        "Payment ID",
+        "Booking ID",
+        "Invoice ID (optional)",
+        "Payment Method",
+        "Transaction Reference",
+        "Evidence Link",
+        "Refund / Adjustment",
+        "Recorded By",
+        "Reconciliation Status",
+        "Notes",
+        "Linked Project",
+        "Linked Client",
+        "Error Flag",
+        "Invoice Link Check",
+        "Payment Data Quality",
+        "Fiscal Year"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Own invoice receipt only; transaction reference/evidence withheld",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.SALES PIPELINE",
+      "module": "sales",
+      "recordType": "SALES PIPELINE",
+      "route": "/pipeline",
+      "database": "sales_runtime.records (dataset_id=live; table_name=SALES PIPELINE)",
+      "identifier": "Booking ID",
+      "permission": "sales.pipeline",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Project / Inquiry",
+        "Travel Start",
+        "Travel End"
+      ],
+      "internalFields": [
+        "Booking ID",
+        "First Contact Date",
+        "Client",
+        "Contact",
+        "Segment",
+        "Sales Owner",
+        "Status",
+        "Stage",
+        "Quoted Value (THB)",
+        "Confidence %",
+        "Expected Close Date",
+        "Next Follow-up",
+        "Rejection / Cancellation Cause",
+        "Closed Date",
+        "Winning Confirmed Date",
+        "Approved Winning Value (THB)",
+        "Itinerary ID",
+        "Operation ID",
+        "Evidence / Folder Link",
+        "Notes",
+        "Data Quality",
+        "Customer ID",
+        "Primary Contact ID",
+        "Linked Customer",
+        "Linked Contact",
+        "CRM Link Check",
+        "Confirmation Evidence",
+        "Invoice Requirement",
+        "Payment Terms",
+        "Winning Check",
+        "Is Demo",
+        "Winning Workflow",
+        "Imported Data Quality Notes"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Customer, contact, itinerary, operation, invoices, tasks; client-facing brief only",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.SETTINGS",
+      "module": "sales",
+      "recordType": "SETTINGS",
+      "route": "/pipeline",
+      "database": "sales_runtime.records (dataset_id=live; table_name=SETTINGS)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "sales.pipeline",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Category",
+        "Value",
+        "Description",
+        "Active"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.STATUS EVENTS",
+      "module": "sales",
+      "recordType": "STATUS EVENTS",
+      "route": "/sales-performance",
+      "database": "sales_runtime.records (dataset_id=live; table_name=STATUS EVENTS)",
+      "identifier": "record_id; Event ID",
+      "permission": "sales.performance",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Event ID",
+        "Booking ID",
+        "Recorded At",
+        "Effective Date",
+        "Event Type",
+        "Previous Status",
+        "New Status",
+        "Previous Value (THB)",
+        "New Value (THB)",
+        "Owner",
+        "Reason",
+        "Source",
+        "Evidence Link",
+        "Idempotency Key",
+        "Loss Cause",
+        "Approved By",
+        "Error Flag"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.TARGETS",
+      "module": "sales",
+      "recordType": "TARGETS",
+      "route": "/sales-performance",
+      "database": "sales_runtime.records (dataset_id=live; table_name=TARGETS)",
+      "identifier": "record_id; no universal business ID: deny until stable adapter",
+      "permission": "sales.performance",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "Year",
+        "Month",
+        "Owner / Team",
+        "Monthly Winning Goal (THB)",
+        "Monthly Pipeline Goal (THB)",
+        "Notes"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Internal source references/evidence only; no relationship traversal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.TASKS & FOLLOWUPS",
+      "module": "sales",
+      "recordType": "TASKS & FOLLOWUPS",
+      "route": "/operation",
+      "database": "sales_runtime.records (dataset_id=live; table_name=TASKS & FOLLOWUPS)",
+      "identifier": "Task ID",
+      "permission": "project.operation",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Task Type",
+        "Task",
+        "Due Date",
+        "Status"
+      ],
+      "internalFields": [
+        "Task ID",
+        "Booking ID",
+        "Operation ID",
+        "Owner",
+        "Assigned Date",
+        "Priority",
+        "Completed At",
+        "Evidence Link",
+        "Remarks",
+        "Error Flag",
+        "Linked Project",
+        "Linked Client",
+        "Linked Sales Status",
+        "AI Recommendation ID",
+        "Execution Source",
+        "Approval Reference"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Booking/operation/evidence; AI approval reference stays internal",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes",
+        "submit-deliverable"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "sales.TOUR OPERATIONS",
+      "module": "sales",
+      "recordType": "TOUR OPERATIONS",
+      "route": "/operation; /project-performance; /project-reports",
+      "database": "sales_runtime.records (dataset_id=live; table_name=TOUR OPERATIONS)",
+      "identifier": "Operation ID",
+      "permission": "project.operation / project.performance / project.reports",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Trip Name",
+        "Trip Start",
+        "Trip End",
+        "Pax",
+        "Operation Stage"
+      ],
+      "internalFields": [
+        "Operation ID",
+        "Booking ID",
+        "Itinerary ID",
+        "Sales Owner",
+        "OP Owner",
+        "Guide",
+        "Category",
+        "Subcategory",
+        "Client",
+        "Booking Reference",
+        "Supplier Confirmation",
+        "Transport Status",
+        "Accommodation Status",
+        "Guide Status",
+        "Quotation Link",
+        "Invoice Link",
+        "Slip / Receipt Link",
+        "Payment Due",
+        "Payment Status",
+        "Selling (THB)",
+        "Direct Cost (THB)",
+        "Profit (THB)",
+        "Profit Margin %",
+        "Remarks",
+        "Error Flag",
+        "Linked Sales Project",
+        "Linked Sales Status",
+        "Linked First Contact",
+        "Linked Approved Win Value"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Booking/itinerary/tasks/suppliers; audience-specific run sheet only",
+      "current": "No standalone external record sharing verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/sales-master/database.ts"
+    },
+    {
+      "type": "company.partnerships",
+      "module": "company",
+      "recordType": "Long-Term Partnerships",
+      "route": "/long-term-partnerships",
+      "database": "D1 company_records (module=partnerships)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.partnerships; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.ads",
+      "module": "company",
+      "recordType": "Advertisement",
+      "route": "/advertisement",
+      "database": "D1 company_records (module=ads)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.advertisement; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.bookings",
+      "module": "company",
+      "recordType": "Bookings & Departures",
+      "route": "/bookings-departures",
+      "database": "D1 company_records (module=bookings)",
+      "identifier": "id (COR-UUID)",
+      "permission": "operations.bookings; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.partners",
+      "module": "company",
+      "recordType": "Suppliers & Communities",
+      "route": "/suppliers-communities",
+      "database": "D1 company_records (module=partners)",
+      "identifier": "id (COR-UUID)",
+      "permission": "operations.partners; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.incidents",
+      "module": "company",
+      "recordType": "Issues & Incidents",
+      "route": "/issues-incidents",
+      "database": "D1 company_records (module=incidents)",
+      "identifier": "id (COR-UUID)",
+      "permission": "operations.incidents; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.budgets",
+      "module": "company",
+      "recordType": "Budgets",
+      "route": "/budgets",
+      "database": "D1 company_records (module=budgets)",
+      "identifier": "id (COR-UUID)",
+      "permission": "finance.budgets; approval states require Owner/Admin where configured",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.expenses",
+      "module": "company",
+      "recordType": "Expenses & Reimbursements",
+      "route": "/expenses-reimbursements",
+      "database": "D1 company_records (module=expenses)",
+      "identifier": "id (COR-UUID)",
+      "permission": "finance.expenses; approval states require Owner/Admin where configured",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.directory",
+      "module": "company",
+      "recordType": "Employee Directory",
+      "route": "/employee-directory",
+      "database": "D1 company_records (module=directory)",
+      "identifier": "id (COR-UUID)",
+      "permission": "people.directory; approval states require Owner/Admin where configured",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.leave",
+      "module": "company",
+      "recordType": "Leave Requests",
+      "route": "/leave-requests",
+      "database": "D1 company_records (module=leave)",
+      "identifier": "id (COR-UUID)",
+      "permission": "people.leave; approval states require Owner/Admin where configured",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.policies",
+      "module": "company",
+      "recordType": "SOPs & Policies",
+      "route": "/sops-policies",
+      "database": "D1 company_records (module=policies)",
+      "identifier": "id (COR-UUID)",
+      "permission": "resources.policies; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.documents",
+      "module": "company",
+      "recordType": "Shared Documents",
+      "route": "/shared-documents",
+      "database": "D1 company_records (module=documents)",
+      "identifier": "id (COR-UUID)",
+      "permission": "resources.documents; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.chats",
+      "module": "company",
+      "recordType": "Chats",
+      "route": "/chats",
+      "database": "D1 company_records (module=chats)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.chats; approval states require Owner/Admin where configured",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.reports",
+      "module": "company",
+      "recordType": "Reports",
+      "route": "/reports",
+      "database": "D1 company_records (module=reports)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.reports; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.engagement",
+      "module": "company",
+      "recordType": "Engagement",
+      "route": "/engagement",
+      "database": "D1 company_records (module=engagement)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.engagement; approval states require Owner/Admin where configured",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.campaign",
+      "module": "company",
+      "recordType": "Campaign",
+      "route": "/campaign",
+      "database": "D1 company_records (module=campaign)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.campaign; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "company.outsource",
+      "module": "company",
+      "recordType": "Outsource Team",
+      "route": "/outsource-team",
+      "database": "D1 company_records (module=outsource)",
+      "identifier": "id (COR-UUID)",
+      "permission": "marketing.outsource; approval states require Owner/Admin where configured",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "title",
+        "status"
+      ],
+      "internalFields": [
+        "notes",
+        "history",
+        "createdBy",
+        "fields (deny until module-specific field adapter)"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Source-linked records via companySources; source URLs are not attachment authorization",
+      "current": "No external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/company/modules.ts; lib/company/store.ts; app/api/company/route.ts"
+    },
+    {
+      "type": "marketing.Project.Exhibitions",
+      "module": "marketing",
+      "recordType": "Exhibitions (Project category)",
+      "route": "/studio?types=Exhibitions",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Project)",
+      "identifier": "Project ID + validated Project Type category",
+      "permission": "marketing.exhibitions",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Project Name",
+        "Project Type",
+        "Start Date",
+        "End Date",
+        "Departure Date",
+        "Status"
+      ],
+      "internalFields": [
+        "Project ID",
+        "Objective",
+        "Owner",
+        "Target Audience",
+        "Platforms",
+        "Budget (THB)",
+        "KPI / Target",
+        "Actual Result",
+        "Drive Folder / Brief",
+        "Remarks",
+        "Booking Deadline",
+        "Minimum Pax",
+        "Maximum Pax",
+        "Confirmed Pax",
+        "Booking / CTA Link",
+        "",
+        "[Help] Active Project"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Planner content, Tracker tasks, KPI, team, UGC; children require individual authorization",
+      "current": "Existing project token read + revoke; linked projected content/tasks",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "marketing.Project.Join-Tour",
+      "module": "marketing",
+      "recordType": "Join-Tour (Project category)",
+      "route": "/studio?types=Join-Tour",
+      "database": "marketing_runtime.records (dataset_id=live; table_name=Project)",
+      "identifier": "Project ID + validated Project Type category",
+      "permission": "marketing.join_tour",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [
+        "Project Name",
+        "Project Type",
+        "Start Date",
+        "End Date",
+        "Departure Date",
+        "Status"
+      ],
+      "internalFields": [
+        "Project ID",
+        "Objective",
+        "Owner",
+        "Target Audience",
+        "Platforms",
+        "Budget (THB)",
+        "KPI / Target",
+        "Actual Result",
+        "Drive Folder / Brief",
+        "Remarks",
+        "Booking Deadline",
+        "Minimum Pax",
+        "Maximum Pax",
+        "Confirmed Pax",
+        "Booking / CTA Link",
+        "",
+        "[Help] Active Project"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Planner content, Tracker tasks, KPI, team, UGC; children require individual authorization",
+      "current": "Existing project token read + revoke; linked projected content/tasks",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/marketing/database.ts"
+    },
+    {
+      "type": "work.request",
+      "module": "work",
+      "recordType": "Assignment request",
+      "route": "/assign-work; /my-requests; department work hubs",
+      "database": "Supabase work_runtime.assignment_requests",
+      "identifier": "id",
+      "permission": "sender/recipient/department-head participant rules",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Clarifications, original sender/requester, on-behalf-of department, source, accepted task; never leak entire intake",
+      "current": "No standalone external record capability verified",
+      "proposed": [],
+      "evidence": "lib/assignments/request-store.ts; lib/assignments/database.ts"
+    },
+    {
+      "type": "work.task",
+      "module": "work",
+      "recordType": "Accepted execution task",
+      "route": "/my-tasks; /my-team-tasks; department work hubs",
+      "database": "Supabase work_runtime.tasks",
+      "identifier": "id; unique request_id",
+      "permission": "owner/reviewer/department and existing source permissions",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Original request, work_refs, evidence, internal review; external delivery is a separate recipient role",
+      "current": "No standalone external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/assignments/request-store.ts; lib/assignments/database.ts"
+    },
+    {
+      "type": "studio.creative",
+      "module": "studio",
+      "recordType": "Creative asset/version",
+      "route": "/studio (content detail)",
+      "database": "D1 studio_creative.state_json",
+      "identifier": "content_id + asset.id + version.id",
+      "permission": "creative-access source permission; internal approval authority",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Selected versions only; annotations have version identity; old/private versions and internal approval manifests withheld",
+      "current": "No standalone external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/studio/creative-model.ts; lib/studio/creative-access.ts"
+    },
+    {
+      "type": "studio.comment",
+      "module": "studio",
+      "recordType": "Creative annotation",
+      "route": "/studio (content detail)",
+      "database": "D1 studio_creative.state_json.comments",
+      "identifier": "content_id + comment.id",
+      "permission": "creative-access",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Only explicitly external-thread comments; all existing comments internal",
+      "current": "No standalone external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/studio/creative-model.ts; lib/studio/creative-access.ts"
+    },
+    {
+      "type": "ideas.board",
+      "module": "ideas",
+      "recordType": "Idea board/scene",
+      "route": "/ideation",
+      "database": "D1 idea_boards + idea_positions + idea_scenes",
+      "identifier": "board id; idea id",
+      "permission": "marketing.ideation and existing board rules",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Allowlisted chosen cards/scene only; scene JSON can contain unrelated data",
+      "current": "No standalone external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/ideas"
+    },
+    {
+      "type": "tracking.link",
+      "module": "tracking",
+      "recordType": "Tracked URL / QR",
+      "route": "/link-tracker",
+      "database": "D1 tracked_links + tracked_link_details + tracked_link_associations",
+      "identifier": "id; unique slug",
+      "permission": "marketing.link_tracker",
+      "classification": "Shareable",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Public redirect / QR already exists; analytics, visitor hashes, association IDs remain internal",
+      "current": "Public redirect/QR only",
+      "proposed": [
+        "view"
+      ],
+      "evidence": "db/schema.ts"
+    },
+    {
+      "type": "meta.post",
+      "module": "meta",
+      "recordType": "Published social post",
+      "route": "/post-today; /performance",
+      "database": "Meta API; Planner FB Post/IG Post references",
+      "identifier": "platform + post ID",
+      "permission": "Meta connection and source page access",
+      "classification": "Shareable",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Existing public platform permalink only; publishing jobs/tokens/private comments excluded",
+      "current": "Public social permalink only",
+      "proposed": [
+        "view"
+      ],
+      "evidence": "lib/meta"
+    },
+    {
+      "type": "meta.comment",
+      "module": "meta",
+      "recordType": "Social inbox comment",
+      "route": "/comments",
+      "database": "Meta API via server",
+      "identifier": "platform + comment ID",
+      "permission": "marketing.comments plus connected asset access",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Private moderation/contact context; not a generic external record",
+      "current": "No standalone external record capability verified",
+      "proposed": [],
+      "evidence": "lib/meta"
+    },
+    {
+      "type": "legacy.exhibition",
+      "module": "legacy",
+      "recordType": "Legacy exhibition",
+      "route": "/exhibitions (redirect)",
+      "database": "Historical Exhibition source; current Project category",
+      "identifier": "Exhibition ID (legacy)",
+      "permission": "marketing.exhibitions",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Compatibility only; no live definition found; use Project adapter after exact identity resolution",
+      "current": "No standalone external record capability verified",
+      "proposed": [],
+      "evidence": "db/schema.ts"
+    },
+    {
+      "type": "workforce.assignment",
+      "module": "workforce",
+      "recordType": "AI task / conversation / question / decision",
+      "route": "/ai-workforce",
+      "database": "Marketing Tracker Remarks + Supabase marketing_runtime.journal_*",
+      "identifier": "Task ID + journal event hash/question ID",
+      "permission": "workforce actor/control and source-task access",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Messages, answers, approval snapshots and AI execution must not be shared as task descriptions",
+      "current": "No standalone external record capability verified",
+      "proposed": [],
+      "evidence": "db/schema.ts"
+    },
+    {
+      "type": "sales.itinerary-version",
+      "module": "sales",
+      "recordType": "Itinerary submitted version / review",
+      "route": "/itinerary; /operations-itinerary",
+      "database": "ITINERARY BOARD Version + STATUS EVENTS snapshots + private file metadata",
+      "identifier": "Itinerary ID + Version + selected file key",
+      "permission": "Sales review / operations production module rules",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Explicit chosen immutable document projection; private review comments/audit remain internal",
+      "current": "No standalone external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "db/schema.ts"
+    },
+    {
+      "type": "studio.approval",
+      "module": "studio",
+      "recordType": "Creative internal approval",
+      "route": "/studio",
+      "database": "D1 studio_creative.state_json.approvals",
+      "identifier": "content_id + manifest",
+      "permission": "Internal creative approver",
+      "classification": "Internal only",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Approval provenance is not an external review permission",
+      "current": "No standalone external record capability verified",
+      "proposed": [],
+      "evidence": "lib/studio/creative-model.ts; lib/studio/creative-access.ts"
+    },
+    {
+      "type": "meta.analytics",
+      "module": "meta",
+      "recordType": "Social metrics / ad spend",
+      "route": "/performance; /advertisement",
+      "database": "Meta API server projections",
+      "identifier": "platform + account/post ID + reporting interval",
+      "permission": "Source-page and connected-account permissions",
+      "classification": "Shareable with restrictions",
+      "externalEnabled": false,
+      "proposedFields": [],
+      "internalFields": [
+        "All raw payload fields pending explicit adapter"
+      ],
+      "sensitive": "All non-allowlisted fields; notes/remarks/history, identities/contact details, costs/margins/budgets, strategy, credentials, approval snapshots, request hashes, private URLs and private reminders remain internal.",
+      "relationships": "Only approved aggregate report; audience/user details, account credentials and raw analytics internal",
+      "current": "No standalone external record capability verified",
+      "proposed": [
+        "view",
+        "comment",
+        "request-changes"
+      ],
+      "evidence": "lib/meta"
+    }
+  ],
+  "entities": [
+    {
+      "entity": "D1.project_creator_links",
+      "evidence": [
+        "app/api/studio/project-creators/route.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.assignment_head_policies",
+      "evidence": [
+        "lib/assignments/head-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.assignment_head_receipts",
+      "evidence": [
+        "lib/assignments/head-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.execution_tasks",
+      "evidence": [
+        "lib/assignments/request-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.execution_task_receipts",
+      "evidence": [
+        "lib/assignments/request-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.assignment_requests",
+      "evidence": [
+        "lib/assignments/request-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.assignment_request_receipts",
+      "evidence": [
+        "lib/assignments/request-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.assignment_request_events",
+      "evidence": [
+        "lib/assignments/request-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.work_refs",
+      "evidence": [
+        "lib/assignments/responsibilities.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.work_followups",
+      "evidence": [
+        "lib/assignments/responsibilities.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.work_duty_receipts",
+      "evidence": [
+        "lib/assignments/responsibilities.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.work_duty_events",
+      "evidence": [
+        "lib/assignments/responsibilities.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.work_notices",
+      "evidence": [
+        "lib/assignments/responsibilities.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.company_records",
+      "evidence": [
+        "lib/company/store.ts",
+        "cloudflare/company-records-schema.sql"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.dashboard_save_receipts",
+      "evidence": [
+        "lib/save-receipts.ts",
+        "cloudflare/supplemental-schema.sql"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.studio_creative",
+      "evidence": [
+        "lib/studio/creative-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.project_team_maps",
+      "evidence": [
+        "lib/studio/project-team-access.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.studio_publishing",
+      "evidence": [
+        "lib/studio/publishing/database.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.tracked_link_associations",
+      "evidence": [
+        "lib/tracked-links.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.tracked_link_details",
+      "evidence": [
+        "lib/tracked-links.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.ugc_generation_jobs",
+      "evidence": [
+        "lib/ugc/generation-server.ts",
+        "cloudflare/ugc-generation-schema.sql"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.notification_inbox",
+      "evidence": [
+        "lib/workforce/inbox-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.workforce_journal_heads",
+      "evidence": [
+        "lib/workforce/journal-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.workforce_journal_events",
+      "evidence": [
+        "lib/workforce/journal-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.workforce_journal_receipts",
+      "evidence": [
+        "lib/workforce/journal-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.office_layout",
+      "evidence": [
+        "lib/workforce/office-layout-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.office_layout_receipts",
+      "evidence": [
+        "lib/workforce/office-layout-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.office_presence",
+      "evidence": [
+        "lib/workforce/presence-store.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.members",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.meta_settings",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.meta_connections",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.tracked_links",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.tracked_link_clicks",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.project_shares",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.ugc_record_links",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.ugc_deliverable_drafts",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.idea_boards",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.idea_positions",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.idea_conversions",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.idea_scenes",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.sales_action_revisions",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.sales_action_jobs",
+      "evidence": [
+        "db/schema.ts"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.portable_files",
+      "evidence": [
+        "cloudflare/portable-files-schema.sql"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.portable_uploads",
+      "evidence": [
+        "cloudflare/portable-files-schema.sql"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "D1.portable_scheduler_receipts",
+      "evidence": [
+        "cloudflare/scheduler-schema.sql"
+      ],
+      "classification": "Internal only (raw storage)",
+      "identifier": "See declared primary key in evidence; never row position"
+    },
+    {
+      "entity": "marketing_runtime.audit",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "marketing_runtime.datasets",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "marketing_runtime.journal_events",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "task, event_hash"
+    },
+    {
+      "entity": "marketing_runtime.journal_heads",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "task"
+    },
+    {
+      "entity": "marketing_runtime.journal_receipts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "request"
+    },
+    {
+      "entity": "marketing_runtime.receipts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "dataset_id, request_id"
+    },
+    {
+      "entity": "marketing_runtime.records",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "dataset_id, table_name, source_position"
+    },
+    {
+      "entity": "marketing_runtime.reminder_drafts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "marketing_runtime.reminder_outbox",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "request_id"
+    },
+    {
+      "entity": "marketing_runtime.table_definitions",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "dataset_id, table_name"
+    },
+    {
+      "entity": "sales_runtime.datasets",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "sales_runtime.records",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "dataset_id, table_name, source_position"
+    },
+    {
+      "entity": "sales_runtime.table_definitions",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "dataset_id, table_name"
+    },
+    {
+      "entity": "sales_runtime.write_receipts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "dataset_id, request_id"
+    },
+    {
+      "entity": "work_runtime.assignment_request_events",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "entity, revision"
+    },
+    {
+      "entity": "work_runtime.assignment_request_receipts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "mutation"
+    },
+    {
+      "entity": "work_runtime.assignment_requests",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "work_runtime.control",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "work_runtime.ownership_events",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "work_runtime.ownership_records",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "ref"
+    },
+    {
+      "entity": "work_runtime.task_receipts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "mutation"
+    },
+    {
+      "entity": "work_runtime.tasks",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "work_runtime.work_duty_events",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "mutation"
+    },
+    {
+      "entity": "work_runtime.work_duty_receipts",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "mutation"
+    },
+    {
+      "entity": "work_runtime.work_followups",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "work_runtime.work_notices",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "work_runtime.work_refs",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "ref"
+    },
+    {
+      "entity": "marketing_private.import_runs",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "marketing_private.source_chunks",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "import_id, table_name, first_row"
+    },
+    {
+      "entity": "sales_private.import_runs",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "id"
+    },
+    {
+      "entity": "sales_private.reconciliation_reports",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "run_id, checker_version"
+    },
+    {
+      "entity": "sales_private.source_rows",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "run_id, table_name, source_position"
+    },
+    {
+      "entity": "sales_private.source_tables",
+      "evidence": [
+        "Live Supabase information_schema metadata"
+      ],
+      "classification": "Internal only (raw storage); business projections separately registered",
+      "identifier": "run_id, table_name"
+    }
+  ],
+  "routes": [
+    {
+      "file": "app/[section]/page.tsx",
+      "kind": "page"
+    },
+    {
+      "file": "app/api/assignments/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/auth/[...nextauth]/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/company/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ideas/convert/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ideas/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/internal/marketing-verification/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/internal/meta-sync/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/internal/migration-meta/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/kpi/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/marketing-operations/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/me/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/callback/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/comments/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/connect/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/disconnect/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/overview/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/page/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/posts/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/settings/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/status/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/meta/token/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/planner/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/private-uploads/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/private-uploads/token/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/project-marketing/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/roles/department-acceptance/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/roles/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/sales-master/automation/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/sales-master/files/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/sales-master/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/sales-master/runner/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/sales-performance/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/sales-pipeline/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/shared-project/[token]/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/assets/file/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/assets/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/project-creators/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/project-shares/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/project-team/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/publishing/media/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/publishing/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/reminders/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/studio/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/task-notifications/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/tasks/files/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/tasks/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/tracked-links/[id]/qr/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/tracked-links/[id]/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/tracked-links/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/connection/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/draft/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/evidence/[key]/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/generation/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/links/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/relationships/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/report/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/ugc/uploads/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/work/coordination/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/work/ownership/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/work/responsibilities/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/work/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/work/studio/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/workforce/help/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/workforce/layout/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/workforce/presence/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/workforce/questions/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/api/workforce/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/data-deletion/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/go/[slug]/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/kpi/page.tsx",
+      "kind": "page"
+    },
+    {
+      "file": "app/mcp/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/migration-check/page.tsx",
+      "kind": "page"
+    },
+    {
+      "file": "app/page.tsx",
+      "kind": "page"
+    },
+    {
+      "file": "app/privacy/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/shared/[token]/page.tsx",
+      "kind": "page"
+    },
+    {
+      "file": "app/signin-with-chatgpt/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/signout-with-chatgpt/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/terms/route.ts",
+      "kind": "API"
+    },
+    {
+      "file": "app/ugc/report/[token]/page.tsx",
+      "kind": "page"
+    }
+  ],
+  "requirements": {
+    "denyUnknown": true,
+    "explicitRecipient": true,
+    "fieldAllowlist": true,
+    "expiresAtRequired": true,
+    "revokeImmediately": true,
+    "auditRequired": true,
+    "childAccess": "deny unless independently granted",
+    "attachments": "deny unless individually allowlisted and served through grant-aware endpoint",
+    "approval": "external review never grants internal approval/publish/payment authority"
+  }
+}
