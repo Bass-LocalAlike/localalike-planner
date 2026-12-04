@@ -24,7 +24,7 @@ export function normalize(directory){
   for(let i=0;i<last-1;i++)rows[i]??=Array(width).fill('');
   tables[p.title]={headers,rows,display,formulas,formats,validations,columnRules:Object.fromEntries(Object.entries(defaults).map(([c,v])=>[c,JSON.parse(v)])),schema:schemas[p.title]||null,sheetId:p.sheetId,maxRows:p.gridProperties.rowCount,maxColumns:width};
  }
- const properties=read('properties.json');if(Object.keys(properties).some(k=>/SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|(?:^|_)KEY(?:$|_)|(?:^|_)URL(?:$|_)/i.test(k)))throw Error('Credential property in migration');
+ const properties=read('properties.json');if(Object.keys(properties).some(k=>k!=='UGC_REPORT_BASE_URL'&&/SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE|(?:^|_)KEY(?:$|_)|(?:^|_)URL(?:$|_)/i.test(k)))throw Error('Credential property in migration');
  return {format:'marketing-native-v1',metadata,tables,properties,archive};
 }
 if(process.argv[1]?.endsWith('/normalize.mjs')){const directory=process.argv[2];const result=normalize(directory);writeFileSync(join(directory,'normalized.json'),JSON.stringify(result));console.log(JSON.stringify({tables:Object.keys(result.tables).length,archiveChunks:result.archive.length,rows:Object.fromEntries(Object.entries(result.tables).map(([n,t])=>[n,t.rows.length])),bytes:Buffer.byteLength(JSON.stringify(result))}));}

@@ -1,18 +1,19 @@
 import {AlertCircle, Check, Circle, Clock, Lock, Play, Send, X} from 'lucide-react';
 import {completed, taskLate, terminal, todayInBangkok} from '@/lib/studio/actions';
 import {contentReadiness, taskWorkflow} from '@/lib/studio/workflow';
-import type {Dataset, Entry} from '@/lib/studio/model';
+import {value,type Dataset,type Entry} from '@/lib/studio/model';
 
 export function recordPresentation(data: Dataset, entry: Entry) {
 
  if (/^cancell?ed$/i.test(entry.status.trim())) return {label:'Cancelled',tone:'cancelled',quiet:true};
- const readiness = entry.source === 'Planner' ? contentReadiness(data, entry) : null;
+ const projected=!!value(data.tables[entry.source]!,entry.record,'Work key');
+ const readiness = !projected&&entry.source === 'Planner' ? contentReadiness(data, entry) : null;
 
  if (readiness?.posted || (readiness && /^published$/i.test(entry.status.trim())) || completed(data, entry.status, entry.source)) {
   return {label: readiness ? 'Published' : 'Done', tone: 'done', quiet: true};
  }
  if (terminal(data, entry.status, entry.source)) return {label: entry.status, tone: 'done', quiet: true};
- const workflow = entry.source === 'Tracker' ? taskWorkflow(data, entry) : null;
+ const workflow = !projected&&entry.source === 'Tracker' ? taskWorkflow(data, entry) : null;
  if (entry.source === 'Tracker' && taskLate(data, entry.record)) return {label: 'Overdue', tone: 'urgent', quiet: false};
  if (workflow?.previous.length) return {label: 'Blocked', tone: 'blocked', quiet: false};
  if (/^urgent$/i.test(entry.status.trim())) return {label:'Urgent',tone:'priority',quiet:false};
