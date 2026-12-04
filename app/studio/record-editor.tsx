@@ -1,4 +1,6 @@
 'use client';
+import OwnershipPanel from '@/app/work/ownership-panel';
+import RequesterField from '@/app/work/requester-field';
 import FollowupPanel from '@/app/work/followup-panel';
 import {enqueueSave} from '@/lib/save-queue';
 import {useEffect,useRef,useState} from 'react';
@@ -41,6 +43,7 @@ function FieldControl({field,current,onChange}:{field:Field;current:string;onCha
 }
 export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerformance,recommendTasks=true,externalAssignment=false,saveOverride,contentWorkspace=false}:{contentWorkspace?:boolean;saveOverride?:(payload:Record<string,unknown>)=>Promise<{id?:string;row?:number;values?:string[]}>;recommendTasks?:boolean;externalAssignment?:boolean;target:EditTarget;data:StudioData;onClose:()=>void;onSaved:()=>Promise<void>;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void}){
  const table=data.tables[target.source];
+ const [ownershipRequester,setOwnershipRequester]=useState('self');
  const [publishingPlatform,setPublishingPlatform]=useState('Instagram');
  const [kpiDirty,setKpiDirty]=useState(false);
  const [teamDirty,setTeamDirty]=useState(false);
@@ -78,7 +81,7 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
  const taskRows=entry&&entry.source!=='Tracker'?linkedTasks(data,entry):[];
  const taskTable=data.tables.Tracker;
  const duplicate=!!target.record&&table?.rows.filter(row=>row.id===target.record?.id).length!==1;
- const editorCategory=target.source==='Project'?projectCategory(form['Project Type']||'Project'):null;const canEdit=!!(externalAssignment&&!target.record?data.permissions[target.source]?.edit:editorCategory&&data.categoryPermissions?data.categoryPermissions[editorCategory]?.edit:data.permissions[target.source]?.edit)&&!duplicate;
+ const editorCategory=target.source==='Project'?projectCategory(form['Project Type']||'Project'):null;const missingIdentity=!!target.record&&!target.record.id;const canEdit=!missingIdentity&&!!(externalAssignment&&!target.record?data.permissions[target.source]?.edit:editorCategory&&data.categoryPermissions?data.categoryPermissions[editorCategory]?.edit:data.permissions[target.source]?.edit)&&!duplicate;
  const open=(next:EditTarget)=>{if(changed||teamDirty||creatorDirty)setDiscardAction(()=>()=>onOpen(next));else onOpen(next);};
  const save=async(mark=false,cancelStatus?:string)=>{if(!table||saving||creativeBusy||posting.current||!formElement.current)return;
  if(!String(form[TITLE_FIELD[target.source]]||'').trim()){setError('Enter a name before saving.');return;}
@@ -101,7 +104,7 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
  if(!Object.keys(changes).length){if(teamDirty||creatorDirty){setSaving(true);setError('');try{await teamSave.current?.save();await creatorSave.current?.save();await onSaved();onClose();}catch(reason){setError(reason instanceof Error?reason.message:'Could not save project changes.');}finally{setSaving(false);}return;}onClose();return;}if(target.source==='Tracker'&&(!form[typeField]||!form[refField])&&!(target.record&&(!form[typeField]||form[typeField]==='General')&&!form[refField]&&Object.keys(changes).every(name=>name==='Status'))){setError('Select a record type and its related record.');return;}
  const postWithTasks=mark&&isContentWorkspace;
  if(postWithTasks)posting.current=true;
- setSaving(true);setError('');try{if(parentWorkspace){await teamSave.current?.save();await creatorSave.current?.save();}const payload={sheet:target.source,id:target.record?.id,changes,expectedValues:target.record?Object.fromEntries(Object.keys(changes).map(key=>[key,savedValues.current?.[(table.schema.fields.find(field=>field.name===key)?.column||1)-1]||''])):undefined,requestId:requestId.current,externalAssignment,intent:postWithTasks?'markPostedWithTasks':mark&&target.source==='Planner'?'markPosted':undefined};if(!saveOverride){await enqueueSave({url:'/api/studio',payload,fieldColumns:Object.fromEntries(table.schema.fields.map(f=>[f.name,f.column-1])),label:(mark?'Complete ':'Save ')+(entry?.title||String(form[TITLE_FIELD[target.source]]||'new record')),entity:target.source+':'+(target.record?.id||requestId.current),href:target.record?'/studio?item='+encodeURIComponent(target.source+':'+target.record.id):'/studio'});onClose();return;}const result=await saveOverride(payload);
+ setSaving(true);setError('');try{if(parentWorkspace){await teamSave.current?.save();await creatorSave.current?.save();}const payload={ownershipRequester:!target.record?ownershipRequester:undefined,sheet:target.source,id:target.record?.id,changes,expectedValues:target.record?Object.fromEntries(Object.keys(changes).map(key=>[key,savedValues.current?.[(table.schema.fields.find(field=>field.name===key)?.column||1)-1]||''])):undefined,requestId:requestId.current,externalAssignment,intent:postWithTasks?'markPostedWithTasks':mark&&target.source==='Planner'?'markPosted':undefined};if(!saveOverride){await enqueueSave({url:'/api/studio',payload,fieldColumns:Object.fromEntries(table.schema.fields.map(f=>[f.name,f.column-1])),label:(mark?'Complete ':'Save ')+(entry?.title||String(form[TITLE_FIELD[target.source]]||'new record')),entity:target.source+':'+(target.record?.id||requestId.current),href:target.record?'/studio?item='+encodeURIComponent(target.source+':'+target.record.id):'/studio'});onClose();return;}const result=await saveOverride(payload);
  if(!target.record&&recommendTasks&&target.source!=='Tracker'&&data.permissions.Tracker?.edit&&result.id&&result.row&&result.values){
   const record={id:result.id,row:result.row,values:result.values,rawDates:Object.fromEntries(table.schema.fields.filter(f=>f.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(form[f.name]||'')).map(f=>[f.name,form[f.name]]))};
   const parent=entries({...data,tables:{...data.tables,[target.source]:{...table,rows:[record]}}}).find(e=>e.source===target.source)!;setCreatedParent(parent);void onSaved();
@@ -207,7 +210,10 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
  {cancelling&&<Dialog open onOpenChange={setCancelling}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Cancel Content?</DialogTitle><DialogDescription>The content and its history will remain. Linked tasks and KPI records keep their current state. Your edits will also be saved.</DialogDescription></DialogHeader><Button variant="outline" onClick={()=>setCancelling(false)}>Keep content</Button><Button disabled={saving} onClick={()=>{setCancelling(false);void save(false,cancelValue);}}>Confirm cancellation</Button></DialogContent></Dialog>}
 
  {discardAction&&<Dialog open onOpenChange={isOpen=>{if(!isOpen)setDiscardAction(null);}}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Discard unsaved changes?</DialogTitle></DialogHeader><p>Your changes have not been saved.</p><Button variant="outline" onClick={()=>setDiscardAction(null)}>Keep Editing</Button><Button disabled={(!changed&&!teamDirty&&!creatorDirty)||saving} onClick={()=>{setDiscardAction(null);void save();}}>Save Changes</Button><Button onClick={()=>{const action=discardAction;setDiscardAction(null);action();}}>Discard Changes</Button></DialogContent></Dialog>}
- {target.record&&<FollowupPanel initialOpen={target.followup} reference={'marketing:'+target.source+':'+target.record.id} onSaved={onSaved}/>}
+ {!target.record&&<RequesterField value={ownershipRequester} onChange={setOwnershipRequester} disabled={saving}/>}
+ {missingIdentity&&<p className="studio-error" role="alert">This existing record has no permanent ID. It is read only to prevent accidental duplication. Its original ID needs evidence before repair.</p>}
+ {target.record?.id&&<OwnershipPanel reference={'marketing:'+target.source+':'+target.record.id}/>}
+ {target.record?.id&&<FollowupPanel initialOpen={target.followup} reference={'marketing:'+target.source+':'+target.record.id} onSaved={onSaved}/>}
  {linkedEditor&&<RecordEditor key={linkedEditor.record?.id} target={linkedEditor} data={data} onClose={()=>setLinkedEditor(null)} onSaved={onSaved} onOpen={next=>{if(next.source==='Tracker')setLinkedEditor(next);else if(next.record?.id===entry?.record.id)setLinkedEditor(null);else open(next);}}/>}
  {assigning&&entry&&<RecordEditor target={{source:'Tracker',parent:entry,defaults:{[typeField]:relationship(entry).type,[refField]:entry.record.id}}} data={data} onClose={()=>setAssigning(false)} onSaved={onSaved} onOpen={onOpen}/>}</DialogContent></Dialog>;
 }
