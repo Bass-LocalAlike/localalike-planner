@@ -1,4 +1,4 @@
-// A small, portable Markdown subset keeps briefs readable in Google Sheets.
+// A small, portable Markdown subset keeps briefs readable across workspaces.
 export const escapeHtml=(text:string)=>text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 export function safeBriefUrl(url:string){try{const parsed=new URL(url);return ['http:','https:','mailto:'].includes(parsed.protocol)?parsed.href:'';}catch{return '';}}
 function inline(text:string):string{
