@@ -48,3 +48,7 @@ My Tasks and all six work hubs now use one read-only calendar/list surface over 
 ## Confirmed acceptance policy
 
 Every department request requires a configured human receiving lead to accept initially. Coordinators prepare and clarify; they cannot accept or confirm commitments. The human confirms owner, scope and agreed deadline before an execution adapter may create/link work. This is work-intake acceptance only. Tested policy, preview scope and activation gates: docs/ASSIGNMENT-ACCEPTANCE.md. Head acceptance scope can be configured per person in Roles & Access; no default grants are applied. Request submission remains in preparation.
+
+## Request storage phase — 4 December 2026
+
+The current runtime now supports private personal drafts, submission to an explicitly configured active head, and sender/head inbox views. See [Saved requests](SAVED-REQUESTS.md) for the current authority, recovery and release boundaries. Earlier non-submitting descriptions are historical. Human acceptance and execution creation are still not exposed; no real grants were created.
