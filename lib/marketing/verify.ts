@@ -30,5 +30,6 @@ export async function verifyMarketingDatabase(actor:string){
  const [after]=await sql`select cell_values from marketing_runtime.records where dataset_id='live' and table_name='Tracker' and source_position=${selected!.position}`,receipts=await sql`select request_id from marketing_runtime.receipts where dataset_id='live' and request_id in (${request},${request+'_stale'})`;
  if(JSON.stringify(after?.cell_values)!==JSON.stringify(selected!.values)||receipts.length)throw Error('Rollback did not preserve the original record');
  const [ugcAfter]=await sql`select cell_values from marketing_runtime.records where dataset_id='live' and table_name='UGC:Creators' and source_position=${ugcSelected!.position}`,ugcReceipts=await sql`select request_id from marketing_runtime.receipts where dataset_id='live' and request_id=${'ugc:'+request+'_ugc'}`;if(JSON.stringify(ugcAfter?.cell_values)!==JSON.stringify(ugcSelected!.values)||ugcReceipts.length)throw Error('UGC rollback did not preserve original record');
- return {ok:true,...report,originalRecordPreserved:true,verificationReceiptsRetained:false};
+ const concurrent=await Promise.all(Array.from({length:6},()=>sql.unsafe('select 1 as verified')));if(concurrent.some(r=>r[0]?.verified!==1))throw Error('Concurrent database reads did not finish correctly');
+ return {ok:true,...report,concurrentReadsCompleted:true,originalRecordPreserved:true,verificationReceiptsRetained:false};
 }

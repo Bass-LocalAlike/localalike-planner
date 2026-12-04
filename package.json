@@ -32,7 +32,7 @@
     "preview:office": "node scripts/preview-office.cjs",
     "preview:office-site": "node scripts/preview-office-site.cjs",
     "test:sales-database": "node scripts/sales-migration/generate-contract.mjs --check && node tests/sales-migration-audit.mjs && node tests/sales-database-engine.mjs && node tests/sales-journey.mjs",
-    "test:marketing-database": "node scripts/marketing-migration/generate-contract.mjs --check && node tests/marketing-database.mjs && node tests/marketing-journal.mjs && node tests/marketing-reminders.cjs && node tests/work-record-presentation.cjs && node tests/marketing-verification.cjs && node scripts/marketing-migration/generate-ugc-contract.mjs --check && node tests/ugc-database.mjs"
+    "test:marketing-database": "node scripts/marketing-migration/generate-contract.mjs --check && node tests/marketing-database.mjs && node tests/marketing-journal.mjs && node tests/marketing-reminders.cjs && node tests/work-record-presentation.cjs && node tests/marketing-verification.cjs && node scripts/marketing-migration/generate-ugc-contract.mjs --check && node tests/ugc-database.mjs && node tests/database-queue.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
