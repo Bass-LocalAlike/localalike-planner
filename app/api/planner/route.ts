@@ -1,3 +1,4 @@
+import {callStudio} from '@/lib/studio/server';
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
@@ -37,6 +38,7 @@ function plannerDropdowns(value:unknown){
 
 async function currentAccess() { const user = await getChatGPTUser(); return user ? { user, access: await pageAccess(user.email,"marketing.content_studio") } : { user: null, access: null }; }
 async function readPlanner(writeUrl:string,secret:string){
+  if(process.env.MARKETING_STORAGE_PROVIDER==='supabase'){const result=await callStudio({action:'read'}) as {rows:Array<{row:number;values:string[]}>;headers:string[];dropdowns?:unknown};return {rows:result.rows,headers:result.headers,dropdowns:plannerDropdowns(result.dropdowns)};}
   let lastError="Google Sheets did not respond";
   for(let attempt=0;attempt<3;attempt++){
     try{
@@ -55,8 +57,8 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
     if (!access?.view) return NextResponse.json({ error: "You do not have access to Content Studio" }, { status: 403 });
     const writeUrl = process.env.PLANNER_WRITE_URL, secret = process.env.PLANNER_WRITE_SECRET;
-    if (!writeUrl || !secret) throw new Error("Planner connection is not configured");
-    const {rows,headers,dropdowns}=await readPlanner(writeUrl,secret);
+    if (process.env.MARKETING_STORAGE_PROVIDER!=='supabase'&&(!writeUrl || !secret)) throw new Error("Planner connection is not configured");
+    const {rows,headers,dropdowns}=await readPlanner(writeUrl||'',secret||'');
     return NextResponse.json({ items: rows.map(({ row, values }) => plannerItem(row, values,headers)), dropdowns, dropdownsReady:Object.keys(dropdowns).length>0, syncedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to read planner" }, { status: 502 }); }
 }
@@ -68,17 +70,16 @@ export async function PATCH(request: Request) {
   if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   if (!access?.edit) return NextResponse.json({ error: "Content Studio is read only for your account" }, { status: 403 });
   const writeUrl = process.env.PLANNER_WRITE_URL, secret = process.env.PLANNER_WRITE_SECRET;
-  if (!writeUrl || !secret) return NextResponse.json({ error: "Planner writing is not configured" }, { status: 503 });
+  if (process.env.MARKETING_STORAGE_PROVIDER!=='supabase'&&(!writeUrl || !secret)) return NextResponse.json({ error: "Planner writing is not configured" }, { status: 503 });
   try {
-    const body = await request.json() as { row?: unknown; changes?: unknown }, row = Number(body.row);
+    const body = await request.json() as { row?: unknown; changes?: unknown;requestId?:string }, row = Number(body.row);
     if (!Number.isInteger(row) || row < 2) return NextResponse.json({ error: "Invalid planner row" }, { status: 400 });
     if (!body.changes || typeof body.changes !== "object" || Array.isArray(body.changes)) return NextResponse.json({ error: "No valid changes were supplied" }, { status: 400 });
     const changes = Object.fromEntries(Object.entries(body.changes).filter(([key, value]) => WRITABLE_FIELDS.has(key) && (typeof value === "string" || typeof value === "number" || key === "platform" && Array.isArray(value) && value.every(item=>typeof item==="string"))));
     if (!Object.keys(changes).length) return NextResponse.json({ error: "No editable fields were supplied" }, { status: 400 });
-    const response = await fetch(writeUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ secret, action: "write", row, changes }), cache: "no-store" });
-    const result = await response.json().catch(() => null) as { ok?: boolean; error?: string; updated?: number; row?: number; headers?: string[]; values?: string[] } | null;
-    if (!response.ok || !result?.ok) throw new Error(result?.error || `Google Sheets returned ${response.status}`);
-    if (result.row !== row || !result.updated || !Array.isArray(result.values) || result.values.length < 19) throw new Error("Google Sheets did not confirm the saved row. Please try again.");
+    const result = await callStudio({action:'write',row,changes,actorEmail:user.email,requestId:body.requestId||'legacy-planner:'+crypto.randomUUID()}) as {ok?:boolean;error?:string;updated?:number;row?:number;headers?:string[];values?:string[]};
+    if(!result.ok)throw new Error(result.error||'The database did not confirm this save');
+    if (result.row !== row || !result.updated || !Array.isArray(result.values) || result.values.length < 19) throw new Error("The database did not confirm the saved row. Please retry the original request.");
     return NextResponse.json({ ok: true, row: result.row, item: plannerItem(result.row, result.values,result.headers||[]) });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update planner" }, { status: 502 }); }
 }
