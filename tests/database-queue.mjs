@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {queuedDatabase} from '../lib/database-queue.mjs';
+let active=0,peak=0;const order=[];
+const run=async label=>{active++;peak=Math.max(peak,active);order.push(label);await new Promise(resolve=>setImmediate(resolve));active--;return label;};
+const raw=(strings,...args)=>Array.isArray(strings)&&'raw'in strings?run(args[0]):{builder:strings};
+raw.json=value=>({json:value});raw.unsafe=(q)=>run(q);
+raw.begin=async(_mode,fn)=>{active++;peak=Math.max(peak,active);order.push('begin');try{return await fn({query:async()=>{await new Promise(resolve=>setImmediate(resolve));return 'transaction result';}});}finally{active--;order.push('rollback/commit');}};
+const db=queuedDatabase(raw);
+const result=await Promise.all([db`select ${'first'}`,db.begin('read',async tx=>{assert.equal(await tx.query(),'transaction result');throw Error('rollback');}).catch(e=>e.message),db.unsafe('third'),...Array.from({length:20},(_,i)=>db`select ${'queued-'+i}`)]);
+assert.equal(peak,1,'Reads cannot overlap another query or transaction on the same pool');assert.deepEqual(order.slice(0,4),['first','begin','rollback/commit','third']);assert.deepEqual(result.slice(0,3),['first','rollback','third']);assert.equal(result.length,23);assert.deepEqual(db([{id:1}]),{builder:[{id:1}]});assert.deepEqual(db.json({safe:true}),{json:{safe:true}});
+console.log('Database queue preserves FIFO, whole-transaction isolation, rollback release, builders and concurrent read completion without pipelining.');
