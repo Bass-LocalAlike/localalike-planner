@@ -15,7 +15,7 @@ async function call(body){
  writes++;return {ok:true,id:row.id};
 }
 const actor='test@example.invalid';
-const initial={action:'assign',requestId:'test-assign-001',profile:'social',title:'TEST ONLY: prepare a community travel caption',brief:'Return finished copy and a CTA. No posting.',parentSource:'Project',parentId:'TEST-P1',assignee:'Existing member'};
+const initial={action:'assign',requestId:'test-assign-001',profile:'social',title:'TEST ONLY: prepare a community travel caption',brief:'Return finished copy and a CTA. No posting.',parentSource:'Project',parentId:'TEST-P1',assignee:'Existing member',startDate:'2026-12-01',deadline:'2026-12-10',nextTaskAction:'Prepare a reviewable draft'};
 await assert.rejects(()=>saveAssignment(call,initial,actor,async()=>false),/accessible/);assert.equal(writes,0);
 await assert.rejects(()=>saveAssignment(call,{...initial,assignee:'Invented AI account'},actor,async()=>true),/existing/);assert.equal(writes,0);
 await assert.rejects(()=>saveAssignment(call,{...initial,deadline:'2026-02-31'},actor,async()=>true),/deadline/);
@@ -82,7 +82,7 @@ const review=advance(quality,'submit',{text:'Evidence-based corrections to A’s
 assert.equal(review.state,'review');assert.equal(review.qualityReview.decision,'changes_requested');assert.equal(decode(encode(review)).profile,'quality');
 assert.equal(decode(encode({...quality,profile:'video',ciSourceUrl:undefined})).profile,'video','historical video remains readable');
 await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-retired-video',profile:'video'},actor,async()=>true),/profile/);
-await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-data-no-date',profile:'coordinator',requestDepartment:'Projects'},actor,async()=>true),/deadline/);
+await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-data-no-date',deadline:'',profile:'coordinator',requestDepartment:'Projects'},actor,async()=>true),/deadline/);
 await assert.rejects(()=>saveAssignment(call,{...initial,requestId:'test-quality-no-ci',profile:'quality'},actor,async()=>true),/CI/);
 console.log('PASS coordinator directory/email evidence, Bangkok deadlines, duplicate receipts, capped follow-ups, received/verified gates, quality CI/assets and retained video history. Synthetic only; no email sent.');
 // Server receipt attribution must use the explicit shared mailbox, not a supplied personal address.
@@ -100,7 +100,7 @@ assert.deepEqual(directoryContacts({headers:['Display Name','Active Members','Em
 // Owner controls and question replies must remain safe through replay and conflicts.
 const {agentEnabled,controlTask,pendingQuestions}=await import('../lib/workforce/controls.ts');
 const control={version:1,profile:'coordinator',state:'queued',events:[]};
-const controlRow={id:'TEST-CONTROL',row:3,values:names.map(name=>name==='Task Description'?'Standing charter — Team Coordinator':name==='Remarks'?encode(control):'')};
+const controlRow={id:'TEST-CONTROL',row:3,values:names.map(name=>name==='Task Description'?'Standing charter — Team Coordinator':name==='Remarks'?encode(control):name==='Related Record Type'?'Project':name==='Content Reference / Planner Row'?'TEST-P1':'')};
 table.rows.push(controlRow);
 assert.equal(agentEnabled('social',control),true);
 assert.equal(agentEnabled('ads',control),false);
@@ -109,7 +109,7 @@ await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Market
 await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);
 const countBeforeReplay=writes;await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);assert.equal(writes,countBeforeReplay);
 assert.equal(agentEnabled('social',controlTask(queue(table)).assignment),false);
-table.rows.push({id:'TEST-PAUSED-SOCIAL',row:4,values:names.map(name=>name==='Task Description'?'Paused execution test':name==='Remarks'?encode({version:1,profile:'social',state:'queued',events:[]}):'')});
+table.rows.push({id:'TEST-PAUSED-SOCIAL',row:4,values:names.map(name=>name==='Task Description'?'Paused execution test':name==='Remarks'?encode({version:1,profile:'social',state:'queued',events:[]}):name==='Related Record Type'?'Project':name==='Content Reference / Planner Row'?'TEST-P1':'')});
 const currentSocial=queue(table).find(t=>t.id==='TEST-PAUSED-SOCIAL');
 await assert.rejects(()=>saveAssignment(call,{action:'start',id:currentSocial.id,requestId:'test-paused-start',expectedRemarks:currentSocial.raw,text:'Attempt execution'},actor,async()=>true),/agent is off/);
 await assert.rejects(()=>saveAssignment(call,{...toggle,requestId:'test-stale-toggle',enabled:true},'bass@localalike.com',async()=>true),/changed/);
@@ -136,7 +136,7 @@ assert.equal(reviewPackets([primary,research,{...quality,parentId:'OTHER'}]).len
 assert.equal(reviewPackets([primary,{...primary,id:'OTHER-PLAN'},research]).length,3,'separate deliverables on the same project are not hidden');
 assert.equal(reviewPackets([{...primary,assignment:{...primary.assignment,state:'approved'}},research,quality]).filter(p=>p.primary.assignment.state==='review').length,2,'approving a proposal does not implicitly approve its separately returned supporting reports');
 assert.equal(reviewPackets([returned('NO-PARENT','social',''),returned('NO-PARENT-REPORT','research','')]).length,2,'missing relationships are never guessed');
-assert.equal(queue(table).find(t=>t.id==='TEST-CONTROL').parentSource,undefined);
+assert.equal(queue(table).find(t=>t.id==='TEST-CONTROL').parentSource,'Project');
 assert.equal(reviewPackets([{...primary,parentSource:undefined},{...research,parentSource:undefined}]).length,2,'unknown parent types do not merge work');
 console.log('PASS review packets: real returned work discoverable, exact-parent reports, separate proposals retained, archived tests suppressed without deletion.');
 
