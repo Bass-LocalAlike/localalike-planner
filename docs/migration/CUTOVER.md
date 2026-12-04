@@ -940,3 +940,10 @@ Canonical authenticated verification: the owner opened View → Arrange office o
 Final editor/floor-lettering release: PR189 merged at bd8db609253c0e290dc73fce1fb636053b94e977. Deployment dpl_3PtNa8oDtxkrxXLvbXo4qB9tQt8W is READY on canonical aliases with no alias error. Full npm run check passed for the final source. The ground text anchor is 45% toward the front of each room, keeping Marketing readable ahead of the meeting table instead of behind the reception character label. Shared layout controls and the owner/read permission model from PR188 remain unchanged.
 
 Final canonical signed-in screenshot confirmed the full MARKETING floor lettering is readable between the meeting area and reception. Existing agent badges, people presence and office controls loaded; browser errors were empty. Owner editor and shared-storage read were verified on the preceding exact feature deployment; this final follow-up only changes the two matching lettering anchors.
+
+
+## Office behaviour visibility fix — 4 December 2026
+
+Owner reported that agents still looked inactive. The old outing timer only unlocked a low-probability random choice, so visible visits could be delayed indefinitely; waiting-for-review agents also skipped desk hand poses. Visits now have staggered first deadlines and independent recurring cooldowns, with oldest-due priority, a separate retry throttle and fallback destinations when props are occupied. Existing maximum-two shared-area reservations and work/meeting/chat/quiet/reduced-motion guards remain. Waiting agents may perform explicitly decorative desk poses without claiming task execution. Routine clock advances with visible elapsed time even when rendering is slow; motion step remains bounded. Diagnostics expose visual life state and floor coordinates, never business status.
+
+Normal-speed synthetic browser verification observed Ari cross the office for coffee and return, Clara visit the board and return to her desk, and Sage use the lounge, without forcing demo routines or accelerating time. Full checks and final source/deployment references follow before release. No layout, task, approval, access or scheduler changes.

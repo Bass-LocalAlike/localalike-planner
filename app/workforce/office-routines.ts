@@ -7,7 +7,10 @@ export function nextRoutine(id:OfficeAgent,last:Routine,random:()=>number=Math.r
  const choices:Array<[Routine,number]>=[['look',quiet?35:23],['typing',18],['reading',22],['thinking',12],['stretch',8],['coffee',5],['lounge',quiet?5:2],['board',id==='research'||id==='marketing_project'?8:3]];
  const filtered=choices.filter(([r])=>r!==last),sum=filtered.reduce((n,[,w])=>n+w,0);let value=random()*sum;for(const [r,w] of filtered){value-=w;if(value<=0)return r;}return 'look';
 }
-export const outingDelay=(random:()=>number=Math.random)=>45+random()*75;
+/** Stagger first visits; a due visit is scheduled independently of random desk poses. */
+export const firstOuting=(index:number)=>10+Math.max(0,index)*4;
+export const outingDelay=(random:()=>number=Math.random)=>35+random()*35;
+export function outingChoices(id:OfficeAgent,last:Routine):Routine[]{const preferred:Routine[]=id==='research'||id==='marketing_project'?['board','coffee','lounge']:id==='fund_outreach'||id==='proposal_fund'?['lounge','coffee','board']:['coffee','board','lounge'];return [...preferred.filter(r=>r!==last),...preferred.filter(r=>r===last)];}
 export const breakDuration=(random:()=>number=Math.random)=>10+random()*15;
 export type ContactStage='reach'|'lift'|'hold'|'lower'|'release'|'done';
 export type Contact={stage:ContactStage;age:number;held:boolean};
