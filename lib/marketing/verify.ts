@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {marketingDatabase} from './database';
-import {marketingCall} from './store.mjs';
+import {fingerprint,marketingCall} from './store.mjs';
 import {calculateWorkspace} from '../kpi/calculate';
 class RolledBack extends Error{constructor(readonly report:Record<string,boolean>){super('Expected verification rollback');}}
 /** Exercise the actual application login/transaction path. No business write commits. */
@@ -16,7 +16,7 @@ export async function verifyMarketingDatabase(actor:string){
   selected={position:found.source_position,values:found.cell_values};
   const body={action:'v4.writeRecord',sheet:'Tracker',id:String(found.cell_values[headers.indexOf('Task ID')]),changes:{'Task Description':String(found.cell_values[headers.indexOf('Task Description')])},expectedValues:{Status:String(found.cell_values[headers.indexOf('Status')])},actorEmail:actor,requestId:request};
   const adapter={begin:async(_isolation:string,fn:(tx:unknown)=>Promise<unknown>)=>fn(tx)};
-  const first=await marketingCall(adapter,body,{calculateKpis:calculateWorkspace}),second=await marketingCall(adapter,body,{calculateKpis:calculateWorkspace});if(JSON.stringify(first)!==JSON.stringify(second))throw Error('Retry result differed');
+  const first=await marketingCall(adapter,body,{calculateKpis:calculateWorkspace}),second=await marketingCall(adapter,body,{calculateKpis:calculateWorkspace});if(fingerprint(first)!==fingerprint(second))throw Error('Retry result differed');
   let changedPayloadRejected=false,staleRejected=false;
   try{await marketingCall(adapter,{...body,changes:{'Task Description':'Different verification payload'}},{calculateKpis:calculateWorkspace});}catch(e){changedPayloadRejected=e instanceof Error&&/different data/.test(e.message);}
   try{await marketingCall(adapter,{...body,requestId:request+'_stale',expectedValues:{Status:'__verification_stale__'}},{calculateKpis:calculateWorkspace});}catch(e){staleRejected=e instanceof Error&&/Concurrent/.test(e.message);}
@@ -24,7 +24,7 @@ export async function verifyMarketingDatabase(actor:string){
   const [ugcDef]=await tx`select definition from marketing_runtime.table_definitions where dataset_id='live' and table_name='UGC:Creators'`,ugcRows=await tx`select source_position,cell_values from marketing_runtime.records where dataset_id='live' and table_name='UGC:Creators' order by source_position`;
   const ugcHeaders=ugcDef?.definition.headers as string[]|undefined;if(!ugcHeaders)throw Error('UGC migration is incomplete');const ugc=ugcRows.find(r=>r.cell_values[ugcHeaders.indexOf('Creator ID')]&&r.cell_values[ugcHeaders.indexOf('Updated At')]);if(!ugc)throw Error('Existing UGC record unavailable');ugcSelected={position:ugc.source_position,values:ugc.cell_values};
   const ugcBody={action:'ugc.updateCreator',userEmail:actor,creatorId:String(ugc.cell_values[ugcHeaders.indexOf('Creator ID')]),data:{name:String(ugc.cell_values[ugcHeaders.indexOf('Creator Name')])},expectedUpdatedAt:ugc.cell_values[ugcHeaders.indexOf('Updated At')]?.$date||String(ugc.cell_values[ugcHeaders.indexOf('Updated At')]),requestId:request+'_ugc'};
-  const ugcFirst=await marketingCall(adapter,ugcBody),ugcReplay=await marketingCall(adapter,ugcBody);if(JSON.stringify(ugcFirst)!==JSON.stringify(ugcReplay))throw Error('UGC retry result differed');
+  const ugcFirst=await marketingCall(adapter,ugcBody),ugcReplay=await marketingCall(adapter,ugcBody);if(fingerprint(ugcFirst)!==fingerprint(ugcReplay))throw Error('UGC retry result differed');
   throw new RolledBack({read:true,writeRolledBack:true,exactReplay:true,changedPayloadRejected,staleRejected,ugcWriteRolledBack:true,ugcExactReplay:true});
  });throw Error('Verification transaction unexpectedly committed');}catch(e){if(!(e instanceof RolledBack))throw e;report=e.report;}
  const [after]=await sql`select cell_values from marketing_runtime.records where dataset_id='live' and table_name='Tracker' and source_position=${selected!.position}`,receipts=await sql`select request_id from marketing_runtime.receipts where dataset_id='live' and request_id in (${request},${request+'_stale'})`;
