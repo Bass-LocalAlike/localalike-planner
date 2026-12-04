@@ -1,6 +1,6 @@
 'use client';
 import {useCoordinatorChat} from '@/app/workforce/coordinator-chat-provider';
-import {mergeNativeTasks} from '@/lib/work/studio-adapter';
+import {mergeNativeTasks,workStudioData} from '@/lib/work/studio-adapter';
 import {WORK_VIEWS} from '@/lib/work/config';
 import {WorkRecordDialog} from '@/app/work/record-dialog';
 import WorkspaceOpening from '@/app/workspace-opening';
@@ -68,10 +68,10 @@ export default function StudioPage({moduleName,category,initialTypes,createReque
  const [dateMode,setDateMode]=useState<'Month'|'Range'|'Unscheduled'|'Entire project'|'All records'>(focused?'Entire project':'Month'),[customStart,setCustomStart]=useState(()=>monthBounds(todayInBangkok().slice(0,7)).start),[customEnd,setCustomEnd]=useState(()=>monthBounds(todayInBangkok().slice(0,7)).end),[draftStart,setDraftStart]=useState(customStart),[draftEnd,setDraftEnd]=useState(customEnd),[printDetail,setPrintDetail]=useState<'Compact'|'Detailed'>('Compact');
  const [statusFilter,setStatusFilter]=useState<'all'|'attention'|'publish'>('all');
  const days=calendarDays(anchor,view==='Week'),month=monthBounds(iso(anchor).slice(0,7)),windowStart=view!=='List'?days[0]:dateMode==='Range'?customStart:month.start,windowEnd=view!=='List'?days[days.length-1]:dateMode==='Range'?customEnd:month.end;
- const scopedUrl=workScope?'/api/work/studio?scope='+encodeURIComponent(workScope)+(workScope==='personal'?'&work=tasks&attention='+personalMode:teamScope?'&work=tasks':''):focused?'/api/studio?'+(exhibition?'exhibition':'project')+'='+encodeURIComponent(projectId)+'&kind='+encodeURIComponent(kind!):view==='List'&&dateMode==='All records'?'/api/studio':view==='List'&&dateMode==='Unscheduled'?'/api/studio?unscheduled=1':`/api/studio?start=${windowStart}&end=${windowEnd}`;
+ const scopedUrl=workScope?'/api/work/studio?scope='+encodeURIComponent(workScope)+(workScope==='personal'?'&work=tasks&attention=all':teamScope?'&work=tasks':''):focused?'/api/studio?'+(exhibition?'exhibition':'project')+'='+encodeURIComponent(projectId)+'&kind='+encodeURIComponent(kind!):view==='List'&&dateMode==='All records'?'/api/studio':view==='List'&&dateMode==='Unscheduled'?'/api/studio?unscheduled=1':`/api/studio?start=${windowStart}&end=${windowEnd}`;
  const {data:sourceData,loading,error,refresh:refreshScoped}=useStudio(scopedUrl+(scopedUrl.includes('?')?'&':'?')+'workspace='+module);
  const {data:nativeTasks,error:nativeError,refresh:refreshNative}=useStudio('/api/work/studio?scope=marketing&native=1',!workScope);
- const data=useMemo(()=>workScope?sourceData:mergeNativeTasks(sourceData,nativeTasks),[sourceData,nativeTasks,workScope]);
+ const data=useMemo(()=>{if(workScope==='personal'&&sourceData?.workFeed&&personalMode!=='all'){const feed=sourceData.workFeed;return workStudioData({...feed,items:feed.items.filter(item=>personalMode==='tasks'?['execution','intake'].includes(item.responsibility||'execution'):item.responsibility===(personalMode==='followups'?'followup':'review'))},sourceData.currentUser?.email||'');}return workScope?sourceData:mergeNativeTasks(sourceData,nativeTasks);},[sourceData,nativeTasks,workScope,personalMode]);
  const [printGrouping,setPrintGrouping]=useState<PrintGrouping>('Date');
  const [requestedItem,setRequestedItem]=useState(()=>typeof window!=='undefined'?new URLSearchParams(location.search).get('item')||'':'');
  useEffect(()=>{const sync=()=>setRequestedItem(new URLSearchParams(location.search).get('item')||'');window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync);},[]);

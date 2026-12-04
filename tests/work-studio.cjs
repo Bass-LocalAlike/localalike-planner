@@ -9,3 +9,5 @@ console.log('PASS shared Studio: actual component reuse, namespaced record ident
 const metricBase={...item,key:'execution:test',kind:'work.task',status:'Done',responsibility:'execution',source:{system:'Local Alike',table:'Tasks',id:'test',href:'/my-tasks?task=test'}};
 const metrics=workStudioData({items:[metricBase,{...metricBase,key:'followup:test',responsibility:'followup'},{...metricBase,key:'review:test',responsibility:'review'}],sources:[],scope:'personal',observedAt:'synthetic',counts:{all:3,assigned:1,followups:1,review:1}},'person@example.test');
 assert.match(metrics.overview.metrics.find(m=>m.key==='completion').detail,/1\/1 tasks/,'personal follow-ups and reviews never inflate execution completion');
+
+assert(fs.readFileSync('app/studio/studio-page.tsx','utf8').includes("'&work=tasks&attention=all'"),'personal mode changes reuse one authenticated feed instead of reloading every source');

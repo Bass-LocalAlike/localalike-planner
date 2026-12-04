@@ -39,3 +39,9 @@ Synchronization uses existing refresh/focus/polling plus confirmed-write events,
 ## Release
 
 Production migrations `unified_work_responsibilities` and `unified_work_monitor_functions` applied successfully to dedicated Local Alike project `regbofzmeqfwmbpjjjsj`. Verified RLS and no anon/authenticated read grants, and the monitor function executed successfully. Before migration: zero native requests/tasks, Marketing live records 2,194 and Sales live records 2,860. No business records were modified by the migration. Application publication and work-monitor job activation are recorded in the handoff/cutover once verified.
+
+### Live verification correction
+
+Initial live smoke testing caught missing privileges for the existing `localalike_sales_server` database role on the new tables. The original isolated tests used the migration owner and missed that boundary. Applied additive `unified_work_existing_server_access`: existing server role gets SELECT/INSERT/UPDATE on mutable responsibility tables, SELECT/INSERT only on journals, and the same server-only RLS policy as existing native tasks. Browser roles remain denied. The test now explicitly selects under the production server role. Live My Tasks recovered and displayed existing personal tasks; no business record was edited.
+
+Personal category switching now filters the same authenticated All Work feed locally, retaining counts and eliminating a full multi-source reload per category. Confirmed writes/focus/polling still refresh the original feed. Initial source loading remains dependent on existing source/database response times.
