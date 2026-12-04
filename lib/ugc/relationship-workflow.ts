@@ -1,5 +1,5 @@
 /** Backend-independent coordinator. Not wired to production until durable storage and
- * compare-and-set adapters are installed and accepted for both spreadsheets. */
+ * compare-and-set adapters are installed and accepted for both records. */
 export type RelationshipSnapshot={contentId:string;deliverableId:string;creatorId:string;quantity:number;contentDeliverable:string;deliverableContent:string;creatorIds:string[];otherContentIds:string[];otherDeliverableIds:string[]};
 export type RelationshipRequest={requestId:string;actor:string;intent:'link'|'unlink';contentId:string;deliverableId:string};
 export type RelationshipReceipt={request:RelationshipRequest;state:'pending'|'complete'|'conflict';message?:string};

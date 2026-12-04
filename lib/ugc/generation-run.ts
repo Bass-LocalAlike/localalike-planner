@@ -21,7 +21,7 @@ export async function runGenerationStep(job:GenerationJob,port:GenerationPort){
   const found=await port.find(step);
   if(found)step.resultId=found;
   else{
-   if(wasRunning)throw Error('The earlier create is not confirmed. Inspect the source sheet before retrying; no duplicate was created.');
+   if(wasRunning)throw Error('The earlier create is not confirmed. Check the original record before retrying; no duplicate was created.');
    step.state='running';job.message='Creating '+step.key;await port.save(job);
    step.resultId=await port.create(step,content,requestId);
    const verified=await port.find(step);if(!verified||verified!==step.resultId)throw Error('Created record readback is not confirmed. Resume this same generation request.');
