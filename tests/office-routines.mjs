@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import {nextRoutine,outingDelay,breakDuration,contactStep,RoutineReservations,DESTINATIONS} from '../app/workforce/office-routines.ts';
+import {nextRoutine,firstOuting,outingChoices,outingDelay,breakDuration,contactStep,RoutineReservations,DESTINATIONS} from '../app/workforce/office-routines.ts';
 import {floorOpen,floorRoute,STATIONS} from '../app/workforce/office-spatial.ts';
-assert.equal(outingDelay(()=>0),45);assert.equal(outingDelay(()=>1),120);assert.equal(breakDuration(()=>0),10);assert.equal(breakDuration(()=>1),25);
+assert.equal(outingDelay(()=>0),35);assert.equal(outingDelay(()=>1),70);assert.equal(breakDuration(()=>0),10);assert.equal(breakDuration(()=>1),25);
 for(const id of Object.keys(STATIONS))for(let i=0;i<100;i++)assert.notEqual(nextRoutine(id,'coffee',()=>i/100),'coffee','cooldown excludes immediate repeats');
 const slots=new RoutineReservations();assert.equal(slots.claim('coffee','a'),true);assert.equal(slots.claim('coffee','b'),false);assert.equal(slots.claim('board','b'),true);assert.equal(slots.claim('lounge','c'),false);slots.release('a');assert.equal(slots.claim('lounge','c'),true);
 let c={stage:'reach',age:0,held:false};c=contactStep(c,2,false);assert.equal(c.stage,'reach');c=contactStep(c,.1,true);assert.equal(c.held,true);c=contactStep(c,.1,false,true);assert.equal(c.stage,'lower');assert.equal(c.held,true);c=contactStep(c,2,false,true);assert.equal(c.held,true,'cannot drop a cup before reaching its dock');c=contactStep(c,.1,true,true);assert.equal(c.held,false);c=contactStep(c,.4,true);assert.equal(c.stage,'done');
 for(const [kind,destination] of Object.entries(DESTINATIONS)){assert.equal(floorOpen(destination.point),true,kind+' has a clear reserved approach');for(const [id,start] of Object.entries(STATIONS))assert.ok(floorRoute(start,destination.point,['chair-'+id]).length>1,id+' reaches '+kind);}
 console.log('PASS weighted cooldowns, normal timing, two-outing/prop reservations, interrupted held-object release and reachable interaction destinations.');
+
+assert.equal(firstOuting(0),10);assert.equal(firstOuting(8),42);for(const id of Object.keys(STATIONS)){const choices=outingChoices(id,'coffee');assert.equal(new Set(choices).size,3);assert.notEqual(choices[0],'coffee');assert.ok(choices.every(kind=>DESTINATIONS[kind]));}
+const simulated=new RoutineReservations(),started=[];const remaining=Object.keys(STATIONS).map((id,index)=>({id,due:firstOuting(index),until:0,visited:false}));for(let time=0;time<150;time++){for(const actor of remaining){if(actor.until&&time>=actor.until){simulated.release(actor.id);actor.until=0;}if(actor.visited||time<actor.due)continue;for(const kind of outingChoices(actor.id,'look'))if(simulated.claim(kind,actor.id)){actor.visited=true;actor.until=time+15;started.push({id:actor.id,time});break;}}assert.ok(simulated.count()<=2);}assert.equal(started.length,remaining.length,'each eligible agent gets an outing without a lucky random choice');assert.ok(started[0].time<=10);
+console.log('PASS bounded first outings, staggered visits, non-repeating destination fallback and capacity fairness without random starvation.');
