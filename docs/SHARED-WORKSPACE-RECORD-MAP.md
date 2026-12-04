@@ -37,3 +37,5 @@ Calendar and list share filters, details and source links. Calendar geometry reu
 5. Build coordinator intake after identity/delegation and acceptance boundaries are explicit. Never invent requester lineage for legacy records whose provenance is absent.
 
 No Sheet formula, financial calculation, approval rule, publishing action, paid plan, permission grant or database schema changes are included in this foundation.
+
+Tracker preparation now has an offline lossless native archive/staging rehearsal and captured downstream calculation comparison. It is not a live-source switch. See docs/TRACKER-MIGRATION.md for quarantined rows, unresolved relationships and the remaining cutover gates.
