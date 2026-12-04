@@ -1,0 +1,25 @@
+import {createHash} from 'node:crypto';
+import {database,RequestError} from './request-store';
+import {TASK_STATUSES,type ExecutionTask} from './execution';
+import type {RequestContext} from './request-context';
+import {env} from 'cloudflare:workers';
+import {reviewWriteFence} from './head-store';
+const normal=(s:string)=>s.trim().toLowerCase();
+function unpack(row:{payload:string}):ExecutionTask{return JSON.parse(row.payload) as ExecutionTask;}
+export async function taskList(email:string,context:RequestContext,department?:string){const db=await database(),actor=normal(email),heads=department?context.incomingDepartments.filter(d=>d===department):context.incomingDepartments;
+ const result=await db.prepare('SELECT * FROM execution_tasks WHERE (owner=?'+(heads.length?' OR department IN ('+heads.map(()=>'?').join(',')+')':'')+')'+(department?' AND department=?':'')+' ORDER BY updated_at DESC,id DESC LIMIT 2001').bind(actor,...heads,...(department?[department]:[])).all<{payload:string}>();if(result.results.length>2000)throw new RequestError('Narrow the task scope before loading more work.',503);return result.results.map(unpack);}
+export async function readTask(id:string,email:string,context:RequestContext){if(!/^TASK-[a-f0-9]{32}$/.test(id))throw new RequestError('Task unavailable.',404);const db=await database(),row=await db.prepare('SELECT * FROM execution_tasks WHERE id=?').bind(id).first<{payload:string}>();if(!row)throw new RequestError('Task unavailable.',404);const task=unpack(row),actor=normal(email);if(task.ownerEmail!==actor&&task.origin.submittedBy!==actor&&!context.incomingDepartments.includes(task.department))throw new RequestError('Task unavailable.',404);return task;}
+export async function updateTask(body:Record<string,unknown>,email:string,context:RequestContext){const actor=normal(email),db=await database(),id=body.id,mutation=body.mutationId,expected=body.expectedRevision,status=body.status,note=body.note??'';
+ if(typeof id!=='string'||!/^TASK-[a-f0-9]{32}$/.test(id)||typeof mutation!=='string'||!/^[-a-zA-Z0-9]{16,100}$/.test(mutation)||!Number.isInteger(expected)||!TASK_STATUSES.includes(status as never)||typeof note!=='string'||note.length>12000)throw new RequestError('Check the task update.');
+ const fingerprint=createHash('sha256').update(JSON.stringify({actor,id,expected,status,note})).digest('hex');
+ const task=await readTask(id,actor,context),head=context.incomingDepartments.includes(task.department);if(task.ownerEmail!==actor&&!head)throw new RequestError('Only the owner or receiving head can update this task.',403);
+ const previous=await db.prepare('SELECT actor,fingerprint FROM execution_task_receipts WHERE mutation=?').bind(mutation).first<{actor:string;fingerprint:string}>();if(previous){if(previous.actor!==actor||previous.fingerprint!==fingerprint)throw new RequestError('Retry the original task update unchanged.',409);return {ok:true,id,replayed:true};}
+ if(task.revision!==expected)throw new RequestError('This task changed. Refresh before saving.',409);
+ const next:ExecutionTask={...task,status:status as ExecutionTask['status'],revision:task.revision+1,updatedAt:new Date().toISOString()};
+ const fence=head?await reviewWriteFence(actor,task.department):{sql:'1=1',values:[]};
+ const guard=async()=>{if(!await env.DB!.prepare('SELECT 1 ok WHERE '+fence.sql).bind(...fence.values).first())throw new RequestError('Receiving authority changed. Refresh before saving.',409);};
+ const clause=db.kind==='supabase'?'1=1':fence.sql,values=db.kind==='supabase'?[]:fence.values;
+ const statements=[db.prepare('INSERT OR IGNORE INTO execution_task_receipts(mutation,actor,fingerprint,entity,revision,details_json,recorded_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM execution_tasks WHERE id=? AND revision=?) AND '+clause).bind(mutation,actor,fingerprint,id,next.revision,JSON.stringify({before:task.status,after:next.status,note}),next.updatedAt,id,expected,...values),db.prepare('UPDATE execution_tasks SET status=?,revision=?,payload=?,updated_at=? WHERE id=? AND revision=? AND EXISTS(SELECT 1 FROM execution_task_receipts WHERE mutation=? AND fingerprint=?)').bind(next.status,next.revision,JSON.stringify(next),next.updatedAt,id,expected,mutation,fingerprint)];await db.batch(statements,db.kind==='supabase'?guard:undefined);
+ const confirmed=await db.prepare('SELECT actor,fingerprint FROM execution_task_receipts WHERE mutation=?').bind(mutation).first<{actor:string;fingerprint:string}>();if(!confirmed||confirmed.actor!==actor||confirmed.fingerprint!==fingerprint)throw new RequestError('This task changed. Refresh before saving.',409);return {ok:true,id};}
+
+export async function taskHistory(id:string){const db=await database();return (await db.prepare('SELECT actor,revision,details_json,recorded_at FROM execution_task_receipts WHERE entity=? ORDER BY revision DESC LIMIT 100').bind(id).all<{actor:string;revision:number;details_json:string;recorded_at:string}>()).results.map(r=>({...r,details:JSON.parse(r.details_json) as {before:string;after:string;note:string}}));}

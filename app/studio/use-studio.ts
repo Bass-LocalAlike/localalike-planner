@@ -2,7 +2,7 @@
 import {hasStudioSaves,queueSubscribe,studioQueueOverlay,type SaveJob} from '@/lib/save-queue';
 import {useCallback,useEffect,useState} from 'react';
 import type {Dataset,Source} from '@/lib/studio/model';
-export type StudioData=Dataset&{categoryPermissions?:Partial<Record<import('@/lib/studio/model').Category,{view:boolean;edit:boolean}>>;overview?:import('@/lib/studio/workspace-overview').WorkspaceOverview;currentUser?:{email:string;name?:string};assigneeNames?:string[];team?:Array<{name:string;email:string}>;permissions:Partial<Record<Source,{view:boolean;edit:boolean}>>};
+export type StudioData=Dataset&{workFeed?:import('@/lib/work/model').WorkFeed;categoryPermissions?:Partial<Record<import('@/lib/studio/model').Category,{view:boolean;edit:boolean}>>;overview?:import('@/lib/studio/workspace-overview').WorkspaceOverview;currentUser?:{email:string;name?:string};assigneeNames?:string[];team?:Array<{name:string;email:string}>;permissions:Partial<Record<Source,{view:boolean;edit:boolean}>>};
 type State={data:StudioData|null;loading:boolean;error:string;updated:number;flight:Promise<void>|null;listeners:Set<()=>void>};
 // Only in-memory, scoped to the current authenticated browser document. No records persisted to disk.
 const stores=new Map<string,State>();

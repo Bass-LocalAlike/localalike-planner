@@ -26,7 +26,7 @@ export function entries(data:Dataset):Entry[]{return SOURCES.flatMap(source=>{co
  const title=get(source==='Planner'?'Topic / Campaign':source==='Tracker'?'Task Description':source==='Project'?'Project Name':'Event / Exhibition Name');
  const dateField=source==='Planner'?'Publish Date':source==='Tracker'?'Deadline':get('Start Date')?'Start Date':category==='Join-Tour'?'Departure Date':'Start Date';
  const start=record.rawDates?.[dateField]?.slice(0,10)||isoDate(get(dateField));
- const end=source==='Project'&&dateField==='Start Date'||source==='Exhibition'?record.rawDates?.['End Date']?.slice(0,10)||isoDate(get('End Date'))||start:start;
+ const end=get('Work key')&&get('End Date')?isoDate(get('End Date'))||start:source==='Project'&&dateField==='Start Date'||source==='Exhibition'?record.rawDates?.['End Date']?.slice(0,10)||isoDate(get('End Date'))||start:start;
  const milestones=(source==='Project'||source==='Exhibition'?['Start Date','End Date',source==='Exhibition'?'Registration Deadline':'Booking Deadline','Departure Date']:[]).flatMap(field=>{const date=record.rawDates?.[field]?.slice(0,10)||isoDate(get(field));return validDate(date)?[{field,label:field==='Start Date'?'Start':field==='End Date'?'End':field==='Departure Date'?'Departure':field==='Registration Deadline'?'Registration closes':'Booking closes',date}]:[];});
  return {milestones,key:source+':'+record.id+':'+record.row,source,category,record,title:title||record.id,status:get(source==='Planner'?'Prior/Status':'Status'),start,end:end>=start?end:start,dateField};
  });});}

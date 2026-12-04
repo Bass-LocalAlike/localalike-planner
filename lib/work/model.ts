@@ -2,7 +2,7 @@ import {isoDate,entries,value,type Dataset} from '../studio/model';
 import {demo,type MasterTable} from '../sales-master/model';
 import {isMyTask} from '../studio/task-owner';
 export type WorkDepartment='executive'|'marketing'|'central'|'sales'|'operations'|'projects';
-export type WorkItem={key:string;kind:string;label:string;department:WorkDepartment;title:string;status:string;owner:string;ownerEmail?:string;start:string;end:string;source:{system:string;table:string;id:string;href:string};parent?:{table:string;id:string}};
+export type WorkItem={origin?:import('../assignments/model').IntakeRequest['origin'];requestId?:string;key:string;kind:string;label:string;department:WorkDepartment;title:string;status:string;owner:string;ownerEmail?:string;start:string;end:string;source:{system:string;table:string;id:string;href:string};parent?:{table:string;id:string}};
 export type WorkSource={id:string;label:string;state:'ready'|'unavailable';count:number};
 export type WorkFeed={items:WorkItem[];sources:WorkSource[];scope:string;observedAt:string};
 export function workDate(raw:string){const date=isoDate(raw||'');return date;}

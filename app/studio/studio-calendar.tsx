@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {todayInBangkok} from '@/lib/studio/actions';
 import type {StudioPreferences} from './view-preferences';
-import {dateLabel,milestoneEntries,type Dataset,type Entry} from '@/lib/studio/model';
+import {dateLabel,milestoneEntries,value,type Dataset,type Entry} from '@/lib/studio/model';
 import {canMoveField} from '@/lib/studio/date-move';
 import {calendarSections,monthVisibleRows,weekSpans} from '@/lib/studio/calendar-layout';
 import type {StudioData} from './use-studio';
@@ -25,7 +25,7 @@ export default function StudioCalendar(props:Props){
   return ()=>query.removeEventListener('change',update);
  },[]);
  const limit=preferences.density==='Expanded'?Infinity:mode==='Week'?(preferences.density==='Compact'?3:5):(short?1:2);
- const canDrag=(entry:Entry)=>!!data.permissions[entry.source]?.edit&&(entry.dateMarker?entry.milestones?.some(m=>canMoveField(data.tables[entry.source],m.field)):canMoveField(data.tables[entry.source],entry.dateField||'Start Date')&&(entry.end===entry.start||canMoveField(data.tables[entry.source],'End Date')));
+ const canDrag=(entry:Entry)=>!value(data.tables[entry.source]!,entry.record,'Work key').startsWith('work.task:')&&!!data.permissions[entry.source]?.edit&&(entry.dateMarker?entry.milestones?.some(m=>canMoveField(data.tables[entry.source],m.field)):canMoveField(data.tables[entry.source],entry.dateField||'Start Date')&&(entry.end===entry.start||canMoveField(data.tables[entry.source],'End Date')));
  const milestones=milestoneEntries(entries);
  const daily=(date:string)=>[...sortedOn(date).filter(e=>mode!=='Timeline'&&e.start===e.end&&!e.milestones?.length),...milestones.filter(e=>e.start===date)].sort((a,b)=>Number(finished(a))-Number(finished(b)));
  const weeks=Array.from({length:days.length/7},(_,index)=>days.slice(index*7,index*7+7));
