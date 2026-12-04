@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {loadMarketingState,marketingReadScope} from '../lib/marketing/read-scope.mjs';
+const source={'Team Directory':{headers:['Member ID'],rows:[['M1']],schema:null},'KPI Track':{headers:['KPI ID'],rows:[['K1']],schema:null},'UGC:Creators':{headers:['Creator ID'],rows:[['C1']],schema:null},'UGC:Settings':{headers:['Category'],rows:[['Example']],schema:null}};
+let selections=[];
+const tx=async(strings,...values)=>{const q=strings.join('?'),scope=values.length?JSON.parse(values[0]):null;selections.push(scope);const entries=Object.entries(source).filter(([name])=>!scope||scope.includes(name));return q.includes('table_definitions')?entries.map(([table_name,{rows,...definition}])=>({table_name,definition})):entries.flatMap(([table_name,t])=>t.rows.map((cell_values,source_position)=>({table_name,cell_values,source_position})));};
+let state=await loadMarketingState(tx,{action:'v4.teamDirectory'},true);assert.deepEqual(Object.keys(state),['Team Directory']);assert.deepEqual(state['Team Directory'].rows,[['M1']]);assert(!state['KPI Track']);
+state=await loadMarketingState(tx,{action:'ugc.getCreators'},true);assert.deepEqual(Object.keys(state),['UGC:Creators','UGC:Settings']);assert(!state['Team Directory']);
+state=await loadMarketingState(tx,{action:'ugc.updateCreator'},false);assert.deepEqual(state,source,'Every write keeps all tables, preventing partial-snapshot side effects');
+state=await loadMarketingState(tx,{action:'kpi.getDashboard'},true);assert.deepEqual(state,source,'KPI and unknown readers retain the full calculation context');
+assert.equal(marketingReadScope({action:'v3.schema',sheet:'untrusted-table'}),null);assert.equal(marketingReadScope({action:'readTable',sheet:'KPI Track'}),null);assert.ok(selections.slice(0,4).every(s=>Array.isArray(s)));
+console.log('Scoped database reads exclude unrelated tables; writes, unknown requests and KPI calculations retain the complete context.');

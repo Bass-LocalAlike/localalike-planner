@@ -6,12 +6,12 @@ import {fallbackDraft} from '../studio/reminders';
 import {fingerprint} from './store.mjs';
 import {marketingDatabase} from './database';
 import type postgres from 'postgres';
+import {loadMarketingState} from './read-scope.mjs';
 import {executeMarketingAction} from './engine.mjs';
 const setup='Email delivery needs a verified sender connection. Reminder drafts and history are stored in Local Alike Supabase. No email has been sent.';
 function delivery(){const url=process.env.MARKETING_REMINDER_DELIVERY_URL,secret=process.env.MARKETING_REMINDER_DELIVERY_SECRET;if(!url||!secret)return null;const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||/script\.google\.com$|sheets\.googleapis\.com$/.test(parsed.hostname))throw Error('Unexpected reminder delivery destination');return {url,secret};}
 async function context(tx:postgres.TransactionSql,taskId:string,waitingId:string,actor:string,properties:Record<string,string>){
- const defs=await tx`select table_name,definition from marketing_runtime.table_definitions where dataset_id='live'`,records=await tx`select table_name,source_position,cell_values from marketing_runtime.records where dataset_id='live' order by table_name,source_position`;
- const state=Object.fromEntries(defs.map(d=>[d.table_name,{...d.definition,rows:[]}])) as Record<string,any>;for(const r of records)state[r.table_name].rows[r.source_position]=r.cell_values;
+ const state=await loadMarketingState(tx,{action:'v4.studio'},true);
  const data=executeMarketingAction(state,{action:'v4.studio',sheets:['Planner','Tracker','Project'],currentUserEmail:actor},{properties}).result as unknown as Dataset,all=entries(data),matches=all.filter(e=>e.source==='Tracker'&&e.record.id===taskId);
  if(matches.length!==1||!taskLate(data,matches[0].record))throw Error('This task is no longer overdue or its ID is not unique. Refresh before notifying.');
  const waiting=waitingId?all.find(e=>e.source==='Tracker'&&e.record.id===waitingId):undefined;if(waitingId&&(!waiting||!taskWorkflow(data,waiting).previous.some(e=>e.record.id===taskId)))throw Error('The previous-task relationship changed. Refresh before notifying.');
