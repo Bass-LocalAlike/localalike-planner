@@ -57,3 +57,7 @@ No existing source data is rewritten. No ownership evidence is copied into task 
 | Directory identity refresh | Does not attribute reassignment to directory editor | PASS `ownership-audit.cjs` |
 
 Production tests are read-only. Positive write paths use isolated synthetic identities/data; no claim of real employee acceptance, correction, reminder delivery or reassignment testing. Original requester/creator for old source records remains unknown where no evidence exists. A manually declared requester or administrator correction is explicitly a declaration with its own audit, not retroactively proven historical fact. Old name-only content senders are excluded from verified historical Sent by Me. Broken/missing original IDs remain unresolved pending evidence.
+
+## Release verification
+
+READY code `0dfcfeb322642bf1ed0e9ee563b8285e3be28cee`, deployment `dpl_E4Sd3HZkfGwNYHocNhLbn98bziRq`, existing canonical aliases. Full checks passed. Live read-only historical sender discovery and original details/follow-up controls verified; creator/requester remained explicitly unknown where evidence was absent. A controlled first-click disclosure bug found during smoke was corrected and verified. No source changes, native execution copies, ownership backfill or follow-up creation: new ownership tables remained empty after live checks. Private evidence/receiver-review/per-scenario reports are outside Git. See handoff/cutover for rollback and limits.
