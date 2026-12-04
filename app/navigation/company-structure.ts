@@ -1,6 +1,6 @@
 export const STRUCTURE_PAGES=[
  ['Assign Work','/assign-work','overview','Choose the receiving department and prepare a work request.'],
- ['My Requests','/my-requests','workspace.tasks','Track the requests you submit across departments.'],
+ ['My Requests','/my-requests','overview','Track the requests you submit across departments.'],
  ['Inbox','/inbox','overview','Notifications and decisions from the work you can access.'],
  ['Executive Work Hub','/executive-work','executive.dashboard','Incoming executive work and decisions.'],
  ['Executive Decisions','/executive-decisions','workspace.approvals','Executive review and acceptance.'],

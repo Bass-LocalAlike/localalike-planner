@@ -25,3 +25,7 @@ The settings form retains an uncertain write's original request in manager-scope
 ## Activation boundary
 
 This release enables configuration of acceptance scope, not request sending. The Assign Work brief remains a non-submitting preview. Request persistence/outbox, source-validated intake, notifications and an acceptance UI still require the documented intake activation gates. No grant has been made to a real user during verification. The existing Google sign-in handoff still blocks signed-in live browser verification; do not work around it or claim that browser check passed.
+
+## Request storage phase — 4 December 2026
+
+The current runtime now supports private personal drafts, submission to an explicitly configured active head, and sender/head inbox views. See [Saved requests](SAVED-REQUESTS.md) for the current authority, recovery and release boundaries. Earlier non-submitting descriptions are historical. Human acceptance and execution creation are still not exposed; no real grants were created.

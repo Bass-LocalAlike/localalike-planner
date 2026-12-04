@@ -32,3 +32,7 @@ Assign Work retains department selection and now offers an on-page brief preview
 - Add durable request/receipt/outbox storage, server-checked intake APIs and request-specific visibility. No API is exposed in this preparation release.
 - Implement source-validated request links, notifications, sent/incoming views and human acceptance UI against the same policy. Keep existing production records and source writers intact while Tracker migration remains staged.
 - Verify submit/clarify/accept/create/retry/revoke flows end to end with authorised accounts before enabling submission. Publishing, finance and message sending remain separate.
+
+## Request storage phase — 4 December 2026
+
+The current runtime now supports private personal drafts, submission to an explicitly configured active head, and sender/head inbox views. See [Saved requests](SAVED-REQUESTS.md) for the current authority, recovery and release boundaries. Earlier non-submitting descriptions are historical. Human acceptance and execution creation are still not exposed; no real grants were created.
