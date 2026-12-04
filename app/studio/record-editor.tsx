@@ -172,7 +172,7 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
    return <div key={row.id+':'+row.row}><article draggable={isContentWorkspace&&canSequence&&!taskBusy} onDragStart={()=>setDragTask(row.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const moving=taskRows.find(task=>task.id===dragTask);if(moving&&moving.id!==row.id)void moveTask(moving,index);setDragTask('');}} className={'studio-linked-task'+(isContentWorkspace&&quiet?' content-task-quiet':'')+(isContentWorkspace&&mine?' content-task-mine':'')} key={row.id+':'+row.row}>
     {isContentWorkspace?<div className="content-task-row">
      <details>
-      <summary><span><strong>{title}</strong>{mine&&<span className="content-my-task-label">My task</span>}<small>{row.id} · {stage} · {owner} · {deadline}{taskLate(data,row)&&' · Overdue'}</small></span></summary>
+      <summary className="site-native-chevron"><span><strong>{title}</strong>{mine&&<span className="content-my-task-label">My task</span>}<small>{row.id} · {stage} · {owner} · {deadline}{taskLate(data,row)&&' · Overdue'}</small></span></summary>
       <div className="content-task-expanded">
        {read('Task Brief')&&<p className="content-prose">{read('Task Brief')}</p>}
        {read('Priority')&&<p>Priority · {read('Priority')}</p>}
