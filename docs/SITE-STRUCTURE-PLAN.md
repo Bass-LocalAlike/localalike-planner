@@ -4,7 +4,7 @@ Approved scope: prepare navigation and page layouts first. Leave unfinished feat
 
 ## Shared navigation
 
-- My Work: existing My Tasks and My Approvals; My Requests is Updating.
+- My Work: My Tasks uses the shared personal calendar/list over authorised assigned records; My Approvals retains its existing flow and My Requests is Updating.
 - Assign Work: six department choices and a read-only intake requirements preview. No submit/save action yet.
 - Inbox: entry to the existing permission-filtered notification panel. Cross-department intake notifications are not implemented.
 - AI Office: existing workforce page and existing agents. All existing agents remain in Marketing; other department coordinators are setup pending.
@@ -40,3 +40,7 @@ Implement separately after structure review:
 7. Sent by me and Incoming to my department views with server-side visibility, memberships/delegation checks, stable request IDs and audit events.
 
 No payment, scheduler, role activation, financial authority or final approval changes are included in the structure release.
+
+## Shared work foundation
+
+My Tasks and all six work hubs now use one read-only calendar/list surface over existing authorised sources. Hub stages remain future intake design, not live request queues. Existing Studio and specialist editors remain available via source links. Source/domain/ownership and migration mapping: docs/SHARED-WORKSPACE-RECORD-MAP.md.

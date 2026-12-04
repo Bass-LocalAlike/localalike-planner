@@ -8,7 +8,7 @@ export function calendarDays(anchor:Date,weekly=false){
  return Array.from({length:count},(_,index)=>addDays(iso(first),index-offset));
 }
 
-export function weekSpans(items:Entry[],days:string[]){
+export function weekSpans<T extends {start:string;end:string;key:string}>(items:T[],days:string[]){
  const lanes:number[]=[];
  return items.filter(item=>item.start&&item.end>item.start&&item.start<=days[6]&&item.end>=days[0]).sort((a,b)=>a.start.localeCompare(b.start)||b.end.localeCompare(a.end)||a.key.localeCompare(b.key)).map(entry=>{
   const start=entry.start<days[0]?0:days.indexOf(entry.start),end=entry.end>days[6]?6:days.indexOf(entry.end);
