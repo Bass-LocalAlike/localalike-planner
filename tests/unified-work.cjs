@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),a
 const pg=new PGlite();let actor='assigner@example.test',heads=[{email:'head@example.test',effective:true,name:'Head',departments:['marketing']}],allowSource=true;
 const members=[{email:'assigner@example.test',name:'Assigner'},{email:'worker@example.test',name:'Worker'},{email:'head@example.test',name:'Head'},{email:'reviewer@example.test',name:'Reviewer'}];
 (async()=>{
-await pg.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA work_runtime; CREATE SCHEMA marketing_runtime; CREATE SCHEMA sales_runtime;
+await pg.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE localalike_sales_server; CREATE SCHEMA work_runtime; CREATE SCHEMA marketing_runtime; CREATE SCHEMA sales_runtime;
 CREATE TABLE work_runtime.assignment_requests(id text primary key,sender text not null,department text not null,state text not null,revision int not null,payload text not null,created_at text not null,updated_at text not null);
 CREATE TABLE work_runtime.assignment_request_receipts(mutation text primary key,actor text,fingerprint text,entity text,revision int,recorded_at text);
 CREATE TABLE work_runtime.assignment_request_events(entity text,revision int,mutation text unique,actor text,action text,fingerprint text,text text,details_json text,recorded_at text,primary key(entity,revision));
@@ -11,7 +11,7 @@ CREATE TABLE work_runtime.task_receipts(mutation text primary key,actor text,fin
 CREATE TABLE marketing_runtime.records(dataset_id text,table_name text,source_position int,record_id text,cell_values jsonb,revision bigint);
 CREATE TABLE marketing_runtime.table_definitions(dataset_id text,table_name text,definition jsonb);
 CREATE TABLE sales_runtime.records(LIKE marketing_runtime.records); CREATE TABLE sales_runtime.table_definitions(LIKE marketing_runtime.table_definitions);`);
-await pg.exec(fs.readFileSync('scripts/unified-work/schema.sql','utf8'));await pg.exec(fs.readFileSync('scripts/unified-work/monitor.sql','utf8'));
+await pg.exec(fs.readFileSync('scripts/unified-work/schema.sql','utf8'));await pg.exec(fs.readFileSync('scripts/unified-work/server-access.sql','utf8'));await pg.exec('GRANT USAGE ON SCHEMA work_runtime TO localalike_sales_server; SET ROLE localalike_sales_server');assert.equal((await pg.query('select count(*)::int n from work_runtime.work_followups')).rows[0].n,0);await pg.exec('RESET ROLE');await pg.exec(fs.readFileSync('scripts/unified-work/monitor.sql','utf8'));
 const {workDatabase}=await import('../lib/assignments/postgres-bridge.mjs');
 const wrap=client=>({unsafe:async(q,v=[])=>{const r=await client.query(q,v);return Object.assign(r.rows,{count:r.affectedRows??r.rows.length})}}),sql={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};const db=workDatabase(sql);
 const policyFiles=['lib/assignments/followup-policy.ts','lib/assignments/task-lifecycle.ts'];const cache=new Map();
