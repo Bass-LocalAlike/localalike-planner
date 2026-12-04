@@ -1,4 +1,5 @@
 'use client';
+import FollowupPanel from '@/app/work/followup-panel';
 import {enqueueSave} from '@/lib/save-queue';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDown, ArrowUp, Link2, Plus, Mail, CheckCircle2, ClipboardPlus, ExternalLink, Pencil} from "lucide-react";
@@ -24,7 +25,7 @@ import RichBrief from './rich-brief';
 import TaskRecommendations from './task-recommendations';
 import './popup-workspace.css';
 import type {StudioData} from './use-studio';
-export type EditTarget={tab?:'Details'|'KPIs'|'Tasks'|'History'|'Creators'|'Team';source:Source;record?:RecordRow;parent?:Entry;assign?:boolean;defaults?:Record<string,string>};
+export type EditTarget={followup?:boolean;tab?:'Details'|'KPIs'|'Tasks'|'History'|'Creators'|'Team';source:Source;record?:RecordRow;parent?:Entry;assign?:boolean;defaults?:Record<string,string>};
 const refField='Content Reference / Planner Row',typeField='Related Record Type';
 const protectedContent=new Set(['ID','Preference ID','Prior/Status']);
 function FieldControl({field,current,onChange}:{field:Field;current:string;onChange:(value:string)=>void}){
@@ -206,6 +207,7 @@ export default function RecordEditor({target,data,onClose,onSaved,onOpen,onPerfo
  {cancelling&&<Dialog open onOpenChange={setCancelling}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Cancel Content?</DialogTitle><DialogDescription>The content and its history will remain. Linked tasks and KPI records keep their current state. Your edits will also be saved.</DialogDescription></DialogHeader><Button variant="outline" onClick={()=>setCancelling(false)}>Keep content</Button><Button disabled={saving} onClick={()=>{setCancelling(false);void save(false,cancelValue);}}>Confirm cancellation</Button></DialogContent></Dialog>}
 
  {discardAction&&<Dialog open onOpenChange={isOpen=>{if(!isOpen)setDiscardAction(null);}}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Discard unsaved changes?</DialogTitle></DialogHeader><p>Your changes have not been saved.</p><Button variant="outline" onClick={()=>setDiscardAction(null)}>Keep Editing</Button><Button disabled={(!changed&&!teamDirty&&!creatorDirty)||saving} onClick={()=>{setDiscardAction(null);void save();}}>Save Changes</Button><Button onClick={()=>{const action=discardAction;setDiscardAction(null);action();}}>Discard Changes</Button></DialogContent></Dialog>}
+ {target.record&&<FollowupPanel initialOpen={target.followup} reference={'marketing:'+target.source+':'+target.record.id} onSaved={onSaved}/>}
  {linkedEditor&&<RecordEditor key={linkedEditor.record?.id} target={linkedEditor} data={data} onClose={()=>setLinkedEditor(null)} onSaved={onSaved} onOpen={next=>{if(next.source==='Tracker')setLinkedEditor(next);else if(next.record?.id===entry?.record.id)setLinkedEditor(null);else open(next);}}/>}
  {assigning&&entry&&<RecordEditor target={{source:'Tracker',parent:entry,defaults:{[typeField]:relationship(entry).type,[refField]:entry.record.id}}} data={data} onClose={()=>setAssigning(false)} onSaved={onSaved} onOpen={onOpen}/>}</DialogContent></Dialog>;
 }
