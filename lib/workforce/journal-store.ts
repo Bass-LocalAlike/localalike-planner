@@ -6,14 +6,14 @@ export class JournalConflict extends Error {readonly status=409;}
 const prefix='[AI-WORKFORCE:v1]\n';
 type Head={task:string;revision:number;base_hash:string;metadata:string;event_hashes:string};
 let ready:Promise<unknown>|undefined;
-async function database(){const db=env.DB;if(!db)throw Error('Conversation database unavailable. Your original save is retained.');ready??=db.batch([
+async function database(){if(process.env.MARKETING_STORAGE_PROVIDER==='supabase'){const {marketingDatabase}=await import('../marketing/database');const {journalDatabase}=await import('../marketing/journal-database.mjs');return journalDatabase(marketingDatabase()) as unknown as NonNullable<typeof env.DB>;}const db=env.DB;if(!db)throw Error('Conversation database unavailable. Your original save is retained.');ready??=db.batch([
  db.prepare('CREATE TABLE IF NOT EXISTS workforce_journal_heads (task TEXT PRIMARY KEY,revision INTEGER NOT NULL,base_hash TEXT NOT NULL,metadata TEXT NOT NULL,event_hashes TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS workforce_journal_events (task TEXT NOT NULL,event_hash TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(task,event_hash))'),
  db.prepare('CREATE TABLE IF NOT EXISTS workforce_journal_receipts (request TEXT PRIMARY KEY,task TEXT NOT NULL,actor TEXT NOT NULL,fingerprint TEXT NOT NULL,revision INTEGER NOT NULL,metadata TEXT NOT NULL,event_hashes TEXT NOT NULL)'),
 ]);try{await ready;}catch(e){ready=undefined;throw e;}return db;}
-export const journalAvailable=()=>!!env.DB;
+export const journalAvailable=()=>process.env.MARKETING_STORAGE_PROVIDER==='supabase'?!!process.env.SALES_DATABASE_URL:!!env.DB;
 const revision=(n:number,base:string)=>'journal:'+n+':'+base;
-export async function overlayJournals(data:Dataset){if(!env.DB||!data.tables?.Tracker)return data;const db=await database(),table=data.tables.Tracker,index=table.schema.headers.indexOf('Remarks');if(index<0)return data;
+export async function overlayJournals(data:Dataset){if(!journalAvailable()||!data.tables?.Tracker)return data;const db=await database(),table=data.tables.Tracker,index=table.schema.headers.indexOf('Remarks');if(index<0)return data;
  const heads=await db.prepare('SELECT task,revision,base_hash,metadata,event_hashes FROM workforce_journal_heads').all<Head>(),byTask=new Map((heads.results||[]).map(h=>[h.task,h]));
  const stored=new Map<string,Map<string,unknown>>(),visible=table.rows.filter(row=>byTask.has(row.id)).map(row=>row.id);
  for(let start=0;start<visible.length;start+=80){const ids=visible.slice(start,start+80),records=await db.prepare('SELECT task,event_hash,payload FROM workforce_journal_events WHERE task IN ('+ids.map(()=>'?').join(',')+')').bind(...ids).all<{task:string;event_hash:string;payload:string}>();for(const e of records.results||[]){if(!stored.has(e.task))stored.set(e.task,new Map());stored.get(e.task)!.set(e.event_hash,JSON.parse(e.payload));}}

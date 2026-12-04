@@ -1,3 +1,4 @@
+import {callStudio} from '@/lib/studio/server';
 import {queuedWrite} from '@/lib/save-receipts';
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -27,8 +28,7 @@ const ASSET_FIELDS=[
  ["Preview / Thumbnail","previewThumbnail"],["Tags","tags"],["Credit","credit"],["Remark","remark"],["About","about"],
 ] as const;
 
-function configuration(){const url=process.env.PLANNER_WRITE_URL,secret=process.env.PLANNER_WRITE_SECRET;if(!url||!secret)throw new Error("Marketing Operations connection is not configured");return {url,secret}}
-async function call(body:Record<string,unknown>,attempts=2){const {url,secret}=configuration();let last="Google Sheets did not respond";for(let attempt=0;attempt<attempts;attempt++){try{const response=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,secret}),cache:"no-store"});const result=await response.json() as AppsResult;if(result.ok)return result;last=result.error||`Google Sheets returned ${response.status}`}catch(error){last=error instanceof Error?error.message:last}}throw new Error(last)}
+async function call(body:Record<string,unknown>,attempts=2){return callStudio(body,attempts) as Promise<AppsResult>;}
 function selected(request:Request){const url=new URL(request.url),moduleName=url.searchParams.get("module") as ModuleName|null,moduleConfig=moduleName&&MODULES[moduleName];if(!moduleConfig)throw new Error("Unknown Marketing Operations module");const sheet=url.searchParams.get("sheet")||moduleConfig.sheets[0]||"";if(moduleConfig.sheets.length&&!moduleConfig.sheets.some(allowedSheet=>allowedSheet===sheet))throw new Error("Sheet is not assigned to this module");return {url,moduleName:moduleName!,moduleConfig,sheet}}
 async function access(request:Request,write=false){const user=await getChatGPTUser();if(!user)return {error:NextResponse.json({error:"Sign in required"},{status:401})};if(await getProjectScope(user.email)!==null)return {error:NextResponse.json({error:'Use the selected project in Projects & Campaigns.'},{status:403})};const {moduleConfig}=selected(request),permission=await pageAccess(user.email,moduleConfig.key);if(write?!permission.edit:!permission.view)return {error:NextResponse.json({error:write?"This page is read only for your account":"You do not have access to this page"},{status:403})};return {user,moduleConfig}}
 
@@ -93,14 +93,14 @@ export async function POST(request:Request){
  try{
   const allowed=await access(request,true);if("error" in allowed)return allowed.error;
   const {moduleName,sheet}=selected(request),body=await request.json() as {row?:number;id?:string;changes?:Record<string,unknown>;expectedId?:string;expectedValues?:Record<string,string>;requestId?:string;command?:string;remarks?:string};
-  if(moduleName==="operationLog"&&body.command==="resolve")return NextResponse.json(await call({action:"v3.resolveOperationLog",id:body.id,remarks:body.remarks}));
+  if(moduleName==="operationLog"&&body.command==="resolve")return NextResponse.json(await call({action:"v3.resolveOperationLog",id:body.id,remarks:body.remarks,actorEmail:allowed.user.email,requestId:body.requestId||'resolve:'+crypto.randomUUID()}));
   if(!body.changes||typeof body.changes!=="object"||Array.isArray(body.changes))return NextResponse.json({error:"No valid changes supplied"},{status:400});
   if(moduleName==="assets"){
    const fieldByHeader=new Map<string,string>(ASSET_FIELDS.map(([header,field])=>[header,field])),changes=Object.fromEntries(Object.entries(body.changes).flatMap(([header,value])=>{const field=fieldByHeader.get(header);return field&&field!=="assetId"?[[field,value]]:[]}));
-   return NextResponse.json(await queuedWrite(request,allowed.user.email,moduleName+":"+sheet,body,()=>call({action:body.row?"writeAsset":"createAsset",row:body.row,changes},1)));
+   return NextResponse.json(await queuedWrite(request,allowed.user.email,moduleName+":"+sheet,body,()=>call({action:body.row?"writeAsset":"createAsset",row:body.row,changes,actorEmail:allowed.user.email,requestId:body.requestId||'asset:'+crypto.randomUUID()},1)));
   }
   if(moduleName==="joinTours"&&!body.row)body.changes["Project Type"]="Join Tour";
-  const command={action:"v3.writeRecord",sheet,row:body.row,id:body.id,changes:body.changes,expectedId:body.expectedId,expectedValues:body.expectedValues,requestId:body.requestId};
+  const command={action:"v3.writeRecord",sheet,row:body.row,id:body.id,changes:body.changes,expectedId:body.expectedId,expectedValues:body.expectedValues,requestId:body.requestId||'marketing:'+crypto.randomUUID(),actorEmail:allowed.user.email};
   return NextResponse.json(await queuedWrite(request,allowed.user.email,moduleName+':'+sheet,body,async()=>{try{return await call(command,1)}catch(error){
    if(!String(error instanceof Error?error.message:error).includes('Unsupported API action'))throw error;
    return await call({action:'writeTable',sheet,row:body.row,changes:body.changes,expectedId:body.expectedId,expectedValues:body.expectedValues},1);

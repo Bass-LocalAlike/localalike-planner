@@ -1,4 +1,5 @@
 async function sourceCall(body:Record<string,unknown>,attempts=2){
+ if(process.env.MARKETING_STORAGE_PROVIDER==='supabase'){const {callMarketingDatabase}=await import('../marketing/database');return callMarketingDatabase(body);}
  const url=process.env.PLANNER_WRITE_URL,secret=process.env.PLANNER_WRITE_SECRET;
  if(!url||!secret)throw new Error('Studio connection is not configured');
  for(let attempt=0;attempt<attempts;attempt++){
