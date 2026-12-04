@@ -13,7 +13,7 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
  const hashBytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(Object.entries(body).sort(([a],[b])=>a.localeCompare(b)))));
  const requestHash=Array.from(new Uint8Array(hashBytes)).map(n=>n.toString(16).padStart(2,'0')).join('');
  for(const row of table.rows){const previous=(()=>{const a=decode(value(table,row,'Remarks'));return [...(a?.events||[]),...(a?.activityReceipts||[])].find(e=>e.requestId===body.requestId);})();if(previous){if(previous.actor!==actor||previous.requestHash!==requestHash)throw Error('Request ID already used for different work.');const a=decode(value(table,row,'Remarks'))!;return {ok:true,id:row.id,replayed:true,...(body.action==='answer'?{answerReceipt:answerNext(a,body.questionRef||'')}:{} )};}}
- let changes:Record<string,string>,expectedValues:Record<string,string>|undefined;
+ let changes:Record<string,string>,expectedValues:Record<string,string>|undefined,journalRow:import('../studio/model').RecordRow|undefined;
  let writeId=body.action==='assign'?undefined:body.id;
  if(body.action==='chat'){
   const root=table.rows.find(r=>r.id===body.id),rootAssignment=root&&decode(value(table,root,'Remarks'));
@@ -21,9 +21,9 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   const related=value(table,root,'Related Record Type'),source=related==='Project'?'Project':related==='Content'?'Planner':'';
   if(!source||!await canReadParent(source,value(table,root,'Content Reference / Planner Row')))throw Error('Conversation project access required.');
   const continuations=table.rows.filter(r=>{const a=decode(value(table,r,'Remarks'));return a?.conversationRootId===root.id&&a.profile===rootAssignment.profile;}).sort((a,b)=>(decode(value(table,b,'Remarks'))!.events.at(-1)?.at||'').localeCompare(decode(value(table,a,'Remarks'))!.events.at(-1)?.at||''));
-  const currentRow=continuations[0]||root,raw=value(table,currentRow,'Remarks'),current=decode(raw)!;
+  const currentRow=continuations[0]||root; journalRow=currentRow;const raw=value(table,currentRow,'Remarks'),current=decode(raw)!;
   const next=advance(current,'message',body,actor,at);Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});
-  try{changes={Remarks:encode(next,28000)};expectedValues={Remarks:raw};writeId=currentRow.id;}
+  try{changes={Remarks:encode(next,currentRow.workforceRevision?Number.MAX_SAFE_INTEGER:28000)};expectedValues={Remarks:raw};writeId=currentRow.id;}
   catch(error){
    if(!(error instanceof Error)||!error.message.startsWith('Task history is full.'))throw error;
    const assignment:Assignment={version:1,profile:rootAssignment.profile,conversationRootId:root.id,state:'queued',events:[{at,actor,action:'message',text:text(body.text,3000),requestId:body.requestId,requestHash}]};
@@ -46,9 +46,9 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   if(body.deadline)changes.Deadline=body.deadline;
   const initial=table.schema.fields.find(f=>f.name==='Status')?.options?.find(s=>s==='Not Started');if(initial)changes.Status=initial;
  }else{
-  const row=table.rows.find(r=>r.id===body.id);if(!row)throw Error('Task unavailable.');
+  const row=table.rows.find(r=>r.id===body.id);journalRow=row;if(!row)throw Error('Task unavailable.');
   const raw=value(table,row,'Remarks'),current=decode(raw);if(!current)throw Error('This is not a workforce assignment.');
-  if(body.expectedRemarks!==raw)throw Error('This task changed. Refresh before applying your update.');
+  if(body.expectedRemarks!==(row.workforceRevision||raw)&&body.expectedRemarks!==raw)throw Error('This task changed. Refresh before applying your update.');
   if((current.lifecycle&&current.lifecycle.state!=='waiting'||current.state==='approved'||/^(completed|done|cancelled|canceled|superseded|archived)$/i.test(value(table,row,'Status')))&&!['message','summarize','complete','setAgent','meeting_close','activity_end'].includes(body.action))throw Error('This work is in History. Retain the record instead of restarting or changing its decisions.');
   if(body.action==='question_close'&&body.disposition!=='withdrawn'&&!isOwner(actor))throw Error('Only the owner may cancel or supersede a decision.');
   if(body.action==='question_close'&&body.disposition==='superseded'&&!questionRecords(current).some(q=>q.ref===body.replacementRef&&q.ref!==body.questionRef))throw Error('Link the existing replacement question.');
@@ -96,11 +96,11 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
    if(!isOwner(actor))throw Error('Only the Marketing Lead can switch agents on or off.');
    if(control?.id!==body.id||!PROFILES.some(p=>p.id===body.profile)||typeof body.enabled!=='boolean')throw Error('Refresh the team control record.');
    next={...current,agentControls:{...current.agentControls,[body.profile!]:body.enabled},events:[...current.events,{at,actor,action:'setAgent',text:body.profile+' turned '+(body.enabled?'on':'off')+'. Scope and final approval boundaries remain unchanged.'}]};
-  }else next=advance(current,body.action,body,actor,at);if(!body.action.startsWith('activity_'))Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next)};expectedValues={Remarks:raw};
+  }else next=advance(current,body.action,body,actor,at);if(!body.action.startsWith('activity_'))Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next,row.workforceRevision?Number.MAX_SAFE_INTEGER:48000)};expectedValues={Remarks:raw};
  }
  for(const field of Object.keys(changes)){const schema=table.schema.fields.find(f=>f.name===field);if(!schema?.editable||schema.formulaControlled)throw Error('Task field is unavailable for safe editing: '+field);}
- // The existing locked write validates permanent relationships, optimistic values,
- // request replay and Tracker operation-log processing. Do not duplicate its journal.
- const result=await call({action:'v4.writeRecord',sheet:'Tracker',id:writeId,changes,expectedValues,requestId:body.requestId,actorEmail:actor}) as Record<string,unknown>;if(body.action==='answer'){const current=decode(changes.Remarks)!;return {...result,answerReceipt:answerNext(current,body.questionRef||'')};}return result;
+ // Migrated journals use atomic database revisions/receipts; task creation keeps
+ // the existing locked source write and permanent relationship validation.
+ const result=await call({...(journalRow?.workforceRevision?{workforceRevision:journalRow.workforceRevision,workforceBaseRaw:journalRow.workforceBaseRaw,workforceFingerprint:requestHash}:{}),action:'v4.writeRecord',sheet:'Tracker',id:writeId,changes,expectedValues,requestId:body.requestId,actorEmail:actor}) as Record<string,unknown>;if(body.action==='answer'){const current=decode(changes.Remarks)!;return {...result,answerReceipt:answerNext(current,body.questionRef||'')};}return result;
 }
-export function queue(table:Table){return table.rows.flatMap(row=>{const raw=value(table,row,'Remarks'),assignment=decode(raw);return assignment?[{id:row.id,parentId:value(table,row,'Content Reference / Planner Row'),parentSource:value(table,row,'Related Record Type')==='Project'?'Project':value(table,row,'Related Record Type')==='Content'?'Planner':undefined,title:value(table,row,'Task Description'),brief:value(table,row,'Task Brief'),deadline:value(table,row,'Deadline'),assignee:value(table,row,'Assigned To'),taskStatus:value(table,row,'Status'),raw,assignment}]:[];});}
+export function queue(table:Table){return table.rows.flatMap(row=>{const raw=value(table,row,'Remarks'),assignment=decode(raw);return assignment?[{id:row.id,parentId:value(table,row,'Content Reference / Planner Row'),parentSource:value(table,row,'Related Record Type')==='Project'?'Project':value(table,row,'Related Record Type')==='Content'?'Planner':undefined,title:value(table,row,'Task Description'),brief:value(table,row,'Task Brief'),deadline:value(table,row,'Deadline'),assignee:value(table,row,'Assigned To'),taskStatus:value(table,row,'Status'),raw:row.workforceRevision||raw,assignment}]:[];});}

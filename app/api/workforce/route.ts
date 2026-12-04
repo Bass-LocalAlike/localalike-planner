@@ -8,7 +8,7 @@ import {queue,saveAssignment,type Command} from '@/lib/workforce/service';
 import {projectCategory,value,type Dataset} from '@/lib/studio/model';
 const headers={'Cache-Control':'no-store'};
 class SourceFailure extends Error {}
-async function writeCall(body:Record<string,unknown>){try{return await callStudio(body,1);}catch{throw new SourceFailure('The source did not confirm this save. Retry the original request to recover its result.');}}
+async function writeCall(body:Record<string,unknown>){try{return await callStudio(body,1);}catch(error){if(error instanceof Error&&'status' in error&&error.status===409)throw error;throw new SourceFailure('The source did not confirm this save. Retry the original request to recover its result.');}}
 async function context(){const user=await getChatGPTUser();if(!user)return null;const permission=await pageAccess(user.email,'marketing.tasks');return {user,permission};}
 async function parents(email:string){
  const result:Array<{source:'Planner'|'Project';id:string;title:string}>=[];
@@ -41,4 +41,4 @@ export async function POST(request:Request){try{
  const raw=await request.text();if(raw.length>200000)return NextResponse.json({error:'Request too large'},{status:413,headers});const body=JSON.parse(raw) as Command;
  const result=await saveAssignment(writeCall,body,ctx.user.email,async(source,id)=>(await parents(ctx.user.email)).some(p=>p.source===source&&p.id===id));
  return NextResponse.json(result,{headers});
- }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Assignment could not be saved'},{status:error instanceof SourceFailure?502:400,headers});}}
+ }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Assignment could not be saved'},{status:error instanceof SourceFailure?502:error instanceof Error&&'status' in error&&error.status===409?409:400,headers});}}

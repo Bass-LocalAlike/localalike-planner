@@ -1,4 +1,4 @@
-export async function callStudio(body:Record<string,unknown>,attempts=2){
+async function sourceCall(body:Record<string,unknown>,attempts=2){
  const url=process.env.PLANNER_WRITE_URL,secret=process.env.PLANNER_WRITE_SECRET;
  if(!url||!secret)throw new Error('Studio connection is not configured');
  for(let attempt=0;attempt<attempts;attempt++){
@@ -12,4 +12,11 @@ export async function callStudio(body:Record<string,unknown>,attempts=2){
   return result;
  }
  throw new Error('Google Sheets did not respond');
+}
+
+export async function callStudio(body:Record<string,unknown>,attempts=2){
+ const {journalAvailable,overlayJournals,writeJournal}=await import('../workforce/journal-store');
+ if(body.workforceRevision){if(!journalAvailable())throw Error('Conversation database unavailable. Retry the original save.');return writeJournal(body);}
+ const result=await sourceCall(body,attempts);
+ return body.action==='v4.studio'&&journalAvailable()?overlayJournals(result as unknown as import('./model').Dataset):result;
 }

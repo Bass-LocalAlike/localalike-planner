@@ -1,7 +1,7 @@
 export type Source='Planner'|'Tracker'|'Project'|'Exhibition';
 export type Category='Content'|'Tasks'|'Projects'|'Exhibitions'|'Join-Tour';
 export type Field={name:string;column:number;editable:boolean;id?:boolean;derived?:boolean;formulaControlled?:boolean;type?:string;multiple?:boolean;options?:string[]};
-export type RecordRow={row:number;id:string;values:string[];rawDates?:Record<string,string>};
+export type RecordRow={workforceRevision?:string;workforceBaseRaw?:string;row:number;id:string;values:string[];rawDates?:Record<string,string>};
 export type Table={sheet:Source;schema:{headers:string[];fields:Field[]};rows:RecordRow[]};
 export type Dataset={tables:Partial<Record<Source,Table>>;completedStatuses:string[];syncedAt:string};
 export type Entry={key:string;source:Source;category:Category;record:RecordRow;title:string;status:string;start:string;end:string;dateField?:string;milestones?:{field:string;label:string;date:string}[];milestone?:boolean;dateMarker?:boolean};
