@@ -84,3 +84,5 @@
 .company-page-title {display:flex;align-items:center;min-height:36px;padding:5px 8px;color:var(--foreground);font-size:14px}
 @media(max-width:760px){.company-page-title{padding-inline:3px;font-size:13px}}
 @media(max-width:760px){.company-shell .company-navigation.direct-menu .company-rail{grid-column:1/-1;width:auto}.company-shell .company-navigation.direct-menu .company-rail>button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-inline:16px;width:100%}.company-shell .company-navigation.direct-menu .company-rail>button>span{display:inline;font-size:13px}}
+
+.company-menu-category{min-width:0;padding-top:16px}.company-menu-category:first-child{padding-top:6px}.company-menu-category>h3{margin:0;padding:4px 15px 6px;color:var(--muted-foreground);font-size:11px;line-height:1.5;font-weight:600;letter-spacing:.025em}

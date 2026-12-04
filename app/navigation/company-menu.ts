@@ -35,3 +35,18 @@ export const COMPANY_MENU=[
 ] as const;
 export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
 export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
+
+/** Page identities stay unchanged; categories only organize the Marketing menu. */
+export const MARKETING_MENU_CATEGORIES=[
+ {label:'Work & planning',pages:['Marketing Overview','Marketing Work Hub','Studio','Task Management']},
+ {label:'Campaigns & experiences',pages:['Projects & Campaigns','Exhibitions & Booths','Join Tour','Long-Term Partnerships']},
+ {label:'Content & creative',pages:['Ideation','Assets','UGC Management']},
+ {label:'Promotion & engagement',pages:['Advertisement','Link Tracker','Engagement']},
+ {label:'Insights & performance',pages:['Performance','KPI Performance','Reports','Competition']},
+ {label:'Team & activity',pages:['Chats','Comments','Operation Log']},
+] as const;
+export function menuSections(groupId:string,items:typeof MENU_ITEMS){
+ const groupItems=items.filter(item=>item.groupId===groupId);
+ if(groupId!=='marketing')return [{label:'',items:groupItems}];
+ return MARKETING_MENU_CATEGORIES.map(category=>({label:category.label,items:category.pages.flatMap(page=>groupItems.filter(item=>item.page===page))})).filter(section=>section.items.length>0);
+}
