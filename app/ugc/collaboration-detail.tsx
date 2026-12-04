@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowRight,Check,CheckCircle2,Copy,ExternalLink,FilePenLine,Link2,Plus,Save,Trash2} from 'lucide-react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
+import {CollaborationLoadState} from './load-state';
 import {Button} from '@/components/ui/button';
 import type {UGCRow,UGCRights} from '@/lib/ugc/server';
 import type {DeliverableDraft,DraftItem} from '@/lib/ugc/draft';
@@ -18,7 +19,7 @@ type Tab='summary'|'deliverables'|'reports'|'activity';
 const blankItem=():DraftItem=>({platform:'Instagram',type:'',quantity:'1',brief:'',dueDate:''});
 const editFields={experience:'Experience / Tour',date:'Experience Date',guests:'Guests',price:'Standard Price (THB)',cost:'Direct Cost (THB)',proposedDiscount:'Proposed Discount (%)',scope:'Agreed Marketing Scope',assignedTo:'Assigned To',nextAction:'Next Action',followUpDate:'Follow-up Date',agreementUrl:'Agreement URL',notes:'Notes'};
 export default function CollaborationDetail({id,rights,canEdit,guidelines,onClose,onChanged}:{id:string;rights:UGCRights;canEdit:boolean;guidelines:UGCRow[];onClose:()=>void;onChanged:()=>void}){
- const [data,setData]=useState<Detail|null>(null),[tab,setTab]=useState<Tab>('summary'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const [data,setData]=useState<Detail|null>(null),[tab,setTab]=useState<Tab>('summary'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[detailLoading,setDetailLoading]=useState(true),[notice,setNotice]=useState('');
  const [editing,setEditing]=useState(false),[form,setForm]=useState<Record<string,string>>({}),[action,setAction]=useState(''),[reason,setReason]=useState(''),[discount,setDiscount]=useState('');
  const [items,setItems]=useState<DraftItem[]>([]),[draft,setDraft]=useState<DeliverableDraft|null>(null),[draftReady,setDraftReady]=useState(false),[dirty,setDirty]=useState(false),[draftError,setDraftError]=useState(''),[closing,setClosing]=useState(false);
  const [copied,setCopied]=useState(false),[review,setReview]=useState<Record<string,string>>({}),[editDeliverable,setEditDeliverable]=useState('');
@@ -26,11 +27,11 @@ export default function CollaborationDetail({id,rights,canEdit,guidelines,onClos
  const initialized=useRef(false),bodyRef=useRef<HTMLDivElement>(null),actionRef=useRef<HTMLFormElement>(null),errorRef=useRef<HTMLParagraphElement>(null);
  useEffect(()=>{if(action)actionRef.current?.scrollIntoView({block:'center',behavior:'smooth'});},[action]);
  useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'center',behavior:'smooth'});},[error]);
- const load=useCallback(async()=>{setData(await ugcRead<Detail>('getCollaboration',{collaborationId:id}));},[id]);
- useEffect(()=>{void load().catch(e=>setError(String(e.message||e)));},[load]);
+ const load=useCallback(async()=>{setDetailLoading(true);setError('');try{setData(await ugcRead<Detail>('getCollaboration',{collaborationId:id}));}catch(e){setError(e instanceof Error?e.message:'Could not load this collaboration.');throw e;}finally{setDetailLoading(false);}},[id]);
+ useEffect(()=>{void load().catch(()=>{});},[load]);
  const loadDraft=useCallback(async()=>{
   setDraftReady(false);setDraftError('');
-  try{const response=await fetch('/api/ugc/draft?'+new URLSearchParams({collaborationId:id}),{cache:'no-store'}),body=await response.json() as {draft:DeliverableDraft|null;error?:string};if(!response.ok)throw Error(body.error||'Could not load saved draft.');setDraft(body.draft);if(body.draft)setItems(body.draft.items);setDraftReady(true);}
+  try{const response=await fetch('/api/ugc/draft?'+new URLSearchParams({collaborationId:id}),{cache:'no-store',signal:AbortSignal.timeout(45000)}),body=await response.json() as {draft:DeliverableDraft|null;error?:string};if(!response.ok)throw Error(body.error||'Could not load saved draft.');setDraft(body.draft);if(body.draft)setItems(body.draft.items);setDraftReady(true);}
   catch(e){setDraftError(e instanceof Error?e.message:'Could not load saved draft.');}
  },[id]);
  useEffect(()=>{void loadDraft();},[loadDraft]);
@@ -74,7 +75,7 @@ export default function CollaborationDetail({id,rights,canEdit,guidelines,onClos
  return <Dialog open onOpenChange={open=>{if(!open)requestClose();}}><DialogContent className="ugc-dialog ugc-detail ugc-workspace" onEscapeKeyDown={e=>{if(dirty||busy){e.preventDefault();requestClose();}}} onInteractOutside={e=>{if(dirty||busy){e.preventDefault();requestClose();}}}>
   <div className="ugc-workspace-head"><DialogHeader><DialogTitle>{r?val(r,'Experience / Tour'):'Collaboration details'}</DialogTitle></DialogHeader>{r&&<div className="ugc-detail-summary"><span>{id}</span><span>{val(data?.creator,'Creator Name')}</span><span>{dateLabel(r['Experience Date'])}</span><span className={'ugc-pill '+(stage===4?'ugc-green':'')}>{val(r,'Collaboration Status')}</span></div>}</div>
   <div className="ugc-workspace-body" ref={bodyRef}>
-   {!data&&<p role="status">Loading collaboration…</p>}
+   {!data&&<CollaborationLoadState loading={detailLoading} error={error} onRetry={()=>void load().catch(()=>{})}/>}
    {data&&r&&<>
     <ol className="ugc-workflow" aria-label="Collaboration workflow">{workflowLabels.map((label,index)=><li key={label} className={index===stage?'current':index<stage?'done':''}><button type="button" disabled={index>stage} aria-current={index===stage?'step':undefined} onClick={()=>navigate(index<=1?(index===0?'summary':'deliverables'):index===2?'reports':index===3?'reports':'summary')}><span>{index<stage?<Check size={13}/>:index+1}</span><strong>{label}</strong></button></li>)}</ol>
     <div className="ugc-next-step"><div><small>{stage===4?'COMPLETE':'NEXT STEP'}</small><p>{subtitle}</p></div>{tab==='summary'&&stage!==4&&<Button onClick={()=>navigate(confirmed?'reports':'deliverables')}>{confirmed?(awaiting?'Review submissions':'Get reporting link'):'Review & deliverables'}<ArrowRight/></Button>}</div>
