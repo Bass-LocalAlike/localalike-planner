@@ -37,8 +37,8 @@ export async function POST(request:Request){try{
  const ctx=await context();if(!ctx)return NextResponse.json({error:'Sign in required'},{status:401,headers});if(!ctx.permission.edit)return NextResponse.json({error:'Task editing permission required'},{status:403,headers});
  if(request.headers.get('origin')&&request.headers.get('origin')!==new URL(request.url).origin)return NextResponse.json({error:'Use the planner to save this assignment.'},{status:403,headers});
  if(!request.headers.get('content-type')?.includes('application/json'))return NextResponse.json({error:'JSON request required'},{status:415,headers});
- if(Number(request.headers.get('content-length'))>50000)return NextResponse.json({error:'Request too large'},{status:413,headers});
- const raw=await request.text();if(raw.length>50000)return NextResponse.json({error:'Request too large'},{status:413,headers});const body=JSON.parse(raw) as Command;
+ if(Number(request.headers.get('content-length'))>200000)return NextResponse.json({error:'Request too large'},{status:413,headers});
+ const raw=await request.text();if(raw.length>200000)return NextResponse.json({error:'Request too large'},{status:413,headers});const body=JSON.parse(raw) as Command;
  const result=await saveAssignment(writeCall,body,ctx.user.email,async(source,id)=>(await parents(ctx.user.email)).some(p=>p.source===source&&p.id===id));
  return NextResponse.json(result,{headers});
  }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Assignment could not be saved'},{status:error instanceof SourceFailure?502:400,headers});}}

@@ -43,7 +43,7 @@ export function decode(raw:string):Assignment|null {
  return data;
  }catch{return null;}
 }
-export function encode(data:Assignment){const raw=PREFIX+JSON.stringify(data);if(raw.length>28000)throw Error('Task history is full. Keep this record and create a follow-up assignment.');return raw;}
+export function encode(data:Assignment,limit=48000){const raw=PREFIX+JSON.stringify(data);if(raw.length>limit)throw Error('Task history is full. Keep this record and create a follow-up assignment.');return raw;}
 export function text(value:unknown,max=6000){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error('Enter text within the allowed length.');return value.trim();}
 export function safeUrl(value:unknown){if(!value)return '';const url=new URL(text(value,2000));if(url.protocol!=='https:')throw Error('Deliverable links must use HTTPS.');return url.href;}
 export function advance(current:Assignment,action:string,input:{answerAt?:string;answerReason?:string;lateConsequence?:string;answerSourceUrl?:string;nextAction?:string;waitingOwner?:string;handoffTaskId?:string;handoffReceiptId?:string;handoffProfile?:ProfileId;disposition?:'withdrawn'|'cancelled'|'superseded';replacementRef?:string;replacementTaskId?:string;quickReview?:unknown;text?:unknown;questionRef?:string;url?:unknown;qualityDecision?:unknown;providerMessageId?:unknown;providerThreadId?:unknown;recipientEmail?:unknown;senderEmail?:unknown;emailKind?:unknown},actor:string,at:string):Assignment{

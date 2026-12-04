@@ -39,7 +39,7 @@ assert.throws(()=>advance(final.assignment,'block',{text:'no'},actor,'now'),/App
 assert.throws(()=>advance({...final.assignment,state:'working'},'submit',{text:'unsafe',url:'javascript:alert(1)'},actor,'now'),/HTTPS/);
 assert.throws(()=>advance({...final.assignment,state:'working',profile:'video'},'submit',{text:'Only an editing plan'},actor,'now'),/playable/);
 assert.equal(decode('[AI-WORKFORCE:v1]\n{}'),null);assert.equal(decode('Existing remarks are preserved'),null);
-assert.throws(()=>encode({...final.assignment,events:[{at:'now',actor,action:'message',text:'x'.repeat(30000)}]}),/history is full/);
+assert.throws(()=>encode({...final.assignment,events:[{at:'now',actor,action:'message',text:'x'.repeat(50000)}]}),/history is full/);
 console.log('PASS workforce service: assignment → message → start → deliverable → revision → return → approval; replay, conflicts, parent access, directory and URL boundaries. Synthetic fixture only; not proof of live automation.');
 
 // Real request state transitions and delivery evidence remain separate from preparation.
@@ -171,3 +171,6 @@ await saveAssignment(chatCall,{...chatBody,requestId:'chat-next-message-002',tex
 assert.equal(chatTable.rows.length,2);assert.equal(queue(chatTable).find(t=>t.id===continuation.id).assignment.events.length,2);
 await assert.rejects(()=>saveAssignment(chatCall,{...chatBody,id:continuation.id,requestId:'chat-reject-root-003'},actor,async()=>true),/standing conversation/);
 console.log('PASS full chat rolls over without trimming history, changing controls, inventing business work, bypassing parent access or duplicating retries.');
+// Reserve space above the normal conversation rollover for decisions on old questions.
+const nearCapacity={version:1,profile:'coordinator',state:'working',events:[{at:'2026-01-01T00:00:00Z',actor,action:'message',text:'x'.repeat(27900)}]};
+assert.ok(encode(nearCapacity).length>28000);assert.throws(()=>encode(nearCapacity,28000),/history is full/);
