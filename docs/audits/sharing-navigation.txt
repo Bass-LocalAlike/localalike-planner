@@ -1,0 +1,183 @@
+SOURCE: app/[section]/page.tsx
+import { notFound, redirect } from "next/navigation";
+import {futurePages} from "../navigation/company-menu";
+import Dashboard from "../page";
+
+const sections = {
+  "ai-workforce": "AI Workforce",
+  ugc: "UGC Management",
+  "studio":"Studio",
+  "marketing-overview": "Marketing Overview",
+  projects: "Projects & Campaigns",
+  exhibitions: "Exhibitions & Booths",
+  tasks: "Task Management",
+  team: "Team Management",
+  "operation-log": "Operation Log",
+  engagement: "Engagement",
+  reports: "Reports",
+  chats: "Chats",
+  campaign: "Campaign",
+  "assign-marketing": "Assign to Marketing",
+  planner: "Planner",
+  "outsource-team": "Outsource Team",
+  calendar: "Marketing Calendar",
+  "join-tour": "Join Tour",
+  leads: "Leads",
+  ideation: "Ideation",
+  competition: "Competition",
+  "get-reports": "Get Reports",
+  "post-today": "Post Today",
+  "link-tracker": "Link Tracker",
+  "sales-performance": "Sales Performance",
+  pipeline: "Sales Pipeline",
+  itinerary: "Itinerary",
+  performance: "Performance",
+  comments: "Comments",
+  assets: "Assets",
+  connections: "Connections",
+  roles: "Roles",
+  "project-performance": "Project Performance",
+  operation: "Operation",
+  "operations-itinerary":"Operations Itinerary",
+  "project-reports": "Project Reports",
+  "marketing-tracks": "Marketing Tracks",
+} as const;
+
+export default async function DashboardSection({
+  params,
+}: {
+  params: Promise<{ section: string }>;
+}) {
+  const { section } = await params;
+  if(section==="projects")redirect("/studio?types=Projects");
+  if(section==="exhibitions")redirect("/studio?types=Exhibitions");
+  if(section==="join-tour")redirect("/studio?types=Join-Tour");
+  if(section==="assign-marketing")redirect("/assign-work");
+  if(section==="planner")redirect("/studio?types=Content");
+  if(section==="tasks")redirect("/studio?types=Tasks");
+  if(section==="calendar")redirect("/studio");
+  const initialPage = sections[section as keyof typeof sections] || futurePages.find(([,path])=>path==="/"+section)?.[0];
+  if (!initialPage) notFound();
+  return <Dashboard initialPage={initialPage} />;
+}
+
+
+SOURCE: app/navigation/company-menu.ts
+import {BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug} from 'lucide-react';
+import {STRUCTURE_PAGES} from './company-structure';
+import AIOrb from '../workforce/ai-orb';
+export const futurePages=[
+ ...STRUCTURE_PAGES,
+ ['Long-Term Partnerships','/long-term-partnerships','marketing.partnerships','Track partner relationships, commitments and review dates.'],
+ ['Personalized Dashboard','/executive-dashboard','executive.dashboard','A personalized view of company performance, priorities and decisions.'],
+ ['My Team Tasks','/my-team-tasks','workspace.tasks',"Tasks assigned to your department, within your existing access."],
+ ['My Tasks','/my-tasks','workspace.tasks','Your assigned work across company departments.'],
+ ['My Approvals','/my-approvals','workspace.approvals','Pending decisions, with links to their original modules.'],
+ ['Advertisement','/advertisement','marketing.advertisement','Plan and monitor advertising campaigns.'],
+ ['Bookings & Departures','/bookings-departures','operations.bookings','Coordinate bookings, departures and delivery readiness.'],
+ ['Suppliers & Communities','/suppliers-communities','operations.partners','Manage operational partners and community relationships.'],
+ ['Issues & Incidents','/issues-incidents','operations.incidents','Track company operational issues and their resolution.'],
+ ['Budgets','/budgets','finance.budgets','Review budgets, allocations and spending plans.'],
+ ['Expenses & Reimbursements','/expenses-reimbursements','finance.expenses','Submit, review and track business expense claims.'],
+ ['Invoices & Payments','/invoices-payments','finance.invoices','Track invoices and payment status alongside your accounting system.'],
+ ['Employee Directory','/employee-directory','people.directory','Find colleagues, departments and contact information.'],
+ ['Leave Requests','/leave-requests','people.leave','Manage leave requests and team availability.'],
+ ['SOPs & Policies','/sops-policies','resources.policies','Find approved company procedures and policies.'],
+ ['Shared Documents','/shared-documents','resources.documents','Find company reference documents and shared resources.'],
+] as const;
+export type FuturePage=(typeof futurePages)[number][0];
+export const COMPANY_MENU=[
+ {id:'workspace',label:'My Work',icon:UserRound,description:'Your work & decisions',items:[['My Tasks','My tasks',ListTodo],['My Team Tasks',"My team’s tasks",Users],['My Requests','My requests',ClipboardList],['My Approvals','My decisions',FileCheck2]]},
+ {id:'assign',label:'Assign Work',icon:ClipboardPlus,description:'Send work to a department',items:[['Assign Work','Assign work',ClipboardPlus]]},
+ {id:'inbox',label:'Inbox',icon:MessagesSquare,description:'Notifications & handovers',items:[['Inbox','Inbox',MessagesSquare]]},
+ {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Company overview',ChartNoAxesCombined],['Executive Work Hub','Work hub',ClipboardList],['Executive Decisions','Executive decisions',FileCheck2]]},
+ {id:'marketing',label:'Marketing',icon:Megaphone,description:'Plan, create & coordinate',items:[['Marketing Overview','Overview',LayoutDashboard],['Marketing Work Hub','Work hub',ClipboardList],['Studio','Studio',CalendarDays],['Task Management','Tasks',ListTodo],['Projects & Campaigns','Projects & campaigns',Target],['Exhibitions & Booths','Exhibitions & booths',Store],['Join Tour','Join tours',TicketsPlane],['Long-Term Partnerships','Partnerships',Handshake],['Assets','Assets',Images],['Ideation','Ideas',Lightbulb],['Advertisement','Advertising',Megaphone],['Chats','Chats',MessagesSquare],['Comments','Comments',MessageSquareText],['Operation Log','Operation log',History],['Performance','Performance',ChartColumn],['KPI Performance','KPI performance',Target],['Reports','Reports',FileChartColumn],['UGC Management','Creators & UGC',Camera],['Competition','Competition',ScanSearch],['Link Tracker','Links & tracking',Link2],['Engagement','Engagement',HeartHandshake]]},
+ {id:'central',label:'Central Team',icon:Users,description:'Company support & shared services',items:[['Central Overview','Overview',LayoutDashboard],['Central Work Hub','Work hub',ClipboardList],['Company Support','Company support',HeartHandshake],['Team Management','Team management',Users],['Employee Directory','Employee directory',ContactRound],['Leave Requests','Leave requests',CalendarCheck],['SOPs & Policies','SOPs & policies',ShieldCheck],['Shared Documents','Shared documents',FolderOpen],['Budgets','Budgets',Wallet],['Expenses & Reimbursements','Expenses & reimbursements',Receipt],['Invoices & Payments','Invoices & payments',NotebookPen]]},
+ {id:'sales',label:'Sales',icon:ChartNoAxesCombined,description:'Customers, opportunities & bookings',items:[['Sales Performance','Overview & targets',ChartColumn],['Sales Work Hub','Work hub',ClipboardList],['Sales Pipeline','Sales pipeline',Workflow],['Leads','Leads',ContactRound],['Customers & Contacts','Customers & contacts',ContactRound],['Proposals & Quotations','Proposals & quotations',FileCheck2],['Bookings','Bookings',TicketsPlane]]},
+ {id:'operations',label:'Operations',icon:Building2,description:'Itineraries, tours & delivery',items:[['Operations Overview','Overview',LayoutDashboard],['Operations Work Hub','Work hub',ClipboardList],['Itinerary','Itinerary management',Route],['Operations Itinerary','Operations itinerary',Route],['Tour Calendar','Tour calendar',CalendarDays],['Operation','Tour operations',ClipboardList],['Bookings & Departures','Bookings & departures',PlaneTakeoff],['Suppliers & Communities','Suppliers & communities',MapPinned],['Issues & Incidents','Issues & incidents',TriangleAlert]]},
+ {id:'projects',label:'Project Teams',icon:BriefcaseBusiness,description:'Project planning & handovers',items:[['Project Performance','Project portfolio',ChartColumn],['Project Work Hub','Work hub',ClipboardList],['Project Reports','Reports',FileChartColumn],['Marketing Tracks','Marketing tracks',Target]]},
+ {id:'ai',label:'AI Office',icon:AIOrb,description:'Coordinators & agents',items:[['AI Workforce','AI Office',AIOrb]]},
+ {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','Access & roles',KeyRound],['Connections','Connections',Plug]]},
+] as const;
+export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
+export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
+
+/** Page identities stay unchanged; categories only organize the Marketing menu. */
+export const MARKETING_MENU_CATEGORIES=[
+ {label:'Work & planning',pages:['Marketing Overview','Marketing Work Hub','Studio','Task Management']},
+ {label:'Campaigns & experiences',pages:['Projects & Campaigns','Exhibitions & Booths','Join Tour','Long-Term Partnerships']},
+ {label:'Content & creative',pages:['Ideation','Assets','UGC Management']},
+ {label:'Promotion & engagement',pages:['Advertisement','Link Tracker','Engagement']},
+ {label:'Insights & performance',pages:['Performance','KPI Performance','Reports','Competition']},
+ {label:'Team & activity',pages:['Chats','Comments','Operation Log']},
+] as const;
+export function menuSections(groupId:string,items:typeof MENU_ITEMS){
+ const groupItems=items.filter(item=>item.groupId===groupId);
+ if(groupId!=='marketing')return [{label:'',items:groupItems}];
+ return MARKETING_MENU_CATEGORIES.map(category=>({label:category.label,items:category.pages.flatMap(page=>groupItems.filter(item=>item.page===page))})).filter(section=>section.items.length>0);
+}
+
+
+SOURCE: app/navigation/company-structure.ts
+export const STRUCTURE_PAGES=[
+ ['Assign Work','/assign-work','overview','Choose the receiving department and prepare a work request.'],
+ ['My Requests','/my-requests','overview','Track the requests you submit across departments.'],
+ ['Inbox','/inbox','overview','Notifications and decisions from the work you can access.'],
+ ['Executive Work Hub','/executive-work','executive.dashboard','Incoming executive work and decisions.'],
+ ['Executive Decisions','/executive-decisions','workspace.approvals','Executive review and acceptance.'],
+ ['Marketing Work Hub','/marketing-work','marketing.tasks','Marketing intake, clarification and accepted work.'],
+ ['Central Overview','/central-overview','resources.documents','Company support and shared services.'],
+ ['Central Work Hub','/central-work','resources.documents','Receive and coordinate company support requests.'],
+ ['Company Support','/company-support','resources.documents','Company-wide support requests and handovers.'],
+ ['Sales Work Hub','/sales-work','sales.pipeline','Receive enquiries and coordinate sales work.'],
+ ['Customers & Contacts','/customers','sales.pipeline','Customer and contact workspace.'],
+ ['Proposals & Quotations','/quotations','sales.pipeline','Prepare and review customer proposals.'],
+ ['Bookings','/bookings','sales.pipeline','Confirmed booking workspace and downstream handovers.'],
+ ['Operations Overview','/operations-overview','operations.bookings','Tour preparation and delivery overview.'],
+ ['Operations Work Hub','/operations-work','operations.bookings','Receive confirmed work and prepare delivery.'],
+ ['Tour Calendar','/tour-calendar','operations.bookings','Tour dates and delivery readiness.'],
+ ['Project Work Hub','/project-work','project.operation','Project requests, milestones and handovers.'],
+] as const;
+export const DEPARTMENTS=[
+ {id:'executive',name:'C-Levels',hub:'Executive Work Hub',description:'Company direction, oversight and executive decisions.',tools:['Personalized Dashboard','My Approvals']},
+ {id:'marketing',name:'Marketing',hub:'Marketing Work Hub',description:'Marketing requests, content and creative production.',tools:['Studio','Task Management','Ideation','KPI Performance']},
+ {id:'central',name:'Central Team',hub:'Central Work Hub',description:'Company support, shared services and coordination.',tools:['Team Management','Shared Documents','SOPs & Policies','Invoices & Payments']},
+ {id:'sales',name:'Sales',hub:'Sales Work Hub',description:'Leads, customers, proposals and bookings.',tools:['Sales Pipeline','Sales Performance','Leads']},
+ {id:'operations',name:'Operations',hub:'Operations Work Hub',description:'Itinerary preparation, tour readiness and delivery.',tools:['Itinerary','Operations Itinerary','Operation','Bookings & Departures','Suppliers & Communities']},
+ {id:'projects',name:'Project Teams',hub:'Project Work Hub',description:'Project planning, execution, milestones and handovers.',tools:['Project Performance','Project Reports','Marketing Tracks']},
+] as const;
+export const isStructurePage=(page:string)=>STRUCTURE_PAGES.some(([name])=>name===page);
+
+
+SOURCE: lib/company/modules.ts
+import type {PageKey} from '../page-permissions';
+export type Module={page:string;key:PageKey;title:string;description:string;fields:Record<string,string>;statuses:string[];sources:string[];readOnly?:boolean;approval?:boolean};
+const define=(page:string,key:PageKey,description:string,fields:Record<string,string>,statuses:string[],sources:string[]=[],extra:Partial<Module>={}):Module=>({page,key,title:page,description,fields,statuses,sources,...extra});
+export const COMPANY_MODULES:Record<string,Module>={
+ overview:define('Overview','overview','Current work from company sources you can access.',{},[],['studio','sales','companyWork'],{readOnly:true}),
+ dashboard:define('Personalized Dashboard','executive.dashboard','Current work, decisions and delivery across sources you can access.',{},[],['studio','sales','companyWork'],{readOnly:true}),
+ tasks:define('My Tasks','workspace.tasks','Your assigned work with its original owner, deadline and source.',{},[],['tasks'],{readOnly:true}),
+ approvals:define('My Approvals','workspace.approvals','Review pending AI proposals and questions in their original approval workspace.',{},[],['workforce','companyApprovals'],{readOnly:true}),
+ partnerships:define('Long-Term Partnerships','marketing.partnerships','Track partner relationships, commitments and the next review.',{partner:'Partner / organisation',contact:'Contact email',reviewDate:'Next review date',url:'Agreement / evidence URL'},['Prospect','In discussion','Active','On hold','Ended'],['partnerships']),
+ ads:define('Advertisement','marketing.advertisement','Campaign plans and recorded results. Publishing and spending stay in existing approved tools.',{account:'Account / platform',campaign:'Campaign ID',amount:'Planned budget (THB)',startDate:'Start date',endDate:'End date',url:'Campaign / evidence URL'},['Draft','Needs review','Approved','Running','Paused','Completed'],['content'],{approval:true}),
+ bookings:define('Bookings & Departures','operations.bookings','Live bookings and delivery records, with departure readiness checks.',{booking:'Booking ID',date:'Departure date',owner:'Operations owner email',url:'Readiness evidence URL'},['Preparing','Needs review','Ready','In operation','Completed','Cancelled'],['bookings']),
+ partners:define('Suppliers & Communities','operations.partners','Operational contacts, services and current relationship status.',{organisation:'Organisation / community',contact:'Contact email',phone:'Phone',service:'Service / location',reviewDate:'Next review date',url:'Reference URL'},['Prospect','Active','On hold','Inactive']),
+ incidents:define('Issues & Incidents','operations.incidents','Record issues, ownership, corrective actions and resolution evidence.',{booking:'Booking / project ID',owner:'Responsible email',date:'Due date',resolution:'Corrective action',url:'Resolution evidence URL'},['Open','Investigating','Blocked','Resolved','Closed'],['incidents']),
+ budgets:define('Budgets','finance.budgets','Track proposed allocations and approved budgets; no money is moved here.',{project:'Project ID',amount:'Budget amount (THB)',period:'Budget period',owner:'Responsible email',url:'Budget evidence URL'},['Draft','Submitted','Approved','Changes requested','Closed'],['projects'],{approval:true}),
+ expenses:define('Expenses & Reimbursements','finance.expenses','Submit claims with evidence and follow their recorded review status.',{project:'Project / booking ID',amount:'Claim amount (THB)',date:'Expense date',category:'Expense category',url:'Receipt URL'},['Draft','Submitted','Approved','Changes requested','Reimbursed'],[],{approval:true}),
+ directory:define('Employee Directory','people.directory','Find colleagues and their responsibilities. Directory entries do not grant site access.',{email:'Email',department:'Department',role:'Job title',phone:'Work phone'},['Active','Away','Inactive'],['team']),
+ leave:define('Leave Requests','people.leave','Submit leave dates and track the recorded decision.',{employee:'Employee email',startDate:'First day',endDate:'Last day',leaveType:'Leave type',cover:'Cover / handover'},['Draft','Submitted','Approved','Changes requested','Cancelled'],[],{approval:true}),
+ policies:define('SOPs & Policies','resources.policies','Versioned procedures with owners, approval and review dates.',{owner:'Policy owner email',versionLabel:'Document version',reviewDate:'Next review date',url:'Document URL'},['Draft','Submitted','Approved','Changes requested','Retired'],[],{approval:true}),
+ documents:define('Shared Documents','resources.documents','Find reference documents by topic, owner and source link.',{owner:'Document owner email',category:'Category',url:'Document URL',reviewDate:'Review date'},['Current','Needs review','Archived'],['assets']),
+ chats:define('Chats','marketing.chats','Keep internal discussions attached to a topic and responsible person.',{owner:'Responsible email',project:'Related project ID'},['Open','Waiting','Resolved']),
+ reports:define('Reports','marketing.reports','Review source-linked reports and saved analysis without replacing source records.',{project:'Project ID',period:'Reporting period',url:'Report / evidence URL'},['Draft','Submitted','Reviewed','Archived'],['studio']),
+ engagement:define('Engagement','marketing.engagement','Coordinate audience and community follow-ups alongside the live inbox.',{contact:'Contact email',channel:'Channel',date:'Next follow-up date',url:'Conversation / source URL'},['New','In progress','Waiting','Completed'],['leads']),
+ campaign:define('Campaign','marketing.campaign','Coordinate campaign work with existing content and projects.',{project:'Project ID',owner:'Responsible email',date:'Next milestone',url:'Brief URL'},['Draft','Active','Blocked','Completed'],['studio']),
+ outsource:define('Outsource Team','marketing.outsource','Track external delivery responsibilities without granting account access.',{contact:'Contact email',service:'Responsibility',date:'Delivery date',url:'Deliverable URL'},['Requested','In progress','Needs review','Completed'],['team']),
+};
+export const moduleForPage=(page:string)=>Object.entries(COMPANY_MODULES).find(([,m])=>m.page===page)?.[0]||({'Get Reports':'reports'} as Record<string,string>)[page];
+export type CompanyRecord={id:string;module:string;revision:number;title:string;status:string;notes:string;fields:Record<string,string>;createdBy:string;updatedAt:string;history:Array<{at:string;actor:string;action:string;text:string;requestId:string;fingerprint:string;changes?:Record<string,{before:string;after:string}>}>};
+export type SourceRecord={id:string;title:string;status:string;owner?:string;date?:string;href:string;source:string};
+export function validateRecord(module:string,input:unknown){const config=COMPANY_MODULES[module];if(!config||config.readOnly)throw Error('Select an editable workspace.');if(!input||typeof input!=='object')throw Error('Record details required.');const b=input as CompanyRecord;if(typeof b.title!=='string'||!b.title.trim()||b.title.length>180)throw Error('Use a title of 1–180 characters.');if(!config.statuses.includes(b.status))throw Error('Choose a valid status.');if(typeof b.notes!=='string'||b.notes.length>12000)throw Error('Keep details under 12,000 characters.');const fields:Record<string,string>={};for(const key of Object.keys(config.fields)){const v=b.fields?.[key]??'';if(typeof v!=='string'||v.length>1000)throw Error('Check '+config.fields[key]);if(v&&/date$/i.test(key)&&(!/^\d{4}-\d{2}-\d{2}$/.test(v)||Number.isNaN(Date.parse(v+'T12:00:00Z'))||new Date(v+'T12:00:00Z').toISOString().slice(0,10)!==v))throw Error('Choose a valid date.');if(v&&key==='url'){try{if(new URL(v).protocol!=='https:')throw Error();}catch{throw Error('Use a valid HTTPS source link.');}}if(v&&/email/i.test(config.fields[key])&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))throw Error('Use a valid email.');if(v&&key==='amount'&&(!Number.isFinite(Number(v))||Number(v)<0))throw Error('Use a non-negative amount.');fields[key]=v.trim();}if(fields.startDate&&fields.endDate&&fields.endDate<fields.startDate)throw Error('End date must be on or after start date.');const required:Record<string,string[]>={leave:['employee','startDate','endDate'],expenses:['amount','date','url'],budgets:['project','amount'],policies:['owner','url','versionLabel'],ads:['account','amount','url'],bookings:['booking','date','url'],partners:['organisation','contact']};if(['Submitted','Approved','Reimbursed','Ready','Running','Active'].includes(b.status))for(const key of required[module]||[])if(!fields[key])throw Error('Complete '+config.fields[key]+' before using '+b.status+'.');return {title:b.title.trim(),status:b.status,notes:b.notes.trim(),fields};}
+
+export const COMPANY_PATHS:Record<string,string>={overview:'/',dashboard:'/executive-dashboard',tasks:'/my-tasks',approvals:'/my-approvals',partnerships:'/long-term-partnerships',ads:'/advertisement',bookings:'/bookings-departures',partners:'/suppliers-communities',incidents:'/issues-incidents',budgets:'/budgets',expenses:'/expenses-reimbursements',directory:'/employee-directory',leave:'/leave-requests',policies:'/sops-policies',documents:'/shared-documents',chats:'/chats',reports:'/reports',engagement:'/engagement',campaign:'/campaign',outsource:'/outsource-team'};

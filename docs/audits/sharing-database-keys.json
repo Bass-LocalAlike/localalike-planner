@@ -1,0 +1,167 @@
+[
+  {
+    "table_schema": "marketing_private",
+    "table_name": "import_runs",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "marketing_private",
+    "table_name": "source_chunks",
+    "primary_key": "import_id, table_name, first_row"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "audit",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "datasets",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "journal_events",
+    "primary_key": "task, event_hash"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "journal_heads",
+    "primary_key": "task"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "journal_receipts",
+    "primary_key": "request"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "receipts",
+    "primary_key": "dataset_id, request_id"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "records",
+    "primary_key": "dataset_id, table_name, source_position"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "reminder_drafts",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "reminder_outbox",
+    "primary_key": "request_id"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "table_definitions",
+    "primary_key": "dataset_id, table_name"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "import_runs",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "reconciliation_reports",
+    "primary_key": "run_id, checker_version"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "source_rows",
+    "primary_key": "run_id, table_name, source_position"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "source_tables",
+    "primary_key": "run_id, table_name"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "datasets",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "records",
+    "primary_key": "dataset_id, table_name, source_position"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "table_definitions",
+    "primary_key": "dataset_id, table_name"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "write_receipts",
+    "primary_key": "dataset_id, request_id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "assignment_request_events",
+    "primary_key": "entity, revision"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "assignment_request_receipts",
+    "primary_key": "mutation"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "assignment_requests",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "control",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "ownership_events",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "ownership_records",
+    "primary_key": "ref"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "task_receipts",
+    "primary_key": "mutation"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "tasks",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_duty_events",
+    "primary_key": "mutation"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_duty_receipts",
+    "primary_key": "mutation"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_followups",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_notices",
+    "primary_key": "id"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_refs",
+    "primary_key": "ref"
+  }
+]

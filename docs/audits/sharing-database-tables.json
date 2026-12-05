@@ -1,0 +1,134 @@
+[
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "audit"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "datasets"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "journal_events"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "journal_heads"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "journal_receipts"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "receipts"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "records"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "reminder_drafts"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "reminder_outbox"
+  },
+  {
+    "table_schema": "marketing_runtime",
+    "table_name": "table_definitions"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "datasets"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "records"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "table_definitions"
+  },
+  {
+    "table_schema": "sales_runtime",
+    "table_name": "write_receipts"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "assignment_request_events"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "assignment_request_receipts"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "assignment_requests"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "control"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "ownership_events"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "ownership_records"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "task_receipts"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "tasks"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_duty_events"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_duty_receipts"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_followups"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_notices"
+  },
+  {
+    "table_schema": "work_runtime",
+    "table_name": "work_refs"
+  },
+  {
+    "table_schema": "marketing_private",
+    "table_name": "import_runs"
+  },
+  {
+    "table_schema": "marketing_private",
+    "table_name": "source_chunks"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "import_runs"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "reconciliation_reports"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "source_rows"
+  },
+  {
+    "table_schema": "sales_private",
+    "table_name": "source_tables"
+  }
+]
