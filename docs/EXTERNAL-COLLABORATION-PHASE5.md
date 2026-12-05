@@ -97,3 +97,17 @@ Snapshot resubmission requires a new snapshot share; live resubmission uses the 
 ## Applied database preparation
 
 The additive `external_feedback_review_workflows` and `external_review_event_order` migrations are applied to the existing dedicated Local Alike Supabase project. Verification confirmed all eight private tables, RLS on every collaboration table, no anon/authenticated table grants, and no application UPDATE/DELETE privilege on immutable historical tables. No production reviews, decisions or files were created. Supabase security advisors reported no new collaboration findings; the existing informational deny-all archive-table notices remain intentional. No existing source schema, scheduler, role membership or business record was modified.
+
+
+## Final permission and availability checks
+
+Current server capabilities also control the visible guest actions: reducing an approved review link to Viewer retains its history but removes feedback, edit and file controls. Resubmit, reminder and copy-link controls reflect current permissions and availability. Final decisions recheck deadline and grant expiry after receipt locking. Review notices remain usable if the two other inbox sources are unavailable; an actual-hook browser test verifies reading a review notice during this partial outage. The complete regression/build suite and browser journey passed after these corrections.
+
+
+## Observed production release — 5 December 2026
+
+PR #253 introduced the workflow; PR #254 corrected current-permission action visibility and partial-inbox availability. Final application source `a9832ab6a8fd59c14e53b9d02eb9a27bed01cd5d` is READY in deployment `dpl_CLKoqy4PJmvddkcQXcDeg4GTrupc`; all existing production aliases, including planner.localalike.com and go.localalike.com, are attached with no alias error. The initial Phase 5 deployment was `dpl_2E84o5FhErUMq4aHmT7zzbDFEumB`.
+
+Canonical production Chrome smoke passed: guest landing 200, private/no-store and no-referrer, no employee shell, no mobile overflow or browser errors. Anonymous internal review reads/writes returned 401; invalid guest review/decision/upload probes returned 404; an email-only forged Google session returned 401. No production review, decision or reference file was created (all counts zero). All collaboration tables retain RLS, with no browser-role table grants. Final deployment error/fatal runtime log check returned no matching entries in the observed five-minute window. This is a bounded smoke test, not a claim of independent live testing of every employee or external identity.
+
+Immediate rollback: disable either existing external-collaboration activation gate. Prior Phase 3 application rollback is deployment `dpl_2DKzpmAVdGrbB8LR1cp1RhfXnBvT`, source `84b3e3b8af6d487ec9ee1e6b761ba46472af6c4d`. Retain all additive private review tables, file metadata, historical rounds/decisions/messages and receipts; do not delete source or collaboration journals. No domain, paid service, employee membership, original business status or existing scheduler changed.
