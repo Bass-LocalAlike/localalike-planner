@@ -1,5 +1,7 @@
 # External collaboration foundation — Phase 2
 
+Historical foundation report. The implemented Phase 3 UI, Google guest verification, retention and current limitations are documented in [EXTERNAL-COLLABORATION-PHASE3.md](EXTERNAL-COLLABORATION-PHASE3.md). Use the current handoff/cutover for observed activation and deployment state.
+
 ## Status and safety boundary
 
 The server engine, restricted identity flow, source adapters, private schema and isolated tests are implemented. The Local Alike Supabase migration `external_collaboration_foundation` is applied. No real grants, collaborators, challenges, sessions, interactions or external notifications were created during verification. Source-record counts were unchanged by the migration.

@@ -1,4 +1,5 @@
 'use client';
+import ShareButton from '@/app/sharing/share-button';
 import {useState} from 'react';
 import {Check,Copy,Download,LoaderCircle} from 'lucide-react';
 import {toast} from 'sonner';
@@ -10,7 +11,7 @@ export default function ShareLinkDialog({link,created,onClose}:{link:LibraryLink
  const url=`/api/tracked-links/${link.id}/qr?color=${color}&background=${background}`;
  async function copy(){try{await navigator.clipboard.writeText(link.trackingUrl);setCopied(true);}catch{toast.error('Could not copy. Select the URL and copy it.');}}
  async function download(){setDownloading(true);try{const response=await fetch(url+'&download=1',{cache:'no-store'});if(!response.ok)throw Error('Could not download QR code');const blob=await response.blob(),href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=`${link.slug}-${color}${background==='transparent'?'-transparent':''}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);}catch{toast.error('Could not download QR code. Please try again.');}finally{setDownloading(false);}}
- return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="tracker-share-dialog"><DialogHeader><span className="tracker-dialog-kicker">{created?<><Check size={14}/>Link created</>:'Share link'}</span><DialogTitle>{linkTitle(link)}</DialogTitle><DialogDescription>{link.slug}</DialogDescription></DialogHeader>
+ return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="tracker-share-dialog"><DialogHeader><span className="tracker-dialog-kicker">{created?<><Check size={14}/>Link created</>:'Share link'}</span><DialogTitle>{linkTitle(link)}</DialogTitle><DialogDescription>{link.slug}</DialogDescription><ShareButton records={[{type:"tracking.link",id:String(link.id)}]} label="Share record"/></DialogHeader>
  <div className="tracker-copy-bar"><input aria-label="Tracking URL" readOnly value={link.trackingUrl} onFocus={event=>event.target.select()}/><Button onClick={()=>void copy()} variant="secondary">{copied?<Check/>:<Copy/>}{copied?'Copied':'Copy link'}</Button></div>
  <div className="tracker-share-grid"><div className={`tracker-qr-preview ${color} ${background}`} aria-busy={loading}>{loading&&<LoaderCircle className="tracker-qr-loading"/>}{/* The authenticated image is generated locally from this tracked URL. */}
  {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -33,7 +33,8 @@
     "preview:office-site": "node scripts/preview-office-site.cjs",
     "test:sales-database": "node scripts/sales-migration/generate-contract.mjs --check && node tests/sales-migration-audit.mjs && node tests/sales-database-engine.mjs && node tests/sales-journey.mjs",
     "test:marketing-database": "node scripts/marketing-migration/generate-contract.mjs --check && node tests/marketing-database.mjs && node tests/marketing-journal.mjs && node tests/marketing-reminders.cjs && node tests/work-record-presentation.cjs && node tests/marketing-verification.cjs && node scripts/marketing-migration/generate-ugc-contract.mjs --check && node tests/ugc-database.mjs && node tests/database-queue.mjs && node tests/retired-connections.cjs && node tests/marketing-read-scope.mjs && node tests/studio-workflows.mjs && node tests/workspace-loading.cjs && node tests/ugc-security.mjs",
-    "test:external-collaboration": "node tests/sharing-registry.mjs && node tests/external-collaboration.mjs && node tests/external-adapters.cjs && node tests/external-boundary.cjs"
+    "test:external-collaboration": "node tests/sharing-registry.mjs && node tests/external-collaboration.mjs && node tests/external-adapters.cjs && node tests/external-boundary.cjs && node tests/sharing-management.mjs",
+    "test:sharing-ui": "node tests/sharing-ui.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -73,6 +74,7 @@
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
     "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/qrcode": "1.5.6",

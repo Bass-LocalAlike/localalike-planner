@@ -12,7 +12,7 @@ const load=(file,mocks)=>{const filename=path.resolve(file),mod=new Module(filen
  const external=load('app/api/external-collaboration/route.ts',{'next/headers':{cookies:async()=>({})},'@/lib/sharing/server':server,'@/lib/sharing/engine.mjs':require('../lib/sharing/engine.mjs')});
  const response=await external.POST(request('https://fixture.invalid',JSON.stringify({action:'read',token:'0'.repeat(64),email:'pretend@example.test'})));assert.equal(response.status,503);assert.match(response.headers.get('Cache-Control'),/no-store/);assert.equal(databaseCalls,1);
  let internal=null,issueAllowed=false;
- const internalRoute=load('app/api/sharing/route.ts',{'@/app/chatgpt-auth':{getChatGPTUser:async()=>internal},'@/lib/sharing/adapters':{mayIssueSharing:async()=>issueAllowed},'@/lib/sharing/server':server,'@/lib/sharing/engine.mjs':require('../lib/sharing/engine.mjs')});
+ const internalRoute=load('app/api/sharing/route.ts',{'@/app/chatgpt-auth':{getChatGPTUser:async()=>internal},'@/lib/sharing/adapters':{mayIssueSharing:async()=>issueAllowed},'@/lib/sharing/legacy':{legacyLinks:async()=>[],manageLegacy:async()=>({})},'@/lib/sharing/server':server,'@/lib/sharing/engine.mjs':require('../lib/sharing/engine.mjs')});
  assert.equal((await internalRoute.POST(request())).status,403);internal={email:'fixture@example.test'};assert.equal((await internalRoute.POST(request())).status,403);issueAllowed=true;assert.equal((await internalRoute.POST(request())).status,503);
  if(saved===undefined)delete process.env.EXTERNAL_COLLABORATION_ENABLED;else process.env.EXTERNAL_COLLABORATION_ENABLED=saved;
  console.log('PASS HTTP boundary: internal authority, both activation gates, no disabled source reads, origin/body limits and private error headers.');
