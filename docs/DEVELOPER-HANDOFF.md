@@ -1,5 +1,9 @@
 # Local Alike development handoff
 
+## External collaboration foundation (Phase 2)
+
+See `docs/EXTERNAL-COLLABORATION.md` before extending sharing. The additive `external_collaboration_foundation` migration is applied to the existing Local Alike Supabase project; its control remains disabled, with no real shares or collaborators. New endpoints and source adapters require both that database control and `EXTERNAL_COLLABORATION_ENABLED=true`; do not opt in before the documented UI, email-delivery, retention and integration gates. Existing Google employee authentication, source IDs/lifecycles, legacy project/KPI links and creator portals remain unchanged. External replies are append-only proposals, not internal approvals or execution commands. `workspace.sharing` is configured through existing Roles & access and supplements source edit permission. Identity disabling uses existing Owner/Admin authority. Retain all collaboration tables and journals on rollback.
+
 This is one private GitHub codebase for ChatGPT, Claude and other development tools:
 https://github.com/Bass-LocalAlike/localalike-planner
 
