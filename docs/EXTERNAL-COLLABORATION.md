@@ -74,3 +74,7 @@ Before activation:
 6. Compare deployed D1 source declarations against the live catalog, perform protected production-source read-only integration checks and a browser security review before enabling real shares. Cross-store permissions are rechecked per request; already-in-flight responses are not recalled. Collections currently use one common permission set; use separate grants for different per-item permissions.
 
 The foundation deliberately stops before external UI or real invitations. These dependencies are release gates, not claims of completed end-user collaboration.
+
+## Publication verification
+
+Implementation PR #249 is merged. Production source `6573297e89032abb995188324aad13314276fe6c`, deployment `dpl_ACEz4Ka8nBHCyKdhKYiX62DPxwRD`, is READY on the existing aliases with no alias error. Anonymous production probes verified disabled collaboration (503), denied management (403), and denied employee/private-file access (401) with a forged guest cookie. Post-release collaboration tables remain empty and control=false. No production record was shared or used as a test fixture. See the cutover record for rollback. The activation and dependency restrictions above remain in force.
