@@ -1,5 +1,7 @@
 # Universal Share interface and guest experience — Phase 3
 
+The later [Phase 5 review implementation](EXTERNAL-COLLABORATION-PHASE5.md) extends these interfaces with formal external review rounds, private/external feedback, reference submissions and linked responsibilities. This report retains the original Phase 3 delivery scope.
+
 ## Delivered architecture
 
 One `ShareButton` and `ShareDialog` serve the existing record interfaces. Eligibility, source access, sharing permission, selected fields, attachments, expiry and capabilities are checked on the server. Hidden buttons are a convenience, never an authorization boundary. The reviewed inventory remains discovery metadata; only explicit adapters authorize access.
