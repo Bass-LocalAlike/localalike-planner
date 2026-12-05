@@ -20,6 +20,7 @@ export const {handlers,auth}=NextAuth(()=>({
  trustHost:true,
  useSecureCookies:process.env.NODE_ENV==='production',
  session:{strategy:'jwt',maxAge:8*60*60},
+ pages:{error:'/share?auth=denied'},
  providers:googleAuthConfigured()?[Google({
   clientId:process.env.AUTH_GOOGLE_ID!,clientSecret:process.env.AUTH_GOOGLE_SECRET!,
   checks:['pkce','state','nonce'],
@@ -29,19 +30,23 @@ export const {handlers,auth}=NextAuth(()=>({
   async signIn({account,profile}) {
    if(!googleAuthConfigured() || account?.provider!=='google' || !profile) return false;
    const email=verifiedGoogleEmail(profile);
-   return !!email && !!(await getRole(email));
+   if(!email)return false;
+   if(await getRole(email))return true;
+   const {invitedGoogleEmail}=await import('@/lib/sharing/google');
+   return invitedGoogleEmail(email);
   },
   async jwt({token,account,profile}) {
    if(account) {
     const email=profile && verifiedGoogleEmail(profile);
     if(account.provider!=='google' || !email) return null;
     token.email=email;
+    token.verifiedForExternal=true;
    }
    // Deliberately do not cache roles/permissions in the cookie.
    return token;
   },
   async session({session,token}) {
-   if(session.user) {session.user.email=typeof token.email==='string'?token.email:'';session.user.id=token.sub||'';}
+   if(session.user) {session.user.email=typeof token.email==='string'?token.email:'';session.user.id=token.sub||'';(session.user as typeof session.user & {verifiedForExternal:boolean}).verifiedForExternal=token.verifiedForExternal===true;}
    return session;
   },
   async redirect({url,baseUrl}) {

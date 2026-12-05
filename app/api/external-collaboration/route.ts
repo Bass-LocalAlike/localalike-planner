@@ -6,7 +6,12 @@ import {SharingError} from '@/lib/sharing/engine.mjs';
 export async function POST(request:Request){try{
  const body=await boundedSharingBody(request),engine=await sharingEngine(),network=networkKey(request),session=await guestSession();
  let result:unknown;
- if(body.action==='verify-request')result=await engine.requestVerification(body.token,body.email,network);
+ if(body.action==='google-session'){
+  const {auth}=await import('@/lib/auth/google');const signed=await auth();const identity=signed?.user as {email?:string;verifiedForExternal?:boolean}|undefined;
+  if(!identity?.email||identity.verifiedForExternal!==true)throw new SharingError(401);
+  const verified=await engine.verifyIdentity(identity.email,network);(await cookies()).set(guestCookie,verified.session,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:8*3600});result={verified:true};
+ }
+ else if(body.action==='verify-request')result=await engine.requestVerification(body.token,body.email,network);
  else if(body.action==='verify'){const verified=await engine.verify(body.challenge,body.code,network);(await cookies()).set(guestCookie,verified.session,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:8*3600});result={verified:true,expiresAt:verified.expiresAt};}
  else if(body.action==='logout'){await engine.logout(session);(await cookies()).delete(guestCookie);result={signedOut:true};}
  else if(body.action==='list')result=await engine.list(session,network);

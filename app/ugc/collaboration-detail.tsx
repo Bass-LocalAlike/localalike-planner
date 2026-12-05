@@ -1,4 +1,6 @@
 'use client';
+import ShareButton from '@/app/sharing/share-button';
+
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowRight,Check,CheckCircle2,Copy,ExternalLink,FilePenLine,Link2,Plus,Save,Trash2} from 'lucide-react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
@@ -73,7 +75,7 @@ export default function CollaborationDetail({id,rights,canEdit,guidelines,onClos
  const awaiting=data?.deliverables.filter(item=>item['Verification Status']==='Pending Review').length||0;
  const subtitle=confirmed?(stage===4?'All deliverables verified. This collaboration is complete.':stage===3?'Creator submissions are ready for Marketing review.':'Share the private link so the creator can report each deliverable.'):(rejected?'This request was rejected. Update the terms before resubmitting.':sponsorship&&!evaluated?'First evaluate the sponsorship, then approve the terms and confirm deliverables.':approved?'Terms are approved. Confirm the agreed deliverables to generate the creator link.':'Review the request, approve its terms, and confirm the agreed deliverables.');
  return <Dialog open onOpenChange={open=>{if(!open)requestClose();}}><DialogContent className="ugc-dialog ugc-detail ugc-workspace" onEscapeKeyDown={e=>{if(dirty||busy){e.preventDefault();requestClose();}}} onInteractOutside={e=>{if(dirty||busy){e.preventDefault();requestClose();}}}>
-  <div className="ugc-workspace-head"><DialogHeader><DialogTitle>{r?val(r,'Experience / Tour'):'Collaboration details'}</DialogTitle></DialogHeader>{r&&<div className="ugc-detail-summary"><span>{id}</span><span>{val(data?.creator,'Creator Name')}</span><span>{dateLabel(r['Experience Date'])}</span><span className={'ugc-pill '+(stage===4?'ugc-green':'')}>{val(r,'Collaboration Status')}</span></div>}</div>
+  <div className="ugc-workspace-head"><DialogHeader><DialogTitle>{r?val(r,'Experience / Tour'):'Collaboration details'}</DialogTitle>{r&&<ShareButton records={[{type:"marketing.UGC:Collaborations",id}]}/>}</DialogHeader>{r&&<div className="ugc-detail-summary"><span>{id}</span><span>{val(data?.creator,'Creator Name')}</span><span>{dateLabel(r['Experience Date'])}</span><span className={'ugc-pill '+(stage===4?'ugc-green':'')}>{val(r,'Collaboration Status')}</span></div>}</div>
   <div className="ugc-workspace-body" ref={bodyRef}>
    {!data&&<CollaborationLoadState loading={detailLoading} error={error} onRetry={()=>void load().catch(()=>{})}/>}
    {data&&r&&<>

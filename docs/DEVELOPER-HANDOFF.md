@@ -1,5 +1,9 @@
 # Local Alike development handoff
 
+## Universal Share and guest experience (Phase 3)
+
+See `docs/EXTERNAL-COLLABORATION-PHASE3.md` for the shared interface, source capability matrix, screenshots and limitations. One Share dialog/renderer is integrated across existing eligible record interfaces. Guests use `/share` with fragment tokens and restricted verified Google identity; no employee/member account is created. Invitations authorize an email and provide a link to send manually; no email sender exists. External interactions remain proposals for internal review. Private selected artwork bytes are the only newly shared file type. The additive interface indexes and daily `localalike-collaboration-retention` pg_cron job are applied, with no production grants/collaborators created during tests. Keep private RLS, source IDs, existing workflows and legacy links intact. See the last cutover entry for deployed SHA and both activation gates. Turning the gates off is the immediate rollback; retain all source and collaboration journals.
+
 ## External collaboration foundation (Phase 2)
 
 See `docs/EXTERNAL-COLLABORATION.md` before extending sharing. The additive `external_collaboration_foundation` migration is applied to the existing Local Alike Supabase project; its control remains disabled, with no real shares or collaborators. New endpoints and source adapters require both that database control and `EXTERNAL_COLLABORATION_ENABLED=true`; do not opt in before the documented UI, email-delivery, retention and integration gates. Existing Google employee authentication, source IDs/lifecycles, legacy project/KPI links and creator portals remain unchanged. External replies are append-only proposals, not internal approvals or execution commands. `workspace.sharing` is configured through existing Roles & access and supplements source edit permission. Identity disabling uses existing Owner/Admin authority. Retain all collaboration tables and journals on rollback.
@@ -14,7 +18,7 @@ Read AGENTS.md and docs/migration/CUTOVER.md first. The production branch is mai
 - Native Next.js on the existing Vercel localalike-planner project in bass19. Canonical domain: planner.localalike.com. Public tracking: go.localalike.com.
 - Existing Cloudflare Free Worker localalike-planner provides the signed D1 bridge. Database: localalike-planner-db. Keep account, Worker and database IDs in the committed target manifest; do not create duplicates.
 - Private Vercel Blob stores new files. The original Site retains original uploaded files and encrypted history. A fixed-origin fallback keeps archived private file access behind the original authentication checks.
-- Google sign-in accepts only existing, verified-email members. Preserve permission overrides; signing in never creates a member.
+- Internal Google access requires an existing verified-email member. Explicitly invited guests may verify with Google for the separate restricted sharing session; they receive no internal role. Preserve permission overrides; signing in never creates a member.
 - Sales, itineraries and tour operations use the dedicated Local Alike Supabase runtime. The Sales Sheet and its Apps Script writer are protected/read-only archives. Planner/KPI, UGC and conversation journals also use the dedicated Local Alike Supabase runtime. The original Apps Script web-app writers are archived. Do not reactivate them, restore Sheet fallbacks or overwrite newer database writes; see the final cutover entries below.
 
 ## Working locally

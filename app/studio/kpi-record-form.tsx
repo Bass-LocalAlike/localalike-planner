@@ -1,4 +1,6 @@
 'use client';
+import ShareButton from '@/app/sharing/share-button';
+
 import {useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import type {Kpi,KpiRecord,KpiPermissions} from '@/lib/kpi/model';
@@ -26,7 +28,7 @@ export default function KpiRecordForm({record,projectId,kpis,permission,post,onS
  try{const result=await post(payload,projectId) as KpiMutationResult;try{sessionStorage.removeItem(storageKey);}catch{}onSaved(result);}catch(e){setError(readableKpiError(e));if(e instanceof KpiRequestError&&([400,403].includes(e.status)||e.status===409&&/Record changed\. Refresh before saving/i.test(e.message))){setPending(null);try{sessionStorage.setItem(storageKey,JSON.stringify({form}));}catch{}}}finally{lock.current=false;setBusy(false);onBusy(false);}
  }
  const social=/^(facebook|instagram)$/i.test(String(form.values.Channel||''));
- return <form className="kpi-form-body" onSubmit={e=>void save(e)}>
+ return <form className="kpi-form-body" onSubmit={e=>void save(e)}>{record&&<ShareButton records={[{type:"marketing.KPI Records",id:record.id}]}/>}
  <p className="kpi-muted">{permission.edit?'Save a dated result to update the KPI immediately. Changes to an existing source connection require review.':'Your result will be saved for an editor to approve before it contributes to the KPI.'}</p>
  {incomplete&&<p role="alert" className="kpi-error">{record?.id} is an incomplete earlier save. Resume the original retained request from Report result. This row is preserved to avoid a duplicate; its missing result and date will not be guessed.</p>}
  {numericReport&&!record?<div className="kpi-fields">{field('Metric Value','number')}{field('Record Target','number')}{field('Baseline','number')}{field('Record Date','date')}{field('Evidence URL','url')}<label>Notes<textarea value={String(form.values['Source Details']||'')} onChange={event=>change('Source Details',event.target.value)} disabled={busy||!!pending}/></label></div>:<div className="kpi-fields">{field('Record Name')}<label>Measurement type<select disabled={busy||!!pending||incomplete||!!record&&!permission.edit} value={form.type} onChange={e=>persist({...form,type:e.target.value})}>{['Completion','Numeric','Hybrid'].map(t=><option key={t}>{t}</option>)}</select></label>{field('Status','text',['Planned','In Progress','Pending Review','Completed','Success','On Hold','Cancelled','Not KPIs [Factors]'])}{field('Record Type','text',['Content','Activity','Measurement'])}{field('Category','text',categories)}{field('Channel','text',['','Facebook','Instagram','TikTok','YouTube','LINE','Website','Email','Phone','In Person','Partner / Distributor','Internal','Other','Not Applicable'])}{form.type!=='Completion'&&<>{field('Metric Name')}{field('Record Target','number')}{field('Baseline','number')}{field('Metric Value','number')}</>}{field('Record Date','date')}{field('Evidence URL','url')}</div>}

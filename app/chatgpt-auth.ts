@@ -57,6 +57,11 @@ export async function requireChatGPTUser(
   const user = await getChatGPTUser();
   if (user) return user;
 
+  if(process.env.PLANNER_RUNTIME==='vercel'||process.env.VERCEL==='1'){
+    const {auth}=await import('@/lib/auth/google');const session=await auth();
+    if((session?.user as {verifiedForExternal?:boolean}|undefined)?.verifiedForExternal===true)redirect('/share');
+  }
+
   redirect(chatGPTSignInPath(returnTo));
 }
 
