@@ -17,6 +17,11 @@ export async function POST(request:Request){try{
  else if(body.action==='list')result=await engine.list(session,network);
  else if(body.action==='read')result=await engine.read(body.token,session,network);
  else if(body.action==='open')result=await engine.openById(body.id,session,network);
+ else if(body.action==='reviews')result=await engine.guestReviews(body.token,session,network,body.item);
+ else if(body.action==='review-decision')result=await engine.reviewDecide(body.token,session,network,body);
+ else if(body.action==='review-messages')result=await engine.reviewMessages(null,body,body.token,session,network);
+ else if(body.action==='review-message')result=await engine.reviewMessage(null,body,body.token,session,network);
+ else if(body.action==='review-file'){const file=await engine.reviewFile(null,body,body.token,session,network);return new Response(new Uint8Array(file.bytes),{headers:{...sharingHeaders,'Content-Type':file.contentType,'Content-Disposition':'attachment; filename="review-reference"'}});}
  else if(body.action==='interact')result=await engine.interact(body.token,session,network,body);
  else if(body.action==='thread')result=await engine.thread(body.token,session,network,body.item);
  else if(body.action==='file'){const file=await engine.file(body.token,session,network,body.item,body.file);return new Response(new Uint8Array(file.bytes),{headers:{...sharingHeaders,'Content-Type':file.contentType,'Content-Disposition':'attachment; filename="shared-file"'}});}
