@@ -83,3 +83,20 @@ All screenshots use synthetic fixtures, never production records or recipients.
 ## Release and rollback
 
 See the current cutover/handoff entry for the observed deployed commit, activation state and rollout. Disable `collaboration_runtime.control.enabled` first to stop universal access, then remove the environment opt-in or restore the previous application deployment. Keep collaboration tables/journals and existing legacy links. No business-record rollback, source migration, Sheet reconnection or scheduler duplication is required.
+
+
+## Observed production release
+
+Implementation PR [251](https://github.com/Bass-LocalAlike/localalike-planner/pull/251) is merged. Production source `84b3e3b8af6d487ec9ee1e6b761ba46472af6c4d`, deployment `dpl_2DKzpmAVdGrbB8LR1cp1RhfXnBvT`, is READY on the existing canonical/tracking aliases with no alias error. Both `EXTERNAL_COLLABORATION_ENABLED=true` and the database control are enabled. Access remains deny-by-default: activation creates no record grants.
+
+Production Chrome verification: `/share` returned 200 with no-store/no-referrer headers, no employee shell, no mobile overflow and no browser errors. Invalid token read returned 404; anonymous guest list and forged email-only Google exchange returned 401; unauthorized management returned 403. Invalid `/share/[token]` rendered the unavailable state. No runtime error/fatal entries were found in the release observation window. Post-check database counts were zero grants, collaborators and interactions; six denied-request audit events were retained. The cleanup job is active.
+
+| Flow boundary | Evidence |
+| --- | --- |
+| Internal UI → management API | Isolated Chrome uses real components/route handlers; authorized create and denied unauthorized create pass. |
+| Management → source/database | Real isolated Postgres engine and source-adapter/real KPI permission tests pass. Live Supabase field definitions and D1 schema checked read-only. |
+| Guest → API → projection | Isolated verified provider exchange, selected fields, collections, artwork, invoice, responses, live/snapshot and revocation pass. Production invalid/unauthorized probes deny correctly. |
+| Projection → desktop/mobile UI | Light/dark screenshots, no overflow, no internal shell, no browser errors. |
+| Real external Google account / production private download | Not exercised with a real recipient or production file; remains an explicitly stated validation limit. |
+
+Rollback application: previous READY deployment `dpl_ACEz4Ka8nBHCyKdhKYiX62DPxwRD` / source `6573297e89032abb995188324aad13314276fe6c`. Disable the database control before any rollback and retain grants, original records and journals. The private index migration/expired-credential cleanup can remain; pause only the named collaboration cleanup job if needed, never existing work/KPI schedulers.
