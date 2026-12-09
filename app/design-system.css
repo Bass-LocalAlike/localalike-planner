@@ -262,7 +262,8 @@ button:disabled {cursor:not-allowed;}
 }
 /* Keep long navigation names readable and summary metrics in a full-width row. */
 .company-page-row>button:first-child>span {min-width:0;flex:1;overflow-wrap:normal;word-break:normal;line-height:1.45;}
-.company-page-row em {position:absolute;right:32px;top:17px;width:5px;height:5px;min-width:5px;padding:0;border:0;border-radius:50%;background:var(--subtle-foreground);font-size:0;}
+/* "Updating" shows as a small dot; the word stays for screen readers but can never spill out, whatever CSS loads later. */
+.company-page-row>button:first-child>em {position:absolute;right:32px;top:50%;transform:translateY(-50%);width:5px;height:5px;min-width:5px;margin:0;padding:0;border:0;border-radius:50%;background:var(--subtle-foreground);font-size:0;line-height:0;color:transparent;overflow:hidden;white-space:nowrap;}
 .workspace-header {display:block;}
 .workspace-header .workspace-header-heading {display:flex;}
 .workspace-metric>strong {overflow-wrap:normal;word-break:normal;}
