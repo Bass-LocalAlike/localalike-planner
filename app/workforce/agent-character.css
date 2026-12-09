@@ -11,3 +11,6 @@
 .company-shell .company-rail>button>.agent-character{display:inline-flex!important;width:32px!important;height:32px!important}.company-shell .company-submenu .agent-character{display:inline-flex!important}.company-shell .company-rail>button>.agent-character>svg{width:100%!important;height:100%!important}
 .ai-command-header .agent-tilt{animation:agent-welcome .65s ease-out,agent-curious 19s .65s ease-in-out infinite}@keyframes agent-welcome{0%,100%{transform:translateY(0)}45%{transform:translateY(-4px) rotate(-3deg)}70%{transform:translateY(1px)}}
 .agent-character.state-hovered .agent-tilt{animation:none;transform:translateY(-1px) rotate(-3deg)}.agent-character.state-hovered .agent-aura{opacity:.28}.agent-character.state-working .agent-prop{animation:agent-tool 3s ease-in-out infinite;transform-origin:77px 74px}@keyframes agent-tool{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}@media(prefers-reduced-motion:reduce){.agent-character.state-hovered .agent-tilt{transform:none}}
+
+/* Characters stay still unless they are doing something. Their looping idle motion sat inside a filtered SVG, so the browser repainted it on every frame, on every page. */
+.agent-character :is(.agent-float,.agent-breathe,.agent-tilt,.agent-blink,.agent-reflection,.agent-eyes){animation:none}
