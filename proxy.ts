@@ -68,8 +68,32 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("x-dashboard-return-to", `${pathname}${search}`);
   const response=NextResponse.next({request:{headers:requestHeaders}});
   if(requestHeaders.get("x-public-project-view")==="1"){response.headers.set("Referrer-Policy","no-referrer");response.headers.set("Cache-Control","no-store, private");response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");}
+  for(const [name,value] of Object.entries(SECURITY_HEADERS)){if(!response.headers.has(name))response.headers.set(name,value);}
   return response;
 }
+
+// Baseline headers for every page. Stricter values already set above (or by a route) are kept.
+// CSP is report-only first: check the browser console for violations, then switch the
+// header name to "Content-Security-Policy" to enforce it.
+const CONTENT_SECURITY_POLICY=[
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https:",
+  "frame-src 'self' blob:",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com",
+].join("; ");
+const SECURITY_HEADERS:Record<string,string>={
+  "X-Frame-Options":"SAMEORIGIN",
+  "X-Content-Type-Options":"nosniff",
+  "Referrer-Policy":"strict-origin-when-cross-origin",
+  "Content-Security-Policy-Report-Only":CONTENT_SECURITY_POLICY,
+};
 
 export const config = {
   matcher: ["/((?!api|_next/static|_next/image|favicon.svg).*)"],
