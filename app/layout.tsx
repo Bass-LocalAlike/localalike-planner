@@ -47,8 +47,8 @@ async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
  const requestHeaders=await headers();
  if(requestHeaders.get("x-public-project-view")==="1")return children;
  const user=await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to")||"/");
- const role=await getRole(user.email);
- const taskAccess=role?await pageAccess(user.email,"marketing.tasks"):null;
+ const [role,access]=await Promise.all([getRole(user.email),pageAccess(user.email,"marketing.tasks")]);
+ const taskAccess=role?access:null;
  return role?<SaveQueueProvider email={user.email}>{taskAccess?.view?<CoordinatorChatProvider>{children}</CoordinatorChatProvider>:children}</SaveQueueProvider>:<main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>;
 }
 

@@ -15,13 +15,28 @@ export type Member = {
   projectIds?: ProjectScope;
 };
 
+type MemberRow={role:string;permissionsJson:string|null};
+// Every request checks the same member row two or three times (sign-in, role, page access), and each
+// check is a network round trip to the database. Share one lookup for a few seconds instead.
+// A removed or changed member is therefore honoured within MEMBER_TTL_MS; the Roles page clears it at once.
+const MEMBER_TTL_MS=5000,memberLookups=new Map<string,{at:number;row:Promise<MemberRow|null>}>();
+function memberRow(normalized:string):Promise<MemberRow|null>{
+  const now=Date.now(),hit=memberLookups.get(normalized);
+  if(hit&&now-hit.at<MEMBER_TTL_MS)return hit.row;
+  const row=env.DB!.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?").bind(normalized).first<MemberRow>();
+  memberLookups.set(normalized,{at:now,row});
+  row.catch(()=>{if(memberLookups.get(normalized)?.row===row)memberLookups.delete(normalized);});
+  if(memberLookups.size>500)for(const [key,value] of memberLookups)if(now-value.at>=MEMBER_TTL_MS)memberLookups.delete(key);
+  return row;
+}
+/** Call after writing a member so the next check reads the saved value. */
+export function forgetMember(email?:string){if(email)memberLookups.delete(email.trim().toLowerCase());else memberLookups.clear();}
+
 export async function getRole(email: string): Promise<SiteRole | null> {
   const normalized = email.trim().toLowerCase();
   if (normalized === OWNER_EMAIL) return "owner";
   if (!env.DB) return null;
-  const member = await env.DB.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?")
-    .bind(normalized)
-    .first<{ role: SiteRole;permissionsJson:string|null }>();
+  const member = await memberRow(normalized);
   if(!member?.role)return null;try{if(projectScope(member.permissionsJson?JSON.parse(member.permissionsJson):null)!==null)return 'custom';}catch{return 'custom';}return normalizeRole(member.role);
 }
 
@@ -29,7 +44,7 @@ export async function getPermissions(email:string):Promise<PermissionMap|null>{
   const normalized=email.trim().toLowerCase();
   if(normalized===OWNER_EMAIL)return permissionsFor("admin");
   if(!env.DB)return null;
-  const member=await env.DB.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?").bind(normalized).first<{role:string;permissionsJson:string|null}>();
+  const member=await memberRow(normalized);
   if(!member)return null;
   let overrides:Partial<PermissionMap>|null=null;
   try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}
@@ -59,7 +74,7 @@ export function canEditPlanner(role: SiteRole | null) {
 export async function getProjectScope(email:string):Promise<ProjectScope>{
  if(email.trim().toLowerCase()===OWNER_EMAIL)return null;
  if(!env.DB)return [];
- const row=await env.DB.prepare('SELECT permissions_json AS permissionsJson FROM members WHERE email = ?').bind(email.trim().toLowerCase()).first<{permissionsJson:string|null}>();
+ const row=await memberRow(email.trim().toLowerCase());
  if(!row)return [];
  try{return projectScope(row.permissionsJson?JSON.parse(row.permissionsJson):null);}catch{return [];}
 }
