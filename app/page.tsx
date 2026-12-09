@@ -4,7 +4,7 @@ import {adSpendLabel,adSpendDescription,type AdSpendSummary} from "@/lib/meta/ad
 import TaskInbox from "./notifications/task-inbox";
 import {useTaskNotices} from "./notifications/task-notifications";
 import SaveNotifications,{useSaveJobs} from "./save-queue/notifications";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import {ArrowUpDown, BarChart3, Bell, BriefcaseBusiness, Cable, CalendarDays, Camera, CheckCircle2, CircleDot, ClipboardPlus, Clock3, Eye, EyeOff, FileDown, FileImage, Filter, LayoutDashboard, Library, Link2, LogOut, Mail, Menu, MessageCircle, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, RefreshCw, Search, Send, ShieldCheck, Sparkles, Target, TrendingUp, Trophy, Users, X} from "lucide-react";
 import {ChevronRight} from "@/components/ui/chevron";
 import { toast } from "sonner";
@@ -133,7 +133,7 @@ export default function Home({initialPage="AI Workforce"}:{initialPage?:ActivePa
 
  function addContent(){const row=Math.max(1,...items.map(item=>item.row))+1;setCreatingContent(true);setSelected({row,date:"Unscheduled",publishDate:"",status:"",project:"",platform:"",platforms:[],type:"",topic:"",note:"",views:null,interactions:null,clicks:null})}
  useEffect(()=>{setSidebarCollapsed(true);setMobileNav(false);},[activePage]);
- function navigatePage(page:ActivePage){if(!canViewPage(page))return;const path=PAGE_PATHS[page];if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);syncStudioLocation();}
+ function navigatePage(page:ActivePage){if(!canViewPage(page))return;const path=PAGE_PATHS[page];if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);startTransition(syncStudioLocation);}
  function toggleSidebar(){setSidebarCollapsed(current=>!current)}
  const canEditPage=canEditPermission(permissions,PAGE_KEYS_BY_PAGE[activePage]);
  if(!accessReady)return <WorkspaceOpening failed={accessFailed} action={accessFailed?<button onClick={()=>window.location.reload()}>Retry</button>:undefined}/>;
