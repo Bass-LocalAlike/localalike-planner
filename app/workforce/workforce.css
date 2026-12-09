@@ -35,3 +35,6 @@
 /* Leave a useful reading region on shorter desktop windows. */
 .ai-task-response-dock .ai-approval-composer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:4px 8px}.ai-task-response-dock .ai-approval-composer>form,.ai-task-response-dock .ai-approval-composer>[role=status]{grid-column:1/-1}.ai-task-response-dock .ai-approval-composer>h3,.ai-task-response-dock .ai-approval-composer>p{margin:0}.ai-task-response-dock .ai-approval-actions>button{width:auto!important;flex:1 1 auto;min-width:0;padding:7px 8px;min-height:34px}.ai-command-panel .ai-growing-textarea{max-height:clamp(64px,calc(100dvh - 620px),200px)!important}
 @media(max-width:760px){.ai-task-response-dock .ai-approval-actions>button{min-height:44px}.ai-command-panel .ai-growing-textarea{max-height:min(200px,26dvh)!important}}
+
+/* This button floats above every page. Blur behind it is recomputed on each scrolled frame, so it stays solid. */
+.ai-command-launcher{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
