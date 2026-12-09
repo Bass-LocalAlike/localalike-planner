@@ -12,7 +12,7 @@ export function verifiedGoogleEmail(profile: {email?: unknown; email_verified?: 
 export function safeAuthReturn(value: string | null): string {
  if (!value?.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/';
  try { const u=new URL(value,'https://planner.invalid');
-  if(u.origin!=='https://planner.invalid' || /^\/(api\/auth|signin-with-chatgpt|signout-with-chatgpt)(\/|$)/.test(u.pathname)) return '/';
+  if(u.origin!=='https://planner.invalid' || /^\/(api\/auth|sign-in|signin-with-chatgpt|signout-with-chatgpt)(\/|$)/.test(u.pathname)) return '/';
   return u.pathname+u.search+u.hash;
  } catch { return '/'; }
 }

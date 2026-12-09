@@ -20,7 +20,7 @@ export const {handlers,auth}=NextAuth(()=>({
  trustHost:true,
  useSecureCookies:process.env.NODE_ENV==='production',
  session:{strategy:'jwt',maxAge:8*60*60},
- pages:{error:'/share?auth=denied'},
+ pages:{signIn:'/sign-in',error:'/share?auth=denied'},
  providers:googleAuthConfigured()?[Google({
   clientId:process.env.AUTH_GOOGLE_ID!,clientSecret:process.env.AUTH_GOOGLE_SECRET!,
   checks:['pkce','state','nonce'],
