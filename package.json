@@ -35,6 +35,7 @@
     "test:marketing-database": "node scripts/marketing-migration/generate-contract.mjs --check && node tests/marketing-database.mjs && node tests/marketing-journal.mjs && node tests/marketing-reminders.cjs && node tests/work-record-presentation.cjs && node tests/marketing-verification.cjs && node scripts/marketing-migration/generate-ugc-contract.mjs --check && node tests/ugc-database.mjs && node tests/database-queue.mjs && node tests/retired-connections.cjs && node tests/marketing-read-scope.mjs && node tests/studio-workflows.mjs && node tests/studio-workflow-notices.mjs && node tests/run-typescript-test.cjs tests/studio-task-order.mjs && node tests/task-cascade.mjs && node tests/task-cascade-database.mjs && node tests/workspace-loading.cjs && node tests/ugc-security.mjs",
     "test:external-collaboration": "node tests/sharing-batches.mjs && node tests/sharing-project-relations.mjs && node tests/run-typescript-test.cjs tests/shared-project-projection.mjs && node tests/shared-view-settings.mjs && node tests/sharing-registry.mjs && node tests/external-collaboration.mjs && node tests/external-adapters.cjs && node tests/external-boundary.cjs && node tests/sharing-management.mjs && node tests/external-reviews.mjs",
     "test:sharing-ui": "node tests/sharing-ui.mjs",
+    "test:parent-completion-ui": "node tests/parent-completion-ui.mjs",
     "test:kpi-budget-ui": "node tests/kpi-budget-ui.mjs",
     "test:task-timeline-ui": "node tests/task-timeline-ui.mjs"
   },

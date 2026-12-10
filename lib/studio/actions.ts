@@ -1,6 +1,6 @@
 import {entries,isoDate,linkedTasks,value,type Dataset,type Entry,type RecordRow,type Source,type Table} from './model';
 export const CATEGORY_COLORS={Content:'#315bc5',Tasks:'#8063cf',Projects:'#168c71',Exhibitions:'#df8b23','Join-Tour':'#b2468a'};
-export function completed(data:Dataset,status:string,source:Source){const s=status.trim().toLowerCase();return s==='completed'||s==='done'||source==='Planner'&&s==='posted'||data.completedStatuses.includes(s);}
+export function completed(data:Dataset,status:string,source:Source){const s=status.trim().toLowerCase();return s==='completed'||s==='done'||source==='Planner'&&['posted','published'].includes(s)||data.completedStatuses.includes(s);}
 export function terminal(data:Dataset,status:string,source:Source){return completed(data,status,source)||['cancelled','canceled'].includes(status.trim().toLowerCase());}
 export function todayInBangkok(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 export function taskLate(data:Dataset,row:RecordRow,today=todayInBangkok()){const table=data.tables.Tracker;if(!table||terminal(data,value(table,row,'Status'),'Tracker'))return false;const date=row.rawDates?.Deadline?.slice(0,10)||isoDate(value(table,row,'Deadline'));return !!date&&date<today;}
