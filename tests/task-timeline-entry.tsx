@@ -13,7 +13,7 @@ function Fixture(){
  useEffect(()=>{void Promise.resolve().then(refresh);const saved=()=>void refresh();window.addEventListener('la-save-complete',saved);return()=>window.removeEventListener('la-save-complete',saved);},[]);
  if(!data)return null;
  if(location.search.includes('hub'))return <div onDragStart={()=>setOuterDrags(n=>n+1)} onDrop={()=>setOuterDrags(n=>n+1)}><output aria-label="Calendar drag events">{outerDrags}</output><WorkRecordDialog item={{key:'marketing:Project:PRJ001',title:'Example',source:{system:'Marketing',table:'Project',id:'PRJ001'}} as unknown as WorkItem} onClose={()=>{}}/></div>;
- const source=location.search.includes('content')?'Planner':'Project';
+ const source=location.search.includes('content')?'Planner':location.search.includes('taskonly')?'Tracker':'Project';
  return <RecordEditor target={{source,record:data.tables[source]!.rows[0],tab:'Tasks'}} data={data} onClose={()=>{}} onSaved={refresh} onOpen={()=>{}} recommendTasks={false}/>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture/>);
