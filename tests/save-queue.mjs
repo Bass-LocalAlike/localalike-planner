@@ -44,3 +44,8 @@ assert.equal(saveJobHref({...creation,state:'queued',result:undefined}),'','unse
 assert.equal(saveJobHref({...creation,url:'/api/kpi',href:'/kpis?record=K1'}),'/kpis?record=K1','other workspace links are preserved');
 const created=harness(async()=>({ok:true,id:'T-confirmed',row:50}));await created.q.enqueue({...input('new-record','Tracker:new',{sheet:'Tracker',id:undefined}),href:'/studio'});await idle(created.q);assert.equal(created.storage.read()[0].href,'/studio?item=Tracker%3AT-confirmed');assert.equal(created.storage.read()[0].payload.id,undefined,'navigation repair never rewrites the original create request');
 console.log('PASS new and retained save receipts resolve permanent Studio IDs without altering original requests or unrelated links.');
+
+const taskData={tables:{Tracker:{schema:{fields:[{name:'Sequence',column:1}]},rows:[{id:'A',values:['1']},{id:'B',values:['2']}]}}};
+const reorder={...pending,url:'/api/studio',entity:'Tracker:B',payload:{sheet:'Tracker',id:'B',order:{ids:['B','A']}}};
+const ordered=studioQueueOverlay(taskData,0,[reorder]);assert.deepEqual(ordered.tables.Tracker.rows.map(r=>r.values[0]),['2048','1024']);assert.deepEqual(taskData.tables.Tracker.rows.map(r=>r.values[0]),['1','2']);assert.equal(studioQueueOverlay(taskData,0,[{...reorder,state:'failed'}]),taskData);
+console.log('PASS queued timeline order stays visible until refresh and failed reorder restores unchanged source order.');
