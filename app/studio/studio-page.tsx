@@ -99,7 +99,6 @@ export default function StudioPage({moduleName,category,initialTypes,createReque
  const visibleDateEntries=selectedEntries.filter(item=>!preferences.hideCompleted||!isArchivedPresentation(recordPresentation(data!,item))).filter(item=>view!=='List'?overlaps(item,windowStart,windowEnd):dateMode==='Entire project'||dateMode==='All records'?true:dateMode==='Unscheduled'?!item.start&&!item.milestones?.length:overlaps(item,windowStart,windowEnd));
  const viewEntries=view==='Timeline'?visibleDateEntries.filter(item=>item.end>item.start||item.milestones?.length):visibleDateEntries;
  const statusCounts={all:viewEntries.length,attention:0,publish:0};
- useShareView({mode:view,date:iso(anchor),dateMode,start:customStart,end:customEnd,project:projectId,types,query,assignment,assigners,statusFilter,sort,filters:Object.fromEntries(Object.entries(selections).filter((entry):entry is [string,string[]]=>Array.isArray(entry[1])))});
  const filtered=viewEntries.filter(item=>{
   const status=recordPresentation(data!,item);
   const attention=status.tone==='urgent'||status.tone==='priority'||status.tone==='blocked'||!status.quiet&&item.source==='Planner'&&item.end&&item.end<todayInBangkok();
@@ -108,6 +107,7 @@ export default function StudioPage({moduleName,category,initialTypes,createReque
   if(publish)statusCounts.publish++;
   return statusFilter==='all'||(statusFilter==='attention'?attention:publish);
  });
+ useShareView({mode:view,date:iso(anchor),dateMode,start:customStart,end:customEnd,project:projectId,types,query,assignment,assigners,statusFilter,sort,hideCompleted:preferences.hideCompleted,filters:Object.fromEntries(Object.entries(selections).filter((entry):entry is [string,string[]]=>Array.isArray(entry[1])))},projectId?filtered.map(e=>studioReference(e.source,e.record.id,e.category)):undefined);
  const navigate=(direction:number)=>{
   setAnchor(view==='Week'?new Date(addDays(iso(anchor),direction*7)+'T12:00:00'):new Date(anchor.getFullYear(),anchor.getMonth()+direction,1,12));
   setDateMode('Month');

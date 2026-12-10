@@ -1,6 +1,6 @@
 import type {SharedViewSettings} from './view-settings.mjs';
 export type ShareReference={type:string;id:string;title?:string};
-export type SharedItem={id:string;type:string;recordId:string;version:string;mode:'live'|'snapshot';snapshotAt?:string|null;capabilities?:string[];values:Record<string,string>;files:Array<{id:string;version:string;name?:string;contentType?:string}>};
+export type SharedItem={relatedRecords?:ShareReference[];id:string;type:string;recordId:string;version:string;mode:'live'|'snapshot';snapshotAt?:string|null;capabilities?:string[];values:Record<string,string>;files:Array<{id:string;version:string;name?:string;contentType?:string}>};
 export type SharedView={viewSettings?:SharedViewSettings;id:string;preview?:boolean;expiresAt:string;capabilities:string[];items:SharedItem[]};
 export type ShareRecord=ShareReference&{version:string;fields:string[];publicFields:string[];capabilities:string[];values:Record<string,string>;files:SharedItem['files'];related?:ShareReference[]};
 export type ExistingShare={id:string;audience:'recipients'|'link';recipients:string[];capabilities:string[];expiresAt:string;revokedAt:string|null;revision:number;createdAt:string};
