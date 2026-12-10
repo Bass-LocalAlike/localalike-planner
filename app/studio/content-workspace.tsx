@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Popover,Tabs} from 'radix-ui';
-import {CalendarDays,ChartNoAxesColumn,FolderOpen,House,ListChecks,PenTool,Send,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
+import {FolderOpen,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
@@ -19,15 +19,14 @@ export const contentTabs=['Overview','Creative','Publishing','Tasks','Performanc
 export type ContentTab=typeof contentTabs[number];
 
 const platformOf=(name:string)=>/\b(?:FB|Facebook)\b/i.test(name)?'Facebook':/\b(?:IG|Instagram)\b/i.test(name)?'Instagram':/tiktok/i.test(name)?'TikTok':null;
-const tabIcons={Overview:House,Creative:PenTool,Publishing:Send,Tasks:ListChecks,Performance:ChartNoAxesColumn};
 const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy,contentDirty=false,onPublishingDirty}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy,contentDirty=false,onPublishingDirty}:{
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;platform:string;onPlatform:(platform:string)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
- taskContent:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
+ taskContent:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
  onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;
 }){
  const [expanded,setExpanded]=useState<string[]>([]);
@@ -90,15 +89,15 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
  return <Tabs.Root className="content-workspace" value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
-  <DialogHeader className="content-workspace-header">
-   <DialogDescription>{entry.record.id||'New content'} · Edit Content</DialogDescription>
+  <DialogHeader className="content-workspace-header studio-entity-header">
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
-   <div className="content-workspace-meta"><RecordStatus status={displayStatus}/><span className="content-date-meta"><CalendarDays size={15}/>{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span className="content-platform-meta">{form.Platform.split(',').map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</div>
+   <div className="studio-entity-status"><RecordStatus status={displayStatus}/></div>
+   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span className="content-platform-meta">{form.Platform.split(',').map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </DialogHeader>
-  <Tabs.List className="content-workspace-tabs" aria-label="Content workspace">{contentTabs.map(name=>{const Icon=tabIcons[name];return <Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}><Icon size={16}/>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>;})}</Tabs.List>
+  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
     <Tabs.Content forceMount value="Overview" data-content-tab="Overview" className="content-workspace-panel">
@@ -138,6 +137,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
 
     </Tabs.Content>
    </form>
+   {ownershipContent&&<section hidden={tab!=='Overview'} className="content-ownership-section">{ownershipContent}</section>}
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
     {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} waiting on earlier tasks`].filter(Boolean).join(' · ')}</p>}
     {taskContent}
