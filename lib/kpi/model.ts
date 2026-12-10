@@ -4,7 +4,7 @@ export function permissionsForKpi(raw?:Partial<KpiPermissions>&{edit?:boolean;ad
  const role=raw?.role||(raw?.admin?'admin':raw?.edit?'reporter':'viewer');
  return {role,view:true,report:role!=='viewer',create:role==='editor'||role==='admin',edit:role==='editor'||role==='admin',admin:role==='admin',history:role!=='viewer'};
 }
-export type Kpi={targetValue?:number|null;baselineValue?:number|null;configurationIssues?:string[];recordTargetPolicy?:'record-first';reportingMethod?:'Manual'|'Record-derived';recordRule?:KpiRecordRule;recordCoverage?:{total:number;verified:number;eligible:number;reported:number;duplicatesIgnored:number};editableFields?:string[];id:string;projectId:string;definition:Record<string,string|number|boolean|null>;currentValue:number|null;currentValueUnit:string;progress:number|null;progressPercent:number|null;status:string;lastUpdated:string|null;mode:string;reportedClips:number;qualifyingClips:number;requiredClips:number|null;compliancePercent:number|null};
+export type Kpi={budget?:{id:string;planned:number|null;spent:number;shared:boolean;name:string};targetValue?:number|null;baselineValue?:number|null;configurationIssues?:string[];recordTargetPolicy?:'record-first';reportingMethod?:'Manual'|'Record-derived';recordRule?:KpiRecordRule;recordCoverage?:{total:number;verified:number;eligible:number;reported:number;duplicatesIgnored:number};editableFields?:string[];id:string;projectId:string;definition:Record<string,string|number|boolean|null>;currentValue:number|null;currentValueUnit:string;progress:number|null;progressPercent:number|null;status:string;lastUpdated:string|null;mode:string;reportedClips:number;qualifyingClips:number;requiredClips:number|null;compliancePercent:number|null};
 export type KpiData={kpis:Kpi[];categories?:string[];permissions?:KpiPermissions;apiVersion?:string;error?:string};
 export type KpiHistory={history:Record<string,unknown>[];total:number;trend?:Array<{date:string;result:Kpi}>;error?:string};
 export type Deliverable={id:string;title:string;category:string};
@@ -15,7 +15,7 @@ export function achievement(items:Kpi[]){const all=items.filter(activeKpi),activ
 
 export const categories=['Social Media','Content','Leads','Sales','Events','Engagement','Impact','Operations','Other'];
 export const units=['Followers','Views','Posts','Clips','People','Leads','THB','Percent','Count','Other'];
-export const definitionFields=['KPI Name','KPI Description','KPI Category','Metric Unit','Aggregation Mode','Direction','Owner','Start Date','Deadline','Update Frequency','Platform','Required Clips','Data Source','Remarks','Active'];
+export const definitionFields=['Planned Budget','Budget Source KPI ID','KPI Name','KPI Description','KPI Category','Metric Unit','Aggregation Mode','Direction','Owner','Start Date','Deadline','Update Frequency','Platform','Required Clips','Data Source','Remarks','Active'];
 export function mayEditField(k:Kpi|undefined,name:string,permission:KpiPermissions){return permission.edit&&(!k||(!k.editableFields||k.editableFields.includes(name))&&(permission.admin||!measurementFields.includes(name)));}
 
 export type KpiRecordRule={method:'Manual'|'Record-derived';aggregation:'Completion Count'|'Numeric Sum'|'Numeric Average'|'Numeric Latest'|'Per Record Target';completedOnly:boolean;inferred?:boolean};
