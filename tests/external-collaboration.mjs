@@ -8,6 +8,7 @@ await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike
 await pg.exec(fs.readFileSync('scripts/sharing/schema.sql','utf8'));
 await pg.exec(fs.readFileSync('scripts/sharing/phase3.sql','utf8'));
 await pg.exec(fs.readFileSync('scripts/sharing/view-settings.sql','utf8'));
+await pg.exec(fs.readFileSync('scripts/sharing/batches.sql','utf8'));
 const wrap=client=>({unsafe:async(sql,params=[])=>{const r=await client.query(sql,params);return Object.assign(r.rows,{count:r.affectedRows});}});
 const db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
 let time=Date.parse('2026-01-01T00:00:00Z'),issuerAllowed=true,sourceAllowed=true,fileReads=0;
