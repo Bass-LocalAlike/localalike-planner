@@ -1479,3 +1479,10 @@ Three equal summary cards use subtle planned/amber spending/green available surf
 Validation: full npm run check passed, final production build passed, Chrome budget suite verifies three equal-width/equal-height cards and at least 18px clearance below the allocation header, as well as color synchronization, budget saves, mobile overflow and editor actions. Initial overlapping build/check run caused a test-server readiness failure; serial full rerun passed. No live data changed. Rollback: dpl_6vDQUeKt6trSKNsu4FBtouhC8QDE. Observed release follows.
 
 Observed budget-summary release: PR310 merged as `32b252b4252d43ee49fbab180e3dac3cdfd41c59`; production deployment `dpl_2EiZikyJDysuADdScR4sAFyQjanc` READY for that exact SHA with planner/go and retained aliases, no alias error. Read-only live dark-popup check confirmed three equal summary-card widths/heights, distinct subtle card surfaces, and 20px separation between the allocation header/button and segmented bar. Source-color mapping and chart explanation from PR309 remain present. No live data changed. Rollback: dpl_6vDQUeKt6trSKNsu4FBtouhC8QDE.
+
+
+## Single-line Overview budget amounts — 11 December 2026
+
+Compact Overview budget rows omit the redundant Budget used label while retaining shared-budget source names and accessible progress labels. Amounts use one THB prefix for the spent/planned pair, fixed two-decimal values and a nonwrapping compact line. The desktop result column reserves enough space for typical amounts; source colors and shared-grid bar alignment remain. Regular Budget and record meter labels/currency formats are unchanged. No numeric or saved-data changes.
+
+Validation: full npm run check and final production build passed. Chrome budget suite checks single currency prefix, one-line amount height, removed redundant labels, exact bar alignment, source-color consistency, budget save/reload, editor actions and mobile overflow. Desktop screenshot reviewed. Rollback: dpl_2EiZikyJDysuADdScR4sAFyQjanc. Observed release follows.
