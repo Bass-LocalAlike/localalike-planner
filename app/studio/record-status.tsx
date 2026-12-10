@@ -13,7 +13,7 @@ export function recordPresentation(data: Dataset, entry: Entry) {
   return {label: readiness ? 'Published' : 'Done', tone: 'done', quiet: true};
  }
  if (terminal(data, entry.status, entry.source)) return {label: entry.status, tone: 'done', quiet: true};
- const workflow = !projected&&entry.source === 'Tracker' ? taskWorkflow(data, entry) : null;
+ const workflow = !data.sharedView&&!projected&&entry.source === 'Tracker' ? taskWorkflow(data, entry) : null;
  if (entry.source === 'Tracker' && taskLate(data, entry.record)) return {label: 'Overdue', tone: 'urgent', quiet: false};
  if (workflow?.previous.length) return {label: 'Blocked', tone: 'blocked', quiet: false};
  if (/^urgent$/i.test(entry.status.trim())) return {label:'Urgent',tone:'priority',quiet:false};

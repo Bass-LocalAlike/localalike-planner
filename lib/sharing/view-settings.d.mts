@@ -1,0 +1,2 @@
+export type SharedViewSettings={assignment:string[]|null;assigners:string[]|null;statusFilter:string;sort:string;version:number;mode:'Month'|'Week'|'Timeline'|'List';date:string;dateMode:string;start:string;end:string;project:string;types:string[];query:string;filters:Record<string,string[]>;tab:string;kpiTab:string;kpiFilters:Record<string,string>};
+export function normalizeSharedView(input?:unknown):SharedViewSettings;
