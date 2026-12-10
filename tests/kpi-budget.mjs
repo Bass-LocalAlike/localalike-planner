@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as calculation from '../lib/kpi/calculate.ts';
+import {budgetSourceColor,recordBudgetSource} from '../lib/kpi/budget-color.ts';
 import * as budgetTools from '../lib/kpi/budget.ts';
 import {executeMarketingAction} from '../lib/marketing/engine.mjs';
 import {fixture} from './task-cascade.mjs';
@@ -37,6 +38,12 @@ assert.equal(budgetWorkspace(kpis(),[{...second,values:{...second.values,Status:
 assert.equal(budgetWorkspace(kpis(),[{...second,projectId:'OTHER'}]).spent,0);
 assert.equal(budgetWorkspace(kpis(),[{...second,relatedKpiIds:['K1','K3'],values:{...second.values,'Budget KPI ID':''}}]).unallocated,20000);
 assert.equal(budgetWorkspace(kpis(),[{...second,values:{...second.values,'Actual Spend':''}}]).spent,0);
+const colorSource={projectId:'PRJ001',id:'K1'};
+assert.equal(budgetSourceColor(colorSource),budgetSourceColor({...colorSource,name:'Renamed'}));
+assert.notEqual(budgetSourceColor(colorSource),budgetSourceColor({...colorSource,id:'K3'}));
+assert.equal(recordBudgetSource(kpis(),existing)?.id,'K1');
+assert.equal(recordBudgetSource([...kpis()].reverse(),{...existing,relatedKpiIds:['K2']})?.id,'K1','shared KPI resolves to its source');
+assert.equal(recordBudgetSource(kpis(),{...existing,relatedKpiIds:['K1','K3'],values:{...existing.values,'Budget KPI ID':''}}),undefined,'ambiguous records do not invent a source color');
 console.log('PASS budget database persistence, lazy columns, legacy versions, receipts, stale writes, permissions, numeric/relationship validation, shared deduplication, replacement preview, overspend and dates');
 // Exercise the actual server projection with a private budget returned by the source.
 const serverModule={exports:{}};new Function('require','module','exports',ts.transpile(fs.readFileSync('lib/kpi/server-calculate.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(name=>name.includes('studio/server')?{callStudio:async b=>b.action==='kpi.getProject'?{kpis:kpis()}:{records:records()}}:name.endsWith('budget')?budgetTools:calculation,serverModule,serverModule.exports);
