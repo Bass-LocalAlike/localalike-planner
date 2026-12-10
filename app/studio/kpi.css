@@ -87,3 +87,4 @@
 
 /* Compact amounts share one currency prefix and never split across lines. */
 .kpi-budget-meter-compact .kpi-budget-amount{white-space:nowrap;font-size:13px}.kpi-budget-meter-compact .kpi-budget-amount strong{font-size:inherit}
+.kpi-row-budget .kpi-budget-meter-compact .kpi-budget-amount{display:block}
