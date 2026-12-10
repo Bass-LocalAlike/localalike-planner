@@ -79,3 +79,40 @@
 .studio-date-options>button{position:absolute;right:0;top:100%;z-index:5;width:180px;padding:10px;text-align:left;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;box-shadow:0 3px 12px rgb(var(--shadow-rgb) / .15)}
 .studio-ownership-section .work-followup-panel{margin:0 0 12px;padding:14px;border:1px solid var(--border);border-radius:10px}
 @media(max-width:760px){.studio-parent-workspace .studio-entity-header{padding:14px 44px 8px 16px}.studio-parent-workspace .studio-entity-status{grid-column:1/-1}.studio-parent-workspace .studio-parent-tabs{padding:0 10px;justify-content:flex-start}.studio-parent-workspace .studio-parent-tabs button{padding:7px 12px}.studio-parent-workspace .studio-detail-tabs{margin:0 12px 6px}.studio-parent-workspace .studio-editor-scroll{padding:8px 16px 16px}.studio-parent-workspace .studio-entity-dates{padding-left:0;border:0;flex-basis:100%}.studio-budget-summary>div{flex-wrap:wrap;padding:8px}}
+
+/* Record controls remain in view while the result area scrolls. */
+.studio-popup-ui .kpi-workspace-scroll.kpi-records-view{display:flex;flex-direction:column;overflow:hidden;padding-top:0;padding-bottom:0}
+.studio-popup-ui .kpi-records-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.studio-popup-ui .kpi-records-panel>.kpi-records{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.studio-popup-ui .kpi-record-tools{flex:none;background:var(--card);padding:4px 0 8px;border-bottom:1px solid var(--border)}
+.studio-popup-ui .kpi-record-toolbar{margin:0}.studio-popup-ui .kpi-record-toolbar>.kpi-inline-actions{display:flex;flex-wrap:nowrap;width:100%;gap:8px}
+.studio-popup-ui .kpi-record-toolbar input{flex:1;min-width:0;width:auto}
+.studio-popup-ui .kpi-record-toolbar button{flex:none;white-space:nowrap}
+.studio-popup-ui .kpi-record-toolbar .kpi-inline-actions>button[aria-label="Refresh now"]{padding:8px;width:38px;background:transparent;color:var(--muted-foreground);border:0}
+.studio-popup-ui .kpi-record-filters{display:grid;grid-template-columns:minmax(150px,1.7fr) repeat(4,minmax(90px,1fr));gap:8px;margin:8px 0 0}
+.studio-popup-ui .kpi-record-filters select{max-width:none;width:100%;font-size:12px;padding:7px 28px 7px 9px;min-height:34px}
+.studio-popup-ui .kpi-record-results{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 2px 16px}
+.studio-popup-ui .kpi-record-results>.kpi-sync-summary{font-size:11px;margin:2px 0 6px}
+.studio-popup-ui .kpi-record-list{gap:9px;margin-top:8px}.studio-popup-ui .kpi-record-list>article{padding:12px}
+.studio-popup-ui .kpi-record-heading{display:grid;grid-template-columns:minmax(170px,1fr) auto;gap:8px;align-items:start}
+.studio-popup-ui .kpi-record-heading>div:first-child{min-width:0}.studio-popup-ui .kpi-record-heading strong{font-size:14px;line-height:1.4}
+.studio-popup-ui .kpi-record-heading .kpi-record-metadata{font-size:11px;line-height:1.5;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-popup-ui .kpi-record-controls{gap:4px;flex-wrap:nowrap;font-size:11px}
+.studio-popup-ui .kpi-record-controls>span{color:var(--muted-foreground);white-space:nowrap}
+.studio-popup-ui .kpi-record-controls :is(button,.kpi-source-control){font-size:12px;min-height:28px;height:28px;padding:4px 6px;white-space:nowrap}
+.studio-popup-ui .kpi-record-controls button[aria-label]{width:28px;padding:5px}
+.studio-popup-ui .kpi-record-controls svg{width:14px;height:14px}
+.studio-popup-ui .kpi-record-controls .studio-status-select{max-width:150px}.studio-popup-ui .kpi-record-controls .studio-status-select select{font-size:12px;min-height:28px;padding-top:3px;padding-bottom:3px}
+.studio-popup-ui .kpi-record-controls :disabled{color:var(--muted-foreground);opacity:.5;cursor:not-allowed}
+.studio-popup-ui .kpi-record-metric{margin:10px 0 6px}.studio-popup-ui .kpi-metric-value{margin:6px 0;gap:12px;align-items:center}.studio-popup-ui .kpi-metric-value strong{font-size:20px}
+.studio-popup-ui .kpi-metric-value>b{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:flex-end;gap:3px;font-size:13px}
+.studio-popup-ui .kpi-metric-value .kpi-metric-comparison{font-size:11px;margin-left:8px;color:var(--muted-foreground);font-weight:400}
+.studio-popup-ui .kpi-dual-meter{margin:7px 0;height:5px}
+.studio-popup-ui .kpi-record-source{display:flex;align-items:center;gap:6px 12px;font-size:11px;line-height:1.5;flex-wrap:nowrap;min-width:0}
+.studio-popup-ui .kpi-record-source :is(span,p){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;margin:0}
+.studio-popup-ui .kpi-record-source>span:first-child{flex:1}.studio-popup-ui .kpi-record-source p{margin-left:auto}
+.studio-popup-ui .kpi-sync-details{font-size:11px}.studio-popup-ui .kpi-record-actions{margin-top:4px}.studio-popup-ui .kpi-record-actions button{font-size:12px}
+@media(max-width:1000px){.studio-popup-ui .kpi-record-heading{grid-template-columns:1fr}.studio-popup-ui .kpi-record-controls{flex-wrap:wrap}.studio-popup-ui .kpi-record-heading>div:first-child{width:100%}.studio-popup-ui .kpi-record-source{flex-wrap:wrap}}
+@media(max-width:760px){.studio-popup-ui .kpi-record-toolbar>.kpi-inline-actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}.studio-popup-ui .kpi-record-toolbar input{grid-column:auto;width:100%;font-size:16px}.studio-popup-ui .kpi-record-toolbar .kpi-inline-actions>button:first-child{grid-column:auto}.studio-popup-ui .kpi-record-toolbar .kpi-inline-actions>button:last-child{grid-column:auto;padding:7px;font-size:12px}.studio-popup-ui .kpi-record-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.studio-popup-ui .kpi-record-filters select:first-child{grid-column:1/-1}.studio-popup-ui .kpi-record-filters select{font-size:16px}.studio-popup-ui .kpi-record-heading{grid-template-columns:1fr}.studio-popup-ui .kpi-record-controls{width:100%;flex-wrap:wrap}.studio-popup-ui .kpi-metric-value{flex-wrap:wrap}.studio-popup-ui .kpi-metric-value>b{justify-content:flex-start}.studio-popup-ui .kpi-metric-value .kpi-metric-comparison{margin-left:4px}.studio-popup-ui .kpi-record-source{flex-wrap:wrap}.studio-popup-ui .kpi-record-source>span:first-child{flex-basis:100%}.studio-popup-ui .kpi-record-source p{margin-left:0;max-width:100%}}
+
+.studio-popup-ui .kpi-record-source .kpi-sync-details{margin-left:auto;flex:none;white-space:nowrap}.studio-popup-ui .kpi-record-source .kpi-sync-details p{white-space:normal;overflow:visible;max-width:280px;margin-top:8px;line-height:1.5}
