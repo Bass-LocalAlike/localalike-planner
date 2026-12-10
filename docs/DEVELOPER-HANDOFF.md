@@ -1437,3 +1437,8 @@ Observed shared popup design release: PR #303 merged as `fea27704f21cfb288de101c
 Project main tabs and their active Details/KPI/Tasks submenu now appear as one continuous rounded surface with a horizontal divider and no inter-row gap. Main tab size remains consistent with content popups; the submenu is tighter. Views without a submenu keep a normal single-row shape, including shared Tasks. Routes, two separate accessible navigation landmarks, tab actions and permissions are preserved.
 
 Validation: full npm run check and final production build passed. Chrome tests measure zero gap, matching left edges/widths and the divider on Details, KPI and Tasks navigation, while retaining project/content geometry/type comparisons, responsive/dark checks and task save/drag/completion. KPI budget/editor and complete sharing browser regressions passed. No live source data changed. Previous rollback: dpl_AAo3pYV4P2KHkKEt7d3J75Dy96HV. Observed release follows.
+
+
+## Compact orange budget rows — 11 December 2026
+
+KPI Overview budget rows now use compact amount, progress bar and percentage layout with remaining/overspend context. Budget meters use orange tracks/fills; achievement stays blue, and overspend retains its red warning. Dedicated/shared allocation math, permissions and saved data are unchanged. Desktop/mobile Chrome checks assert the compact row alignment, orange fill, no overflow, plus existing box-contained sticky actions and save/reload behavior. Full npm run check passed.
