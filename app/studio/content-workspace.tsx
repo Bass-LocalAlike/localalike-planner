@@ -23,10 +23,10 @@ const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy,contentDirty=false,onPublishingDirty}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platform,onPlatform,renderField,renderTitle,taskContent,taskNavigation,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,statusActions,onCreativeBusy,contentDirty=false,onPublishingDirty}:{
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;platform:string;onPlatform:(platform:string)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
- taskContent:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
+ taskContent:ReactNode;taskNavigation?:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
  onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;
 }){
  const [expanded,setExpanded]=useState<string[]>([]);
@@ -88,7 +88,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const assetEditor=<div className="content-asset-editor">{assetField&&render(assetField)}<div className="content-asset-actions">{safeLink(finalUrl||'')?<a href={finalUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={16}/>Open final assets<ExternalLink size={14}/></a>:<p className="content-help">Add the folder, artwork or video link.</p>}</div></div>;
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
- return <Tabs.Root className="content-workspace" value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
+ return <Tabs.Root className="content-workspace" data-content-section={tab} value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
   <DialogHeader className="content-workspace-header studio-entity-header">
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
    <div className="studio-entity-status"><RecordStatus status={displayStatus}/></div>
@@ -98,6 +98,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
    </button>
   </DialogHeader>
   <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
+  {tab==='Tasks'&&taskNavigation}
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
     <Tabs.Content forceMount value="Overview" data-content-tab="Overview" className="content-workspace-panel">
