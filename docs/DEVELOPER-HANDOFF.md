@@ -1469,3 +1469,11 @@ Allocation strip segments and their budget meters now share an identity-based so
 Spending-over-time help now explains actual spend grouped by reporting date, cumulative totals, replacement on editing, and shared-record deduplication. This remains a current-record projection, not an expense-entry journal; editing an amount does not append a historical transaction.
 
 Validation: full npm run check, final build and Chrome budget/editor suite passed. Checks compare source colors across allocation segment, budget meter, Overview and record preview; distinct-source fixture and shared/ambiguous-source identity tests passed, alongside save/reload, numerical budgets, aligned bars and mobile behavior. No live records changed. Rollback: dpl_CMTi3wPUQERLJ93enjJFDTspgXkc. Observed release follows.
+
+Observed source-color release: PR309 merged as `2a7bb7bf4ebbc48a8f7f68e1467ec8aff5f6187d`; deployment `dpl_6vDQUeKt6trSKNsu4FBtouhC8QDE` READY for the exact SHA, planner/go and retained aliases, no alias error. Read-only live verification found four distinct allocation source colors matching Overview, shared siblings and a linked record source marker. Chart explanation visible. No live writes.
+
+## Budget summary design and allocation spacing — 11 December 2026
+
+Three equal summary cards use subtle planned/amber spending/green available surfaces, consistent borders and values, helper text and balanced sizing. Unset balance stays neutral; overspending remains a warning. Scoped selectors override generic four-card KPI achievement styling that previously left unused space and misleading green spending emphasis. The allocation section header has a defined bottom gap so Add KPI budget does not sit against the segmented bar.
+
+Validation: full npm run check passed, final production build passed, Chrome budget suite verifies three equal-width/equal-height cards and at least 18px clearance below the allocation header, as well as color synchronization, budget saves, mobile overflow and editor actions. Initial overlapping build/check run caused a test-server readiness failure; serial full rerun passed. No live data changed. Rollback: dpl_6vDQUeKt6trSKNsu4FBtouhC8QDE. Observed release follows.

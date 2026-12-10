@@ -154,3 +154,19 @@
 .studio-popup-ui.studio-parent-workspace[data-popup-section=Tasks]>.studio-parent-tasks{padding-top:16px;background:var(--muted)}
 .studio-popup-ui.studio-task-editor .studio-editor-actions:has(.studio-linked-record-button) .studio-mark-button{margin-right:0}
 .studio-popup-ui.studio-task-editor .studio-editor-actions .studio-linked-record-button{margin-right:auto}
+
+/* Budget summaries use financial meaning rather than achievement-card colors. */
+.kpi-budget-dashboard .kpi-budget-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi-budget-dashboard .kpi-budget-stats>article.budget-summary-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;min-height:148px;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.kpi-budget-dashboard .kpi-budget-stats>article.budget-summary-planned{background:color-mix(in srgb,var(--primary) 5%,var(--card))}
+.kpi-budget-dashboard .kpi-budget-stats>article.budget-summary-spent{background:color-mix(in srgb,#e87919 9%,var(--card));border-color:color-mix(in srgb,#e87919 22%,var(--border))}
+.kpi-budget-dashboard .kpi-budget-stats>article.budget-summary-remaining{background:color-mix(in srgb,var(--success) 7%,var(--card));border-color:color-mix(in srgb,var(--success) 18%,var(--border))}
+.kpi-budget-dashboard .kpi-budget-stats>article.kpi-budget-over{background:color-mix(in srgb,var(--destructive) 8%,var(--card));border-color:color-mix(in srgb,var(--destructive) 25%,var(--border))}
+.kpi-budget-dashboard .kpi-budget-stats strong{margin:0;font-size:clamp(20px,2vw,26px);line-height:1.25;letter-spacing:-.02em;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi-budget-dashboard .kpi-budget-stats small{margin-top:auto;font-size:12px;line-height:1.4;color:var(--muted-foreground)}
+.kpi-budget-dashboard .kpi-budget-stats button{margin-top:auto;min-height:28px;height:auto;padding:0;font-size:12px;color:var(--primary)}
+.kpi-budget-dashboard .kpi-budget-section>.kpi-budget-heading{margin-bottom:20px;min-height:40px;align-items:center}
+.kpi-budget-dashboard .kpi-allocation-strip{margin:0 0 24px;clear:both}
+@media(max-width:640px){.kpi-budget-dashboard .kpi-budget-stats{grid-template-columns:1fr}.kpi-budget-dashboard .kpi-budget-stats>article.budget-summary-card{min-height:124px;padding:16px}.kpi-budget-dashboard .kpi-budget-section>.kpi-budget-heading{align-items:flex-start;gap:12px}}
+
+.kpi-budget-dashboard .kpi-budget-stats>article.is-unset{background:var(--card);border-color:var(--border)}
