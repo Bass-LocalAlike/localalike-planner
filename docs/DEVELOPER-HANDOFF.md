@@ -1262,3 +1262,8 @@ Observed release: PR #271 merged as `badb06a407c80e52d9f66899aa73f8ba17c2f9bf` a
 ## Signed-in sharing investigation — 10 December 2026
 
 Production signed-in describe requests are returning 503 despite earlier synthetic and anonymous checks passing. Do not treat those checks as authenticated production verification. Batch receipts lacked their server-only RLS policy; the additive external_sharing_batch_server_policy migration now supplies it, retaining anon/authenticated denial and all existing links/records. The 137-record integration now runs under localalike_sales_server rather than superuser. Sharing failures log only error name/code (no request, token, SQL values or record payload); explicit activation gate failures are distinguished. Actual signed-in failure diagnosis remains in progress.
+
+
+## Sharing JSON parameter repair — 10 December 2026
+
+The signed-in production describe failure is PostgreSQL 22023: jsonb_to_recordset received a non-array. Production postgres.js infers JSONB parameter OIDs and JSON-serializes already stringified values, unlike the previous PGlite test wrapper. Sharing, batched creation and review SQL now cast serialized JSON through text before JSONB, preserving the existing wire values without double encoding. Isolated sharing, management, batch, review and browser fixtures now use the actual installed postgres.js serializers; an explicit regression reproduces the old non-array failure. Prior batch server-only policy repair remains applied. Existing records/tokens/roles are unchanged; no production share was created in testing. Deployment and signed-in verification follow. Previous diagnostic deployment: dpl_8sPAkJLnvDTFwLNAADPgGhNE3nqN.

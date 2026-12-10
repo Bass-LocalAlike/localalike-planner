@@ -14,6 +14,13 @@ const load=(file,mocks)=>{const filename=path.resolve(file),mod=new Module(filen
  let internal=null,issueAllowed=false;
  const internalRoute=load('app/api/sharing/route.ts',{'@/app/chatgpt-auth':{getChatGPTUser:async()=>internal},'@/lib/sharing/adapters':{mayIssueSharing:async()=>issueAllowed},'@/lib/sharing/legacy':{legacyLinks:async()=>[],manageLegacy:async()=>({})},'@/lib/sharing/server':server,'@/lib/sharing/engine.mjs':require('../lib/sharing/engine.mjs')});
  assert.equal((await internalRoute.POST(request())).status,403);internal={email:'fixture@example.test'};assert.equal((await internalRoute.POST(request())).status,403);issueAllowed=true;assert.equal((await internalRoute.POST(request())).status,503);
+ const {PGlite}=require('@electric-sql/pglite'),{serializers}=require('../node_modules/postgres/src/types.js'),pg=new PGlite();
+ await pg.exec("CREATE SCHEMA collaboration_runtime;CREATE TABLE collaboration_runtime.control(id text,enabled boolean);INSERT INTO collaboration_runtime.control VALUES('live',true);CREATE TABLE collaboration_runtime.grants(issuer text,published boolean,audience text,recipients jsonb,expires_at timestamptz,revoked_at timestamptz);INSERT INTO collaboration_runtime.grants VALUES('issuer@example.test',false,'recipients','[\"guest@example.test\"]',now()+interval '1 day',null)");
+ const google=load('lib/sharing/google.ts',{'server-only':{},'@/lib/marketing/database':{marketingDatabase:()=>({unsafe:async(sql,args=[])=> (await pg.query(sql,args,{serializers})).rows})},'./adapters':{mayIssueSharing:async()=>true}});
+ process.env.EXTERNAL_COLLABORATION_ENABLED='true';
+ assert.equal(await google.invitedGoogleEmail('guest@example.test'),false,'Unpublished batches cannot authorize guest sign-in');await pg.exec('UPDATE collaboration_runtime.grants SET published=true');
+ assert.equal(await google.invitedGoogleEmail('guest@example.test'),true,'Published invitation works with actual postgres.js JSON serialization');assert.equal(await google.invitedGoogleEmail('other@example.test'),false);
+ await pg.exec('UPDATE collaboration_runtime.grants SET revoked_at=now()');assert.equal(await google.invitedGoogleEmail('guest@example.test'),false);await pg.close();
  if(saved===undefined)delete process.env.EXTERNAL_COLLABORATION_ENABLED;else process.env.EXTERNAL_COLLABORATION_ENABLED=saved;
  console.log('PASS HTTP boundary: internal authority, both activation gates, no disabled source reads, origin/body limits and private error headers.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

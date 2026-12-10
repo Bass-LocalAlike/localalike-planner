@@ -1,3 +1,4 @@
+import {serializers} from '../node_modules/postgres/src/types.js';
 // Real browser + real route handlers + isolated Postgres. No production endpoints or identities.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -16,7 +17,7 @@ import {chromium} from '@playwright/test';
 import {createSharingEngine,SharingError} from '../lib/sharing/engine.mjs';
 const require=createRequire(import.meta.url),folder=await fs.mkdtemp(path.join(os.tmpdir(),'la-share-ui-')),screens=process.env.SHARING_SCREENSHOT_DIR||path.join(os.tmpdir(),'localalike-sharing-ui');await fs.mkdir(screens,{recursive:true});
 const pg=new PGlite();await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike_sales_server;');await pg.exec(await fs.readFile('scripts/sharing/schema.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/phase3.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/view-settings.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/batches.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/reviews.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/review-order.sql','utf8'));
-const wrap=client=>({unsafe:async(sql,params=[])=>{const r=await client.query(sql,params);return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
+const wrap=client=>({unsafe:async(sql,params=[])=>{const r=await client.query(sql,params,{serializers});return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
 let time=Date.now();
 const image=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"><defs><linearGradient id="g"><stop stop-color="#d9e9e2"/><stop offset="1" stop-color="#8eb9a7"/></linearGradient></defs><rect width="1000" height="600" fill="url(#g)"/><path d="M0 420Q220 190 470 420T1000 340V600H0" fill="#397361"/><path d="M0 500Q250 340 530 500T1000 440V600H0" fill="#23594c"/><text x="65" y="100" fill="#164536" font-family="sans-serif" font-size="18" letter-spacing="3">LOCAL ALIKE · SYNTHETIC ARTWORK</text><text x="65" y="235" fill="#164536" font-family="sans-serif" font-weight="600" font-size="60">Travel with purpose.</text><text x="65" y="285" fill="#275f4d" font-family="sans-serif" font-size="24">Community-led journeys. Shared possibilities.</text></svg>')).png().toBuffer();
 const file={id:'artwork-file',version:'1',digest:createHash('sha256').update(image).digest('hex'),name:'Synthetic community artwork.png',contentType:'image/png'};
