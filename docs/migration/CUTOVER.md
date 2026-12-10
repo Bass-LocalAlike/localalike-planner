@@ -1391,3 +1391,19 @@ Project, content and task editing workspaces now share authoritative popup dimen
 The remaining editor-action gap was scroll-area bottom padding. When an editor is open, Overview and Records remove that padding so sticky actions reach the actual scrollport edge, while still releasing at their own editor's bottom border. The internal Budget headings, blur and native record form association remain intact.
 
 Validation: full npm run check and final production build passed. Real Chrome timeline/content/project tests compare popup width/height, title font, tab size, background and save-button height across project and content; verify ownership is above footer/outside the form; and cover mobile/dark visuals, task insertion/save/drag/completion and guest read-only behavior. KPI Chrome tests assert zero sticky-bar gap against actual scrollport edges as well as box-boundary release, budget/save/reload and mobile behavior. Complete sharing Chrome regression passed. No live records, budgets, production statuses or ownership metadata were changed by testing. Previous application rollback: dpl_5ydwEKuiYHrp4GnkV8A9nwGGPHEm. Observed deployment follows.
+
+
+Observed shared popup design release: PR #303 merged as `fea27704f21cfb288de101c9f541b93fa1ccc172`; production deployment `dpl_AAo3pYV4P2KHkKEt7d3J75Dy96HV` reached READY with planner/go and retained aliases, no alias error. The following compact-navigation change builds on this exact application.
+
+## Compact joined popup navigation — 11 December 2026
+
+Project main tabs and their active Details/KPI/Tasks submenu now appear as one continuous rounded surface with a horizontal divider and no inter-row gap. Main tab size remains consistent with content popups; the submenu is tighter. Views without a submenu keep a normal single-row shape, including shared Tasks. Routes, two separate accessible navigation landmarks, tab actions and permissions are preserved.
+
+Validation: full npm run check and final production build passed. Chrome tests measure zero gap, matching left edges/widths and the divider on Details, KPI and Tasks navigation, while retaining project/content geometry/type comparisons, responsive/dark checks and task save/drag/completion. KPI budget/editor and complete sharing browser regressions passed. No live source data changed. Previous rollback: dpl_AAo3pYV4P2KHkKEt7d3J75Dy96HV. Observed release follows.
+
+
+## Compact orange budget rows — 11 December 2026
+
+KPI Overview budget rows now use compact amount, progress bar and percentage layout with remaining/overspend context. Budget meters use orange tracks/fills; achievement stays blue, and overspend retains its red warning. Dedicated/shared allocation math, permissions and saved data are unchanged. Desktop/mobile Chrome checks assert the compact row alignment, orange fill, no overflow, plus existing box-contained sticky actions and save/reload behavior. Full npm run check passed.
+
+Budget snapshot consistency: Budget previously retained a fresh records-response KPI snapshot locally while Overview retained its older parent snapshot. Budget now publishes its canonical loaded KPIs to the parent, invalidating older in-flight parent loads. Shared/public projections retain their existing read-only boundaries. Chrome regression changes a fixture allocation from 20,000 to 35,000 outside the parent snapshot, opens Budget, then confirms Overview displays 35,000 without reload; save/reload and subsequent 24,000 edit are also checked. No live budget is rewritten.

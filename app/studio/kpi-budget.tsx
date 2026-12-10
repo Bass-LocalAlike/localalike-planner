@@ -5,11 +5,11 @@ import {Button} from '@/components/ui/button';
 import {budgetWorkspace,money} from '@/lib/kpi/budget';
 import {activeKpi,type Kpi,type KpiRecord} from '@/lib/kpi/model';
 import KpiBudgetMeter from './kpi-budget-meter';
-export default function KpiBudget({kpis,endpoint,providedRecords,onRecords,onEdit,editor}:{editor?:ReactNode;kpis:Kpi[];endpoint:string;providedRecords?:KpiRecord[];onRecords:(k:Kpi,shared?:boolean)=>void;onEdit?:(k:Kpi)=>void}){
+export default function KpiBudget({kpis,endpoint,providedRecords,onRecords,onEdit,editor,onLoaded}:{onLoaded?:(kpis:Kpi[])=>void;editor?:ReactNode;kpis:Kpi[];endpoint:string;providedRecords?:KpiRecord[];onRecords:(k:Kpi,shared?:boolean)=>void;onEdit?:(k:Kpi)=>void}){
  const [revision,setRevision]=useState(0),[selecting,setSelecting]=useState(false),[selected,setSelected]=useState('');
  const requestKey=JSON.stringify([endpoint,revision,kpis.map(k=>[k.id,k.definition.Version])]);
  const [loaded,setLoaded]=useState<{key:string;records:KpiRecord[];kpis?:Kpi[];error:string}|null>(null);
- useEffect(()=>{if(providedRecords)return;let active=true;const controller=new AbortController();void fetch(endpoint+'&records=1',{cache:'no-store',signal:controller.signal}).then(async r=>{const b=await r.json() as {records?:KpiRecord[];kpis?:Kpi[];error?:string};if(!r.ok||!Array.isArray(b.records))throw Error(b.error||'Spending records unavailable.');if(active)setLoaded({key:requestKey,records:b.records,kpis:b.kpis,error:''});}).catch(e=>{if(active)setLoaded({key:requestKey,records:[],error:e.message});});return()=>{active=false;controller.abort();};},[endpoint,providedRecords,requestKey]);
+ useEffect(()=>{if(providedRecords)return;let active=true;const controller=new AbortController();void fetch(endpoint+'&records=1',{cache:'no-store',signal:controller.signal}).then(async r=>{const b=await r.json() as {records?:KpiRecord[];kpis?:Kpi[];error?:string};if(!r.ok||!Array.isArray(b.records))throw Error(b.error||'Spending records unavailable.');if(active){setLoaded({key:requestKey,records:b.records,kpis:b.kpis,error:''});if(b.kpis)onLoaded?.(b.kpis);}}).catch(e=>{if(active)setLoaded({key:requestKey,records:[],error:e.message});});return()=>{active=false;controller.abort();};},[endpoint,providedRecords,requestKey,onLoaded]);
  const records=providedRecords||loaded?.records||[],loading=!providedRecords&&loaded?.key!==requestKey,error=!providedRecords&&loaded?.key===requestKey?loaded.error:'';
  const budgetKpis=providedRecords?kpis:loaded?.kpis||kpis;
  const summary=budgetWorkspace(budgetKpis,records),max=Math.max(1,summary.planned,...summary.trend.map(p=>p.spent)),points=summary.trend.map((p,i)=>`${24+i/Math.max(1,summary.trend.length-1)*752},${156-p.spent/max*132}`).join(' ');
