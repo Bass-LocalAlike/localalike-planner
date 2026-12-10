@@ -49,3 +49,33 @@
 @media(max-width:760px){.studio-popup-ui.studio-record-editor[data-slot=dialog-content]{width:100vw!important;max-width:100vw!important;padding:0!important;border-radius:0!important}.studio-popup-ui .studio-form-grid :is(input,textarea,select){font-size:16px!important}.studio-popup-ui .studio-editor-actions button{flex:initial}.studio-popup-ui .studio-editor-actions .studio-mark-button{margin-right:auto}.studio-popup-ui .kpi-record-toolbar>.kpi-inline-actions{display:grid;grid-template-columns:1fr auto}.studio-popup-ui .kpi-record-toolbar input{grid-column:1/-1;width:100%;min-width:0}.studio-popup-ui .kpi-record-toolbar .kpi-inline-actions>button:first-child{grid-column:1/-1;justify-self:start}}
 
 .studio-popup-ui .kpi-source-review .kpi-inline-actions button:first-child,.studio-popup-ui .kpi-form-body .kpi-drawer-footer button:last-child{background:var(--action-fill);color:var(--on-accent);border:1px solid var(--ring)}.studio-popup-ui .kpi-metric-label .kpi-verification-warning{color:var(--warning)}.studio-popup-ui .kpi-metric-label .kpi-verification-ok{color:var(--success)}
+
+/* Project and shared project use the same compact workspace. */
+.studio-parent-workspace .studio-entity-header{padding:18px 64px 8px 24px;gap:5px 12px}
+.studio-parent-workspace .studio-entity-header [data-slot=dialog-description]{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0}
+.studio-parent-workspace .studio-entity-dates{display:inline;font-size:inherit;margin:0;padding-left:12px;border-left:1px solid var(--border)}
+.studio-parent-workspace .studio-entity-status{display:flex;align-items:center;gap:10px}
+.studio-folder-link{display:inline-flex;padding:8px;border-radius:9px;color:var(--primary)}
+.studio-folder-link:hover{background:var(--muted)}
+.studio-parent-workspace .studio-parent-tabs{min-height:44px;padding:0 24px;margin:0;flex-wrap:nowrap;overflow:auto}
+.studio-parent-workspace .studio-parent-tabs button{padding:7px 16px;white-space:nowrap}
+.studio-parent-workspace .studio-detail-tabs{margin:0 24px 6px;min-height:38px;padding:4px}
+.studio-parent-workspace .studio-detail-tabs button{padding:6px 14px}
+.studio-parent-workspace .studio-editor-scroll{padding:6px 24px 20px}
+.studio-parent-workspace .studio-form-grid{gap:16px 20px;align-items:start}
+.studio-parent-workspace .studio-form-grid>label{display:flex;flex-direction:column;justify-content:start}
+.studio-parent-workspace [data-detail-tab="Budget & resources"] .studio-field-wide{grid-column:1/-1}
+.studio-parent-workspace [data-detail-tab="Budget & resources"] [data-field="Drive Folder / Brief"]{grid-column:auto}
+.studio-parent-workspace [data-detail-tab="Budget & resources"] [data-field="Platforms"]{grid-column:1/-1}
+.studio-budget-summary{display:flex;flex-direction:column;gap:6px;color:var(--muted-foreground);font-size:14px}
+.studio-budget-summary>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:0 10px;border-radius:9px;background:var(--muted)}
+.studio-budget-summary output{color:var(--foreground);font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.studio-budget-summary button{font-size:12px;white-space:nowrap}
+.studio-date-control{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+.studio-date-control>input{flex:1;min-width:0}
+.studio-date-options{position:relative;flex:none}
+.studio-date-options>summary{display:flex;cursor:pointer;padding:8px;border-radius:6px;list-style:none}
+.studio-date-options>summary::-webkit-details-marker{display:none}
+.studio-date-options>button{position:absolute;right:0;top:100%;z-index:5;width:180px;padding:10px;text-align:left;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;box-shadow:0 3px 12px rgb(var(--shadow-rgb) / .15)}
+.studio-ownership-section .work-followup-panel{margin:0 0 12px;padding:14px;border:1px solid var(--border);border-radius:10px}
+@media(max-width:760px){.studio-parent-workspace .studio-entity-header{padding:14px 44px 8px 16px}.studio-parent-workspace .studio-entity-status{grid-column:1/-1}.studio-parent-workspace .studio-parent-tabs{padding:0 10px;justify-content:flex-start}.studio-parent-workspace .studio-parent-tabs button{padding:7px 12px}.studio-parent-workspace .studio-detail-tabs{margin:0 12px 6px}.studio-parent-workspace .studio-editor-scroll{padding:8px 16px 16px}.studio-parent-workspace .studio-entity-dates{padding-left:0;border:0;flex-basis:100%}.studio-budget-summary>div{flex-wrap:wrap;padding:8px}}
