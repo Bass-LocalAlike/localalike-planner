@@ -1192,3 +1192,10 @@ Canonical production Chrome smoke passed: guest landing 200, private/no-store an
 Immediate rollback: disable either existing external-collaboration activation gate. Prior Phase 3 application rollback is deployment `dpl_2DKzpmAVdGrbB8LR1cp1RhfXnBvT`, source `84b3e3b8af6d487ec9ee1e6b761ba46472af6c4d`. Retain all additive private review tables, file metadata, historical rounds/decisions/messages and receipts; do not delete source or collaboration journals. No domain, paid service, employee membership, original business status or existing scheduler changed.
 
 Complete capability, migration, tests, screenshots and limitations: `docs/EXTERNAL-COLLABORATION-PHASE5.md`. Full `npm run check` and isolated Chrome sharing/review journey passed after the final fixes. Manual copied-link delivery remains required; no sender, out-of-app notification or malware-scanning service was added.
+
+
+## KPI source links and proof files — 10 December 2026
+
+PR #264 application source `69f841020eb203ad98e76278c4f1a6b426464624` is READY in `dpl_G9VqFTSpM3M9dtLHvcepKy7L1YS6`, with all existing production aliases and no alias error. KPI record source URLs are explicitly editable through Edit source & record; separate proof files reuse protected direct uploads and existing metadata. No new schema, service, Google connection or live KPI data edit was introduced. Formats: PDF, JPEG/PNG/WebP, DOCX/XLSX/PPTX; existing size/signature/quota checks apply.
+
+Full regression/Next.js 16.4.6 build, isolated SQLite upload/replay tests, project/record access tests and actual React/Chrome source edit checks passed. Anonymous production proof reads return 403/private-no-store and KPI upload reservation is denied before storage; no production file was uploaded. Scoped error/fatal logs were empty in the observed five-minute window. Authenticated production transfer was not tested. Rollback is prior production `dpl_B4mPBux5RCDAQsZnH6Xpzdwtw7KC`; retain file metadata/objects when rolling back. Implementation and limitations: `docs/KPI-SOURCE-PROOF.md`.
