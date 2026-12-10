@@ -354,7 +354,8 @@ function laV4Prepare_(body){
   var type=merged('Related Record Type'),id=merged('Content Reference / Planner Row');
   // Existing standalone tasks may change status without inventing a project link.
   var standaloneStatus=!!row&&(!type||type==='General')&&!id&&keys.every(function(name){return name==='Status';});
-  if(!standaloneStatus){
+  var unlink=!!row&&body.intent==='unlinkTask'&&!type&&!id&&keys.length===2&&keys.indexOf('Related Record Type')>=0&&keys.indexOf('Content Reference / Planner Row')>=0&&body.expectedValues&&body.expectedValues['Related Record Type']!==undefined&&body.expectedValues['Content Reference / Planner Row']!==undefined;
+  if(!standaloneStatus&&!unlink){
   var parentSheet=LA_V4_PARENT_SHEETS[type];
   if(parentSheet&&id)laV4UniqueId_(laV3Sheet_(parentSheet),id);
   if(!parentSheet||!id||!laV3FindRowById_(laV3Sheet_(parentSheet),id))throw new Error('Select a valid related record for '+(type||'this task'));

@@ -8,7 +8,7 @@ import RequesterField from '@/app/work/requester-field';
 import FollowupPanel from '@/app/work/followup-panel';
 import {enqueueSave} from '@/lib/save-queue';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowDown, ArrowUp, Link2, Plus, Mail, CheckCircle2, ClipboardPlus, ExternalLink, Pencil, FolderOpen, MoreHorizontal} from "lucide-react";
+import {ArrowDown, ArrowUp, Link2, Plus, Mail, CheckCircle2, ClipboardPlus, ExternalLink, FolderOpen, MoreHorizontal, Eye, X} from "lucide-react";
 import {ChevronDown} from "@/components/ui/chevron";
 import {TITLE_FIELD,EDITOR_GROUPS} from './editor-layout';
 import {completed,completionValue,parentOf,taskLate,writeStudio} from '@/lib/studio/actions';
@@ -22,8 +22,10 @@ import ProjectTeam from './project-team';
 import type {ProjectSectionSave} from '@/lib/studio/project-section-save';
 import KpiPanel from './kpi-panel';
 import ReminderDialog from './reminder-dialog';
-import {RecordStatus,recordPresentation,StudioStatusSelect} from './record-status';
+import {StudioStatusSelect} from './record-status';
 import WorkflowNotice from './workflow-notice';
+import {taskWorkflow} from '@/lib/studio/workflow';
+import './task-timeline.css';
 import {isMyTask} from '@/lib/studio/task-owner';
 import {insertionSequence,planTaskMove} from '@/lib/studio/task-order';
 import {ContentWorkspace,type ContentTab} from './content-workspace';
@@ -31,7 +33,7 @@ import RichBrief from './rich-brief';
 import TaskRecommendations from './task-recommendations';
 import './popup-workspace.css';
 import type {StudioData} from './use-studio';
-export type EditTarget={followup?:boolean;tab?:'Details'|'KPIs'|'Tasks'|'History'|'Creators'|'Team';source:Source;record?:RecordRow;parent?:Entry;assign?:boolean;defaults?:Record<string,string>};
+export type EditTarget={placement?:{type:string;id:string;before?:string;after?:string};followup?:boolean;tab?:'Details'|'KPIs'|'Tasks'|'History'|'Creators'|'Team';source:Source;record?:RecordRow;parent?:Entry;assign?:boolean;defaults?:Record<string,string>};
 const refField='Content Reference / Planner Row',typeField='Related Record Type';
 const protectedContent=new Set(['ID','Preference ID','Prior/Status']);
 function FieldControl({field,current,onChange,label=field.name}:{label?:string;field:Field;current:string;onChange:(value:string)=>void}){
@@ -45,7 +47,7 @@ function FieldControl({field,current,onChange,label=field.name}:{label?:string;f
  const numeric=/pax|sequence|budget|cost|leads|visitors|value \(thb\)|size \(sqm\)/i.test(field.name);
  return <Input type={numeric?'number':/url|link|folder|^FB Post$|^IG Post$/i.test(field.name)?'url':'text'} value={current} onChange={e=>onChange(e.target.value)} min={numeric?0:undefined} step={numeric?'any':undefined}/>;
 }
-export default function RecordEditor({sharedProject,target,data,onClose,onSaved,onOpen,onPerformance,recommendTasks=true,externalAssignment=false,saveOverride,contentWorkspace=false}:{sharedProject?:{kpi?:(history:boolean,onDirtyChange:(dirty:boolean)=>void,budgetRequest:number)=>React.ReactNode;initialDetailTab?:string};contentWorkspace?:boolean;saveOverride?:(payload:Record<string,unknown>)=>Promise<{id?:string;row?:number;values?:string[]}>;recommendTasks?:boolean;externalAssignment?:boolean;target:EditTarget;data:StudioData;onClose:()=>void;onSaved:()=>Promise<void>;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void}){
+export default function RecordEditor({sharedProject,target,data,onClose,onSaved,onOpen,onPerformance,recommendTasks=true,externalAssignment=false,saveOverride}:{sharedProject?:{kpi?:(history:boolean,onDirtyChange:(dirty:boolean)=>void,budgetRequest:number)=>React.ReactNode;initialDetailTab?:string};contentWorkspace?:boolean;saveOverride?:(payload:Record<string,unknown>)=>Promise<{id?:string;row?:number;values?:string[]}>;recommendTasks?:boolean;externalAssignment?:boolean;target:EditTarget;data:StudioData;onClose:()=>void;onSaved:()=>Promise<void>;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void}){
  const table=data.tables[target.source],shared=!!data.sharedView;
  const [ownershipRequester,setOwnershipRequester]=useState('self');
  const [publishingPlatform,setPublishingPlatform]=useState('Instagram');
@@ -112,7 +114,7 @@ export default function RecordEditor({sharedProject,target,data,onClose,onSaved,
  if(!Object.keys(changes).length){if(teamDirty||creatorDirty){setSaving(true);setError('');try{await teamSave.current?.save();await creatorSave.current?.save();await onSaved();onClose();}catch(reason){setError(reason instanceof Error?reason.message:'Could not save project changes.');}finally{setSaving(false);}return;}onClose();return;}if(target.source==='Tracker'&&(!form[typeField]||!form[refField])&&!(target.record&&(!form[typeField]||form[typeField]==='General')&&!form[refField]&&Object.keys(changes).every(name=>name==='Status'))){setError('Select a record type and its related record.');return;}
  const postWithTasks=mark&&isContentWorkspace;
  if(postWithTasks)posting.current=true;
- setSaving(true);setError('');try{if(parentWorkspace){await teamSave.current?.save();await creatorSave.current?.save();}const payload={ownershipRequester:!target.record?ownershipRequester:undefined,sheet:target.source,id:target.record?.id,changes,expectedValues:target.record?Object.fromEntries(Object.keys(changes).map(key=>[key,savedValues.current?.[(table.schema.fields.find(field=>field.name===key)?.column||1)-1]||''])):undefined,requestId:requestId.current,externalAssignment,intent:postWithTasks?'markPostedWithTasks':mark&&target.source==='Planner'?'markPosted':undefined};if(!saveOverride){await enqueueSave({url:'/api/studio',payload,fieldColumns:Object.fromEntries(table.schema.fields.map(f=>[f.name,f.column-1])),label:(mark?'Complete ':'Save ')+(entry?.title||String(form[TITLE_FIELD[target.source]]||'new record')),entity:target.source+':'+(target.record?.id||requestId.current),href:target.record?'/studio?item='+encodeURIComponent(target.source+':'+target.record.id):'/studio'});onClose();return;}const result=await saveOverride(payload);
+ setSaving(true);setError('');try{if(parentWorkspace){await teamSave.current?.save();await creatorSave.current?.save();}const payload={...(target.placement?{placement:target.placement}:{}),ownershipRequester:!target.record?ownershipRequester:undefined,sheet:target.source,id:target.record?.id,changes,expectedValues:target.record?Object.fromEntries([...new Set([...Object.keys(changes),...(target.source==='Tracker'&&/^(completed|done)$/i.test(String(changes.Status||''))?['Related Record Type','Content Reference / Planner Row','Workflow Stage','Sequence']:[])])].map(key=>[key,savedValues.current?.[(table.schema.fields.find(field=>field.name===key)?.column||1)-1]||''])):undefined,requestId:requestId.current,externalAssignment,intent:postWithTasks?'markPostedWithTasks':mark&&target.source==='Planner'?'markPosted':undefined};if(!saveOverride){await enqueueSave({url:'/api/studio',payload,fieldColumns:Object.fromEntries(table.schema.fields.map(f=>[f.name,f.column-1])),label:(mark?'Complete ':'Save ')+(entry?.title||String(form[TITLE_FIELD[target.source]]||'new record')),entity:target.source+':'+(target.record?.id||requestId.current),href:target.record?'/studio?item='+encodeURIComponent(target.source+':'+target.record.id):'/studio'});onClose();return;}const result=await saveOverride(payload);
  if(!target.record&&recommendTasks&&target.source!=='Tracker'&&data.permissions.Tracker?.edit&&result.id&&result.row&&result.values){
   const record={id:result.id,row:result.row,values:result.values,rawDates:Object.fromEntries(table.schema.fields.filter(f=>f.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(form[f.name]||'')).map(f=>[f.name,form[f.name]]))};
   const parent=entries({...data,tables:{...data.tables,[target.source]:{...table,rows:[record]}}}).find(e=>e.source===target.source)!;setCreatedParent(parent);void onSaved();
@@ -153,22 +155,22 @@ export default function RecordEditor({sharedProject,target,data,onClose,onSaved,
  const openTask=(next:EditTarget)=>!shared&&(isContentWorkspace||parentWorkspace)?setLinkedEditor(next):open(next);
  const taskStatusField=taskTable?.schema.fields.find(field=>field.name==='Status');
  const sequenceField=taskTable?.schema.fields.find(field=>field.name==='Sequence');
- const canSequence=!!sequenceField?.editable&&!sequenceField.formulaControlled&&!!data.permissions.Tracker?.edit;
- const sequenceAt=(index:number)=>{try{return insertionSequence(data,taskRows,index);}catch(reason){setError(reason instanceof Error?reason.message:'Could not insert task');return '';}};
+ const canSequence=!shared&&!!sequenceField?.editable&&!sequenceField.formulaControlled&&!!data.permissions.Tracker?.edit;
+
  const moveTask=async(row:RecordRow,index:number)=>{
   if(!entry||taskBusy||!canSequence)return;
   setTaskBusy(row.id);try{const changes=planTaskMove(data,entry,row,index);await writeStudio(data,'Tracker',row,changes);await onSaved();}catch(reason){setError(reason instanceof Error?reason.message:'Could not reorder task');}finally{setTaskBusy('');}
  };
  const insertTask=(index:number)=>{
   if(!entry||!target.record)return;
-  setError('');const sequence=sequenceAt(index);if(!sequence)return;
-  setLinkedEditor({source:'Tracker',parent:entry,defaults:{Sequence:sequence,'Workflow Stage':taskTable&&taskRows.length?value(taskTable,taskRows[Math.min(index,taskRows.length-1)],'Workflow Stage'):'',[typeField]:relationship(entry).type,[refField]:entry.record.id}});
+  setError('');let sequence='';try{sequence=insertionSequence(data,taskRows,index);}catch{sequence=String((index+1)*1024);}
+  setLinkedEditor({source:'Tracker',parent:entry,placement:{...relationship(entry),before:taskRows[index]?.id,after:taskRows[index-1]?.id},defaults:{Status:taskStatusField?.options?.find(option=>/^not started$/i.test(option))||'',Sequence:sequence,'Workflow Stage':taskTable&&taskRows.length?value(taskTable,taskRows[Math.min(index,taskRows.length-1)],'Workflow Stage'):'',[typeField]:relationship(entry).type,[refField]:entry.record.id}});
  };
- const insertion=(index:number)=>isContentWorkspace&&!!target.record&&data.permissions.Tracker?.edit&&<div className="content-task-insert"><Button type="button" variant="ghost" size="sm" aria-label={'Insert task at position '+(index+1)} onClick={()=>insertTask(index)}><Plus size={13}/>Insert task</Button></div>;
+ const insertion=(index:number)=>!shared&&!duplicate&&canSequence&&!!target.record&&data.permissions.Tracker?.edit&&<div className="content-task-insert"><Button type="button" variant="ghost" size="sm" aria-label={'Insert task at position '+(index+1)} title="Add task here" onClick={()=>insertTask(index)}><Plus size={13}/>Insert task</Button></div>;
 
- const attachTaskControls=<>{(!isContentWorkspace||linkingTask)&&!!target.record&&data.permissions.Tracker?.edit&&!duplicate&&<><div className="studio-attach-task"><select aria-label="Link an existing task" value={existingTask} onChange={e=>setExistingTask(e.target.value)}><option value="">Link an existing task…</option>{taskTable?.rows.filter(row=>!taskRows.some(task=>task.id===row.id)).map(row=><option key={row.id} value={row.id}>{value(taskTable,row,'Task Description')} · {row.id}</option>)}</select><Button variant="outline" disabled={!existingTask||saving} onClick={()=>void attachExisting()}>Link task</Button></div></>}</>;
+ const attachTaskControls=<>{linkingTask&&!!target.record&&data.permissions.Tracker?.edit&&!duplicate&&<><div className="studio-attach-task"><select aria-label="Link an existing task" value={existingTask} onChange={e=>setExistingTask(e.target.value)}><option value="">Link an existing task…</option>{taskTable?.rows.filter(row=>!taskRows.some(task=>task.id===row.id)).map(row=><option key={row.id} value={row.id}>{value(taskTable,row,'Task Description')} · {row.id}</option>)}</select><Button variant="outline" disabled={!existingTask||saving} onClick={()=>void attachExisting()}>Link task</Button></div></>}</>;
  const linkedTaskContent=entry&&entry.source!=='Tracker'&&<section className="studio-linked-tasks">
-  <div className="content-timeline-toolbar"><div><h3>{isContentWorkspace?'Production tasks':'Linked tasks'}</h3>{isContentWorkspace&&<p>Assignments, deadlines and workflow order</p>}</div>{isContentWorkspace&&!!target.record&&data.permissions.Tracker?.edit&&!duplicate&&<div className="content-timeline-actions"><Button type="button" variant="outline" onClick={()=>setAssigning(true)}><Plus size={15}/>New task</Button><Button type="button" variant="ghost" aria-expanded={linkingTask} onClick={()=>setLinkingTask(!linkingTask)}><Link2 size={15}/>Link existing</Button></div>}</div>
+  <div className="content-timeline-toolbar"><div><h3>{isContentWorkspace?'Production tasks':'Linked tasks'}</h3>{isContentWorkspace&&<p>Assignments, deadlines and workflow order</p>}</div>{!!target.record&&data.permissions.Tracker?.edit&&!duplicate&&<div className="content-timeline-actions"><Button type="button" variant="outline" onClick={()=>setAssigning(true)}><Plus size={15}/>New task</Button><Button type="button" variant="ghost" aria-expanded={linkingTask} onClick={()=>setLinkingTask(!linkingTask)}><Link2 size={15}/>Link existing</Button></div>}</div>
   {attachTaskControls}
   {insertion(0)}{taskTable&&taskRows.map((row,index)=>{
    const read=(name:string)=>value(taskTable,row,name);
@@ -181,30 +183,31 @@ export default function RecordEditor({sharedProject,target,data,onClose,onSaved,
    const mine=isMyTask(read('Assigned Email'),read('Assigned To'),data.currentUser?.email||'',data.assigneeNames||[]);
    const deadline=dateLabel(row.rawDates?.Deadline||read('Deadline'))||'No deadline';
    const editTask=()=>openTask({source:'Tracker',record:row});
-   const statusControl=<select className={done?'is-completed':''} aria-label={'Status for '+row.id} disabled={!!taskBusy||!data.permissions.Tracker?.edit||!taskStatusField?.editable||taskStatusField.formulaControlled} value={status} onChange={event=>void updateTask(row,event.target.value)}>{Array.from(new Set([status,...(taskStatusField?.options||[])])).map(option=><option key={option} value={option}>{option||'No status'}</option>)}</select>;
-   const taskDetails=<>{(()=>{const linked=all.find(e=>e.source==='Tracker'&&e.record.id===row.id&&e.record.row===row.row);return linked&&<><WorkflowNotice entry={linked} data={data} detail compactDetails onView={previous=>openTask({source:'Tracker',record:previous.record})} onNotify={data.permissions.Tracker?.edit?(task,waiting)=>setNotification({task,waiting}):undefined}/>{taskLate(data,row)&&data.permissions.Tracker?.edit&&<Button variant="outline" className="studio-notify-owner" onClick={()=>setNotification({task:linked})}><Mail/>Notify owner</Button>}{lastNotified[row.id]&&<small>Last notified: {new Date(lastNotified[row.id]).toLocaleString()}</small>}{data.permissions.Tracker?.edit&&<Button type="button" variant="ghost" size="sm" disabled={!!taskBusy} onClick={async()=>{if(!window.confirm('Unlink this task? Its data and history will be retained.'))return;setTaskBusy(row.id);try{await writeStudio(data,'Tracker',row,{[typeField]:'',[refField]:''});await onSaved();}catch(e){setError(e instanceof Error?e.message:'Could not unlink task');}finally{setTaskBusy('');}}}>Unlink task</Button>}</>;})()}{taskTable&&data.permissions.Tracker?.edit&&!completed(data,value(taskTable,row,'Status'),'Tracker')&&completionValue(taskTable)&&<button className="studio-inline-complete" disabled={!!taskBusy} onClick={()=>void updateTask(row,completionValue(taskTable))}><CheckCircle2/>Mark Complete</button>}</>;
-   return <div key={row.id+':'+row.row}><article draggable={isContentWorkspace&&canSequence&&!taskBusy} onDragStart={()=>setDragTask(row.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const moving=taskRows.find(task=>task.id===dragTask);if(moving&&moving.id!==row.id)void moveTask(moving,index);setDragTask('');}} className={'studio-linked-task'+(isContentWorkspace&&quiet?' content-task-quiet':'')+(isContentWorkspace&&mine?' content-task-mine':'')} key={row.id+':'+row.row}>
-    {isContentWorkspace?<div className="content-task-row">
-     <details>
-      <summary className="site-native-chevron"><span><strong>{title}</strong>{mine&&<span className="content-my-task-label">My task</span>}<small>{row.id} · {stage} · {owner} · {deadline}{taskLate(data,row)&&' · Overdue'}</small></span></summary>
-      <div className="content-task-expanded">
-       {read('Task Brief')&&<p className="content-prose">{read('Task Brief')}</p>}
-       {read('Priority')&&<p>Priority · {read('Priority')}</p>}
-       {taskDetails}
-       <Button type="button" variant="outline" size="sm" aria-label={'Edit task '+row.id} onClick={editTask}><Pencil/>Edit task</Button>
-      </div>
-     </details>
-     <div>{statusControl}{canSequence&&taskRows.length>1&&<div className="content-task-order"><button type="button" disabled={index===0||!!taskBusy} aria-label={'Move '+row.id+' earlier'} onClick={()=>void moveTask(row,index-1)} title="Move earlier"><ArrowUp size={14}/><span className="sr-only">Move up</span></button><button type="button" disabled={index===taskRows.length-1||!!taskBusy} aria-label={'Move '+row.id+' later'} onClick={()=>void moveTask(row,index+1)} title="Move later"><ArrowDown size={14}/><span className="sr-only">Move down</span></button></div>}</div>
-    </div>:<>
-     <header><strong>{title}</strong><button aria-label={'Edit task '+row.id} onClick={editTask}><Pencil/></button></header>
-     <div className="studio-linked-task-details"><span><small>Stage</small>{stage}</span><label>Status{statusControl}</label><span><small>Assigned to</small>{owner}</span><span><small>Deadline</small>{deadline}{taskLate(data,row)&&<b className="studio-overdue">Overdue</b>}</span></div>
-     {taskDetails}
-    </>}
-   </article>{insertion(index+1)}</div>;
+   const statusControl=<select className={done?'is-completed':''} aria-label={'Status for '+row.id} disabled={shared||!!taskBusy||!data.permissions.Tracker?.edit||!taskStatusField?.editable||taskStatusField.formulaControlled} value={status} onChange={event=>void updateTask(row,event.target.value)}>{Array.from(new Set([status,...(taskStatusField?.options||[])])).map(option=><option key={option} value={option}>{option||'No status'}</option>)}</select>;
+   const linked=all.find(e=>e.source==='Tracker'&&e.record.id===row.id&&e.record.row===row.row),flow=linked?taskWorkflow(data,linked):undefined;
+   const ready=flow?.label==='Ready to proceed',state=done?'done':quiet?'cancelled':ready?'ready':'blocked';
+   const canUpdate=!shared&&!!data.permissions.Tracker?.edit;
+   const unlink=async()=>{if(!window.confirm('Unlink this task? Its data and history will be retained.'))return;setTaskBusy(row.id);try{await writeStudio(data,'Tracker',row,{[typeField]:'',[refField]:''},'unlinkTask');await onSaved();}catch(e){setError(e instanceof Error?e.message:'Could not unlink task');}finally{setTaskBusy('');}};
+   return <div className="task-timeline-step" data-flow={state} key={row.id+':'+row.row}>
+    <article draggable={canSequence&&!taskBusy} onDragStart={()=>setDragTask(row.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const moving=taskRows.find(task=>task.id===dragTask);if(moving&&moving.id!==row.id)void moveTask(moving,index);setDragTask('');}} className={'task-timeline-card'+(mine?' task-timeline-mine':'')} aria-label={'Task '+row.id}>
+     <span className="task-timeline-number" aria-label={'Step '+(index+1)}>{index+1}</span>
+     <div className="task-timeline-stage">{stage!=='—'&&<span>{stage} · </span>}{done?'Done':quiet?'Cancelled':ready?'Ready to proceed':flow?.label||'Set workflow order'}{mine&&<b>My task</b>}</div>
+     <div className="task-timeline-main"><strong className="task-timeline-title">{title}</strong><div className="task-timeline-controls">
+      <span className="task-timeline-owner"><small>Assigned to</small>{owner}</span><span className="task-timeline-deadline"><small>Deadline</small>{deadline}{taskLate(data,row)&&<b className="studio-overdue">Overdue</b>}</span>
+      {statusControl}<Button type="button" variant="ghost" size="icon" aria-label={'View task '+row.id} title="View task" onClick={editTask}><Eye size={17}/></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={'Complete task '+row.id} title={done?'Completed':'Complete this task and earlier ordinary steps'} disabled={!canUpdate||!!taskBusy||quiet||!completionValue(taskTable)} onClick={()=>void updateTask(row,completionValue(taskTable))}><CheckCircle2 size={18}/></Button>
+      {canUpdate&&!quiet&&<Button type="button" variant="ghost" size="icon" aria-label={'Unlink task '+row.id} title="Unlink task; keep its history" disabled={!!taskBusy} onClick={()=>void unlink()}><X size={16}/></Button>}
+     </div></div>
+     {!done&&<details className="task-timeline-details"><summary className="site-native-chevron">Details</summary><div>
+      {read('Task Brief')&&<p className="content-prose">{read('Task Brief')}</p>}{read('Priority')&&<p>Priority · {read('Priority')}</p>}
+      {linked&&<WorkflowNotice entry={linked} data={data} detail compactDetails onView={previous=>openTask({source:'Tracker',record:previous.record})} onNotify={canUpdate?(task,waiting)=>setNotification({task,waiting}):undefined}/>}
+      {linked&&taskLate(data,row)&&canUpdate&&<Button variant="outline" onClick={()=>setNotification({task:linked})}><Mail/>Notify owner</Button>}{lastNotified[row.id]&&<small>Last notified: {new Date(lastNotified[row.id]).toLocaleString()}</small>}
+      {canSequence&&taskRows.length>1&&<div className="content-task-order"><button type="button" disabled={index===0||!!taskBusy} aria-label={'Move '+row.id+' earlier'} onClick={()=>void moveTask(row,index-1)}><ArrowUp size={14}/>Move earlier</button><button type="button" disabled={index===taskRows.length-1||!!taskBusy} aria-label={'Move '+row.id+' later'} onClick={()=>void moveTask(row,index+1)}><ArrowDown size={14}/>Move later</button></div>}
+     </div></details>}
+    </article>{insertion(index+1)}</div>;
   })}
   {!taskRows.length&&<p>{target.record?'No linked tasks.':'Save the content before assigning or linking tasks.'}</p>}</section>;
  const titleInput=titleSchema&&<div className="studio-editor-title"><label>Content Title<Input aria-label={titleSchema.name} required value={form[titleSchema.name]} readOnly={!canEdit||!titleSchema.editable||titleSchema.formulaControlled} onChange={event=>set(titleSchema.name,event.target.value)}/></label></div>;
- const assignButton=entry&&entry.source!=='Tracker'&&data.permissions.Tracker?.edit&&!duplicate&&<Button className="studio-assign-button" disabled={saving||creativeBusy||!!taskBusy} onClick={()=>setAssigning(true)}><ClipboardPlus/>Assign Task</Button>;
  const cancelValue=statusField?.options?.find(option=>/^cancell?ed$/i.test(option));
  const cancelButton=!!target.record&&canEdit&&statusField?.editable&&!statusField.formulaControlled&&!/^cancell?ed$/i.test(entry?.status||'')&&<Button type="button" variant="ghost" className="content-cancel-button" disabled={!cancelValue||saving} title={cancelValue?'Cancel this content':'Cancellation is unavailable in the sheet status options'} onClick={()=>setCancelling(true)}>Cancel Content</Button>;
  const markButton=canMark&&(!isContentWorkspace||!/^published$|^cancell?ed$/i.test(entry.status.trim()))&&<Button type="button" className="studio-mark-button" disabled={saving||creativeBusy||!!taskBusy} onClick={()=>setMarking(true)}><CheckCircle2/>{target.source==='Planner'?'Mark Posted':'Mark Complete'}</Button>;
@@ -216,7 +219,7 @@ export default function RecordEditor({sharedProject,target,data,onClose,onSaved,
  </div></div>{error&&<p className="studio-error" role="alert">{error}</p>}<div className="studio-editor-actions">{!shared&&entry&&<ShareButton records={[studioReference(entry.source,entry.record.id,entry.category)]}/>}{canMark&&<Button className="studio-mark-button" disabled={saving||kpiDirty} onClick={()=>setMarking(true)}><CheckCircle2/>{target.source==='Planner'?'Mark Posted':'Mark Complete'}</Button>}{entry&&entry.source!=='Tracker'&&data.permissions.Tracker?.edit&&!duplicate&&<Button className="studio-assign-button" disabled={saving} onClick={()=>setAssigning(true)}><ClipboardPlus/>Assign Task</Button>}<Button variant="outline" onClick={close} disabled={saving}>{shared?'Close':'Cancel'}</Button>{canEdit&&<Button className="studio-save-button" onClick={()=>void save()} disabled={saving||kpiDirty||!!target.record&&!changed&&!teamDirty&&!creatorDirty}>{saving?'Saving…':'Save Changes'}</Button>}</div>
  </>}
  {notification&&<ReminderDialog task={notification.task} waiting={notification.waiting} onClose={()=>setNotification(null)} onSent={at=>setLastNotified(current=>({...current,[notification.task.record.id]:at}))}/>}
- {marking&&<Dialog open onOpenChange={setMarking}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>{target.source==='Planner'?'Mark Posted':'Mark Complete'}?</DialogTitle></DialogHeader><p>{isContentWorkspace?'This saves your edits, completes applicable production and publishing tasks, and marks the content Posted after verification. Creator performance collection and rights-review tasks remain open.':'This saves your edited fields and updates this record’s status. Related tasks keep their own status.'}</p><Button variant="outline" onClick={()=>setMarking(false)}>Cancel</Button><Button disabled={saving} onClick={()=>{setMarking(false);void save(true);}}>Confirm</Button></DialogContent></Dialog>}
+ {marking&&<Dialog open onOpenChange={setMarking}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>{target.source==='Planner'?'Mark Posted':'Mark Complete'}?</DialogTitle></DialogHeader><p>{isContentWorkspace?'This saves your edits, completes applicable production and publishing tasks, and marks the content Posted after verification. Creator performance collection and rights-review tasks remain open.':'This saves your edits and completes earlier ordinary steps, or linked tasks when completing a project. Required approval, verification and publishing actions must be completed explicitly.'}</p><Button variant="outline" onClick={()=>setMarking(false)}>Cancel</Button><Button disabled={saving} onClick={()=>{setMarking(false);void save(true);}}>Confirm</Button></DialogContent></Dialog>}
  {cancelling&&<Dialog open onOpenChange={setCancelling}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Cancel Content?</DialogTitle><DialogDescription>The content and its history will remain. Linked tasks and KPI records keep their current state. Your edits will also be saved.</DialogDescription></DialogHeader><Button variant="outline" onClick={()=>setCancelling(false)}>Keep content</Button><Button disabled={saving} onClick={()=>{setCancelling(false);void save(false,cancelValue);}}>Confirm cancellation</Button></DialogContent></Dialog>}
 
  {discardAction&&<Dialog open onOpenChange={isOpen=>{if(!isOpen)setDiscardAction(null);}}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Discard unsaved changes?</DialogTitle></DialogHeader><p>Your changes have not been saved.</p><Button variant="outline" onClick={()=>setDiscardAction(null)}>Keep Editing</Button><Button disabled={(!changed&&!teamDirty&&!creatorDirty)||saving} onClick={()=>{setDiscardAction(null);void save();}}>Save Changes</Button><Button onClick={()=>{const action=discardAction;setDiscardAction(null);action();}}>Discard Changes</Button></DialogContent></Dialog>}
