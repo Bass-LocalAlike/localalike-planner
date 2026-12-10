@@ -1,0 +1,15 @@
+import React,{useEffect,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import RecordEditor from '../app/studio/record-editor';
+import type {StudioData} from '../app/studio/use-studio';
+import '../app/design-system.css';
+import {startSaveQueue} from '../lib/save-queue';
+startSaveQueue('example@example.com');
+function Fixture(){
+ const [data,setData]=useState<StudioData|null>(null);
+ const refresh=async()=>{const next=await (await fetch('/api/studio')).json() as StudioData;if(location.search.includes('guest')){next.sharedView=true;next.permissions={Tracker:{view:true,edit:false},Project:{view:true,edit:false}};}setData(next);};
+ useEffect(()=>{void Promise.resolve().then(refresh);const saved=()=>void refresh();window.addEventListener('la-save-complete',saved);return()=>window.removeEventListener('la-save-complete',saved);},[]);
+ if(!data)return null;
+ return <RecordEditor target={{source:'Project',record:data.tables.Project!.rows[0],tab:'Tasks'}} data={data} onClose={()=>{}} onSaved={refresh} onOpen={()=>{}} recommendTasks={false}/>;
+}
+createRoot(document.getElementById('root')!).render(<Fixture/>);
