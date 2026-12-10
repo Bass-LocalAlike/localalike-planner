@@ -15,7 +15,7 @@ export async function POST(request:Request){try{
  else if(body.action==='verify'){const verified=await engine.verify(body.challenge,body.code,network);(await cookies()).set(guestCookie,verified.session,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:8*3600});result={verified:true,expiresAt:verified.expiresAt};}
  else if(body.action==='logout'){await engine.logout(session);(await cookies()).delete(guestCookie);result={signedOut:true};}
  else if(body.action==='list')result=await engine.list(session,network);
- else if(body.action==='read')result=await engine.read(body.token,session,network);
+ else if(body.action==='read')result=await engine.read(body.token,session,network,body.page as {offset?:number;revision?:number}|undefined);
  else if(body.action==='open')result=await engine.openById(body.id,session,network);
  else if(body.action==='reviews')result=await engine.guestReviews(body.token,session,network,body.item);
  else if(body.action==='review-decision')result=await engine.reviewDecide(body.token,session,network,body);

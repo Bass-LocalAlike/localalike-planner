@@ -4,10 +4,10 @@ function NoticeProbe(){const inbox=useTaskNotices('issuer@example.test',true,fal
 import {createRoot} from 'react-dom/client';
 import SharedProject from '../app/shared/[token]/shared-project';
 import {useShareView} from '../app/sharing/view-context';
-function CapturedShare(){useShareView({mode:'List',date:'2026-12-18',dateMode:'Range',start:'2026-12-01',end:'2026-12-31',query:'journeys',types:['Content'],filters:{'Content:Platform':['Instagram']}});return <ShareButton records={[window.fixtureReference]}/>;}
+function CapturedShare(){useShareView({mode:'List',date:'2026-12-18',dateMode:'Range',start:'2026-12-01',end:'2026-12-31',query:'journeys',types:['Content'],filters:{'Content:Platform':['Instagram']}});return <ShareButton records={window.fixtureReferences||[window.fixtureReference]}/>;}
 import ShareButton from '../app/sharing/share-button';
 import GuestClient from '../app/share/guest-client';
 import '../app/design-system.css';
-declare global {interface Window {fixtureReference:{type:string;id:string}}}
+declare global {interface Window {fixtureReferences?:Array<{type:string;id:string}>;fixtureReference:{type:string;id:string}}}
 const internal=location.pathname==='/internal';
 createRoot(document.getElementById('root')!).render(location.pathname==='/legacy-fixture'?<SharedProject token="synthetic"/>:location.pathname==='/inbox-fixture'?<NoticeProbe/>:internal?<main style={{maxWidth:1000,margin:'60px auto',padding:24,fontFamily:'system-ui'}}><span style={{fontSize:12,color:'var(--muted-foreground)'}}>ISOLATED SECURITY TEST · SYNTHETIC RECORDS</span><h1 style={{fontSize:30,margin:'12px 0'}}>Community-led journeys</h1><p style={{color:'var(--muted-foreground)'}}>A saved record in the Local Alike workspace.</p><CapturedShare/></main>:<GuestClient/>);
