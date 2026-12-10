@@ -49,3 +49,10 @@ const taskData={tables:{Tracker:{schema:{fields:[{name:'Sequence',column:1}]},ro
 const reorder={...pending,url:'/api/studio',entity:'Tracker:B',payload:{sheet:'Tracker',id:'B',order:{ids:['B','A']}}};
 const ordered=studioQueueOverlay(taskData,0,[reorder]);assert.deepEqual(ordered.tables.Tracker.rows.map(r=>r.values[0]),['2048','1024']);assert.deepEqual(taskData.tables.Tracker.rows.map(r=>r.values[0]),['1','2']);assert.equal(studioQueueOverlay(taskData,0,[{...reorder,state:'failed'}]),taskData);
 console.log('PASS queued timeline order stays visible until refresh and failed reorder restores unchanged source order.');
+const parentData={tables:{Planner:{schema:{fields:[{name:'Prior/Status',column:1}]},rows:[{id:'M275',values:['In Progress']}]},Tracker:{schema:{fields:[{name:'Status',column:1}]},rows:[{id:'T495',values:['Pending Review']},{id:'T-other',values:['Not Started']}]}}};
+const parentJob={...pending,url:'/api/studio',entity:'Planner:M275',payload:{sheet:'Planner',id:'M275',changes:{'Prior/Status':'Posted'}}};
+assert.equal(studioQueueOverlay(parentData,0,[parentJob]).tables.Planner.rows[0].values[0],'In Progress','parent does not appear posted before task confirmation');
+const confirmedParent={...parentJob,state:'saved',finishedAt:20,result:{completedTaskIds:['T495'],completedTaskStatus:'Completed'}};
+const confirmedView=studioQueueOverlay(parentData,0,[confirmedParent]);assert.equal(confirmedView.tables.Planner.rows[0].values[0],'Posted');assert.equal(confirmedView.tables.Tracker.rows[0].values[0],'Completed');assert.equal(confirmedView.tables.Tracker.rows[1].values[0],'Not Started');assert.equal(parentData.tables.Tracker.rows[0].values[0],'Pending Review');
+const cascadeQueue=harness(async()=>({id:'M275',completedTaskIds:['T495'],completedTaskStatus:'Completed'}));await cascadeQueue.q.enqueue({...input('parent-cascade-receipt','Planner:M275',parentJob.payload),url:'/api/studio'});await idle(cascadeQueue.q);assert.deepEqual(cascadeQueue.storage.read()[0].result.completedTaskIds,['T495']);
+console.log('PASS confirmed parent/task status updates are shown together, retained across reload and never guessed while pending.');

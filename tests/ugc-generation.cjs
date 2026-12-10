@@ -22,7 +22,7 @@ function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(
  if(name==='./server'&&file.endsWith('generation-server.ts'))return {callUGC:async()=>structuredClone({collaboration,deliverables}),noStore:{}};
  if(name==='./relationship-server')return {writeRelationship:async(email,index,b)=>{links++;const p=data.tables.Planner,row=p.rows.find(r=>r.id===b.contentId);row.values[p.schema.headers.indexOf('UGC Deliverable ID')]=b.deliverableId;deliverables[0]['Content ID']=b.contentId;return {state:'complete'};}};
  if(name.startsWith('@/'))return load(name.slice(2)+'.ts');
- if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name+'.ts'));
+ if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name.endsWith('.mjs')?name:name+'.ts'));
  return require(name);
  },m,m.exports);return m.exports;}
 process.env.META_ENCRYPTION_KEY=Buffer.alloc(32,7).toString('base64');

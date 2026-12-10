@@ -33,7 +33,7 @@ export class SaveQueue {
   await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
   for(;;){let next:SaveJob|undefined;await this.change(jobs=>{next=jobs.find((j,i)=>j.state==='queued'&&!jobs.slice(0,i).some(p=>p.entity===j.entity&&['failed','saving','queued'].includes(p.state)));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
    if(!next)break;const job=next;
-   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
+   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row,...(Array.isArray(result.completedTaskIds)?{completedTaskIds:result.completedTaskIds,completedTaskStatus:result.completedTaskStatus}:{})};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
     // Only a never-sent successor may adopt the returned version of its own predecessor.
     const following=jobs.find(x=>x.entity===j.entity&&x.state==='queued'&&x.attempts===0&&x.createdAt>=j.createdAt);
     if(following&&j.url.startsWith('/api/studio')&&Array.isArray(result.values)&&j.fieldColumns){const expected={...(following.payload.expectedValues as Record<string,unknown>||{})},changes=j.payload.changes as Record<string,unknown>||{};for(const key of Object.keys(expected)){const c=j.fieldColumns[key];if(c!==undefined&&Object.prototype.hasOwnProperty.call(changes,key)&&(String(expected[key]??'')===String(changes[key]??'')||String(expected[key]??'')===String((j.payload.expectedValues as Record<string,unknown>)?.[key]??'')))expected[key]=result.values[c]??'';}following.payload.expectedValues=expected;}
@@ -85,8 +85,12 @@ export function studioQueueOverlay<T extends {tables:Record<string,any>}>(data:T
   const sheet=String(job.payload.sheet||''),id=String(job.payload.id||''),table=tables[sheet];if(!table||!id)continue;
   const order=job.payload.order as {ids?:string[]}|undefined;
   if(sheet==='Tracker'&&Array.isArray(order?.ids)){const sequence=table.schema.fields.find((f:any)=>f.name==='Sequence');if(sequence){const rows=table.rows.map((r:any)=>{const index=order.ids!.indexOf(r.id);if(index<0)return r;const values=[...r.values];values[sequence.column-1]=String((index+1)*1024);return {...r,values};});tables={...tables,[sheet]:{...table,rows}};}continue;}
+  if(job.state==='saved'&&Array.isArray(job.result?.completedTaskIds)&&typeof job.result?.completedTaskStatus==='string'){
+   const tracker=tables.Tracker,status=tracker?.schema.fields.find((f:any)=>f.name==='Status');
+   if(status){const ids=new Set(job.result.completedTaskIds as string[]);tables={...tables,Tracker:{...tracker,rows:tracker.rows.map((r:any)=>{if(!ids.has(r.id))return r;const values=[...r.values];values[status.column-1]=job.result!.completedTaskStatus;return {...r,values};})}};}
+  }
   const changes=job.payload.changes as Record<string,unknown>||{};
-  const rows=table.rows.map((r:any)=>{if(r.id!==id)return r;const values=[...r.values],rawDates={...r.rawDates};for(const [name,value]of Object.entries(changes)){const field=table.schema.fields.find((f:any)=>f.name===name);if(!field)continue;values[field.column-1]=String(value??'');if(field.type==='date')rawDates[name]=String(value??'');}return {...r,values,rawDates};});
+  const rows=table.rows.map((r:any)=>{if(r.id!==id)return r;const values=[...r.values],rawDates={...r.rawDates};for(const [name,value]of Object.entries(changes)){if(job.state!=='saved'&&(['Planner','Project'].includes(sheet))&&['Status','Prior/Status'].includes(name)&&/^(posted|published|completed|done)$/i.test(String(value)))continue;const field=table.schema.fields.find((f:any)=>f.name===name);if(!field)continue;values[field.column-1]=String(value??'');if(field.type==='date')rawDates[name]=String(value??'');}return {...r,values,rawDates};});
   tables={...tables,[sheet]:{...table,rows}};
  }
  return tables===data.tables?data:{...data,tables};
