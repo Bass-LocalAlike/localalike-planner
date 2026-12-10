@@ -1423,3 +1423,12 @@ Root cause: project task subnavigation was inside the scrolling task body, so it
 Validation: full npm run check (including production build) and Chrome timeline/content/project/mobile/dark/shared tests passed. New checks confirm subnavigation is outside both scroll containers and retains its screen position while scrolling, content menu/submenu have matching edges with zero gap, and the linked-record action is in the task footer rather than the body. Synthetic fixture data only; no live records changed. Previous application rollback: dpl_FS6DUJZ6TTPhefB9MeursCZdBZX1. Observed release follows.
 
 Observed task-navigation release: PR307 merged as `5642ea81050b6c4534a257946ba1e9e534a53ad5`; production deployment `dpl_CMTi3wPUQERLJ93enjJFDTspgXkc` reached READY for that exact SHA with planner/go and retained aliases, no alias error. Read-only live project scroll check confirmed submenu outside the body and unchanged screen Y after task-list scroll; live content menu had zero gap and identical edges/width; live standalone task linked-record action was inside the footer and outside the scroll body. Dark live content/task screenshots reviewed. No live records changed. Rollback: dpl_FS6DUJZ6TTPhefB9MeursCZdBZX1.
+
+
+## Consistent budget source colors and chart explanation — 11 December 2026
+
+Allocation strip segments and their budget meters now share an identity-based source color across Budget, KPI Overview, record cards and record editor previews. Shared KPIs resolve to their dedicated source; ambiguous or unallocated records do not invent a source. Source colors depend on project/source IDs, not labels, filtering or display order. Source markers and named tooltips preserve identification beyond color; overspend retains its red warning. No numeric aggregation, saved budgets, record dates or access behavior changes.
+
+Spending-over-time help now explains actual spend grouped by reporting date, cumulative totals, replacement on editing, and shared-record deduplication. This remains a current-record projection, not an expense-entry journal; editing an amount does not append a historical transaction.
+
+Validation: full npm run check, final build and Chrome budget/editor suite passed. Checks compare source colors across allocation segment, budget meter, Overview and record preview; distinct-source fixture and shared/ambiguous-source identity tests passed, alongside save/reload, numerical budgets, aligned bars and mobile behavior. No live records changed. Rollback: dpl_CMTi3wPUQERLJ93enjJFDTspgXkc. Observed release follows.
