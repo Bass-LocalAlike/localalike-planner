@@ -10,7 +10,7 @@ export default function RecordActions({entry,data,onOpen,onPerformance,onComplet
  const statusField=table.schema.fields.find(f=>f.name===(entry.source==='Planner'?'Prior/Status':'Status'));
  const canComplete=editable&&statusField?.editable&&!statusField.formulaControlled&&(entry.source==='Planner'?statusField.options?.includes('Posted')||!statusField.options?.length:!!completionValue(table));
  return <div className="studio-record-actions">
- <button onClick={()=>onOpen({source:entry.source,record:entry.record})}><Pencil/>Edit</button>
+ <button onClick={()=>onOpen({source:entry.source,record:entry.record})}><Pencil/>{editable?'Edit':'View details'}</button>
  {entry.source!=='Tracker'&&data.permissions.Tracker?.edit&&editable&&<button onClick={()=>onOpen({source:entry.source,record:entry.record,assign:true})}><ClipboardPlus/>Assign Task</button>}
  {entry.source==='Planner'&&onPerformance&&<button onClick={()=>onPerformance(entry)}><BarChart3/>Performance</button>}
  {entry.source==='Exhibition'&&/^https?:\/\//i.test(folder)&&<a href={folder} target="_blank" rel="noopener noreferrer"><ExternalLink/>Folder</a>}
