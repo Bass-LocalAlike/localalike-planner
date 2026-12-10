@@ -83,6 +83,8 @@ export function studioQueueOverlay<T extends {tables:Record<string,any>}>(data:T
  for(const job of jobs){
   if(!job.url.startsWith('/api/studio'))continue;if(job.state==='failed'){blocked.add(job.entity);continue;}if(job.state==='stopped'||blocked.has(job.entity)||job.state==='saved'&&(job.finishedAt||0)<fetchedAt)continue;
   const sheet=String(job.payload.sheet||''),id=String(job.payload.id||''),table=tables[sheet];if(!table||!id)continue;
+  const order=job.payload.order as {ids?:string[]}|undefined;
+  if(sheet==='Tracker'&&Array.isArray(order?.ids)){const sequence=table.schema.fields.find((f:any)=>f.name==='Sequence');if(sequence){const rows=table.rows.map((r:any)=>{const index=order.ids!.indexOf(r.id);if(index<0)return r;const values=[...r.values];values[sequence.column-1]=String((index+1)*1024);return {...r,values};});tables={...tables,[sheet]:{...table,rows}};}continue;}
   const changes=job.payload.changes as Record<string,unknown>||{};
   const rows=table.rows.map((r:any)=>{if(r.id!==id)return r;const values=[...r.values],rawDates={...r.rawDates};for(const [name,value]of Object.entries(changes)){const field=table.schema.fields.find((f:any)=>f.name===name);if(!field)continue;values[field.column-1]=String(value??'');if(field.type==='date')rawDates[name]=String(value??'');}return {...r,values,rawDates};});
   tables={...tables,[sheet]:{...table,rows}};
