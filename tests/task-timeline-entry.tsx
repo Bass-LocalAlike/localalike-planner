@@ -10,6 +10,7 @@ function Fixture(){
  const refresh=async()=>{const next=await (await fetch('/api/studio')).json() as StudioData;if(location.search.includes('guest')){next.sharedView=true;next.permissions={Tracker:{view:true,edit:false},Project:{view:true,edit:false}};}setData(next);};
  useEffect(()=>{void Promise.resolve().then(refresh);const saved=()=>void refresh();window.addEventListener('la-save-complete',saved);return()=>window.removeEventListener('la-save-complete',saved);},[]);
  if(!data)return null;
- return <RecordEditor target={{source:'Project',record:data.tables.Project!.rows[0],tab:'Tasks'}} data={data} onClose={()=>{}} onSaved={refresh} onOpen={()=>{}} recommendTasks={false}/>;
+ const source=location.search.includes('content')?'Planner':'Project';
+ return <RecordEditor target={{source,record:data.tables[source]!.rows[0],tab:'Tasks'}} data={data} onClose={()=>{}} onSaved={refresh} onOpen={()=>{}} recommendTasks={false}/>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture/>);
