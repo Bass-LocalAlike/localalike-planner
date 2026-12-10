@@ -13,3 +13,6 @@ CREATE TABLE IF NOT EXISTS collaboration_runtime.creation_batches(
 ALTER TABLE collaboration_runtime.creation_batches ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON collaboration_runtime.creation_batches FROM PUBLIC,anon,authenticated;
 GRANT SELECT,INSERT ON collaboration_runtime.creation_batches TO localalike_sales_server;
+
+DROP POLICY IF EXISTS server_only ON collaboration_runtime.creation_batches;
+CREATE POLICY server_only ON collaboration_runtime.creation_batches TO localalike_sales_server USING(true) WITH CHECK(true);

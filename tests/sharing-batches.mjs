@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import {PGlite} from '@electric-sql/pglite';import {createHash,randomUUID} from 'node:crypto';import {createSharingEngine} from '../lib/sharing/engine.mjs';
 const pg=new PGlite();await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike_sales_server;');for(const name of ['schema','phase3','view-settings','batches'])await pg.exec(fs.readFileSync('scripts/sharing/'+name+'.sql','utf8'));
+await pg.exec('SET ROLE localalike_sales_server');
 const wrap=p=>({unsafe:async(sql,args=[])=>{const r=await p.query(sql,args);return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
 const source=new Map(Array.from({length:137},(_,i)=>['record-'+i,{id:'record-'+i,version:'1',values:{title:'Synthetic '+i,private:'DO NOT EXPOSE'},shareable:true,interactive:true,files:[]}])) ;let deniedId='',issuerAllowed=true,time=Date.now();
 const adapter={fields:['title'],publicFields:['title'],capabilities:['comment','review'],authorize:async(actor,id)=>actor==='issuer@test.invalid'&&id!==deniedId,read:async(actor,id)=>source.get(id)};
