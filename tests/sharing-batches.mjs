@@ -1,7 +1,10 @@
+import {serializers} from '../node_modules/postgres/src/types.js';
 import assert from 'node:assert/strict';import fs from 'node:fs';import {PGlite} from '@electric-sql/pglite';import {createHash,randomUUID} from 'node:crypto';import {createSharingEngine} from '../lib/sharing/engine.mjs';
 const pg=new PGlite();await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike_sales_server;');for(const name of ['schema','phase3','view-settings','batches'])await pg.exec(fs.readFileSync('scripts/sharing/'+name+'.sql','utf8'));
+// Exercise the same server-inferred JSON OID serializer as production postgres.js.
+await assert.rejects(()=>pg.query('SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(id text)',[JSON.stringify([{id:'fixture'}])],{serializers}),/non-array/);
 await pg.exec('SET ROLE localalike_sales_server');
-const wrap=p=>({unsafe:async(sql,args=[])=>{const r=await p.query(sql,args);return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
+const wrap=p=>({unsafe:async(sql,args=[])=>{const r=await p.query(sql,args,{serializers});return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
 const source=new Map(Array.from({length:137},(_,i)=>['record-'+i,{id:'record-'+i,version:'1',values:{title:'Synthetic '+i,private:'DO NOT EXPOSE'},shareable:true,interactive:true,files:[]}])) ;let deniedId='',issuerAllowed=true,time=Date.now();
 const adapter={fields:['title'],publicFields:['title'],capabilities:['comment','review'],authorize:async(actor,id)=>actor==='issuer@test.invalid'&&id!==deniedId,read:async(actor,id)=>source.get(id)};
 const engine=createSharingEngine({db,adapters:new Map([['fixture.record',adapter]]),canIssue:async actor=>issuerAllowed&&actor==='issuer@test.invalid',encrypt:async v=>'fixture:'+v,decrypt:async v=>v.slice(8),now:()=>time});
