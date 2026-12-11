@@ -20,3 +20,14 @@ export function workStatus(t:WorkTask,now=Date.now(),control?:Assignment){
  return {group,label,uncertain,live:!!live,questions,legacyQuestions:questions.filter(q=>q.uncertain),waiting:a.lifecycle?.state==='waiting'?a.lifecycle:undefined};
 }
 export function groupedWork<T extends WorkTask>(tasks:T[],now=Date.now(),control?:Assignment){const groups:Record<WorkGroup,T[]>={answer:[],working:[],waiting:[],approval:[],not_started:[],history:[]};for(const task of tasks){const q=questionRecords(task.assignment);if((/^Standing (?:charter|duty)\b/i.test(task.title)||task.assignment.conversationRootId)&&!q.length)continue;groups[workStatus(task,now,control).group].push(task);}return groups;}
+
+const validStamp=(at:string|undefined)=>at&&Number.isFinite(Date.parse(at))?at:undefined;
+const bangkokDay=(at:string|number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
+/** Completion highlights require a saved completion, never an approval or recent update. */
+export function workDates(task:WorkTask,now=Date.now()){
+ const a=task.assignment,events=a.events.filter(e=>validStamp(e.at));
+ const completedAt=a.lifecycle?.state==='completed'?validStamp(a.lifecycle.at):!a.lifecycle&&/^(completed|done)$/i.test(task.taskStatus||'')?validStamp(events.filter(e=>e.action==='complete').at(-1)?.at):undefined;
+ const updatedAt=[...events.map(e=>e.at),a.lifecycle?.at,a.deliverable?.at].filter((at):at is string=>!!validStamp(at)).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+ return {completedAt,updatedAt,assignedAt:validStamp(events.find(e=>e.action==='assign')?.at),completedToday:!!completedAt&&Date.parse(completedAt)<=now&&bangkokDay(completedAt)===bangkokDay(now)};
+}
+export function workDateLabel(at:string){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(at));}
