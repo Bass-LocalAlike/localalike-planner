@@ -6,8 +6,8 @@ const body={sheet:'Tracker',id:'TEST-T1',changes:{Status:'Completed'},expectedVa
 assert.equal(ctx.laV4Prepare_(body).row,2);assert.equal(ctx.laV4Prepare_(body).prepared[0].value,'Completed');
 assert.equal(ctx.laV4Prepare_({...body,id:undefined,expectedValues:undefined}).row,null,'new standalone task needs no parent');
 existing=['TEST-T1','Not Started','General',''];assert.equal(ctx.laV4Prepare_(body).row,2,'legacy General is standalone');
-existing=['TEST-T1','Not Started','General','missing'];assert.throws(()=>ctx.laV4Prepare_(body),/valid related record/,'General with a nonempty reference is not standalone');
-existing=['TEST-T1','Not Started','Project','missing'];assert.throws(()=>ctx.laV4Prepare_(body),/valid related record/,'broken existing project links are not silently bypassed');
+existing=['TEST-T1','Not Started','General','missing'];assert.equal(ctx.laV4Prepare_(body).row,2,'unrelated edits preserve legacy General references');
+existing=['TEST-T1','Not Started','Project','missing'];assert.equal(ctx.laV4Prepare_(body).row,2,'unrelated edits preserve broken historical links');assert.throws(()=>ctx.laV4Prepare_({...body,changes:{'Content Reference / Planner Row':'another-missing'}}),/valid related record/,'changing a parent still validates it');
 existing=['TEST-T1','Not Started','',''];assert.equal(ctx.laV4Prepare_({...body,changes:{'Related Record Type':''}}).row,2,'standalone fields can be edited without a parent');assert.throws(()=>ctx.laV4Prepare_({...body,changes:{Status:'Unexpected'}}),/Invalid dropdown/);assert.throws(()=>ctx.laV4Prepare_({...body,expectedValues:{Status:'Completed'}}),/Concurrent edit/);found=false;assert.throws(()=>ctx.laV4Prepare_(body),/not found/);
 console.log('PASS standalone status changes, broken-link guards, status validation, expected values and permanent identity');
 
