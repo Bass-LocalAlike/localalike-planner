@@ -1519,3 +1519,10 @@ Validation: full final npm run check/build passed. Added unit checks for project
 
 
 Observed Studio calendar drag release: PR326 merged as `accb39b37458170191e7b7e736a880572e2d31ef`; production deployment `dpl_F52PLuHCVvcmnsQw9utfWAU44nqa` reached READY for the exact SHA, no alias error. Live Marketing Work Hub loaded with enabled draggable targets; temporary verification tab closed. Full source-save and protected/native deadline flows were exercised only in synthetic Chrome fixtures, with no live date changes. Rollback: `dpl_29ubjPwBeWJnk4Twq8Cn9rTWRrLP`.
+
+
+## Hub hover workflow warning correction — 11 December 2026
+
+Calendar hover WorkflowNotice now excludes Work key projections, matching existing recordPresentation handling. A read-only Work Hub projection lacks original workflow/parent context and must not claim Linked record unavailable or infer task sequence. Original Studio task records retain genuine relationship warnings and workflow details. Read-only production inspection confirmed the screenshot's related content exists; no task links or data were changed.
+
+Validation: full npm run check including build passed. Render regression tests assert projected hover markup excludes false missing-link messages while original source markup retains missing-parent warnings. Rollback: dpl_F52PLuHCVvcmnsQw9utfWAU44nqa. Observed release follows.
