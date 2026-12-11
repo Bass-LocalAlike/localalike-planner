@@ -21,3 +21,7 @@
 .studio-popup-ui .studio-linked-tasks{display:flex;flex-direction:column}.studio-linked-tasks>.content-timeline-toolbar{order:-3}.studio-linked-tasks>.studio-attach-task{order:-2}.studio-linked-tasks>.content-task-insert{order:-1}.studio-linked-tasks>.task-timeline-step{flex-shrink:0}
 
 .task-timeline-number{touch-action:none;user-select:none}.task-timeline-card[data-reorderable=true]>.task-timeline-main>.task-timeline-title{user-select:none}.task-drag-preview{touch-action:none;user-select:none}
+
+.task-inline-form{color:var(--foreground);padding-top:12px}.task-inline-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:12px 0}.task-standalone-workspace{max-height:90dvh;display:flex;flex-direction:column}.task-standalone-workspace .studio-editor-scroll{min-height:0;overflow:auto}.task-standalone-workspace nav button:disabled{opacity:.35;cursor:not-allowed}.task-standalone-status{display:flex;align-items:center;gap:12px;padding:12px 0}.task-selected-pulse{animation:task-selected-pulse 1.2s ease-in-out 2}
+@keyframes task-selected-pulse{0%,100%{box-shadow:0 0 0 0 transparent}45%{box-shadow:0 0 0 3px var(--primary);background:var(--accent)}}
+@media(prefers-reduced-motion:reduce){.task-selected-pulse{animation:none;outline:2px solid var(--primary);outline-offset:2px}}

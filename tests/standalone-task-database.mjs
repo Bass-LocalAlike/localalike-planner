@@ -8,3 +8,14 @@ out=call({action:'v4.completeWorkflow',sheet:'Tracker',id,changes:{Status:'Compl
 assert.throws(()=>call({action:'v4.writeRecord',sheet:'Tracker',id:'T001',changes:{'Related Record Type':'','Content Reference / Planner Row':''},expectedValues:{'Related Record Type':'Project','Content Reference / Planner Row':'PRJ001'},requestId:'standalone-implicit-unlink'}),/valid related record/);
 out=call({action:'v4.writeRecord',sheet:'Tracker',id:'T001',changes:{'Related Record Type':'','Content Reference / Planner Row':'','Task Brief':'Explicit standalone choice'},expectedValues:{'Related Record Type':'Project','Content Reference / Planner Row':'PRJ001','Task Brief':''},intent:'standaloneTask',requestId:'standalone-explicit-unlink'});assert.equal(out.state.Tracker.rows[0][1],'');
 console.log('PASS standalone creation, brief/date editing, completion without unrelated cascade and explicit unlink in production database engine');
+
+for(const type of ['General','Project','Content']){
+ const broken=fixture();broken.Tracker.rows[0][6]=type;broken.Tracker.rows[0][1]='missing-parent';broken.Tracker.rows[1][6]=type;broken.Tracker.rows[1][1]='missing-parent';
+ const original=structuredClone(broken.Tracker.rows[0]);
+ let edited=executeMarketingAction(broken,{action:'v4.writeRecord',sheet:'Tracker',id:'T001',changes:{Deadline:'2026-12-21','Task Brief':'Independent update'},expectedValues:{Deadline:original[10],'Task Brief':original[5]},requestId:'retained-date-'+type},options);
+ assert.equal(edited.state.Tracker.rows[0][1],'missing-parent','historical link retained');assert.equal(edited.state.Tracker.rows[0][10].$date.slice(0,10),'2026-12-21');
+ const done=executeMarketingAction(edited.state,{action:'v4.completeWorkflow',sheet:'Tracker',id:'T001',changes:{Status:'Completed'},expectedValues:{Status:original[11],'Related Record Type':type,'Content Reference / Planner Row':'missing-parent','Workflow Stage':original[3],Sequence:original[2]},taskCompletionAllowed:true,requestId:'independent-complete-'+type},options);
+ assert.equal(done.state.Tracker.rows[0][11],'Completed');assert.equal(done.state.Tracker.rows[1][11],broken.Tracker.rows[1][11],'no cascade through missing parent');
+ assert.throws(()=>executeMarketingAction(edited.state,{action:'v4.writeRecord',sheet:'Tracker',id:'T001',changes:{'Content Reference / Planner Row':'different-missing'},expectedValues:{'Content Reference / Planner Row':'missing-parent'},requestId:'invalid-relink-'+type},options),/valid related record/);
+}
+console.log('PASS legacy and missing-parent date/brief saves, self-only completion, retained links and invalid relink rejection');
