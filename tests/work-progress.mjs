@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {advance,decode,encode} from '../lib/workforce/model.ts';
+import {latestProgress,groupedWork,workStatus} from '../lib/workforce/work-status.ts';
+const a={version:1,profile:'coordinator',state:'queued',events:[{action:'assign',actor:'bass@localalike.com',at:'2026-12-11T10:00:00Z',text:'Existing duty'}]};
+const brief={request:'Latest saved progress',done:'Verified two published links.',blocked:'Image permission remains unconfirmed.',decision:'No decision needed.',kind:'document',priority:'normal'};
+const b=advance(a,'message',{text:'Source-linked progress.',quickReview:brief,nextAction:'Clara checks the image permission.',url:'https://example.test/proof'},'bass@localalike.com','2026-12-11T13:00:00Z');
+assert.equal(latestProgress(b).evidenceUrl,'https://example.test/proof');assert.equal(b.state,a.state);assert.equal(b.deliverable,undefined);assert.equal(b.approvalDecision,undefined);
+const saved=decode(encode(b));assert.equal(latestProgress(saved).brief.done,brief.done);assert.equal(latestProgress(saved).nextAction,'Clara checks the image permission.');
+const task={id:'T900',title:'Standing charter — Synthetic progress fixture',assignment:saved};
+assert.equal(groupedWork([task]).not_started.length,1);assert.equal(workStatus(task).group,'not_started');
+const plain=advance(b,'message',{text:'A later plain note must not erase structured progress.'},'bass@localalike.com','2026-12-11T14:00:00Z');assert.deepEqual(latestProgress(plain),latestProgress(saved));
+const newer=advance(plain,'message',{text:'Fresh evidence.',quickReview:{...brief,done:'Permission confirmed from source.',blocked:'None.'},nextAction:'Milo submits the final assets for Bass review.'},'bass@localalike.com','2026-12-11T15:00:00Z');assert.equal(latestProgress(newer).brief.blocked,'None.');assert.equal(newer.state,'queued');
+assert.equal(latestProgress(a),undefined);assert.equal(groupedWork([{...task,assignment:a}]).not_started.length,0);
+console.log('PASS explicit progress persists, newest summary wins, standing duty remains visible, no approval/completion inferred.');

@@ -19,7 +19,7 @@ export function workStatus(t:WorkTask,now=Date.now(),control?:Assignment){
  else{group='not_started';label=a.state==='queued'?'Not started':a.state==='revision'?'Revision requested · awaiting pickup':'Progress needs confirmation';uncertain=!['queued','revision'].includes(a.state);}
  return {group,label,uncertain,live:!!live,questions,legacyQuestions:questions.filter(q=>q.uncertain),waiting:a.lifecycle?.state==='waiting'?a.lifecycle:undefined};
 }
-export function groupedWork<T extends WorkTask>(tasks:T[],now=Date.now(),control?:Assignment){const groups:Record<WorkGroup,T[]>={answer:[],working:[],waiting:[],approval:[],not_started:[],history:[]};for(const task of tasks){const q=questionRecords(task.assignment);if((/^Standing (?:charter|duty)\b/i.test(task.title)||task.assignment.conversationRootId)&&!q.length)continue;groups[workStatus(task,now,control).group].push(task);}return groups;}
+export function groupedWork<T extends WorkTask>(tasks:T[],now=Date.now(),control?:Assignment){const groups:Record<WorkGroup,T[]>={answer:[],working:[],waiting:[],approval:[],not_started:[],history:[]};for(const task of tasks){const q=questionRecords(task.assignment);if((/^Standing (?:charter|duty)\b/i.test(task.title)||task.assignment.conversationRootId)&&!q.length&&!latestProgress(task.assignment))continue;groups[workStatus(task,now,control).group].push(task);}return groups;}
 
 const validStamp=(at:string|undefined)=>at&&Number.isFinite(Date.parse(at))?at:undefined;
 const bangkokDay=(at:string|number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
@@ -31,3 +31,9 @@ export function workDates(task:WorkTask,now=Date.now()){
  return {completedAt,updatedAt,assignedAt:validStamp(events.find(e=>e.action==='assign')?.at),completedToday:!!completedAt&&Date.parse(completedAt)<=now&&bangkokDay(completedAt)===bangkokDay(now)};
 }
 export function workDateLabel(at:string){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(at));}
+
+/** Explicit saved progress only; never infer business results from prose or a live session. */
+export function latestProgress(a:Assignment){
+ const event=[...a.events].reverse().find(e=>e.action==='message'&&e.brief&&e.nextStep);
+ return event?{brief:event.brief!,nextAction:event.nextStep!.action,at:event.at,evidenceUrl:event.evidenceUrl&&/^https:\/\//.test(event.evidenceUrl)?event.evidenceUrl:undefined}:undefined;
+}

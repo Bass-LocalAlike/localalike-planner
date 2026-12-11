@@ -14,6 +14,7 @@ import type {Command} from '@/lib/workforce/service';
 import type {Contact,requestEmail} from '@/lib/workforce/email';
 import ApprovedVersion from './approved-version';
 import TaskSummary from './task-summary';
+import ProgressSummaryEditor from './progress-summary-editor';
 import {controlTask} from '@/lib/workforce/controls';
 import AIOrb from './ai-orb';
 import {QuickReview} from './agent-brief';
@@ -130,6 +131,7 @@ export default function WorkforcePage(){
    {data.canEdit&&<LiveActivityControls task={task} tasks={data.tasks} enabled={!!data.controls[task.assignment.profile]} actor={data.actorEmail} locked={locked} onSave={save}/>}
    <details className="ai-task-disclosure"><summary className="site-native-chevron">Messages and activity · {task.assignment.events.length}</summary><p>Updates are asynchronous and attributed to the signed-in member. Recorded work is not a live presence indicator.</p>
    <ol className="workforce-events">{task.assignment.events.map((e,i)=><li key={i}><strong>{e.action} · {e.actor}</strong><small>{e.at}</small><QuickReview brief={e.brief}/><details><summary className="site-native-chevron">Full record</summary><p className="workforce-text">{e.text}</p>{e.approvalVersion&&<ApprovedVersion snapshot={e.approvalVersion}/>}</details></li>)}</ol></details>
+   {data.canEdit&&<ProgressSummaryEditor key={task.id} disabled={locked} onSave={extra=>save('message',extra)}/>}
    {data.canEdit&&<details className="ai-task-disclosure"><summary className="site-native-chevron">Update task</summary><fieldset disabled={locked}>
     <label>Message, progress evidence or review note<Textarea value={note} maxLength={10000} onChange={e=>setNote(e.target.value)}/></label>
     <label>{task.assignment.profile==='quality'?'Reviewed creative / evidence link (HTTPS)':'Deliverable / verified source link (HTTPS)'}<Input type="url" value={url} maxLength={2000} onChange={e=>setUrl(e.target.value)}/></label>

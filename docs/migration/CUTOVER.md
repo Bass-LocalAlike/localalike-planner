@@ -1536,3 +1536,8 @@ Validation: full npm run check/build passed. Added shared cases for standalone, 
 
 
 Observed shared task-link release: PR329 merged as `2e14a483728272a6ab0b7beee34804ca0e2e7e3c`; deployment `dpl_DrF3b2ZuViXVxiSrCDNHQ5H9YQ34` reached READY for the exact SHA with planner/go and retained aliases, no alias error. Full checks/build and shared link/date/workflow tests passed. No production records were rewritten. Valid/standalone/unloaded-context cases are corrected centrally; unresolved historical references are retained for explicit source reconciliation rather than guessed relinking. Rollback: `dpl_7z4S8Nh1YR3qMdmZKwVuWKUCvi4q`.
+
+
+## Visible workforce progress — 11 December 2026
+
+Work & history now opens on Latest updates. Explicit saved progress renders Result, Blocker and Next directly on each task card, with titled IDs and original saved timestamps. A compact Update visible progress form saves an attributed message and structured summary through the existing authenticated, optimistic journal writer. It does not change task status, approvals, source deadlines or completion. Latest structured progress overrides stale question next-action text for display; prior notes remain unchanged. Standing duties with real progress remain visible without creating duplicate tasks or fake activity. Ordinary notes without a summary do not erase the last verified summary. Regression covers persistence, newest-summary selection, unchanged approval/lifecycle and empty-duty suppression. Release verification follows.
