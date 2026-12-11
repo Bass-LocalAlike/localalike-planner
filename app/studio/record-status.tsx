@@ -17,7 +17,7 @@ export function recordPresentation(data: Dataset, entry: Entry) {
  if (entry.source === 'Tracker' && taskLate(data, entry.record)) return {label: 'Overdue', tone: 'urgent', quiet: false};
  if (workflow?.previous.length) return {label: 'Blocked', tone: 'blocked', quiet: false};
  if (/^urgent$/i.test(entry.status.trim())) return {label:'Urgent',tone:'priority',quiet:false};
- if (workflow?.label === 'Linked record unavailable') return {label: 'Link Issue', tone: 'urgent', quiet: false};
+ if (workflow?.label === 'Linked record unavailable'||workflow?.label==='Linked record duplicated') return {label: 'Link Issue', tone: 'urgent', quiet: false};
  if (/^(submitted for review|awaiting approval|pending approval|needs approval|approval required|review required)$/i.test(entry.status.trim())) return {label: 'Needs Approval', tone: 'urgent', quiet: false};
  if (readiness && (readiness.ready || /^ready to post$/i.test(entry.status.trim()))) return {label: 'Ready to Post', tone: 'publish', quiet: false};
  if (workflow?.label === 'Ready to proceed') return {label: 'Ready', tone: 'ready', quiet: false};

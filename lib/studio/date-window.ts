@@ -7,9 +7,9 @@ export function dateWindow(data:Dataset,start:string,end:string,unscheduled=fals
  const all=entries(data),keep=new Set(all.filter(e=>unscheduled?!e.start&&!e.milestones?.length:overlaps(e,start,end)).map(e=>e.key));
  const tracker=data.tables.Tracker;
  if(tracker){
-  for(const task of all.filter(e=>e.source==='Tracker'&&keep.has(e.key))){const type=value(tracker,task.record,'Related Record Type'),id=value(tracker,task.record,'Content Reference / Planner Row');const source=type==='Content'?'Planner':type==='Exhibition'?'Exhibition':'Project';all.filter(e=>e.source===source&&e.record.id===id).forEach(e=>keep.add(e.key));}
+  for(const task of all.filter(e=>e.source==='Tracker'&&keep.has(e.key))){const type=value(tracker,task.record,'Related Record Type'),id=value(tracker,task.record,'Content Reference / Planner Row').trim();const source=type.trim().toLowerCase()==='content'?'Planner':type.trim().toLowerCase()==='exhibition'?'Exhibition':type.trim().toLowerCase()==='project'?'Project':undefined;all.filter(e=>e.source===source&&e.record.id===id).forEach(e=>keep.add(e.key));}
   const parents=all.filter(e=>e.source!=='Tracker'&&keep.has(e.key)).map(relationship);
-  all.filter(e=>e.source==='Tracker').forEach(e=>{if(parents.some(p=>p.type===value(tracker,e.record,'Related Record Type')&&p.id===value(tracker,e.record,'Content Reference / Planner Row')))keep.add(e.key);});
+  all.filter(e=>e.source==='Tracker').forEach(e=>{if(parents.some(p=>p.type.toLowerCase()===value(tracker,e.record,'Related Record Type').trim().toLowerCase()&&p.id===value(tracker,e.record,'Content Reference / Planner Row').trim()))keep.add(e.key);});
  }
  return {...data,tables:Object.fromEntries(Object.entries(data.tables).map(([source,table])=>[source,{...table,rows:table!.rows.filter(row=>keep.has(`${source}:${row.id}:${row.row}`))}])) as Dataset['tables']};
 }

@@ -3,7 +3,7 @@ export type Category='Content'|'Tasks'|'Projects'|'Exhibitions'|'Join-Tour';
 export type Field={name:string;column:number;editable:boolean;id?:boolean;derived?:boolean;formulaControlled?:boolean;type?:string;multiple?:boolean;options?:string[]};
 export type RecordRow={workforceRevision?:string;workforceBaseRaw?:string;row:number;id:string;values:string[];rawDates?:Record<string,string>};
 export type Table={sheet:Source;schema:{headers:string[];fields:Field[]};rows:RecordRow[]};
-export type Dataset={sharedView?:boolean;tables:Partial<Record<Source,Table>>;completedStatuses:string[];syncedAt:string};
+export type Dataset={taskLinkStates?:Record<string,import('./task-links').TaskLinkState>;sharedView?:boolean;tables:Partial<Record<Source,Table>>;completedStatuses:string[];syncedAt:string};
 export type Entry={key:string;source:Source;category:Category;record:RecordRow;title:string;status:string;start:string;end:string;dateField?:string;milestones?:{field:string;label:string;date:string}[];milestone?:boolean;dateMarker?:boolean};
 export const CATEGORIES:Category[]=['Content','Tasks','Projects','Exhibitions','Join-Tour'];
 export const SOURCES:Source[]=['Planner','Tracker','Project','Exhibition'];
@@ -32,7 +32,7 @@ export function entries(data:Dataset):Entry[]{return SOURCES.flatMap(source=>{co
  });});}
 export function onDate(entry:Entry,date:string){return !!entry.start&&entry.start<=date&&(entry.end||entry.start)>=date;}
 export function relationship(entry:Entry){return {type:entry.source==='Planner'?'Content':entry.source==='Exhibition'?'Exhibition':'Project',id:entry.record.id};}
-export function linkedTasks(data:Dataset,parent:Entry){const table=data.tables.Tracker;if(!table||!parent.record.id)return [];const ref=relationship(parent);return table.rows.filter(row=>value(table,row,'Related Record Type')===ref.type&&value(table,row,'Content Reference / Planner Row')===ref.id).sort((a,b)=>{const x=Number(value(table,a,'Sequence')),y=Number(value(table,b,'Sequence'));return (x>0?x:Infinity)-(y>0?y:Infinity)||a.row-b.row;});}
+export function linkedTasks(data:Dataset,parent:Entry){const table=data.tables.Tracker;if(!table||!parent.record.id)return [];const ref=relationship(parent);return table.rows.filter(row=>value(table,row,'Related Record Type').trim().toLowerCase()===ref.type.toLowerCase()&&value(table,row,'Content Reference / Planner Row').trim()===ref.id).sort((a,b)=>{const x=Number(value(table,a,'Sequence')),y=Number(value(table,b,'Sequence'));return (x>0?x:Infinity)-(y>0?y:Infinity)||a.row-b.row;});}
 export function progress(data:Dataset,parent:Entry){const table=data.tables.Tracker,rows=linkedTasks(data,parent).filter(row=>table&&!/^cancell?ed$/i.test(value(table,row,'Status').trim()));const completed=rows.filter(row=>table&&data.completedStatuses.includes(value(table,row,'Status').toLowerCase())).length;return {total:rows.length,completed};}
 export function moveDates(entry:Entry,target:string){if(!entry.start||!validDate(target))throw new Error('A confirmed source date is required');const difference=Math.round((Date.parse(target+'T12:00:00Z')-Date.parse(entry.start+'T12:00:00Z'))/86400000);const field=entry.dateField||(entry.source==='Planner'?'Publish Date':entry.source==='Tracker'?'Deadline':entry.category==='Join-Tour'?'Departure Date':'Start Date');return {...{[field]:target},...(field==='Start Date'&&entry.end?{'End Date':addDays(entry.end,difference)}:{})};}
 
