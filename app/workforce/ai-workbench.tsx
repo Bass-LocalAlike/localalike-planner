@@ -22,7 +22,7 @@ import {QuickReview} from './agent-brief';
 import ApprovalCards from './approval-cards';
 type Task={deadline?:string;assignee?:string;id:string;title:string;raw:string;brief:string;parentId?:string;parentSource?:string;taskStatus?:string;assignment:Assignment};
 type Data={members?:SupervisionMember[];canConfigure?:boolean;actorEmail?:string;observedAt?:string;activityAvailable?:boolean;parents?:Array<{source:string;id:string;title:string}>;tasks:Task[];controls:Partial<Record<ProfileId,boolean>>;controlTaskId?:string;canControl:boolean;canEdit:boolean};
-type Props={data:Data|null;locked:boolean;profile:ProfileId;onSave:(action:string,extra?:Partial<Command>)=>Promise<boolean>;onSelect:(task:Task)=>void;onProfile:(profile:ProfileId)=>void;focusTaskId?:string;onAssign:(profile:ProfileId)=>void;onRefresh:()=>void;onTools:()=>void;savingProfile?:ProfileId};
+type Props={data:Data|null;locked:boolean;profile:ProfileId;onSave:(action:string,extra?:Partial<Command>)=>Promise<boolean>;onSelect:(task:Task)=>void;onProfile:(profile:ProfileId)=>void;focusTaskId?:string;onAssign:(profile:ProfileId,previousTaskId?:string)=>void;onRefresh:()=>void;onTools:()=>void;savingProfile?:ProfileId};
 export default function AIWorkbench({data,locked,profile,onSave,onSelect,onProfile,focusTaskId,onAssign,onRefresh,onTools,savingProfile}:Props){
  const [view,setView]=useState<'office'|'review'|'questions'|'team'|'work'>('office'),[motion,setMotion]=useState(false),[questionFilter,setQuestionFilter]=useState('');
  const chat=useCoordinatorChat(),{setOfficeMode}=chat;

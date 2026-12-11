@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {followUpDraft}=require('../lib/workforce/follow-up');
+const task={id:'T123',title:'Campaign review',brief:'Check the campaign goals',parentId:'P1',parentSource:'Project',assignment:{profile:'social',state:'approved',events:[],lifecycle:{state:'completed',nextAction:'Prepare the next draft',at:'2026-12-10'},deliverable:{text:'Approved findings',url:'https://example.test/result'},planning:{startDate:'2026-12-01',deliveryDate:'2026-12-02',nextAction:'Old action'}}};
+const draft=followUpDraft(task,[{id:'P1',source:'Project',title:'Campaign'}]);
+assert.equal(draft.parent,'Project:P1');assert.equal(draft.nextAction,'Prepare the next draft');
+for(const expected of ['T123','Campaign review','Check the campaign goals','Approved findings','https://example.test/result'])assert(draft.brief.includes(expected));
+assert.equal(followUpDraft(task,[{id:'P1',source:'Planner',title:'Different record'}]).parent,'');
+assert.equal(followUpDraft(task,[]).parent,'');
+assert.deepEqual(Object.keys(draft).sort(),['brief','nextAction','parent','title']);
+const long=followUpDraft({...task,title:'a'.repeat(400),brief:'b'.repeat(7000),assignment:{...task.assignment,deliverable:{text:'c'.repeat(7000),url:'d'.repeat(2000)}}},[]);
+assert(long.title.length<=200&&long.brief.length<=6000&&long.brief.includes('T123'));
+assert.equal(task.assignment.state,'approved');
+console.log('Follow-up drafts retain context, enforce parent scope and exclude execution state');
