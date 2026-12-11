@@ -214,3 +214,12 @@ body:has(.ai-stable-shell) .office-rest-dock,.ai-workbench.ai-stable-shell .ai-v
 body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{background:color-mix(in srgb,var(--card) 96%,transparent)!important}
 /* The loading line used to start underneath the team rail, so only its last letters showed. */
 .ai-workbench.ai-stable-shell .ai-view-content>.ai-loading{box-sizing:border-box;padding:72px 24px 0 calc(var(--office-rail) + 38px);justify-content:flex-start}
+
+.ai-work-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--muted-foreground)}.ai-work-card-meta b{color:var(--foreground)}.ai-work-card-meta>span:not(.ai-work-today){padding-left:10px;border-left:1px solid var(--border)}
+.ai-work-status-card .ai-work-card-date{font-size:12px;color:var(--muted-foreground);margin:4px 0 10px}.ai-work-today{display:inline-flex;padding:2px 8px;border-radius:20px;color:var(--success);background:var(--success-soft);font-size:11px;font-weight:600}
+.ai-work-status-card.is-completed-today{border-color:color-mix(in srgb,var(--success) 45%,var(--border));background:color-mix(in srgb,var(--success) 5%,var(--card));box-shadow:inset 3px 0 var(--success)}
+.ai-work-status-card>.ai-work-card-actions{flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch;gap:8px}.ai-work-card-actions button{background:var(--muted);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;white-space:nowrap}.ai-work-card-actions button+button{background:transparent;color:var(--primary)}
+.ai-work-groups>nav{margin-top:0}.ai-continue-assign{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;white-space:nowrap}
+@media(max-width:640px){.ai-work-status-card{flex-wrap:wrap}.ai-work-status-card>.ai-work-card-actions{flex-basis:100%;flex-direction:row;padding-left:52px}.ai-work-card-actions button{flex:1}.ai-continue-assign{margin-top:12px}}
+.ai-stable-shell.is-work-view .ai-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:640px){.ai-work-status-card>.ai-work-card-actions{width:100%;box-sizing:border-box;padding-left:0}.ai-work-card-actions button{min-width:0;white-space:normal;min-height:40px}}
