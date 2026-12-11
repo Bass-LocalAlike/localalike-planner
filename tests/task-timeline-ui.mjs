@@ -8,6 +8,7 @@ import {chromium} from '@playwright/test';
 import {executeMarketingAction} from '../lib/marketing/engine.mjs';
 import {fixture} from './task-cascade.mjs';
 const folder=await fs.mkdtemp(path.join(os.tmpdir(),'task-timeline-'));
+const cssNames=(await fs.readdir('.next/static/css')).filter(file=>file.endsWith('.css')),cssAssets=new Map(await Promise.all(cssNames.map(async file=>[file,await fs.readFile(path.join('.next/static/css',file))])));
 const screens='/tmp/localalike-task-timeline';await fs.mkdir(screens,{recursive:true});
 async function fixedTaskNav(page,bodySelector){const viewport=page.viewportSize();await page.setViewportSize({width:1280,height:600});const nav=page.getByRole('navigation',{name:'Task sections',exact:true}),before=await nav.boundingBox();assert(await nav.evaluate(e=>!e.closest('.content-workspace-scroll,.studio-parent-tasks')),'task navigation is outside body scroll');await page.locator(bodySelector).evaluate(e=>e.scrollTop=e.scrollHeight);const after=await nav.boundingBox();assert(Math.abs(before.y-after.y)<1,'task submenu stays visible on body scroll');await page.locator(bodySelector).evaluate(e=>e.scrollTop=0);await page.setViewportSize(viewport);}
 let state=fixture(),properties={};state.Tracker.rows[0][11]='Completed';state.Tracker.rows.slice(0,3).forEach(r=>r[2]='');state['Team Directory'].rows.push(['MKT002','Second Person','second@example.com','Second Person','Active']);
@@ -19,8 +20,8 @@ const server=createServer(async(req,res)=>{try{
  if(url.pathname==='/api/work/responsibilities'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({actorEmail:'example@example.com',followup:null}));return;}
  if(url.pathname.startsWith('/api/')){res.setHeader('Content-Type','application/json');res.end('{}');return;}
  if(url.pathname==='/ui.js'||url.pathname==='/ui.css'){res.setHeader('Content-Type',url.pathname.endsWith('js')?'text/javascript':'text/css');res.end(await fs.readFile(path.join(folder,url.pathname.slice(1))));return;}
- if(url.pathname.startsWith('/css/')){res.setHeader('Content-Type','text/css');res.end(await fs.readFile(path.join('.next/static/css',url.pathname.slice(5))));return;}
- const css=(await fs.readdir('.next/static/css')).filter(f=>f.endsWith('.css')).map(f=>`<link rel="stylesheet" href="/css/${f}">`).join('');res.end(`<!doctype html><html><head>${css}<link rel="stylesheet" href="/ui.css"></head><body><div id="root"></div><script src="/ui.js"></script></body></html>`);
+ if(url.pathname.startsWith('/css/')){res.setHeader('Content-Type','text/css');res.end(cssAssets.get(url.pathname.slice(5)));return;}
+ const css=cssNames.map(f=>`<link rel="stylesheet" href="/css/${f}">`).join('');res.end(`<!doctype html><html><head>${css}<link rel="stylesheet" href="/ui.css"></head><body><div id="root"></div><script src="/ui.js"></script></body></html>`);
  }catch(e){res.statusCode=500;res.end(JSON.stringify({error:e.message}));}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
@@ -76,7 +77,7 @@ try{
  await page.goto(root+'/?standalone');await page.getByLabel('Task Description',{exact:true}).waitFor();
  assert.equal(await page.getByRole('navigation',{name:'Task workspace sections'}).getByRole('button',{name:'Creative',exact:true}).isDisabled(),true);
  assert.equal(await page.getByText('Task · Unlinked',{exact:false}).count(),1);
- await page.screenshot({path:path.join(screens,'standalone-task.png')});await page.getByLabel('Deadline',{exact:true}).fill('2026-12-24');await page.getByText('Full task details',{exact:true}).click();await page.getByLabel('Task Brief',{exact:true}).fill('Standalone task still editable');
+ await page.waitForTimeout(350);await page.screenshot({path:path.join(screens,'standalone-task.png')});await page.getByLabel('Deadline',{exact:true}).fill('2026-12-24');await page.getByText('Full task details',{exact:true}).click();await page.getByLabel('Task Brief',{exact:true}).fill('Standalone task still editable');
  await page.getByRole('button',{name:'Save Changes',exact:true}).click();await page.waitForTimeout(800);assert.equal(state.Tracker.rows[0][5],'Standalone task still editable');assert.equal(state.Tracker.rows[0][1],'retained-missing-parent');
  await page.reload();await page.getByRole('button',{name:'Mark Complete',exact:true}).click();await page.waitForTimeout(800);assert.equal(state.Tracker.rows[0][11],'Completed');assert.equal(state.Tracker.rows[1][11],'Not Started');
  console.log('PASS real-browser task timeline: hover, keyboard, exact-position save, cascade, unrelated tasks, mobile, dark and shared read-only. Screenshots: '+screens);

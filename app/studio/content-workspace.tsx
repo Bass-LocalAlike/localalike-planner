@@ -4,10 +4,11 @@ import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type RefObjec
 import {Popover,Tabs} from 'radix-ui';
 import {FolderOpen,ExternalLink,Maximize2,Minimize2,RefreshCw,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {DialogDescription,DialogHeader,DialogTitle} from '@/components/ui/dialog';
+import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
+import {RecordPopupHeader} from './record-popup';
 import CreativeReview from './creative-review';
 import MetaPublishing from './meta-publishing';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
@@ -89,14 +90,14 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
  return <Tabs.Root className="content-workspace" data-content-section={tab} value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
-  <DialogHeader className="content-workspace-header studio-entity-header">
+  <RecordPopupHeader className="content-workspace-header">
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
    <div className="studio-entity-status"><RecordStatus status={displayStatus}/></div>
    <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span className="content-platform-meta">{form.Platform.split(',').map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
-  </DialogHeader>
+  </RecordPopupHeader>
   <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
   {tab==='Tasks'&&taskNavigation}
   <div ref={scroll} className="content-workspace-scroll">
