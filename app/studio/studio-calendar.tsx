@@ -10,9 +10,9 @@ import type {EditTarget} from './record-editor';
 import CalendarRecord from './calendar-record';
 import CalendarOverflow from './calendar-overflow';
 import {isArchivedPresentation,recordPresentation} from './record-status';
-type Props={mode?:'Month'|'Week'|'Timeline';projectData?:Dataset;preferences:StudioPreferences;days:string[];month:string;entries:Entry[];data:StudioData;sortedOn:(date:string)=>Entry[];expanded:string[];onExpand:(date:string)=>void;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void;onComplete:(entry:Entry)=>void;onDrag:(entry:Entry,date:string)=>void;onDrop:(date:string,before?:string)=>void;onReschedule?:(entry:Entry)=>void;participantHeaderKey?:string};
+type Props={mode?:'Month'|'Week'|'Timeline';projectData?:Dataset;preferences:StudioPreferences;days:string[];month:string;entries:Entry[];data:StudioData;sortedOn:(date:string)=>Entry[];expanded:string[];onExpand:(date:string)=>void;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void;onComplete:(entry:Entry)=>void;onDrag:(entry:Entry,date:string)=>void;onDrop:(date:string,before?:string)=>void;onReschedule?:(entry:Entry)=>void;canReschedule?:(entry:Entry)=>boolean|undefined;participantHeaderKey?:string};
 export default function StudioCalendar(props:Props){
- const {days,month,entries,data,sortedOn,onDrag,onDrop,participantHeaderKey,onReschedule,preferences,mode='Month',...actions}=props;
+ const {days,month,entries,data,sortedOn,onDrag,onDrop,participantHeaderKey,onReschedule,canReschedule,preferences,mode='Month',...actions}=props;
  const [today,setToday]=useState(todayInBangkok);
  useEffect(()=>{const timer=window.setInterval(()=>setToday(todayInBangkok()),30000);return ()=>window.clearInterval(timer);},[]);
  const [short,setShort]=useState(false);
@@ -25,7 +25,7 @@ export default function StudioCalendar(props:Props){
   return ()=>query.removeEventListener('change',update);
  },[]);
  const limit=preferences.density==='Expanded'?Infinity:mode==='Week'?(preferences.density==='Compact'?3:5):(short?1:2);
- const canDrag=(entry:Entry)=>!value(data.tables[entry.source]!,entry.record,'Work key').startsWith('work.task:')&&!!data.permissions[entry.source]?.edit&&(entry.dateMarker?entry.milestones?.some(m=>canMoveField(data.tables[entry.source],m.field)):canMoveField(data.tables[entry.source],entry.dateField||'Start Date')&&(entry.end===entry.start||canMoveField(data.tables[entry.source],'End Date')));
+ const canDrag=(entry:Entry)=>canReschedule?.(entry)??(!value(data.tables[entry.source]!,entry.record,'Work key').startsWith('work.task:')&&!!data.permissions[entry.source]?.edit&&(entry.dateMarker?entry.milestones?.some(m=>canMoveField(data.tables[entry.source],m.field)):canMoveField(data.tables[entry.source],entry.dateField||'Start Date')&&(entry.end===entry.start||canMoveField(data.tables[entry.source],'End Date'))));
  const milestones=milestoneEntries(entries);
  const daily=(date:string)=>[...sortedOn(date).filter(e=>mode!=='Timeline'&&e.start===e.end&&!e.milestones?.length),...milestones.filter(e=>e.start===date)].sort((a,b)=>Number(finished(a))-Number(finished(b)));
  const weeks=Array.from({length:days.length/7},(_,index)=>days.slice(index*7,index*7+7));

@@ -1507,3 +1507,12 @@ Validation: full npm run check and final production build passed. Journal test a
 
 
 Observed question-save recovery release: PR324 merged as `6f3c45bb50b4a54f571781c08ae1721e32f2d920`; deployment `dpl_29ubjPwBeWJnk4Twq8Cn9rTWRrLP` reached READY for the exact SHA with planner/go and retained aliases and no alias error. Full checks/final build and synthetic Chrome recovery flow passed. No live answer was submitted, no original task/history was modified and no outbound communication was sent. The exact prior failed HTTP response was unavailable; production reads verified an open unanswered question and concurrent saved conversation updates, so stale refresh and error visibility were repaired without claiming a confirmed historical error code. Rollback: `dpl_Jk9ZvXoBzUyuhXNJGeMiAu6WqJ3S`.
+
+
+## Studio calendar drag across source and hub views — 11 December 2026
+
+Shared Studio calendar accepts rescheduling from Marketing Work Hub and personal/team projections while keeping projections read-only. Projected Marketing records resolve their original source ID, current schema and permissions on drop; date confirmation uses original values and the existing durable Studio save queue. VIEW IDs never become write IDs. Original Studio Month/Week/Timeline behavior remains shared. Ranges preserve duration and projected Start/End markers map to actual source date fields. Formula/read-only and unsupported source/review/follow-up entries remain protected.
+
+Native execution-task drag opens the existing task editor with a proposed deadline and expanded assignment terms. Only the server-authorized original assigner/receiving head can save it; existing revision, receipt, approval and pending-retry behavior is preserved. Proposal applies once and never overwrites a later confirmed date. No business date changes occur on drag alone.
+
+Validation: full final npm run check/build passed. Added unit checks for projection reference boundaries, unsupported/review exclusions, duration and real milestone mapping. Chrome synthetic test exercises actual Studio and Hub drag/drop, confirm/cancel, original-ID payload, source edit denial, native deadline proposal, confirmed save and native management denial. No production business dates changed. Rollback: dpl_29ubjPwBeWJnk4Twq8Cn9rTWRrLP. Observed release follows.
