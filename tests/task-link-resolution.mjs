@@ -10,7 +10,7 @@ assert.equal(taskLinkState(data,task),'linked');assert.equal(taskWorkflow(data,t
 const windowed=dateWindow(data,'2026-12-01','2026-12-31');assert.equal(windowed.tables.Planner.rows.length,1,'keep out-of-range exact parent context');
 const partial={...data,taskLinkStates:taskLinkContext(data),tables:{...data.tables,Planner:{...data.tables.Planner,rows:[]}}};assert.equal(taskWorkflow(partial,task).label,'Linked record not loaded','filtered context is not a broken link');
 assert.equal(taskWorkflow({...data,tables:{Tracker:data.tables.Tracker}},task).label,'Linked record not loaded','unreadable source is not proof of a missing record');
-for(const type of ['General','Branding']){const standalone={...task,record:{...task.record,values:['T1',type,'','Synthetic standalone','2026-12-10','In Progress','1']}};assert.equal(taskWorkflow(data,standalone).label,'Standalone task');}
+for(const type of ['','General','Branding']){const standalone={...task,record:{...task.record,values:['T1',type,'','Synthetic standalone','2026-12-10','In Progress','1']}};assert.equal(taskWorkflow(data,standalone).label,'Standalone task');}
 const orphan={...task,record:{...task.record,values:['T1','Content','M999','Synthetic orphan','2026-12-10','In Progress','1']}};assert.equal(taskWorkflow(data,orphan).label,'Linked record unavailable','genuine unresolved saved reference is retained');
 const duplicates={...data,tables:{...data.tables,Planner:{...data.tables.Planner,rows:[data.tables.Planner.rows[0],{...data.tables.Planner.rows[0],row:4}]}}};assert.equal(taskWorkflow(duplicates,task).label,'Linked record duplicated');
 assert.equal(data.tables.Tracker.rows[0].values[2],' M1 ','resolution never rewrites saved evidence');
