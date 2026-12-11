@@ -1487,3 +1487,10 @@ Validation: full npm run check passed; focused draft tests cover exact parent so
 
 
 Observed follow-up-context release: PR320 merged as `fef2b5408a86b3eb22d33096f3bcf1996d8ac016`. Production deployment `dpl_Drg6y3GvxGRa3sqB2oqsGXj5SCps` reached READY for that exact SHA; planner/go and retained aliases attached with no alias error. Final production build passed. Live history-card Assign next task verified selected project, follow-up title, source reference, previous brief and saved outcome, editable context notice and blank dates. Generic Continue assigning then verified clean title, brief, parent and no follow-up notice. Both dialogs closed without submission; no assignments, business records or automation settings were changed. Rollback: `dpl_8Vii7htNxVQXeB4XETg2SPhAcyqJ`.
+
+
+## Roles team-save actor fix — 11 December 2026
+
+Roles POST authenticated the manager but omitted actorEmail and requestId from v4.ensureTeamMember, causing the database actor guard to reject access saves before membership persistence. Add server-authenticated actorEmail and per-operation request IDs to team ensure/sync and project KPI access writes. Move the existing same-origin fence ahead of directory sync. Keep role validation, owner protection, scoped permissions, existing membership logic and backend actor checks intact.
+
+Validation: full npm run check including production build passed. Extended synthetic SQLite/API project-scope tests cover authenticated attribution despite forged client actor, bounded operation IDs, general teammate save, directory sync, cross-origin sync denial and existing unauthorized/cross-project restrictions. No real member or access grant was created or changed. Rollback: dpl_Drg6y3GvxGRa3sqB2oqsGXj5SCps. Observed deployment follows.
