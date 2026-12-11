@@ -1,3 +1,4 @@
+import {taskLinkState} from './task-links';
 import {workflowRanks} from './workflow-order.mjs';
 import {postPublicationTask} from './task-phase';
 import {entries,linkedTasks,value,isoDate,type Dataset,type Entry,type RecordRow} from './model';
@@ -12,9 +13,10 @@ export function contentReadiness(data:Dataset,entry:Entry){
  const valid=data.tables.Planner?.rows.filter(row=>row.id===entry.record.id).length===1&&tasks.every(t=>!!t.id&&table.rows.filter(row=>row.id===t.id).length===1);
  return {posted,ready:!posted&&valid&&tasks.length>0&&done===tasks.length,completed:done,total:tasks.length,available:true};
 }
-export type WorkflowNotice={label:'Completed'|'Ready to proceed'|'Waiting for previous task'|'Previous task overdue'|'Linked record unavailable';previous:Entry[];conflicts:Array<{previous:Entry;next:Entry;earlierDate:string;laterDate:string}>;parent?:Entry};
+export type WorkflowNotice={label:'Completed'|'Ready to proceed'|'Waiting for previous task'|'Previous task overdue'|'Linked record unavailable'|'Standalone task'|'Linked record not loaded'|'Linked record duplicated';previous:Entry[];conflicts:Array<{previous:Entry;next:Entry;earlierDate:string;laterDate:string}>;parent?:Entry};
 export function taskWorkflow(data:Dataset,task:Entry):WorkflowNotice{
  const base:WorkflowNotice={label:'Linked record unavailable',previous:[],conflicts:[]};if(task.source!=='Tracker')return base;
+ const link=taskLinkState(data,task);if(link!=='linked')return {...base,label:link==='standalone'?'Standalone task':link==='not_loaded'?'Linked record not loaded':link==='ambiguous'?'Linked record duplicated':'Linked record unavailable'};
  const parent=parentOf(data,task),table=data.tables.Tracker;if(!parent||!table)return {...base,label:'Linked record unavailable'};
  const peers=linkedTasks(data,parent),all=entries(data).filter(e=>e.source==='Tracker'&&peers.some(p=>p.row===e.record.row&&p.id===e.record.id));
  const ranks=workflowRanks(peers,(row:RecordRow,name:string)=>value(table,row,name));
