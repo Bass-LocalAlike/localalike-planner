@@ -1,5 +1,13 @@
 # Local Alike development handoff
 
+## Aligned shared task timeline and editor
+
+Observed release: PR339, source `3d2a882cc09b6d3f7d6bc2350f337559fa3a372f`, deployment `dpl_WP3mDBGvdWz3s4MrLdcWb1bTtkPy` READY with exact source SHA, planner/go aliases and no alias error. `TaskDeadlineRow` supplies the shared compact final milestone: connected star, owner/date/status columns and accessible check/X group actions. Insertion uses a wider centered hover gap. Task edit inputs align at the bottom of each responsive row; related-record controls share one desktop row; workflow information sits beside the primary Save Changes button. Completed/cancelled timeline titles, controls and markers are muted while remaining readable and expandable.
+
+Validation: full `npm run check` including production build passed; synthetic real-browser task timeline tests passed for project/content alignment, Priority persistence, workflow/footer placement, final milestone actions, order, mobile, dark and shared read-only. Visual review corrected status-icon text padding. Live read-only checks confirmed the compact final milestone and shared inline controls in both parent types, aligned related-record controls, workflow footer, and muted closed rows versus the active row. The live narrow viewport correctly wraps dates into two aligned rows; the desktop synthetic fixture verifies all four input boxes on one row. Project tasks with separate acceptance workflows retain disabled group actions and their explanation. No live business records, status, dates or links were changed; no schema, grants, email or legacy deployment changes. No original development task was supplied for Update visible progress; implementation notes were not put on unrelated business tasks.
+
+Rollback: restore previously verified production deployment `dpl_8VbrbmxC8WjUFVzqMDFnjQwEai4W` (source `28602fc54f725047869abd12879334716910b713`) and verify planner/go aliases before reporting rollback complete. Preserve all existing business history and permissions.
+
 ## Compact shared task editing and final deadline
 
 `TaskEditFields` is the single field layout for project/content inline tasks and standalone/new tasks, inside the shared RecordPopup shell. Order: editable title, Task Brief, Remarks, Priority/assignment, four date/computed fields in one desktop row, optional record type/reference in one row. No separate Details label; the eye button controls expansion. Sequence is managed through timeline drag/keyboard order, and hidden stage/sequence/derived parent fields remain stored unchanged. Date/link rows wrap on narrow screens.
