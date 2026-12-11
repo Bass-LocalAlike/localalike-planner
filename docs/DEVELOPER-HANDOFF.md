@@ -1,5 +1,15 @@
 # Local Alike development handoff
 
+## Date-aligned timeline expansion
+
+Observed release: PR346, source `340accd3ab26470f3cd37f4a89648865d5759d33`, READY deployment `dpl_C3EpNHCNeGtU3v6YAR9nReSiogET`, exact source SHA, planner/go aliases and no alias error. Prior fixes improved the card gallery's sizing but missed the intended timeline semantics. Duration-count expansion must reveal calendar bars aligned to dates, not a gallery of project cards.
+
+`CalendarTimelineBars` now renders both initially visible and expanded active/finished duration records in the same seven-day lanes. `CalendarOverflow` accepts an expanded-content slot for these lanes while retaining the detailed hover/focus preview and existing daily disclosures. Shared bar rendering preserves clipped start/end columns, continuation arrows, source-aware record opening and drag permissions. Actual lane height still reserves space above day records. Daily Active/Finished layout and mobile agenda stay unchanged.
+
+Validation: full npm run check including production build passed; synthetic Chrome count checks now explicitly reject card galleries for timelines and verify bar geometry against seven date columns, including partial-week and cross-week fixtures. Existing drag confirmation/original-ID regression passed. Visual review confirmed compact bars. Live read-only checks expanded active and finished timeline counts together: each bar was 22px high, each measured edge aligned with its date column, partial spans ended at the expected columns, continuation arrows remained visible, and no timeline gallery was rendered. No live business/status/date writes, schema/grants, email or legacy deployment changes. No original development task was supplied for Update visible progress; no unrelated business task was used for reporting.
+
+Rollback: immediately prior deployment `dpl_4V5AtZjkGqbXHzWDvn21dtUpSpqU` (source `64deaf0e0d480bc089b2529efd3d2c300c916500`) has known incorrect timeline gallery semantics. Prefer pre-expansion stable deployment `dpl_WP3mDBGvdWz3s4MrLdcWb1bTtkPy` (source `3d2a882cc09b6d3f7d6bc2350f337559fa3a372f`) if a full rollback is needed. Verify planner/go aliases and preserve all history/access rules.
+
 ## Expanded calendar layout correction
 
 Observed final release: PR343 plus PR344, source `64deaf0e0d480bc089b2529efd3d2c300c916500`, READY deployment `dpl_4V5AtZjkGqbXHzWDvn21dtUpSpqU`, exact source SHA and planner/go aliases with no alias error. PR343 first deployed source `9a689e29f4c628469c15234df2e647e2e50d5acb` as `dpl_7sAxg6UpbVcnSvAkHsiBkHiTU5zT`; live visual review then caught and corrected the milestone icon layout in PR344.
