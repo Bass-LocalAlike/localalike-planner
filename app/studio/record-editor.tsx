@@ -209,7 +209,7 @@ function RecordEditorForm({inline=false,onDirtyChange,sharedProject,target,data,
  const captureTaskRects=()=>{taskRects.current=new Map(Array.from(taskList.current?.querySelectorAll<HTMLElement>('[data-timeline-task]')||[]).map(node=>[node.dataset.timelineTask||'',node.getBoundingClientRect()]));};
  const endTaskDrag=(cancel=true)=>{if(cancel){captureTaskRects();setPreviewOrder(null);}const pointer=pointerDrag.current;pointerDrag.current=null;if(pointer?.node.hasPointerCapture(pointer.pointerId))pointer.node.releasePointerCapture(pointer.pointerId);dragPreview.current?.remove();dragPreview.current=null;setDragTask('');setDropIndex(null);};
  const startTaskDrag=(event:PointerEvent<HTMLElement>,row:RecordRow)=>{
-  if(!canSequence||taskBusy||event.button!==0||(event.target as HTMLElement).closest('input,select,button,a,summary'))return;
+  if(!canSequence||taskBusy||event.button!==0||(event.target as HTMLElement).closest('input,textarea,select,button,a,summary,label,form'))return;
   if(event.pointerType==='touch'&&!(event.target as HTMLElement).closest('.task-timeline-number'))return;
   event.stopPropagation();event.preventDefault();event.currentTarget.focus({preventScroll:true});event.currentTarget.setPointerCapture(event.pointerId);liveDragOrder.current=taskRows.map(task=>task.id);pointerDrag.current={id:row.id,x:event.clientX,y:event.clientY,pointerId:event.pointerId,node:event.currentTarget,active:false};
  };
