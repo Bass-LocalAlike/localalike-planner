@@ -38,3 +38,5 @@
 
 /* This button floats above every page. Blur behind it is recomputed on each scrolled frame, so it stays solid. */
 .ai-command-launcher{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
+
+.ai-work-progress{margin-top:10px;display:grid;gap:6px}.ai-work-progress p{margin:0;line-height:1.5}.ai-work-progress b{font-weight:600}
