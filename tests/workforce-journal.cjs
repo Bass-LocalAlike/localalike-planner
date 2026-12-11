@@ -8,7 +8,7 @@ const answer={action:'answer',id:t.id,expectedRemarks:t.raw,questionRef:'origina
 t=queue((await read()).tables.Tracker)[0];assert.equal(questionRecords(t.assignment)[0].status,'answered');assert.equal(t.assignment.events.filter(e=>e.action==='answer').length,1);assert.equal(source.tables.Tracker.rows[0].values[1],base);assert.ok(t.raw.length<100);
 const stale=t.raw;for(let i=0;i<20;i++){t=queue((await read()).tables.Tracker)[0];await saveAssignment(call,{action:'message',id:t.id,expectedRemarks:t.raw,text:'Long message '+i+' '+ 'ก'.repeat(2900),requestId:'database-message-'+String(i).padStart(4,'0')},actor,async()=>true);}
 t=queue((await read()).tables.Tracker)[0];assert.ok(JSON.stringify(t.assignment).length>100000);assert.equal(t.assignment.events.length,23);assert.ok(t.raw.length<100);
-await assert.rejects(()=>saveAssignment(call,{action:'message',id:t.id,expectedRemarks:stale,text:'stale',requestId:'database-stale-0001'},actor,async()=>true),/changed/);
+await assert.rejects(()=>saveAssignment(call,{action:'message',id:t.id,expectedRemarks:stale,text:'stale',requestId:'database-stale-0001'},actor,async()=>true),e=>e.status===409&&/changed/.test(e.message));
 await assert.rejects(()=>saveAssignment(call,{...answer,text:'Different'},actor,async()=>true),/different work/);
 await assert.rejects(()=>saveAssignment(call,{action:'answer',id:t.id,expectedRemarks:t.raw,questionRef:'original-question',text:'Other',requestId:'database-denied-0001'},'staff@example.test',async()=>true),/Marketing Lead|requested respondent/);
 const older=await saveAssignment(call,answer,actor,async()=>true);assert.equal(older.replayed,true);assert.equal(queue((await read()).tables.Tracker)[0].assignment.events.length,23);

@@ -1534,3 +1534,10 @@ Validation: full npm run check including production build passed. Extended synth
 
 
 Observed team-access save release: PR322 merged as `f41fc7ff9607cc6e0e1a19e7c85566dcfae21e19`. Production deployment `dpl_Jk9ZvXoBzUyuhXNJGeMiAu6WqJ3S` reached READY for that exact SHA with no alias error. Full checks/build and synthetic API save tests passed. No live save was submitted because this would modify real access; the user can refresh Roles & access and retry their intended save. Rollback: `dpl_Drg6y3GvxGRa3sqB2oqsGXj5SCps`.
+
+
+## Question response conflict and recovery — 11 December 2026
+
+Questions previously showed generic unconfirmed-save text while the actual cause was outside the card. Compact conversation refresh was restricted to the Office scene, leaving Questions stale during other saved work. Refresh all visible Office workspace views with existing read-order/access safeguards. Return explicit 409 for stale expected task revisions, refresh the current snapshot while retaining the draft, and show scoped server/network errors beside the exact question. Uncertain network/server saves expose Retry original save using the retained command/request ID; confirmed saves clear matching drafts and retry controls. No automatic answer submission or stale-write bypass. Original historical content remains unchanged.
+
+Validation: full npm run check and final production build passed. Journal test asserts stale conflicts carry 409 and retains lost-ack replay coverage. Chrome synthetic question test verifies exact inline cause, draft preservation, original-retry event and confirmed-only clearing. Production read-only inspection found the referenced question still open and concurrent journal updates; no answer was resubmitted and no email/message was sent. Rollback: dpl_Jk9ZvXoBzUyuhXNJGeMiAu6WqJ3S. Observed release follows.
