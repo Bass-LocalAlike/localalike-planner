@@ -1553,3 +1553,14 @@ Validation: full npm run check/build passed. Browser fixture verifies new and ex
 
 
 Observed optional task-link release: PR332 merged as `2b2d043da425ffe00bc6f8059a71b75e390fc9fe`; deployment `dpl_6z7uzCFzCbr5A8uhBG17W6LdCqGm` reached READY for the exact SHA with planner/go and retained aliases, no alias error. Live editor for the reported standalone task displayed its saved General category as standalone and offered No linked record (standalone task). Verification tab closed without a save. Full create/edit/complete and explicit-detach saves were tested only on synthetic fixtures. No production task, date, link, approval or completion state was changed. Rollback: `dpl_DrF3b2ZuViXVxiSrCDNHQ5H9YQ34`.
+
+
+## Observed shared task popup release — 11 December 2026
+
+PR334 merged as `45eb62517560bfc6e253329fda75222547f32d1e`. Production deployment `dpl_6V2syQwLNH8d3EpL7TQxqq4xhAWD` reached READY for that exact SHA, with planner/go and retained aliases and no alias error. Tasks, content, projects and exhibitions share `RecordPopup` and `RecordPopupHeader`; redesign the common frame/header and `popup-workspace.css` once instead of maintaining separate task frames. Task details remain an inline editor inside that shared popup.
+
+Observed live, read-only verification on the canonical planner: standalone task opened in the shared task workspace with Unlinked metadata, editable Deadline, collapsed full details and no intermediate source-summary link. Linked task opened directly in its parent's shared content popup, selected task had the pulse class, and expanding task details kept exactly one dialog. Verification tab was closed without editing or saving a field. No production task, date, link, approval, completion, email or agent assignment was changed.
+
+Validation: full npm run check including production build passed after the shared-shell refactor. Chrome fixtures passed parent/direct opening, completed-task inline editing/collapse, reduced motion, standalone brief/date saves, preserved historical links and self-only completion, Studio/Work Hub hover completion using original source IDs, date drag/confirm/cancel, and denied source access. Source and generated Marketing contracts are synchronized; no archived Google Apps Script deployment was made. Existing failed date jobs retain their original request IDs for Retry same save; no business retry was submitted during verification. No original development task was supplied for Update visible progress, so no unrelated business task received implementation notes.
+
+Rollback: `dpl_6z7uzCFzCbr5A8uhBG17W6LdCqGm`. A code rollback does not alter source records, relationships or retained save history.
