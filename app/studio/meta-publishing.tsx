@@ -5,27 +5,26 @@ import {RefreshCw,Send} from 'lucide-react';
 import {type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount,PublishingJob,PublishingStatus} from '@/lib/studio/publishing/model';
 import './meta-publishing.css';
-import DestinationVersions from './destination-versions';
+import DestinationVersions,{type DestinationDraft} from './destination-versions';
 import {directDestination,type Destination} from '@/lib/studio/destinations';
 type PublicJob=Omit<PublishingJob,'lease'|'leaseUntil'>;
 type Overview={schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingAccount[];canPublish:boolean;canConnect:boolean;creative:{revision:number;state:CreativeState};sourceCaption:string};
 const labels:Record<PublishingStatus,string>={ready:'Ready · not posted',preparing:'Preparing images',processing:'Meta is processing images',publishing:'Publishing',checking:'Verifying live post',published:'Published',failed:'Failed · review before retrying',uncertain:'Needs live-link verification',cancelled:'Cancelled'};
 const thumb=(content:string,key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
 async function json<T>(response:Response){const body=await response.json() as T&{error?:string};if(!response.ok)throw Error(body.error||'Publishing could not continue. Refresh before retrying.');return body;}
-export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,onDirtyChange,onVersions,active=true}:{active?:boolean;content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void;onVersions?:(versions:Destination[])=>void}){
+export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,draft,canEdit,active=true}:{active?:boolean;content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
  const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[confirm,setConfirm]=useState(''),[verifyUrls,setVerifyUrls]=useState<Record<string,string>>({});
- const [versionDirty,setVersionDirty]=useState(false);
- const trackVersionDirty=useCallback((dirty:boolean)=>{setVersionDirty(dirty);onDirtyChange?.(dirty);},[onDirtyChange]);
+ const versionDirty=draft.dirty;
  const locked=useRef(false),stop=useRef(false),mounted=useRef(true);
  const reload=useCallback(async(signal?:AbortSignal)=>{const next=await json<Overview>(await fetch('/api/studio/publishing?content='+encodeURIComponent(content),{cache:'no-store',signal}));setData(next);return next;},[content]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop.current=true;};},[]);
  useEffect(()=>{if(!active)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active]);
  useEffect(()=>{onBusyChange(!!busy);},[busy,onBusyChange]);
- useEffect(()=>()=>{onBusyChange(false);onDirtyChange?.(false);},[onBusyChange,onDirtyChange]);
+ useEffect(()=>()=>{onBusyChange(false);},[onBusyChange]);
  const updateJob=(job:PublicJob)=>setData(before=>before?{...before,jobs:before.jobs.map(old=>old.id===job.id?job:old)}:before);
  const request=async(action:string,extra:Record<string,unknown>)=>json<{job?:PublicJob;jobs?:PublicJob[]}>(await fetch('/api/studio/publishing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,action,...extra})}));
  const run=async(label:string,operation:()=>Promise<void>)=>{if(locked.current)return;locked.current=true;setBusy(label);setError('');try{await operation();}catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Could not continue. Refresh to inspect the saved receipt.');}finally{locked.current=false;if(mounted.current)setBusy('');}};
- const prepare=(version:Destination,scheduledAt?:number)=>void run('Saving publishing review…',async()=>{if(!data)return;const chosen=[{pageId:version.pageId,platform:version.channel.toLowerCase(),caption:version.caption,assets:version.assets}];const result=await request('prepare',{revision:data.creative.revision,drafts:chosen,versionId:version.id,scheduledAt});setData({...data,jobs:result.jobs||[]});onDirtyChange?.(false);});
+ const prepare=(version:Destination,scheduledAt?:number)=>void run('Saving publishing review…',async()=>{if(!data)return;const chosen=[{pageId:version.pageId,platform:version.channel.toLowerCase(),caption:version.caption,assets:version.assets}];const result=await request('prepare',{revision:data.creative.revision,drafts:chosen,versionId:version.id,scheduledAt});setData({...data,jobs:result.jobs||[]});});
  const advance=(job:PublicJob,retry=false)=>void run('Publishing to '+job.payload.account+'…',async()=>{
   stop.current=false;setConfirm('');let current=job;
   for(let step=0;step<100&&!stop.current&&mounted.current;step++){
@@ -50,7 +49,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
   return <DestinationPublishControls key={version.id} available={!!data?.schedulingAvailable} disabled={disabled} publishDate={publishDate} onReview={scheduledAt=>prepare(version,scheduledAt)}/>;
  };
  return <>
-  {active&&<DestinationVersions content={content} accounts={data?.accounts} publishing onSaved={onVersions} onDirtyChange={trackVersionDirty} actions={destinationActions} modeBlocked={modeBlocked}/>}
+  {active&&<DestinationVersions content={content} accounts={data?.accounts} publishing draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={modeBlocked}/>}
  <section className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
     {!!data?.jobs.length&&<h3>Publishing activity</h3>}
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}

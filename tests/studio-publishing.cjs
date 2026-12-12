@@ -45,6 +45,12 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  const bytes=await sharp({create:{width:1000,height:1000,channels:4,background:{r:10,g:20,b:30,alpha:.5}}}).png().toBuffer();objects.set('studio-assets/M130/original',bytes);
  const version={id:crypto.randomUUID(),original:'studio-assets/M130/original',preview:'preview',thumbnail:'thumb',name:'fixture.png',width:1000,height:1000,size:bytes.length,by:actor,at:new Date().toISOString(),digest:Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')};
  let review=await creative.saveCreative('M130',{action:'attach',revision:0},actor,true,version);review=await creative.saveCreative('M130',{action:'approve',revision:1},actor,true);
+ const scopedUpload={...version,id:crypto.randomUUID()};
+ const scoped=cm.applyCreativeCommand(cm.emptyCreative(),{action:'attach',revision:0,destinationId:'legacy-0'},actor,true,scopedUpload);
+ assert.equal(scoped.assets[0].destinationId,'legacy-0');
+ assert.throws(()=>cm.applyCreativeCommand(scoped,{action:'attach',revision:1,destinationId:'legacy-1',asset:scopedUpload.id},actor,true,{...version,id:crypto.randomUUID()}),/different destination/);
+ const updatedScope=cm.applyCreativeCommand(scoped,{action:'attach',revision:1,destinationId:'legacy-0',asset:scopedUpload.id},actor,true,{...version,id:crypto.randomUUID()});
+ assert.equal(updatedScope.assets[0].versions.length,2);
  const drafts=[{pageId:page.id,platform:'facebook',caption:'FB caption',assets:[version.id]},{pageId:page.id,platform:'instagram',caption:'IG caption',assets:[version.id]}];
  role='marketing_outsource';await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/Publishing requires/);role='owner';postEdit=false;await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/Publishing requires/);postEdit=true;
  scopes=['pages_read_engagement'];await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/permission/);scopes=['pages_manage_posts','pages_read_engagement','instagram_basic','instagram_content_publish'];
