@@ -32,3 +32,13 @@ const plannedPublications=Array.from({length:58},(_,i)=>({...r('publication-'+i,
 const plannedClips=Array.from({length:30},(_,i)=>({...r('clip-'+i,12000,undefined,{'Metric Name':'Views','Record Target':10000,Baseline:0,'Evidence URL':'https://example.test/clip/'+i}),verified:i===0}));x=calculateKpi(clip,plannedClips);assert.equal(x.requiredClips,30);assert.equal(x.targetValue,300000);assert.equal(x.qualifyingClips,1);assert.equal(x.progress,1/30);
 x=calculateKpi(k,[r('approved',60),{...r('pending',90,'2026-11-20'),verified:false}]);assert.equal(x.currentValue,60);assert.equal(x.targetValue,100);assert.equal(calculateKpi(count,plannedPublications.map(r=>({...r,verified:false}))).currentValue,null);
 console.log('PASS planned goals remain independent of result verification; pending results cannot shrink denominators or replace latest approved actuals');
+
+// Pending submitted values remain visible as pending, never as approved achievement.
+const pendingSnapshot={...r('pending-snapshot',52300,'2026-11-19',{'Record Name':'Historical follower snapshot','Record Target':80000,Baseline:52000,Status:'Planned','Verification Status':'Pending'}),verified:false};
+x=calculateKpi(k,[pendingSnapshot]);assert.equal(x.currentValue,null);assert.equal(x.progress,null);assert.equal(x.status,'Awaiting approval');assert.equal(x.recordCoverage.pending,1);assert.equal(x.pendingResult.value,52300);assert.equal(x.targetValue,80000);
+const approvedSnapshot=r('approved-snapshot',40000,'2026-11-18');x=calculateKpi(k,[approvedSnapshot,pendingSnapshot]);assert.equal(x.currentValue,40000);assert.equal(x.recordCoverage.pending,1);assert.equal(x.pendingResult.value,52300);
+assert.equal(calculateKpi(k,[{...pendingSnapshot,values:{...pendingSnapshot.values,'Verification Status':'Draft'}}]).recordCoverage.pending,0);
+assert.equal(calculateKpi(k,[{...pendingSnapshot,values:{...pendingSnapshot.values,'KPI Inclusion':'Exclude'}}]).recordCoverage.pending,0);
+assert.equal(calculateKpi(k,[{...pendingSnapshot,values:{...pendingSnapshot.values,'Archived At':'2026-12-01'}}]).recordCoverage.pending,0);
+assert.equal(achievement([calculateKpi(k,[pendingSnapshot])]).pending,1);
+console.log('PASS pending snapshot visibility, no premature achievement, approved value retention, and draft/excluded/archive review isolation.');

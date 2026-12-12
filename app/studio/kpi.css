@@ -93,3 +93,5 @@
 .kpi-workspace .kpi-allocation-primary{background:var(--primary,#0066cc);color:var(--primary-foreground,#fff);border:1px solid var(--primary,#0066cc);font-weight:600}
 .kpi-workspace .kpi-allocation-primary:hover:not(:disabled){filter:brightness(.94)}
 .kpi-workspace .kpi-allocation-primary:focus-visible{outline:2px solid var(--primary,#0066cc);outline-offset:3px}
+.kpi-overview-row>.kpi-row-pending{grid-column:1/-1;margin:0;font-size:12px;line-height:1.5}
+.kpi-contribution-note{margin:0 0 8px;color:var(--muted-foreground);font-size:12px;font-weight:500;line-height:1.5}
