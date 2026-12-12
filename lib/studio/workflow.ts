@@ -6,6 +6,8 @@ import {completed,parentOf,taskLate,terminal} from './actions';
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const publishing=new Set(['publish','publishing','post','posting','publish content','post content','publish promotion']);
 export function contentReadiness(data:Dataset,entry:Entry){
+ const summary=entry.source==='Planner'?entry.record.taskProgress:undefined;
+ if(summary&&entry.record.presentation)return {...summary,posted:entry.record.presentation.label==='Published',ready:entry.record.presentation.label==='Ready to Post',available:true};
  const table=data.tables.Tracker;const posted=['posted','published'].includes(norm(entry.status));
  if(entry.source!=='Planner'||!table)return {posted,ready:!posted&&norm(entry.status)==='ready to post',completed:0,total:0,available:false};
  const tasks=linkedTasks(data,entry).filter(t=>!/^cancell?ed$/i.test(value(table,t,'Status').trim())&&!publishing.has(norm(value(table,t,'Workflow Stage')))&&!postPublicationTask(data,entry.record,t));

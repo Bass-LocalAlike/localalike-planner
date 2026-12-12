@@ -42,3 +42,7 @@ console.log('PASS Studio scope keeps content and content-linked tasks, excludes 
 
 const followup=workStudioData({items:[{...marketingWork(source)[0],key:'followup:synthetic',kind:'work.followup',responsibility:'followup',status:'Completed'}],sources:[],scope:'personal',observedAt:'synthetic'},'person@example.test');
 assert.equal(recordPresentation(followup,entries(followup)[0]).label,'Done','follow-up status never inherits original content readiness');
+
+assert.equal(content.status,'Ready to Post','filters use the same visible status');
+const {workspaceOverview}=load('lib/studio/workspace-overview.ts');
+assert.equal(workspaceOverview(projected,'Studio').metrics.find(m=>m.key==='ready').value,1,'overview counts projected readiness');
