@@ -5,16 +5,54 @@ on:
     branches: [main]
 permissions:
   contents: read
+# This workflow validates only; production deployment and schedulers are separate.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
+      # Keep the check job present for docs-only PRs; workflow path filters can
+      # leave required checks pending. Unknown/invalid comparisons run all checks.
+      - name: Detect documentation-only changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, subprocess
+          docs_only = False
+          base, head = os.environ['BASE_SHA'], os.environ['HEAD_SHA']
+          if base and set(base) != {'0'}:
+              comparison = f'{base}...{head}' if os.environ['EVENT_NAME'] == 'pull_request' else f'{base}..{head}'
+              result = subprocess.run(['git', 'diff', '--no-renames', '--name-only', '-z', comparison], capture_output=True)
+              if result.returncode == 0:
+                  paths = [p for p in result.stdout.split(b'\0') if p]
+                  # Narrow allowlist: docs also contains executable test fixtures.
+                  def documentation(path):
+                      return path == b'README.md' or (path.startswith(b'docs/') and path.endswith(b'.md'))
+                  docs_only = bool(paths) and all(documentation(p) for p in paths)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'run_checks={str(not docs_only).lower()}\n')
+          PYTHON
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.changes.outputs.run_checks == 'true'
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci
+        if: steps.changes.outputs.run_checks == 'true'
       - run: npm run check
+        if: steps.changes.outputs.run_checks == 'true'
+      - name: Documentation-only check passed
+        if: steps.changes.outputs.run_checks == 'false'
+        run: echo 'Only Markdown documentation changed; application checks are not needed.'
