@@ -46,3 +46,4 @@
 @media(max-width:600px){.studio-linked-tasks:has(>.task-final-card)>.task-timeline-step[data-last=true]:after{left:-14px}}
 
 .task-final-controls .studio-status-select select{padding-left:27px!important}
+.task-standalone-workspace>.studio-editor-scroll{padding:20px 24px}.task-standalone-workspace .task-timeline-details{margin-top:0}.task-standalone-workspace>.task-section-tabs{margin:0 24px 12px}.task-standalone-workspace .task-timeline-card{cursor:default}.task-standalone-workspace .task-inline-actions:empty{display:none}
