@@ -76,7 +76,8 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
    {choice==='Other'&&<label>Channel name<input value={custom} maxLength={80} disabled={locked} onChange={e=>setCustom(e.target.value)}/></label>}
    <Button type="button" variant="outline" disabled={locked||!choice||(choice==='Other'&&!custom.trim())} onClick={add}>Add destination</Button>
   </div>}
-  <div role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}>{item.channel}{item.account?' · '+item.account:''}{item.language?' · '+item.language:''}</Button>)}</div>
+  <div role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}>{item.channel}{item.account?' · '+item.account:''}{item.language?' · '+item.language:''}{!directDestination(item)?' · Manual':''}</Button>)}</div>
+  {snapshot&&!versions.length&&<p>No channels listed. Add a destination in Publishing when ready.</p>}
   {current&&<div className="content-field-grid">
    <label>Account name or link<input value={current.account} maxLength={120} disabled={locked||!!current.pageId} onChange={e=>edit({account:e.target.value})}/></label>
    {publishing&&['Facebook','Instagram'].includes(current.channel)&&<label>Connected account<select disabled={locked} value={current.pageId} onChange={e=>edit({pageId:e.target.value,account:accounts.find(a=>a.pageId===e.target.value)?.name||current.account})}>

@@ -13,11 +13,18 @@ export type Destination = {
  approvedRevision?: number;
 };
 
-export function plannedDestinations(platforms: string, caption: string): Destination[] {
- return [...new Set(platforms.split(',').map(label => label.trim()).filter(Boolean))].map((label, index) => ({
-  id: 'legacy-' + index, channel: label.split(':').at(-1)!.trim(), account: label.includes(':') ? label.split(':')[0].trim() : '',
-  pageId: '', language: '', format: '', caption, copy: '', assets: [], mediaUrl: '', liveUrl: '',
- }));
+export function plannedDestinations(platforms: string, caption: string, copy = ''): Destination[] {
+ const labels = [...new Set(platforms.split(',').map(label => label.trim()).filter(Boolean))];
+ return labels.map((label, index) => {
+  const separator = label.indexOf(':');
+  const channel = separator >= 0 ? label.slice(separator + 1).trim() : label;
+  return {
+   id: 'legacy-' + index,
+   channel: channel || label,
+   account: separator >= 0 && channel ? label.slice(0, separator).trim() : '',
+   pageId: '', language: '', format: '', caption, copy, assets: [], mediaUrl: '', liveUrl: '',
+  };
+ });
 }
 
 export function destinationUrl(value: string) {

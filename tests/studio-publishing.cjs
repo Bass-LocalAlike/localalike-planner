@@ -26,6 +26,13 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
 (async()=>{
  process.env.PLANNER_RUNTIME='vercel';process.env.AUTH_URL='https://planner.localalike.com';process.env.AUTH_SECRET='fixture-not-a-real-secret-'.repeat(3);
  const service=load('lib/studio/publishing/service.ts'),database=load('lib/studio/publishing/database.ts'),creative=load('lib/studio/creative-store.ts'),cm=load('lib/studio/creative-model.ts'),engine=load('lib/studio/publishing/engine.ts'),media=load('lib/studio/publishing/media.ts'),model=load('lib/studio/publishing/model.ts'),route=load('app/api/studio/publishing/route.ts'),mediaRoute=load('app/api/studio/publishing/media/route.ts');
+ const {plannedDestinations,directDestination}=load('lib/studio/destinations.ts');
+ const caption='ไทย\nEnglish';
+ const copy='ข้อความ\nArtwork copy';
+ const legacy=plannedDestinations('LA: Facebook, LA: Instagram, LA: Facebook, Partner: Community: Blog',caption,copy);
+ assert.deepEqual(legacy.map(item=>[item.account,item.channel]),[['LA','Facebook'],['LA','Instagram'],['Partner','Community: Blog']]);
+ assert.ok(legacy.every(item=>!directDestination(item)&&item.pageId===''&&item.language===''&&item.caption===caption&&item.copy===copy&&item.mediaUrl===''));
+ assert.deepEqual(plannedDestinations('',caption,copy),[]);
  const bytes=await sharp({create:{width:1000,height:1000,channels:4,background:{r:10,g:20,b:30,alpha:.5}}}).png().toBuffer();objects.set('studio-assets/M130/original',bytes);
  const version={id:crypto.randomUUID(),original:'studio-assets/M130/original',preview:'preview',thumbnail:'thumb',name:'fixture.png',width:1000,height:1000,size:bytes.length,by:actor,at:new Date().toISOString(),digest:Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')};
  let review=await creative.saveCreative('M130',{action:'attach',revision:0},actor,true,version);review=await creative.saveCreative('M130',{action:'approve',revision:1},actor,true);
