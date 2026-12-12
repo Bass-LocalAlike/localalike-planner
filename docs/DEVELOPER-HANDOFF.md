@@ -921,3 +921,9 @@ Validation: full npm run check/build passed. Browser fixture verifies new and ex
 
 
 Observed optional task-link release: PR332 merged as `2b2d043da425ffe00bc6f8059a71b75e390fc9fe`; deployment `dpl_6z7uzCFzCbr5A8uhBG17W6LdCqGm` reached READY for the exact SHA with planner/go and retained aliases, no alias error. Live editor for the reported standalone task displayed its saved General category as standalone and offered No linked record (standalone task). Verification tab closed without a save. Full create/edit/complete and explicit-detach saves were tested only on synthetic fixtures. No production task, date, link, approval or completion state was changed. Rollback: `dpl_DrF3b2ZuViXVxiSrCDNHQ5H9YQ34`.
+
+## Studio screenshot feedback release
+
+Production deployment `dpl_CsYdEbeg2XWMxsYFZfHbrmLroK9J` is READY on source `a35bfee93483b9d31a376719b24268b9ccad9fd3` (PR #367). Planner and tracking aliases resolve to this deployment. Full npm run check passed, including build and contrast checks.
+
+Live browser verification on M201 — Who It’s For | Mae Sa Noi confirmed Ready to Post, editable overview fields, readiness and next action together, Creators tab, Ownership disclosure, inline backup link, one manual post-link input, footer save controls, collapsed creative sections, and the destination selector flush below the workspace navigation while scrolling. Existing saved destinations remain Manual. Verification submitted no records or social posts. Uses existing site tokens. Rollback is `dpl_9g91eYJqwhwCJg5dTDxY7tqiWuB7`.

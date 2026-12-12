@@ -949,3 +949,9 @@ Validation: full npm run check/build passed on final code. Chrome fixtures verif
 Observed live on the canonical planner without changing field values: content task used the shared compact editor with Priority, four date fields, two link fields, no redundant Details label, no stage/sequence input, normal Task Brief focus and no drag preview. A project popup showed the same editor/Priority/date/link fields in one dialog and the final deadline card as the last timeline child. Verification tab closed without a save, completion or cancellation. No production business record, status, date, link, approval, email or agent assignment was changed. No original development task was supplied for Update visible progress; unrelated business tasks were not used for implementation reporting.
 
 Rollback: pre-compact shared-popup deployment `dpl_6V2syQwLNH8d3EpL7TQxqq4xhAWD`. Preserve source records and queued request IDs; code rollback never rewrites business history.
+
+## Studio screenshot feedback release
+
+Production deployment `dpl_CsYdEbeg2XWMxsYFZfHbrmLroK9J` is READY on source `a35bfee93483b9d31a376719b24268b9ccad9fd3` (PR #367). Planner and tracking aliases resolve to this deployment. Full npm run check passed, including build and contrast checks.
+
+Live browser verification on M201 — Who It’s For | Mae Sa Noi confirmed Ready to Post, editable overview fields, readiness and next action together, Creators tab, Ownership disclosure, inline backup link, one manual post-link input, footer save controls, collapsed creative sections, and the destination selector flush below the workspace navigation while scrolling. Existing saved destinations remain Manual. Verification submitted no records or social posts. Uses existing site tokens. Rollback is `dpl_9g91eYJqwhwCJg5dTDxY7tqiWuB7`.
