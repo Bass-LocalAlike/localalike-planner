@@ -1,4 +1,5 @@
 'use client';
+import {OFFICE_LAYOUT_REFRESH_MS} from '@/lib/browser-read-budget';
 import {useOfficePresence} from './use-office-presence';
 import {useTheme} from 'next-themes';
 import {controlTask} from '@/lib/workforce/controls';
@@ -24,7 +25,7 @@ export default function AIOffice({active=true,tasks,controls,canEdit,canControl,
  const presence=useOfficePresence(active);
  const [officeLayout,setOfficeLayout]=useState<OfficeLayout>(DEFAULT_LAYOUT),[layoutRevision,setLayoutRevision]=useState(-1),[layoutEditor,setLayoutEditor]=useState(false),[layoutError,setLayoutError]=useState('');const revisionRef=useRef(-1);
  const layoutSaved=useCallback((value:{layout:OfficeLayout;revision:number})=>{if(value.revision<=revisionRef.current)return;revisionRef.current=value.revision;setOfficeLayout(value.layout);setLayoutRevision(value.revision);setLayoutError('');},[]);
- useEffect(()=>{if(!active||layoutEditor)return;const abort=new AbortController();async function load(){if(document.hidden)return;try{const response=await fetch('/api/workforce/layout',{cache:'no-store',signal:abort.signal});if(!response.ok)throw Error();const value=await response.json() as {layout:OfficeLayout;revision:number};if(!Number.isSafeInteger(value.revision))throw Error();value.layout=parseLayout(value.layout);if(!abort.signal.aborted)layoutSaved(value);}catch{if(!abort.signal.aborted)setLayoutError('Saved office layout unavailable. Reopen the office to retry.');}}void load();const timer=setInterval(()=>void load(),30000);return()=>{abort.abort();clearInterval(timer);};},[active,layoutEditor,layoutSaved]);
+ useEffect(()=>{if(!active||layoutEditor)return;const abort=new AbortController();async function load(){if(document.hidden)return;try{const response=await fetch('/api/workforce/layout',{cache:'no-store',signal:abort.signal});if(!response.ok)throw Error();const value=await response.json() as {layout:OfficeLayout;revision:number};if(!Number.isSafeInteger(value.revision))throw Error();value.layout=parseLayout(value.layout);if(!abort.signal.aborted)layoutSaved(value);}catch{if(!abort.signal.aborted)setLayoutError('Saved office layout unavailable. Reopen the office to retry.');}}void load();const timer=setInterval(()=>void load(),OFFICE_LAYOUT_REFRESH_MS);return()=>{abort.abort();clearInterval(timer);};},[active,layoutEditor,layoutSaved]);
  const position=presence.position;
  const [labelMode,setLabelMode]=useState<'name'|'role'>('name'),[showQuestions,setShowQuestions]=useState(true),[showReviews,setShowReviews]=useState(true);
  const chat=useCoordinatorChat(),viewport=useRef<HTMLDivElement>(null);
