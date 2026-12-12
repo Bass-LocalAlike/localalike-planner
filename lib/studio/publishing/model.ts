@@ -2,7 +2,7 @@ import {currentVersion,type CreativeState,type CreativeVersion} from '../creativ
 export type SocialPlatform='facebook'|'instagram';
 export type PublishingStatus='ready'|'preparing'|'processing'|'publishing'|'checking'|'published'|'failed'|'uncertain'|'cancelled';
 export type PublishingDraft={pageId:string;platform:SocialPlatform;caption:string;assets:string[]};
-export type PublishingPayload=PublishingDraft&{account:string;targetId:string;graphics:CreativeVersion[];creativeRevision:number;creativeManifest:string;approvedBy:string;approvedAt:string;sourceSignature:string};
+export type PublishingPayload=PublishingDraft&{account:string;targetId:string;graphics:CreativeVersion[];creativeRevision:number;creativeManifest:string;approvedBy:string;approvedAt:string;sourceSignature:string;destinationId?:string;scheduledAt?:number};
 export type PublishingCheckpoint={media:string[];checked?:number;container?:string;postId?:string;permalink?:string;inflight?:boolean;error?:string;linkSaved?:boolean;startedAt?:number};
 export type PublishingJob={id:string;contentId:string;status:PublishingStatus;payload:PublishingPayload;checkpoint:PublishingCheckpoint;revision:number;lease:string;leaseUntil:number;createdAt:string};
 export type PublishingAccount={pageId:string;name:string;instagramId?:string;instagramName?:string;facebook:boolean;instagram:boolean;issue?:string};

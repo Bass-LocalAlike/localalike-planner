@@ -11,6 +11,7 @@ export type Destination = {
  mediaUrl: string;
  liveUrl: string;
  approvedRevision?: number;
+ manualPosted?: boolean;
 };
 
 export function plannedDestinations(platforms: string, caption: string, copy = ''): Destination[] {

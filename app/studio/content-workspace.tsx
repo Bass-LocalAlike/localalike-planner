@@ -9,7 +9,6 @@ import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} 
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import {RecordPopupHeader} from './record-popup';
-import CreativeReview from './creative-review';
 import type {Destination} from '@/lib/studio/destinations';
 import DestinationVersions from './destination-versions';
 import MetaPublishing from './meta-publishing';
@@ -128,14 +127,12 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
      {fields.some(field=>field.name==='Creator IDs')&&<div className="content-relations-section"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></div>}
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
-     {tab==='Creative'&&<CreativeReview key={entry.record.id} content={entry.record.id} canEdit={canEdit} onBusyChange={reportCreativeBusy}/>}
-
-     {tab==='Creative'&&<DestinationVersions content={entry.record.id} onSaved={setDestinations} refreshAssets={creativeBusy} onDirtyChange={reportDestinationDirty}/>}
+     {tab==='Creative'&&<DestinationVersions content={entry.record.id} onSaved={setDestinations} canEdit={canEdit} onBusyChange={reportCreativeBusy} onDirtyChange={reportDestinationDirty}/>}
      <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context"><h3>Backup folder</h3>{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:null}{tab!=='Publishing'&&assetEditor}<div className="content-context-divider"/><h3>Content details</h3><dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
 
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
-     {publishingVisited&&<MetaPublishing active={tab==='Publishing'} content={entry.record.id} contentDirty={contentDirty} onVersions={setDestinations} onBusyChange={reportCreativeBusy} onDirtyChange={reportDestinationDirty}/>}
+     {publishingVisited&&<MetaPublishing active={tab==='Publishing'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} onVersions={setDestinations} onBusyChange={reportCreativeBusy} onDirtyChange={reportDestinationDirty}/>}
      <section className="content-card"><h3>Publishing setup</h3><p className="content-readiness">{readiness}</p><p className="content-help">{progressText}</p><div className="content-field-grid">{shared.filter(field=>field.name!=='Platform'&&!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link/i.test(field.name)).map(render)}</div></section>
      {shared.some(isPromotion)&&<section className="content-publishing-section"><h3>Promotion</h3><div className="content-field-grid">{shared.filter(isPromotion).map(render)}</div></section>}
      {additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.filter(field=>!/^prior\/status$/i.test(field.name)).map(render)}</div></details>}

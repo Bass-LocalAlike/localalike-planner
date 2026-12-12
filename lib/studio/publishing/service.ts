@@ -1,28 +1,32 @@
 import 'server-only';
 import {canManageRoles,getRole,pageAccess} from '@/lib/access';
 import {graph} from '@/lib/meta/connections';
-import {studioAssetAccess,CreativeError} from '../creative-access';
+import {studioAssetAccess,studioAssetAccessFor,CreativeError} from '../creative-access';
 import {creativeApproved,creativeManifest} from '../creative-model';
 import {loadCreative} from '../creative-store';
 import {callStudio} from '../server';
 import {value,type Table,type RecordRow} from '../model';
+import {readPublishingDestination} from '../destination-store';
+import {directDestination} from '../destinations';
 import {advancePublishing} from './engine';
 import {publishingAccounts,publishingPage,metaPublishPost,MetaPublishingError} from './meta';
 import {publishingMediaUrl} from './media';
 import {claimPublishingJob,getPublishingJob,listPublishingJobs,publishingDb,updatePublishingJob} from './database';
 import {validateDraft,livePostUrl,type PublishingDraft,type PublishingPayload,type PublishingJob} from './model';
-export async function publishingAccess(content:string,write=false){
- const access=await studioAssetAccess(content,write),permission=await pageAccess(access.user.email,'marketing.post_today');
+export async function publishingAccess(content:string,write=false,actor?:string){
+ const access=actor?await studioAssetAccessFor(content,actor,write):await studioAssetAccess(content,write),permission=await pageAccess(access.user.email,'marketing.post_today');
  const canPublish=access.canApprove&&permission.edit;if(write&&!canPublish)throw new CreativeError('Publishing requires a marketing head or administrator with Post Today edit access.',403);
  return {...access,canPublish,canConnect:canManageRoles(await getRole(access.user.email))};
 }
 const sourceSignature=(table:Table,row:RecordRow)=>JSON.stringify(['Caption','Platform','Publish Date','Prior/Status','Content Title'].map(name=>value(table,row,name)));
 const linkField=(platform:string)=>platform==='facebook'?'FB Post':'IG Post';
-export async function publishingOverview(content:string){const access=await publishingAccess(content),creative=await loadCreative(content);return {jobs:await listPublishingJobs(content),accounts:await publishingAccounts(),canPublish:access.canPublish,canConnect:access.canConnect,creative,sourceCaption:value(access.data.tables.Planner!,access.record,'Caption')};}
-export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[]){
+export function schedulingAvailable(){return process.env.PLANNER_PUBLISH_SCHEDULER_ENABLED==='true'&&(process.env.PLANNER_META_SCHEDULER_SECRET?.length||0)>=32;}
+export async function publishingOverview(content:string){const access=await publishingAccess(content),creative=await loadCreative(content);return {schedulingAvailable:schedulingAvailable(),jobs:await listPublishingJobs(content),accounts:await publishingAccounts(),canPublish:access.canPublish,canConnect:access.canConnect,creative,sourceCaption:value(access.data.tables.Planner!,access.record,'Caption')};}
+export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[],options?:{destinationId:string;scheduledAt?:number}){
  const access=await publishingAccess(content,true),creative=await loadCreative(content);
  if(creative.revision!==revision||!creativeApproved(creative.state))throw new CreativeError('Approve the current graphics before reviewing a publishing draft.',409);
  if(!Array.isArray(drafts)||!drafts.length||drafts.length>8||new Set(drafts.map(d=>d.pageId+':'+d.platform)).size!==drafts.length)throw new CreativeError('Choose distinct publishing destinations.');
+ if(options?.scheduledAt!==undefined&&(!schedulingAvailable()||!Number.isSafeInteger(options.scheduledAt)||options.scheduledAt<=Date.now()))throw new CreativeError('Choose a future time when auto-publishing is available.');
  const table=access.data.tables.Planner!,record=access.record;
  if(/^(posted|published|cancell?ed)$/i.test(value(table,record,'Prior/Status').trim()))throw new CreativeError('This content is already posted or cancelled.');
  await publishingMediaUrl(crypto.randomUUID(),0); // fail closed before approval if media signing is not configured
@@ -31,7 +35,7 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
  for(const draft of drafts){
   const graphics=validateDraft(draft,creative.state),page=await publishingPage(draft.pageId,draft.platform,true);
   if(value(table,record,linkField(draft.platform)).trim())throw new CreativeError('This content already has a live '+draft.platform+' link. Review it before creating another post.');
-  const payload:PublishingPayload={pageId:draft.pageId,platform:draft.platform,assets:[...draft.assets],caption:draft.caption.trim(),graphics,account:draft.platform==='instagram'?'@'+page.instagram_business_account?.username:page.name||page.id,targetId:draft.platform==='instagram'?page.instagram_business_account!.id!:page.id,creativeRevision:revision,creativeManifest:creativeManifest(creative.state),approvedBy:access.user.email,approvedAt:now,sourceSignature:signature};
+  const payload:PublishingPayload={pageId:draft.pageId,platform:draft.platform,assets:[...draft.assets],caption:draft.caption.trim(),graphics,account:draft.platform==='instagram'?'@'+page.instagram_business_account?.username:page.name||page.id,targetId:draft.platform==='instagram'?page.instagram_business_account!.id!:page.id,creativeRevision:revision,creativeManifest:creativeManifest(creative.state),approvedBy:access.user.email,approvedAt:now,sourceSignature:signature,...(options?{destinationId:options.destinationId,scheduledAt:options.scheduledAt}:{})};
   jobs.push({id:crypto.randomUUID(),contentId:content,status:'ready',payload,checkpoint:{media:[]},revision:0,lease:'',leaseUntil:0,createdAt:now});
  }
  const existing=await listPublishingJobs(content);if(jobs.some(job=>existing.some(old=>old.payload.pageId===job.payload.pageId&&old.payload.platform===job.payload.platform&&old.status!=='cancelled')))throw new CreativeError('A draft or receipt already exists for this destination. Continue, retry or cancel that draft.',409);
@@ -39,8 +43,10 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
  if(results.some(r=>r.meta.changes!==1))throw new CreativeError('Graphics changed while preparing this draft. Refresh before publishing.',409);
  return listPublishingJobs(content);
 }
-export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string){
- const access=await publishingAccess(content,true),initial=await getPublishingJob(id);if(initial.contentId!==content)throw new CreativeError('Publishing job not found.',404);
+export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string,scheduled=false){
+ const initial=await getPublishingJob(id);
+ if(scheduled&&(!schedulingAvailable()||action!=='advance'||!initial.payload.scheduledAt||initial.payload.scheduledAt>Date.now()))throw new CreativeError('This post is not due.',409);
+ const access=await publishingAccess(content,true,scheduled?initial.payload.approvedBy:undefined);if(initial.contentId!==content)throw new CreativeError('Publishing job not found.',404);
  if(action==='advance'&&['published','cancelled','uncertain','failed'].includes(initial.status))return initial;
  const {job,lease}=await claimPublishingJob(id);
  try{
@@ -69,6 +75,10 @@ export async function advancePublishingJob(content:string,id:string,action:'adva
   if(!['published','checking','cancelled','uncertain'].includes(job.status)&&!job.checkpoint.inflight){
    const creative=await loadCreative(content);
    if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);
+   if(job.payload.destinationId){
+    const v=await readPublishingDestination(content,job.payload.destinationId,scheduled?job.payload.approvedBy:undefined);
+    if(!v||!directDestination(v)||v.approvedRevision!==creative.revision||v.pageId!==job.payload.pageId||v.channel.toLowerCase()!==job.payload.platform||v.caption.trim()!==job.payload.caption||JSON.stringify(v.assets)!==JSON.stringify(job.payload.assets))throw new CreativeError('The destination changed. Cancel and review a new draft.',409);
+   }
    if(value(access.data.tables.Planner!,access.record,linkField(job.payload.platform)).trim())throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
    if(action==='retry'){if(job.status!=='failed')throw new CreativeError('Only a confirmed failed attempt can be retried.');job.checkpoint.error='';job.status=job.payload.platform==='instagram'&&job.checkpoint.container?'processing':'preparing';}
    if(job.status==='ready'||job.status==='publishing')await publishingPage(job.payload.pageId,job.payload.platform,true);
