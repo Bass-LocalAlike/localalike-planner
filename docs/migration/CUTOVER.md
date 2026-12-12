@@ -1,5 +1,11 @@
 # Production cutover record
 
+## Unified Creative workspace
+
+Production deployment `dpl_71sqZjraGXiQmMAPyRtS8ZEBxYWT` is READY on source `c93dc3e1642ae6364269a3f6b2a3680f330b0462` (PR #361), with both aliases verified. The separate Publishing tab was removed. Creative includes the shared publish date and promotion settings, plus one destination editor for posting mode, account, format, copy, graphics, approval and publishing actions. Primary record actions remain in the footer. Post links, account connections and activity remain available in Creative. Existing records and posting settings are preserved.
+
+Full checks passed. Live verification on M201 — Who It’s For | Mae Sa Noi confirmed the consolidated tab, publish date, Call to Action, Ads Status, destination-specific graphics and copy, manual posting action and connected-account settings. No records, posts or schedules were submitted during verification. Rollback is `dpl_GZn8LC5ZxqC5wrcKwZ5grEmySM7E`.
+
 ## Shared destination draft and destination graphics
 
 Production deployment `dpl_GZn8LC5ZxqC5wrcKwZ5grEmySM7E` is READY on source `516a3ee8b9d580767dcf0472b4908a71146ad47f` (PR #359). Planner and tracking aliases match. Creative and Publishing now share the editor draft, and the record footer saves destination edits. Drafts survive tab changes. Graphic uploads are assigned to the selected destination. Existing unassigned assets remain reusable, and original visual copy remains available inside Destinations when needed. The redundant lower editor was removed.
