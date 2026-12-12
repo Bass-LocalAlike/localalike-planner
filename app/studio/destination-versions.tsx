@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {Camera,BriefcaseBusiness,SquarePlay,Music2,Globe,ChevronLeft,ChevronRight} from 'lucide-react';
+import {Camera,BriefcaseBusiness,SquarePlay,Music2,Globe} from 'lucide-react';
+import {ChevronLeft,ChevronRight} from '@/components/ui/chevron';
 import CreativeReview from './creative-review';
 import './destination-versions.css';
 import {Button} from '@/components/ui/button';
