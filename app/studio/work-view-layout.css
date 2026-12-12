@@ -58,3 +58,6 @@
 .studio-page .studio-list-row.studio-record-quiet:not(:hover):not(:focus-within) .studio-row-title h3{display:flex;align-items:baseline;min-width:0}
 .studio-page .studio-list-row.studio-record-quiet:not(:hover):not(:focus-within) .studio-row-title h3>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .studio-page .studio-list-row .studio-row-title h3>small{flex:none}
+/* Compact calendar rules are shared by other modes; Week keeps its comfortable lane sizing. */
+.studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-spans{top:36px}
+.studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-calendar-timeline-bars .studio-calendar-item.studio-record-item[class][class]{height:32px!important;min-height:32px!important;padding:5px 10px!important;gap:8px!important}
