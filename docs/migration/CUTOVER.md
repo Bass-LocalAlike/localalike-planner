@@ -1,5 +1,11 @@
 # Production cutover record
 
+## Legacy Planner content defaults to manual posting
+
+Production deployment `dpl_EjDFnVeGDHiSEfbEK7NdzGgTMXuj` is READY on source `3ecc78efe2cd3955770442f92cd488960cce2d08` (PR #352), with Planner and tracking aliases assigned. The existing Final URL is shown as Backup folder. Records that still use the legacy platform list show those channels as manual destinations, with the original caption and words on visuals intact and no Thai/English split. Explicitly saved destination settings take precedence. No bulk rewrite, social post or scheduler change was performed.
+
+Full repository checks and production build passed. Live verification on M201 — Who It’s For | Mae Sa Noi confirmed manual Facebook and Instagram, the manual posting notice, the backup link, and bilingual visual copy. Rollback deployment is `dpl_AcdHWaU8bM36z1nxXBkxR8UZtTAT`.
+
 ## Per-destination publishing captions
 
 Production deployment `dpl_AcdHWaU8bM36z1nxXBkxR8UZtTAT` is READY on source `9c908dd47de8252250f8f891e9cb9947726f563d` (PR #350). Both planner and tracking aliases match with no alias error. The unified picker supports connected and manual channels, including Other. Caption and image selection are per destination. Original caption remains accessible. Video media uses links. Prepared reviews retain their approved snapshots.
