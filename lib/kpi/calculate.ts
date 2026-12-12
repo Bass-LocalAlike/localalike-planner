@@ -7,6 +7,20 @@ export const recordExcluded=(r:KpiRecord)=>recordArchived(r)||r.values['KPI Incl
 function identity(r:KpiRecord,publication:boolean){const v=r.values;let url=String(v['Evidence URL']||'');try{const parsed=new URL(url);parsed.protocol='https:';parsed.hostname=parsed.hostname.replace(/^(www|m|mbasic)\./,'');parsed.hash='';for(const key of [...parsed.searchParams.keys()])if(/^(utm_|fbclid$|igshid$|igsh$|mibextid$|ref$|refsrc$|__tn__$|__cft__$)/i.test(key))parsed.searchParams.delete(key);parsed.searchParams.sort();url=parsed.toString().replace(/\/$/,'');}catch{}return publication&&/^https?:\/\//.test(url)?url:v['Source Reference']?[v['Source Type'],v.Channel,v['Source Reference'],v['Metric Name']].join(':'):r.id;}
 const timestamp=(r:KpiRecord)=>String(r.values['Updated At']||r.values['Created At']||'');
 export function recordAchievement(r:KpiRecord,k?:Kpi){const goal=k?.recordRule?.aggregation==='Numeric Latest'?k.recordRule.goal:undefined;const value=numeric(r.values['Metric Value']),target=goal?.target??numeric(r.values['Record Target']),base=goal?.baseline??numeric(r.values.Baseline)??0,down=k?.definition.Direction==='Decrease';return r.measurementType==='Completion'||value===null||target===null||target===base||down&&base<target||!down&&target<base?null:down?(base-value)/(base-target):(value-base)/(target-base);}
+/** Explain the same eligibility gates used by Overview, without approving or altering a record. */
+export function recordContribution(r:KpiRecord,k?:Kpi){
+ if(recordArchived(r))return {counts:false,label:'Archived · historical result'};
+ if(recordExcluded(r))return {counts:false,label:'Excluded from KPI'};
+ if(r.values['Verification Status']==='Draft')return {counts:false,label:'Draft · not included in KPI'};
+ if(!k)return {counts:false,label:'No linked KPI'};
+ const rule=k.recordRule,publication=['Completion Count','Per Record Target'].includes(rule?.aggregation||''),unit=String(k.definition['Metric Unit']||'').trim().toLowerCase();
+ if(rule?.aggregation!=='Completion Count'&&unit&&r.values['Metric Name']&&String(r.values['Metric Name']).trim().toLowerCase()!==unit)return {counts:false,label:'Different metric · not included in this KPI'};
+ const date=measurementDate(r.values['Record Date']),goal=rule?.aggregation==='Numeric Latest'?rule.goal:undefined;
+ if(goal&&(!date||date<goal.start||date>goal.end))return {counts:false,label:'Outside reporting period · not included in KPI'};
+ if((publication||rule?.completedOnly)&&!completedStatus(r.values.Status))return {counts:false,label:'Activity not completed · not included in results'};
+ if(rule?.aggregation!=='Completion Count'&&(numeric(r.values['Metric Value'])===null||!date))return {counts:false,label:'Result or reporting date missing'};
+ return r.verified?{counts:true,label:'Approved result'}:{counts:false,label:'Pending approval · not included in KPI'};
+}
 export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
  const d=k.definition,aggregation=k.recordRule?.aggregation|| (d['Aggregation Mode']==='Per Clip'?'Per Record Target':d['Aggregation Mode']==='Count'?'Completion Count':['Sum','Increment'].includes(String(d['Aggregation Mode']))?'Numeric Sum':'Numeric Latest'),publication=['Completion Count','Per Record Target'].includes(aggregation);
  const goal=aggregation==='Numeric Latest'?k.recordRule?.goal:undefined;
@@ -16,6 +30,7 @@ export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
  const unit=String(d['Metric Unit']||'').trim().toLowerCase();
  const planned=unique.filter(r=>!recordExcluded(r)&&r.values['Verification Status']!=='Draft'&&(aggregation==='Completion Count'||!unit||!r.values['Metric Name']||String(r.values['Metric Name']).trim().toLowerCase()===unit));
  const eligible=planned.filter(r=>r.verified&&(!publication||completedStatus(r.values.Status))&&(!k.recordRule?.completedOnly||completedStatus(r.values.Status)));
+ const pending=planned.filter(r=>!r.verified&&recordContribution(r,k).label==='Pending approval · not included in KPI');
  const measured=eligible.filter(r=>numeric(r.values['Metric Value'])!==null&&measurementDate(r.values['Record Date']));
  const down=d.Direction==='Decrease',issues:string[]=[];
  if(k.recordRule?.method==='Manual')issues.push('Review the legacy Manual reporting rule before adopting records.');
@@ -45,8 +60,9 @@ export function calculateKpi(k:Kpi,records:KpiRecord[],asOf=''):Kpi{
  if(aggregation!=='Per Record Target'&&target!==null&&baseline!==null&&(target===baseline||down&&baseline<target||!down&&baseline>target))issues.push('Record targets and baselines do not match the chosen direction.');
  const progress=current===null||target===null||issues.length?null:aggregation==='Per Record Target'?current/required!:down?(baseline!-current)/(baseline!-target):(current-baseline!)/(target-baseline!);
 
+ const pendingLatest=[...pending].sort(byDate)[0];
  const last=eligible.map(timestamp).filter(Boolean).sort().at(-1)||null;
- return {...k,targetValue:target,baselineValue:baseline,recordTargetPolicy:aggregation==='Per Record Target'?'record-first':undefined,currentValueUnit:aggregation==='Per Record Target'?'Qualifying records':String(d['Metric Unit']||''),currentValue:current,progress,progressPercent:progress===null?null:progress*100,status:!activeKpi(k)?'Inactive':issues.length?'Invalid Configuration':progress===null?'No Data':progress>1?'Overachieved':progress>=1?'Achieved':progress===0?'Not Started':'In Progress',lastUpdated:last,mode:aggregation==='Per Record Target'?'Per Clip':String(d['Aggregation Mode']),reportedClips:reported,qualifyingClips:qualifying,requiredClips:required,recordCoverage:{total:linked.length,verified:linked.filter(r=>r.verified).length,eligible:eligible.length,reported,duplicatesIgnored:duplicates},configurationIssues:issues,recordRule:{...k.recordRule,method:'Record-derived',aggregation,completedOnly:k.recordRule?.completedOnly||publication},reportingMethod:'Record-derived'};
+ return {...k,targetValue:target,baselineValue:baseline,recordTargetPolicy:aggregation==='Per Record Target'?'record-first':undefined,currentValueUnit:aggregation==='Per Record Target'?'Qualifying records':String(d['Metric Unit']||''),currentValue:current,progress,progressPercent:progress===null?null:progress*100,status:!activeKpi(k)?'Inactive':issues.length?'Invalid Configuration':progress===null?(pending.length?'Awaiting approval':'No Data'):progress>1?'Overachieved':progress>=1?'Achieved':progress===0?'Not Started':'In Progress',lastUpdated:last,mode:aggregation==='Per Record Target'?'Per Clip':String(d['Aggregation Mode']),reportedClips:reported,qualifyingClips:qualifying,requiredClips:required,pendingResult:pendingLatest?{value:numeric(pendingLatest.values['Metric Value']),date:measurementDate(pendingLatest.values['Record Date']),name:String(pendingLatest.values['Record Name']||'')}:undefined,recordCoverage:{pending:pending.length,total:linked.length,verified:linked.filter(r=>r.verified).length,eligible:eligible.length,reported,duplicatesIgnored:duplicates},configurationIssues:issues,recordRule:{...k.recordRule,method:'Record-derived',aggregation,completedOnly:k.recordRule?.completedOnly||publication},reportingMethod:'Record-derived'};
 }
 export function calculateWorkspace(kpis:Kpi[],records:KpiRecord[]){return kpis.map(k=>calculateKpi(k,records));}
 export function measurementTrends(k:Kpi,records:KpiRecord[]){const dates=[...new Set(records.filter(r=>r.projectId===k.projectId&&r.relatedKpiIds.includes(k.id)).map(r=>measurementDate(r.values['Record Date'])).filter(Boolean))].sort();return dates.map(date=>({date,result:calculateKpi(k,records,date)}));}
