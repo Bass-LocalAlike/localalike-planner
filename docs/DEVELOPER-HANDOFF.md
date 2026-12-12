@@ -1030,3 +1030,16 @@ Proof: full npm run check and final production build passed. Render verification
 Blocker: the original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. Same-record failure barriers remain unchanged in this release; Bass has separately reported that a newly queued verification is still blocked, requiring a follow-up.
 
 Next: display change released; address fresh version-checked actions behind old failures separately. Rollback: `dpl_ArtX4qj9Y8UBEbSwhTBfMm6Ui15N` (source `4ffe9d7ca9340385862b08d8308ba469267e5a00`). No data migration or queue clearing.
+
+
+## Version-checked KPI queue recovery — 13 December 2026
+
+Result: PR #400 is deployed on exact source `62d79b1dbf71b24827b3ee857168d41af0fdfc02`, READY deployment `dpl_6G4Czmftub3zkcqfhHto6NTNvpay`; Planner/tracking aliases match with no alias error. KPI record update/verification requests carrying their own expected version may pass an earlier failed request for the same record and endpoint. Unsent and in-flight predecessors remain ordered; unversioned and other-domain writes retain their existing dependency barrier. The worker and Inbox use the same dependency check. Retained queued actions receive the correction on reload without clearing the outbox.
+
+A successful action after an earlier failure does not silently rebase subsequent verification onto a new version. Each such action must pass its originally reviewed version at the server. Existing atomic version, permission, archive and incomplete-request guards remain unchanged. Failed proposals and original request IDs remain intact; this release does not manufacture an approval or hide genuine failures.
+
+Proof: full npm run check and final production build passed. Regressions cover fresh/current actions passing failures, stale version rejection, retained proposals, reload recovery, same-record in-flight ordering, unversioned barriers and no verification rebase across a conflict. Chrome synthetic HTTP testing reproduced an earlier failed edit, saved current verification on that record, then rejected stale verification. Read-only production service verification confirmed the affected follower record remains available with a version and was still unverified at the time of checking. QA submitted no production approval, retry, queue stop or business mutation; live worker execution was exercised synthetically so previously queued user decisions were not triggered merely by opening a QA workspace.
+
+Blocker: the original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. A retained action whose reviewed version is stale will correctly fail and requires review of the current record; it will no longer wait indefinitely behind an earlier failed version-checked action.
+
+Next: release complete. Refresh already-open pages to run the corrected worker. Rollback: `dpl_BDvQNHHgRftBhynjHZjhp6o1Smmy` (source `cefe9b085c5884af432ebee7e9d6f33890143e91`). No queue reset or data migration.
