@@ -24,6 +24,20 @@ try{
  await pg.exec('RESET ROLE;DROP TRIGGER fail_parent ON marketing_runtime.records;SET ROLE localalike_sales_server;');
  const contentDone=await marketingCall(sql,contentRoot);assert.deepEqual(contentDone.completedTaskIds,['T004']);assert.deepEqual(await marketingCall(sql,contentRoot),contentDone);assert.equal((await pg.query("select cell_values->>11 status from marketing_runtime.records where record_id='T004'")).rows[0].status,'Completed');
  console.log('PASS transactional parent posting rolls back children on failure, retries safely and returns confirmed task IDs.');
+ const deletionView=await marketingCall(sql,{action:'v4.studio',sheets:['Tracker']}),deletionTable=deletionView.tables.Tracker,deletionRow=deletionTable.rows.find(row=>row.id===inserted.id);
+ const deletion={action:'v4.deleteWorkflowTask',sheet:'Tracker',id:inserted.id,intent:'deleteTask',changes:{},taskDeletionAllowed:true,expectedValues:Object.fromEntries(deletionTable.schema.headers.map((name,i)=>[name,deletionRow.values[i]||''])),requestId:'database-delete-task-0001',actorEmail:root.actorEmail};
+ await assert.rejects(()=>marketingCall(sql,{...deletion,taskDeletionAllowed:false,requestId:'database-delete-denied'}),/edit access/);
+ await assert.rejects(()=>marketingCall(sql,{...deletion,expectedValues:{...deletion.expectedValues,Status:'stale'},requestId:'database-delete-stale'}),/changed/);
+ const positions=(await pg.query("select source_position,record_id from marketing_runtime.records where table_name='Tracker' and record_id<>$1 order by source_position",[inserted.id])).rows;
+ await pg.exec("RESET ROLE;CREATE FUNCTION marketing_runtime.fail_task_delete() returns trigger language plpgsql as $$begin if OLD.record_id<>'' AND NEW.record_id='' then raise exception 'Synthetic deletion failure';end if;return NEW;end$$;CREATE TRIGGER fail_delete before update on marketing_runtime.records for each row execute function marketing_runtime.fail_task_delete();SET ROLE localalike_sales_server;");
+ await assert.rejects(()=>marketingCall(sql,deletion),/Synthetic deletion failure/);assert.equal((await pg.query('select count(*)::int n from marketing_runtime.records where record_id=$1',[inserted.id])).rows[0].n,1,'failed deletion retains original task');assert.equal((await pg.query('select count(*)::int n from marketing_runtime.receipts where request_id=$1',[deletion.requestId])).rows[0].n,0,'failed deletion leaves no success receipt');
+ await pg.exec('RESET ROLE;DROP TRIGGER fail_delete ON marketing_runtime.records;SET ROLE localalike_sales_server;');
+ const deleted=await marketingCall(sql,deletion);assert.equal(deleted.deletedTaskId,inserted.id);assert.deepEqual(await marketingCall(sql,deletion),deleted,'deletion retry replays its receipt');
+ const afterDelete=await marketingCall(sql,{action:'v4.studio',sheets:['Tracker']});assert(!afterDelete.tables.Tracker.rows.some(row=>row.id===inserted.id),'deleted task never becomes standalone');
+ assert.equal((await pg.query("select count(*)::int n from marketing_runtime.records where record_id=$1",[inserted.id])).rows[0].n,0,'permanent record identity removed');
+ assert.deepEqual((await pg.query("select source_position,record_id from marketing_runtime.records where table_name='Tracker' and record_id<>'' order by source_position")).rows,positions,'other permanent identities and positions preserved');
+ await assert.rejects(()=>marketingCall(sql,{...deletion,expectedValues:{},requestId:'database-delete-already-removed'}),/missing/);
+ console.log('PASS permanent task deletion: exact snapshot, edit authority, receipt replay, source disappearance and stable neighboring identities.');
  await pg.exec('RESET ROLE;SET ROLE anon;');await assert.rejects(()=>pg.query('select * from marketing_runtime.records'),/permission denied/);
  console.log('PASS restricted-role database cascade, receipt replay, changed request denial, atomic rollback, insertion/ownership and browser-role denial. No production data.');
 }finally{await pg.close();}

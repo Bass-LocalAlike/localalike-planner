@@ -42,7 +42,7 @@ export default function StudioCalendar(props:Props){
   const visibleLanes=Math.min(Math.max(0,...spans.map(s=>s.lane+1)),laneLimit);
   const hiddenSpans=spans.filter(span=>span.lane>=visibleLanes).map(s=>s.entry);
   const extras=hiddenSpans.length>0||finishedSpans.length>0;
-  const spanHeight=visibleLanes*24+(extras?18:0);
+  const spanHeight=visibleLanes*(mode==='Week'?36:24)+(extras?22:0);
 
   return <CalendarWeek initialHeight={spanHeight} className={'studio-calendar-week'+(activeCounts[index]===0?' is-quiet-week':' is-active-week')} key={week[0]}>
    <div className="studio-week-spans"><CalendarTimelineBars spans={spans.filter(span=>span.lane<visibleLanes)} week={week} record={record} canDrag={canDrag} onDrag={onDrag}/>{extras&&<div className="studio-week-overflow"><CalendarOverflow items={hiddenSpans} label={`+${hiddenSpans.length} timelines`} context={dateLabel(week[0])+' – '+dateLabel(week[6])} record={e=>record(e,true)} expandedContent={<CalendarTimelineBars spans={weekSpans(hiddenSpans,week)} week={week} record={record} canDrag={canDrag} onDrag={onDrag}/>}/><CalendarOverflow items={finishedSpans} label={`Finished timelines · ${finishedSpans.length}`} context={dateLabel(week[0])+' – '+dateLabel(week[6])} finished record={e=>record(e,true)} expandedContent={<CalendarTimelineBars spans={weekSpans(finishedSpans,week)} week={week} record={record} canDrag={canDrag} onDrag={onDrag}/>}/></div>}</div>

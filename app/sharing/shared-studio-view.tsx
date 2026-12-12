@@ -27,6 +27,7 @@ import {RecordPresentation} from './record-presentation';
 import '@/app/studio/studio-ux.css';
 import '@/app/studio/compact-calendar.css';
 import '@/app/studio/popup-workspace.css';
+import '@/app/studio/work-view-layout.css';
 type Props={view?:SharedView;dataset?:Dataset;initial?:SharedViewSettings;title?:string;loadFile?:Parameters<typeof RecordPresentation>[0]['loadFile'];onPin?:Parameters<typeof RecordPresentation>[0]['onPin'];extra?:React.ReactNode;legacyShareToken?:string};
 export default function SharedStudioView({view,dataset,initial,title='Shared workspace',loadFile,onPin,extra,legacyShareToken}:Props){
  const defaults=normalizeSharedView(initial||view?.viewSettings),projected=useMemo(()=>dataset||studioProjection(view!),[dataset,view]);
