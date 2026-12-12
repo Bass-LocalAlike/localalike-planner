@@ -72,3 +72,4 @@
  .studio-page .studio-list-row .studio-row-end{display:grid}
  .studio-page .studio-list-row .studio-row-metrics,.studio-page .studio-list-row .studio-row-actions{grid-area:auto}
 }
+.studio-page .studio-list-row .studio-row-actions{gap:4px}
