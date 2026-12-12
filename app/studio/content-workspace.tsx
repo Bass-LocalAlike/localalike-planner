@@ -10,6 +10,8 @@ import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import {RecordPopupHeader} from './record-popup';
 import CreativeReview from './creative-review';
+import type {Destination} from '@/lib/studio/destinations';
+import DestinationVersions from './destination-versions';
 import MetaPublishing from './meta-publishing';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
@@ -30,7 +32,11 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  taskContent:ReactNode;taskNavigation?:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
  onSet:(field:string,value:string)=>void;canEdit:boolean;statusActions:ReactNode;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;
 }){
+ const [destinations,setDestinations]=useState<Destination[]>();
+ const platformSummary=destinations?.map(item=>item.account?item.account+' · '+item.channel:item.channel).join(', ') ?? form.Platform;
  const [expanded,setExpanded]=useState<string[]>([]);
+ const [destinationDirty,setDestinationDirty]=useState(false);
+ const reportDestinationDirty=useCallback((dirty:boolean)=>{setDestinationDirty(dirty);onPublishingDirty?.(dirty);},[onPublishingDirty]);
  const [creativeBusy,setCreativeBusy]=useState(false);
  const reportCreativeBusy=useCallback((busy:boolean)=>{setCreativeBusy(busy);onCreativeBusy?.(busy);},[onCreativeBusy]);
  const [publishingVisited,setPublishingVisited]=useState(tab==='Publishing');
@@ -50,7 +56,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const overdue=linked.filter(row=>taskLate(data,row)).length;
  const linkedKeys=new Set(linked.map(record=>`Tracker:${record.id}:${record.row}`));
  const blocked=entries(data).filter(task=>linkedKeys.has(task.key)&&!terminal(data,task.status,'Tracker')&&taskWorkflow(data,task).previous.length).length;
- const selectTab=(next:ContentTab)=>{if(creativeBusy)return;positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
+ const selectTab=(next:ContentTab)=>{if(creativeBusy||destinationDirty)return;positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
  const publishing=fields.filter(field=>isPublishing(field.name));
  const creative=fields.filter(field=>!publishing.includes(field)&&isCreative(field.name));
  const details=fields.filter(field=>!publishing.includes(field)&&!creative.includes(field)&&!['ID','Creator IDs','UGC Deliverable ID'].includes(field.name));
@@ -93,12 +99,12 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
   <RecordPopupHeader className="content-workspace-header">
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
    <div className="studio-entity-status"><RecordStatus status={displayStatus}/></div>
-   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{form.Platform&&<span className="content-platform-meta">{form.Platform.split(',').map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
+   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{platformSummary&&<span className="content-platform-meta">{Array.from(new Set(platformSummary.split(','))).map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </RecordPopupHeader>
-  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
+  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={(creativeBusy||destinationDirty)&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
   {tab==='Tasks'&&taskNavigation}
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
@@ -112,7 +118,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
       <section className="content-card">
        <h3>Publishing readiness</h3>
        <p className="content-readiness">{readiness}</p>
-       <p className="content-help">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'} · {form.Platform||'No platforms selected'}</p>
+       <p className="content-help">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'} · {platformSummary||'No platforms selected'}</p>
        <div className="content-workspace-links">{link('Facebook post',form['FB Post'])}{link('Instagram post',form['IG Post'])}</div>
        <Button type="button" variant="ghost" size="sm" onClick={()=>selectTab('Publishing')}>Review publishing</Button>
       </section>
@@ -124,15 +130,16 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
      {tab==='Creative'&&<CreativeReview key={entry.record.id} content={entry.record.id} canEdit={canEdit} onBusyChange={reportCreativeBusy}/>}
 
+     {tab==='Creative'&&<DestinationVersions content={entry.record.id} onSaved={setDestinations} refreshAssets={creativeBusy} onDirtyChange={reportDestinationDirty}/>}
      <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context"><h3>Final assets</h3>{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:null}{tab!=='Publishing'&&assetEditor}<div className="content-context-divider"/><h3>Content details</h3><dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
 
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
-     {publishingVisited&&<MetaPublishing active={tab==='Publishing'} content={entry.record.id} contentDirty={contentDirty} onBusyChange={reportCreativeBusy} onDirtyChange={onPublishingDirty}/>}
-     <section className="content-card"><h3>Publishing setup</h3><p className="content-readiness">{readiness}</p><p className="content-help">{progressText}</p><div className="content-field-grid">{shared.filter(field=>!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link/i.test(field.name)).map(render)}</div></section>
+     {publishingVisited&&<MetaPublishing active={tab==='Publishing'} content={entry.record.id} contentDirty={contentDirty} onVersions={setDestinations} onBusyChange={reportCreativeBusy} onDirtyChange={reportDestinationDirty}/>}
+     <section className="content-card"><h3>Publishing setup</h3><p className="content-readiness">{readiness}</p><p className="content-help">{progressText}</p><div className="content-field-grid">{shared.filter(field=>field.name!=='Platform'&&!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link/i.test(field.name)).map(render)}</div></section>
      {shared.some(isPromotion)&&<section className="content-publishing-section"><h3>Promotion</h3><div className="content-field-grid">{shared.filter(isPromotion).map(render)}</div></section>}
      {additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.filter(field=>!/^prior\/status$/i.test(field.name)).map(render)}</div></details>}
-     <section className="content-publishing-section">{publishing.filter(isCaption).length!==1&&<h3>Caption</h3>}<div className="content-field-grid">{publishing.filter(isCaption).map(render)}</div></section>
+     {publishing.some(field=>isCaption(field)&&form[field.name])&&<details className="content-additional"><summary className="site-native-chevron">Original caption</summary>{publishing.filter(field=>isCaption(field)&&form[field.name]).map(field=><div className="content-direct-editor" key={field.name}><textarea aria-label={'Original '+field.name} value={form[field.name]} readOnly/></div>)}</details>}
      <section className="content-publishing-section"><h3>Final assets</h3>{tab==='Publishing'&&assetEditor}<div className="content-field-grid">{publishing.filter(field=>/url|link/i.test(field.name)&&!/post/i.test(field.name)).map(render)}</div></section>
      <section className="content-publishing-section"><h3>Publishing status</h3><div className="content-status-actions">{statusActions}</div></section>
      <section className="content-publishing-section"><h3>Published post links</h3><p className="content-help">Add the live post URLs after publishing.</p><div className="content-field-grid">{publishing.filter(field=>!/caption/i.test(field.name)&&!!platformOf(field.name)).map(render)}</div></section>
