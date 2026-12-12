@@ -1,4 +1,5 @@
 'use client';
+import {WORKFORCE_REFRESH_MS} from '@/lib/browser-read-budget';
 import {useEffect,useRef,useState} from 'react';
 import {Activity,AudioLines,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,ShieldCheck,Users,Waypoints} from 'lucide-react';
 import {WorkforceReadOrder} from '@/lib/workforce/read-order';
@@ -54,7 +55,7 @@ export default function WorkforcePage(){
  }
  useEffect(()=>{queueMicrotask(()=>void load());},[]);
  useEffect(()=>{let stopped=false;async function refresh(){if(document.hidden||lockedSnapshot.current||snapshotBusy.current)return;const ticket=readOrder.current.beginActivity();if(ticket===null)return;snapshotBusy.current=true;try{const response=await fetch('/api/workforce?activity=1',{cache:'no-store'}),result=await response.json() as Pick<Data,'tasks'|'controls'|'observedAt'>;if(stopped||!readOrder.current.acceptsActivity(ticket))return;if(response.status===401||response.status===403){readOrder.current.revoke();setData(null);setError('Workforce access is no longer available.');return;}if(!response.ok)throw Error('Activity read unavailable');setData(previous=>previous?{...previous,tasks:result.tasks,controls:result.controls,observedAt:result.observedAt,activityAvailable:true}:previous);}catch{if(!stopped&&readOrder.current.acceptsActivity(ticket))setData(previous=>previous?{...previous,activityAvailable:false}:previous);}finally{snapshotBusy.current=false;}}
- const timer=setInterval(()=>void refresh(),20000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('la-task-notices-change',refresh);return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('la-task-notices-change',refresh);};},[]);
+ const timer=setInterval(()=>void refresh(),WORKFORCE_REFRESH_MS);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('la-task-notices-change',refresh);return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('la-task-notices-change',refresh);};},[]);
 
  useEffect(()=>{function openLinkedTask(){const params=new URLSearchParams(window.location.search),id=params.get('task'),ref=params.get('question')||undefined,found=data?.tasks.find(t=>t.id===id),key=id+'|'+(ref||'');if(found&&openedLink.current!==key){openedLink.current=key;setProfile(found.assignment.profile);openChat(found.assignment.profile,undefined,found.id,ref);}}openLinkedTask();function onPop(){openedLink.current='';openLinkedTask();}window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[data,openChat]);
  const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
