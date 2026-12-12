@@ -20,6 +20,7 @@ export async function claimPublishingJob(id:string){
  return {job:await getPublishingJob(id),lease};
 }
 export async function updatePublishingJob(job:PublishingJob,lease:string,release=false){
+ if(job.status==='published')job.checkpoint.publishedAt??=new Date().toISOString();
  const result=await(await publishingDb()).prepare('UPDATE studio_publishing SET status=?,checkpoint_json=?,revision=revision+1,updated_at=?,lease=?,lease_until=? WHERE id=? AND lease=? AND revision=?').bind(job.status,JSON.stringify(job.checkpoint),new Date().toISOString(),release?'':lease,release?0:Date.now()+90000,job.id,lease,job.revision).run();
  if(result.meta.changes!==1)throw new CreativeError('Publishing save was not confirmed. Refresh; do not repost.',409);job.revision++;if(release){job.lease='';job.leaseUntil=0;}
 }

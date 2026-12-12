@@ -104,6 +104,7 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
  })??[];
  return <section className="content-card destination-editor" aria-label="Publishing destinations">
   <h3>Contents by destination</h3>
+  {snapshot?.creative.state.mediaDeletedAt&&<p className="content-help">Published media was automatically deleted after the retention period.</p>}
   {!snapshot&&!draft.error&&<p role="status">Loading destinations…</p>}
   {canEdit&&snapshot?.writable&&<div className="destination-add">
    <label>Channel<select aria-label="Channel to add" value={choice} disabled={locked} onChange={e=>setChoice(e.target.value)}>

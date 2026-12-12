@@ -13,6 +13,7 @@ export type Destination = {
  liveUrl: string;
  approvedRevision?: number;
  manualPosted?: boolean;
+ publishedAt?: string;
  autoVideo?: boolean;
 };
 
