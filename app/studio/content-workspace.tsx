@@ -92,7 +92,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
  const readiness=production.posted||/^published$/i.test(savedStatus)?'Published':/^cancell?ed$/i.test(savedStatus)?'Cancelled':!production.available?'Production status unavailable':!production.total?'No production tasks':production.ready?'Production complete':'Production in progress';
  const link=(label:string,url:string)=>safeLink(url)?<a key={label} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>{label}</a>:null;
  const assetField=fields.find(field=>field.name==='Final URL');
- const assetEditor=<div className="content-asset-editor">{assetField&&render(assetField)}<div className="content-asset-actions">{safeLink(finalUrl||'')?<a href={finalUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={16}/>Open final assets<ExternalLink size={14}/></a>:<p className="content-help">Add the folder, artwork or video link.</p>}</div></div>;
+ const assetEditor=<div className="content-asset-editor">{assetField&&<label className="content-field">Backup folder URL<input type="url" value={finalUrl||''} readOnly={!canEdit||!assetField.editable||assetField.formulaControlled} onChange={event=>onSet(assetField.name,event.target.value)}/></label>}<div className="content-asset-actions">{safeLink(finalUrl||'')?<a href={finalUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={16}/>Open backup folder<ExternalLink size={14}/></a>:<p className="content-help">Add a backup folder link.</p>}</div></div>;
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
  return <Tabs.Root className="content-workspace" data-content-section={tab} value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
@@ -113,7 +113,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
       <section className="content-card">
        <h3>Content details</h3>
        <dl className="content-overview-summary">{[['Project',form.Project],['Assignee',form['Assigned To']],['Assigned by',form['Assigned by']],['Content type',form['Content Type']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
-       {link('Final assets',finalUrl)||<p className="content-help">No final assets linked.</p>}
+       {link('Backup folder',finalUrl)||<p className="content-help">No backup folder linked.</p>}
       </section>
       <section className="content-card">
        <h3>Publishing readiness</h3>
@@ -123,7 +123,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
        <Button type="button" variant="ghost" size="sm" onClick={()=>selectTab('Publishing')}>Review publishing</Button>
       </section>
       <section className="content-card"><h3>Next action</h3><p className="content-help">{production.posted?'Keep published links and performance up to date.':production.ready?'Production is complete. Review the publishing setup.':'Continue creative work and complete outstanding tasks.'}</p><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Publishing':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></section>
-      <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Publishing','Tasks','Performance'] as ContentTab[]).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative brief and editorial notes':name==='Publishing'?'Publishing readiness and final assets':name}</button>)}</section>
+      <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Publishing','Tasks','Performance'] as ContentTab[]).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative brief and editorial notes':name==='Publishing'?'Publishing readiness and backup folder':name}</button>)}</section>
      </div>
      {fields.some(field=>field.name==='Creator IDs')&&<div className="content-relations-section"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></div>}
     </Tabs.Content>
@@ -131,7 +131,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
      {tab==='Creative'&&<CreativeReview key={entry.record.id} content={entry.record.id} canEdit={canEdit} onBusyChange={reportCreativeBusy}/>}
 
      {tab==='Creative'&&<DestinationVersions content={entry.record.id} onSaved={setDestinations} refreshAssets={creativeBusy} onDirtyChange={reportDestinationDirty}/>}
-     <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context"><h3>Final assets</h3>{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:null}{tab!=='Publishing'&&assetEditor}<div className="content-context-divider"/><h3>Content details</h3><dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
+     <div className="content-creative-layout"><div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL').map(render)}</div><aside className="content-card content-creative-context"><h3>Backup folder</h3>{isImage?<img src={finalUrl} alt="Final content asset"/>:isVideo?<video controls src={finalUrl}/>:null}{tab!=='Publishing'&&assetEditor}<div className="content-context-divider"/><h3>Content details</h3><dl className="content-overview-summary">{[['Project',form.Project],['Content type',form['Content Type']],['Assigned by',form['Assigned by']]].filter(([,text])=>text).map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></aside></div>
 
     </Tabs.Content>
     <Tabs.Content forceMount value="Publishing" data-content-tab="Publishing" className="content-workspace-panel">
@@ -140,7 +140,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,platf
      {shared.some(isPromotion)&&<section className="content-publishing-section"><h3>Promotion</h3><div className="content-field-grid">{shared.filter(isPromotion).map(render)}</div></section>}
      {additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.filter(field=>!/^prior\/status$/i.test(field.name)).map(render)}</div></details>}
      {publishing.some(field=>isCaption(field)&&form[field.name])&&<details className="content-additional"><summary className="site-native-chevron">Original caption</summary>{publishing.filter(field=>isCaption(field)&&form[field.name]).map(field=><div className="content-direct-editor" key={field.name}><textarea aria-label={'Original '+field.name} value={form[field.name]} readOnly/></div>)}</details>}
-     <section className="content-publishing-section"><h3>Final assets</h3>{tab==='Publishing'&&assetEditor}<div className="content-field-grid">{publishing.filter(field=>/url|link/i.test(field.name)&&!/post/i.test(field.name)).map(render)}</div></section>
+     <section className="content-publishing-section"><h3>Backup folder</h3>{tab==='Publishing'&&assetEditor}<div className="content-field-grid">{publishing.filter(field=>/url|link/i.test(field.name)&&!/post/i.test(field.name)).map(render)}</div></section>
      <section className="content-publishing-section"><h3>Publishing status</h3><div className="content-status-actions">{statusActions}</div></section>
      <section className="content-publishing-section"><h3>Published post links</h3><p className="content-help">Add the live post URLs after publishing.</p><div className="content-field-grid">{publishing.filter(field=>!/caption/i.test(field.name)&&!!platformOf(field.name)).map(render)}</div></section>
 

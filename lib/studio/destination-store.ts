@@ -14,7 +14,7 @@ async function read(content: string, write = false) {
  const row = await db.prepare('SELECT revision,versions FROM studio_destinations WHERE content_id=?').bind(content).first<{revision:number;versions:string}>();
  const table = access.data.tables.Planner!;
  const versions = row ? JSON.parse(row.versions) as Destination[] :
-  plannedDestinations(value(table,access.record,'Platform'),value(table,access.record,'Caption'));
+  plannedDestinations(value(table,access.record,'Platform'),value(table,access.record,'Caption'),value(table,access.record,'Words on Images/Videos'));
  return {access,db,versions,revision:row?.revision ?? 0};
 }
 
