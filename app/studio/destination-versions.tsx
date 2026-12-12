@@ -6,7 +6,7 @@ import CreativeReview from './creative-review';
 import './destination-versions.css';
 import {Button} from '@/components/ui/button';
 import {autoPublishSettings,canAutoPublish,destinationUrl,directDestination,type Destination} from '@/lib/studio/destinations';
-import {currentVersion,type CreativeState} from '@/lib/studio/creative-model';
+import {creativeApproved,currentVersion,type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount} from '@/lib/studio/publishing/model';
 
 type Snapshot = {versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number}};
@@ -70,10 +70,17 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
  }
  const locked=busy||assetBusy||!snapshot?.writable;
  const approved=current?.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision&&!dirty;
+ const savedCurrent=snapshot?.versions.find(item=>item.id===current?.id);
+ const modeChanged=publishing&&!!current&&!!savedCurrent&&current.pageId!==savedCurrent.pageId;
+ const discard=()=>{if(snapshot)setVersions(snapshot.versions);setSelected('');setAutoSetup('');setError('');};
  const auto=!!current&&directDestination(current);
  const configuringAuto=!!current&&autoSetup===current.id;
  const connectedAccounts=current?accounts.filter(account=>current.channel==='Facebook'?account.facebook:account.instagram):[];
  const publishingInProgress=!!current&&!!modeBlocked?.(current);
+ const accountAvailable=!!current&&connectedAccounts.some(account=>account.pageId===current.pageId);
+ const imagesReady=!!current&&!!snapshot&&creativeApproved(snapshot.creative.state)&&
+  (current.format==='Photo'?current.assets.length===1:current.assets.length>=2)&&
+  current.assets.every(id=>snapshot.creative.state.assets.some(asset=>asset.id===id));
  const label=current&&[current.channel,current.account].filter(Boolean).join(' · ');
  const previews=current?.assets.flatMap(id=>{
   const asset=snapshot?.creative.state.assets.find(item=>item.id===id);
@@ -100,7 +107,7 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
-    <label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>
+    {(!publishing||(!auto&&!configuringAuto))&&<label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>}
     {publishing&&canAutoPublish(current.channel)&&<label>Posting mode<select disabled={locked||publishingInProgress} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
      if(event.target.value==='auto'){setAutoSetup(current.id);return;}
      setAutoSetup('');
@@ -112,16 +119,19 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
      edit(autoPublishSettings(current,current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,account.pageId));
      setAutoSetup('');
     }}>
-     <option value="" disabled>Choose connected account</option>
+     <option value="" disabled>Choose an account</option>
      {auto&&!connectedAccounts.some(account=>account.pageId===current.pageId)&&<option value={current.pageId}>Unavailable account</option>}
      {connectedAccounts.map(account=><option key={account.pageId} value={account.pageId}>{current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name}</option>)}
     </select></label>}
     {!publishing&&<label>Language<input value={current.language} maxLength={40} disabled={locked} onChange={e=>edit({language:e.target.value})}/></label>}
     <label>Format<select value={current.format} disabled={locked} onChange={e=>edit({format:e.target.value})}><option value="">Choose format</option>{(auto?['Photo','Carousel']:['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
    </div>
-   {publishing&&publishingInProgress&&<p>Cancel the pending publishing review before changing the posting mode.</p>}
-   {publishing&&configuringAuto&&<p>{connectedAccounts.length?'Choose the account to use for automatic publishing.':'Connect this channel in Connections to enable automatic publishing.'}</p>}
-   {publishing&&auto&&!publishingInProgress&&<p>{!connectedAccounts.some(account=>account.pageId===current.pageId)?'Choose a connected account to continue.':dirty?'Save the destination to keep this posting mode.':!current.assets.length?'Upload or select the images, then approve this version to schedule it.':!approved?'Approve this version to schedule it.':null}</p>}
+   {publishing&&publishingInProgress&&<p className="destination-next-step">Cancel the pending publishing review to change the posting mode.</p>}
+   {publishing&&configuringAuto&&!connectedAccounts.length&&<p className="destination-next-step">Connect a {current.channel} account to use Auto-publish.</p>}
+   {modeChanged&&<div className="destination-actions">
+    <Button type="button" disabled={locked} onClick={()=>void save()}>Save destinations</Button>
+    <Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>
+   </div>}
    {!publishing&&<GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/>}
    {publishing?<details className="destination-caption" open><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>:<GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/>}
    {previews.length>0&&<MediaPreview content={content} images={previews}/>}
@@ -133,20 +143,20 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
      {index>0&&<Button type="button" aria-label={'Move '+version.name+' earlier'} size="sm" variant="ghost" disabled={locked} onClick={()=>{const order=[...current.assets];[order[index-1],order[index]]=[order[index],order[index-1]];edit({assets:order});}}><ChevronLeft/></Button>}</div>;
    })}</div></details>:null}
    {publishing&&!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&current.manualPosted!==false)} onClick={()=>void save(undefined,true)}>Mark Posted</Button></div>}
-   {publishing&&actions?.(current,dirty)}
-   <div className="destination-actions">
-    {snapshot?.canApprove&&directDestination(current)&&<Button type="button" variant="outline" disabled={locked||approved} onClick={()=>void save(current.id)}>{approved?'Approved':'Approve version'}</Button>}
-    {snapshot?.writable&&<Button type="button" variant="ghost" disabled={locked} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>Remove destination</Button>}
-   </div>
+   {auto&&!approved&&!publishingInProgress&&<div className="destination-review">
+    {!accountAvailable&&publishing?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!imagesReady?<p>{current.format==='Photo'?'Select one image':'Select at least two images'} and approve the graphics in Creative.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>A marketing head or administrator can approve this version.</p>}
+   </div>}
+   {publishing&&(approved||publishingInProgress)&&actions?.(current,dirty)}
+   {snapshot?.writable&&<div className="destination-actions"><Button type="button" variant="ghost" disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>Remove destination</Button></div>}
   </article>}
   {!publishing&&<CreativeReview content={content} canEdit={canEdit} onBusyChange={assetBusyChange} onUploaded={(ids,creative)=>{
    setSnapshot(prior=>prior?{...prior,creative}:prior);
    if(current)setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
   }}/>}
-  <div className="destination-actions">
+  {!modeChanged&&<div className="destination-actions">
    {snapshot?.writable&&<Button type="button" disabled={locked||!dirty} onClick={()=>void save()}>Save destinations</Button>}
-   {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={()=>{setVersions(snapshot.versions);setSelected('');setAutoSetup('');setError('');}}>Discard edits</Button>}
-  </div>
+   {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>}
+  </div>}
  </section>;
 }
 

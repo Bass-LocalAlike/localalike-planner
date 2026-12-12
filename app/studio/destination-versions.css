@@ -22,3 +22,7 @@
 .destination-manual { display:grid; align-items:end; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
 .destination-manual p { grid-column:1/-1; margin:0; }
 @media(max-width:520px) { .destination-manual { grid-template-columns:1fr; } }
+
+.destination-review p, .destination-next-step { margin:0; color:var(--muted-foreground); }
+.destination-publish-controls { display:grid; gap:10px; justify-items:start; }
+.destination-publish-controls .destination-actions { align-items:end; }
