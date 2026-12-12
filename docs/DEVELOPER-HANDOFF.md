@@ -1043,3 +1043,14 @@ Proof: full npm run check and final production build passed. Regressions cover f
 Blocker: the original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. A retained action whose reviewed version is stale will correctly fail and requires review of the current record; it will no longer wait indefinitely behind an earlier failed version-checked action.
 
 Next: release complete. Refresh already-open pages to run the corrected worker. Rollback: `dpl_BDvQNHHgRftBhynjHZjhp6o1Smmy` (source `cefe9b085c5884af432ebee7e9d6f33890143e91`). No queue reset or data migration.
+
+
+## Expandable popups and floating agent head — 13 December 2026
+
+Result: PR #402 is deployed on exact source `0365ff73d286da7bd8f7ee9433dfc979192a56e2`, READY deployment `dpl_9Ahkx8FxPWAhjBY8835mng2KLwpv`. Planner and tracking aliases match with no alias error. Shared app dialogs, confirmation dialogs, sheets and the Inbox include expand/restore controls. Expansion resizes the existing popup with 16px desktop and 8px mobile margins; drafts and scroll containers remain mounted. Layered important geometry overrides legacy workspace size caps. AI chat uses an icon-only agent head, with pointer dragging, an interruptible edge snap, all four edges, stored browser position, safe-area/visual viewport bounds, reduced-motion support and Alt+arrow keyboard docking. Dragging the head neither opens chat nor dismisses an underlying dialog; tapping opens chat. Chat actions and record permissions are unchanged.
+
+Proof: full npm run check, docking regressions and final production build passed. Chrome synthetic UI verification covered retained draft text through expand/restore, confirmations, sheets, dragging over an open popup, tap after drag, keyboard docking, reload position and responsive sizing. Final exact shared record frame measured 1480×829 in a 1512×861 viewport; mobile measured 374×828 in 390×844 with no horizontal overflow. Read-only production checks confirmed a visible 60×60 agent head without the old banner text, live Inbox expansion at x/y 16 with 1480×829 size, contained scrolling, restore, and no observed browser errors. No QA record save, approval, upload, message or queue action was submitted. Temporary viewport overrides were reset.
+
+Blocker: the original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. Release proof is retained here and in the cutover record.
+
+Next: release complete. Refresh already-open pages to load the controls. Position is a browser display preference only; no data migration is required. Rollback is `dpl_6G4Czmftub3zkcqfhHto6NTNvpay` (source `62d79b1dbf71b24827b3ee857168d41af0fdfc02`).
