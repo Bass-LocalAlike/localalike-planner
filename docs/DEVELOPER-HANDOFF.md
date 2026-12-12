@@ -1019,3 +1019,14 @@ Proof: full `npm run check` and the final production build passed. Regression ch
 Blocker: existing record conflicts and archived-record edits intentionally still require review on the affected records; this release does not overwrite them or discard proposals. The original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. Release proof is retained here and in the cutover record.
 
 Next: release complete. Refresh already-open pages to load the new worker. Rollback is `dpl_4SRsCF2m6AYhPspR4qESBsLAQwhj` (source `4cc295c5b1458290148622343dd0ca4ee4ae5aff`). No database migration or queue reset is needed. Rolling code back does not undo subsequent user edits.
+
+
+## Stopped saves in collapsed history — 13 December 2026
+
+Result: PR #398 is deployed on source `cefe9b085c5884af432ebee7e9d6f33890143e91`, READY deployment `dpl_BDvQNHHgRftBhynjHZjhp6o1Smmy`; Planner/tracking aliases match with no alias error. Only queued, saving and failed saves appear in the active Inbox. Stopped saves share collapsed Save history with saved receipts, retain proposed changes and record links, and no longer count as pending. History avoids an all-saved claim and stopped errors are not active alerts.
+
+Proof: full npm run check and final production build passed. Render verification covered active failures, retained stopped proposals and collapsed history. Read-only Chrome production verification confirmed zero stopped entries in the active list, history collapsed initially, and an older stopped entry with its proposal available after expanding older history. No browser errors were observed. No queue retry/stop or business mutation was submitted.
+
+Blocker: the original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. Same-record failure barriers remain unchanged in this release; Bass has separately reported that a newly queued verification is still blocked, requiring a follow-up.
+
+Next: display change released; address fresh version-checked actions behind old failures separately. Rollback: `dpl_ArtX4qj9Y8UBEbSwhTBfMm6Ui15N` (source `4ffe9d7ca9340385862b08d8308ba469267e5a00`). No data migration or queue clearing.
