@@ -37,6 +37,10 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  });
  const jobAction=(job:PublicJob,action:string)=>void run(action==='saveLink'?'Saving live link…':'Updating publishing receipt…',async()=>{const result=await request(action,{id:job.id,...(action==='reconcile'?{url:verifyUrls[job.id]||''}:{})});if(result.job)updateJob(result.job);});
  const state=data?.creative.state;
+ const modeBlocked=(version:Destination)=>!!data?.jobs.some(job=>
+  job.payload.platform===version.channel.toLowerCase()&&
+  (job.payload.destinationId===version.id||job.payload.pageId===version.pageId)&&
+  ['ready','preparing','processing','publishing','checking','uncertain'].includes(job.status));
  const destinationActions=(version:Destination,dirty:boolean)=>{
   if(!directDestination(version))return null;
   const platform=version.channel.toLowerCase() as 'facebook'|'instagram';
@@ -47,7 +51,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
   return <DestinationPublishControls key={version.id} available={!!data?.schedulingAvailable} disabled={disabled} publishDate={publishDate} onReview={scheduledAt=>prepare(version,scheduledAt)}/>;
  };
  return <>
-  {active&&<DestinationVersions content={content} accounts={data?.accounts} publishing onSaved={onVersions} onDirtyChange={trackVersionDirty} actions={destinationActions}/>}
+  {active&&<DestinationVersions content={content} accounts={data?.accounts} publishing onSaved={onVersions} onDirtyChange={trackVersionDirty} actions={destinationActions} modeBlocked={modeBlocked}/>}
  <section className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
   <header><div><h3>Publish to Facebook / Instagram</h3><p>Review each destination before sending.</p></div><Button type="button" variant="ghost" size="sm" aria-label="Refresh publishing access" disabled={!!busy} onClick={()=>void run('Checking publishing access…',async()=>{await reload();})}><RefreshCw size={16}/></Button></header>
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}

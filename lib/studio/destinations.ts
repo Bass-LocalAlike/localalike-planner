@@ -36,5 +36,13 @@ export function destinationUrl(value: string) {
 }
 
 export function directDestination(destination: Destination) {
- return !!destination.pageId && ['Facebook','Instagram'].includes(destination.channel) && ['Photo','Carousel'].includes(destination.format);
+ return !!destination.pageId && canAutoPublish(destination.channel) && ['Photo','Carousel'].includes(destination.format);
+}
+
+export function canAutoPublish(channel: string) {
+ return channel==='Facebook'||channel==='Instagram';
+}
+
+export function autoPublishSettings(destination: Destination,account: string,pageId: string) {
+ return {account,pageId,format:destination.assets.length>1?'Carousel':'Photo'};
 }
