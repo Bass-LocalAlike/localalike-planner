@@ -961,3 +961,15 @@ Proof: full npm run check and final production build passed, including synthetic
 Blocker: no original development-task card was identified in this chat, so no unrelated business card was used for Update visible progress. Release proof is retained here and in the cutover record.
 
 Next: no remaining release steps. Comprehensive rollback before these changes is `dpl_DjGd6FKRNu62YJFxVzcX2xGmrAtW`; intermediate release is `dpl_BzSJAnmrkxGPk7VDRfPiJMNqg3uv`.
+
+## Popup task deletion and comfortable work layouts
+
+Result: PRs #383–386 are deployed as `e8b37802d2483fe34cd36236f7441ebe5497ce36` on READY deployment `dpl_5PCbhZbMGNvDWHArs8pgwMKF7bcL`. Planner and tracking aliases were verified on the exact release. Popup removal is now a confirmed permanent task deletion, not an unlink into a standalone task. The authenticated route requires task edit access and rejects mixed operations; the database compares the complete source snapshot, clears the permanent task record slot without shifting neighbours, reserves the ID high-water mark, and replays the existing transaction receipt on retry. Separate historical audit/conversation records remain retained. No source schema or access grants changed.
+
+Design: shared Week timeline and daily cards use comfortable heights and spacing while keeping active records visible. Timeline cards were verified at 32px. List uses aligned Date, Status, Title/ID, Type, Owner and Progress/actions columns, removes duplicate categories, and places permanent IDs beside titles. Finished rows stay compact until hover/focus. Hover preserves the information and replaces only the progress area with actions; the ordinary three task actions fit on one line without changing the normal row height. Coloured-row secondary text keeps its contrast. Touch layouts retain visible actions.
+
+Proof: full npm run check passed on the final source, including production build and restricted-role Postgres deletion regressions for permission denial, exact snapshot/stale rejection, atomic rollback, receipt replay, source disappearance, stable neighbouring identities/positions, and reserved deleted IDs. Live Chrome review covered Marketing Work Hub Week/List and Executive Work Hub List under the work session. Final task hover kept its title/ID, Type and Owner visible; the three buttons shared one line within the 76px row. Finished expansion and the delete control were checked on original records. The native permanent-delete confirmation was opened and dismissed; the task remained present. Verification submitted no task deletion or business record edits. No console errors were observed in the final checked view.
+
+Blocker: the original development-task card remains unidentified, so no unrelated business card was used for Update visible progress. Result and proof are retained in this handoff and the cutover record.
+
+Next: release work is complete. Comprehensive code rollback is `dpl_Ev11V2JuKEdkRTeiU6qFsCjYdXW8`. Rolling code back does not restore tasks users have already permanently deleted.
