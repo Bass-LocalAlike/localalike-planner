@@ -4,6 +4,8 @@ import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
+import { PopupExpand } from "@/components/ui/popup-expand"
+
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -50,10 +52,14 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  onPointerDownOutside,
+  onInteractOutside,
   showCloseButton = true,
+  showExpandButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  showExpandButton?: boolean
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -65,8 +71,11 @@ function DialogContent({
           className
         )}
         {...props}
+        onPointerDownOutside={event=>{if(event.target instanceof Element&&event.target.closest('.is-floating-head,.ai-command-panel')){event.preventDefault();return;}onPointerDownOutside?.(event);}}
+        onInteractOutside={event=>{if(event.target instanceof Element&&event.target.closest('.is-floating-head,.ai-command-panel')){event.preventDefault();return;}onInteractOutside?.(event);}}
       >
         {children}
+        {showExpandButton && <PopupExpand />}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
