@@ -931,3 +931,9 @@ Live browser verification on M201 — Who It’s For | Mae Sa Noi confirmed Read
 ## Studio disclosure polish
 
 Production `dpl_5jF2tMvqkGiR5aR6CWvMMtQhJSxy` is READY on `2a4d69da61489b2b782902b9d66b17a48de477fa` (PR #369), serving Planner and tracking aliases. Full npm run check passed. Live Chrome verification on M201 — Who It’s For | Mae Sa Noi confirmed compact one-row readiness, inline backup link, concise next action, disclosures beside Workspace, single-click assignment ownership with loaded evidence, one visible Words on visuals heading, expanded divider removal, site chevrons, and separate hidden remove controls per destination. No content edits were submitted. Rollback is `dpl_CsYdEbeg2XWMxsYFZfHbrmLroK9J`.
+
+## Published Studio media retention
+
+Production deployment `dpl_QGJikiBLMFibPsVVWc5tZt4634ca` is READY on `566e1f2a60d5ec35cb1ee0dc56715817f7d17259`, with Planner and tracking aliases verified. PRs #371–373 add retention, due candidate selection and scheduler retry isolation. Full npm run check passed, including the new SQLite retention regression. Production PLANNER_META_SCHEDULER_ENABLED was verified true through managed environment readback.
+
+The existing authenticated Meta scheduler runs cleanup. After all saved destinations have confirmed publication timestamps at least 24 hours old, cleanup atomically detaches the exact creative and destination revisions, then deletes app originals/previews/thumbnails using a retry journal. Active/uncertain/unpublished destinations and older receipts without publication timestamps retain media. Manual Mark Posted records timestamps for future cleanup. Drive backups and platform posts are preserved. Studio shows a retention notice after detachment. No 24-hour production deletion has yet elapsed during verification. Rollback is `dpl_5jF2tMvqkGiR5aR6CWvMMtQhJSxy`; already deleted files require the retained backup.
