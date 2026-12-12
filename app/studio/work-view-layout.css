@@ -91,3 +91,8 @@
 }
 .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>:is(.studio-progress-block,.studio-participants){display:grid!important;grid-template-rows:14px 3px;gap:3px!important;align-content:center}
 .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress :is(.studio-progress-track,.studio-participant-track){margin:0!important}
+/* Reserve one equal slot per metric; legacy compact widths must not clip percentages. */
+.studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{flex-basis:120px!important}
+@container(min-width:650px){
+ .studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress:has(.studio-participants){flex-basis:260px!important}
+}
