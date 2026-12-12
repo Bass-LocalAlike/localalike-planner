@@ -79,3 +79,15 @@
 .studio-page .studio-list-row.studio-record-item .studio-row-actions[class][class] :is(button,a):hover{background:var(--muted)!important;color:var(--foreground)!important;border-color:var(--foreground)!important}
 .studio-page .studio-list-row.studio-record-item .studio-row-actions[class][class] .studio-action-primary:hover{background:var(--foreground)!important;color:var(--background)!important;box-shadow:0 0 0 2px var(--card)}
 .studio-page .studio-list-row.studio-record-item .studio-row-actions[class][class] :is(button,a):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* Task and customer metrics share one readable text scale and baseline. */
+.studio-page .studio-calendar-compact .studio-week-span .studio-card-progress :is(.studio-progress-block>small,.studio-participants-label>strong){font-size:11px!important;font-weight:500!important;line-height:14px!important;letter-spacing:normal;color:var(--foreground)!important}
+.studio-page .studio-calendar-compact .studio-week-span .studio-participants-label{align-items:center;gap:4px;line-height:14px;color:var(--foreground)}
+.studio-page .studio-calendar-compact .studio-week-span .studio-participants-label>svg{width:11px;height:11px;flex:none}
+.studio-page .studio-calendar-compact .studio-week-span :is(.studio-progress-track,.studio-participant-track){height:3px!important;margin-top:3px!important}
+.studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{flex-basis:120px!important}
+@container(min-width:650px){
+ .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{flex-basis:250px!important}
+ .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>:is(.studio-progress-block,.studio-participants){flex:1 1 115px!important;width:115px!important;min-width:0!important}
+}
+.studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>:is(.studio-progress-block,.studio-participants){display:grid!important;grid-template-rows:14px 3px;gap:3px!important;align-content:center}
+.studio-page .studio-calendar-compact .studio-week-span .studio-card-progress :is(.studio-progress-track,.studio-participant-track){margin:0!important}
