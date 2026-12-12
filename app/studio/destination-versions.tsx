@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Camera,BriefcaseBusiness,SquarePlay,Music2,Globe} from 'lucide-react';
-import {ChevronLeft,ChevronRight} from '@/components/ui/chevron';
+import {ChevronLeft,ChevronRight,ChevronDown} from '@/components/ui/chevron';
 import RichBrief from './rich-brief';
 import CreativeReview from './creative-review';
 import './destination-versions.css';
@@ -117,7 +117,7 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
    {choice==='Other'&&<label>Channel name<input value={custom} maxLength={80} disabled={locked} onChange={e=>setCustom(e.target.value)}/></label>}
    <Button type="button" variant="outline" disabled={locked||!choice||(choice==='Other'&&!custom.trim())} onClick={add}>Add destination</Button>
   </div>}
-  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>) }{current&&canEdit&&snapshot?.writable&&<Button type="button" variant="ghost" aria-label={"Remove "+label+" destination"} disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>×</Button>}</div>
+  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><div className="destination-tab" key={item.id}><Button type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>{canEdit&&snapshot?.writable&&<Button className="destination-remove" type="button" variant="ghost" aria-label={"Remove "+item.channel+(item.account?' · '+item.account:'')+" destination"} disabled={locked||!!modeBlocked?.(item)} onClick={()=>setVersions(list=>list.filter(version=>version.id!==item.id))}>×</Button>}</div>)}</div>
   {snapshot&&!versions.length&&<p>No channels listed.</p>}
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
@@ -149,9 +149,9 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
    {publishingInProgress&&<p className="destination-next-step">Cancel the pending publishing review to change the posting mode.</p>}
    {auto&&isVideo&&<p className="destination-next-step">Select one MP4 to {current.channel==='Instagram'?'publish as a Reel':'publish on Facebook'}.</p>}
    {configuringAuto&&!connectedAccounts.length&&<p className="destination-next-step">Connect a {current.channel} account to use Auto-publish.</p>}
-   <details className="destination-caption"><summary>Creative brief</summary><div className="content-direct-editor"><RichBrief label="Creative brief" value={current.brief??originalBrief} onChange={brief=>edit({brief})} readOnly={locked}/></div></details>
-   <details className="destination-caption"><summary>Words on visuals</summary><GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/></details>
-   <details className="destination-caption"><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
+   <details className="destination-caption"><summary>Creative brief<ChevronDown/></summary><div className="content-direct-editor"><RichBrief label="Creative brief" value={current.brief??originalBrief} onChange={brief=>edit({brief})} readOnly={locked}/></div></details>
+   <details className="destination-caption"><summary>Words on visuals<ChevronDown/></summary><GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/></details>
+   <details className="destination-caption"><summary>Caption<ChevronDown/></summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
    {previews.length>0&&<MediaPreview content={content} images={previews}/>}
    {current.mediaUrl&&destinationUrl(current.mediaUrl)&&<a href={current.mediaUrl} target="_blank" rel="noopener noreferrer">Open linked media</a>}
    {availableAssets.length? <details className="destination-image-settings"><summary>Choose and order {isVideo?'videos':'images'}</summary><div className="destination-image-options">{availableAssets.map(asset=>{
@@ -195,7 +195,7 @@ function GrowingText({label,value,maxLength,readOnly,onChange}:{label:string;val
   if(node.parentElement)observer.observe(node.parentElement);
   return()=>observer.disconnect();
  },[value]);
- return <label className="destination-copy">{label}<textarea ref={field} rows={3} value={value} maxLength={maxLength} readOnly={readOnly} onChange={e=>onChange(e.target.value)}/></label>;
+ return <label className="destination-copy"><textarea aria-label={label} ref={field} rows={3} value={value} maxLength={maxLength} readOnly={readOnly} onChange={e=>onChange(e.target.value)}/></label>;
 }
 
 function MediaPreview({content,images}:{content:string;images:{id:string;name:string;thumbnail:string;preview:string;mediaType?:'video'}[]}) {
