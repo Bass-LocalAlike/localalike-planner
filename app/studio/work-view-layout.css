@@ -61,3 +61,14 @@
 /* Compact calendar rules are shared by other modes; Week keeps its comfortable lane sizing. */
 .studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-spans{top:36px}
 .studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-calendar-timeline-bars .studio-calendar-item.studio-record-item[class][class]{height:32px!important;min-height:32px!important;padding:5px 10px!important;gap:8px!important}
+/* Keep every action inside its own column, including rows with several actions. */
+.studio-page .studio-list-row .studio-row-end{display:grid;align-content:center}
+.studio-page .studio-list-row .studio-row-metrics,.studio-page .studio-list-row .studio-row-actions{grid-area:1/1}
+.studio-page .studio-list-row .studio-row-actions{position:relative;inset:auto;min-height:32px}
+.studio-page .studio-list-row .studio-row-actions .studio-record-actions{display:contents}
+.studio-page .studio-list-row .studio-row-actions .studio-reschedule{margin:0!important}
+.studio-page .studio-list-row:is(.studio-state-publish,.category-tasks.studio-state-ready) :is(.studio-row-type,.studio-row-owner,.studio-row-title h3 small){color:var(--on-accent)!important}
+@media(max-width:600px),(hover:none){
+ .studio-page .studio-list-row .studio-row-end{display:grid}
+ .studio-page .studio-list-row .studio-row-metrics,.studio-page .studio-list-row .studio-row-actions{grid-area:auto}
+}
