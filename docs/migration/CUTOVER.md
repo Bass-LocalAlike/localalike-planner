@@ -1025,3 +1025,14 @@ Proof: full npm run check passed on committed source, including production build
 Blocker: the original development-task card remains unidentified, so no unrelated card was used for Update visible progress. Existing mixed legacy follower inputs can still produce negative growth under their saved Sum rule; source values, approvals and historical dates were preserved rather than reclassified or corrected without record-level reconciliation.
 
 Next: software release complete. Configure period goals/independent allocations explicitly when adopting them; review legacy mixed total/gain records before changing their rule. Comprehensive code rollback is `dpl_2cyXEvMxXJkuCA26WhJf3z4DNi7p` (source `0eba337aa603a03d1f846d34709b9cbb823d6957`). Rolling code back does not undo subsequent user edits or allocation/history entries.
+
+
+## Pending KPI result clarity
+
+Result: PR #394 is deployed on exact source `4cc295c5b1458290148622343dd0ca4ee4ae5aff`, READY deployment `dpl_4SRsCF2m6AYhPspR4qESBsLAQwhj`, with Planner/tracking aliases verified. Pending saved results now show Awaiting approval in Overview with a separate pending value/count. Records explain Not counted and omit achievement bars until the result is eligible and approved. Draft, archive, exclusion, completion and period gates remain separate. Existing approved totals stay authoritative; legacy spending copy does not claim a new approval.
+
+Proof: full npm run check and the final production build passed. Calculation regressions cover pending-value visibility, no premature achievement, retained approved values and draft/excluded/archive isolation. Local Chrome reproduced the reported mismatch and verified matching Records/Overview messages. Read-only production verification confirmed that the reported follower value remains saved and pending, Overview says Awaiting approval, and the pending value is shown separately from the empty approved total. Live Overview rendered the same explanation without observed console errors. No result, date, budget, inclusion, archive or approval was changed during verification.
+
+Blocker: the original development-task card remains unidentified; no unrelated card was used for Update visible progress. Proof is retained here and in the cutover record.
+
+Next: release complete. Approvals remain an explicit business action after evidence review. Rollback is `dpl_EJycskd1x4NTqLbhZ8snbWAbrxAj` (source `9aef1c7592d4d6b5066c523c4bb4caa0dad5494d`).
