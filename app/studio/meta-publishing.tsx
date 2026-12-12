@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {RefreshCw,Send} from 'lucide-react';
-import {creativeApproved,type CreativeState} from '@/lib/studio/creative-model';
+import {type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount,PublishingJob,PublishingStatus} from '@/lib/studio/publishing/model';
 import './meta-publishing.css';
 import DestinationVersions from './destination-versions';
@@ -36,7 +36,6 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
   if(!stop.current)throw Error('Publishing is paused. Use Continue publishing to resume the saved step.');
  });
  const jobAction=(job:PublicJob,action:string)=>void run(action==='saveLink'?'Saving live link…':'Updating publishing receipt…',async()=>{const result=await request(action,{id:job.id,...(action==='reconcile'?{url:verifyUrls[job.id]||''}:{})});if(result.job)updateJob(result.job);});
- const state=data?.creative.state;
  const modeBlocked=(version:Destination)=>!!data?.jobs.some(job=>
   job.payload.platform===version.channel.toLowerCase()&&
   (job.payload.destinationId===version.id||job.payload.pageId===version.pageId)&&
@@ -53,15 +52,16 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  return <>
   {active&&<DestinationVersions content={content} accounts={data?.accounts} publishing onSaved={onVersions} onDirtyChange={trackVersionDirty} actions={destinationActions} modeBlocked={modeBlocked}/>}
  <section className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
-  <header><div><h3>Publish to Facebook / Instagram</h3><p>Review each destination before sending.</p></div><Button type="button" variant="ghost" size="sm" aria-label="Refresh publishing access" disabled={!!busy} onClick={()=>void run('Checking publishing access…',async()=>{await reload();})}><RefreshCw size={16}/></Button></header>
+    {!!data?.jobs.length&&<h3>Publishing activity</h3>}
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}
   {error&&<p className="meta-publishing-error" role="alert">{error}</p>}
   {!data&&!error&&<p>Checking connected accounts…</p>}
   {contentDirty&&<p className="meta-publishing-note">Save your content changes before preparing a publishing review.</p>}
-  {data&&!data.canPublish&&<p className="meta-publishing-note">Publishing requires a marketing head or administrator with Post Today edit access.</p>}
-  {state&&!creativeApproved(state)&&<p className="meta-publishing-note">Upload and approve the current graphics in Creative first.</p>}
   {data&&!data.accounts.length&&<p className="meta-publishing-note">No selected Meta accounts are connected. Connect them in Connections.</p>}
-  {data?.canConnect&&<a className="meta-publishing-connect" href="/api/meta/connect?mode=publishing" target="_blank" rel="noopener noreferrer">Authorize Meta publishing</a>}
+  {data&&<details><summary className="site-native-chevron">Publishing connections</summary><div className="destination-actions">
+   {data.canConnect&&<a className="meta-publishing-connect" href="/api/meta/connect?mode=publishing" target="_blank" rel="noopener noreferrer">Authorize Meta publishing</a>}
+   <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={()=>void run('Checking publishing access…',async()=>{await reload();})}><RefreshCw size={16}/>Refresh accounts</Button>
+  </div></details>}
   {!!data?.jobs.length&&<div className="meta-publishing-jobs">{data.jobs.map(job=><article key={job.id} id={'publishing-job-'+job.id} className={'meta-publishing-job is-'+job.status}><header><div><h4>{job.payload.platform==='facebook'?'Facebook':'Instagram'} · {job.payload.account}</h4><p>{job.status==='ready'&&job.payload.scheduledAt?'Auto-publish · '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(job.payload.scheduledAt)+' ICT':labels[job.status]}</p></div></header>
    <div className="meta-publishing-receipt-images">{job.payload.graphics.map((g,index)=><a key={g.id} href={'/api/studio/publishing/media?job='+job.id+'&index='+index} target="_blank" rel="noopener noreferrer" aria-label={'Preview publishing image '+(index+1)}><img loading="lazy" src={thumb(content,g.thumbnail)} alt={g.name}/><span>{index+1}</span></a>)}</div>
    <details><summary className="site-native-chevron">Approved caption</summary><p className="meta-publishing-caption">{job.payload.caption}</p><small>Reviewed by {job.payload.approvedBy}</small></details>
@@ -76,21 +76,18 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
     {['uncertain','checking'].includes(job.status)&&<div className="meta-publishing-reconcile"><label>Existing live post link<input type="url" value={verifyUrls[job.id]||''} aria-label={'Verify live link for '+job.payload.account} onChange={event=>setVerifyUrls(before=>({...before,[job.id]:event.target.value}))}/></label><Button type="button" variant="outline" disabled={!!busy||!verifyUrls[job.id]} onClick={()=>jobAction(job,'reconcile')}>Verify existing post</Button></div>}
    </div>}
   </article>)}</div>}
-  <p className="meta-publishing-note">Feed photos and carousels only. Other platforms stay manual. This does not mark the whole content Posted or delete files.</p>
  </section></>;
 }
 
 function DestinationPublishControls({available,disabled,publishDate,onReview}:{available:boolean;disabled:boolean;publishDate:string;onReview:(scheduledAt?:number)=>void}) {
- const [auto,setAuto]=useState(true);
  const [day,setDay]=useState(publishDate);
  const [clock,setClock]=useState('');
  const time=Date.parse(day+'T'+clock+'+07:00');
  return <div className="destination-publish-controls">
-  {available&&<label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/>Auto-publish</label>}
-  {available&&auto&&<div className="destination-actions"><label>Publish date<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label><label>Time (Bangkok)<input type="time" value={clock} onChange={e=>setClock(e.target.value)}/></label>
-   <Button type="button" variant="outline" disabled={disabled||!Number.isFinite(time)||time<=Date.now()} onClick={()=>onReview(time)}>Schedule post</Button>
+  {available&&<div className="destination-actions"><label>Publish date<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label><label>Time (Bangkok)<input type="time" value={clock} onChange={e=>setClock(e.target.value)}/></label>
+   <Button type="button" disabled={disabled||!Number.isFinite(time)||time<=Date.now()} onClick={()=>onReview(time)}>Schedule post</Button>
   </div>}
   {!available&&<p>Auto-publishing is unavailable.</p>}
-  <Button type="button" disabled={disabled} onClick={()=>onReview()}>Review to publish now</Button>
+  <Button type="button" variant={available?'outline':'default'} disabled={disabled} onClick={()=>onReview()}>Review to publish now</Button>
  </div>;
 }
