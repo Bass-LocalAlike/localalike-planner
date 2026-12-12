@@ -984,3 +984,16 @@ Proof: full npm run check passed for each source change. Live Chrome verificatio
 Blocker: the original development-task card remains unidentified; no unrelated card was used for Update visible progress. Release proof is retained here and in the cutover record.
 
 Next: release complete. Comprehensive rollback before this contrast/typography batch is `dpl_5PCbhZbMGNvDWHArs8pgwMKF7bcL`.
+
+
+## Unified KPI lifecycle and project budgets
+
+Result: PR #392 is deployed on exact source `9aef1c7592d4d6b5066c523c4bb4caa0dad5494d`, READY deployment `dpl_EJycskd1x4NTqLbhZ8snbWAbrxAj`. Planner and tracking aliases were verified. Record archive/restore, activity status, KPI inclusion, result approval and financial approval are separate. Drafts do not contribute to goals/results; submitted plans define goals while only approved results count. Record edits affecting actual/date/status/source require approval. Archives retain original activity status, values, proof and append-only history, with an explicit restore action.
+
+Cumulative KPIs can explicitly adopt a versioned reporting-period baseline/target/date range in Settings; legacy snapshot goals stay unchanged until configured. Independent named project allocations support finance-only records; existing KPI budgets remain as legacy allocations. Active balances deduct approved net spending and outstanding commitments. Refunds are explicit, pending spending stays separate, and archived spending remains in historical/all-retained totals. Shared KPI projection uses the common calculator without expanding field grants or enabling external access. See docs/kpi/FLOW.md.
+
+Proof: full npm run check passed on committed source, including production build. Additional restricted-role Postgres verification exercised allocation and history persistence, exact receipt replay, stale edits, permissions, injected record/history/property rollback and retained request-hash compatibility. Local Chrome verification saved a synthetic allocation and spending record, checked refund/commitment balances, archived a synthetic record, confirmed historical totals, saved/reloaded period dates, and checked narrow layouts without horizontal overflow. Production checks were read-only: the KPI dashboard loaded without observed console errors; authenticated record responses exposed the new editable fields and allocation/history lists; inactive KPIs had no active budget; follower growth matched the recorded baseline and target. No production business edits, approvals, archives, financial changes or social publishing were submitted during verification.
+
+Blocker: the original development-task card remains unidentified, so no unrelated card was used for Update visible progress. Existing mixed legacy follower inputs can still produce negative growth under their saved Sum rule; source values, approvals and historical dates were preserved rather than reclassified or corrected without record-level reconciliation.
+
+Next: software release complete. Configure period goals/independent allocations explicitly when adopting them; review legacy mixed total/gain records before changing their rule. Comprehensive code rollback is `dpl_2cyXEvMxXJkuCA26WhJf3z4DNi7p` (source `0eba337aa603a03d1f846d34709b9cbb823d6957`). Rolling code back does not undo subsequent user edits or allocation/history entries.
