@@ -23,7 +23,7 @@ export async function POST(request:Request) {
    if (size > 2 * 1024 * 1024) { await reader.cancel(); throw new CreativeError('Request too large.',413); }
    body += decoder.decode(value,{stream:true});
   }
-  const {content,revision,versions,approve} = JSON.parse(body + decoder.decode());
-  return Response.json(await saveDestinations(content,revision,versions,approve),{headers});
+  const {content,revision,versions,approve,markPosted} = JSON.parse(body + decoder.decode());
+  return Response.json(await saveDestinations(content,revision,versions,approve,markPosted),{headers});
  } catch(error) { return failure(error); }
 }

@@ -8,7 +8,7 @@ import {creativeApproved,currentVersion,type CreativeSnapshot,type CreativeComma
 import './creative-review.css';
 const imageUrl=(content:string,key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
 async function responseJson<T>(response:Response):Promise<T>{const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||'Please try again.');return body as T;}
-export default function CreativeReview({content,canEdit,onBusyChange}:{content:string;canEdit:boolean;onBusyChange?:(busy:boolean)=>void}){
+export default function CreativeReview({content,canEdit,onBusyChange,onUploaded}:{content:string;canEdit:boolean;onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
  const [snapshot,setSnapshot]=useState<CreativeSnapshot|null>(null),[selected,setSelected]=useState(''),[versionId,setVersionId]=useState('');
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsRefresh,setNeedsRefresh]=useState(false);
  const [annotating,setAnnotating]=useState(false),[point,setPoint]=useState<{x:number;y:number}|null>(null),[text,setText]=useState('');
@@ -48,7 +48,7 @@ export default function CreativeReview({content,canEdit,onBusyChange}:{content:s
     await upload(reservation.key,file,{access:'private',handleUploadUrl:'/api/private-uploads/token',clientPayload:JSON.stringify({id:reservation.id})});
     await responseJson(await fetch('/api/private-uploads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'complete',id:reservation.id})}));
     setPending({upload:reservation.id,asset:replace});
-    const next=await mutate({action:'attach',upload:reservation.id,asset:replace},revision);revision=next.revision;setPending(null);choose(replace||reservation.id);
+    const next=await mutate({action:'attach',upload:reservation.id,asset:replace},revision);revision=next.revision;setPending(null);choose(replace||reservation.id);if(!replace)onUploaded?.([reservation.id],next);
    }
   });
  };

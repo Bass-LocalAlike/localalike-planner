@@ -1,3 +1,4 @@
+import {runStudioPublishSchedule} from './studio-publish-scheduler';
 import {runMetaSchedule,type SchedulerEnv} from './meta-scheduler';
 /** Candidate for the EXISTING Worker. Inactive until explicitly configured.
  * No CORS, arbitrary outbound destination, public sign-in or paid binding. */
@@ -22,4 +23,7 @@ export async function bridgeFetch(request:Request,env:Env){
   return Response.json({results},{headers:noStore});
  }catch{return Response.json({error:'Database operation failed; no automatic retry is safe.'},{status:502,headers:noStore});}
 }
-export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number},env:Env&SchedulerEnv){await runMetaSchedule(env,event.scheduledTime);}};
+export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number;cron?:string},env:Env&SchedulerEnv&{PLANNER_PUBLISH_SCHEDULER_ENABLED?:string}){
+ if(event.cron==='* * * * *')await runStudioPublishSchedule(env);
+ else await runMetaSchedule(env,event.scheduledTime);
+}};

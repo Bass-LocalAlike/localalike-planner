@@ -1,0 +1,24 @@
+.destination-editor, .destination-version { display:grid; gap:16px; min-width:0; }
+.destination-version { border:1px solid var(--border); border-radius:12px; padding:16px; }
+.destination-add, .destination-heading, .destination-tabs, .destination-actions, .destination-preview header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.destination-add { align-items:end; }
+.destination-add label { flex:1 1 180px; }
+.destination-heading { gap:12px; }
+.destination-heading p, .destination-heading h4, .destination-preview h5 { margin:0; }
+.destination-heading p { color:var(--muted-foreground); }
+.destination-settings { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+.destination-editor label { display:grid; gap:6px; min-width:0; }
+.destination-editor :is(input:not([type=checkbox],[type=file]),select,textarea) { width:100%; border:1px solid var(--border); border-radius:8px; padding:9px 12px; color:inherit; background:var(--background); }
+.destination-copy textarea { min-height:90px; max-height:55vh; resize:vertical; }
+.destination-editor summary { cursor:pointer; padding-block:6px; font-weight:600; }
+.destination-preview { min-width:0; }
+.destination-preview header { justify-content:space-between; }
+.destination-strip { overflow-x:auto; display:flex; gap:10px; scroll-snap-type:x mandatory; padding-block:4px; }
+.destination-strip a { flex:0 0 clamp(100px,23%,190px); position:relative; scroll-snap-align:start; border-radius:8px; overflow:hidden; }
+.destination-strip img { display:block; width:100%; aspect-ratio:1; object-fit:contain; background:var(--muted); }
+.destination-strip span { position:absolute; inset:auto 6px 6px auto; border-radius:6px; padding:2px 6px; background:var(--background); color:var(--foreground); }
+.destination-image-options > div { display:flex; align-items:center; gap:6px; min-height:36px; }
+.destination-image-options label { display:flex; gap:8px; align-items:center; }
+.destination-manual { display:grid; align-items:end; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
+.destination-manual p { grid-column:1/-1; margin:0; }
+@media(max-width:520px) { .destination-manual { grid-template-columns:1fr; } }

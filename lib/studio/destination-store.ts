@@ -1,13 +1,13 @@
 import 'server-only';
 import {env} from 'cloudflare:workers';
-import {CreativeError, studioAssetAccess} from './creative-access';
+import {CreativeError, studioAssetAccess, studioAssetAccessFor} from './creative-access';
 import {loadCreative} from './creative-store';
 import {creativeApproved} from './creative-model';
 import {value} from './model';
 import {destinationUrl, directDestination, plannedDestinations, type Destination} from './destinations';
 
-async function read(content: string, write = false) {
- const access = await studioAssetAccess(content, write);
+async function read(content: string, write = false, actor?: string) {
+ const access = actor ? await studioAssetAccessFor(content,actor,write) : await studioAssetAccess(content,write);
  const db = env.DB;
  if (!db) throw new CreativeError('Destination storage unavailable.', 503);
  await db.prepare('CREATE TABLE IF NOT EXISTS studio_destinations (content_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, versions TEXT NOT NULL)').run();
@@ -18,12 +18,17 @@ async function read(content: string, write = false) {
  return {access,db,versions,revision:row?.revision ?? 0};
 }
 
+export async function readPublishingDestination(content: string, id: string, actor?: string) {
+ const {versions}=await read(content,false,actor);
+ return versions.find(version=>version.id===id);
+}
+
 export async function destinationOverview(content: string) {
  const {access,versions,revision} = await read(content);
  return {versions,revision,writable:access.writable,canApprove:access.canApprove,creative:await loadCreative(content)};
 }
 
-export async function saveDestinations(content: string, revision: number, input: unknown, approve?: string) {
+export async function saveDestinations(content: string, revision: number, input: unknown, approve?: string, markPosted?: string) {
  const {access,db,versions,revision:current} = await read(content,true);
  if (revision !== current) throw new CreativeError('Destinations changed. Reload before saving.',409);
  if (!Array.isArray(input) || input.length > 32) throw new CreativeError('Choose up to 32 destinations.');
@@ -45,7 +50,9 @@ export async function saveDestinations(content: string, revision: number, input:
   if (!Array.isArray(item.assets) || item.assets.length > 20 || item.assets.some(id=>typeof id !== 'string' || id.length>80) || new Set(item.assets).size !== item.assets.length) throw new CreativeError('Invalid media selection.');
   if ([item.mediaUrl,item.liveUrl].some(url=>url && !destinationUrl(url))) throw new CreativeError('Use a valid HTTP or HTTPS link.');
   const prior = versions.find(v=>v.id===item.id);
-  const fingerprint = ({approvedRevision,liveUrl,...draft}:Destination) => JSON.stringify(draft);
+  if (markPosted === item.id && (!item.liveUrl || directDestination(item))) throw new CreativeError('Add the live link for this manual post.');
+  item.manualPosted = markPosted === item.id || (!!item.liveUrl && item.liveUrl === prior?.liveUrl && prior.manualPosted !== false);
+  const fingerprint = ({approvedRevision,liveUrl,manualPosted,...draft}:Destination) => JSON.stringify(draft);
   if (prior && fingerprint(prior) === fingerprint(item) && prior.approvedRevision !== undefined) item.approvedRevision = prior.approvedRevision;
   if (approve === item.id) {
    if (directDestination(item) && (item.format==='Photo' ? item.assets.length!==1 : item.assets.length<2)) throw new CreativeError('Choose one image for a photo or at least two for a carousel.');
@@ -55,7 +62,7 @@ export async function saveDestinations(content: string, revision: number, input:
   }
   return item;
  });
- if (new Set(next.map(v=>v.id)).size!==next.length || (approve && !next.some(v=>v.id===approve))) throw new CreativeError('Invalid destination selection.');
+ if (new Set(next.map(v=>v.id)).size!==next.length || ([approve,markPosted].some(id=>id&&!next.some(v=>v.id===id)))) throw new CreativeError('Invalid destination selection.');
  const result = await db.prepare('INSERT INTO studio_destinations(content_id,revision,versions) VALUES (?,1,?) ON CONFLICT(content_id) DO UPDATE SET revision=studio_destinations.revision+1, versions=excluded.versions WHERE studio_destinations.revision=?')
   .bind(content,JSON.stringify(next),revision).run();
  if (result.meta.changes !== 1) throw new CreativeError('Destinations changed. Reload before saving.',409);

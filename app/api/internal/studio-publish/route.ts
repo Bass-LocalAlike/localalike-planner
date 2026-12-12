@@ -1,0 +1,38 @@
+import {verifyScheduler} from '@/lib/platform/scheduler-security';
+import {advancePublishingJob,schedulingAvailable} from '@/lib/studio/publishing/service';
+import {getPublishingJob} from '@/lib/studio/publishing/database';
+import {CreativeError} from '@/lib/studio/creative-access';
+
+export const maxDuration=60;
+const headers={'Cache-Control':'no-store'};
+
+export async function POST(request:Request) {
+ if(!schedulingAvailable())return new Response('Unavailable',{status:503,headers});
+ const reader=request.body?.getReader();
+ if(!reader)return new Response('Invalid job',{status:400,headers});
+ const bytes=new Uint8Array(36);
+ let size=0;
+ for(;;){
+  const part=await reader.read();
+  if(part.done)break;
+  if(size+part.value.length>bytes.length){await reader.cancel();return new Response('Invalid job',{status:400,headers});}
+  bytes.set(part.value,size);
+  size+=part.value.length;
+ }
+ if(size!==bytes.length)return new Response('Invalid job',{status:400,headers});
+ const id=new TextDecoder().decode(bytes);
+ if(!await verifyScheduler(request,id,process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
+ try {
+  let job=await getPublishingJob(id);
+  const start=Date.now();
+  for(let step=0;step<12&&Date.now()-start<35000;step++){
+   if(!['ready','preparing','processing','publishing','checking'].includes(job.status))break;
+   const before=JSON.stringify([job.status,job.checkpoint]);
+   job=await advancePublishingJob(job.contentId,id,'advance',undefined,true);
+   if(JSON.stringify([job.status,job.checkpoint])===before)break;
+  }
+  return Response.json({status:job.status},{headers});
+ } catch(error) {
+  return new Response('Publishing step needs review',{status:error instanceof CreativeError?error.status:502,headers});
+ }
+}
