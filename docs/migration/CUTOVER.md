@@ -1036,3 +1036,14 @@ Proof: full npm run check and the final production build passed. Calculation reg
 Blocker: the original development-task card remains unidentified; no unrelated card was used for Update visible progress. Proof is retained here and in the cutover record.
 
 Next: release complete. Approvals remain an explicit business action after evidence review. Rollback is `dpl_EJycskd1x4NTqLbhZ8snbWAbrxAj` (source `9aef1c7592d4d6b5066c523c4bb4caa0dad5494d`).
+
+
+## Background save isolation — 13 December 2026
+
+Result: PR #396 is deployed on exact source `4ffe9d7ca9340385862b08d8308ba469267e5a00`, READY deployment `dpl_ArtX4qj9Y8UBEbSwhTBfMm6Ui15N`. Planner and tracking aliases match with no alias error. The browser outbox runs up to three independent records concurrently under one cross-tab owner. New jobs wake a waiting worker. Same-record ordering, failed predecessor barriers, original request IDs, compare-and-set/version chaining and archived-record checks remain intact. Studio manual refresh no longer stops because another record has a pending save. Durable background saves no longer block page navigation. Inbox dependencies say “Waiting on this record” and explain that other records can save.
+
+Proof: full `npm run check` and the final production build passed. Regression checks cover slow/late independent work, concurrency limits, same-record successors, cross-tab ownership, exact retries, reload recovery and durable navigation. Chrome synthetic HTTP testing showed an independent record saved while another was still saving and its successor remained queued; navigation succeeded with proposals retained. Read-only production verification under bass@localalike.com confirmed the workspace loads, the new dependency copy appears, existing failed/queued/stopped proposals remain available, and no browser errors were observed. No live test save, retry, stop, approval or archive was submitted.
+
+Blocker: existing record conflicts and archived-record edits intentionally still require review on the affected records; this release does not overwrite them or discard proposals. The original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. Release proof is retained here and in the cutover record.
+
+Next: release complete. Refresh already-open pages to load the new worker. Rollback is `dpl_4SRsCF2m6AYhPspR4qESBsLAQwhj` (source `4cc295c5b1458290148622343dd0ca4ee4ae5aff`). No database migration or queue reset is needed. Rolling code back does not undo subsequent user edits.
