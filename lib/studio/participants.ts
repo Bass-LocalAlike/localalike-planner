@@ -1,5 +1,7 @@
 import {value,type Dataset,type Entry} from './model';
-export function participantProgress(data:Dataset,entry:Entry){
+export type ParticipantSummary={min:number|null;max:number|null;confirmed:number|null;target:number;count:number;invalid:boolean;state:string;percent:number;minimumPercent:number|null};
+export function participantProgress(data:Dataset,entry:Entry):ParticipantSummary|null{
+ if(entry.record.participants!==undefined)return entry.record.participants;
  const table=data.tables[entry.source];if(!table||!['Project','Exhibition'].includes(entry.source))return null;
  const number=(name:string)=>{const raw=value(table,entry.record,name).replace(/,/g,'').trim();return raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null;};
  const min=number('Minimum Pax'),max=number('Maximum Pax'),confirmed=number('Confirmed Pax');if(!(min&&min>0)&&!(max&&max>0))return null;

@@ -26,7 +26,7 @@ export default function StudioCalendar(props:Props){
   update();query.addEventListener('change',update);
   return ()=>query.removeEventListener('change',update);
  },[]);
- const limit=preferences.density==='Expanded'?Infinity:mode==='Week'?(preferences.density==='Compact'?3:5):(short?1:2);
+ const limit=preferences.density==='Expanded'?Infinity:mode==='Week'?Infinity:(short?1:2);
  const canDrag=(entry:Entry)=>canReschedule?.(entry)??(!value(data.tables[entry.source]!,entry.record,'Work key').startsWith('work.task:')&&!!data.permissions[entry.source]?.edit&&(entry.dateMarker?entry.milestones?.some(m=>canMoveField(data.tables[entry.source],m.field)):canMoveField(data.tables[entry.source],entry.dateField||'Start Date')&&(entry.end===entry.start||canMoveField(data.tables[entry.source],'End Date'))));
  const milestones=milestoneEntries(entries);
  const daily=(date:string)=>[...sortedOn(date).filter(e=>mode!=='Timeline'&&e.start===e.end&&!e.milestones?.length),...milestones.filter(e=>e.start===date)].sort((a,b)=>Number(finished(a))-Number(finished(b)));
@@ -38,7 +38,7 @@ export default function StudioCalendar(props:Props){
   const spans=weekSpans(activeEntries,week);
   const weekLimit=mode==='Month'&&preferences.density!=='Expanded'?monthRows[index]:limit;
   const finishedSpans=entries.filter(e=>finished(e)&&e.start&&e.end>e.start&&e.start<=week[6]&&e.end>=week[0]);
-  const laneLimit=preferences.density==='Expanded'?Infinity:mode==='Week'?3:1;
+  const laneLimit=preferences.density==='Expanded'?Infinity:mode==='Week'?Infinity:1;
   const visibleLanes=Math.min(Math.max(0,...spans.map(s=>s.lane+1)),laneLimit);
   const hiddenSpans=spans.filter(span=>span.lane>=visibleLanes).map(s=>s.entry);
   const extras=hiddenSpans.length>0||finishedSpans.length>0;
