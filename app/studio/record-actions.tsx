@@ -12,7 +12,7 @@ export default function RecordActions({entry,data,onOpen,onPerformance,onComplet
  const projectedTask=!!work&&work.source.system==='Marketing'&&work.source.table==='Tracker'&&work.responsibility!=='followup'&&work.responsibility!=='review';
  const canComplete=projectedTask||editable&&statusField?.editable&&!statusField.formulaControlled&&(entry.source==='Planner'?statusField.options?.includes('Posted')||!statusField.options?.length:!!completionValue(table));
  return <div className="studio-record-actions">
- <button onClick={()=>onOpen({source:entry.source,record:entry.record})}><Pencil/>{entry.source==='Tracker'?'View task':editable?'Edit':'View details'}</button>
+ <button className="studio-action-primary" onClick={()=>onOpen({source:entry.source,record:entry.record})}><Pencil/>{entry.source==='Tracker'?'View task':editable?'Edit':'View details'}</button>
  {entry.source!=='Tracker'&&data.permissions.Tracker?.edit&&editable&&<button onClick={()=>onOpen({source:entry.source,record:entry.record,assign:true})}><ClipboardPlus/>Assign Task</button>}
  {entry.source==='Planner'&&onPerformance&&<button onClick={()=>onPerformance(entry)}><BarChart3/>Performance</button>}
  {entry.source==='Exhibition'&&/^https?:\/\//i.test(folder)&&<a href={folder} target="_blank" rel="noopener noreferrer"><ExternalLink/>Folder</a>}
