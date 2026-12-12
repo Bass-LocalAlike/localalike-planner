@@ -1,5 +1,11 @@
 # Local Alike development handoff
 
+## Guided Manual to Auto-publish switch
+
+Production deployment `dpl_9ymKiw2BK9iE5aDFJQKdNP23Fz1F` is READY on source `f652de778fb3dae4635f7c28aa30cb2dcbb48ee7` (PR #357), with both aliases verified. PR #356 added explicit posting mode selection for existing Facebook and Instagram destinations without splitting bilingual copy or changing the manual default. PR #357 places Save beside a mode change, removes the duplicate Auto-publish checkbox, shows approval before schedule and publish controls, and collapses account tools. Active direct publishing reviews must be resolved before changing mode.
+
+Full checks passed. Live verification on M201 — Who It’s For | Mae Sa Noi confirmed the manual default, connected-account selection, preserved caption, nearby Save, hidden unapproved scheduling, and return to Manual after discarding. No edits or posts were submitted. Rollback for the guided UI is `dpl_9NLm32jqDbZ31Ty1wJXYhrYNohW7`. The scheduler deployment was preserved.
+
 ## Creative and Publishing destination layout and scheduler
 
 Production deployment `dpl_BfNG4LQwbRHwzDRGw6Pfc5b5wMR5` is READY on source `2dd2d287259a8303acad5a9b9d0aa1e4aa83792e` (PR #354). Both Planner and tracking aliases returned the exact deployment without alias errors. Creative has destination controls, expanding visual copy and captions, private image upload, and an ordered swipeable preview. Publishing has a collapsible caption, per-channel posting controls, and Bangkok date and time for approved connected feed photos and carousels. Legacy destinations remain manual and retain combined Thai and English. Videos still use media links.
