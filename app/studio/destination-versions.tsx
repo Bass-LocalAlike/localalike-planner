@@ -12,33 +12,30 @@ import type {PublishingAccount} from '@/lib/studio/publishing/model';
 type Snapshot = {versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number}};
 const channels = ['Facebook','Instagram','TikTok','YouTube','LinkedIn','Other'];
 
-export default function DestinationVersions({content,accounts=[],onSaved,publishing=false,onDirtyChange,canEdit=false,onBusyChange,actions,modeBlocked}:{content:string;accounts?:PublishingAccount[];onSaved?:(versions:Destination[])=>void;publishing?:boolean;canEdit?:boolean;onBusyChange?:(busy:boolean)=>void;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;onDirtyChange?:(dirty:boolean)=>void}) {
+export function useDestinationDraft(content:string,enabled:boolean) {
  const [snapshot,setSnapshot]=useState<Snapshot>(),[versions,setVersions]=useState<Destination[]>([]);
- const [selected,setSelected]=useState(''),[choice,setChoice]=useState(''),[custom,setCustom]=useState('');
- const [autoSetup,setAutoSetup]=useState('');
+ const [selected,setSelected]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const saving=useRef(false);
  const [assetBusy,setAssetBusy]=useState(false);
  const assetWasBusy=useRef(false);
- const reportAssetBusy=useRef(onBusyChange);
- reportAssetBusy.current=onBusyChange;
- const assetBusyChange=useRef((value:boolean)=>{setAssetBusy(value);reportAssetBusy.current?.(value);}).current;
  const endpoint='/api/studio/destinations';
  const current=versions.find(item=>item.id===selected) ?? versions[0];
  const dirty=!!snapshot && JSON.stringify(snapshot.versions)!==JSON.stringify(versions);
- useEffect(()=>{onDirtyChange?.(dirty);return()=>onDirtyChange?.(false);},[dirty,onDirtyChange]);
  useEffect(()=>{
+  if(!enabled)return;
   const abort=new AbortController();
   fetch(endpoint+'?content='+encodeURIComponent(content),{signal:abort.signal}).then(async response=>{
    const body=await response.json() as Snapshot & {error?:string};
    if(!response.ok)throw Error(body.error||'Unable to load or save destinations.');
-   setSnapshot(body);setVersions(body.versions);onSaved?.(body.versions);
+   setSnapshot(body);setVersions(body.versions);
   }).catch(reason=>{if(!abort.signal.aborted)setError(reason.message);});
   return()=>abort.abort();
- },[content,onSaved]);
+ },[content,enabled]);
  useEffect(()=>{
   const justFinished=assetWasBusy.current&&!assetBusy;
   assetWasBusy.current=assetBusy;
-  if(publishing||!justFinished)return;
+  if(!justFinished)return;
   const abort=new AbortController();
   fetch(endpoint+'?content='+encodeURIComponent(content),{signal:abort.signal}).then(async response=>{
    if(!response.ok)return;
@@ -46,7 +43,30 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
    setSnapshot(prior=>prior?{...prior,creative:body.creative}:prior);
   }).catch(()=>{});
   return()=>abort.abort();
- },[content,publishing,assetBusy]);
+ },[content,assetBusy]);
+ async function save(approve?:string,markPosted=false) {
+  if(!snapshot?.writable||saving.current||assetBusy)return false;
+  if(markPosted&&(!current?.liveUrl||!destinationUrl(current.liveUrl))){setError('Add the live post link first.');return false;}
+  saving.current=true;
+  setBusy(true);setError('');
+  try {
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,revision:snapshot.revision,versions,approve,markPosted:markPosted?current?.id:undefined})});
+   const body=await response.json() as Snapshot & {error?:string};
+   if(!response.ok)throw Error(body.error||'Unable to load or save destinations.');
+   setSnapshot(body);setVersions(body.versions);
+   return true;
+  } catch(reason){setError(reason instanceof Error?reason.message:'Unable to save destinations.');return false;}
+  finally{saving.current=false;setBusy(false);}
+ }
+ return {snapshot,setSnapshot,versions,setVersions,selected,setSelected,current,dirty,busy,error,setError,assetBusy,setAssetBusy,save};
+}
+
+export type DestinationDraft=ReturnType<typeof useDestinationDraft>;
+
+export default function DestinationVersions({content,draft,accounts=[],publishing=false,canEdit=false,actions,modeBlocked,originalVisualCopy=''}:{content:string;draft:DestinationDraft;accounts?:PublishingAccount[];publishing?:boolean;canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;originalVisualCopy?:string}) {
+ const {snapshot,setSnapshot,versions,setVersions,setSelected,current,dirty,busy,setError,assetBusy,setAssetBusy,save}=draft;
+ const [choice,setChoice]=useState(''),[custom,setCustom]=useState('');
+ const [autoSetup,setAutoSetup]=useState('');
  const edit=(patch:Partial<Destination>)=>setVersions(list=>list.map(item=>item.id===current?.id?{...item,...patch}:item));
  const add=()=>{
   const [platform,pageId]=choice.split(':');
@@ -56,19 +76,7 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
   const item:Destination={id:crypto.randomUUID(),channel,account:account?.name||'',pageId:pageId||'',language:'',format:pageId?'Photo':'',caption:'',copy:'',assets:[],mediaUrl:'',liveUrl:''};
   setVersions(list=>[...list,item]);setSelected(item.id);setChoice('');setCustom('');
  };
- async function save(approve?:string,markPosted=false) {
-  if(!snapshot||busy)return;
-  if(markPosted&&(!current?.liveUrl||!destinationUrl(current.liveUrl))){setError('Add the live post link first.');return;}
-  setBusy(true);setError('');
-  try {
-   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,revision:snapshot.revision,versions,approve,markPosted:markPosted?current?.id:undefined})});
-   const body=await response.json() as Snapshot & {error?:string};
-   if(!response.ok)throw Error(body.error||'Unable to load or save destinations.');
-   setSnapshot(body);setVersions(body.versions);onSaved?.(body.versions);
-  } catch(reason){setError(reason instanceof Error?reason.message:'Unable to save destinations.');}
-  finally{setBusy(false);}
- }
- const locked=busy||assetBusy||!snapshot?.writable;
+ const locked=!canEdit||busy||assetBusy||!snapshot?.writable;
  const approved=current?.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision&&!dirty;
  const savedCurrent=snapshot?.versions.find(item=>item.id===current?.id);
  const modeChanged=publishing&&!!current&&!!savedCurrent&&current.pageId!==savedCurrent.pageId;
@@ -82,15 +90,15 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
   (current.format==='Photo'?current.assets.length===1:current.assets.length>=2)&&
   current.assets.every(id=>snapshot.creative.state.assets.some(asset=>asset.id===id));
  const label=current&&[current.channel,current.account].filter(Boolean).join(' · ');
+ const availableAssets=snapshot?.creative.state.assets.filter(asset=>!asset.destinationId||asset.destinationId===current?.id)??[];
  const previews=current?.assets.flatMap(id=>{
   const asset=snapshot?.creative.state.assets.find(item=>item.id===id);
   return asset?[{...currentVersion(asset),id}]:[];
  })??[];
  return <section className="content-card destination-editor" aria-label="Publishing destinations">
   <h3>Destinations</h3>
-  {error&&<p role="alert">{error}</p>}
-  {!snapshot&&!error&&<p role="status">Loading destinations…</p>}
-  {snapshot?.writable&&<div className="destination-add">
+  {!snapshot&&!draft.error&&<p role="status">Loading destinations…</p>}
+  {canEdit&&snapshot?.writable&&<div className="destination-add">
    <label>Channel<select aria-label="Channel to add" value={choice} disabled={locked} onChange={e=>setChoice(e.target.value)}>
     <option value="">Choose channel</option>
     {!!accounts.length&&<optgroup label="Connected accounts">{accounts.flatMap(account=>[
@@ -132,12 +140,13 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
     <Button type="button" disabled={locked} onClick={()=>void save()}>Save destinations</Button>
     <Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>
    </div>}
+   {!publishing&&originalVisualCopy&&originalVisualCopy!==current.copy&&<details className="destination-caption"><summary>Original words on visuals</summary><p className="meta-publishing-caption">{originalVisualCopy}</p></details>}
    {!publishing&&<GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/>}
    {publishing?<details className="destination-caption" open><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>:<GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/>}
    {previews.length>0&&<MediaPreview content={content} images={previews}/>}
    {!publishing&&<label>Media folder or video link<input type="url" value={current.mediaUrl} disabled={locked} onChange={e=>edit({mediaUrl:e.target.value})}/></label>}
    {current.mediaUrl&&publishing&&destinationUrl(current.mediaUrl)&&<a href={current.mediaUrl} target="_blank" rel="noopener noreferrer">Open linked media</a>}
-   {snapshot?.creative.state.assets.length? <details className="destination-image-settings"><summary>Choose and order images</summary><div className="destination-image-options">{snapshot.creative.state.assets.map(asset=>{
+   {availableAssets.length? <details className="destination-image-settings"><summary>Choose and order images</summary><div className="destination-image-options">{availableAssets.map(asset=>{
     const version=currentVersion(asset),index=current.assets.indexOf(asset.id);
     return <div key={asset.id}><label><input type="checkbox" checked={index>=0} disabled={locked} onChange={e=>edit({assets:e.target.checked?[...current.assets,asset.id]:current.assets.filter(id=>id!==asset.id)})}/>{index>=0?`${index+1}. `:''}{version.name}</label>
      {index>0&&<Button type="button" aria-label={'Move '+version.name+' earlier'} size="sm" variant="ghost" disabled={locked} onClick={()=>{const order=[...current.assets];[order[index-1],order[index]]=[order[index],order[index-1]];edit({assets:order});}}><ChevronLeft/></Button>}</div>;
@@ -147,14 +156,15 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
     {!accountAvailable&&publishing?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!imagesReady?<p>{current.format==='Photo'?'Select one image':'Select at least two images'} and approve the graphics in Creative.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>A marketing head or administrator can approve this version.</p>}
    </div>}
    {publishing&&(approved||publishingInProgress)&&actions?.(current,dirty)}
-   {snapshot?.writable&&<div className="destination-actions"><Button type="button" variant="ghost" disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>Remove destination</Button></div>}
+   {canEdit&&snapshot?.writable&&<div className="destination-actions"><Button type="button" variant="ghost" disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>Remove destination</Button></div>}
+   {!publishing&&(savedCurrent?<CreativeReview key={current.id} content={content} destinationId={current.id} destinationLabel={label} selectedAssets={current.assets} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
+    setSnapshot(prior=>prior?{...prior,creative}:prior);
+    setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
+   }}/>:<p>Save this destination to upload its graphics.</p>)}
   </article>}
-  {!publishing&&<CreativeReview content={content} canEdit={canEdit} onBusyChange={assetBusyChange} onUploaded={(ids,creative)=>{
-   setSnapshot(prior=>prior?{...prior,creative}:prior);
-   if(current)setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
-  }}/>}
+  {!publishing&&!current&&originalVisualCopy&&<details className="destination-caption"><summary>Original words on visuals</summary><p className="meta-publishing-caption">{originalVisualCopy}</p></details>}
   {!modeChanged&&<div className="destination-actions">
-   {snapshot?.writable&&<Button type="button" disabled={locked||!dirty} onClick={()=>void save()}>Save destinations</Button>}
+   {canEdit&&snapshot?.writable&&<Button type="button" disabled={locked||!dirty} onClick={()=>void save()}>Save destinations</Button>}
    {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>}
   </div>}
  </section>;

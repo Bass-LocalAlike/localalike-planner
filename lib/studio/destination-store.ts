@@ -49,6 +49,7 @@ export async function saveDestinations(content: string, revision: number, input:
   if (!item.channel || !/^[\w-]+$/.test(item.id) || (item.pageId && !/^\d+$/.test(item.pageId))) throw new CreativeError('Choose a channel and account.');
   if (!Array.isArray(item.assets) || item.assets.length > 20 || item.assets.some(id=>typeof id !== 'string' || id.length>80) || new Set(item.assets).size !== item.assets.length) throw new CreativeError('Invalid media selection.');
   if ([item.mediaUrl,item.liveUrl].some(url=>url && !destinationUrl(url))) throw new CreativeError('Use a valid HTTP or HTTPS link.');
+  if(item.assets.some(id=>creative.state.assets.some(asset=>asset.id===id&&asset.destinationId&&asset.destinationId!==item.id)))throw new CreativeError('Choose images uploaded for this destination.');
   const prior = versions.find(v=>v.id===item.id);
   if (markPosted === item.id && (!item.liveUrl || directDestination(item))) throw new CreativeError('Add the live link for this manual post.');
   item.manualPosted = markPosted === item.id || (!!item.liveUrl && item.liveUrl === prior?.liveUrl && prior.manualPosted !== false);

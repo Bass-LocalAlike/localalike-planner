@@ -1,10 +1,10 @@
 export type CreativeVersion={id:string;original:string;preview:string;thumbnail:string;name:string;width:number;height:number;size:number;by:string;at:string;digest:string};
-export type CreativeAsset={id:string;versions:CreativeVersion[]};
+export type CreativeAsset={id:string;destinationId?:string;versions:CreativeVersion[]};
 export type CreativeComment={id:string;asset:string;version:string;x:number;y:number;text:string;by:string;at:string;resolved:boolean};
 export type CreativeApproval={manifest:string;by:string;at:string;invalidatedAt?:string};
 export type CreativeState={assets:CreativeAsset[];archived?:CreativeAsset[];comments:CreativeComment[];approvals:CreativeApproval[]};
 export type CreativeSnapshot={revision:number;state:CreativeState;writable:boolean;canApprove:boolean;uploadsEnabled:boolean};
-export type CreativeCommand={action:'attach'|'reorder'|'comment'|'resolve'|'approve'|'remove'|'restore';revision:number;asset?:string;version?:string;upload?:string;order?:string[];x?:number;y?:number;text?:string;comment?:string;resolved?:boolean};
+export type CreativeCommand={action:'attach'|'reorder'|'comment'|'resolve'|'approve'|'remove'|'restore';revision:number;destinationId?:string;asset?:string;version?:string;upload?:string;order?:string[];x?:number;y?:number;text?:string;comment?:string;resolved?:boolean};
 export const emptyCreative=():CreativeState=>({assets:[],comments:[],approvals:[]});
 export const currentVersion=(asset:CreativeAsset)=>asset.versions[asset.versions.length-1];
 export function creativeManifest(state:CreativeState){return JSON.stringify(state.assets.map(asset=>({id:asset.id,version:currentVersion(asset).id,digest:currentVersion(asset).digest})));}
@@ -15,10 +15,11 @@ export function applyCreativeCommand(before:CreativeState,command:CreativeComman
  const invalidate=()=>{for(const approval of state.approvals)approval.invalidatedAt??=at;};
  if(command.action==='attach'){
   if(!version)throw Error('Uploaded image is not ready.');
+  if(command.destinationId&&!/^[\w-]{1,80}$/.test(command.destinationId))throw Error('Choose a saved destination.');
   if(state.assets.some(asset=>asset.versions.some(v=>v.id===version.id)))return state;
   invalidate();
-  if(command.asset){const asset=state.assets.find(a=>a.id===command.asset);if(!asset)throw Error('Image not found.');if(asset.versions.length>=10)throw Error('Version limit reached. Keep this history and create a new content record.');asset.versions.push(version);}
-  else{if(state.assets.length>=20||(state.archived?.length||0)+state.assets.length>=40)throw Error('Image limit reached. Restore or replace an existing image.');state.assets.push({id:version.id,versions:[version]});}
+  if(command.asset){const asset=state.assets.find(a=>a.id===command.asset);if(!asset)throw Error('Image not found.');if(asset.destinationId!==command.destinationId)throw Error('This image belongs to a different destination.');if(asset.versions.length>=10)throw Error('Version limit reached. Keep this history and create a new content record.');asset.versions.push(version);}
+  else{if(state.assets.length>=20||(state.archived?.length||0)+state.assets.length>=40)throw Error('Image limit reached. Restore or replace an existing image.');state.assets.push({id:version.id,versions:[version],...(command.destinationId?{destinationId:command.destinationId}:{})});}
  }else if(command.action==='remove'){
   const asset=state.assets.find(a=>a.id===command.asset);if(!asset)throw Error('Image not found.');
   invalidate();state.archived??=[];state.archived.push(asset);state.assets=state.assets.filter(a=>a.id!==asset.id);
