@@ -1,5 +1,5 @@
 'use client';
-import {hasStudioSaves,queueSubscribe,studioQueueOverlay,type SaveJob} from '@/lib/save-queue';
+import {queueSubscribe,studioQueueOverlay,type SaveJob} from '@/lib/save-queue';
 import {STUDIO_REFRESH_MS} from '@/lib/browser-read-budget';
 import {workStudioData} from '@/lib/work/studio-adapter';
 import {useCallback,useEffect,useState} from 'react';
@@ -28,7 +28,7 @@ export function useStudio(url='/api/studio',enabled=true){
  const state=stateFor(url),[,render]=useState(0);
  useEffect(()=>{if(!enabled)return;const listener=()=>render(n=>n+1);state.listeners.add(listener);void loadStudio(url);const sync=()=>{if(document.visibilityState==='visible')void loadStudio(url);};const timer=window.setInterval(sync,STUDIO_REFRESH_MS);window.addEventListener('focus',sync);return()=>{state.listeners.delete(listener);clearInterval(timer);window.removeEventListener('focus',sync);};},[url,state,enabled]);
  useEffect(()=>queueSubscribe(()=>render(n=>n+1)),[]);
- const refresh=useCallback(async()=>{if(hasStudioSaves())return;await loadStudio(url,true);},[url]);
+ const refresh=useCallback(async()=>{await loadStudio(url,true);},[url]);
  return {data:state.data?studioQueueOverlay(state.data as StudioData & {tables:Record<string,any>},state.updated):null,loading:state.loading||!state.data&&!state.error,error:state.error,refresh};
 }
 
