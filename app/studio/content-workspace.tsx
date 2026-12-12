@@ -120,21 +120,19 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
      <div className="content-overview-grid">
       <section className="content-card">
        <h3>Content details</h3>
-       <div className="content-field-grid">{fields.filter(field=>['Project','Content Type','Assigned by'].includes(field.name)).map(render)}</div>
-       {link('Open backup folder',finalUrl)}
+       <div className="content-field-grid">{fields.filter(field=>['Project','Content Type','Assigned by'].includes(field.name)).map(render)}<div className="content-overview-backup">{link('Open backup folder',finalUrl)}</div></div>
       </section>
       <section className="content-card">
        <h3>Publishing readiness</h3>
        <div className={"content-production-status tone-"+status.tone}><strong>Production status</strong><span>{readiness}</span></div>
-       <p className="content-help">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'} · {platformSummary||'No platforms selected'}</p>
+
        <div className="content-workspace-links">{link('Facebook post',form['FB Post'])}{link('Instagram post',form['IG Post'])}</div>
-      <div className="content-next-action"><h4>Next action</h4><p className="content-help">{production.posted?'Keep published links and performance up to date.':production.ready?'Production is complete. Review the publishing setup.':'Continue creative work and complete outstanding tasks.'}</p><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Creative':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></div>
+      <div className="content-next-action"><h4>Next action</h4><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Creative':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></div>
       </section>
 
       <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
+      <div className="content-overview-disclosures">{additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.map(render)}</div></details>}{ownershipContent&&<div className="content-ownership-single">{ownershipContent}</div>}</div>
      </div>
-     {additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.map(render)}</div></details>}
-     <details className="content-additional"><summary>Ownership</summary>{ownershipContent}</details>
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
      <section className="content-card" aria-label="Publishing plan">

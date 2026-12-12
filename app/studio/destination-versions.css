@@ -40,3 +40,5 @@
 
 .studio-content-editor .destination-tabs{top:-22px;margin-block:-1px 0;min-height:52px}
 @media(max-width:760px){.studio-content-editor .destination-tabs{top:-16px}}
+.destination-tab{display:flex;align-items:center;position:relative;flex:none;border-radius:10px}.destination-tab:has([aria-pressed="true"]){background:var(--primary);color:var(--primary-foreground)}.destination-tab .destination-remove{opacity:0;width:28px;padding:0;color:inherit}.destination-tab:hover .destination-remove,.destination-tab:focus-within .destination-remove{opacity:1}@media(hover:none){.destination-tab .destination-remove{opacity:1}}
+.destination-caption>summary:after{display:none}.destination-caption>summary svg{width:16px;height:16px;transition:transform .15s}.destination-caption[open]>summary svg{transform:rotate(180deg)}.destination-caption[open]>summary{border-bottom:0}
