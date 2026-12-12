@@ -16,7 +16,9 @@ export async function cleanupPublishedMedia(now=Date.now()){
  const rows=await db.prepare(`SELECT c.content_id,c.revision,c.state_json,d.revision AS destination_revision,d.versions
  FROM studio_creative c JOIN studio_destinations d ON d.content_id=c.content_id
  WHERE NOT EXISTS(SELECT 1 FROM studio_media_cleanup q WHERE q.content_id=c.content_id AND q.deleted_at IS NULL)
- AND (json_array_length(json_extract(c.state_json,'$.assets'))+COALESCE(json_array_length(json_extract(c.state_json,'$.archived')),0))>0 ORDER BY c.updated_at LIMIT 20`).all<{content_id:string;revision:number;state_json:string;destination_revision:number;versions:string}>();
+ AND NOT EXISTS(SELECT 1 FROM studio_publishing p WHERE p.content_id=c.content_id AND p.status NOT IN ('published','cancelled'))
+ AND NOT EXISTS(SELECT 1 FROM json_each(d.versions) v WHERE COALESCE((SELECT json_extract(p.checkpoint_json,'$.publishedAt') FROM studio_publishing p WHERE p.content_id=c.content_id AND p.status='published' AND json_extract(p.payload_json,'$.destinationId')=json_extract(v.value,'$.id') AND json_extract(p.checkpoint_json,'$.permalink') IS NOT NULL LIMIT 1),CASE WHEN json_extract(v.value,'$.manualPosted')=1 AND json_extract(v.value,'$.liveUrl')<>'' THEN json_extract(v.value,'$.publishedAt') END,'9999-12-31T00:00:00.000Z')>?)
+ AND (json_array_length(json_extract(c.state_json,'$.assets'))+COALESCE(json_array_length(json_extract(c.state_json,'$.archived')),0))>0 ORDER BY c.updated_at LIMIT 20`).bind(new Date(now-86400000).toISOString()).all<{content_id:string;revision:number;state_json:string;destination_revision:number;versions:string}>();
  for(const row of rows.results){
   const destinations=JSON.parse(row.versions) as Destination[];
   if(!destinations.length)continue;
