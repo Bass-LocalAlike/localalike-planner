@@ -5,16 +5,17 @@ import {ChevronLeft,ChevronRight} from '@/components/ui/chevron';
 import CreativeReview from './creative-review';
 import './destination-versions.css';
 import {Button} from '@/components/ui/button';
-import {destinationUrl,directDestination,type Destination} from '@/lib/studio/destinations';
+import {autoPublishSettings,canAutoPublish,destinationUrl,directDestination,type Destination} from '@/lib/studio/destinations';
 import {currentVersion,type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount} from '@/lib/studio/publishing/model';
 
 type Snapshot = {versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number}};
 const channels = ['Facebook','Instagram','TikTok','YouTube','LinkedIn','Other'];
 
-export default function DestinationVersions({content,accounts=[],onSaved,publishing=false,onDirtyChange,canEdit=false,onBusyChange,actions}:{content:string;accounts?:PublishingAccount[];onSaved?:(versions:Destination[])=>void;publishing?:boolean;canEdit?:boolean;onBusyChange?:(busy:boolean)=>void;actions?:(item:Destination,dirty:boolean)=>ReactNode;onDirtyChange?:(dirty:boolean)=>void}) {
+export default function DestinationVersions({content,accounts=[],onSaved,publishing=false,onDirtyChange,canEdit=false,onBusyChange,actions,modeBlocked}:{content:string;accounts?:PublishingAccount[];onSaved?:(versions:Destination[])=>void;publishing?:boolean;canEdit?:boolean;onBusyChange?:(busy:boolean)=>void;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;onDirtyChange?:(dirty:boolean)=>void}) {
  const [snapshot,setSnapshot]=useState<Snapshot>(),[versions,setVersions]=useState<Destination[]>([]);
  const [selected,setSelected]=useState(''),[choice,setChoice]=useState(''),[custom,setCustom]=useState('');
+ const [autoSetup,setAutoSetup]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const [assetBusy,setAssetBusy]=useState(false);
  const assetWasBusy=useRef(false);
@@ -69,6 +70,10 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
  }
  const locked=busy||assetBusy||!snapshot?.writable;
  const approved=current?.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision&&!dirty;
+ const auto=!!current&&directDestination(current);
+ const configuringAuto=!!current&&autoSetup===current.id;
+ const connectedAccounts=current?accounts.filter(account=>current.channel==='Facebook'?account.facebook:account.instagram):[];
+ const publishingInProgress=!!current&&!!modeBlocked?.(current);
  const label=current&&[current.channel,current.account].filter(Boolean).join(' · ');
  const previews=current?.assets.flatMap(id=>{
   const asset=snapshot?.creative.state.assets.find(item=>item.id===id);
@@ -95,13 +100,28 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
-    <label>Account name or link<input value={current.account} maxLength={120} disabled={locked||!!current.pageId} onChange={e=>edit({account:e.target.value})}/></label>
-    {publishing&&['Facebook','Instagram'].includes(current.channel)&&<label>Connected account<select disabled={locked} value={current.pageId} onChange={e=>edit({pageId:e.target.value,account:accounts.find(a=>a.pageId===e.target.value)?.name||current.account})}>
-     <option value="">Manual posting</option>{current.pageId&&!accounts.some(a=>a.pageId===current.pageId)&&<option value={current.pageId}>Saved account</option>}{accounts.filter(a=>current.channel==='Facebook'?a.facebook:a.instagram).map(a=><option key={a.pageId} value={a.pageId}>{a.name}</option>)}
+    <label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>
+    {publishing&&canAutoPublish(current.channel)&&<label>Posting mode<select disabled={locked||publishingInProgress} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
+     if(event.target.value==='auto'){setAutoSetup(current.id);return;}
+     setAutoSetup('');
+     if(current.pageId)edit({pageId:''});
+    }}><option value="manual">Manual</option><option value="auto">Auto-publish</option></select></label>}
+    {publishing&&(auto||configuringAuto)&&<label>Connected account<select disabled={locked||publishingInProgress} value={auto?current.pageId:''} onChange={event=>{
+     const account=connectedAccounts.find(item=>item.pageId===event.target.value);
+     if(!account)return;
+     edit(autoPublishSettings(current,current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,account.pageId));
+     setAutoSetup('');
+    }}>
+     <option value="" disabled>Choose connected account</option>
+     {auto&&!connectedAccounts.some(account=>account.pageId===current.pageId)&&<option value={current.pageId}>Unavailable account</option>}
+     {connectedAccounts.map(account=><option key={account.pageId} value={account.pageId}>{current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name}</option>)}
     </select></label>}
     {!publishing&&<label>Language<input value={current.language} maxLength={40} disabled={locked} onChange={e=>edit({language:e.target.value})}/></label>}
-    <label>Format<select value={current.format} disabled={locked} onChange={e=>edit({format:e.target.value})}><option value="">Choose format</option>{['Photo','Carousel','Video','Reel','Story','Other'].map(format=><option key={format}>{format}</option>)}</select></label>
+    <label>Format<select value={current.format} disabled={locked} onChange={e=>edit({format:e.target.value})}><option value="">Choose format</option>{(auto?['Photo','Carousel']:['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
    </div>
+   {publishing&&publishingInProgress&&<p>Cancel the pending publishing review before changing the posting mode.</p>}
+   {publishing&&configuringAuto&&<p>{connectedAccounts.length?'Choose the account to use for automatic publishing.':'Connect this channel in Connections to enable automatic publishing.'}</p>}
+   {publishing&&auto&&!publishingInProgress&&<p>{!connectedAccounts.some(account=>account.pageId===current.pageId)?'Choose a connected account to continue.':dirty?'Save the destination to keep this posting mode.':!current.assets.length?'Upload or select the images, then approve this version to schedule it.':!approved?'Approve this version to schedule it.':null}</p>}
    {!publishing&&<GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/>}
    {publishing?<details className="destination-caption" open><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>:<GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/>}
    {previews.length>0&&<MediaPreview content={content} images={previews}/>}
@@ -112,7 +132,7 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
     return <div key={asset.id}><label><input type="checkbox" checked={index>=0} disabled={locked} onChange={e=>edit({assets:e.target.checked?[...current.assets,asset.id]:current.assets.filter(id=>id!==asset.id)})}/>{index>=0?`${index+1}. `:''}{version.name}</label>
      {index>0&&<Button type="button" aria-label={'Move '+version.name+' earlier'} size="sm" variant="ghost" disabled={locked} onClick={()=>{const order=[...current.assets];[order[index-1],order[index]]=[order[index],order[index-1]];edit({assets:order});}}><ChevronLeft/></Button>}</div>;
    })}</div></details>:null}
-   {publishing&&!directDestination(current)&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&current.manualPosted!==false)} onClick={()=>void save(undefined,true)}>Mark Posted</Button></div>}
+   {publishing&&!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&current.manualPosted!==false)} onClick={()=>void save(undefined,true)}>Mark Posted</Button></div>}
    {publishing&&actions?.(current,dirty)}
    <div className="destination-actions">
     {snapshot?.canApprove&&directDestination(current)&&<Button type="button" variant="outline" disabled={locked||approved} onClick={()=>void save(current.id)}>{approved?'Approved':'Approve version'}</Button>}
@@ -125,7 +145,7 @@ export default function DestinationVersions({content,accounts=[],onSaved,publish
   }}/>}
   <div className="destination-actions">
    {snapshot?.writable&&<Button type="button" disabled={locked||!dirty} onClick={()=>void save()}>Save destinations</Button>}
-   {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={()=>{setVersions(snapshot.versions);setSelected('');setError('');}}>Discard edits</Button>}
+   {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={()=>{setVersions(snapshot.versions);setSelected('');setAutoSetup('');setError('');}}>Discard edits</Button>}
   </div>
  </section>;
 }
