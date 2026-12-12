@@ -9,6 +9,13 @@ export function saveJobHref(job:SaveJob):string{
  }
  return job.href;
 }
+/** These record actions are rejected atomically by the server if their reviewed version changed. */
+function versionCheckedKpiRecord(job:SaveJob){return /^\/api\/kpi(?:\?|$)/.test(job.url)&&['kpi.records.update','kpi.records.verify'].includes(String(job.payload.action))&&typeof job.payload.recordId==='string'&&!!job.payload.recordId&&typeof job.payload.expectedVersion==='string'&&!!job.payload.expectedVersion;}
+/** Failed attempts cannot monopolize a version-checked record. In-flight and unsent predecessors stay ordered. */
+export function saveJobBlocked(job:SaveJob,jobs:SaveJob[]):boolean{
+ const index=jobs.findIndex(prior=>prior.id===job.id);
+ return jobs.slice(0,index<0?jobs.length:index).some(prior=>prior.entity===job.entity&&(['queued','saving'].includes(prior.state)||prior.state==='failed'&&!(versionCheckedKpiRecord(job)&&versionCheckedKpiRecord(prior)&&prior.url===job.url&&prior.payload.recordId===job.payload.recordId)));
+}
 export type QueueStorage={read:()=>SaveJob[];write:(jobs:SaveJob[])=>void};
 export class SaveQueue {
  jobs:SaveJob[]=[];listeners=new Set<()=>void>();running=false;private rerun=false;private wake?:()=>void;
@@ -32,20 +39,20 @@ export class SaveQueue {
   // Holding the worker lock proves no other tab is still sending the retained requests.
   await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
   // One cross-tab owner, with at most three independent records in flight.
-  // Never parallelize successors of a failed, queued or in-flight record.
+  // Keep same-record requests ordered; only version-checked actions may pass a failed predecessor.
   const active=new Set<Promise<void>>();
   const send=async(job:SaveJob)=>{
    try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row,...(Array.isArray(result.completedTaskIds)?{completedTaskIds:result.completedTaskIds,completedTaskStatus:result.completedTaskStatus}:{})};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
     // Only a never-sent successor may adopt the returned version of its own predecessor.
     const following=jobs.find(x=>x.entity===j.entity&&x.state==='queued'&&x.attempts===0&&x.createdAt>=j.createdAt);
     if(following&&j.url.startsWith('/api/studio')&&Array.isArray(result.values)&&j.fieldColumns){const expected={...(following.payload.expectedValues as Record<string,unknown>||{})},changes=j.payload.changes as Record<string,unknown>||{};for(const key of Object.keys(expected)){const c=j.fieldColumns[key];if(c!==undefined&&Object.prototype.hasOwnProperty.call(changes,key)&&(String(expected[key]??'')===String(changes[key]??'')||String(expected[key]??'')===String((j.payload.expectedValues as Record<string,unknown>)?.[key]??'')))expected[key]=result.values[c]??'';}following.payload.expectedValues=expected;}
-    if(following&&j.url.startsWith('/api/kpi')){const record=result.record as {version?:string}|undefined,kpi=result.kpi as {definition?:{Version?:unknown}}|undefined;const version=record?.version??kpi?.definition?.Version;if(version!==undefined)following.payload.expectedVersion=version;}
+    if(following&&j.url.startsWith('/api/kpi')&&!jobs.slice(0,jobs.indexOf(j)).some(prior=>prior.entity===j.entity&&prior.state==='failed')){const record=result.record as {version?:string}|undefined,kpi=result.kpi as {definition?:{Version?:unknown}}|undefined;const version=record?.version??kpi?.definition?.Version;if(version!==undefined)following.payload.expectedVersion=version;}
    }});if(saved)this.onSaved(saved);
    }catch(error){await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='failed';j.error=error instanceof Error?error.message:'Save not confirmed. Retry the retained request.';}});}
   };
   try{for(;;){
    this.rerun=false;const wake=new Promise<void>(resolve=>{this.wake=resolve;});let next:SaveJob|undefined;
-   if(active.size<3){await this.change(jobs=>{next=jobs.find((j,i)=>j.state==='queued'&&!jobs.slice(0,i).some(p=>p.entity===j.entity&&['failed','saving','queued'].includes(p.state)));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
+   if(active.size<3){await this.change(jobs=>{next=jobs.find(j=>j.state==='queued'&&!saveJobBlocked(j,jobs));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
    }
    if(next){const task=send(next);active.add(task);void task.then(()=>active.delete(task),()=>active.delete(task));continue;}
    if(!active.size)break;await Promise.race([...active,wake]);
