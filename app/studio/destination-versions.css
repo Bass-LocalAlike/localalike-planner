@@ -37,3 +37,6 @@
 .destination-caption>summary:after{content:'⌄'}
 .destination-caption[open]>summary:after{transform:rotate(180deg)}
 .destination-editor{gap:24px}
+
+.studio-content-editor .destination-tabs{top:-22px;margin-block:-1px 0;min-height:52px}
+@media(max-width:760px){.studio-content-editor .destination-tabs{top:-16px}}

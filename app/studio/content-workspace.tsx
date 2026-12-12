@@ -33,6 +33,14 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const [destinationVisited,setDestinationVisited]=useState(tab==='Creative');
  useEffect(()=>{if(tab==='Creative')setDestinationVisited(true);},[tab]);
  const draft=useDestinationDraft(entry.record.id,destinationVisited);
+ useEffect(()=>{
+  if(!draft.snapshot)return;
+  draft.setVersions(current=>current.map((item,index)=>{
+   const field=item.channel==='Facebook'?'FB Post':item.channel==='Instagram'?'IG Post':'';
+   const first=current.findIndex(other=>other.channel===item.channel)===index;
+   return first&&field&&!item.liveUrl&&item.manualPosted===undefined&&safeLink(form[field]||'')?{...item,liveUrl:form[field],manualPosted:true}:item;
+  }));
+ },[draft.snapshot]);
  const platformSummary=draft.snapshot?.versions.map(item=>item.account?item.account+' · '+item.channel:item.channel).join(', ') ?? form.Platform;
  const [expanded,setExpanded]=useState<string[]>([]);
  const [publishingBusy,setPublishingBusy]=useState(false);
@@ -62,7 +70,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const shared=publishing.filter(field=>!platformOf(field.name));
  const isCaption=(field:Field)=>/caption/i.test(field.name);
  const isPromotion=(field:Field)=>/call to action|\bads?\b|advertis/i.test(field.name);
- const additional=[...shared.filter(field=>field.name==='Mark'),...details];
+ const additional=[...shared.filter(field=>field.name==='Mark'),...details.filter(field=>!['Project','Content Type','Assigned by'].includes(field.name))];
  const publishSetup=shared.filter(field=>field.name!=='Platform'&&!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link|^prior\/status$/i.test(field.name));
  const promotion=shared.filter(isPromotion);
  const publishedLinks=publishing.filter(field=>!isCaption(field)&&!!platformOf(field.name));
