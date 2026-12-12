@@ -1,15 +1,7 @@
-# Unified Project Management upgrade — review package
+# Unified Project Management upgrade
 
-Status: **migration plan approved; first portfolio/setup increment implemented and tested locally; not deployed**.
+The shared project system now extends the existing popup, Team, tasks, creators, KPIs and Finance sources. See [final implementation and verification](IMPLEMENTATION-2.md) and [release record](VALIDATION.md).
 
-Read in order:
+Reference material: [gap analysis](GAP-ANALYSIS.md), [field mapping](FIELD-MAPPING.md), [approved migration/rollback plan](MIGRATION-PLAN.md), and [sanitized audit observations](audit-evidence.json). [Implementation 1](IMPLEMENTATION-1.md) is historical evidence of the earlier increment.
 
-1. [Gap analysis](GAP-ANALYSIS.md) — current production/data architecture, reuse decisions and missing capabilities.
-2. [Field mapping](FIELD-MAPPING.md) — workbook fields, existing equivalents, additions and migration rules.
-3. [Migration plan](MIGRATION-PLAN.md) — classification, permissions, financial ownership, backup/rehearsal, incremental release and rollback.
-4. [Validation and handoff](VALIDATION.md) — checks, coverage limits and remaining work.
-5. [Sanitized audit evidence](audit-evidence.json) — observations without private financial rows.
-
-The shared project popup now integrates the category/setup service and the portfolio reuses RecordEditor and ProjectTeam. The financial calculator remains staged and is not connected to financial writers. The migration preview is read-only and deliberately has no apply function. It preserves exact project IDs, revisions and original content references while marking ambiguous/unresolved links for review.
-
-Do not treat this package as a complete backup, approved financial import, deployed project dashboard or evidence of end-to-end acceptance of the proposed new system.
+Existing projects use preserved IDs and source rows. The reference workbook remains untouched. This release adds software and private additive payloads; it does not auto-import or approve ambiguous historical financial data. Complete backup/restore proof and reconciliation remain mandatory before a future bulk financial import.

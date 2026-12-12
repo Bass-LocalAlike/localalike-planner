@@ -1,7 +1,7 @@
 import {assignmentOptions} from './followup-policy';
 import {createHash} from 'node:crypto';
 import {validRequestDate,type RequestBrief} from './brief';
-export const REQUEST_DEPARTMENTS=['executive','marketing','central','sales','operations','projects'] as const;
+export const REQUEST_DEPARTMENTS=['executive','marketing','central','sales','operations','projects','finance','local-aroi','local-alot'] as const;
 export type Department=typeof REQUEST_DEPARTMENTS[number];
 export type Actor={email:string;kind:'human'|'agent'|'workflow'};
 /** Trusted server-derived authority; never deserialize this from a submitted form. */

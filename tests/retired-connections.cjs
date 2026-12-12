@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 let network=0,database=0,last;
 const result={ok:true,rows:[]},db={callMarketingDatabase:async body=>{database++;last=body;return result;},callSalesDatabase:async body=>{database++;last=body;return result;}};
-function load(file,env){const exports={};const context={exports,process:{env},Request,Response,URL,AbortSignal,fetch:async()=>{network++;throw Error('Retired source was contacted');},require:name=>name.includes('journal-store')?{journalAvailable:()=>false}:db};vm.runInNewContext(ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),context);return exports;}
+function load(file,env){const exports={};const context={exports,process:{env},Request,Response,URL,AbortSignal,fetch:async()=>{network++;throw Error('Retired source was contacted');},require:name=>name.includes('projects/visibility')?{sourceVisibility:async()=>null,visibleSourceResult:r=>r}:name.includes('journal-store')?{journalAvailable:()=>false}:db};vm.runInNewContext(ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),context);return exports;}
 (async()=>{
 for(const provider of [undefined,'sheets']){const env={MARKETING_STORAGE_PROVIDER:provider,SALES_STORAGE_PROVIDER:provider,PLANNER_WRITE_URL:'https://retired.example.invalid',PLANNER_WRITE_SECRET:'retired-test',SALES_MASTER_URL:'https://retired.example.invalid',SALES_MASTER_SECRET:'retired-test',UGC_API_SECRET:'retired-test'};
 await assert.rejects(load('lib/studio/server.ts',env).callStudio({action:'read'}),/database connection/);
