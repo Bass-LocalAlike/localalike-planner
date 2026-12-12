@@ -11,7 +11,7 @@ type Overview={schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingA
 const labels:Record<PublishingStatus,string>={ready:'Ready · not posted',preparing:'Preparing images',processing:'Meta is processing images',publishing:'Publishing',checking:'Verifying live post',published:'Published',failed:'Failed · review before retrying',uncertain:'Needs live-link verification',cancelled:'Cancelled'};
 const thumb=(content:string,key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
 async function json<T>(response:Response){const body=await response.json() as T&{error?:string};if(!response.ok)throw Error(body.error||'Publishing could not continue. Refresh before retrying.');return body;}
-export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,draft,canEdit,originalVisualCopy='',active=true}:{active?:boolean;originalVisualCopy?:string;content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
+export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,draft,canEdit,originalBrief='',postLinkFields,active=true}:{active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
  const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[confirm,setConfirm]=useState(''),[verifyUrls,setVerifyUrls]=useState<Record<string,string>>({});
  const versionDirty=draft.dirty;
  const canPublish=canEdit&&!!data?.canPublish;
@@ -50,7 +50,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
   return <DestinationPublishControls key={version.id} available={!!data?.schedulingAvailable} disabled={disabled} publishDate={publishDate} onReview={scheduledAt=>prepare(version,scheduledAt)}/>;
  };
  return <>
-  {active&&<DestinationVersions content={content} accounts={data?.accounts} originalVisualCopy={originalVisualCopy} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={modeBlocked}/>}
+  {active&&<DestinationVersions content={content} accounts={data?.accounts} originalBrief={originalBrief} postLinkFields={postLinkFields} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={modeBlocked}/>}
  <section className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
     {!!data?.jobs.length&&<h3>Publishing activity</h3>}
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}

@@ -66,10 +66,8 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const publishSetup=shared.filter(field=>field.name!=='Platform'&&!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link|^prior\/status$/i.test(field.name));
  const promotion=shared.filter(isPromotion);
  const publishedLinks=publishing.filter(field=>!isCaption(field)&&!!platformOf(field.name));
- const otherMediaLinks=publishing.filter(field=>/url|link/i.test(field.name)&&!/post/i.test(field.name));
+ const otherMediaLinks=publishing.filter(field=>!isPromotion(field)&&!publishedLinks.includes(field)&&/url|link/i.test(field.name)&&!/post/i.test(field.name));
  const finalUrl=form['Final URL'];
- const isImage=safeLink(finalUrl||'')&&/\.(avif|gif|jpe?g|png|webp)(?:[?#]|$)/i.test(finalUrl);
- const isVideo=safeLink(finalUrl||'')&&/\.(mp4|webm)(?:[?#]|$)/i.test(finalUrl);
  const focusable=(field:Field)=>/brief|caption|note|instruction|words on|description|call to action/i.test(field.name)&&!field.id&&!field.formulaControlled;
 
  const render=(field:Field)=>{
@@ -127,19 +125,17 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       <section className="content-card"><h3>Next action</h3><p className="content-help">{production.posted?'Keep published links and performance up to date.':production.ready?'Production is complete. Review the publishing setup.':'Continue creative work and complete outstanding tasks.'}</p><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Creative':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></section>
       <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
      </div>
+     {additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.map(render)}</div></details>}
      {fields.some(field=>field.name==='Creator IDs')&&<div className="content-relations-section"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></div>}
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
-     {publishSetup.length>0&&<section className="content-card" aria-label="Publishing plan"><div className="content-field-grid">{publishSetup.map(render)}</div></section>}
-     {promotion.length>0&&<details className="content-additional"><summary className="site-native-chevron">Promotion</summary><div className="content-field-grid">{promotion.map(render)}</div></details>}
-     {destinationVisited&&<MetaPublishing active={tab==='Creative'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalVisualCopy={form['Words on Images/Videos']||''}/>}
-     {publishedLinks.length>0&&<details className="content-additional" open={publishedLinks.some(field=>!!form[field.name])||undefined}><summary className="site-native-chevron">Published post links</summary><div className="content-field-grid">{publishedLinks.map(render)}</div></details>}
-     <div className="content-creative-layout">
-      <div className="content-field-grid">{creative.filter(field=>field.name!=='Final URL'&&field.name!=='Words on Images/Videos').map(render)}</div>
-      <aside className="content-card content-creative-context"><h3>Backup folder</h3>{isImage?<img src={finalUrl} alt="Backup image"/>:isVideo?<video controls src={finalUrl}/>:null}{assetEditor}{otherMediaLinks.map(render)}</aside>
-     </div>
-     {additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.map(render)}</div></details>}
-     {publishing.some(field=>isCaption(field)&&form[field.name])&&<details className="content-additional"><summary className="site-native-chevron">Original caption</summary>{publishing.filter(field=>isCaption(field)&&form[field.name]).map(field=><div className="content-direct-editor" key={field.name}><textarea aria-label={'Original '+field.name} value={form[field.name]} readOnly/></div>)}</details>}
+     <section className="content-card" aria-label="Publishing plan">
+      <div className="content-plan-row">{publishSetup.map(render)}{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}</div>
+      {assetField&&assetEditor}
+      {otherMediaLinks.map(render)}
+     </section>
+     {destinationVisited&&<MetaPublishing active={tab==='Creative'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} postLinkFields={item=>publishedLinks.filter(field=>platformOf(field.name)===item.channel&&draft.versions.find(version=>version.channel===item.channel)?.id===item.id).map(render)}/>}
+     {creative.filter(field=>!['Final URL','Words on Images/Videos','Brief or Raw Assets Link'].includes(field.name)).map(render)}
 
     </Tabs.Content>
    </form>

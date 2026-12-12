@@ -2,7 +2,7 @@ import 'server-only';
 import {env} from 'cloudflare:workers';
 import {CreativeError, studioAssetAccess, studioAssetAccessFor} from './creative-access';
 import {loadCreative} from './creative-store';
-import {creativeApproved} from './creative-model';
+import {creativeApproved,currentVersion} from './creative-model';
 import {value} from './model';
 import {destinationUrl, directDestination, plannedDestinations, type Destination} from './destinations';
 
@@ -46,6 +46,7 @@ export async function saveDestinations(content: string, revision: number, input:
    language:field('language',40),format:field('format',40),caption:field('caption',5000),copy:field('copy',8000),
    assets:raw.assets,mediaUrl:field('mediaUrl',2000),liveUrl:field('liveUrl',2000),
   };
+  if(raw.brief!==undefined)item.brief=field('brief',24000);
   if (!item.channel || !/^[\w-]+$/.test(item.id) || (item.pageId && !/^\d+$/.test(item.pageId))) throw new CreativeError('Choose a channel and account.');
   if (!Array.isArray(item.assets) || item.assets.length > 20 || item.assets.some(id=>typeof id !== 'string' || id.length>80) || new Set(item.assets).size !== item.assets.length) throw new CreativeError('Invalid media selection.');
   if ([item.mediaUrl,item.liveUrl].some(url=>url && !destinationUrl(url))) throw new CreativeError('Use a valid HTTP or HTTPS link.');
@@ -57,6 +58,7 @@ export async function saveDestinations(content: string, revision: number, input:
   if (prior && fingerprint(prior) === fingerprint(item) && prior.approvedRevision !== undefined) item.approvedRevision = prior.approvedRevision;
   if (approve === item.id) {
    if (directDestination(item) && (item.format==='Photo' ? item.assets.length!==1 : item.assets.length<2)) throw new CreativeError('Choose one image for a photo or at least two for a carousel.');
+   if (directDestination(item)&&creative.state.assets.some(asset=>item.assets.includes(asset.id)&&currentVersion(asset).mediaType)) throw new CreativeError('Auto-publish requires images.');
    if (!item.assets.length && !item.mediaUrl) throw new CreativeError('Add media before approving.');
    if (item.assets.length && (!creativeApproved(creative.state) || item.assets.some(id=>!creative.state.assets.some(asset=>asset.id===id)))) throw new CreativeError('Approve the selected graphics in Creative first.');
    item.approvedRevision = creative.revision;

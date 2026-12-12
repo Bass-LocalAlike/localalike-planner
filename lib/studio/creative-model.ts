@@ -1,4 +1,4 @@
-export type CreativeVersion={id:string;original:string;preview:string;thumbnail:string;name:string;width:number;height:number;size:number;by:string;at:string;digest:string};
+export type CreativeVersion={id:string;original:string;preview:string;thumbnail:string;name:string;width:number;height:number;size:number;by:string;at:string;digest:string;mediaType?:'video'};
 export type CreativeAsset={id:string;destinationId?:string;versions:CreativeVersion[]};
 export type CreativeComment={id:string;asset:string;version:string;x:number;y:number;text:string;by:string;at:string;resolved:boolean};
 export type CreativeApproval={manifest:string;by:string;at:string;invalidatedAt?:string};
@@ -18,7 +18,7 @@ export function applyCreativeCommand(before:CreativeState,command:CreativeComman
   if(command.destinationId&&!/^[\w-]{1,80}$/.test(command.destinationId))throw Error('Choose a saved destination.');
   if(state.assets.some(asset=>asset.versions.some(v=>v.id===version.id)))return state;
   invalidate();
-  if(command.asset){const asset=state.assets.find(a=>a.id===command.asset);if(!asset)throw Error('Image not found.');if(asset.destinationId!==command.destinationId)throw Error('This image belongs to a different destination.');if(asset.versions.length>=10)throw Error('Version limit reached. Keep this history and create a new content record.');asset.versions.push(version);}
+  if(command.asset){const asset=state.assets.find(a=>a.id===command.asset);if(!asset)throw Error('Image not found.');if(asset.destinationId!==command.destinationId)throw Error('This image belongs to a different destination.');if(currentVersion(asset).mediaType!==version.mediaType)throw Error('Upload the same media type for a replacement.');if(asset.versions.length>=10)throw Error('Version limit reached. Keep this history and create a new content record.');asset.versions.push(version);}
   else{if(state.assets.length>=20||(state.archived?.length||0)+state.assets.length>=40)throw Error('Image limit reached. Restore or replace an existing image.');state.assets.push({id:version.id,versions:[version],...(command.destinationId?{destinationId:command.destinationId}:{})});}
  }else if(command.action==='remove'){
   const asset=state.assets.find(a=>a.id===command.asset);if(!asset)throw Error('Image not found.');

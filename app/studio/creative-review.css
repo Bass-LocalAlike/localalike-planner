@@ -32,3 +32,9 @@
 .creative-review :is(button,a,select,textarea):focus-visible,.creative-review article:focus{outline:2px solid var(--ring);outline-offset:3px}
 @media(max-width:720px){.creative-review-layout{grid-template-columns:minmax(0,1fr)}.creative-review-canvas{padding:10px}.creative-review-toolbar .creative-review-filename{flex-basis:100%}.creative-review-header{align-items:start}.creative-review-stage>img{max-height:420px}}
 .creative-review-removed{margin:8px 0 16px;color:var(--muted-foreground);font-size:14px}.creative-review-removed>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}.creative-review-removed span{overflow-wrap:anywhere;min-width:0}
+
+.creative-review .creative-upload-area{width:100%;border:1px dashed var(--border);color:inherit;cursor:pointer}
+.creative-review .creative-upload-area:hover:not(:disabled){border-color:var(--primary)}
+.creative-review .creative-upload-area:disabled{cursor:default;opacity:.65}
+.creative-review .creative-upload-area small{color:var(--muted-foreground)}
+.creative-review-stage video{display:block;width:100%;max-height:65vh;background:#000}

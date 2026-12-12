@@ -2,10 +2,11 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Camera,BriefcaseBusiness,SquarePlay,Music2,Globe} from 'lucide-react';
 import {ChevronLeft,ChevronRight} from '@/components/ui/chevron';
+import RichBrief from './rich-brief';
 import CreativeReview from './creative-review';
 import './destination-versions.css';
 import {Button} from '@/components/ui/button';
-import {autoPublishSettings,canAutoPublish,destinationUrl,directDestination,type Destination} from '@/lib/studio/destinations';
+import {autoPublishSettings,canAutoPublish,destinationUrl,directDestination,videoFormat,type Destination} from '@/lib/studio/destinations';
 import {creativeApproved,currentVersion,type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount} from '@/lib/studio/publishing/model';
 
@@ -63,7 +64,7 @@ export function useDestinationDraft(content:string,enabled:boolean) {
 
 export type DestinationDraft=ReturnType<typeof useDestinationDraft>;
 
-export default function DestinationVersions({content,draft,accounts=[],canEdit=false,actions,modeBlocked,originalVisualCopy=''}:{content:string;draft:DestinationDraft;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;originalVisualCopy?:string}) {
+export default function DestinationVersions({content,draft,accounts=[],canEdit=false,actions,modeBlocked,originalBrief='',postLinkFields}:{content:string;draft:DestinationDraft;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;originalBrief?:string;postLinkFields?:(item:Destination)=>ReactNode}) {
  const {snapshot,setSnapshot,versions,setVersions,setSelected,current,dirty,busy,setError,assetBusy,setAssetBusy,save}=draft;
  const [choice,setChoice]=useState(''),[custom,setCustom]=useState('');
  const [autoSetup,setAutoSetup]=useState('');
@@ -88,9 +89,15 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
  const accountAvailable=!!current&&connectedAccounts.some(account=>account.pageId===current.pageId);
  const imagesReady=!!current&&!!snapshot&&creativeApproved(snapshot.creative.state)&&
   (current.format==='Photo'?current.assets.length===1:current.assets.length>=2)&&
-  current.assets.every(id=>snapshot.creative.state.assets.some(asset=>asset.id===id));
+  current.assets.every(id=>snapshot.creative.state.assets.some(asset=>asset.id===id&&!currentVersion(asset).mediaType));
  const label=current&&[current.channel,current.account].filter(Boolean).join(' · ');
- const availableAssets=snapshot?.creative.state.assets.filter(asset=>!asset.destinationId||asset.destinationId===current?.id)??[];
+ const isVideo=videoFormat(current?.format||'');
+ const languageOptions=['Thai','English','Both'];
+ const changeFormat=(format:string)=>edit({format,assets:current?.assets.filter(id=>{
+  const asset=snapshot?.creative.state.assets.find(item=>item.id===id);
+  return asset&&Boolean(currentVersion(asset).mediaType)===videoFormat(format);
+ })??[]});
+ const availableAssets=snapshot?.creative.state.assets.filter(asset=>(!asset.destinationId||asset.destinationId===current?.id)&&Boolean(currentVersion(asset).mediaType)===isVideo)??[];
  const previews=current?.assets.flatMap(id=>{
   const asset=snapshot?.creative.state.assets.find(item=>item.id===id);
   return asset?[{...currentVersion(asset),id}]:[];
@@ -110,52 +117,58 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
    {choice==='Other'&&<label>Channel name<input value={custom} maxLength={80} disabled={locked} onChange={e=>setCustom(e.target.value)}/></label>}
    <Button type="button" variant="outline" disabled={locked||!choice||(choice==='Other'&&!custom.trim())} onClick={add}>Add destination</Button>
   </div>}
-  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}{!directDestination(item)?' · Manual':''}</Button>)}</div>
+  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>)}</div>
   {snapshot&&!versions.length&&<p>No channels listed.</p>}
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
-    {(!auto&&!configuringAuto)&&<label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>}
     {canAutoPublish(current.channel)&&<label>Posting mode<select disabled={locked||publishingInProgress} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
      if(event.target.value==='auto'){setAutoSetup(current.id);return;}
      setAutoSetup('');
      if(current.pageId)edit({pageId:''});
     }}><option value="manual">Manual</option><option value="auto">Auto-publish</option></select></label>}
+    {(!auto&&!configuringAuto)&&<label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>}
     {(auto||configuringAuto)&&<label>Connected account<select disabled={locked||publishingInProgress} value={auto?current.pageId:''} onChange={event=>{
      const account=connectedAccounts.find(item=>item.pageId===event.target.value);
      if(!account)return;
-     edit(autoPublishSettings(current,current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,account.pageId));
+     const assets=current.assets.filter(id=>snapshot?.creative.state.assets.some(asset=>asset.id===id&&!currentVersion(asset).mediaType));
+     edit({...autoPublishSettings({...current,assets},current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,account.pageId),assets});
      setAutoSetup('');
     }}>
      <option value="" disabled>Choose an account</option>
      {auto&&!connectedAccounts.some(account=>account.pageId===current.pageId)&&<option value={current.pageId}>Unavailable account</option>}
      {connectedAccounts.map(account=><option key={account.pageId} value={account.pageId}>{current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name}</option>)}
     </select></label>}
-    <label>Language<input value={current.language} maxLength={40} disabled={locked} onChange={e=>edit({language:e.target.value})}/></label>
-    <label>Format<select value={current.format} disabled={locked} onChange={e=>edit({format:e.target.value})}><option value="">Choose format</option>{(auto?['Photo','Carousel']:['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
+    <label>Language<select value={current.language} disabled={locked} onChange={e=>edit({language:e.target.value})}>
+     <option value="">Choose language</option>
+     {current.language&&!languageOptions.includes(current.language)&&<option>{current.language}</option>}
+     {languageOptions.map(language=><option key={language}>{language}</option>)}
+    </select></label>
+    <label>Format<select value={current.format} disabled={locked} onChange={e=>changeFormat(e.target.value)}><option value="">Choose format</option>{(auto?['Photo','Carousel']:['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
    </div>
    {publishingInProgress&&<p className="destination-next-step">Cancel the pending publishing review to change the posting mode.</p>}
+   {configuringAuto&&isVideo&&<p className="destination-next-step">Auto-publish supports Photo and Carousel. Saved videos stay with this destination.</p>}
    {configuringAuto&&!connectedAccounts.length&&<p className="destination-next-step">Connect a {current.channel} account to use Auto-publish.</p>}
    {modeChanged&&<div className="destination-actions">
     <Button type="button" disabled={locked} onClick={()=>void save()}>Save destinations</Button>
     <Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>
    </div>}
-   {originalVisualCopy&&originalVisualCopy!==current.copy&&<details className="destination-caption"><summary>Original words on visuals</summary><p className="meta-publishing-caption">{originalVisualCopy}</p></details>}
+   <details className="destination-caption"><summary>Creative brief</summary><div className="content-direct-editor"><RichBrief label="Creative brief" value={current.brief??originalBrief} onChange={brief=>edit({brief})} readOnly={locked}/></div></details>
    <GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/>
    <details className="destination-caption" open><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
    {previews.length>0&&<MediaPreview content={content} images={previews}/>}
-   <label>Media folder or video link<input type="url" value={current.mediaUrl} disabled={locked} onChange={e=>edit({mediaUrl:e.target.value})}/></label>
    {current.mediaUrl&&destinationUrl(current.mediaUrl)&&<a href={current.mediaUrl} target="_blank" rel="noopener noreferrer">Open linked media</a>}
-   {availableAssets.length? <details className="destination-image-settings"><summary>Choose and order images</summary><div className="destination-image-options">{availableAssets.map(asset=>{
+   {availableAssets.length? <details className="destination-image-settings"><summary>Choose and order {isVideo?'videos':'images'}</summary><div className="destination-image-options">{availableAssets.map(asset=>{
     const version=currentVersion(asset),index=current.assets.indexOf(asset.id);
     return <div key={asset.id}><label><input type="checkbox" checked={index>=0} disabled={locked} onChange={e=>edit({assets:e.target.checked?[...current.assets,asset.id]:current.assets.filter(id=>id!==asset.id)})}/>{index>=0?`${index+1}. `:''}{version.name}</label>
      {index>0&&<Button type="button" aria-label={'Move '+version.name+' earlier'} size="sm" variant="ghost" disabled={locked} onClick={()=>{const order=[...current.assets];[order[index-1],order[index]]=[order[index],order[index-1]];edit({assets:order});}}><ChevronLeft/></Button>}</div>;
    })}</div></details>:null}
-   {savedCurrent?<CreativeReview key={current.id} content={content} destinationId={current.id} destinationLabel={label} selectedAssets={current.assets} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
+   {savedCurrent?<CreativeReview key={current.id} content={content} destinationId={current.id} destinationLabel={label} video={isVideo} selectedAssets={current.assets} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
     setSnapshot(prior=>prior?{...prior,creative}:prior);
     setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
-   }}/>:<p>Save this destination to upload its graphics.</p>}
+   }}/>:<p>Save changes to enable uploads for this destination.</p>}
    {!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&current.manualPosted!==false)} onClick={()=>void save(undefined,true)}>Mark Posted</Button></div>}
+   {postLinkFields?.(current)}
    {auto&&!approved&&!publishingInProgress&&<div className="destination-review">
     {!accountAvailable?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!imagesReady?<p>{current.format==='Photo'?'Select one image':'Select at least two images'} and approve the graphics above.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>A marketing head or administrator can approve this version.</p>}
    </div>}
@@ -163,7 +176,6 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
    {canEdit&&snapshot?.writable&&<div className="destination-actions"><Button type="button" variant="ghost" disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>Remove destination</Button></div>}
 
   </article>}
-  {!current&&originalVisualCopy&&<details className="destination-caption"><summary>Original words on visuals</summary><p className="meta-publishing-caption">{originalVisualCopy}</p></details>}
   {!modeChanged&&<div className="destination-actions">
    {canEdit&&snapshot?.writable&&<Button type="button" disabled={locked||!dirty} onClick={()=>void save()}>Save destinations</Button>}
    {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>}
@@ -193,12 +205,12 @@ function GrowingText({label,value,maxLength,readOnly,onChange}:{label:string;val
  return <label className="destination-copy">{label}<textarea ref={field} rows={3} value={value} maxLength={maxLength} readOnly={readOnly} onChange={e=>onChange(e.target.value)}/></label>;
 }
 
-function MediaPreview({content,images}:{content:string;images:{id:string;name:string;thumbnail:string;preview:string}[]}) {
+function MediaPreview({content,images}:{content:string;images:{id:string;name:string;thumbnail:string;preview:string;mediaType?:'video'}[]}) {
  const strip=useRef<HTMLDivElement>(null);
  const move=(direction:number)=>strip.current?.scrollBy({left:direction*(strip.current?.clientWidth??0),behavior:'auto'});
  const url=(key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
  return <section className="destination-preview" aria-label="Media previews">
   <header><h5>Media preview</h5>{images.length>1&&<div className="destination-actions"><Button type="button" size="sm" variant="ghost" onClick={()=>move(-1)} aria-label="Previous images"><ChevronLeft/></Button><Button type="button" size="sm" variant="ghost" onClick={()=>move(1)} aria-label="Next images"><ChevronRight/></Button></div>}</header>
-  <div className="destination-strip" ref={strip}>{images.map(({id,name,thumbnail,preview},index)=><a key={id} href={url(preview)} target="_blank" rel="noopener noreferrer"><img src={url(thumbnail)} alt={name} loading="lazy"/><span>{index+1}</span></a>)}</div>
+  <div className="destination-strip" ref={strip}>{images.map(({id,name,thumbnail,preview,mediaType},index)=><a key={id} href={url(preview)} target="_blank" rel="noopener noreferrer">{mediaType==='video'?<span className="destination-video-tile"><SquarePlay aria-hidden="true"/>{name}</span>:<img src={url(thumbnail)} alt={name} loading="lazy"/>}<span>{index+1}</span></a>)}</div>
  </section>;
 }

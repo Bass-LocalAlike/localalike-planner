@@ -176,3 +176,6 @@
 .content-creator-results small{color:var(--muted-foreground);font-size:12px}
 .content-relations-section input[type=search]{width:100%;max-width:360px;font-size:14px}
 .ugc-project-creators{display:grid;gap:12px;padding:16px 24px;overflow:auto}
+
+.studio-content-editor .content-plan-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;align-items:start}
+.studio-content-editor .content-plan-row + .content-asset-editor{margin-top:12px}
