@@ -56,3 +56,40 @@ const confirmedParent={...parentJob,state:'saved',finishedAt:20,result:{complete
 const confirmedView=studioQueueOverlay(parentData,0,[confirmedParent]);assert.equal(confirmedView.tables.Planner.rows[0].values[0],'Posted');assert.equal(confirmedView.tables.Tracker.rows[0].values[0],'Completed');assert.equal(confirmedView.tables.Tracker.rows[1].values[0],'Not Started');assert.equal(parentData.tables.Tracker.rows[0].values[0],'Pending Review');
 const cascadeQueue=harness(async()=>({id:'M275',completedTaskIds:['T495'],completedTaskStatus:'Completed'}));await cascadeQueue.q.enqueue({...input('parent-cascade-receipt','Planner:M275',parentJob.payload),url:'/api/studio'});await idle(cascadeQueue.q);assert.deepEqual(cascadeQueue.storage.read()[0].result.completedTaskIds,['T495']);
 console.log('PASS confirmed parent/task status updates are shown together, retained across reload and never guessed while pending.');
+
+// A slow request must not hold independent work, even when it arrives after the worker is waiting.
+const slowGate=deferred(),parallelSent=[];
+const parallel=harness(async job=>{parallelSent.push(job.id);if(job.id==='slow')await slowGate.promise;return {ok:true};});
+await parallel.q.enqueue(input('slow','Planner:slow'));await tick();
+await parallel.q.enqueue(input('slow-successor','Planner:slow'));await tick();
+await parallel.q.enqueue(input('fast','Tracker:fast'));await tick();await tick();
+assert.equal(parallel.q.jobs.find(j=>j.id==='fast').state,'saved','late independent job saves while earlier request remains in flight');
+assert.equal(parallel.q.jobs.find(j=>j.id==='slow').state,'saving');
+assert(!parallelSent.includes('slow-successor'),'same-record successor still waits');
+const parallelTab=new SaveQueue(parallel.storage,async()=>{throw Error('second tab must not send');},parallel.exclusive);
+await parallelTab.run();assert.equal(parallel.q.jobs.find(j=>j.id==='slow').attempts,1);
+slowGate.resolve();await idle(parallel.q);assert.equal(parallel.q.jobs.find(j=>j.id==='slow-successor').state,'saved');
+// Concurrency is bounded while slow requests are outstanding.
+const capGate=deferred();let inflight=0,peak=0;
+const capped=harness(async()=>{inflight++;peak=Math.max(peak,inflight);await capGate.promise;inflight--;return {};});
+for(let i=0;i<6;i++)await capped.q.enqueue(input('cap-'+i,'Tracker:'+i));
+await tick();assert.equal(peak,3);capGate.resolve();await idle(capped.q);assert.equal(capped.done.length,6);assert.equal(peak,3);
+console.log('PASS late independent saves bypass slow requests, same-record order and cross-tab ownership survive, and concurrency is bounded.');
+// Durable browser saves do not trap navigation; an interrupted in-flight entry is retained.
+const {startSaveQueue,enqueueSave,queueSnapshot}=await import('../lib/save-queue');
+const priorGlobals=Object.fromEntries(['window','navigator','localStorage','fetch'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+const browserWindow=new EventTarget(),browserDisk=new Map(),browserGate=deferred();
+try{
+ Object.defineProperty(globalThis,'window',{configurable:true,value:browserWindow});
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks:{request:async(_name,_options,run)=>run({})}}});
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>browserDisk.get(key)||null,setItem:(key,value)=>browserDisk.set(key,value)}});
+ Object.defineProperty(globalThis,'fetch',{configurable:true,value:async()=>{await browserGate.promise;return {ok:true,json:async()=>({ok:true})};}});
+ startSaveQueue('test@example.invalid');
+ await enqueueSave(input('browser-durable','Planner:browser'));await tick();
+ const leaving=new Event('beforeunload',{cancelable:true});browserWindow.dispatchEvent(leaving);
+ assert.equal(leaving.defaultPrevented,false,'durable background saves must not block leaving the page');
+ assert.equal(JSON.parse([...browserDisk.values()][0])[0].id,'browser-durable');
+ browserGate.resolve();for(let i=0;i<100&&queueSnapshot()[0]?.state!=='saved';i++)await tick();
+ assert.equal(queueSnapshot()[0]?.state,'saved');
+}finally{browserGate.resolve();for(const [key,descriptor]of Object.entries(priorGlobals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
+console.log('PASS durable browser queue retains proposals without blocking page navigation.');

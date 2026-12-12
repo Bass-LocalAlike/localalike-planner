@@ -11,7 +11,7 @@ export function saveJobHref(job:SaveJob):string{
 }
 export type QueueStorage={read:()=>SaveJob[];write:(jobs:SaveJob[])=>void};
 export class SaveQueue {
- jobs:SaveJob[]=[];listeners=new Set<()=>void>();running=false;
+ jobs:SaveJob[]=[];listeners=new Set<()=>void>();running=false;private rerun=false;private wake?:()=>void;
  constructor(private storage:QueueStorage,private send:(job:SaveJob)=>Promise<Record<string,unknown>>,private exclusive:<T>(name:string,run:()=>Promise<T>,optional?:boolean)=>Promise<T|undefined>,private onSaved:(job:SaveJob)=>void=()=>{}){this.reload();}
  reload(){this.jobs=this.storage.read();this.emit();}
  private emit(){this.listeners.forEach(fn=>fn());}
@@ -28,11 +28,13 @@ export class SaveQueue {
  }
  async retry(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.state==='failed'){j.state='queued';j.error='';}});void this.run();}
  async stop(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.url==='/api/ugc/relationships'&&j.attempts>0)throw Error('This relationship may be partly saved. Retry the same request to reconcile both sheets.');if(j&&['failed','queued'].includes(j.state)){j.state='stopped';j.finishedAt=Date.now();}});void this.run();}
- async run(){if(this.running)return;this.running=true;try{await this.exclusive('worker',async()=>{
+ async run(){if(this.running){this.rerun=true;this.wake?.();return;}this.rerun=false;this.running=true;try{await this.exclusive('worker',async()=>{
   // Holding the worker lock proves no other tab is still sending the retained requests.
   await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
-  for(;;){let next:SaveJob|undefined;await this.change(jobs=>{next=jobs.find((j,i)=>j.state==='queued'&&!jobs.slice(0,i).some(p=>p.entity===j.entity&&['failed','saving','queued'].includes(p.state)));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
-   if(!next)break;const job=next;
+  // One cross-tab owner, with at most three independent records in flight.
+  // Never parallelize successors of a failed, queued or in-flight record.
+  const active=new Set<Promise<void>>();
+  const send=async(job:SaveJob)=>{
    try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row,...(Array.isArray(result.completedTaskIds)?{completedTaskIds:result.completedTaskIds,completedTaskStatus:result.completedTaskStatus}:{})};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
     // Only a never-sent successor may adopt the returned version of its own predecessor.
     const following=jobs.find(x=>x.entity===j.entity&&x.state==='queued'&&x.attempts===0&&x.createdAt>=j.createdAt);
@@ -40,8 +42,15 @@ export class SaveQueue {
     if(following&&j.url.startsWith('/api/kpi')){const record=result.record as {version?:string}|undefined,kpi=result.kpi as {definition?:{Version?:unknown}}|undefined;const version=record?.version??kpi?.definition?.Version;if(version!==undefined)following.payload.expectedVersion=version;}
    }});if(saved)this.onSaved(saved);
    }catch(error){await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='failed';j.error=error instanceof Error?error.message:'Save not confirmed. Retry the retained request.';}});}
-  }
- },true);}finally{this.running=false;}}
+  };
+  try{for(;;){
+   this.rerun=false;const wake=new Promise<void>(resolve=>{this.wake=resolve;});let next:SaveJob|undefined;
+   if(active.size<3){await this.change(jobs=>{next=jobs.find((j,i)=>j.state==='queued'&&!jobs.slice(0,i).some(p=>p.entity===j.entity&&['failed','saving','queued'].includes(p.state)));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
+   }
+   if(next){const task=send(next);active.add(task);void task.then(()=>active.delete(task),()=>active.delete(task));continue;}
+   if(!active.size)break;await Promise.race([...active,wake]);
+  }}finally{await Promise.allSettled(active);}
+ },true);}finally{this.wake=undefined;this.running=false;if(this.rerun)void this.run();}}
 }
 let owner='',queue:SaveQueue|null=null;
 const EMPTY:SaveJob[]=[];
@@ -70,7 +79,8 @@ export function startSaveQueue(email:string){
  window.addEventListener('storage',event=>{if(event.key===key){queue?.reload();void queue?.run();}});
  window.addEventListener('online',()=>void queue?.run());
  window.addEventListener('focus',()=>{queue?.reload();void queue?.run();});
- window.addEventListener('beforeunload',event=>{if(queue?.jobs.some(j=>['queued','saving'].includes(j.state))){event.preventDefault();event.returnValue='';}});
+ // Queued changes are durable before the editor closes. Navigation must remain
+ // available; interrupted requests resume with their original receipt ID on return.
  void queue.run();
 }
 export async function enqueueSave(input:Omit<SaveJob,'id'|'state'|'createdAt'|'attempts'>){if(!queue)throw Error('Your save queue is still loading. Try Save again.');const job=await queue.enqueue(input);window.dispatchEvent(new Event('la-save-accepted'));return job;}
