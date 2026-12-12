@@ -4,7 +4,7 @@ import {CreativeError, studioAssetAccess, studioAssetAccessFor} from './creative
 import {loadCreative} from './creative-store';
 import {creativeApproved,currentVersion} from './creative-model';
 import {value} from './model';
-import {destinationUrl, directDestination, plannedDestinations, type Destination} from './destinations';
+import {destinationUrl, directDestination, plannedDestinations, videoFormat, type Destination} from './destinations';
 
 async function read(content: string, write = false, actor?: string) {
  const access = actor ? await studioAssetAccessFor(content,actor,write) : await studioAssetAccess(content,write);
@@ -46,6 +46,7 @@ export async function saveDestinations(content: string, revision: number, input:
    language:field('language',40),format:field('format',40),caption:field('caption',5000),copy:field('copy',8000),
    assets:raw.assets,mediaUrl:field('mediaUrl',2000),liveUrl:field('liveUrl',2000),
   };
+  if(raw.autoVideo===true&&item.pageId&&videoFormat(item.format))item.autoVideo=true;
   if(raw.brief!==undefined)item.brief=field('brief',24000);
   if (!item.channel || !/^[\w-]+$/.test(item.id) || (item.pageId && !/^\d+$/.test(item.pageId))) throw new CreativeError('Choose a channel and account.');
   if (!Array.isArray(item.assets) || item.assets.length > 20 || item.assets.some(id=>typeof id !== 'string' || id.length>80) || new Set(item.assets).size !== item.assets.length) throw new CreativeError('Invalid media selection.');
@@ -57,8 +58,14 @@ export async function saveDestinations(content: string, revision: number, input:
   const fingerprint = ({approvedRevision,liveUrl,manualPosted,...draft}:Destination) => JSON.stringify(draft);
   if (prior && fingerprint(prior) === fingerprint(item) && prior.approvedRevision !== undefined) item.approvedRevision = prior.approvedRevision;
   if (approve === item.id) {
-   if (directDestination(item) && (item.format==='Photo' ? item.assets.length!==1 : item.assets.length<2)) throw new CreativeError('Choose one image for a photo or at least two for a carousel.');
-   if (directDestination(item)&&creative.state.assets.some(asset=>item.assets.includes(asset.id)&&currentVersion(asset).mediaType)) throw new CreativeError('Auto-publish requires images.');
+   if(directDestination(item)){
+    const video=videoFormat(item.format);
+    if(video||item.format==='Photo'){
+     if(item.assets.length!==1)throw new CreativeError(video?'Choose one video.':'Choose one image.');
+    }else if(item.assets.length<2)throw new CreativeError('Choose at least two images for a carousel.');
+    if(creative.state.assets.some(asset=>item.assets.includes(asset.id)&&Boolean(currentVersion(asset).mediaType)!==video))
+     throw new CreativeError(video?'Choose a video file.':'Choose image files.');
+   }
    if (!item.assets.length && !item.mediaUrl) throw new CreativeError('Add media before approving.');
    if (item.assets.length && (!creativeApproved(creative.state) || item.assets.some(id=>!creative.state.assets.some(asset=>asset.id===id)))) throw new CreativeError('Approve the selected graphics in Creative first.');
    item.approvedRevision = creative.revision;

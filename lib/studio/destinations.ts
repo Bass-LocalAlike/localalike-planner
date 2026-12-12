@@ -13,6 +13,7 @@ export type Destination = {
  liveUrl: string;
  approvedRevision?: number;
  manualPosted?: boolean;
+ autoVideo?: boolean;
 };
 
 export function plannedDestinations(platforms: string, caption: string, copy = ''): Destination[] {
@@ -38,8 +39,12 @@ export function destinationUrl(value: string) {
  } catch { return false; }
 }
 
+export function autoPublishFormats(channel:string) {
+ return channel==='Instagram'?['Photo','Carousel','Video','Reel']:['Photo','Carousel','Video'];
+}
+
 export function directDestination(destination: Destination) {
- return !!destination.pageId && canAutoPublish(destination.channel) && ['Photo','Carousel'].includes(destination.format);
+ return !!destination.pageId && canAutoPublish(destination.channel) && autoPublishFormats(destination.channel).includes(destination.format) && (!videoFormat(destination.format)||destination.autoVideo===true);
 }
 
 export function canAutoPublish(channel: string) {
@@ -47,5 +52,7 @@ export function canAutoPublish(channel: string) {
 }
 
 export function autoPublishSettings(destination: Destination,account: string,pageId: string) {
- return {account,pageId,format:destination.assets.length>1?'Carousel':'Photo'};
+ const autoVideo=videoFormat(destination.format);
+ const format=autoVideo?(destination.channel==='Instagram'?'Reel':'Video'):destination.assets.length>1?'Carousel':'Photo';
+ return {account,pageId,format,autoVideo};
 }

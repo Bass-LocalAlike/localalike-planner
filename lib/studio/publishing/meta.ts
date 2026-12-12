@@ -27,9 +27,9 @@ export async function publishingPage(pageId:string,platform:SocialPlatform,verif
  return page;
 }
 export async function metaPublishPost(path:string,token:string,params:Record<string,string>){
- let response:Response;try{response=await fetch(GRAPH+'/'+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{throw new MetaPublishingError('Meta did not confirm the request.');}
+ let response:Response;try{response=await fetch((path.endsWith('/videos')?GRAPH.replace('graph.facebook.com','graph-video.facebook.com'):GRAPH)+'/'+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{throw new MetaPublishingError('Meta did not confirm the request.');}
  let body:{id?:string;error?:{code?:number;error_subcode?:number}};try{body=await response.json();}catch{throw new MetaPublishingError('Meta returned an unreadable response.');}
- if(!response.ok||body.error)throw new MetaPublishingError('Meta rejected this request'+(body.error?.code?' (code '+body.error.code+')':'')+'. Check connection, image format and account restrictions.',response.status>=400&&response.status<500);
+ if(!response.ok||body.error)throw new MetaPublishingError('Meta rejected this request'+(body.error?.code?' (code '+body.error.code+')':'')+'. Check connection, media format and account restrictions.',response.status>=400&&response.status<500);
  if(!body.id||!/^\d+(?:_\d+)?$/.test(body.id))throw new MetaPublishingError('Meta did not return a post or media ID.');
- return body.id;
+ return String(body.id);
 }
