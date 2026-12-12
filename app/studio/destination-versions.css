@@ -26,3 +26,8 @@
 .destination-review p, .destination-next-step { margin:0; color:var(--muted-foreground); }
 .destination-publish-controls { display:grid; gap:10px; justify-items:start; }
 .destination-publish-controls .destination-actions { align-items:end; }
+
+.destination-tabs{position:sticky;top:0;z-index:3;flex-wrap:nowrap;overflow-x:auto;padding:8px;background:var(--card);border-bottom:1px solid var(--border)}
+.destination-tabs button{flex:none}
+.destination-tabs button[aria-pressed="true"]{background:var(--primary);color:var(--primary-foreground)}
+.destination-strip a > .destination-video-tile{position:static;display:grid;align-content:center;justify-items:center;gap:6px;aspect-ratio:1;overflow-wrap:anywhere;background:var(--muted)}

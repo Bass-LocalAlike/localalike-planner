@@ -7,6 +7,7 @@ export type Destination = {
  format: string;
  caption: string;
  copy: string;
+ brief?: string;
  assets: string[];
  mediaUrl: string;
  liveUrl: string;
@@ -27,6 +28,8 @@ export function plannedDestinations(platforms: string, caption: string, copy = '
   };
  });
 }
+
+export const videoFormat = (format:string) => /^(video|reel)$/i.test(format);
 
 export function destinationUrl(value: string) {
  try {
