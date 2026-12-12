@@ -973,3 +973,14 @@ Proof: full npm run check passed on the final source, including production build
 Blocker: the original development-task card remains unidentified, so no unrelated business card was used for Update visible progress. Result and proof are retained in this handoff and the cutover record.
 
 Next: release work is complete. Comprehensive code rollback is `dpl_Ev11V2JuKEdkRTeiU6qFsCjYdXW8`. Rolling code back does not restore tasks users have already permanently deleted.
+
+
+## Readable actions and consistent timeline metrics
+
+Result: PRs #388–390 are deployed on exact source `0eba337aa603a03d1f846d34709b9cbb823d6957`, READY deployment `dpl_2cyXEvMxXJkuCA26WhJf3z4DNi7p`. Planner and tracking aliases resolve to this release. Shared List actions use opaque primary and secondary surfaces with clear text contrast on neutral and coloured rows. Week task/customer metrics share font size, weight, line height, colour, track thickness and baseline. Equal metric slots prevent customer percentages from clipping.
+
+Proof: full npm run check passed for each source change. Live Chrome verification covered the Executive Work Hub light/coloured task action rows and Marketing Work Hub Week. Final visible task/customer labels both measured 11px, weight 500 and line-height 14px; paired tracks measured 3px at identical vertical positions. Customer labels fit fully (92px text/92px available), with the combined metric slot at 260px. Verification changed no business records or posting settings.
+
+Blocker: the original development-task card remains unidentified; no unrelated card was used for Update visible progress. Release proof is retained here and in the cutover record.
+
+Next: release complete. Comprehensive rollback before this contrast/typography batch is `dpl_5PCbhZbMGNvDWHArs8pgwMKF7bcL`.
