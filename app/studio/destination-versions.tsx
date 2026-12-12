@@ -103,7 +103,7 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
   return asset?[{...currentVersion(asset),id}]:[];
  })??[];
  return <section className="content-card destination-editor" aria-label="Publishing destinations">
-  <h3>Destinations</h3>
+  <h3>Contents by destination</h3>
   {!snapshot&&!draft.error&&<p role="status">Loading destinations…</p>}
   {canEdit&&snapshot?.writable&&<div className="destination-add">
    <label>Channel<select aria-label="Channel to add" value={choice} disabled={locked} onChange={e=>setChoice(e.target.value)}>
@@ -117,7 +117,7 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
    {choice==='Other'&&<label>Channel name<input value={custom} maxLength={80} disabled={locked} onChange={e=>setCustom(e.target.value)}/></label>}
    <Button type="button" variant="outline" disabled={locked||!choice||(choice==='Other'&&!custom.trim())} onClick={add}>Add destination</Button>
   </div>}
-  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>)}</div>
+  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><Button key={item.id} type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>) }{current&&canEdit&&snapshot?.writable&&<Button type="button" variant="ghost" aria-label={"Remove "+label+" destination"} disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>×</Button>}</div>
   {snapshot&&!versions.length&&<p>No channels listed.</p>}
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
@@ -149,13 +149,9 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
    {publishingInProgress&&<p className="destination-next-step">Cancel the pending publishing review to change the posting mode.</p>}
    {auto&&isVideo&&<p className="destination-next-step">Select one MP4 to {current.channel==='Instagram'?'publish as a Reel':'publish on Facebook'}.</p>}
    {configuringAuto&&!connectedAccounts.length&&<p className="destination-next-step">Connect a {current.channel} account to use Auto-publish.</p>}
-   {modeChanged&&<div className="destination-actions">
-    <Button type="button" disabled={locked} onClick={()=>void save()}>Save destinations</Button>
-    <Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>
-   </div>}
    <details className="destination-caption"><summary>Creative brief</summary><div className="content-direct-editor"><RichBrief label="Creative brief" value={current.brief??originalBrief} onChange={brief=>edit({brief})} readOnly={locked}/></div></details>
-   <GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/>
-   <details className="destination-caption" open><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
+   <details className="destination-caption"><summary>Words on visuals</summary><GrowingText label="Words on visuals" value={current.copy} maxLength={8000} readOnly={locked} onChange={copy=>edit({copy})}/></details>
+   <details className="destination-caption"><summary>Caption</summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
    {previews.length>0&&<MediaPreview content={content} images={previews}/>}
    {current.mediaUrl&&destinationUrl(current.mediaUrl)&&<a href={current.mediaUrl} target="_blank" rel="noopener noreferrer">Open linked media</a>}
    {availableAssets.length? <details className="destination-image-settings"><summary>Choose and order {isVideo?'videos':'images'}</summary><div className="destination-image-options">{availableAssets.map(asset=>{
@@ -173,13 +169,10 @@ export default function DestinationVersions({content,draft,accounts=[],canEdit=f
     {!accountAvailable?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!mediaReady?<p>{isVideo?'Select one video':current.format==='Photo'?'Select one image':'Select at least two images'} and approve the media above.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>A marketing head or administrator can approve this version.</p>}
    </div>}
    {(approved||publishingInProgress)&&actions?.(current,dirty)}
-   {canEdit&&snapshot?.writable&&<div className="destination-actions"><Button type="button" variant="ghost" disabled={locked||publishingInProgress} onClick={()=>setVersions(list=>list.filter(item=>item.id!==current.id))}>Remove destination</Button></div>}
+
 
   </article>}
-  {!modeChanged&&<div className="destination-actions">
-   {canEdit&&snapshot?.writable&&<Button type="button" disabled={locked||!dirty} onClick={()=>void save()}>Save destinations</Button>}
-   {snapshot&&dirty&&<Button type="button" variant="ghost" disabled={locked} onClick={discard}>Discard edits</Button>}
-  </div>}
+
  </section>;
 }
 
