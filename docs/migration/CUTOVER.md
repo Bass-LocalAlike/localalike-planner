@@ -955,3 +955,7 @@ Rollback: pre-compact shared-popup deployment `dpl_6V2syQwLNH8d3EpL7TQxqq4xhAWD`
 Production deployment `dpl_CsYdEbeg2XWMxsYFZfHbrmLroK9J` is READY on source `a35bfee93483b9d31a376719b24268b9ccad9fd3` (PR #367). Planner and tracking aliases resolve to this deployment. Full npm run check passed, including build and contrast checks.
 
 Live browser verification on M201 — Who It’s For | Mae Sa Noi confirmed Ready to Post, editable overview fields, readiness and next action together, Creators tab, Ownership disclosure, inline backup link, one manual post-link input, footer save controls, collapsed creative sections, and the destination selector flush below the workspace navigation while scrolling. Existing saved destinations remain Manual. Verification submitted no records or social posts. Uses existing site tokens. Rollback is `dpl_9g91eYJqwhwCJg5dTDxY7tqiWuB7`.
+
+## Studio disclosure polish
+
+Production `dpl_5jF2tMvqkGiR5aR6CWvMMtQhJSxy` is READY on `2a4d69da61489b2b782902b9d66b17a48de477fa` (PR #369), serving Planner and tracking aliases. Full npm run check passed. Live Chrome verification on M201 — Who It’s For | Mae Sa Noi confirmed compact one-row readiness, inline backup link, concise next action, disclosures beside Workspace, single-click assignment ownership with loaded evidence, one visible Words on visuals heading, expanded divider removal, site chevrons, and separate hidden remove controls per destination. No content edits were submitted. Rollback is `dpl_CsYdEbeg2XWMxsYFZfHbrmLroK9J`.
