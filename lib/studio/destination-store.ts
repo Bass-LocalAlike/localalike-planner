@@ -55,6 +55,7 @@ export async function saveDestinations(content: string, revision: number, input:
   const prior = versions.find(v=>v.id===item.id);
   if (markPosted === item.id && (!item.liveUrl || directDestination(item))) throw new CreativeError('Add the live link for this manual post.');
   item.manualPosted = markPosted === item.id || (!!item.liveUrl && item.liveUrl === prior?.liveUrl && prior.manualPosted !== false);
+  item.publishedAt = markPosted === item.id ? (prior?.liveUrl===item.liveUrl?prior?.publishedAt:undefined) || new Date().toISOString() : prior?.publishedAt;
   const fingerprint = ({approvedRevision,liveUrl,manualPosted,...draft}:Destination) => JSON.stringify(draft);
   if (prior && fingerprint(prior) === fingerprint(item) && prior.approvedRevision !== undefined) item.approvedRevision = prior.approvedRevision;
   if (approve === item.id) {

@@ -28,6 +28,13 @@ export class PrivateFiles {
  async head(key:string){checkKey(key);const row=await this.db.prepare('SELECT key,blob_url,size,content_type,metadata_json FROM portable_files WHERE key=?').bind(key).first<FileMetadata>();if(!row)return null;
   privateUrl(row.blob_url);return {key:row.key,size:row.size,httpMetadata:{contentType:row.content_type},customMetadata:JSON.parse(row.metadata_json) as Record<string,string>};
  }
+ async delete(key:string){
+  checkKey(key);
+  const row=await this.db.prepare('SELECT blob_url FROM portable_files WHERE key=?').bind(key).first<{blob_url:string}>();
+  if(!row)return;
+  await this.provider.remove(privateUrl(row.blob_url));
+  await this.db.prepare('DELETE FROM portable_files WHERE key=? AND blob_url=?').bind(key,row.blob_url).run();
+ }
  async list(options:{prefix:string;limit:number}){
   if(!options.prefix||!Number.isInteger(options.limit)||options.limit<1||options.limit>1000)throw Error('A bounded object prefix is required.');
   const rows=await this.db.prepare('SELECT key,size FROM portable_files WHERE substr(key,1,?)=? ORDER BY key LIMIT ?').bind(options.prefix.length,options.prefix,options.limit+1).all<{key:string;size:number}>();

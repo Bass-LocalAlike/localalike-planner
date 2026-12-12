@@ -2,7 +2,7 @@ export type CreativeVersion={id:string;original:string;preview:string;thumbnail:
 export type CreativeAsset={id:string;destinationId?:string;versions:CreativeVersion[]};
 export type CreativeComment={id:string;asset:string;version:string;x:number;y:number;text:string;by:string;at:string;resolved:boolean};
 export type CreativeApproval={manifest:string;by:string;at:string;invalidatedAt?:string};
-export type CreativeState={assets:CreativeAsset[];archived?:CreativeAsset[];comments:CreativeComment[];approvals:CreativeApproval[]};
+export type CreativeState={mediaDeletedAt?:string;assets:CreativeAsset[];archived?:CreativeAsset[];comments:CreativeComment[];approvals:CreativeApproval[]};
 export type CreativeSnapshot={revision:number;state:CreativeState;writable:boolean;canApprove:boolean;uploadsEnabled:boolean};
 export type CreativeCommand={action:'attach'|'reorder'|'comment'|'resolve'|'approve'|'remove'|'restore';revision:number;destinationId?:string;asset?:string;version?:string;upload?:string;order?:string[];x?:number;y?:number;text?:string;comment?:string;resolved?:boolean};
 export const emptyCreative=():CreativeState=>({assets:[],comments:[],approvals:[]});
