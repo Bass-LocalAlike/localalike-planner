@@ -6,7 +6,8 @@ let actor='bass@localalike.com',role='owner',view=true,edit=true,postEdit=true,s
 const headers=['Content Title','Caption','Platform','Prior/Status','Publish Date','FB Post','IG Post'];const record={id:'M130',row:2,values:['Fixture','Saved caption','LA: Facebook, LA: Instagram','Urgent','2026-12-03','','']};
 const table={sheet:'Planner',schema:{headers,fields:headers.map((name,i)=>({name,column:i+1,editable:true}))},rows:[record]},page={id:'572501476612707',name:'Local Alike',access_token:'fixture-page-token',tasks:['CREATE_CONTENT'],instagram_business_account:{id:'9000000000001',username:'localalike'}};
 const objects=new Map(),publicPosts=new Map(),calls=[],sentLinks=[];const stream=bytes=>new ReadableStream({start(c){c.enqueue(bytes);c.close();}});
-const env={DB:db,BUCKET:{async get(key){const bytes=objects.get(key);return bytes?{body:stream(bytes),size:bytes.length,customMetadata:{contentId:'M130'}}:null}}};
+const videoKey='studio-assets/M130/test.mp4';
+const env={DB:db,BUCKET:{async head(key){const bytes=objects.get(key);return bytes?{size:bytes.length,customMetadata:{contentId:'M130'},httpMetadata:{contentType:key===videoKey?'video/mp4':'image/png'}}:null},async get(key){const metadata=await this.head(key);return metadata?{...metadata,body:stream(objects.get(key))}:null}}};
 async function graph(target,token,params){
  if(target==='debug_token')return {data:{is_valid:true,app_id:'1426024552882115',profile_id:page.id,scopes,granular_scopes:granular}};
  if(target.endsWith('/published_posts')||target.endsWith('/media'))return {data:[...publicPosts.values()]};
@@ -121,6 +122,55 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  assert.equal((await scheduleRoute.POST(req(schedulerHeaders))).status,200);
  assert.equal(calls.filter(c=>c.path.endsWith('/feed')).length,postsBefore+1,'signed scheduled steps publish exactly once');
  actor='bass@localalike.com';
+
+ const {advancePublishing}=load('lib/studio/publishing/engine.ts');
+ const {validateDraft}=load('lib/studio/publishing/model.ts');
+ const mp4=Buffer.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
+ objects.set(videoKey,mp4);
+ const video={...version,mediaType:'video',original:videoKey,size:mp4.length,digest:Buffer.from(await crypto.subtle.digest('SHA-256',mp4)).toString('hex')};
+ const videoJobId=crypto.randomUUID();
+ sql.prepare("INSERT INTO studio_publishing (id,content_id,page_id,platform,status,payload_json,checkpoint_json,created_at,updated_at) VALUES (?,'M130','video-test','facebook','preparing',?,'{}','2000-01-01','2000-01-01')")
+  .run(videoJobId,JSON.stringify({...fb.payload,video:true,graphics:[video]}));
+ const videoUrl=await media.publishingMediaUrl(videoJobId,0);
+ actor=null;
+ const head=await mediaRoute.HEAD(new Request(videoUrl,{method:'HEAD'}));
+ assert.equal(head.headers.get('Content-Type'),'video/mp4');
+ assert.equal(head.headers.get('Content-Length'),String(mp4.length));
+ const partial=await mediaRoute.GET(new Request(videoUrl,{headers:{Range:'bytes=4-7'}}));
+ assert.equal(partial.status,206);
+ assert.equal(await partial.text(),'ftyp');
+ assert.equal((await mediaRoute.GET(new Request(videoUrl.replace(/sig=.*/,'sig=invalid')))).status,404);
+ actor='bass@localalike.com';
+ const videoDraft={pageId:page.id,platform:'facebook',assets:[video.id],caption:'Test clip'};
+ const videoState={assets:[{id:video.id,versions:[video]}]};
+ assert.throws(()=>validateDraft(videoDraft,videoState),/image files/);
+ assert.equal(validateDraft(videoDraft,videoState,true)[0],video);
+ const manualVideo={...legacy[0],format:'Video',assets:[video.id]};
+ assert.equal(directDestination({...manualVideo,pageId:page.id}),false,'legacy videos require explicit opt-in');
+ assert.equal(directDestination({...manualVideo,...autoPublishSettings(manualVideo,'Local Alike',page.id)}),true);
+
+ for(const platform of ['facebook','instagram']){
+  const job={...fb,status:'ready',payload:{...fb.payload,platform,video:true,graphics:[video],caption:'Test clip'},checkpoint:{media:[]}};
+  const requests=[];
+  const port={save:async()=>{},mediaUrl:async()=> 'https://example.test/signed.mp4',post:async(path,params)=>{requests.push({path,params});return '123';},
+   read:async(path,params)=>params.fields==='status_code'?{status_code:'FINISHED'}:platform==='facebook'
+    ?{id:'123',status:{video_status:'ready'},permalink_url:'/page/videos/123/'}
+    :{id:'123',permalink:'https://www.instagram.com/reel/abcd/'}};
+  for(let step=0;step<8&&job.status!=='published';step++)await advancePublishing(job,port);
+  assert.equal(job.status,'published');
+  assert.equal(requests.length,platform==='facebook'?1:2);
+  if(platform==='facebook')assert.deepEqual(requests[0],{path:page.id+'/videos',params:{file_url:'https://example.test/signed.mp4',description:'Test clip',published:'true'}});
+  else{
+   assert.equal(requests[0].params.media_type,'REELS');
+   assert.equal(requests[0].params.video_url,'https://example.test/signed.mp4');
+   assert.equal(requests[1].params.creation_id,'123');
+  }
+  await advancePublishing(job,port);
+  assert.equal(requests.length,platform==='facebook'?1:2);
+ }
+ const uncertainVideo={...fb,status:'publishing',payload:{...fb.payload,video:true},checkpoint:{media:[],inflight:true}};
+ await advancePublishing(uncertainVideo,{save:async()=>{},post:async()=>assert.fail('Do not retry a possibly public video')});
+ assert.equal(uncertainVideo.status,'uncertain');
 
  console.log('PASS real SQLite publishing drafts, permissions/granular scopes, frozen approvals, FB/IG receipts, leases, lost-ack duplicate prevention, image conversion/signatures, private access and carousel ordering. Synthetic Meta only; no public post sent.');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{global.fetch=originalFetch});

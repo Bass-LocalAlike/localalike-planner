@@ -8,7 +8,7 @@ import {creativeApproved,currentVersion,type CreativeSnapshot,type CreativeComma
 import './creative-review.css';
 const imageUrl=(content:string,key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
 async function responseJson<T>(response:Response):Promise<T>{const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||'Please try again.');return body as T;}
-export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,destinationId,destinationLabel,video=false,selectedAssets=[]}:{content:string;canEdit:boolean;destinationId?:string;destinationLabel?:string;video?:boolean;selectedAssets?:string[];onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
+export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,destinationId,destinationLabel,video=false,mp4Only=false,selectedAssets=[]}:{content:string;canEdit:boolean;destinationId?:string;destinationLabel?:string;video?:boolean;mp4Only?:boolean;selectedAssets?:string[];onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
  const [snapshot,setSnapshot]=useState<CreativeSnapshot|null>(null),[selected,setSelected]=useState(''),[versionId,setVersionId]=useState('');
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsRefresh,setNeedsRefresh]=useState(false);
  const [annotating,setAnnotating]=useState(false),[point,setPoint]=useState<{x:number;y:number}|null>(null),[text,setText]=useState('');
@@ -22,8 +22,8 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
  },[endpoint]);
  useEffect(()=>{const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load images.');});return()=>abort.abort();},[reload]);
  const state=snapshot?.state;
- const types=video?['video/mp4','video/webm']:['image/jpeg','image/png','image/webp'];
- const fileHelp=video?'MP4 or WebM · up to 20 MB each.':'JPEG, PNG or WebP · up to 20 MB each.';
+ const types=video?(mp4Only?['video/mp4']:['video/mp4','video/webm']):['image/jpeg','image/png','image/webp'];
+ const fileHelp=video?(mp4Only?'MP4 · up to 20 MB each.':'MP4 or WebM · up to 20 MB each.'):'JPEG, PNG or WebP · up to 20 MB each.';
  const noun=video?'video':'image';
  const visibleAssets=state?.assets.filter(asset=>Boolean(currentVersion(asset).mediaType)===video&&(!destinationId||asset.destinationId===destinationId||(!asset.destinationId&&selectedAssets.includes(asset.id))))??[];
  const archived=state?.archived?.filter(asset=>Boolean(currentVersion(asset).mediaType)===video&&(!destinationId||asset.destinationId===destinationId))??[];
