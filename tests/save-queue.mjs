@@ -93,3 +93,29 @@ try{
  assert.equal(queueSnapshot()[0]?.state,'saved');
 }finally{browserGate.resolve();for(const [key,descriptor]of Object.entries(priorGlobals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
 console.log('PASS durable browser queue retains proposals without blocking page navigation.');
+// A failed browser proposal must not hold a separately version-checked current KPI action.
+const failedKpi={...kp('old-conflict'),id:'old-conflict',state:'failed',createdAt:1,attempts:1,error:'Record changed. Refresh before saving.'};
+const freshKpi=(id,version='current',action='kpi.records.verify')=>({...kp(id),payload:{...kp(id).payload,action,expectedVersion:version,verified:true}});
+const guardedAttempts=[];
+const recovered=harness(async job=>{guardedAttempts.push(clone(job));if(job.payload.expectedVersion!=='current')throw Error('Record changed. Refresh before saving.');return {record:{version:'current'}};},[failedKpi]);
+await recovered.q.enqueue(freshKpi('fresh-verification'));await idle(recovered.q);
+assert.equal(recovered.q.jobs.find(j=>j.id==='fresh-verification').state,'saved');
+assert.deepEqual(recovered.storage.read().find(j=>j.id==='old-conflict').payload,failedKpi.payload,'failed proposal retained unchanged');
+await recovered.q.enqueue(freshKpi('stale-verification','old'));await idle(recovered.q);
+assert.equal(recovered.q.jobs.find(j=>j.id==='stale-verification').state,'failed','stale action reaches CAS and is rejected rather than waiting forever');
+assert.deepEqual(guardedAttempts.map(j=>j.id),['fresh-verification','stale-verification']);
+// Do not silently rebase later verification onto edits made after a failed proposal.
+const editGate=deferred();let serverVersion='current',approved=false;
+const noRebase=harness(async job=>{if(job.id==='fresh-edit')await editGate.promise;if(job.payload.expectedVersion!==serverVersion)throw Error('Record changed. Refresh before saving.');if(job.payload.action==='kpi.records.update')serverVersion='edited';else approved=true;return {record:{version:serverVersion}};},[failedKpi]);
+await noRebase.q.enqueue(freshKpi('fresh-edit','current','kpi.records.update'));await tick();
+await noRebase.q.enqueue(freshKpi('review-before-edit','current'));await tick();
+assert.equal(noRebase.q.jobs.find(j=>j.id==='review-before-edit').state,'queued','in-flight same-record request remains ordered');
+editGate.resolve();await idle(noRebase.q);
+assert.equal(approved,false);assert.equal(noRebase.q.jobs.find(j=>j.id==='review-before-edit').payload.expectedVersion,'current');
+assert.equal(noRebase.q.jobs.find(j=>j.id==='review-before-edit').state,'failed');
+// A request without a version cannot use this exception; retained current actions recover on reload too.
+const unversioned=harness(async()=>{throw Error('must remain blocked');},[failedKpi]);
+const unsafe=freshKpi('unversioned');delete unsafe.payload.expectedVersion;await unversioned.q.enqueue(unsafe);await idle(unversioned.q);assert.equal(unversioned.q.jobs.find(j=>j.id==='unversioned').state,'queued');
+const retainedFresh={...freshKpi('retained-current'),id:'retained-current',state:'queued',createdAt:2,attempts:0};
+const reloaded=harness(async job=>({record:{version:job.payload.expectedVersion}}),[failedKpi,retainedFresh]);await reloaded.q.run();assert.equal(reloaded.q.jobs.find(j=>j.id==='retained-current').state,'saved');
+console.log('PASS fresh version-checked KPI actions and retained queues pass old failures, stale requests still fail CAS, proposals remain intact, and verification is never silently rebased across a conflict.');
