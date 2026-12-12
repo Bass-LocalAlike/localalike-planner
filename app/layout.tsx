@@ -6,6 +6,7 @@ import "./save-queue/save-queue.css";
 import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "../components/ui/popup-expand.css";
 import "./ugc.css";
 import "./sales-pipeline.css";
 import "./link-tracker.css";

@@ -4,6 +4,8 @@ import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
+import { PopupExpand } from "@/components/ui/popup-expand"
+
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -48,6 +50,8 @@ function SheetContent({
   className,
   children,
   side = "right",
+  onPointerDownOutside,
+  onInteractOutside,
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
@@ -72,8 +76,11 @@ function SheetContent({
           className
         )}
         {...props}
+        onPointerDownOutside={event=>{if(event.target instanceof Element&&event.target.closest('.is-floating-head,.ai-command-panel')){event.preventDefault();return;}onPointerDownOutside?.(event);}}
+        onInteractOutside={event=>{if(event.target instanceof Element&&event.target.closest('.is-floating-head,.ai-command-panel')){event.preventDefault();return;}onInteractOutside?.(event);}}
       >
         {children}
+        <PopupExpand />
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
