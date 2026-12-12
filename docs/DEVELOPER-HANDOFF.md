@@ -1,5 +1,15 @@
 # Local Alike development handoff
 
+## Creative and Publishing destination layout and scheduler
+
+Production deployment `dpl_BfNG4LQwbRHwzDRGw6Pfc5b5wMR5` is READY on source `2dd2d287259a8303acad5a9b9d0aa1e4aa83792e` (PR #354). Both Planner and tracking aliases returned the exact deployment without alias errors. Creative has destination controls, expanding visual copy and captions, private image upload, and an ordered swipeable preview. Publishing has a collapsible caption, per-channel posting controls, and Bangkok date and time for approved connected feed photos and carousels. Legacy destinations remain manual and retain combined Thai and English. Videos still use media links.
+
+The existing Worker version `62dceb0e-ed48-43cd-8460-299414ea8e3f` retains the hourly Meta refresh and adds a minute trigger. It checks D1 for due approved jobs and sends a signed request to Planner only when work is due. Production `PLANNER_PUBLISH_SCHEDULER_ENABLED=true` uses the existing scheduler secret. The approval owner is re-authorized when the job runs, and the existing durable publishing lease and receipts protect against duplicate sends. Schedule post requires an explicit future time.
+
+Validation: full repository checks and Worker dry run passed. Synthetic tests covered manual marking, unsigned and future-job rejection, revoked access and exact-once scheduled posting. Live verification on M201 — Who It’s For | Mae Sa Noi confirmed the bilingual Creative fields and image control, manual Publishing actions, collapsible caption, Backup folder, and default checked Auto-publish on an unsaved connected destination. Unsigned live scheduler request returned 401. Unsaved test edits were discarded. No live post was scheduled or published during testing.
+
+Rollback: revert Planner to `dpl_EjDFnVeGDHiSEfbEK7NdzGgTMXuj` and Worker to `5aa3ea74-9fd9-475c-9769-6005fcd0a23b`. If rolling back the scheduler, remove its minute trigger while preserving the approved hourly trigger, turn off the production schedule flag for subsequent builds, and review pending jobs before re-enabling.
+
 ## Legacy Planner content defaults to manual posting
 
 Production deployment `dpl_EjDFnVeGDHiSEfbEK7NdzGgTMXuj` is READY on source `3ecc78efe2cd3955770442f92cd488960cce2d08` (PR #352), with Planner and tracking aliases assigned. The existing Final URL is shown as Backup folder. Records that still use the legacy platform list show those channels as manual destinations, with the original caption and words on visuals intact and no Thai/English split. Explicitly saved destination settings take precedence. No bulk rewrite, social post or scheduler change was performed.
