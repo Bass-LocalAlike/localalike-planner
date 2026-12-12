@@ -971,3 +971,9 @@ The existing authenticated Meta scheduler runs cleanup. After all saved destinat
 Production `dpl_3NBn3jkvGRR7S6w6RENyF4hasQeY` is READY on `f396e2544c5db02703268d053cc71487179d2419` (PR #375), with Planner/tracking aliases verified. TaskCard and TaskSectionTabs in app/studio/task-presentation.tsx now serve standalone tasks and expanded linked tasks. TaskEditFields remains the single field layout. Standalone navigation has working Task details and My follow-up and standard footer actions. Parent navigation retains its context-specific sections.
 
 Full npm run check passed. Live Chrome verification covered T453 — Review National Geographic Traveller UK advertising proposal, its follow-up tab, and expanded T435 — Check cutoff bookings and escalate to the Tour team if below minimum within PRJ023 — Mae Sa Noi – Dong Seng Sacred Forest (25 Dec). No records were changed. Rollback is `dpl_QGJikiBLMFibPsVVWc5tZt4634ca`.
+
+## Shared task layout alignment
+
+Production `dpl_DjGd6FKRNu62YJFxVzcX2xGmrAtW` is READY on `43174d17065447a99725dd8b32772f809270e94c` (PRs #377–378), with Planner/tracking aliases verified. Shared task forms use balanced desktop brief/remarks columns, consistent control heights, aligned helper labels, grouped dates and relationships, and date options inside controls. Standalone status uses the record header, task tabs align to the header/body inset, and footer secondary/primary actions form left/right groups. Narrow screens retain stacked text fields.
+
+Full npm run check passed. Live Chrome screenshots on T453 — Review National Geographic Traveller UK advertising proposal verified the inset tab bar, desktop columns, field alignment, header status and grouped footer after refresh. Verification submitted no record changes. Rollback is `dpl_3NBn3jkvGRR7S6w6RENyF4hasQeY`.
