@@ -1,6 +1,6 @@
 # Unified Project Management — gap analysis
 
-Audit date: 13 December 2026. Status: **audit and staged foundation; not a production upgrade or approved migration**.
+Audit date: 13 December 2026. Original audit status: staged foundation. **Bass approved the migration plan on 13 December 2026; the first portfolio/setup increment is now implemented and tested locally, not deployed.**
 
 ## Decision
 
@@ -68,11 +68,11 @@ See [sanitized evidence](audit-evidence.json), [field mapping](FIELD-MAPPING.md)
 
 `lib/projects/category-catalog.ts` stages category administration, immutable category references, exact-request replay/CAS, conservative legacy classification and conditional section selection. `lib/projects/financial-summary.ts` stages integer-satang calculations separating approved commitments, incurred costs, cash payments, outstanding liabilities and unsettled advances. Synthetic tests cover instalments, settlement, unused-advance return and duplicate rejection.
 
-These helpers are intentionally **not imported by production routes or UI**. They are a reviewable first implementation increment, not a live API permission boundary. The full project dashboard, persistence, section UI, finance mutations, supplier credit notes/refunds, API/database permission tests and real-data migration have not been implemented or deployed in this increment.
+The first approved implementation now connects categories and project setup to the existing Marketing dataset properties, receipts and audit transaction. A Project Management portfolio opens the shared RecordEditor and original ProjectTeam map; original task, creator and KPI components remain. Additional milestones, financial mutations, supplier credit notes/refunds, relationship panels and real-data migration remain future increments. See IMPLEMENTATION-1.md for exact coverage and limitations.
 
 ## Acceptance/release status
 
 - Audit, mapping and first staged calculation/category increment: prepared; see recorded test results.
 - Existing production projects and working Marketing features: unchanged.
 - Live category backfill, workbook import, financial approval changes and new public exposure: not performed.
-- Required next decision: approve the concrete migration scope/runbook before live records change, as explicitly required by the brief.
+- Migration scope/runbook approved by Bass in this chat. Backup/restore proof and reconciliation remain prerequisites to live data migration.

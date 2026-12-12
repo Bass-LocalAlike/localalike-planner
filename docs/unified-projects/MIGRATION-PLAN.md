@@ -1,6 +1,8 @@
 # Proposed migration and incremental release plan
 
-**Approval status: not approved. No production migration has been run.**
+**Approval status: approved by Bass in this chat on 13 December 2026.**
+
+Approval reference: Bass's message, ‘approve, ensure you use the exist function useful e.g. team in project etc’. Bass requested reuse of existing useful functions, specifically project team. Backup/restore, reconciliation and acceptance gates below remain required before live backfill/import. No production migration has been run.
 
 The user's brief explicitly says: “Do not delete, overwrite or migrate live spreadsheet records without an approved migration plan.” This plan keeps the source workbook read-only and requires approval before production classification/backfill, financial import or writer cutover. Local code, fixtures and rehearsal can proceed without altering live data.
 
@@ -91,10 +93,10 @@ Proposed records within existing authorities:
 | Source/account/repository/database audit | Completed with documented coverage/limits |
 | Gap analysis and field mapping | Prepared |
 | Staged category/calculation tests | Prepared; see test evidence |
-| Approved live migration plan | Pending Bass's approval |
+| Approved live migration plan | Approved by Bass in this chat on 13 December 2026 |
 | Complete backup + restored-backup proof | Not performed |
-| Admin category API/UI/persistence | Not implemented in this increment |
-| Unified dashboard/shared sections | Not implemented in this increment |
+| Admin category API/UI/persistence | Implemented and tested locally; not deployed |
+| Unified dashboard/shared sections | Portfolio/setup and existing team/task/creator/KPI reuse implemented locally; additional panels remain |
 | Full financial mutations and permissions | Not implemented in this increment |
 | Source reconciliation and representative full migration | Not performed |
 | Production deployment / live classification | Not performed |

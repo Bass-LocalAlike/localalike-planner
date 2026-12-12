@@ -38,7 +38,8 @@
     "test:parent-completion-ui": "node tests/parent-completion-ui.mjs",
     "test:kpi-budget-ui": "node tests/kpi-budget-ui.mjs",
     "test:task-timeline-ui": "node tests/task-timeline-ui.mjs",
-    "test:unified-project-foundation": "node tests/run-typescript-test.cjs tests/unified-project-foundation.mjs"
+    "test:unified-project-foundation": "node tests/run-typescript-test.cjs tests/unified-project-foundation.mjs && node tests/unified-project-settings.cjs",
+    "test:unified-project-ui": "node tests/unified-project-ui.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

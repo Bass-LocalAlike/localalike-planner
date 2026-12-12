@@ -1,6 +1,6 @@
 # Unified Project Management upgrade — review package
 
-Status: **audit complete; first domain increment staged; full upgrade not deployed**.
+Status: **migration plan approved; first portfolio/setup increment implemented and tested locally; not deployed**.
 
 Read in order:
 
@@ -10,6 +10,6 @@ Read in order:
 4. [Validation and handoff](VALIDATION.md) — checks, coverage limits and remaining work.
 5. [Sanitized audit evidence](audit-evidence.json) — observations without private financial rows.
 
-The code in `lib/projects/` is a staged domain foundation. No production page/API imports it. The migration preview is read-only and deliberately has no apply function. It preserves exact project IDs, revisions and original content references while marking ambiguous/unresolved links for review.
+The shared project popup now integrates the category/setup service and the portfolio reuses RecordEditor and ProjectTeam. The financial calculator remains staged and is not connected to financial writers. The migration preview is read-only and deliberately has no apply function. It preserves exact project IDs, revisions and original content references while marking ambiguous/unresolved links for review.
 
 Do not treat this package as a complete backup, approved financial import, deployed project dashboard or evidence of end-to-end acceptance of the proposed new system.

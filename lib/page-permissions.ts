@@ -1,5 +1,5 @@
 export const PAGE_KEYS = [
-  "workspace.sharing",
+  "workspace.projects","workspace.sharing",
   "marketing.partnerships","executive.dashboard","workspace.tasks","workspace.approvals","marketing.advertisement","operations.bookings","operations.partners","operations.incidents","finance.budgets","finance.expenses","finance.invoices","people.directory","people.leave","resources.policies","resources.documents",
   "overview","marketing.ugc","ugc.approve","ugc.finance",
   "marketing.overview","marketing.chats","marketing.campaign","marketing.content_studio",
@@ -37,7 +37,7 @@ export const ROLE_LABELS:Record<RolePreset,string>={
 
 export const PERMISSION_GROUPS=[
  {label:"External collaboration",pages:[["workspace.sharing","Issue and manage external shares"]]},
- {label:"Company workspaces",pages:[["marketing.partnerships","Long-Term Partnerships"],["executive.dashboard", "Personalized Dashboard"], ["workspace.tasks", "My tasks & team tasks"], ["workspace.approvals", "My Approvals"], ["marketing.advertisement", "Advertisement"], ["operations.bookings", "Bookings & Departures"], ["operations.partners", "Suppliers & Communities"], ["operations.incidents", "Issues & Incidents"], ["finance.budgets", "Budgets"], ["finance.expenses", "Expenses & Reimbursements"], ["finance.invoices", "Invoices & Payments"], ["people.directory", "Employee Directory"], ["people.leave", "Leave Requests"], ["resources.policies", "SOPs & Policies"], ["resources.documents", "Shared Documents"]]},
+ {label:"Company workspaces",pages:[["workspace.projects","Project Management"],["marketing.partnerships","Long-Term Partnerships"],["executive.dashboard", "Personalized Dashboard"], ["workspace.tasks", "My tasks & team tasks"], ["workspace.approvals", "My Approvals"], ["marketing.advertisement", "Advertisement"], ["operations.bookings", "Bookings & Departures"], ["operations.partners", "Suppliers & Communities"], ["operations.incidents", "Issues & Incidents"], ["finance.budgets", "Budgets"], ["finance.expenses", "Expenses & Reimbursements"], ["finance.invoices", "Invoices & Payments"], ["people.directory", "Employee Directory"], ["people.leave", "Leave Requests"], ["resources.policies", "SOPs & Policies"], ["resources.documents", "Shared Documents"]]},
  {label:"General",pages:[["overview","Overview"]]},
  {label:"Marketing",pages:[
   ["marketing.assign","Assign to Marketing"],["marketing.overview","Overview"],["marketing.projects","Projects & Campaigns"],
