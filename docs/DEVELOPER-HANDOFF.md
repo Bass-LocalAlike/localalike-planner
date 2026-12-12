@@ -1,5 +1,11 @@
 # Local Alike development handoff
 
+## Shared destination draft and destination graphics
+
+Production deployment `dpl_GZn8LC5ZxqC5wrcKwZ5grEmySM7E` is READY on source `516a3ee8b9d580767dcf0472b4908a71146ad47f` (PR #359). Planner and tracking aliases match. Creative and Publishing now share the editor draft, and the record footer saves destination edits. Drafts survive tab changes. Graphic uploads are assigned to the selected destination. Existing unassigned assets remain reusable, and original visual copy remains available inside Destinations when needed. The redundant lower editor was removed.
+
+Full repository checks passed. Live verification on M201 — Who It’s For | Mae Sa Noi confirmed the footer enables with a destination edit, the draft survives tab switches, each channel shows its own upload control, and the duplicate editor is gone. The live test edits were discarded. No production upload, save, or post was submitted. Rollback is `dpl_9ymKiw2BK9iE5aDFJQKdNP23Fz1F`.
+
 ## Guided Manual to Auto-publish switch
 
 Production deployment `dpl_9ymKiw2BK9iE5aDFJQKdNP23Fz1F` is READY on source `f652de778fb3dae4635f7c28aa30cb2dcbb48ee7` (PR #357), with both aliases verified. PR #356 added explicit posting mode selection for existing Facebook and Instagram destinations without splitting bilingual copy or changing the manual default. PR #357 places Save beside a mode change, removes the duplicate Auto-publish checkbox, shows approval before schedule and publish controls, and collapses account tools. Active direct publishing reviews must be resolved before changing mode.
