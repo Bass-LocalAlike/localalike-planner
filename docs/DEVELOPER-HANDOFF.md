@@ -1,5 +1,11 @@
 # Local Alike development handoff
 
+## Per-destination publishing captions
+
+Production deployment `dpl_AcdHWaU8bM36z1nxXBkxR8UZtTAT` is READY on source `9c908dd47de8252250f8f891e9cb9947726f563d` (PR #350). Both planner and tracking aliases match with no alias error. The unified picker supports connected and manual channels, including Other. Caption and image selection are per destination. Original caption remains accessible. Video media uses links. Prepared reviews retain their approved snapshots.
+
+Repository checks, build and TypeScript passed. Live checks confirmed separate Facebook and Instagram captions, custom channel input and manual notice, local discard, and Creative access. No live content edit or post was submitted. Rollback deployment is `dpl_85Zff1Sna5VkAxgWA9D7pNbDdfxm`. Verify aliases and retain destination data if rolling back.
+
 ## Browser processing and background read budget
 
 Observed release: PR348, source `dd14764c3ac29829c6d0cc77fbc434f93bd4f07e`, READY deployment `dpl_85Zff1Sna5VkAxgWA9D7pNbDdfxm`, exact SHA, planner/go aliases and no alias error. Bass requested browser-first processing after supplying a Vercel CPU warning. This is a bounded first reduction, not a claim that all server processing or the quota risk has been eliminated.
