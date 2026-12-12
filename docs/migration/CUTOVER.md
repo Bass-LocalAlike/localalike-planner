@@ -1,5 +1,19 @@
 # Production cutover record
 
+## Browser processing and background read budget
+
+Observed release: PR348, source `dd14764c3ac29829c6d0cc77fbc434f93bd4f07e`, READY deployment `dpl_85Zff1Sna5VkAxgWA9D7pNbDdfxm`, exact SHA, planner/go aliases and no alias error. Bass requested browser-first processing after supplying a Vercel CPU warning. This is a bounded first reduction, not a claim that all server processing or the quota risk has been eliminated.
+
+Work-calendar clients request `projection=browser` from `/api/work/studio`. The route still authenticates and obtains the permission-filtered work feed, then returns that existing feed and account identity without constructing display tables or execution overview metrics. `loadStudio` builds the same projection/summary in the browser. Existing callers without the flag keep the original response. The feed was already included in the prior projection response; no extra records or permissions are exposed. Other protected reads, source Studio workspace overview calculations, financial/approval rules and authoritative writes remain server-side. Never move authorization or secrets to the browser to avoid CPU usage.
+
+`lib/browser-read-budget.ts` centralizes fallback intervals: Studio browser snapshot/refresh 5 minutes (was 1 minute), workforce activity 60 seconds (was 20), office layout 5 minutes (was 30 seconds), presence 15 seconds (was 5), within the unchanged 45-second presence expiry. Existing hidden-tab/in-flight guards and immediate manual/confirmed-save refresh paths remain. The tradeoff is slower automatic cross-user updates; manual refresh is immediate. Browser snapshots remain in memory for the current authenticated document, without new disk persistence or public/shared caching.
+
+Validation: full npm run check including production build passed. New browser-processing tests prove identical projection/metrics/read-only identity, no server feed scan in browser mode, snapshot reuse, immediate forced refresh, stale refresh and record clearing on access revocation. The tests are included in the check command. Studio/Work Hub real-browser drag/confirmation/original-ID regression exercises the raw-feed response. Live read-only sign-in with bass@localalike.com confirmed My Tasks renders its calendar and counts. No live business save, email, access-grant, schema, hosting-plan or legacy deployment change. No original development task was supplied for Update visible progress; no unrelated task was used for development reporting.
+
+Measurement limits: recent production runtime log counts showed Studio/work-calendar/notification/workforce endpoint activity, but are log-event counts, not per-route CPU attribution or total request counts. The first 1-hour query exceeded the provider retention window; the 30-minute query succeeded. No before/after Active CPU measurement, current quota percentage, recovery of consumed allowance or guarantee against pausing is established. Browser-first development preference was also saved in Bass's persistent instructions. Provider reference: https://vercel.com/docs/functions/usage-and-pricing (active computation differs from I/O waiting).
+
+Rollback: restore prior verified deployment `dpl_C3EpNHCNeGtU3v6YAR9nReSiogET` (source `340accd3ab26470f3cd37f4a89648865d5759d33`) and verify planner/go aliases. Retain all history and security boundaries.
+
 ## Date-aligned timeline expansion
 
 Observed release: PR346, source `340accd3ab26470f3cd37f4a89648865d5759d33`, READY deployment `dpl_C3EpNHCNeGtU3v6YAR9nReSiogET`, exact source SHA, planner/go aliases and no alias error. Prior fixes improved the card gallery's sizing but missed the intended timeline semantics. Duration-count expansion must reveal calendar bars aligned to dates, not a gallery of project cards.
