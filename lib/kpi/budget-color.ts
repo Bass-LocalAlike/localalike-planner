@@ -1,5 +1,5 @@
 import {allocationId} from './budget';
-import type {Kpi,KpiRecord} from './model';
+import type {Kpi,KpiRecord,BudgetAllocation} from './model';
 export type BudgetSource={id:string;projectId:string;name?:string};
 // Identity-based colors remain stable across filtering, ordering and views.
 export function budgetSourceColor(source:BudgetSource){
@@ -7,7 +7,8 @@ export function budgetSourceColor(source:BudgetSource){
  const palette=['#e87919','#0d9488','#8b5cf6','#0891b2','#c026d3','#b58a0d','#6366f1','#43875b'];
  return palette[hash%palette.length];
 }
-export function recordBudgetSource(kpis:Kpi[],record:KpiRecord):BudgetSource|undefined{
+export function recordBudgetSource(kpis:Kpi[],record:KpiRecord,allocations:BudgetAllocation[]=kpis.flatMap(k=>k.budgetAllocations||[])):BudgetSource|undefined{
+ const explicit=allocations.find(a=>a.projectId===record.projectId&&a.id===record.values['Budget Allocation ID']);if(explicit)return explicit;
  const linked=kpis.filter(k=>k.projectId===record.projectId&&record.relatedKpiIds.includes(k.id));
  const ids=new Set(linked.map(allocationId)),selected=String(record.values['Budget KPI ID']||'');
  const selectedKpi=kpis.find(k=>k.projectId===record.projectId&&k.id===selected);

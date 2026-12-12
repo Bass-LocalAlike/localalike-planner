@@ -88,3 +88,8 @@
 /* Compact amounts share one currency prefix and never split across lines. */
 .kpi-budget-meter-compact .kpi-budget-amount{white-space:nowrap;font-size:13px}.kpi-budget-meter-compact .kpi-budget-amount strong{font-size:inherit}
 .kpi-row-budget .kpi-budget-meter-compact .kpi-budget-amount{display:block}
+
+/* Allocation saves use the same clear primary hierarchy as KPI result actions. */
+.kpi-workspace .kpi-allocation-primary{background:var(--primary,#0066cc);color:var(--primary-foreground,#fff);border:1px solid var(--primary,#0066cc);font-weight:600}
+.kpi-workspace .kpi-allocation-primary:hover:not(:disabled){filter:brightness(.94)}
+.kpi-workspace .kpi-allocation-primary:focus-visible{outline:2px solid var(--primary,#0066cc);outline-offset:3px}

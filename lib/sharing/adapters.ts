@@ -13,6 +13,7 @@ import {loadMarketingState} from '@/lib/marketing/read-scope.mjs';
 import {executeMarketingAction} from '@/lib/marketing/engine.mjs';
 import {acceptanceDepartmentsFor} from '@/lib/assignments/head-store';
 import {calculateWorkspace} from '@/lib/kpi/calculate';
+import type {Kpi,KpiRecord} from '@/lib/kpi/model';
 
 export type SharedFile={id:string;version:string;digest:string;key?:string;name?:string;contentType?:string};
 export type SharedSource={id:string;version:string;values:Record<string,string>;shareable:boolean;interactive:boolean;internalWatchers?:string[];files?:SharedFile[];related?:Array<{type:string;id:string}>};
@@ -58,7 +59,7 @@ export function sourceAdapters(){
  for(const table of ['KPI Track','KPI Records','KPI Updates']){
   const policy=sharingInventory.records.find((p:{type:string})=>p.type==='marketing.'+table);if(!policy)continue;
   adapters.set(policy.type,{fields:[...policy.proposedFields],publicFields:[],capabilities:['comment','review'],async authorize(actor,id,tx){if(!await mayIssueSharing(actor)||(await getProjectScope(actor))!==null)return false;try{return !!await kpiRow(actor,id,table,tx);}catch{return false;}},async read(actor,id,tx){const row=await kpiRow(actor,id,table,tx);if(!row)return null;const values:Record<string,string>={};for(const field of policy.proposedFields){const index=row.source.headers.indexOf(field);if(index<0)return null;values[field]=String(row.cells[index]??'');}const projects=row.state.Project,project=projects?.rows.find((r:unknown[])=>String(r[projects.headers.indexOf('Project ID')])===row.project);if(!project||terminal(String(project[projects.headers.indexOf('Status')]||'')))return null;
-   if(table==='KPI Track'){const result=executeMarketingAction(row.state,{action:'kpi.getProject',actorEmail:actor,projectId:row.project},kpiOptions(row.properties)).result as {kpis?:Array<{id:string;currentValue:unknown;progressPercent:unknown}>};const k=result.kpis?.find(k=>k.id===id);if(!k)return null;values['Calculated Current Value']=String(k.currentValue??'');values['Calculated Progress (%)']=String(k.progressPercent??'');}
+   if(table==='KPI Track'){const result=executeMarketingAction(row.state,{action:'kpi.getProject',actorEmail:actor,projectId:row.project,includeInactive:true},kpiOptions(row.properties)).result as {kpis:Kpi[]};const rows=executeMarketingAction(row.state,{action:'kpi.records.list',actorEmail:actor,projectId:row.project},kpiOptions(row.properties)).result as {records:KpiRecord[]};const k=calculateWorkspace(result.kpis,rows.records).find(k=>k.id===id);if(!k)return null;values['Calculated Current Value']=k.status!=='Inactive'?String(k.currentValue??''):'';values['Calculated Progress (%)']=k.status!=='Inactive'?String(k.progressPercent??''):'';}
    return {id,version:digest(JSON.stringify([row.cells,values])),values,shareable:true,interactive:true,related:[{type:'marketing.Project',id:row.project},...(table==='KPI Records'?String(row.cells[row.source.headers.indexOf('Related KPI IDs')]||'').split(/[,;\n]+/).map(id=>id.trim()).filter(Boolean).map(id=>({type:'marketing.KPI Track',id})):[])]};
   }});
  }

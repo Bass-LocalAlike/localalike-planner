@@ -1,3 +1,4 @@
+import {recordExcluded} from './calculate';
 import {calculateWorkspace} from './calculate';
 import {callStudio} from '@/lib/studio/server';
 import {permissionsForKpi,type KpiRecord,type Kpi} from './model';
@@ -7,7 +8,7 @@ import {supportsMetaRefresh} from './meta-support';
 export const META_FRESH_MS=60*60*1000;
 export function metaBinding(r:KpiRecord){return JSON.stringify([r.projectId,r.id,r.measurementType,[...r.relatedKpiIds].sort(),...['Evidence URL','Metric Name','Record Type','Category','Channel','Record Target','Source Reference'].map(h=>r.values[h]??'')]);}
 export function sameMetaSource(binding:unknown,r:KpiRecord){try{const old=JSON.parse(String(binding)),current=JSON.parse(metaBinding(r));if(!Array.isArray(old)||old.length!==current.length)return false;old.splice(9,1);current.splice(9,1);return JSON.stringify(old)===JSON.stringify(current);}catch{return false;}}
-function eligible(r:KpiRecord){return !!socialLink(r.values['Evidence URL'])&&!/^(cancelled|canceled|rejected|not kpis \[factors\])$/i.test(String(r.values.Status||''));}
+function eligible(r:KpiRecord){return r.values['Verification Status']!=='Draft'&&!recordExcluded(r)&&!!socialLink(r.values['Evidence URL'])&&!/^(cancelled|canceled|rejected|not kpis \[factors\])$/i.test(String(r.values.Status||''));}
 async function digest(value:unknown){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))));return [...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');}
 export async function refreshMetaProject(email:string,projectId:string,input:{recordIds?:string[];approve?:boolean;force?:boolean;approvedOnly?:boolean;resolution?:'accept'|'keep';expectedSourceValue?:number}={}){
  const permission=permissionsForKpi((await callStudio({action:'kpi.permissions',actorEmail:email,projectId},1) as any).permissions);
