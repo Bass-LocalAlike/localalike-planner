@@ -1,3 +1,9 @@
+## Verified posting - 13 December 2026
+
+Existing scheduled destination jobs and immediate jobs now save confirmed live links and check all persisted destinations. The last verified delivery or manual Mark Posted invokes the existing permission-checked Planner and Tracker completion workflow. The first live link for a platform stays in its Planner field. Separate account links remain in publishing receipts. A cancelled schedule leaves the destination unposted until it is delivered or removed. Retry saving progress never sends the post again.
+
+Creative shows destination progress and grouped media controls. Test with node tests/studio-publishing.cjs and node tests/creative-layout.cjs. No Worker or data migration. Roll back to dpl_GxkbcKDA5NXzEEWKvELyqpkDswUB for previous controls. Do not resend published jobs or undo verified receipts.
+
 ## Direct account changes - 13 December 2026
 
 Change the connected account and save directly. Ready jobs retain the same ID and Bangkok schedule. The destination and publishing target commit together after permission, approval and lease checks. Manual mode stops automatic delivery and keeps the planned time for reference. Publishing already underway remains protected.
