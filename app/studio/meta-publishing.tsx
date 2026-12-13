@@ -4,6 +4,8 @@ import {Button} from '@/components/ui/button';
 import {RefreshCw,Send} from 'lucide-react';
 import type {PublishingAccount,PublishingJob,PublishingStatus} from '@/lib/studio/publishing/model';
 import './meta-publishing.css';
+import PostSchedule,{type Selection} from './post-schedule';
+import {bangkokTime,scheduleStatus} from './schedule-status';
 import DestinationVersions,{type DestinationDraft} from './destination-versions';
 import {directDestination,type Destination} from '@/lib/studio/destinations';
 type PublicJob=Omit<PublishingJob,'lease'|'leaseUntil'>;
@@ -26,6 +28,19 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  const request=async(action:string,extra:Record<string,unknown>)=>json<{job?:PublicJob;jobs?:PublicJob[]}>(await fetch('/api/studio/publishing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,action,...extra})}));
  const run=async(label:string,operation:()=>Promise<void>)=>{if(locked.current)return;locked.current=true;setBusy(label);setError('');try{await operation();}catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Could not continue. Refresh to inspect the saved receipt.');}finally{locked.current=false;if(mounted.current)setBusy('');}};
  const prepare=(version:Destination,scheduledAt?:number)=>void run('Saving publishing review…',async()=>{if(!data||creativeRevision===undefined)return;const chosen=[{pageId:version.pageId,platform:version.channel.toLowerCase(),caption:version.caption,assets:version.assets}];const result=await request('prepare',{revision:creativeRevision,drafts:chosen,versionId:version.id,scheduledAt});setData({...data,jobs:result.jobs||[]});});
+ const schedule=(items:Selection[])=>void run('Saving schedule…',async()=>{
+  const errors:string[]=[];
+  for(const {destination,time,job} of items){
+   try{
+    const result=await request('prepare',{revision:creativeRevision,versionId:destination.id,scheduledAt:time,
+     replace:job?{id:job.id,revision:job.revision}:undefined});
+    if(!result.jobs?.some(j=>j.payload.destinationId===destination.id&&j.status==='ready'&&j.payload.scheduledAt===time))
+     throw Error('Schedule unconfirmed. Refresh before retrying.');
+    setData(before=>before?{...before,jobs:result.jobs!}:before);
+   }catch(e){errors.push(destination.channel+' · '+destination.account+' — '+(e instanceof Error?e.message:'Refresh to check.'));}
+  }
+  if(errors.length){await reload().catch(()=>{});throw Error(errors.join(' '));}
+ });
  const advance=(job:PublicJob,retry=false)=>void run('Publishing to '+job.payload.account+'…',async()=>{
   stop.current=false;setConfirm('');let current=job;
   for(let step=0;step<100&&!stop.current&&mounted.current;step++){
@@ -47,14 +62,17 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
   const job=data?.jobs.find(item=>item.payload.pageId===version.pageId&&item.payload.platform===platform&&item.status!=='cancelled');
   const disabled=!!busy||contentDirty||dirty||!canPublish||!account?.[platform]||version.approvedRevision!==creativeRevision;
   if(job)return <div className="destination-actions"><a href={'#publishing-job-'+job.id}>View publishing review</a>{job.status==='ready'&&canPublish&&(confirm===job.id?<><Button type="button" disabled={disabled} onClick={()=>advance(job)}>Confirm publish now</Button><Button type="button" variant="ghost" onClick={()=>setConfirm('')}>Back</Button></>:<Button type="button" disabled={disabled} onClick={()=>setConfirm(job.id)}><Send size={16}/>Publish now</Button>)}</div>;
-  return <DestinationPublishControls key={version.id} available={!!data?.schedulingAvailable} disabled={disabled} publishDate={publishDate} onReview={scheduledAt=>prepare(version,scheduledAt)}/>;
+  return <Button type="button" variant="outline" disabled={disabled} onClick={()=>prepare(version)}>Review to publish now</Button>;
  };
  return <>
+  {active&&data&&<PostSchedule key={content} versions={draft.versions} jobs={data.jobs} accounts={data.accounts}
+   available={data.schedulingAvailable} canPublish={canPublish} date={publishDate} revision={creativeRevision}
+   dirty={contentDirty||versionDirty} busy={!!busy} save={schedule}/>}
+  {error&&<p className="meta-publishing-error" role="alert">{error}</p>}
   {active&&<DestinationVersions content={content} accounts={data?.accounts} originalBrief={originalBrief} postLinkFields={postLinkFields} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={modeBlocked}/>}
  <section className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
     {!!data?.jobs.length&&<h3>Publishing activity</h3>}
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}
-  {error&&<p className="meta-publishing-error" role="alert">{error}</p>}
   {!data&&!error&&<p>Checking connected accounts…</p>}
   {contentDirty&&<p className="meta-publishing-note">Save your content changes before preparing a publishing review.</p>}
   {data&&!data.accounts.length&&<p className="meta-publishing-note">No selected Meta accounts are connected. Connect them in Connections.</p>}
@@ -62,7 +80,8 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
    {data.canConnect&&<a className="meta-publishing-connect" href="/api/meta/connect?mode=publishing" target="_blank" rel="noopener noreferrer">Authorize Meta publishing</a>}
    <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={()=>void run('Checking publishing access…',async()=>{await reload();})}><RefreshCw size={16}/>Refresh accounts</Button>
   </div></details>}
-  {!!data?.jobs.length&&<div className="meta-publishing-jobs">{data.jobs.map(job=><article key={job.id} id={'publishing-job-'+job.id} className={'meta-publishing-job is-'+job.status}><header><div><h4>{job.payload.platform==='facebook'?'Facebook':'Instagram'} · {job.payload.account}</h4><p>{job.status==='ready'&&job.payload.scheduledAt?'Auto-publish · '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(job.payload.scheduledAt)+' ICT':labels[job.status]}</p></div></header>
+  {!!data?.jobs.length&&<div className="meta-publishing-jobs">{data.jobs.map(job=><article key={job.id} id={'publishing-job-'+job.id} className={'meta-publishing-job is-'+job.status}><header><div><h4>{job.payload.platform==='facebook'?'Facebook':'Instagram'} · {job.payload.account}</h4><p>{job.status==='ready'?scheduleStatus(job.status,job.payload.scheduledAt):labels[job.status]}</p>
+   {job.status!=='ready'&&<small>{job.payload.scheduledAt?'Scheduled '+bangkokTime(job.payload.scheduledAt):'No scheduled time'}{job.checkpoint.publishedAt?' · Confirmed '+bangkokTime(job.checkpoint.publishedAt):''}</small>}</div></header>
    <div className="meta-publishing-receipt-images">{job.payload.graphics.map((g,index)=><a key={g.id} href={'/api/studio/publishing/media?job='+job.id+'&index='+index} target="_blank" rel="noopener noreferrer" aria-label={'Preview publishing media '+(index+1)}>{g.mediaType==='video'?<span>{g.name}</span>:<img loading="lazy" src={thumb(content,g.thumbnail)} alt={g.name}/>}<span>{index+1}</span></a>)}</div>
    <details><summary className="site-native-chevron">Approved caption</summary><p className="meta-publishing-caption">{job.payload.caption}</p><small>Reviewed by {job.payload.approvedBy}</small></details>
    {job.checkpoint.error&&<p className="meta-publishing-error">{job.checkpoint.error}</p>}
@@ -77,18 +96,4 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
    </div>}
   </article>)}</div>}
  </section></>;
-}
-
-function DestinationPublishControls({available,disabled,publishDate,onReview}:{available:boolean;disabled:boolean;publishDate:string;onReview:(scheduledAt?:number)=>void}) {
- const [chosenDay,setChosenDay]=useState<string>();
- const day=chosenDay??publishDate;
- const [clock,setClock]=useState('');
- const time=Date.parse(day+'T'+clock+'+07:00');
- return <div className="destination-publish-controls">
-  {available&&<div className="destination-actions"><label>Scheduled date<input type="date" value={day} onChange={e=>setChosenDay(e.target.value)}/></label><label>Time (Bangkok)<input type="time" value={clock} onChange={e=>setClock(e.target.value)}/></label>
-   <Button type="button" disabled={disabled||!Number.isFinite(time)||time<=Date.now()} onClick={()=>onReview(time)}>Schedule post</Button>
-  </div>}
-  {!available&&<p>Auto-publishing is unavailable.</p>}
-  <Button type="button" variant={available?'outline':'default'} disabled={disabled} onClick={()=>onReview()}>Review to publish now</Button>
- </div>;
 }

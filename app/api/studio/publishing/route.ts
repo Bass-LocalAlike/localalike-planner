@@ -12,7 +12,7 @@ export async function POST(request:Request){
   const reader=request.body?.getReader();if(!reader)throw new CreativeError('Choose a publishing action.');const chunks:Uint8Array[]=[];let size=0;
   for(;;){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.length;if(size>60000){await reader.cancel();throw new CreativeError('Request too large.',413);}chunks.push(chunk.value);}
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
-  const body=JSON.parse(new TextDecoder().decode(bytes)) as {content:string;action:string;revision:number;drafts:PublishingDraft[];id:string;url?:string;versionId?:string;scheduledAt?:number};
+  const body=JSON.parse(new TextDecoder().decode(bytes)) as {content:string;action:string;revision:number;drafts:PublishingDraft[];id:string;url?:string;versionId?:string;replace?:{id:string;revision:number};scheduledAt?:number};
   let video=false;
   if(body.action==='prepare'){
    if(body.scheduledAt!==undefined&&!body.versionId)throw new CreativeError('Approve a destination before scheduling.');
@@ -27,7 +27,7 @@ export async function POST(request:Request){
     video=videoFormat(version.format);
     body.drafts=[{pageId:version.pageId,platform:version.channel==='Facebook'?'facebook':'instagram',caption:version.caption,assets:version.assets}];
    }
-   let jobs;try{jobs=await preparePublishing(body.content,body.revision,body.drafts,body.versionId?{destinationId:body.versionId,scheduledAt:body.scheduledAt,video}:undefined);}catch(error){if(error instanceof Error&&error.name==='Error'&&/caption|image|video|ratio|connected|export|carousel/i.test(error.message))throw new CreativeError(error.message);throw error;}return Response.json({jobs:jobs.map(publicJob)},{headers});}
+   let jobs;try{jobs=await preparePublishing(body.content,body.revision,body.drafts,body.versionId?{destinationId:body.versionId,scheduledAt:body.scheduledAt,replace:body.replace,video}:undefined);}catch(error){if(error instanceof Error&&error.name==='Error'&&/caption|image|video|ratio|connected|export|carousel/i.test(error.message))throw new CreativeError(error.message);throw error;}return Response.json({jobs:jobs.map(publicJob)},{headers});}
   if(!['advance','retry','cancel','reconcile','saveLink'].includes(body.action))throw new CreativeError('Unknown publishing action.');
   return Response.json({job:publicJob(await advancePublishingJob(body.content,body.id,body.action as 'advance'|'retry'|'cancel'|'reconcile'|'saveLink',body.url))},{headers});
  }catch(error){return failure(error);}
