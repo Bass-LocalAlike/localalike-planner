@@ -1,3 +1,7 @@
+## Worker transport correction - 13 December 2026
+
+PR #412 live on b7952da47994c542df7794b98eb65ef218d26d19, dpl_7JGjhDYNYin5hU3tBs8xFZoSMUs8. Initial Worker 127539df-d9a8-48dc-a28a-c34133a12e27 reported code zero on both upcoming preflights. Reproduced unsupported redirect error mode in workerd. Studio requests use manual mode and reject non-200 responses without following redirects. Check-only transport failures retry after two minutes. No changes to approved times, existing jobs or hourly KPI policy. Run wrangler deploy with cloudflare/wrangler.database-bridge.jsonc after checks. Do not roll back to broken dispatch except to halt activity.
+
 ## Publishing scheduler verification - 13 December 2026
 
 PR #411 live on 79aab5b44732f2f8269e9c499cfdf5187e7a2f6e (dpl_48wMSmVdGp6HXpX9DYgRCmZnLecZ). Live Creative receipts confirmed prior delays. Old scheduler ignored HTTP errors. Next release adds signed check-only requests to the same endpoint, scheduled approver and snapshot validation, numeric HTTP diagnostics and early Inbox warnings. Install cloudflare/studio-schedule-checks.sql before updating the existing Worker, after deploying the app. Inspect studio_schedule_checks by phase, due and code. Zero indicates transport or invalid response. Checks do not submit content. Keep the original hourly and minute triggers. Worker rollback 62dceb0e-ed48-43cd-8460-299414ea8e3f. No manual replay. Original development task unavailable for progress reporting.

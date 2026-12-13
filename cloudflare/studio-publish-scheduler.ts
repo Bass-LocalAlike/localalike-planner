@@ -18,7 +18,7 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
   try{
    const signed=await signScheduler(body,env.PLANNER_META_SCHEDULER_SECRET||'');
    const response=await send('https://planner.localalike.com/api/internal/studio-publish',{
-    method:'POST',redirect:'error',body,signal:AbortSignal.timeout(55000),
+    method:'POST',redirect:'manual',body,signal:AbortSignal.timeout(55000),
     headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,
      ...(env.VERCEL_AUTOMATION_BYPASS_SECRET?{'x-vercel-protection-bypass':env.VERCEL_AUTOMATION_BYPASS_SECRET}:{})},
    });
@@ -41,7 +41,7 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
  const pending=await env.DB.prepare(`SELECT id,json_extract(payload_json,'$.scheduledAt') AS due FROM studio_publishing p
   WHERE status='ready' AND json_extract(payload_json,'$.scheduledAt') BETWEEN ? AND ?
   AND NOT EXISTS(SELECT 1 FROM studio_schedule_checks c WHERE c.job=p.id AND c.phase='check'
-   AND c.due=json_extract(p.payload_json,'$.scheduledAt') AND c.checked>CASE WHEN c.code=200 THEN ? ELSE ? END)
-  ORDER BY due LIMIT 2`).bind(now+60000,now+86400000,now-21600000,now-900000).all<ScheduledRow>();
+   AND c.due=json_extract(p.payload_json,'$.scheduledAt') AND c.checked>CASE WHEN c.code=200 THEN ? WHEN c.code=0 THEN ? ELSE ? END)
+  ORDER BY due LIMIT 2`).bind(now+60000,now+86400000,now-21600000,now-120000,now-900000).all<ScheduledRow>();
  await Promise.all(pending.results.map(job=>dispatch(job,true)));
 }
