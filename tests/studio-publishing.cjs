@@ -112,6 +112,19 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  record.values[5]='';
  const duePayload={...fb.payload,destinationId:connected.id,scheduledAt:Date.now()-1000};
  sql.prepare('UPDATE studio_publishing SET payload_json=? WHERE id=?').run(JSON.stringify(duePayload),scheduledId);
+ const future=Date.now()+7200000;
+ const move=()=>service.preparePublishing('M130',2,[{...drafts.find(d=>d.platform==='facebook')}],{
+  destinationId:connected.id,scheduledAt:future,replace:{id:scheduledId,revision:0}
+ });
+ const moved=await move();
+ assert.equal(moved.find(j=>j.id===scheduledId).payload.scheduledAt,future);
+ await assert.rejects(move,/Review changed/);
+ assert.equal((await scheduleRoute.POST(req(schedulerHeaders))).status,409,'previous trigger cannot run after rescheduling');
+ sql.prepare('UPDATE studio_publishing SET payload_json=? WHERE id=?').run(JSON.stringify(duePayload),scheduledId);
+ const {publishingNotices}=load('lib/studio/publishing/notices.ts');
+ assert.equal((await publishingNotices(table,actor,Date.now()+360000)).length,1);
+ assert.equal((await publishingNotices(table,'other@example.test',Date.now()+360000)).length,0);
+ assert.equal((await publishingNotices(table,actor,Date.now())).length,0);
  const postsBefore=calls.filter(c=>c.path.endsWith('/feed')).length;
  actor=null;role='marketing_outsource';
  assert.equal((await scheduleRoute.POST(req(schedulerHeaders))).status,403,'revoked approver cannot publish unattended');
@@ -119,6 +132,7 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  const result=await scheduleRoute.POST(req(schedulerHeaders));
  assert.equal(result.status,200);
  assert.equal((await result.json()).status,'published');
+ assert.equal((await publishingNotices(table,'bass@localalike.com',Date.now()+360000)).length,0);
  assert.equal((await scheduleRoute.POST(req(schedulerHeaders))).status,200);
  assert.equal(calls.filter(c=>c.path.endsWith('/feed')).length,postsBefore+1,'signed scheduled steps publish exactly once');
  actor='bass@localalike.com';

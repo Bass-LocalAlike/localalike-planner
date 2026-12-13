@@ -1,3 +1,7 @@
+## Studio scheduling controls - 13 December 2026
+
+Release candidate. Creative shows Bangkok scheduling for direct destinations, with explicit selection for existing schedules, independent receipts and per-channel overrides. Calendar preview uses saved jobs. Inbox flags failed or uncertain schedules and unconfirmed jobs after five minutes for their approver. A confirmation time records Planner verification, not Meta's exact publication timestamp. No new worker, migration or secrets. Do not replay missed posts. Synthetic checks in tests/studio-publishing.cjs cover stale edits, schedule changes, audience filtering and duplicate prevention. Last verified rollback dpl_DVA5FXb9b3iMWMwKnnkCQY1THfFw. Rolling back UI does not cancel scheduled jobs.
+
 ## Project ecosystem usability and visualization — 13 December 2026
 
 Result: PRs #408 and #409 are deployed on exact source `e3ef02ef9a3e9817372dcf3f8470d0947fedced9`, READY deployment `dpl_DVA5FXb9b3iMWMwKnnkCQY1THfFw`. Planner and tracking aliases match with no alias error. Project Management has visual portfolio totals, task progress and a date-aligned schedule. Project sections use icon navigation, expandable milestone/document editors and searchable related records. Finance separates key figures, budget composition, cash flow and settlement balances; secondary accounting details expand on demand. Saved views retain all filters. Original Team, content, tasks, KPIs, history, IDs, permissions and exact Finance calculations remain authoritative.

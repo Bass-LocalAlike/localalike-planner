@@ -11,6 +11,7 @@ import {syncInbox,updateInbox} from '@/lib/workforce/inbox-store';
 import {taskNotices,noticeTaskAccess} from '@/lib/workforce/notices';
 import type {TeamIdentity} from '@/lib/team-directory';
 import type {Dataset} from '@/lib/studio/model';
+import {publishingNotices} from '@/lib/studio/publishing/notices';
 const headers={'Cache-Control':'no-store'};
 export async function GET(){const observedAt=Date.now();try{
  const user=await getChatGPTUser();if(!user)return NextResponse.json({error:'Sign in required'},{status:401,headers});
@@ -18,7 +19,14 @@ export async function GET(){const observedAt=Date.now();try{
  const [data,directory]=await Promise.all([callStudio({action:'v4.studio',sheets:['Tracker','Planner','Project'],currentUserEmail:user.email}),callStudio({action:'v4.teamDirectory',currentUserEmail:user.email})]) as unknown as [Dataset,{people:TeamIdentity[]}];
  if(!data.tables.Tracker||!Array.isArray(directory.people))throw Error('Source unavailable');
  const policy=controlTask(queue(data.tables.Tracker))?.assignment;data.tables.Tracker.rows=await accessibleTaskRows(data,user.email);
- const notices=taskNotices(data.tables.Tracker,directory.people,user.email,new Date(),data.completedStatuses||[],true,policy);try{return NextResponse.json(await syncInbox(user.email,notices,noticeTaskAccess(data.tables.Tracker,directory.people,user.email),observedAt),{headers});}catch{return NextResponse.json({notices,history:[],syncAvailable:false},{headers});}
+ const notices=taskNotices(data.tables.Tracker,directory.people,user.email,new Date(),data.completedStatuses||[],true,policy);
+ const allowed=noticeTaskAccess(data.tables.Tracker,directory.people,user.email);
+ if(data.tables.Planner&&(await pageAccess(user.email,'marketing.content_studio')).view){
+  const alerts=await publishingNotices(data.tables.Planner,user.email,observedAt).catch(()=>[]);
+  for(const alert of alerts)allowed.add(alert.taskId);
+  notices.unshift(...alerts);
+ }
+ try{return NextResponse.json(await syncInbox(user.email,notices,allowed,observedAt),{headers});}catch{return NextResponse.json({notices,history:[],syncAvailable:false},{headers});}
  }catch{return NextResponse.json({error:'Task updates could not be refreshed. Existing tasks are preserved.'},{status:502,headers});}}
 
 export async function POST(request:Request){const user=await getChatGPTUser();if(!user)return NextResponse.json({error:'Sign in required'},{status:401,headers});if(!(await pageAccess(user.email,'marketing.tasks')).view&&!await getRole(user.email))return NextResponse.json({error:'Company access required'},{status:403,headers});if(request.headers.get('origin')!==new URL(request.url).origin)return NextResponse.json({error:'Open your inbox from Planner.'},{status:403,headers});if(!request.headers.get('content-type')?.includes('application/json'))return NextResponse.json({error:'JSON required'},{status:415,headers});try{const raw=await request.text();if(raw.length>1500)return NextResponse.json({error:'Request too large'},{status:413,headers});return NextResponse.json(await updateInbox(user.email,JSON.parse(raw)),{headers});}catch{return NextResponse.json({error:'This inbox change was not confirmed. Refresh and try again.'},{status:409,headers});}}

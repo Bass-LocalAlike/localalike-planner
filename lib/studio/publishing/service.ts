@@ -22,7 +22,7 @@ const sourceSignature=(table:Table,row:RecordRow)=>JSON.stringify(['Caption','Pl
 const linkField=(platform:string)=>platform==='facebook'?'FB Post':'IG Post';
 export function schedulingAvailable(){return process.env.PLANNER_PUBLISH_SCHEDULER_ENABLED==='true'&&(process.env.PLANNER_META_SCHEDULER_SECRET?.length||0)>=32;}
 export async function publishingOverview(content:string){const access=await publishingAccess(content),creative=await loadCreative(content);return {schedulingAvailable:schedulingAvailable(),jobs:await listPublishingJobs(content),accounts:await publishingAccounts(),canPublish:access.canPublish,canConnect:access.canConnect,creative,sourceCaption:value(access.data.tables.Planner!,access.record,'Caption')};}
-export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[],options?:{destinationId:string;scheduledAt?:number;video?:boolean}){
+export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[],options?:{destinationId:string;scheduledAt?:number;video?:boolean;replace?:{id:string;revision:number}}){
  const access=await publishingAccess(content,true),creative=await loadCreative(content);
  if(creative.revision!==revision||!creativeApproved(creative.state))throw new CreativeError('Approve the current graphics before reviewing a publishing draft.',409);
  if(!Array.isArray(drafts)||!drafts.length||drafts.length>8||new Set(drafts.map(d=>d.pageId+':'+d.platform)).size!==drafts.length)throw new CreativeError('Choose distinct publishing destinations.');
@@ -40,6 +40,22 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
   const payload:PublishingPayload={pageId:draft.pageId,platform:draft.platform,assets:[...draft.assets],caption:draft.caption.trim(),graphics,account:draft.platform==='instagram'?'@'+page.instagram_business_account?.username:page.name||page.id,targetId:draft.platform==='instagram'?page.instagram_business_account!.id!:page.id,creativeRevision:revision,creativeManifest:creativeManifest(creative.state),approvedBy:access.user.email,approvedAt:now,sourceSignature:signature,...(options?{destinationId:options.destinationId,scheduledAt:options.scheduledAt,...(options.video?{video:true as const}:{})}:{})};
   jobs.push({id:crypto.randomUUID(),contentId:content,status:'ready',payload,checkpoint:{media:[]},revision:0,lease:'',leaseUntil:0,createdAt:now});
  }
+ if(options?.replace){
+  const {id,revision:expected}=options.replace;
+  const old=await getPublishingJob(id), next=jobs[0].payload;
+  if(!next.scheduledAt||jobs.length!==1||old.contentId!==content||old.status!=='ready'||old.revision!==expected||
+     old.payload.destinationId!==next.destinationId||old.payload.pageId!==next.pageId||old.payload.platform!==next.platform||
+     old.payload.targetId!==next.targetId||old.payload.caption!==next.caption||old.payload.sourceSignature!==signature||
+     old.payload.creativeManifest!==next.creativeManifest||JSON.stringify(old.payload.assets)!==JSON.stringify(next.assets))
+    throw new CreativeError('Review changed. Refresh before scheduling.',409);
+  const payload={...old.payload,scheduledAt:next.scheduledAt,approvedBy:next.approvedBy,approvedAt:now};
+  const result=await db.prepare(`UPDATE studio_publishing SET payload_json=?,revision=revision+1,updated_at=?
+    WHERE id=? AND content_id=? AND revision=? AND status='ready' AND lease_until<? AND
+    EXISTS(SELECT 1 FROM studio_creative WHERE content_id=? AND revision=?)`)
+    .bind(JSON.stringify(payload),now,id,content,expected,Date.now(),content,revision).run();
+  if(result.meta.changes!==1)throw new CreativeError('Publishing started or changed. Refresh to check.',409);
+  return listPublishingJobs(content);
+ }
  const existing=await listPublishingJobs(content);if(jobs.some(job=>existing.some(old=>old.payload.pageId===job.payload.pageId&&old.payload.platform===job.payload.platform&&old.status!=='cancelled')))throw new CreativeError('A draft or receipt already exists for this destination. Continue, retry or cancel that draft.',409);
  const results=await db.batch(jobs.map(job=>db.prepare("INSERT INTO studio_publishing (id,content_id,page_id,platform,status,payload_json,checkpoint_json,created_at,updated_at) SELECT ?,?,?,?,'ready',?,'{\"media\":[]}',?,? WHERE EXISTS(SELECT 1 FROM studio_creative WHERE content_id=? AND revision=?)").bind(job.id,content,job.payload.pageId,job.payload.platform,JSON.stringify(job.payload),now,now,content,revision)));
  if(results.some(r=>r.meta.changes!==1))throw new CreativeError('Graphics changed while preparing this draft. Refresh before publishing.',409);
@@ -52,6 +68,7 @@ export async function advancePublishingJob(content:string,id:string,action:'adva
  if(action==='advance'&&['published','cancelled','uncertain','failed'].includes(initial.status))return initial;
  const {job,lease}=await claimPublishingJob(id);
  try{
+  if(scheduled&&(job.payload.scheduledAt!==initial.payload.scheduledAt||job.payload.approvedBy!==initial.payload.approvedBy))throw new CreativeError('Schedule changed.',409);
   if(action==='cancel'){
    if(job.checkpoint.postId||job.status==='published'||job.status==='checking'||job.status==='uncertain'||job.status==='publishing'&&job.checkpoint.inflight)throw new CreativeError('This post may already be public. Verify its live link before changing it.',409);
    job.status='cancelled';job.checkpoint.inflight=false;await updatePublishingJob(job,lease,true);return job;

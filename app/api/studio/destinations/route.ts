@@ -5,7 +5,16 @@ const headers = {'Cache-Control':'private, no-store'};
 const failure = (error:unknown) => Response.json({error:error instanceof CreativeError ? error.message : 'Destinations are unavailable.'},{status:error instanceof CreativeError ? error.status : 502,headers});
 
 export async function GET(request:Request) {
- try { return Response.json(await destinationOverview(new URL(request.url).searchParams.get('content') || ''),{headers}); }
+ try {
+  const params=new URL(request.url).searchParams,content=params.get('content')||'';
+  const overview=await destinationOverview(content);
+  if(params.get('schedule')!=='1')return Response.json(overview,{headers});
+  const {listPublishingJobs}=await import('@/lib/studio/publishing/database');
+  const jobs=(await listPublishingJobs(content)).filter(j=>j.status!=='cancelled').map(j=>({
+   platform:j.payload.platform,pageId:j.payload.pageId,status:j.status,scheduledAt:j.payload.scheduledAt,publishedAt:j.checkpoint.publishedAt
+  }));
+  return Response.json({versions:overview.versions,jobs},{headers});
+ }
  catch(error) { return failure(error); }
 }
 
