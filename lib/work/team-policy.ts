@@ -1,5 +1,5 @@
 import type {WorkDepartment} from './model';
-const aliases:Record<string,WorkDepartment>={'marketing':'marketing','sales':'sales','operations':'operations','operation':'operations','central':'central','central team':'central','projects':'projects','project teams':'projects','project team':'projects','executive':'executive','c-levels':'executive'};
+const aliases:Record<string,WorkDepartment>={'marketing':'marketing','sales':'sales','operations':'operations','operation':'operations','central':'central','central team':'central','projects':'projects','project teams':'projects','project team':'projects','executive':'executive','c-levels':'executive','finance':'finance','local aroi':'local-aroi','local-aroi':'local-aroi','local alot':'local-alot','local-alot':'local-alot'};
 /** Membership comes from saved identity, never the pages someone is allowed to browse. */
 export function resolveTeamDepartments(email:string,role:string|null,people:Array<{status:string;fields:Record<string,string>}>):WorkDepartment[]{
  const roleDepartment=role?.startsWith('marketing_')?'marketing':role?.startsWith('sales_')?'sales':role?.startsWith('project_')?'projects':undefined;

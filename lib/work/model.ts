@@ -5,7 +5,7 @@ import {participantProgress} from '../studio/participants';
 import {isoDate,entries,value,type Dataset} from '../studio/model';
 import {demo,type MasterTable} from '../sales-master/model';
 import {isMyTask} from '../studio/task-owner';
-export type WorkDepartment='executive'|'marketing'|'central'|'sales'|'operations'|'projects';
+export type WorkDepartment='executive'|'marketing'|'central'|'sales'|'operations'|'projects'|'finance'|'local-aroi'|'local-alot';
 export type WorkItem={presentation?:import('../studio/model').RecordRow['presentation'];taskProgress?:{completed:number;total:number};participants?:ReturnType<typeof participantProgress>;progressUpdatedAt?:string;progressHours?:number;reviewProfile?:import('../workforce/model').ProfileId;reviewHref?:string;responsibility?:'execution'|'followup'|'review'|'intake';originalRef?:string;followupId?:string;progress?:number;priority?:string;blocker?:string;approvalState?:string;origin?:import('../assignments/model').IntakeRequest['origin'];requestId?:string;key:string;kind:string;label:string;department:WorkDepartment;title:string;status:string;owner:string;ownerEmail?:string;start:string;end:string;source:{system:string;table:string;id:string;href:string};parent?:{table:string;id:string}};
 export type WorkSource={id:string;label:string;state:'ready'|'unavailable';count:number};
 export type WorkFeed={counts?:{all:number;assigned:number;followups:number;review:number};teamDepartments?:WorkDepartment[];items:WorkItem[];sources:WorkSource[];scope:string;observedAt:string};

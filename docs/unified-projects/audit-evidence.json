@@ -1,0 +1,398 @@
+{
+  "auditDate": "2026-12-13",
+  "account": "bass@localalike.com",
+  "productionSource": "0365ff73d286da7bd8f7ee9433dfc979192a56e2",
+  "spreadsheet": {
+    "id": "1zMxB1RS6jdQGH5n7jX6sBYLEIO1CVx9Z0LA6SrzsGrw",
+    "url": "https://docs.google.com/spreadsheets/d/1zMxB1RS6jdQGH5n7jX6sBYLEIO1CVx9Z0LA6SrzsGrw/edit?ouid=103696690846251677325",
+    "title": "Project Schedule - 01-E-25-023 ททท. ฤดูกาลเติมสีสันภาคเหนือ ",
+    "sheets": [
+      {
+        "sheetId": 945145473,
+        "title": "1. ตารางบประมาณค่าใช้จ่าย Local Teste",
+        "index": 0,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1144,
+          "columnCount": 26
+        }
+      },
+      {
+        "sheetId": 2050366193,
+        "title": "ร่างงบประมาณ ยกระดับเขตพัฒนาการท่องเที่ยว",
+        "index": 1,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1091,
+          "columnCount": 41,
+          "frozenRowCount": 17,
+          "hideGridlines": true,
+          "rowGroupControlAfter": true,
+          "columnGroupControlAfter": true
+        }
+      },
+      {
+        "sheetId": 1389500035,
+        "title": "Project Info and KPI",
+        "index": 2,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1004,
+          "columnCount": 32,
+          "hideGridlines": true,
+          "rowGroupControlAfter": true,
+          "columnGroupControlAfter": true
+        }
+      },
+      {
+        "sheetId": 2101569332,
+        "title": "Project Schedule",
+        "index": 3,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 979,
+          "columnCount": 68,
+          "hideGridlines": true,
+          "rowGroupControlAfter": true,
+          "columnGroupControlAfter": true
+        }
+      },
+      {
+        "sheetId": 568541764,
+        "title": "Team Settings",
+        "index": 4,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1000,
+          "columnCount": 26,
+          "hideGridlines": true,
+          "rowGroupControlAfter": true,
+          "columnGroupControlAfter": true
+        }
+      },
+      {
+        "sheetId": 1654675369,
+        "title": "Cost Sheet - Sales Team",
+        "index": 5,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1055,
+          "columnCount": 49,
+          "hideGridlines": true,
+          "rowGroupControlAfter": true,
+          "columnGroupControlAfter": true
+        }
+      },
+      {
+        "sheetId": 1923875887,
+        "title": "Cost Sheet - OP Team",
+        "index": 6,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1307,
+          "columnCount": 42,
+          "frozenRowCount": 2,
+          "hideGridlines": true,
+          "rowGroupControlAfter": true,
+          "columnGroupControlAfter": true
+        }
+      },
+      {
+        "sheetId": 1206832161,
+        "title": "Payment Type Setting",
+        "index": 7,
+        "sheetType": "GRID",
+        "hidden": true,
+        "gridProperties": {
+          "rowCount": 2037,
+          "columnCount": 15
+        }
+      },
+      {
+        "sheetId": 984335977,
+        "title": "Direct Payments",
+        "index": 8,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 19,
+          "columnCount": 25
+        }
+      },
+      {
+        "sheetId": 1212554741,
+        "title": "Credit Terms",
+        "index": 9,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 200,
+          "columnCount": 25
+        }
+      },
+      {
+        "sheetId": 475703118,
+        "title": "Advances ",
+        "index": 10,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 200,
+          "columnCount": 25
+        }
+      },
+      {
+        "sheetId": 1143979745,
+        "title": "Clear Advance",
+        "index": 11,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 198,
+          "columnCount": 36
+        }
+      },
+      {
+        "sheetId": 1989819176,
+        "title": "สำเนาของ Clear Advance",
+        "index": 12,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 199,
+          "columnCount": 36
+        }
+      },
+      {
+        "sheetId": 321605254,
+        "title": "Fleet Card",
+        "index": 13,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 200,
+          "columnCount": 36
+        }
+      },
+      {
+        "sheetId": 783070875,
+        "title": "Reimbursement",
+        "index": 14,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 200,
+          "columnCount": 36
+        }
+      }
+    ]
+  },
+  "inventory": {
+    "project_types": [
+      {
+        "count": 1,
+        "project_type": "Campaign"
+      },
+      {
+        "count": 1,
+        "project_type": "Exhibition"
+      },
+      {
+        "count": 13,
+        "project_type": "Join Tour"
+      },
+      {
+        "count": 1,
+        "project_type": "Long-Term Partnership"
+      },
+      {
+        "count": 10,
+        "project_type": "Marketing Project"
+      },
+      {
+        "count": 6,
+        "project_type": "Project"
+      }
+    ],
+    "sales_control": {
+      "ready": true,
+      "writes_enabled": true
+    },
+    "sales_finance": [
+      {
+        "named_rows": 0,
+        "table_name": "INVOICES",
+        "stored_rows": 1
+      },
+      {
+        "named_rows": 0,
+        "table_name": "PAYMENTS",
+        "stored_rows": 1
+      }
+    ],
+    "marketing_tables": [
+      {
+        "named_rows": 0,
+        "table_name": "Asset",
+        "stored_rows": 295,
+        "distinct_ids": 0
+      },
+      {
+        "named_rows": 5,
+        "table_name": "Data Sources",
+        "stored_rows": 5,
+        "distinct_ids": 5
+      },
+      {
+        "named_rows": 17,
+        "table_name": "Database Guide",
+        "stored_rows": 17,
+        "distinct_ids": 17
+      },
+      {
+        "named_rows": 14,
+        "table_name": "Ideas",
+        "stored_rows": 14,
+        "distinct_ids": 14
+      },
+      {
+        "named_rows": 148,
+        "table_name": "KPI Records",
+        "stored_rows": 148,
+        "distinct_ids": 148
+      },
+      {
+        "named_rows": 20,
+        "table_name": "KPI Track",
+        "stored_rows": 500,
+        "distinct_ids": 20
+      },
+      {
+        "named_rows": 491,
+        "table_name": "KPI Updates",
+        "stored_rows": 491,
+        "distinct_ids": 491
+      },
+      {
+        "named_rows": 41,
+        "table_name": "Operation Log",
+        "stored_rows": 41,
+        "distinct_ids": 41
+      },
+      {
+        "named_rows": 243,
+        "table_name": "Planner",
+        "stored_rows": 247,
+        "distinct_ids": 243
+      },
+      {
+        "named_rows": 32,
+        "table_name": "Project",
+        "stored_rows": 32,
+        "distinct_ids": 32
+      },
+      {
+        "named_rows": 17,
+        "table_name": "Team Directory",
+        "stored_rows": 17,
+        "distinct_ids": 17
+      },
+      {
+        "named_rows": 17,
+        "table_name": "Team Performance",
+        "stored_rows": 100,
+        "distinct_ids": 17
+      },
+      {
+        "named_rows": 360,
+        "table_name": "Tracker",
+        "stored_rows": 497,
+        "distinct_ids": 360
+      },
+      {
+        "named_rows": 18,
+        "table_name": "UGC:Activity Log",
+        "stored_rows": 18,
+        "distinct_ids": 18
+      },
+      {
+        "named_rows": 1,
+        "table_name": "UGC:Collaborations",
+        "stored_rows": 1,
+        "distinct_ids": 1
+      },
+      {
+        "named_rows": 77,
+        "table_name": "UGC:Creators",
+        "stored_rows": 77,
+        "distinct_ids": 77
+      },
+      {
+        "named_rows": 1,
+        "table_name": "UGC:Deliverables",
+        "stored_rows": 1,
+        "distinct_ids": 1
+      },
+      {
+        "named_rows": 0,
+        "table_name": "UGC:Eligibility Assessments",
+        "stored_rows": 1,
+        "distinct_ids": 0
+      },
+      {
+        "named_rows": 4,
+        "table_name": "UGC:Guidelines",
+        "stored_rows": 4,
+        "distinct_ids": 4
+      },
+      {
+        "named_rows": 16,
+        "table_name": "UGC:Settings",
+        "stored_rows": 16,
+        "distinct_ids": 4
+      }
+    ],
+    "marketing_control": {
+      "ready": true,
+      "writes_enabled": true
+    }
+  },
+  "relationships": {
+    "content": {
+      "assigned": 193,
+      "id_matches": 0,
+      "unresolved": 2,
+      "name_matches": 191
+    },
+    "taskParentTypes": [
+      {
+        "count": 258,
+        "parent_type": "Content"
+      },
+      {
+        "count": 5,
+        "parent_type": "Exhibition"
+      },
+      {
+        "count": 1,
+        "parent_type": "Branding"
+      },
+      {
+        "count": 88,
+        "parent_type": "Project"
+      },
+      {
+        "count": 2,
+        "parent_type": "General"
+      },
+      {
+        "count": 6,
+        "parent_type": "[blank]"
+      }
+    ]
+  },
+  "companyApi": {
+    "budgets": 0,
+    "expenses": 0,
+    "partners": 0
+  },
+  "limitations": [
+    "Read-only observations at different times; not an atomic backup.",
+    "No bank accounts, payee contact values, transaction amounts or source row exports included.",
+    "Staged domain helpers are not connected to production.",
+    "No migration approval, backup restoration proof or live migration completed."
+  ]
+}
