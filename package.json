@@ -39,7 +39,8 @@
     "test:kpi-budget-ui": "node tests/kpi-budget-ui.mjs",
     "test:task-timeline-ui": "node tests/task-timeline-ui.mjs",
     "test:unified-project-foundation": "node tests/run-typescript-test.cjs tests/unified-project-foundation.mjs && node tests/unified-project-settings.cjs && node tests/run-typescript-test.cjs tests/project-visibility.mjs && node tests/project-finance.cjs && node tests/run-typescript-test.cjs tests/project-creation-database.mjs",
-    "test:unified-project-ui": "node tests/unified-project-ui.mjs"
+    "test:unified-project-ui": "node tests/unified-project-ui.mjs",
+    "test:kpi-records-ui": "node tests/kpi-records-ui.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
