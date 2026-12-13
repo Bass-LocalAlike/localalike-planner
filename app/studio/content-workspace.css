@@ -221,3 +221,28 @@
 @media(max-width:480px){
  .studio-content-editor [data-content-tab="Creative"] .content-plan-row,.studio-content-editor .destination-settings{grid-template-columns:minmax(0,1fr)}
 }
+.media-desk,.media-empty{container-type:inline-size}
+.media-desk{display:grid;grid-template-columns:88px minmax(0,1fr) 140px;gap:12px;background:var(--surface-inset);border-radius:14px;padding:12px;align-items:start}
+.media-rail{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.media-desk .creative-review-strip{flex-direction:column;overflow:auto;max-height:40vh}
+.media-desk .creative-review-strip button{width:72px;height:80px}
+.media-desk .creative-review-toolbar{grid-column:3;grid-row:1;flex-direction:column;align-items:stretch;text-align:center;margin:0;flex-wrap:nowrap}
+.media-desk .creative-review-filename{max-width:100%;flex:auto}
+.media-desk .media-version{order:10;flex-direction:column}
+.media-desk .media-version select{max-width:100%}
+.media-desk .creative-review-layout{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px}
+.media-desk .creative-review-feedback[hidden]{display:none}
+.media-desk .creative-review-feedback{background:var(--card);padding:12px;overflow:auto;max-height:48vh;overflow-wrap:anywhere;border-radius:12px}
+.studio-content-editor .media-desk .creative-review-stage :is(img,video){max-height:46vh}
+.studio-content-editor .creative-review .media-empty .creative-upload-area{display:flex;width:100%;justify-content:center;flex-direction:column;background:var(--primary);color:var(--primary-foreground);min-height:115px;border-radius:12px}
+.media-empty .creative-upload-area span{font-size:30px}
+.studio-content-editor .creative-review .media-rail .creative-upload-area{font-size:12px;padding:6px;gap:2px}
+@container (min-width:770px){.media-desk .creative-review-layout.with-feedback{grid-template-columns:minmax(0,1fr) minmax(235px,40%)}}
+.creative-review:has(.media-desk){container-type:inline-size}
+@container (max-width:600px){
+ .media-desk{display:flex;flex-direction:column;align-items:stretch;padding:6px}
+ .media-desk .media-rail,.media-desk .creative-review-strip{flex-direction:row}
+ .media-rail .creative-upload-area{flex:none}
+ .media-desk .creative-review-toolbar{order:3;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}
+ .media-desk .media-version{flex-direction:row}
+}

@@ -1,3 +1,9 @@
+## Creative destination controls - 13 December 2026
+
+Publish now in the Creative footer requires explicit account selection. To change a scheduled account or posting mode, confirm cancellation for that destination, edit, save, review and reschedule. Closing the editor leaves schedules intact. Destination status replaces the history gallery. Receipts and media versions remain stored. The media viewer includes a thumbnail rail and optional feedback.
+
+Verified with npm run check and node tests/creative-layout.cjs using synthetic actions. No storage or Worker migration. Roll back the UI to dpl_FmnaBgiLNATShS85f5LrQ1XWHQKw if needed and retain the current scheduler.
+
 ## Creative layout - 13 December 2026
 
 Creative now groups the CTA, Ads Status and backup folder. Calendar date remains editable in Overview. Saved Bangkok times, publish and cancel actions follow the active destination. Shared scheduling requires opt-in. One media strip provides upload, selection, ordering and preview. History retains older receipts. Test with node tests/creative-layout.cjs. No Worker, storage or schedule migration. Previous UI dpl_7JGjhDYNYin5hU3tBs8xFZoSMUs8. Keep the corrected publishing Worker running during any UI rollback.

@@ -69,13 +69,14 @@ export default function DestinationVersions({content,schedule,connections,draft,
  const [choice,setChoice]=useState(''),[custom,setCustom]=useState('');
  const [autoSetup,setAutoSetup]=useState('');
  const edit=(patch:Partial<Destination>)=>setVersions(list=>list.map(item=>item.id===current?.id?{...item,...patch}:item));
+ const [adding,setAdding]=useState(false);
  const add=()=>{
   const [platform,pageId]=choice.split(':');
   const account=accounts.find(item=>item.pageId===pageId);
   const channel=platform==='Other'?custom.trim():platform;
   if(!channel)return;
   const item:Destination={id:crypto.randomUUID(),channel,account:account?.name||'',pageId:pageId||'',language:'',format:pageId?'Photo':'',caption:'',copy:'',assets:[],mediaUrl:'',liveUrl:''};
-  setVersions(list=>[...list,item]);setSelected(item.id);setChoice('');setCustom('');
+  setVersions(list=>[...list,item]);setSelected(item.id);setChoice('');setCustom('');setAdding(false);
  };
  const locked=!canEdit||busy||assetBusy||!snapshot?.writable;
  const approved=current?.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision&&!dirty;
@@ -101,7 +102,8 @@ export default function DestinationVersions({content,schedule,connections,draft,
   <div className="destination-tools"><strong>Destinations</strong>{connections}</div>
   {snapshot?.creative.state.mediaDeletedAt&&<p className="content-help">Published media was automatically deleted after the retention period.</p>}
   {!snapshot&&!draft.error&&<p role="status">Loading destinations…</p>}
-  {canEdit&&snapshot?.writable&&<details className="destination-create" open={!versions.length}><summary>+ Add destination</summary><div className="destination-add">
+  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><div className="destination-tab" key={item.id}><Button type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>{canEdit&&snapshot?.writable&&<Button className="destination-remove" type="button" variant="ghost" aria-label={"Remove "+item.channel+(item.account?' · '+item.account:'')+" destination"} disabled={locked||!!modeBlocked?.(item)} onClick={()=>setVersions(list=>list.filter(version=>version.id!==item.id))}>×</Button>}</div>)}{canEdit&&snapshot?.writable&&<Button type="button" variant="ghost" aria-label="Add destination" title="Add destination" aria-expanded={adding} disabled={locked} onClick={()=>setAdding(!adding)}><span aria-hidden="true">＋</span>{!versions.length&&'Add destination'}</Button>}</div>
+  {adding&&canEdit&&snapshot?.writable&&<div className="destination-add">
    <label>Channel<select aria-label="Channel to add" value={choice} disabled={locked} onChange={e=>setChoice(e.target.value)}>
     <option value="">Choose channel</option>
     {!!accounts.length&&<optgroup label="Connected accounts">{accounts.flatMap(account=>[
@@ -111,10 +113,8 @@ export default function DestinationVersions({content,schedule,connections,draft,
     <optgroup label="Manual channels">{channels.map(channel=><option key={channel}>{channel}</option>)}</optgroup>
    </select></label>
    {choice==='Other'&&<label>Channel name<input value={custom} maxLength={80} disabled={locked} onChange={e=>setCustom(e.target.value)}/></label>}
-   <Button type="button" variant="outline" disabled={locked||!choice||(choice==='Other'&&!custom.trim())} onClick={add}>Add destination</Button>
-  </div></details>}
-  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><div className="destination-tab" key={item.id}><Button type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>{canEdit&&snapshot?.writable&&<Button className="destination-remove" type="button" variant="ghost" aria-label={"Remove "+item.channel+(item.account?' · '+item.account:'')+" destination"} disabled={locked||!!modeBlocked?.(item)} onClick={()=>setVersions(list=>list.filter(version=>version.id!==item.id))}>×</Button>}</div>)}</div>
-  {snapshot&&!versions.length&&<p>No channels listed.</p>}
+   <Button type="button" variant="outline" disabled={locked||!choice||(choice==='Other'&&!custom.trim())} onClick={add}>Add</Button>
+  </div>}
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
