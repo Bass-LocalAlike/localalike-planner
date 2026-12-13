@@ -1,3 +1,7 @@
+## Verified Studio schedule transport - 13 December 2026
+
+Result - PR #413 merged 7d153d4913d8d93a2c69d470cf4fc7afde964f87. Worker f255e783-45ad-4de6-9e69-550b43d91c10 and Planner dpl_7JGjhDYNYin5hU3tBs8xFZoSMUs8. Full checks and isolated workerd simulated dispatch passed. Both next-day destinations returned 200 from signed check-only calls at 20:34:48 ICT and remained ready. No live publish or replay during verification. Blocker - original development card unidentified. Next - compare next due run and confirmed receipt. The separate hourly KPI scheduler also uses unsupported redirect mode and needs separate review.
+
 ## Worker transport correction - 13 December 2026
 
 PR #412 live on b7952da47994c542df7794b98eb65ef218d26d19, dpl_7JGjhDYNYin5hU3tBs8xFZoSMUs8. Initial Worker 127539df-d9a8-48dc-a28a-c34133a12e27 reported code zero on both upcoming preflights. Reproduced unsupported redirect error mode in workerd. Studio requests use manual mode and reject non-200 responses without following redirects. Check-only transport failures retry after two minutes. No changes to approved times, existing jobs or hourly KPI policy. Run wrangler deploy with cloudflare/wrangler.database-bridge.jsonc after checks. Do not roll back to broken dispatch except to halt activity.
