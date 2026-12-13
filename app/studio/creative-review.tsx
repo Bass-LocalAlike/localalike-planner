@@ -2,7 +2,7 @@
 import ShareButton from '@/app/sharing/share-button';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Check,MessageCircle,SquarePlay} from 'lucide-react';
+import {Archive,RefreshCw,ExternalLink,ArrowLeft,ArrowRight,Check,MessageCircle,SquarePlay} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {creativeApproved,currentVersion,type CreativeSnapshot,type CreativeCommand} from '@/lib/studio/creative-model';
 import './creative-review.css';
@@ -35,7 +35,7 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
  const position=asset?selectedAssets.indexOf(asset.id):-1;
  const canManageAsset=!destinationId||asset?.destinationId===destinationId;
  const version=asset&&(asset.versions.find(v=>v.id===versionId)||currentVersion(asset));
- const current=!!asset&&version?.id===currentVersion(asset).id;
+
  const comments=state?.comments.filter(c=>c.asset===asset?.id&&c.version===version?.id)||[];
  const editable=canEdit&&snapshot?.writable&&!busy&&!needsRefresh;
  const run=async(label:string,operation:()=>Promise<void>)=>{
@@ -90,13 +90,13 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
   {asset&&version&&state&&<><div className="media-desk"><div className="media-rail">
    <div className="creative-review-strip" role="group" aria-label="Media order">{visibleAssets.map((a,index)=>{const v=currentVersion(a);return <button type="button" key={a.id} className={asset.id===a.id?'is-selected':''} aria-pressed={asset.id===a.id} onClick={()=>choose(a.id)}>{video?<SquarePlay aria-label={v.name}/>:<img loading="lazy" src={imageUrl(content,v.thumbnail)} alt={v.name}/>}<span>{onSelection?(selectedAssets.includes(a.id)?selectedAssets.indexOf(a.id)+1:'–'):index+1}</span></button>;})}</div>
    {upload}</div>
-   <div className="creative-review-toolbar"> {onSelection&&<label><input type="checkbox" checked={position>=0} disabled={!editable||selectionLocked} onChange={e=>onSelection(e.target.checked?[...selectedAssets,asset.id]:selectedAssets.filter(id=>id!==asset.id))}/> In post</label>}<span className="creative-review-filename"  title={version.name}>{version.name}</span><label className="media-version">Version <select aria-label="Media version" value={version.id} disabled={!!busy} onChange={event=>{setVersionId(event.target.value);setPoint(null);setText('');setAnnotating(false);}}>{asset.versions.map((v,index)=><option key={v.id} value={v.id}>v{index+1}{index===asset.versions.length-1?' · Current':''}</option>)}</select></label>
+   <div className="creative-review-toolbar"><div className="media-info"> {onSelection&&<label><input type="checkbox" checked={position>=0} disabled={!editable||selectionLocked} onChange={e=>onSelection(e.target.checked?[...selectedAssets,asset.id]:selectedAssets.filter(id=>id!==asset.id))}/> In post</label>}<span className="creative-review-filename"  title={version.name}>{version.name}</span><label className="media-version"><select aria-label="Media version" value={version.id} disabled={!!busy} onChange={event=>{setVersionId(event.target.value);setPoint(null);setText('');setAnnotating(false);}}>{asset.versions.map((v,index)=><option key={v.id} value={v.id}>v{index+1}{index===asset.versions.length-1?' · Current':''}</option>)}</select></label>
     <div>
     <Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||(onSelection?position<=0:visibleAssets[0].id===asset.id)} aria-label="Move media earlier" onClick={()=>{setSelected(asset.id);move(-1);}}><ArrowLeft size={16}/></Button>
     <Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||(onSelection?position<0||position===selectedAssets.length-1:visibleAssets.at(-1)?.id===asset.id)} aria-label="Move media later" onClick={()=>{setSelected(asset.id);move(1);}}><ArrowRight size={16}/></Button>
-    </div>
-    {canEdit&&<Button type="button" size="sm" variant="outline" disabled={!editable||!canManageAsset||!snapshot?.uploadsEnabled||!!pending} onClick={()=>{replacement.current=asset.id;if(input.current){input.current.multiple=false;input.current.click();}}}>Replace</Button>}
-   {canEdit&&<Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||!canManageAsset} onClick={()=>void run('Removing image…',async()=>{await mutate({action:'remove',asset:asset.id});if(position>=0)onSelection?.(selectedAssets.filter(id=>id!==asset.id));choose('');})}>Archive</Button>}
+    </div></div>
+    {canEdit&&<Button type="button" size="sm" variant="outline" disabled={!editable||!canManageAsset||!snapshot?.uploadsEnabled||!!pending} onClick={()=>{replacement.current=asset.id;if(input.current){input.current.multiple=false;input.current.click();}}}><RefreshCw size={15}/>Replace</Button>}
+   {canEdit&&<Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||!canManageAsset} onClick={()=>void run('Removing image…',async()=>{await mutate({action:'remove',asset:asset.id});if(position>=0)onSelection?.(selectedAssets.filter(id=>id!==asset.id));choose('');})}><Archive size={15}/>Archive</Button>}
 {asset&&version&&!video&&<ShareButton records={[{type:"studio.creative",id:content+"/"+asset.id+"/"+version.id}]}/>}
     <Button type="button" variant="ghost" size="sm" aria-expanded={feedback} onClick={()=>{setFeedback(!feedback);setAnnotating(false);}}><MessageCircle size={15}/>Comment ({comments.length})</Button>
    </div>
@@ -105,7 +105,7 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
     {annotating&&<button type="button" className="creative-review-point-target" aria-label="Place feedback pin on image; Enter places it in the centre" onClick={event=>{const box=event.currentTarget.getBoundingClientRect();setPoint(event.detail===0?{x:.5,y:.5}:{x:(event.clientX-box.left)/box.width,y:(event.clientY-box.top)/box.height});}}/>}
     {comments.map((comment,index)=><button type="button" key={comment.id} className={'creative-review-pin'+(comment.resolved?' is-resolved':'')} style={{left:`${comment.x*100}%`,top:`${comment.y*100}%`}} aria-label={`Feedback ${index+1}: ${comment.text}`} onClick={()=>{setFeedback(true);requestAnimationFrame(()=>document.getElementById('creative-comment-'+comment.id)?.focus());}}>{index+1}</button>)}
     {point&&<span className="creative-review-pin is-draft" style={{left:`${point.x*100}%`,top:`${point.y*100}%`}}>+</span>}
-   </div><div className="creative-review-image-actions"><a href={imageUrl(content,version.original)} target="_blank" rel="noopener noreferrer">Open original</a><span>{current?'Current version':'Previous version'}</span></div></div>
+   </div><div className="creative-review-image-actions"><a href={imageUrl(content,version.original)} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>Open original</a></div></div>
    <aside hidden={!feedback} className="creative-review-feedback"><div className="creative-review-actions"><h4>Feedback</h4>{editable&&!video&&<Button type="button" size="sm" variant="ghost" aria-pressed={annotating} onClick={()=>{setAnnotating(!annotating);setPoint(null);}}><MessageCircle size={16}/>{annotating?'Cancel':'Add pin'}</Button>}</div>
     {annotating&&!point&&<p>Click a point on the image.</p>}
     {point&&<div className="creative-review-compose"><textarea autoFocus aria-label="Pinned feedback" maxLength={2000} value={text} onChange={event=>setText(event.target.value)} placeholder="What needs to change?"/><Button type="button" size="sm" disabled={!editable||!text.trim()} onClick={saveFeedback}>Save feedback</Button></div>}

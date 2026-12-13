@@ -28,6 +28,18 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  useEffect(()=>{if(!active)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active,draft.snapshot?.revision]);
  useEffect(()=>{onBusyChange(!!busy);},[busy,onBusyChange]);
  useEffect(()=>()=>{onBusyChange(false);},[onBusyChange]);
+ // Check around delivery and on return to the editor, without polling idle drafts.
+ useEffect(()=>{
+  if(!active||busy||!data)return;
+  const due=data.jobs.filter(j=>j.payload.scheduledAt&&['ready','preparing','processing','publishing','checking'].includes(j.status));
+  if(!due.length)return;
+  const abort=new AbortController();
+  const refresh=()=>{if(!document.hidden&&!locked.current)void reload(abort.signal).catch(()=>{});};
+  const delays=due.map(j=>j.payload.scheduledAt!-Date.now()).filter(ms=>ms>-300000&&ms<86400000);
+  const timer=delays.length?setTimeout(refresh,Math.max(30000,Math.min(...delays)+15000)):undefined;
+  document.addEventListener('visibilitychange',refresh);
+  return()=>{clearTimeout(timer);abort.abort();document.removeEventListener('visibilitychange',refresh);};
+ },[active,busy,data,reload]);
  const updateJob=(job:PublicJob)=>setData(before=>before?{...before,jobs:before.jobs.map(old=>old.id===job.id?job:old)}:before);
  const request=async(action:string,extra:Record<string,unknown>)=>json<{job?:PublicJob;jobs?:PublicJob[]}>(await fetch('/api/studio/publishing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,action,...extra})}));
  const run=async(label:string,operation:()=>Promise<void>)=>{if(locked.current)return;locked.current=true;setBusy(label);setError('');try{await operation();}catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Could not continue. Refresh to inspect the saved receipt.');}finally{locked.current=false;if(mounted.current)setBusy('');}};
@@ -72,11 +84,11 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  const jobControls=(job:PublicJob,blocked:boolean)=>canPublish&&<div className="meta-publishing-job-actions">
     {job.checkpoint.error&&<p role="alert">{job.checkpoint.error}</p>}
     {job.checkpoint.permalink&&<a href={job.checkpoint.permalink} target="_blank" rel="noopener noreferrer">Open live post</a>}
-    {['preparing','processing','failed'].includes(job.status)&&<Button type="button" variant="outline" disabled={!!busy} onClick={()=>setConfirm(job.id)}>Release destination</Button>}
+    {['ready','preparing','processing','failed'].includes(job.status)&&<Button type="button" variant="outline" disabled={!!busy} onClick={()=>setConfirm(job.id)}>{job.status==='ready'&&job.payload.scheduledAt?'Cancel schedule':'Cancel draft'}</Button>}
     {['publishing','checking','uncertain'].includes(job.status)&&<small>Verify the live post before changing accounts.</small>}
     {['preparing','processing','publishing','checking'].includes(job.status)&&<Button type="button" disabled={blocked} onClick={()=>publish([job])}>{job.status==='checking'?'Verify live post':'Continue publishing'}</Button>}
     {job.status==='failed'&&<Button type="button" variant="outline" disabled={blocked} onClick={()=>publish([job],true)}>Retry publishing</Button>}
-    {job.status==='published'&&<Button type="button" variant="outline" disabled={!!busy||!!job.checkpoint.linkSaved} onClick={()=>jobAction(job,'saveLink')}>{job.checkpoint.linkSaved?'Live link saved':'Save live link to content'}</Button>}
+    {job.status==='published'&&!job.checkpoint.linkSaved&&<Button type="button" variant="outline" disabled={!!busy||!!job.checkpoint.linkSaved} onClick={()=>jobAction(job,'saveLink')}>Retry saving progress</Button>}
     {['uncertain','checking'].includes(job.status)&&<div className="meta-publishing-reconcile"><label>Existing live post link<input type="url" value={verifyUrls[job.id]||''} aria-label={'Verify live link for '+job.payload.account} onChange={event=>setVerifyUrls(before=>({...before,[job.id]:event.target.value}))}/></label><Button type="button" variant="outline" disabled={!!busy||!verifyUrls[job.id]} onClick={()=>jobAction(job,'reconcile')}>Verify existing post</Button></div>}
    </div>;
  const destinationActions=(version:Destination,dirty:boolean)=>{
@@ -89,20 +101,22 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
   if(version.approvedRevision!==creativeRevision||creativeRevision===undefined)return null;
   return <Button type="button" variant="outline" disabled={disabled} onClick={()=>prepare(version)}>Review to publish now</Button>;
  };
- const ready=data?.jobs.filter(j=>j.status==='ready'&&draft.versions.some(v=>matches(v,j)&&
+ const ready=data?.jobs.filter(j=>j.status==='ready'&&!j.payload.scheduledAt&&draft.versions.some(v=>matches(v,j)&&
   (!j.payload.destinationId||j.payload.destinationId===v.id)&&creativeRevision!==undefined&&v.approvedRevision===creativeRevision&&
   data.accounts.some(a=>a.pageId===v.pageId&&a[j.payload.platform])))??[];
  const selected=ready.filter(j=>chosen.includes(j.id));
  const release=data?.jobs.find(j=>j.id===confirm&&['ready','preparing','processing','failed'].includes(j.status));
  const blocked=!!busy||contentDirty||versionDirty||draft.assetBusy||draft.busy||!canPublish;
- const trigger=active&&canPublish&&ready.length>0&&<Button type="button" disabled={blocked} onClick={()=>{setChosen([]);setConfirm('publish');}}><Send size={16}/>Publish now</Button>;
+ const destinations=draft.snapshot?.versions??[];
+ const posted=destinations.filter(v=>directDestination(v)?data?.jobs.some(j=>matches(v,j)&&j.payload.destinationId===v.id&&j.status==='published'&&j.checkpoint.permalink):v.liveUrl&&v.manualPosted).length;
+ const trigger=active&&<>{data&&destinations.length>0&&<span className="delivery-count" role="status"><progress value={posted} max={destinations.length}/>{posted}/{destinations.length} Published</span>}{active&&canPublish&&ready.length>0&&<Button type="button" disabled={blocked} onClick={()=>{setChosen([]);setConfirm('publish');}}><Send size={16}/>Publish now</Button>}</>;
  return <>
   {footer?createPortal(trigger,footer):trigger}
   {active&&<Dialog open={confirm==='publish'||!!release} onOpenChange={open=>{if(!open)setConfirm('');}}>
-   <DialogContent><DialogHeader><DialogTitle>{release?'Change destination settings?':'Publish now'}</DialogTitle>
-    <DialogDescription>{release?'This cancels the saved publishing job for '+release.payload.platform+' · '+release.payload.account+' only. Your content stays saved. Choose new settings and schedule again.':'Choose approved posts to publish immediately. Selected schedules will run now.'}</DialogDescription>
+   <DialogContent><DialogHeader><DialogTitle>{release?'Cancel this publishing job?':'Publish now'}</DialogTitle>
+    <DialogDescription>{release?'This cancels the saved publishing job for '+release.payload.platform+' · '+release.payload.account+' only. Your content stays saved.':'Choose approved posts to publish immediately.'}</DialogDescription>
    </DialogHeader>
-   {release?<Button type="button" disabled={!!busy||!canPublish} onClick={()=>{setConfirm('');jobAction(release,'cancel');}}>Cancel {release.payload.scheduledAt?'schedule':'draft'} and unlock</Button>:<>
+   {release?<Button type="button" disabled={!!busy||!canPublish} onClick={()=>{setConfirm('');jobAction(release,'cancel');}}>Cancel {release.payload.scheduledAt?'schedule':'draft'}</Button>:<>
     {ready.map(j=><label key={j.id}><input type="checkbox" checked={chosen.includes(j.id)} onChange={e=>setChosen(e.target.checked?[...chosen,j.id]:chosen.filter(id=>id!==j.id))}/> {j.payload.platform} · {j.payload.account} · {scheduleStatus(j.status,j.payload.scheduledAt)}</label>)}
     <Button type="button" disabled={blocked||!selected.length} onClick={()=>publish(selected)}>Confirm publish now ({selected.length})</Button>
    </>}

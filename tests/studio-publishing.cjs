@@ -14,7 +14,7 @@ async function graph(target,token,params){
  if(params.fields==='status_code')return {status_code:'FINISHED'};
  const post=publicPosts.get(target);if(post)return post;throw Error('Unknown Graph read '+target);
 }
-const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>({view,edit:key==='marketing.post_today'?postEdit:edit}),getRole:async()=>role,canManageRoles:r=>r==='owner'||r==='admin'},'@/lib/secure-value':{decryptValue:async()=> 'fixture-secret'},'@/lib/meta/connections':{GRAPH:'https://graph.facebook.com/v26.0',graph,connectedPages:async()=>[page]},'@/lib/studio/server':{callStudio:async body=>{if(body.action==='v4.writeRecord'){for(const [field,before]of Object.entries(body.expectedValues))assert.equal(record.values[headers.indexOf(field)],before);for(const [field,value]of Object.entries(body.changes))record.values[headers.indexOf(field)]=value;sentLinks.push(body);return {ok:true};}return {tables:{Planner:table}};}}};
+const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>({view,edit:key==='marketing.post_today'?postEdit:edit}),getRole:async()=>role,canManageRoles:r=>r==='owner'||r==='admin'},'@/lib/secure-value':{decryptValue:async()=> 'fixture-secret'},'@/lib/meta/connections':{GRAPH:'https://graph.facebook.com/v26.0',graph,connectedPages:async()=>[page]},'@/lib/studio/server':{callStudio:async body=>{if(body.action==='v4.writeRecord'||body.action==='v4.completeWorkflow'){for(const [field,before]of Object.entries(body.expectedValues))assert.equal(record.values[headers.indexOf(field)],before);for(const [field,value]of Object.entries(body.changes))record.values[headers.indexOf(field)]=value;sentLinks.push(body);return {ok:true};}return {tables:{Planner:table}};}}};
 const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.')){const dest=path.resolve(path.dirname(file),name.endsWith('.mjs')?name:name+'.ts');if(dest===path.resolve('lib/meta/connections.ts'))return mocks['@/lib/meta/connections'];return load(dest);}return require(name)},mod,mod.exports);return mod.exports;}
 const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL(url);assert.equal(u.origin,'https://graph.facebook.com');assert.equal(input.method,'POST');const params=Object.fromEntries(new URLSearchParams(input.body));calls.push({path:u.pathname,params});
  if(u.pathname.endsWith('/feed')||u.pathname.endsWith('/media_publish')){
@@ -173,6 +173,33 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  assert.equal(calls.filter(c=>c.path.endsWith('/feed')).length,postsBefore+1,'signed scheduled steps publish exactly once');
  actor='bass@localalike.com';
 
+ const receipt=await database.getPublishingJob(scheduledId);
+ assert.equal(receipt.checkpoint.linkSaved,true);
+ assert.equal(record.values[5],receipt.checkpoint.permalink);
+ assert.equal(record.values[3],'Urgent','waiting for remaining manual destination');
+ const {allDelivered}=load('lib/studio/publishing/completion.ts');
+ const instagram={...connected,id:'other',channel:'Instagram'};
+ const igReceipt={...receipt,payload:{...receipt.payload,platform:'instagram',destinationId:instagram.id},checkpoint:{permalink:'https://www.instagram.com/p/test/'}};
+ assert.equal(allDelivered([connected,instagram],[receipt,igReceipt]),true);
+ for(const status of ['failed','checking','uncertain','ready','cancelled'])
+  assert.equal(allDelivered([connected,instagram],[receipt,{...igReceipt,status}]),false);
+ const mixed=approvedDestination.versions.map((v,i)=>i===1?{...v,liveUrl:'https://example.test/second'}:v);
+ await destinationStore.saveDestinations('M130',approvedDestination.revision,mixed,undefined,mixed[1].id);
+ assert.equal(record.values[3],'Posted');
+ assert.equal(sentLinks.at(-1).action,'v4.completeWorkflow');
+ assert.equal(sentLinks.at(-1).taskCompletionAllowed,true);
+ await service.advancePublishingJob('M130',scheduledId,'saveLink');
+ assert.equal(sentLinks.filter(b=>b.action==='v4.completeWorkflow').length,1);
+ // Automatic delivery last, including retry after a verified receipt.
+ record.values[3]='Urgent';
+ const automatic=[connected,instagram];
+ sql.prepare("UPDATE studio_destinations SET versions=?,revision=revision+1 WHERE content_id='M130'").run(JSON.stringify(automatic));
+ sql.prepare("INSERT INTO studio_publishing (id,content_id,page_id,platform,status,payload_json,checkpoint_json,created_at,updated_at) VALUES (?,'M130','ig-extra','instagram','published',?,?,'2026-01-01','2026-01-01')").run(crypto.randomUUID(),JSON.stringify(igReceipt.payload),JSON.stringify(igReceipt.checkpoint));
+ actor=null;
+ await service.advancePublishingJob('M130',scheduledId,'saveLink',undefined,true);
+ assert.equal(record.values[3],'Posted');
+ assert.equal(calls.filter(c=>c.path.endsWith('/feed')).length,postsBefore+1);
+ actor='bass@localalike.com';
  const {advancePublishing}=load('lib/studio/publishing/engine.ts');
  const {validateDraft}=load('lib/studio/publishing/model.ts');
  const mp4=Buffer.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);

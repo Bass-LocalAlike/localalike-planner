@@ -18,18 +18,19 @@ return Response.json(url.includes('destinations')?{versions,creative,writable:tr
 function App(){const draft=useDestinationDraft('sample',true);return <div className="studio-content-editor"><Meta content="sample" publishDate="2099-01-01" draft={draft} canEdit contentDirty={false} onBusyChange={()=>{}}/><div className="content-footer-secondary"/></div>}
 createRoot(document.body).render(<App/>);`}});
 (async()=>{let b=await chromium.launch({channel:'chrome'});try{let p=await b.newPage();p.on('pageerror',e=>console.log(e.message));await p.setContent('<style>*{box-sizing:border-box}body{font:14px Arial}</style><body/>');for(let f of r.outputFiles)await (f.path.endsWith('css')?p.addStyleTag({content:f.text}):p.addScriptTag({content:f.text}));
-await p.getByText('Publish now',{exact:true}).waitFor({timeout:3000});
-for(let label of ['Publish now','Manage accounts'])assert.equal(await p.getByText(label,{exact:true}).count(),1);
+await p.getByText('Cancel schedule',{exact:true}).waitFor({timeout:3000});
+for(let label of ['Manage accounts'])assert.equal(await p.getByText(label,{exact:true}).count(),1);
 assert.equal(await p.getByLabel('Time (Bangkok)').inputValue(),'18:30');
 await p.getByRole('button',{name:/^Facebook · Local/}).click();assert.equal(await p.getByLabel('Time (Bangkok)').inputValue(),'19:30');
 await p.locator('.creative-upload-area').waitFor({timeout:2000});assert.equal(await p.locator('.creative-review-strip').count(),1);
 for(let width of [1050,390]){await p.setViewportSize({width,height:850});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)}
-await p.getByText('Publish now',{exact:true}).click();
-assert.equal(await p.locator('[role=dialog] input[type=checkbox]').count(),2);
-assert.ok(await p.getByText('Confirm publish now (0)').isDisabled());
+assert.equal(await p.getByText('0/2 Published').count(),1);
+assert.equal(await p.getByText('Mark Posted').count(),0);
+assert.equal(await p.getByText('Cancel schedule').count(),1);
+assert.equal(await p.getByText('Publish now',{exact:true}).count(),0);
+await p.getByText('Cancel schedule',{exact:true}).click();
 await p.getByText('Back',{exact:true}).click();
-assert.equal(await p.getByText('Publish now',{exact:true}).count(),1);
-assert.equal(await p.locator('.content-footer-secondary button').count(),1);
+assert.equal(await p.locator('.content-footer-secondary .delivery-count').count(),1);
 assert.equal(await p.locator('.publishing-history').count(),0);
 await p.getByRole('button',{name:/Comment \(/}).click();
 assert.ok(await p.locator('.creative-review-feedback').isVisible());

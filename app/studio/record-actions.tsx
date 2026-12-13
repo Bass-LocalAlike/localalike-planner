@@ -16,6 +16,6 @@ export default function RecordActions({entry,data,onOpen,onPerformance,onComplet
  {entry.source!=='Tracker'&&data.permissions.Tracker?.edit&&editable&&<button onClick={()=>onOpen({source:entry.source,record:entry.record,assign:true})}><ClipboardPlus/>Assign Task</button>}
  {entry.source==='Planner'&&onPerformance&&<button onClick={()=>onPerformance(entry)}><BarChart3/>Performance</button>}
  {entry.source==='Exhibition'&&/^https?:\/\//i.test(folder)&&<a href={folder} target="_blank" rel="noopener noreferrer"><ExternalLink/>Folder</a>}
- {canComplete&&!completed(data,entry.status,entry.source)&&<button onClick={()=>onComplete(entry)}><CheckCircle2/>{entry.source==='Planner'?'Mark Posted':'Mark Complete'}</button>}
+ {entry.source!=='Planner'&&canComplete&&!completed(data,entry.status,entry.source)&&<button onClick={()=>onComplete(entry)}><CheckCircle2/>Mark Complete</button>}
  </div>;
 }

@@ -1,4 +1,5 @@
 import 'server-only';
+import {finishDelivered} from './publishing/completion';
 import {env} from 'cloudflare:workers';
 import {CreativeError, studioAssetAccess, studioAssetAccessFor} from './creative-access';
 import {loadCreative} from './creative-store';
@@ -126,11 +127,13 @@ export async function saveDestinations(content: string, revision: number, input:
      THEN ? ELSE NULL END WHERE content_id=?`).bind(revision,content,creative.revision,...args,JSON.stringify(next),content);
    try{await db.batch([save,...writes]);}
    catch{throw new CreativeError('Account already in use or schedule changed. Refresh before trying again.',409);}
-   return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,creative};
+   if(markPosted)await finishDelivered(content,access.user.email);
+ return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,creative};
   }
  }
  const result = await db.prepare('INSERT INTO studio_destinations(content_id,revision,versions) VALUES (?,1,?) ON CONFLICT(content_id) DO UPDATE SET revision=studio_destinations.revision+1, versions=excluded.versions WHERE studio_destinations.revision=?')
   .bind(content,JSON.stringify(next),revision).run();
  if (result.meta.changes !== 1) throw new CreativeError('Destinations changed. Reload before saving.',409);
+ if(markPosted)await finishDelivered(content,access.user.email);
  return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,creative};
 }
