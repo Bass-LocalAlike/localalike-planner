@@ -1,5 +1,5 @@
 import {verifyScheduler} from '@/lib/platform/scheduler-security';
-import {advancePublishingJob,schedulingAvailable} from '@/lib/studio/publishing/service';
+import {advancePublishingJob,schedulingAvailable,checkSchedule} from '@/lib/studio/publishing/service';
 import {getPublishingJob} from '@/lib/studio/publishing/database';
 import {CreativeError} from '@/lib/studio/creative-access';
 
@@ -10,7 +10,7 @@ export async function POST(request:Request) {
  if(!schedulingAvailable())return new Response('Unavailable',{status:503,headers});
  const reader=request.body?.getReader();
  if(!reader)return new Response('Invalid job',{status:400,headers});
- const bytes=new Uint8Array(36);
+ const bytes=new Uint8Array(42);
  let size=0;
  for(;;){
   const part=await reader.read();
@@ -19,10 +19,15 @@ export async function POST(request:Request) {
   bytes.set(part.value,size);
   size+=part.value.length;
  }
- if(size!==bytes.length)return new Response('Invalid job',{status:400,headers});
- const id=new TextDecoder().decode(bytes);
- if(!await verifyScheduler(request,id,process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
+ if(size!==36&&size!==42)return new Response('Invalid job',{status:400,headers});
+ const body=new TextDecoder().decode(bytes.subarray(0,size));
+ if(!await verifyScheduler(request,body,process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
  try {
+  if(body.startsWith('check:')){
+   await checkSchedule(await getPublishingJob(body.slice(6)));
+   return Response.json({status:'validated'},{headers});
+  }
+  const id=body;
   let job=await getPublishingJob(id);
   const start=Date.now();
   for(let step=0;step<12&&Date.now()-start<35000;step++){
