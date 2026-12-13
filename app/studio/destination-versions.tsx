@@ -64,7 +64,7 @@ export function useDestinationDraft(content:string,enabled:boolean) {
 
 export type DestinationDraft=ReturnType<typeof useDestinationDraft>;
 
-export default function DestinationVersions({content,schedule,connections,draft,accounts=[],canEdit=false,actions,modeBlocked,originalBrief='',postLinkFields}:{content:string;draft:DestinationDraft;schedule?:(item:Destination)=>ReactNode;connections?:ReactNode;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;originalBrief?:string;postLinkFields?:(item:Destination)=>ReactNode}) {
+export default function DestinationVersions({content,schedule,connections,draft,accounts=[],canEdit=false,actions,modeBlocked,routingBlocked,originalBrief='',postLinkFields}:{content:string;draft:DestinationDraft;schedule?:(item:Destination)=>ReactNode;connections?:ReactNode;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;routingBlocked?:(item:Destination)=>boolean;originalBrief?:string;postLinkFields?:(item:Destination)=>ReactNode}) {
  const {snapshot,setSnapshot,versions,setVersions,setSelected,current,dirty,busy,setError,assetBusy,setAssetBusy,save}=draft;
  const [choice,setChoice]=useState(''),[custom,setCustom]=useState('');
  const [autoSetup,setAutoSetup]=useState('');
@@ -87,6 +87,7 @@ export default function DestinationVersions({content,schedule,connections,draft,
  const configuringAuto=!!current&&autoSetup===current.id;
  const connectedAccounts=current?accounts.filter(account=>current.channel==='Facebook'?account.facebook:account.instagram):[];
  const publishingInProgress=!!current&&!!modeBlocked?.(current);
+ const routingLocked=locked||!!(savedCurrent&&routingBlocked?.(savedCurrent));
  const accountAvailable=!!current&&connectedAccounts.some(account=>account.pageId===current.pageId);
  const mediaReady=!!current&&!!snapshot&&creativeApproved(snapshot.creative.state)&&
   (videoFormat(current.format)||current.format==='Photo'?current.assets.length===1:current.assets.length>=2)&&
@@ -118,17 +119,17 @@ export default function DestinationVersions({content,schedule,connections,draft,
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
-    {canAutoPublish(current.channel)&&<label>Posting mode<select disabled={locked||publishingInProgress} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
+    {canAutoPublish(current.channel)&&<label>Posting mode<select disabled={routingLocked} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
      if(event.target.value==='auto'){setAutoSetup(current.id);return;}
      setAutoSetup('');
      if(current.pageId)edit({pageId:'',autoVideo:false});
     }}><option value="manual">Manual</option><option value="auto">Auto-publish</option></select></label>}
     {(!auto&&!configuringAuto)&&<label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>}
-    {(auto||configuringAuto)&&<label>Connected account<select disabled={locked||publishingInProgress} value={auto?current.pageId:''} onChange={event=>{
+    {(auto||configuringAuto)&&<label>Connected account<select disabled={routingLocked} value={auto?current.pageId:''} onChange={event=>{
      const account=connectedAccounts.find(item=>item.pageId===event.target.value);
      if(!account)return;
      const assets=current.assets.filter(id=>snapshot?.creative.state.assets.some(asset=>asset.id===id&&Boolean(currentVersion(asset).mediaType)===videoFormat(current.format)));
-     edit({...autoPublishSettings({...current,assets},current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,account.pageId),assets});
+     edit(auto?{account:current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,pageId:account.pageId}:{...autoPublishSettings({...current,assets},current.channel==='Instagram'&&account.instagramName?'@'+account.instagramName:account.name,account.pageId),assets});
      setAutoSetup('');
     }}>
      <option value="" disabled>Choose an account</option>
