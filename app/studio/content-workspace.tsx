@@ -71,7 +71,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const isCaption=(field:Field)=>/caption/i.test(field.name);
  const isPromotion=(field:Field)=>/call to action|\bads?\b|advertis/i.test(field.name);
  const additional=[...shared.filter(field=>field.name==='Mark'),...details.filter(field=>!['Project','Content Type','Assigned by'].includes(field.name))];
- const publishSetup=shared.filter(field=>field.name!=='Platform'&&!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link|^prior\/status$/i.test(field.name));
+ const publishSetup=shared.filter(field=>field.name!=='Publish Date'&&field.name!=='Platform'&&!additional.includes(field)&&!isCaption(field)&&!isPromotion(field)&&!/post|url|link|^prior\/status$/i.test(field.name));
  const promotion=shared.filter(isPromotion);
  const publishedLinks=publishing.filter(field=>!isCaption(field)&&!!platformOf(field.name));
  const otherMediaLinks=publishing.filter(field=>!isPromotion(field)&&!publishedLinks.includes(field)&&/url|link/i.test(field.name)&&!/post/i.test(field.name));
@@ -99,7 +99,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const readiness=production.posted||/^published$/i.test(savedStatus)?'Published':/^cancell?ed$/i.test(savedStatus)?'Cancelled':!production.available?'Production status unavailable':!production.total?'No production tasks':production.ready?'Production complete':'Production in progress';
  const link=(label:string,url:string)=>safeLink(url)?<a key={label} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>{label}</a>:null;
  const assetField=fields.find(field=>field.name==='Final URL');
- const assetEditor=<div className="content-asset-editor">{assetField&&<label className="content-field">Backup folder URL<input type="url" value={finalUrl||''} readOnly={!canEdit||!assetField.editable||assetField.formulaControlled} onChange={event=>onSet(assetField.name,event.target.value)}/></label>}<div className="content-asset-actions">{safeLink(finalUrl||'')?<a href={finalUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={16}/>Open backup folder<ExternalLink size={14}/></a>:<p className="content-help">Add a backup folder link.</p>}</div></div>;
+ const assetEditor=<div className="content-asset-editor">{assetField&&<label className="content-field">Backup folder<input type="url" value={finalUrl||''} readOnly={!canEdit||!assetField.editable||assetField.formulaControlled} onChange={event=>onSet(assetField.name,event.target.value)}/></label>}<div className="content-asset-actions">{safeLink(finalUrl||'')?<a aria-label="Open backup folder" title="Open backup folder" href={finalUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={18} aria-label="Open backup folder"/></a>:<p className="content-help">Add a backup folder link.</p>}</div></div>;
  const track=production.total>0&&<span className="content-progress-track" role="progressbar" aria-label="Production tasks completed" aria-valuemin={0} aria-valuemax={production.total} aria-valuenow={production.completed}><span style={{width:`${percent}%`}}/></span>;
 
  return <Tabs.Root className="content-workspace" data-content-section={tab} value={tab} onValueChange={next=>selectTab(next as ContentTab)}>
@@ -120,7 +120,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
      <div className="content-overview-grid">
       <section className="content-card">
        <h3>Content details</h3>
-       <div className="content-field-grid">{fields.filter(field=>['Project','Content Type','Assigned by'].includes(field.name)).map(render)}<div className="content-overview-backup">{link('Open backup folder',finalUrl)}</div></div>
+       <div className="content-field-grid">{fields.filter(field=>['Project','Content Type','Assigned by','Publish Date'].includes(field.name)).map(render)}<div className="content-overview-backup">{link('Open backup folder',finalUrl)}</div></div>
       </section>
       <section className="content-card">
        <h3>Publishing readiness</h3>
@@ -136,8 +136,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
      <section className="content-card" aria-label="Publishing plan">
-      <div className="content-plan-row">{publishSetup.map(render)}{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}</div>
-      {assetField&&assetEditor}
+      <div className="content-plan-row">{publishSetup.map(render)}{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</div>
       {otherMediaLinks.map(render)}
      </section>
      {destinationVisited&&<MetaPublishing active={tab==='Creative'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
