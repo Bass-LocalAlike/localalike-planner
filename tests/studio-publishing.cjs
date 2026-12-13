@@ -124,7 +124,10 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  sql.exec(fs.readFileSync('cloudflare/studio-schedule-checks.sql','utf8'));
  const {runStudioPublishSchedule}=load('cloudflare/studio-publish-scheduler.ts');
  const workerEnv={DB:db,PLANNER_PUBLISH_SCHEDULER_ENABLED:'true',PLANNER_META_SCHEDULER_SECRET:schedulerSecret};
- await runStudioPublishSchedule(workerEnv,(url,init)=>scheduleRoute.POST(new Request(url,init)));
+ await runStudioPublishSchedule(workerEnv,(url,init)=>{
+  assert.equal(init.redirect,'manual','Workers reject error redirect mode and must not follow redirects');
+  return scheduleRoute.POST(new Request(url,init));
+ });
  assert.equal(sql.prepare("SELECT code FROM studio_schedule_checks WHERE phase='check' AND job=?").get(scheduledId).code,200);
  await runStudioPublishSchedule(workerEnv,()=>assert.fail('probe repeated too soon'));
  assert.equal((await preflight()).status,200);
