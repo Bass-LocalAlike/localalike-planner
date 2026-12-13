@@ -1,3 +1,11 @@
+## Compact KPI Records — 13 December 2026
+
+Production deployment `dpl_3fKTj9WChHPB2mLCgp3feVHXqfmd` is READY on source `ce6597b3adb38a1faa747b05505ae27b653ce826` (PRs #405 and #406). Planner and tracking aliases point to that exact release without alias errors. The shared Records component now has one filter row, overlay search, compact result/spend cards and icon actions. Source/check/reviewer details reveal on hover or keyboard focus, with explicit touch disclosure. Escape closes search and proof menus locally while retaining the project popup.
+
+Full `npm run check` passed including the production build. Chrome checks use synthetic records inside the real Radix dialog and cover search/focus/Escape/clear, hover/touch details, original proof/history/edit controls, no presentation writes and mobile containment. Live verification as bass@localalike.com on PRJ009 — CPOT Advertisement confirmed aligned filters, compact cards, search, both Escape cases, revealed provenance and no observed browser errors. No results were manually edited, approved, archived or published during verification; normal existing background source refresh remains enabled.
+
+KPI values, formulas, budget inclusion, approval authority, records and history are unchanged. See `docs/KPI-RECORDS-COMPACT.md` for interaction details and older optional fixture limitations. The earlier unified project deployment was `dpl_5xp4ww4i2rcu3TgF3bRSn2PmytHS`, source `11e010535a2227aabf9032255ac5f7b08162e484`; it remains the pre-layout rollback. Intermediate compact deployment `dpl_AdHAQAjMxMLmQ244L6eJ3EzQxakF` is superseded by the local Escape fix. Hosting uses Bass's explicit hosting-only Vercel exception; all other Local Alike services use the work account.
+
 Warning: truncated output (original token count: 92709)
 
 ## Creative destination layout and video uploads
