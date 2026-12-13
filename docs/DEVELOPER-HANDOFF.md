@@ -1,3 +1,7 @@
+## Creative layout - 13 December 2026
+
+Creative now groups the CTA, Ads Status and backup folder. Calendar date remains editable in Overview. Saved Bangkok times, publish and cancel actions follow the active destination. Shared scheduling requires opt-in. One media strip provides upload, selection, ordering and preview. History retains older receipts. Test with node tests/creative-layout.cjs. No Worker, storage or schedule migration. Previous UI dpl_7JGjhDYNYin5hU3tBs8xFZoSMUs8. Keep the corrected publishing Worker running during any UI rollback.
+
 ## Verified Studio schedule transport - 13 December 2026
 
 Result - PR #413 merged 7d153d4913d8d93a2c69d470cf4fc7afde964f87. Worker f255e783-45ad-4de6-9e69-550b43d91c10 and Planner dpl_7JGjhDYNYin5hU3tBs8xFZoSMUs8. Full checks and isolated workerd simulated dispatch passed. Both next-day destinations returned 200 from signed check-only calls at 20:34:48 ICT and remained ready. No live publish or replay during verification. Blocker - original development card unidentified. Next - compare next due run and confirmed receipt. The separate hourly KPI scheduler also uses unsupported redirect mode and needs separate review.

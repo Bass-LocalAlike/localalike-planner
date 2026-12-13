@@ -8,7 +8,7 @@ import {creativeApproved,currentVersion,type CreativeSnapshot,type CreativeComma
 import './creative-review.css';
 const imageUrl=(content:string,key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
 async function responseJson<T>(response:Response):Promise<T>{const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||'Please try again.');return body as T;}
-export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,destinationId,destinationLabel,video=false,mp4Only=false,selectedAssets=[]}:{content:string;canEdit:boolean;destinationId?:string;destinationLabel?:string;video?:boolean;mp4Only?:boolean;selectedAssets?:string[];onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
+export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,destinationId,destinationLabel,video=false,mp4Only=false,selectedAssets=[],onSelection,selectionLocked}:{content:string;canEdit:boolean;destinationId?:string;destinationLabel?:string;video?:boolean;mp4Only?:boolean;selectedAssets?:string[];onSelection?:(ids:string[])=>void;selectionLocked?:boolean;onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
  const [snapshot,setSnapshot]=useState<CreativeSnapshot|null>(null),[selected,setSelected]=useState(''),[versionId,setVersionId]=useState('');
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsRefresh,setNeedsRefresh]=useState(false);
  const [annotating,setAnnotating]=useState(false),[point,setPoint]=useState<{x:number;y:number}|null>(null),[text,setText]=useState('');
@@ -25,9 +25,14 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
  const types=video?(mp4Only?['video/mp4']:['video/mp4','video/webm']):['image/jpeg','image/png','image/webp'];
  const fileHelp=video?(mp4Only?'MP4 · up to 20 MB each.':'MP4 or WebM · up to 20 MB each.'):'JPEG, PNG or WebP · up to 20 MB each.';
  const noun=video?'video':'image';
- const visibleAssets=state?.assets.filter(asset=>Boolean(currentVersion(asset).mediaType)===video&&(!destinationId||asset.destinationId===destinationId||(!asset.destinationId&&selectedAssets.includes(asset.id))))??[];
+ const visibleAssets=state?.assets.filter(asset=>Boolean(currentVersion(asset).mediaType)===video&&(!destinationId||asset.destinationId===destinationId||(!asset.destinationId&&(onSelection||selectedAssets.includes(asset.id))))).sort((a,b)=>{
+  const rank=(id:string)=>selectedAssets.includes(id)?selectedAssets.indexOf(id):Infinity;
+  return rank(a.id)-rank(b.id);
+ })??[];
+
  const archived=state?.archived?.filter(asset=>Boolean(currentVersion(asset).mediaType)===video&&(!destinationId||asset.destinationId===destinationId))??[];
  const asset=visibleAssets.find(a=>a.id===selected)||visibleAssets[0];
+ const position=asset?selectedAssets.indexOf(asset.id):-1;
  const canManageAsset=!destinationId||asset?.destinationId===destinationId;
  const version=asset&&(asset.versions.find(v=>v.id===versionId)||currentVersion(asset));
  const current=!!asset&&version?.id===currentVersion(asset).id;
@@ -62,25 +67,32 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
    }
   });
  };
- const move=(direction:number)=>{if(!state||!asset)return;const order=state.assets.map(a=>a.id),index=order.indexOf(asset.id),neighbor=visibleAssets[visibleAssets.findIndex(a=>a.id===asset.id)+direction];if(!neighbor)return;const next=order.indexOf(neighbor.id);[order[index],order[next]]=[order[next],order[index]];void run('Saving order…',async()=>{await mutate({action:'reorder',order});});};
+ const move=(direction:number)=>{if(!state||!asset)return;
+  if(onSelection){
+   const order=[...selectedAssets],next=position+direction;
+   if(position<0||next<0||next>=order.length)return;
+   [order[position],order[next]]=[order[next],order[position]];
+   onSelection(order);return;
+  }
+  const order=state.assets.map(a=>a.id),index=order.indexOf(asset.id),neighbor=visibleAssets[visibleAssets.findIndex(a=>a.id===asset.id)+direction];if(!neighbor)return;const next=order.indexOf(neighbor.id);[order[index],order[next]]=[order[next],order[index]];void run('Saving order…',async()=>{await mutate({action:'reorder',order});});};
  const feedback=()=>void run('Saving feedback…',async()=>{if(!point||!asset||!version)return;await mutate({action:'comment',asset:asset.id,version:version.id,...point,text});setPoint(null);setText('');setAnnotating(false);});
  return <section className="creative-review" aria-label={destinationLabel?'Graphics for '+destinationLabel:'Graphic review'} aria-busy={!!busy}>
-  <header className="creative-review-header"><h3>{video?'Videos':'Graphics'}</h3></header>
+  <header className="creative-review-header"><h3>Media · {selectedAssets.length} selected</h3>{asset&&version&&!video&&<ShareButton records={[{type:"studio.creative",id:content+"/"+asset.id+"/"+version.id}]}/>}  {state&&canEdit&&snapshot?.writable&&snapshot.uploadsEnabled?<button type="button" className="creative-upload-area" title={fileHelp} disabled={!editable||!!pending} onClick={()=>{replacement.current=undefined;if(input.current){input.current.multiple=true;input.current.click();}}}><Upload size={16}/><span>{visibleAssets.length?'Add':'Upload'} {noun}s</span></button>:state&&!visibleAssets.length&&<p>No {noun}s uploaded.</p>}
+</header>
   <input ref={input} type="file" accept={types.join(',')} multiple hidden onChange={event=>{const files=Array.from(event.target.files||[]);event.target.value='';void uploadFiles(files);}}/>
   <div className="creative-review-save" role="status">{busy||notice}</div>
   {error&&<p className="creative-review-error" role="alert">{error}</p>}
   {pending?<Button type="button" size="sm" variant="outline" disabled={!!busy} onClick={()=>void run('Recovering upload…',async()=>{await complete(pending.upload);const fresh=await reload();const recovered=await mutate({action:'attach',...pending},fresh.revision);if(!pending.asset)onUploaded?.([pending.upload],recovered);setPending(null);})}>Recover upload</Button>:needsRefresh&&<Button type="button" size="sm" variant="outline" disabled={!!busy} onClick={()=>void run('Reloading media…',async()=>{await reload();})}>Retry media review</Button>}
   {!snapshot&&!error&&<p>Loading media…</p>}
   {snapshot&&!snapshot.uploadsEnabled&&<p className="creative-review-error">Private uploads are unavailable.</p>}
-  {state&&canEdit&&snapshot?.writable&&snapshot.uploadsEnabled?<button type="button" className="creative-review-empty creative-upload-area" disabled={!editable||!!pending} onClick={()=>{replacement.current=undefined;if(input.current){input.current.multiple=true;input.current.click();}}}><Upload size={24}/><span>{visibleAssets.length?'Add':'Upload'} {noun}s</span><small>{fileHelp}</small></button>:state&&!visibleAssets.length&&<p>No {noun}s uploaded.</p>}
   {archived.length>0&&<details className="creative-review-removed"><summary className="site-native-chevron">Removed {noun}s · {archived.length}</summary>{archived.map(a=><div key={a.id}><span>{currentVersion(a).name}</span>{canEdit&&<Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={()=>void run('Restoring image…',async()=>{await mutate({action:'restore',asset:a.id});choose(a.id);})}>Restore</Button>}</div>)}</details>}
-  {asset&&version&&state&&<>{!video&&<ShareButton records={[{type:"studio.creative",id:content+"/"+asset.id+"/"+version.id}]}/>}
-   <div className="creative-review-strip" role="group" aria-label="Media order">{visibleAssets.map((a,index)=>{const v=currentVersion(a);return <button type="button" key={a.id} className={asset.id===a.id?'is-selected':''} aria-pressed={asset.id===a.id} onClick={()=>choose(a.id)}>{video?<SquarePlay aria-label={v.name}/>:<img loading="lazy" src={imageUrl(content,v.thumbnail)} alt={v.name}/>}<span>{index+1}</span></button>;})}</div>
-   <div className="creative-review-toolbar"><span className="creative-review-filename" title={version.name}>{version.name}</span><label>Version <select aria-label="Media version" value={version.id} disabled={!!busy} onChange={event=>{setVersionId(event.target.value);setPoint(null);setText('');setAnnotating(false);}}>{asset.versions.map((v,index)=><option key={v.id} value={v.id}>v{index+1}{index===asset.versions.length-1?' · Current':''}</option>)}</select></label>
-    <Button type="button" size="sm" variant="ghost" disabled={!editable||visibleAssets[0].id===asset.id} aria-label="Move media earlier" onClick={()=>{setSelected(asset.id);move(-1);}}><ArrowLeft size={16}/></Button>
-    <Button type="button" size="sm" variant="ghost" disabled={!editable||visibleAssets.at(-1)?.id===asset.id} aria-label="Move media later" onClick={()=>{setSelected(asset.id);move(1);}}><ArrowRight size={16}/></Button>
-    {canEdit&&<Button type="button" size="sm" variant="outline" disabled={!editable||!canManageAsset||!snapshot?.uploadsEnabled||!!pending} onClick={()=>{replacement.current=asset.id;if(input.current){input.current.multiple=false;input.current.click();}}}>Upload new version</Button>}
-   {canEdit&&<Button type="button" size="sm" variant="ghost" disabled={!editable||!canManageAsset} onClick={()=>void run('Removing image…',async()=>{await mutate({action:'remove',asset:asset.id});choose('');})}>Remove from post</Button>}
+  {asset&&version&&state&&<>
+   <div className="creative-review-strip" role="group" aria-label="Media order">{visibleAssets.map((a,index)=>{const v=currentVersion(a);return <button type="button" key={a.id} className={asset.id===a.id?'is-selected':''} aria-pressed={asset.id===a.id} onClick={()=>choose(a.id)}>{video?<SquarePlay aria-label={v.name}/>:<img loading="lazy" src={imageUrl(content,v.thumbnail)} alt={v.name}/>}<span>{onSelection?(selectedAssets.includes(a.id)?selectedAssets.indexOf(a.id)+1:'–'):index+1}</span></button>;})}</div>
+   <div className="creative-review-toolbar"> {onSelection&&<label><input type="checkbox" checked={position>=0} disabled={!editable||selectionLocked} onChange={e=>onSelection(e.target.checked?[...selectedAssets,asset.id]:selectedAssets.filter(id=>id!==asset.id))}/> In post</label>}<span className="creative-review-filename"  title={version.name}>{version.name}</span><label>Version <select aria-label="Media version" value={version.id} disabled={!!busy} onChange={event=>{setVersionId(event.target.value);setPoint(null);setText('');setAnnotating(false);}}>{asset.versions.map((v,index)=><option key={v.id} value={v.id}>v{index+1}{index===asset.versions.length-1?' · Current':''}</option>)}</select></label>
+    <Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||(onSelection?position<=0:visibleAssets[0].id===asset.id)} aria-label="Move media earlier" onClick={()=>{setSelected(asset.id);move(-1);}}><ArrowLeft size={16}/></Button>
+    <Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||(onSelection?position<0||position===selectedAssets.length-1:visibleAssets.at(-1)?.id===asset.id)} aria-label="Move media later" onClick={()=>{setSelected(asset.id);move(1);}}><ArrowRight size={16}/></Button>
+    {canEdit&&<Button type="button" size="sm" variant="outline" disabled={!editable||!canManageAsset||!snapshot?.uploadsEnabled||!!pending} onClick={()=>{replacement.current=asset.id;if(input.current){input.current.multiple=false;input.current.click();}}}>New version</Button>}
+   {canEdit&&<Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||!canManageAsset} onClick={()=>void run('Removing image…',async()=>{await mutate({action:'remove',asset:asset.id});if(position>=0)onSelection?.(selectedAssets.filter(id=>id!==asset.id));choose('');})}>Archive file</Button>}
    </div>
    <div className="creative-review-layout"><div className="creative-review-canvas"><div className={'creative-review-stage'+(annotating?' is-annotating':'')} key={version.id}>
     {video?<video controls preload="metadata" src={imageUrl(content,version.original)} aria-label={version.name}/>:<img src={imageUrl(content,version.preview)} alt={version.name} width={version.width} height={version.height}/>}

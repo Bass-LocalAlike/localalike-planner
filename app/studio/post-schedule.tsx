@@ -9,14 +9,12 @@ import {scheduleStatus} from './schedule-status';
 type Job=Omit<PublishingJob,'lease'|'leaseUntil'>;
 export type Selection={destination:Destination;time:number;job?:Job};
 type Props={
- versions:Destination[];jobs:Job[];accounts:PublishingAccount[];date:string;revision?:number;
+ current:string;versions:Destination[];jobs:Job[];accounts:PublishingAccount[];date:string;revision?:number;
  available:boolean;canPublish:boolean;dirty:boolean;busy:boolean;save:(items:Selection[])=>void;
 };
 export default function PostSchedule(p:Props){
- const [day,setDay]=useState<string>(),[clock,setClock]=useState('');
- const [overrides,setOverrides]=useState<Record<string,string>>({});
- const [skip,setSkip]=useState<Record<string,boolean>>({});
- const date=day??p.date;
+ const [day,setDay]=useState<string>(),[clock,setClock]=useState<string>();
+ const [shared,setShared]=useState(false);
  const rows=p.versions.filter(directDestination).map(destination=>{
   const platform=destination.channel.toLowerCase() as 'facebook'|'instagram';
   const job=p.jobs.find(j=>j.status!=='cancelled'&&j.payload.platform===platform&&j.payload.pageId===destination.pageId);
@@ -24,35 +22,32 @@ export default function PostSchedule(p:Props){
    job&&job.payload.destinationId!==destination.id?'Review existing draft':
    !p.accounts.some(a=>a.pageId===destination.pageId&&a[platform])?'Check connection':
    p.revision===undefined||destination.approvedRevision!==p.revision?'Approve media and destination':'';
-  const time=Date.parse(date+'T'+(overrides[destination.id]||clock)+'+07:00');
-  const checked=!(skip[destination.id]??!!job?.payload.scheduledAt);
-  return {destination,job,reason,time,checked};
+  return {destination,job,reason};
  });
- if(!rows.length)return null;
- const selected=rows.filter(r=>!r.reason&&r.checked);
- const editable=p.canPublish&&p.available&&rows.some(r=>!r.reason);
- const invalid=selected.some(r=>!Number.isFinite(r.time)||r.time<=Date.now());
- return <section className="post-schedule" aria-label="Publishing schedule">
-  <header><strong><CalendarClock size={17}/>Publishing schedule · Bangkok</strong>
-   {editable&&<><label>Date<input type="date" value={date} onChange={e=>setDay(e.target.value)}/></label>
-   <label>Time (Bangkok)<input type="time" value={clock} onChange={e=>setClock(e.target.value)}/></label>
-   <Button type="button" disabled={p.busy||p.dirty||!selected.length||invalid} onClick={()=>p.save(selected)}>
-    {selected.some(r=>r.job?.payload.scheduledAt)?'Update schedule':'Schedule post'} ({selected.length})
-   </Button></>}
+ const row=rows.find(r=>r.destination.id===p.current);
+ if(!row)return null;
+ const {job,reason}=row;
+ const saved=job?.payload.scheduledAt;
+ const local=saved?new Date(saved+7*3600000).toISOString():'';
+ const date=day??(local.slice(0,10)||p.date);
+ const hour=clock??local.slice(11,16);
+ const time=Date.parse(date+'T'+hour+'+07:00');
+ const others=rows.filter(r=>r!==row&&!r.reason);
+ const selected=(shared?[row,...others]:[row]).filter(r=>r.job?.payload.scheduledAt!==time);
+ const editable=p.canPublish&&p.available&&!reason;
+ const invalid=!Number.isFinite(time)||time<=Date.now();
+ const status=reason==='Posted'&&!job?'Posted':scheduleStatus(job?.status,saved,job?.checkpoint.publishedAt);
+ return <section className="post-schedule" aria-label={'Schedule for '+row.destination.channel}>
+  <header><strong role={/Overdue|Check publishing/.test(status)?'alert':'status'}><CalendarClock size={17}/>{status}</strong>
+   {editable&&<>
+    <label>Date<input type="date" value={date} onChange={e=>setDay(e.target.value)}/></label>
+    <label>Bangkok<input aria-label="Time (Bangkok)" type="time" value={hour} onChange={e=>setClock(e.target.value)}/></label>
+    <Button type="button" size="sm" disabled={p.busy||p.dirty||!selected.length||invalid} onClick={()=>p.save(selected.map(r=>({...r,time})))}>
+     {saved?'Update schedule':'Schedule post'}
+    </Button>
+   </>}
   </header>
-  {rows.map(({destination:d,job,reason,checked})=>{
-   const name=d.channel+' · '+d.account;
-   const status=scheduleStatus(job?.status,job?.payload.scheduledAt,job?.checkpoint.publishedAt);
-   const warning=/Overdue|Check publishing/.test(status);
-   return <div key={d.id}>
-    <label>{editable&&!reason&&<input type="checkbox" checked={checked} disabled={p.busy} onChange={e=>setSkip({...skip,[d.id]:!e.target.checked})}/>}{name}</label>
-    <span role={warning?'alert':'status'}>{reason==='Posted'&&!job?'Posted':status}</span>
-    {reason&&reason!=='Locked'&&reason!=='Posted'&&<small>{reason}</small>}
-    {editable&&!reason&&checked&&<label>Override<input type="time" aria-label={'Override time for '+name} value={overrides[d.id]||''} onChange={e=>setOverrides({...overrides,[d.id]:e.target.value})}/></label>}
-   </div>;
-  })}
-  {!p.available?<small>Scheduling unavailable</small>:!p.canPublish?<small>Publishing access required to schedule</small>:editable&&<small>
-   {p.dirty?'Save changes before scheduling.':!selected.length?'Select a destination to change its schedule.':invalid?'Choose a future time for each selected destination.':'Only checked destinations will change.'}
-  </small>}
+  {editable&&others.length>0&&<label className="schedule-share"><input type="checkbox" checked={shared} onChange={e=>setShared(e.target.checked)}/>Also apply to {others.map(r=>r.destination.channel+' · '+r.destination.account).join(', ')}</label>}
+  {reason&&reason!=='Locked'&&reason!=='Posted'?<small>{reason}</small>:editable?(p.dirty?<small>Save changes first</small>:invalid&&hour&&time!==saved?<small>Choose a future time</small>:null):!p.available&&!reason?<small>Scheduling unavailable</small>:null}
  </section>;
 }
