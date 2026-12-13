@@ -11,6 +11,7 @@ export type Destination = {
  assets: string[];
  mediaUrl: string;
  liveUrl: string;
+ plannedAt?: number;
  approvedRevision?: number;
  manualPosted?: boolean;
  publishedAt?: string;

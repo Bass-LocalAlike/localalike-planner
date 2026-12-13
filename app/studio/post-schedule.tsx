@@ -4,7 +4,7 @@ import {CalendarClock} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {directDestination,type Destination} from '@/lib/studio/destinations';
 import type {PublishingAccount,PublishingJob} from '@/lib/studio/publishing/model';
-import {scheduleStatus} from './schedule-status';
+import {bangkokTime,scheduleStatus} from './schedule-status';
 
 type Job=Omit<PublishingJob,'lease'|'leaseUntil'>;
 export type Selection={destination:Destination;time:number;job?:Job};
@@ -17,7 +17,7 @@ export default function PostSchedule(p:Props){
  const [shared,setShared]=useState(false);
  const rows=p.versions.filter(directDestination).map(destination=>{
   const platform=destination.channel.toLowerCase() as 'facebook'|'instagram';
-  const job=p.jobs.find(j=>j.status!=='cancelled'&&j.payload.platform===platform&&j.payload.pageId===destination.pageId);
+  const job=p.jobs.find(j=>j.status!=='cancelled'&&j.payload.platform===platform&&(j.payload.destinationId?j.payload.destinationId===destination.id:j.payload.pageId===destination.pageId));
   const reason=job&&job.status!=='ready'?'Locked':destination.liveUrl?'Posted':
    job&&job.payload.destinationId!==destination.id?'Review existing draft':
    !p.accounts.some(a=>a.pageId===destination.pageId&&a[platform])?'Check connection':
@@ -25,10 +25,14 @@ export default function PostSchedule(p:Props){
   return {destination,job,reason};
  });
  const row=rows.find(r=>r.destination.id===p.current);
- if(!row)return null;
+ if(!row){
+  const planned=p.jobs.find(j=>j.status==='ready'&&j.payload.destinationId===p.current)?.payload.scheduledAt??p.versions.find(v=>v.id===p.current)?.plannedAt;
+  return planned?<p>Manual · {bangkokTime(planned)} · {p.dirty?'Save to turn off auto-publishing':'Auto-publishing off'}</p>:null;
+ }
  const {job,reason}=row;
  const saved=job?.payload.scheduledAt;
- const local=saved?new Date(saved+7*3600000).toISOString():'';
+ const planned=saved??row.destination.plannedAt;
+ const local=planned?new Date(planned+7*3600000).toISOString():'';
  const date=day??(local.slice(0,10)||p.date);
  const hour=clock??local.slice(11,16);
  const time=Date.parse(date+'T'+hour+'+07:00');

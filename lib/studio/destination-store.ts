@@ -3,6 +3,9 @@ import {env} from 'cloudflare:workers';
 import {CreativeError, studioAssetAccess, studioAssetAccessFor} from './creative-access';
 import {loadCreative} from './creative-store';
 import {creativeApproved,currentVersion} from './creative-model';
+import {listPublishingJobs} from './publishing/database';
+import {publishingPage} from './publishing/meta';
+import {publishingAccess} from './publishing/service';
 import {value} from './model';
 import {destinationUrl, directDestination, plannedDestinations, videoFormat, type Destination} from './destinations';
 
@@ -53,6 +56,7 @@ export async function saveDestinations(content: string, revision: number, input:
   if ([item.mediaUrl,item.liveUrl].some(url=>url && !destinationUrl(url))) throw new CreativeError('Use a valid HTTP or HTTPS link.');
   if(item.assets.some(id=>creative.state.assets.some(asset=>asset.id===id&&asset.destinationId&&asset.destinationId!==item.id)))throw new CreativeError('Choose images uploaded for this destination.');
   const prior = versions.find(v=>v.id===item.id);
+  if(prior?.plannedAt)item.plannedAt=prior.plannedAt;
   if (markPosted === item.id && (!item.liveUrl || directDestination(item))) throw new CreativeError('Add the live link for this manual post.');
   item.manualPosted = markPosted === item.id || (!!item.liveUrl && item.liveUrl === prior?.liveUrl && prior.manualPosted !== false);
   item.publishedAt = markPosted === item.id ? (prior?.liveUrl===item.liveUrl?prior?.publishedAt:undefined) || new Date().toISOString() : prior?.publishedAt;
@@ -74,6 +78,57 @@ export async function saveDestinations(content: string, revision: number, input:
   return item;
  });
  if (new Set(next.map(v=>v.id)).size!==next.length || ([approve,markPosted].some(id=>id&&!next.some(v=>v.id===id)))) throw new CreativeError('Invalid destination selection.');
+ const changed=versions.filter(old=>old.pageId&&old.pageId!==next.find(v=>v.id===old.id)?.pageId);
+ if(changed.length){
+  const jobs=await listPublishingJobs(content);
+  const guards:string[]=[];
+  const args:(string|number)[]=[];
+  const writes=[];
+  for(const old of changed){
+   const job=jobs.find(j=>j.status!=='cancelled'&&j.payload.destinationId===old.id);
+   if(!job)continue;
+   const item=next.find(v=>v.id===old.id);
+   if(!item||job.status!=='ready'||job.payload.pageId!==old.pageId||job.checkpoint.inflight||job.checkpoint.postId)
+    throw new CreativeError('This destination has publishing activity. Check its status before changing it.',409);
+   const access=await publishingAccess(content,true);
+   const payload={...job.payload};
+   const manual=!item.pageId;
+   if(item.channel!==old.channel||payload.platform!==item.channel.toLowerCase())
+    throw new CreativeError('Choose an account on the same platform.',409);
+   if(manual){
+    item.plannedAt=payload.scheduledAt;
+   }else{
+    const draftFields=({approvedRevision,pageId,account,manualPosted,plannedAt,...rest}:Destination)=>JSON.stringify(rest);
+    if(!directDestination(item)||draftFields(item)!==draftFields(old)||old.approvedRevision!==creative.revision||
+       payload.creativeRevision!==creative.revision||payload.caption!==item.caption.trim()||JSON.stringify(payload.assets)!==JSON.stringify(item.assets)||
+       item.liveUrl||!creativeApproved(creative.state))
+     throw new CreativeError('Save the account change separately from edits to approved content.',409);
+    if(next.some(v=>v.id!==item.id&&v.channel===item.channel&&v.pageId===item.pageId))
+     throw new CreativeError('That account already has a destination.',409);
+    const page=await publishingPage(item.pageId,payload.platform,true);
+    const ig=payload.platform==='instagram';
+    payload.pageId=page.id;
+    payload.targetId=ig?page.instagram_business_account!.id!:page.id;
+    item.account=payload.account=ig?'@'+page.instagram_business_account!.username:page.name||page.id;
+    payload.approvedBy=access.user.email;
+    payload.approvedAt=new Date().toISOString();
+    item.approvedRevision=creative.revision;
+   }
+   guards.push("EXISTS(SELECT 1 FROM studio_publishing WHERE id=? AND content_id=? AND revision=? AND status='ready' AND lease_until<?)");
+   args.push(job.id,content,job.revision,Date.now());
+   writes.push(db.prepare('UPDATE studio_publishing SET page_id=?,payload_json=?,status=?,revision=revision+1,updated_at=? WHERE id=?')
+    .bind(payload.pageId,JSON.stringify(payload),manual?'cancelled':'ready',new Date().toISOString(),job.id));
+  }
+  if(writes.length){
+   // A failed compare must abort the whole D1 transaction. versions is NOT NULL.
+   const save=db.prepare(`UPDATE studio_destinations SET revision=revision+1,versions=CASE WHEN revision=?
+     AND EXISTS(SELECT 1 FROM studio_creative WHERE content_id=? AND revision=?) AND ${guards.join(' AND ')}
+     THEN ? ELSE NULL END WHERE content_id=?`).bind(revision,content,creative.revision,...args,JSON.stringify(next),content);
+   try{await db.batch([save,...writes]);}
+   catch{throw new CreativeError('Account already in use or schedule changed. Refresh before trying again.',409);}
+   return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,creative};
+  }
+ }
  const result = await db.prepare('INSERT INTO studio_destinations(content_id,revision,versions) VALUES (?,1,?) ON CONFLICT(content_id) DO UPDATE SET revision=studio_destinations.revision+1, versions=excluded.versions WHERE studio_destinations.revision=?')
   .bind(content,JSON.stringify(next),revision).run();
  if (result.meta.changes !== 1) throw new CreativeError('Destinations changed. Reload before saving.',409);

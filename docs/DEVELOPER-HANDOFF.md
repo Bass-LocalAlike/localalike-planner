@@ -1,3 +1,9 @@
+## Direct account changes - 13 December 2026
+
+Change the connected account and save directly. Ready jobs retain the same ID and Bangkok schedule. The destination and publishing target commit together after permission, approval and lease checks. Manual mode stops automatic delivery and keeps the planned time for reference. Publishing already underway remains protected.
+
+Regression checks cover account routing, schedule preflight, denied permission, active leases, manual mode and the Creative dropdowns. No schema or Worker change. Previous release dpl_9jHdwzCAvr5AdPnayL8tApiVhL12 restores the prior controls without reverting saved account changes.
+
 ## Creative destination controls - 13 December 2026
 
 Publish now in the Creative footer requires explicit account selection. To change a scheduled account or posting mode, confirm cancellation for that destination, edit, save, review and reschedule. Closing the editor leaves schedules intact. Destination status replaces the history gallery. Receipts and media versions remain stored. The media viewer includes a thumbnail rail and optional feedback.

@@ -25,7 +25,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  const locked=useRef(false),stop=useRef(false),mounted=useRef(true);
  const reload=useCallback(async(signal?:AbortSignal)=>{const next=await json<Overview>(await fetch('/api/studio/publishing?content='+encodeURIComponent(content),{cache:'no-store',signal}));setData(next);return next;},[content]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop.current=true;};},[]);
- useEffect(()=>{if(!active)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active]);
+ useEffect(()=>{if(!active)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active,draft.snapshot?.revision]);
  useEffect(()=>{onBusyChange(!!busy);},[busy,onBusyChange]);
  useEffect(()=>()=>{onBusyChange(false);},[onBusyChange]);
  const updateJob=(job:PublicJob)=>setData(before=>before?{...before,jobs:before.jobs.map(old=>old.id===job.id?job:old)}:before);
@@ -66,12 +66,13 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  const modeBlocked=(version:Destination)=>!!data?.jobs.some(job=>
   job.payload.platform===version.channel.toLowerCase()&&
   (job.payload.destinationId===version.id||job.payload.pageId===version.pageId)&&
-  ['ready','preparing','processing','publishing','checking','uncertain'].includes(job.status));
+  (['preparing','processing','publishing','checking','uncertain','published','failed'].includes(job.status)||job.status==='ready'&&(!canPublish||job.payload.destinationId!==version.id)));
+ const protectedJob=(v:Destination)=>modeBlocked(v)||!!data?.jobs.some(j=>j.status==='ready'&&j.payload.destinationId===v.id);
  const matches=(v:Destination,j:PublicJob)=>directDestination(v)&&j.payload.platform===v.channel.toLowerCase()&&j.payload.pageId===v.pageId;
  const jobControls=(job:PublicJob,blocked:boolean)=>canPublish&&<div className="meta-publishing-job-actions">
     {job.checkpoint.error&&<p role="alert">{job.checkpoint.error}</p>}
     {job.checkpoint.permalink&&<a href={job.checkpoint.permalink} target="_blank" rel="noopener noreferrer">Open live post</a>}
-    {['ready','preparing','processing','failed'].includes(job.status)&&<Button type="button" variant="outline" disabled={!!busy} onClick={()=>setConfirm(job.id)}>{job.status==='ready'?'Change account or posting mode':'Release destination'}</Button>}
+    {['preparing','processing','failed'].includes(job.status)&&<Button type="button" variant="outline" disabled={!!busy} onClick={()=>setConfirm(job.id)}>Release destination</Button>}
     {['publishing','checking','uncertain'].includes(job.status)&&<small>Verify the live post before changing accounts.</small>}
     {['preparing','processing','publishing','checking'].includes(job.status)&&<Button type="button" disabled={blocked} onClick={()=>publish([job])}>{job.status==='checking'?'Verify live post':'Continue publishing'}</Button>}
     {job.status==='failed'&&<Button type="button" variant="outline" disabled={blocked} onClick={()=>publish([job],true)}>Retry publishing</Button>}
@@ -113,7 +114,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
    dirty={contentDirty||versionDirty} busy={!!busy||draft.assetBusy||draft.busy} save={schedule}/>} connections={data&&<details><summary className="site-native-chevron">Manage accounts</summary><div className="destination-actions">
    {data.canConnect&&<a className="meta-publishing-connect" href="/api/meta/connect?mode=publishing" target="_blank" rel="noopener noreferrer">Authorize Meta publishing</a>}
    <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={()=>void run('Checking publishing access…',async()=>{await reload();})}><RefreshCw size={16}/>Refresh accounts</Button>
-  </div></details>} accounts={data?.accounts} originalBrief={originalBrief} postLinkFields={postLinkFields} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={modeBlocked}/>}
+  </div></details>} accounts={data?.accounts} originalBrief={originalBrief} postLinkFields={postLinkFields} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={protectedJob} routingBlocked={modeBlocked}/>}
  <section ref={anchor} className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
 
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}
