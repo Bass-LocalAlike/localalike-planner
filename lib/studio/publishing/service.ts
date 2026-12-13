@@ -61,6 +61,22 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
  if(results.some(r=>r.meta.changes!==1))throw new CreativeError('Graphics changed while preparing this draft. Refresh before publishing.',409);
  return listPublishingJobs(content);
 }
+async function validateSnapshot(job:PublishingJob,access:Awaited<ReturnType<typeof publishingAccess>>,actor?:string){
+ const content=job.contentId;
+   const creative=await loadCreative(content);
+   if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);
+   if(job.payload.destinationId){
+    const v=await readPublishingDestination(content,job.payload.destinationId,actor);
+    if(!v||!directDestination(v)||videoFormat(v.format)!==!!job.payload.video||v.liveUrl||v.approvedRevision!==creative.revision||v.pageId!==job.payload.pageId||v.channel.toLowerCase()!==job.payload.platform||v.caption.trim()!==job.payload.caption||JSON.stringify(v.assets)!==JSON.stringify(job.payload.assets))throw new CreativeError('The destination changed. Cancel and review a new draft.',409);
+   }
+   if(value(access.data.tables.Planner!,access.record,linkField(job.payload.platform)).trim())throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
+}
+export async function checkSchedule(job:PublishingJob){
+ if(job.status!=='ready'||!job.payload.scheduledAt||!job.payload.approvedBy)throw new CreativeError('No scheduled review.',409);
+ const access=await publishingAccess(job.contentId,true,job.payload.approvedBy);
+ await validateSnapshot(job,access,job.payload.approvedBy);
+ await publishingPage(job.payload.pageId,job.payload.platform,true);
+}
 export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string,scheduled=false){
  const initial=await getPublishingJob(id);
  if(scheduled&&(!schedulingAvailable()||action!=='advance'||!initial.payload.scheduledAt||initial.payload.scheduledAt>Date.now()))throw new CreativeError('This post is not due.',409);
@@ -99,13 +115,7 @@ export async function advancePublishingJob(content:string,id:string,action:'adva
   }
   // Persisted post receipts only need read-only verification; never send them again.
   if(!['published','checking','cancelled','uncertain'].includes(job.status)&&!job.checkpoint.inflight){
-   const creative=await loadCreative(content);
-   if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);
-   if(job.payload.destinationId){
-    const v=await readPublishingDestination(content,job.payload.destinationId,scheduled?job.payload.approvedBy:undefined);
-    if(!v||!directDestination(v)||videoFormat(v.format)!==!!job.payload.video||v.liveUrl||v.approvedRevision!==creative.revision||v.pageId!==job.payload.pageId||v.channel.toLowerCase()!==job.payload.platform||v.caption.trim()!==job.payload.caption||JSON.stringify(v.assets)!==JSON.stringify(job.payload.assets))throw new CreativeError('The destination changed. Cancel and review a new draft.',409);
-   }
-   if(value(access.data.tables.Planner!,access.record,linkField(job.payload.platform)).trim())throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
+   await validateSnapshot(job,access,scheduled?job.payload.approvedBy:undefined);
    if(action==='retry'){if(job.status!=='failed')throw new CreativeError('Only a confirmed failed attempt can be retried.');job.checkpoint.error='';job.status=job.payload.platform==='instagram'&&job.checkpoint.container?'processing':'preparing';}
    if(job.status==='ready'||job.status==='publishing')await publishingPage(job.payload.pageId,job.payload.platform,true);
   }

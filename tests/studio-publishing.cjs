@@ -118,6 +118,18 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  });
  const moved=await move();
  assert.equal(moved.find(j=>j.id===scheduledId).payload.scheduledAt,future);
+ const probe='check:'+scheduledId, signature=await signScheduler(probe,schedulerSecret);
+ const preflight=()=>scheduleRoute.POST(new Request(origin+'/api/internal/studio-publish',{method:'POST',body:probe,headers:{'X-Planner-Timestamp':signature.timestamp,'X-Planner-Signature':signature.signature}}));
+ const beforeProbe=calls.length;
+ sql.exec(fs.readFileSync('cloudflare/studio-schedule-checks.sql','utf8'));
+ const {runStudioPublishSchedule}=load('cloudflare/studio-publish-scheduler.ts');
+ const workerEnv={DB:db,PLANNER_PUBLISH_SCHEDULER_ENABLED:'true',PLANNER_META_SCHEDULER_SECRET:schedulerSecret};
+ await runStudioPublishSchedule(workerEnv,(url,init)=>scheduleRoute.POST(new Request(url,init)));
+ assert.equal(sql.prepare("SELECT code FROM studio_schedule_checks WHERE phase='check' AND job=?").get(scheduledId).code,200);
+ await runStudioPublishSchedule(workerEnv,()=>assert.fail('probe repeated too soon'));
+ assert.equal((await preflight()).status,200);
+ assert.equal(calls.length,beforeProbe);
+ assert.equal((await database.getPublishingJob(scheduledId)).revision,1);
  await assert.rejects(move,/Review changed/);
  assert.equal((await scheduleRoute.POST(req(schedulerHeaders))).status,409,'previous trigger cannot run after rescheduling');
  sql.prepare('UPDATE studio_publishing SET payload_json=? WHERE id=?').run(JSON.stringify(duePayload),scheduledId);

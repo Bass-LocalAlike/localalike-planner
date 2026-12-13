@@ -1,3 +1,7 @@
+## Publishing scheduler verification - 13 December 2026
+
+PR #411 live on 79aab5b44732f2f8269e9c499cfdf5187e7a2f6e (dpl_48wMSmVdGp6HXpX9DYgRCmZnLecZ). Live Creative receipts confirmed prior delays. Old scheduler ignored HTTP errors. Next release adds signed check-only requests to the same endpoint, scheduled approver and snapshot validation, numeric HTTP diagnostics and early Inbox warnings. Install cloudflare/studio-schedule-checks.sql before updating the existing Worker, after deploying the app. Inspect studio_schedule_checks by phase, due and code. Zero indicates transport or invalid response. Checks do not submit content. Keep the original hourly and minute triggers. Worker rollback 62dceb0e-ed48-43cd-8460-299414ea8e3f. No manual replay. Original development task unavailable for progress reporting.
+
 ## Studio scheduling controls - 13 December 2026
 
 Release candidate. Creative shows Bangkok scheduling for direct destinations, with explicit selection for existing schedules, independent receipts and per-channel overrides. Calendar preview uses saved jobs. Inbox flags failed or uncertain schedules and unconfirmed jobs after five minutes for their approver. A confirmation time records Planner verification, not Meta's exact publication timestamp. No new worker, migration or secrets. Do not replay missed posts. Synthetic checks in tests/studio-publishing.cjs cover stale edits, schedule changes, audience filtering and duplicate prevention. Last verified rollback dpl_DVA5FXb9b3iMWMwKnnkCQY1THfFw. Rolling back UI does not cancel scheduled jobs.
