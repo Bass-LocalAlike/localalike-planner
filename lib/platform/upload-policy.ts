@@ -1,8 +1,8 @@
-export type UploadKind='ugc'|'itinerary'|'studio'|'task';
-export const LIMITS={task:20*1024*1024,ugc:5*1024*1024,itinerary:20*1024*1024,studio:20*1024*1024};
-export const TYPES={task:['application/pdf','image/jpeg','image/png','image/webp'],ugc:['image/jpeg','image/png','image/webp','application/pdf'],itinerary:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation','image/jpeg','image/png'],studio:['image/jpeg','image/png','image/webp']};
+export type UploadKind='ugc'|'itinerary'|'studio'|'task'|'kpi';
+export const LIMITS={kpi:20*1024*1024,task:20*1024*1024,ugc:5*1024*1024,itinerary:20*1024*1024,studio:20*1024*1024};
+export const TYPES={kpi:['application/pdf','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation'],task:['application/pdf','image/jpeg','image/png','image/webp'],ugc:['image/jpeg','image/png','image/webp','application/pdf'],itinerary:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation','image/jpeg','image/png'],studio:['image/jpeg','image/png','image/webp','video/mp4','video/webm']};
 export function uploadInput(input:Record<string,unknown>){
- const kind=input.kind;if(kind!=='ugc'&&kind!=='itinerary'&&kind!=='studio'&&kind!=='task')throw Error('Invalid upload type.');
+ const kind=input.kind;if(kind!=='ugc'&&kind!=='itinerary'&&kind!=='studio'&&kind!=='task'&&kind!=='kpi')throw Error('Invalid upload type.');
  const size=input.size,type=input.contentType,id=input.recordId,name=input.name;
  if(typeof size!=='number'||!Number.isInteger(size)||size<1||size>LIMITS[kind])throw Error('File exceeds the upload limit.');
  if(typeof type!=='string'||!TYPES[kind].includes(type))throw Error('Unsupported file type.');
@@ -14,6 +14,8 @@ export function uploadSignature(bytes:Uint8Array,type:string){
  if(type==='image/png')return [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
  const text=new TextDecoder().decode(bytes.slice(0,12));
  if(type==='image/webp')return text.startsWith('RIFF')&&text.slice(8)==='WEBP';
+ if(type==='video/mp4')return text.slice(4,8)==='ftyp';
+ if(type==='video/webm')return [0x1a,0x45,0xdf,0xa3].every((value,index)=>bytes[index]===value);
  if(type==='application/pdf')return text.startsWith('%PDF-');
  return type.startsWith('application/vnd.openxmlformats-officedocument.')&&bytes[0]===80&&bytes[1]===75&&bytes[2]===3&&bytes[3]===4;
 }

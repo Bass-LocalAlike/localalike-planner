@@ -1,10 +1,11 @@
+import {serializers} from '../node_modules/postgres/src/types.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {randomUUID} from 'node:crypto';
 import {createSharingEngine} from '../lib/sharing/engine.mjs';
-const pg=new PGlite();await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike_sales_server;');await pg.exec(await fs.readFile('scripts/sharing/schema.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/phase3.sql','utf8'));
-const wrap=c=>({unsafe:async(q,p=[])=>{const r=await c.query(q,p);return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
+const pg=new PGlite();await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike_sales_server;');await pg.exec(await fs.readFile('scripts/sharing/schema.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/phase3.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/view-settings.sql','utf8'));await pg.exec(await fs.readFile('scripts/sharing/batches.sql','utf8'));
+const wrap=c=>({unsafe:async(q,p=[])=>{const r=await c.query(q,p,{serializers});return Object.assign(r.rows,{count:r.affectedRows});}}),db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
 const now=Date.now(),records=new Map([['A',{id:'A',version:'1',values:{title:'Synthetic original',caption:'Selected caption',private:'DO NOT EXPOSE'},shareable:true,interactive:true}],['B',{id:'B',version:'1',values:{title:'Other synthetic',caption:'Selected second caption',private:'PRIVATE'},shareable:true,interactive:true}]]);let blockB=false;
 const adapter={fields:['title','caption'],publicFields:['title'],capabilities:['comment','review','contribute','assignment'],authorize:async(actor,id)=>['issuer@example.test','manager@example.test'].includes(actor)&&!(blockB&&id==='B'),read:async(_actor,id)=>records.get(id)};
 const engine=createSharingEngine({db,adapters:new Map([['fixture.record',adapter]]),canIssue:async actor=>['issuer@example.test','manager@example.test'].includes(actor),encrypt:async s=>'test:'+s,decrypt:async s=>s.slice(5),now:()=>now});

@@ -2,7 +2,7 @@ import {connectedPages,graph as metaGraph} from './connections';
 export function socialLink(raw:unknown){
  try{const url=new URL(String(raw||''));if(url.protocol!=='https:'&&url.protocol!=='http:')return null;if(url.username||url.password||url.port)return null;const host=url.hostname.toLowerCase().replace(/^(www\.|m\.|mbasic\.)/,'');if(host==='facebook.com'||host==='fb.com')return {platform:'facebook' as const,url};if(host==='instagram.com')return {platform:'instagram' as const,url};}catch{}return null;
 }
-export function metricKind(raw:unknown){const name=String(raw||'').trim().toLowerCase();return ({followers:'followers',follower:'followers','page likes':'pageLikes',fans:'pageLikes',views:'views','video views':'views',view:'views',engagement:'interactions',engagements:'interactions',interactions:'interactions',likes:'likes',reactions:'likes',comments:'comments',shares:'shares',saves:'saves',reach:'reach'} as Record<string,string>)[name]||null;}
+export {metricKind} from '../kpi/meta-support';
 export function canonical(raw:string){const link=socialLink(raw);if(!link)return '';const {url}=link;const path=url.pathname.replace(/\/+$/,'');if(link.platform==='instagram')return `instagram:${path.replace('/reels/','/reel/')}`;const parts=path.split('/').filter(Boolean),marker=parts.findIndex(s=>['posts','videos','reel','reels'].includes(s));const id=url.searchParams.get('story_fbid')||url.searchParams.get('v')||url.searchParams.get('fbid')||(marker>=0?parts[marker+1]:/^pfbid/.test(parts[0]||'')?parts[0]:'');return id?`facebook:${id}`:`facebook:${path}`;}
 // Resolve public Facebook share redirects without sending any Page token or cookies.
 export async function resolveSocialLink(raw:string){

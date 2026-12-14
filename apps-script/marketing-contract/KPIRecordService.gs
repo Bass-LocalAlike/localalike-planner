@@ -1,6 +1,6 @@
 /** KPI Records extension. Owner-run durable approval migration; no new router or triggers. */
-var LA_KPI_RECORDS = { version: 'records-4.2.2', sheet: 'KPI Records', headers: ['Record ID', 'Project ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Verification Status', 'Owner', 'Created At', 'Updated At', 'Source Details', 'Record Target', 'Baseline', 'Reviewed By', 'Reviewed At', 'Verification Binding'], fields: ['Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Owner', 'Source Details', 'Record Target', 'Baseline'], types: ['Completion', 'Numeric', 'Hybrid'], aggregations: ['Completion Count', 'Numeric Sum', 'Numeric Average', 'Numeric Latest', 'Per Record Target'] };
-function laKpiRecordsTable_(ctx){if(ctx.records)return ctx.records;var table=laKpiTable_(LA_KPI_RECORDS.sheet,'Record ID');LA_KPI_RECORDS.headers.filter(function(h){return ['Verification Status','Reviewed By','Reviewed At','Verification Binding'].indexOf(h)<0;}).forEach(function(h){if(table.headers.indexOf(h)<0)throw new Error('KPI Records header missing: '+h);});var approvals=PropertiesService.getScriptProperties().getProperties();table.rows.forEach(function(r){if(table.headers.indexOf('Verification Status')<0){var approval=approvals['LA_KPI_APPROVAL_'+r['Record ID']];var state=approval?JSON.parse(approval):null;r['Verification Status']=state&&state.binding===laKpiRecordBinding_(r)?state.status:'Pending';if(!state){var audits=ctx.updates.filter(function(u){var a=laKpiRecordAudit_(u);return a&&a.recordId===r['Record ID']&&a.record;}).sort(function(a,b){return String(b['Created At']).localeCompare(String(a['Created At']));});if(audits.length){var prior=laKpiRecordAudit_(audits[0]).record;if(prior['Verification Status']==='Verified'&&laKpiRecordBinding_(prior)===laKpiRecordBinding_(r)&&String(prior['Metric Value']??'')===String(r['Metric Value']??'')&&laKpiRecordDate_(prior['Record Date'])===laKpiRecordDate_(r['Record Date']))r['Verification Status']='Verified';}}}});table.rows.forEach(function(r){if(table.headers.indexOf('Verification Binding')>=0 && r['Verification Status']==='Verified' && r['Verification Binding']!==laKpiRecordBinding_(r)){r['Verification Status']='Pending';r['Reviewed By']='';r['Reviewed At']='';}});ctx.records=table;return table;}
+var LA_KPI_RECORDS = { version: 'records-4.2.2', sheet: 'KPI Records', headers: ['Record ID', 'Project ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Verification Status', 'Owner', 'Created At', 'Updated At', 'Source Details', 'Record Target', 'Baseline', 'Reviewed By', 'Reviewed At', 'Verification Binding', 'Planned Budget', 'Actual Spend', 'Budget KPI ID','Budget Allocation ID','Committed Spend','Refund Amount','Spend Approval','Archived At','KPI Inclusion'], fields: ['Budget Allocation ID','Committed Spend','Refund Amount','Spend Approval','Archived At','KPI Inclusion','Planned Budget', 'Actual Spend', 'Budget KPI ID', 'Record Type', 'Record Name', 'Category', 'Channel', 'Source Type', 'Source Reference', 'Planned Date', 'Record Date', 'Status', 'Evidence URL', 'Related KPI IDs', 'Metric Name', 'Metric Value', 'Owner', 'Source Details', 'Record Target', 'Baseline'], types: ['Completion', 'Numeric', 'Hybrid'], aggregations: ['Completion Count', 'Numeric Sum', 'Numeric Average', 'Numeric Latest', 'Per Record Target'] };
+function laKpiRecordsTable_(ctx){if(ctx.records)return ctx.records;var table=laKpiTable_(LA_KPI_RECORDS.sheet,'Record ID');LA_KPI_RECORDS.headers.filter(function(h){return ['Verification Status','Reviewed By','Reviewed At','Verification Binding','Planned Budget','Actual Spend','Budget KPI ID','Budget Allocation ID','Committed Spend','Refund Amount','Spend Approval','Archived At','KPI Inclusion'].indexOf(h)<0;}).forEach(function(h){if(table.headers.indexOf(h)<0)throw new Error('KPI Records header missing: '+h);});var approvals=PropertiesService.getScriptProperties().getProperties();table.rows.forEach(function(r){if(table.headers.indexOf('Verification Status')<0){var approval=approvals['LA_KPI_APPROVAL_'+r['Record ID']];var state=approval?JSON.parse(approval):null;r['Verification Status']=state&&state.binding===laKpiRecordBinding_(r)?state.status:'Pending';if(!state){var audits=ctx.updates.filter(function(u){var a=laKpiRecordAudit_(u);return a&&a.recordId===r['Record ID']&&a.record;}).sort(function(a,b){return String(b['Created At']).localeCompare(String(a['Created At']));});if(audits.length){var prior=laKpiRecordAudit_(audits[0]).record;if(prior['Verification Status']==='Verified'&&laKpiRecordBinding_(prior)===laKpiRecordBinding_(r)&&String(prior['Metric Value']??'')===String(r['Metric Value']??'')&&laKpiRecordDate_(prior['Record Date'])===laKpiRecordDate_(r['Record Date']))r['Verification Status']='Verified';}}}});table.rows.forEach(function(r){if(table.headers.indexOf('Verification Binding')>=0 && r['Verification Status']==='Verified' && r['Verification Binding']!==laKpiRecordBinding_(r)){r['Verification Status']='Pending';r['Reviewed By']='';r['Reviewed At']='';}});ctx.records=table;return table;}
 function laKpiRecordIds_(r) { return String(r['Related KPI IDs'] || '').split(/[,;\n]/).map(function (id) { return id.trim(); }).filter(Boolean).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
 function laKpiRecordMeta_(r) { var m = String(r['Source Details'] || '').match(/\n?\[LA-KPI\](\{[^\n]*\})/); try {
     return m ? JSON.parse(m[1]) : {};
@@ -33,7 +33,7 @@ function laKpiRecordView_(ctx, r) {
  var down=linked.length&&linked[0].Direction==='Decrease',numeric=type==='Completion'||actual===null||target===null||target===base||down&&base<target||!down&&target<base?null:down?(base-actual)/(base-target):(actual-base)/(target-base);
  var targets=target===null?[]:linked.filter(function(k){return laKpiRecordsRule_(ctx,k).aggregation!=='Completion Count';}).map(function(k){return {kpiId:k['KPI ID'],name:k['KPI Name'],target:target,inherited:false};});
  var raw=laKpiPublicRow_(r);raw['Source Details']=String(raw['Source Details']||'').replace(/\n?\[LA-KPI\]\{[^\n]*\}/g,'').trim();['Planned Date','Record Date'].forEach(function(h){raw[h]=laKpiRecordDate_(raw[h]);});
- return {targets:targets,id:r['Record ID'],projectId:r['Project ID'],values:raw,measurementType:type,completionProgress:type==='Numeric'?null:r.Status?laKpiRecordDone_(r.Status)?1:0:null,numericProgress:numeric,verified:r['Verification Status']==='Verified',relatedKpiIds:ids,version:laKpiRecordVersion_(r),editableFields:LA_KPI_RECORDS.fields.filter(function(h){return ctx.records.headers.indexOf(h)>=0&&!r._formulas[ctx.records.headers.indexOf(h)];})};
+ return {targets:targets,id:r['Record ID'],projectId:r['Project ID'],values:raw,measurementType:type,completionProgress:type==='Numeric'?null:r.Status?laKpiRecordDone_(r.Status)?1:0:null,numericProgress:numeric,verified:r['Verification Status']==='Verified',relatedKpiIds:ids,version:laKpiRecordVersion_(r),editableFields:LA_KPI_RECORDS.fields.filter(function(h){return ['Planned Budget','Actual Spend','Budget KPI ID','Budget Allocation ID','Committed Spend','Refund Amount','Spend Approval','Archived At','KPI Inclusion'].indexOf(h)>=0&&ctx.records.headers.indexOf(h)<0||ctx.records.headers.indexOf(h)>=0&&!r._formulas[ctx.records.headers.indexOf(h)];})};
 }
 function laKpiRecordsRule_(ctx, k) {
     if (!ctx.recordRuleProperties)
@@ -44,14 +44,14 @@ function laKpiRecordsRule_(ctx, k) {
     var manual = ctx.updates.some(function (u) { return u['KPI ID'] === k['KPI ID'] && u['Value Type'] !== 'Definition' && u['Record Status'] === 'Valid'; });
     return { method: manual ? 'Manual' : 'Record-derived', aggregation: k['Aggregation Mode'] === 'Per Clip' ? 'Per Record Target' : ['Sum','Increment'].indexOf(k['Aggregation Mode'])>=0 ? 'Numeric Sum' : k['Aggregation Mode']==='Count'?'Completion Count' : /^(clips|posts|count)$/i.test(String(k['Metric Unit'])) ? 'Completion Count' : 'Numeric Latest', completedOnly: k['Aggregation Mode'] === 'Per Clip', inferred: true };
 }
-function laKpiRecordExcluded_(r) { return ['cancelled', 'canceled', 'not kpis [factors]'].indexOf(String(r.Status || '').trim().toLowerCase()) >= 0; }
+function laKpiRecordExcluded_(r) { return !!r['Archived At']||r['KPI Inclusion']==='Exclude'||['cancelled', 'canceled', 'archived', 'refunded', 'not kpis [factors]'].indexOf(String(r.Status || '').trim().toLowerCase()) >= 0; }
 function laKpiRecordCategory_(record, kpi) {
     var metric = String(record['Metric Name'] || kpi && kpi['Metric Unit'] || '').toLowerCase();
     if (/^(followers|page likes)$/.test(metric) && ['', 'social media', 'audience / reach'].indexOf(String(record.Category || '').toLowerCase()) >= 0)
         return 'Audience / Reach';
     return record.Category || 'Other';
 }
-function laKpiRecordVersion_(record){return laKpiHash_(LA_KPI_RECORDS.headers.map(function(h){return record[h]===undefined||record[h]===null?'':record[h];}));}
+function laKpiRecordVersion_(record){var values=LA_KPI_RECORDS.headers.filter(function(h){return ['Planned Budget','Actual Spend','Budget KPI ID','Budget Allocation ID','Committed Spend','Refund Amount','Spend Approval','Archived At','KPI Inclusion'].indexOf(h)<0;}).map(function(h){return record[h]===undefined||record[h]===null?'':record[h];});if(['Planned Budget','Actual Spend','Budget KPI ID'].some(function(h){return record[h]!==undefined&&record[h]!==null&&record[h]!=='';}))values.push(['Planned Budget','Actual Spend','Budget KPI ID'].map(function(h){return record[h]??'';}));if(['Budget Allocation ID', 'Committed Spend', 'Refund Amount', 'Spend Approval', 'Archived At', 'KPI Inclusion'].some(function(h){return record[h]!==undefined&&record[h]!==null&&record[h]!=='';}))values.push(['Budget Allocation ID', 'Committed Spend', 'Refund Amount', 'Spend Approval', 'Archived At', 'KPI Inclusion'].map(function(h){return record[h]??'';}));return laKpiHash_(values);}
 function laKpiCanonicalRecordUrl_(value) {
     var text = String(value || '').trim().replace(/#.*$/, '').replace(/^http:/i, 'https:');
     var parts = text.split('?'), base = parts.shift().replace(/^https:\/\/(?:www\.|m\.|mbasic\.)/i, 'https://').replace(/\/$/, '');
@@ -79,12 +79,12 @@ catch {
 } }
 function previewKpiRecords() { var ctx = laKpiContext_(), table = laKpiRecordsTable_(ctx); var report = { ok: true, headers: table.headers, count: table.rows.length, formulaPolicy: 'Existing formulas are never replaced; no sheet/column creation.', projects: Array.from(new Set(table.rows.map(function (r) { return r['Project ID']; }))) }; console.log(JSON.stringify(report)); return report; }
 function laKpiRecordsDispatch_(b) { if (String(b.action || '').indexOf('kpi.records.') !== 0)
-    return null; var write = ['kpi.records.create', 'kpi.records.update', 'kpi.records.verify', 'kpi.records.setRule'].indexOf(b.action) >= 0, actor = laKpiActor_(b, write), id = laKpiText_(b.projectId, 100); if (!id)
+    return null; var write = ['kpi.records.create', 'kpi.records.update', 'kpi.records.verify', 'kpi.records.setRule','kpi.records.setAllocation'].indexOf(b.action) >= 0, actor = laKpiActor_(b, write), id = laKpiText_(b.projectId, 100); if (!id)
     throw new Error('projectId is required.'); laKpiProjectAccess_(actor, id); var lock = laLock_(); lock.waitLock(30000); try {
     var ctx = laKpiContext_(), table = laKpiRecordsTable_(ctx);
     laKpiFind_(ctx.projects, id, 'Project ID');
     if (b.action === 'kpi.records.list')
-        return { ok: true, records: table.rows.filter(function (r) { return r['Project ID'] === id; }).map(function (r) { return laKpiRecordView_(ctx, r); }) };
+        return { ok: true, budgetHistory:ctx.updates.filter(function(u){if(u['Project ID']!==id)return false;try{return JSON.parse(u['Definition JSON']||'{}')._type==='Budget Allocation';}catch(e){return false;}}).map(function(u){return {at:u['Created At'],by:u['Updated By'],notes:u.Notes};}),budgetAllocations:laKpiBudgetAllocations_(id), records: table.rows.filter(function (r) { return r['Project ID'] === id; }).map(function (r) { return laKpiRecordView_(ctx, r); }) };
     if (b.action === 'kpi.records.history') {
         if (actor.role === 'viewer')
             throw new Error('Reporting permission is required.');
@@ -97,6 +97,7 @@ function laKpiRecordsDispatch_(b) { if (String(b.action || '').indexOf('kpi.reco
     }
     if (!write)
         throw new Error('Unsupported KPI Records action.');
+    if(b.action==='kpi.records.setAllocation')return laKpiBudgetAllocationWrite_(ctx,b,actor);
     return laKpiRecordWrite_(ctx, b, actor);
 }
 finally {
@@ -121,7 +122,7 @@ function laKpiRecordWrite_(ctx, b, actor) {
         throw new Error('Editor permission is required.');
     if (b.action === 'kpi.records.setRule' && actor.role !== 'admin')
         throw new Error('Only KPI admins can change reporting rules.');
-    var hash = laKpiHash_({ actor: actor.email, project: id, action: b.action, recordId: b.recordId || '', kpiId: b.kpiId || '', changes: b.changes || {}, type: b.measurementType || '', version: b.expectedVersion || '', verified: b.verified === true, rule: b.rule || {}, confirm: b.confirmSwitch === true }), props = PropertiesService.getScriptProperties(), key = 'LA_KPI_RECORD_REQUEST_' + laKpiHash_(requestId), encoded = props.getProperty(key), j = encoded ? JSON.parse(encoded) : null;
+    var hashInput = { actor: actor.email, project: id, action: b.action, recordId: b.recordId || '', kpiId: b.kpiId || '', changes: b.changes || {}, type: b.measurementType || '', version: b.expectedVersion || '', verified: b.verified === true, rule: b.rule || {}, confirm: b.confirmSwitch === true };if(b.reviewState)hashInput.reviewState=b.reviewState;var hash=laKpiHash_(hashInput), props = PropertiesService.getScriptProperties(), key = 'LA_KPI_RECORD_REQUEST_' + laKpiHash_(requestId), encoded = props.getProperty(key), j = encoded ? JSON.parse(encoded) : null;
     var receipt = ctx.updates.filter(function (u) { return u['Request ID'] === requestId; })[0];
     if (receipt && !j) {
         if (receipt['Request Hash'] !== hash)
@@ -133,7 +134,7 @@ function laKpiRecordWrite_(ctx, b, actor) {
             throw new Error('Project mismatch.');
         if (audit.recordId && props.getProperty('LA_KPI_RECORD_PENDING_' + audit.recordId) === requestId)
             props.deleteProperty('LA_KPI_RECORD_PENDING_' + audit.recordId);
-        return { ok: true, replayed: true, id: audit.recordId || audit.kpiId, savedVersion: audit.record ? laKpiHash_(LA_KPI_RECORDS.headers.map(function (h) { return audit.record[h] === undefined ? '' : audit.record[h]; })) : undefined };
+        return { ok: true, replayed: true, id: audit.recordId || audit.kpiId, savedVersion: audit.record ? laKpiRecordVersion_(audit.record) : undefined };
     }
     if (j && j.hash !== hash)
         throw new Error('requestId was already used with different input.');
@@ -144,11 +145,12 @@ function laKpiRecordWrite_(ctx, b, actor) {
             if (k['Project ID'] !== id)
                 throw new Error('KPI does not belong to this project.');
             var previous = laKpiRecordsRule_(ctx, k), rule = b.rule || {};
+            if(b.expectedVersion!==undefined&&Number(b.expectedVersion)!==Number(previous.version||0))throw new Error('Reporting rule changed. Refresh before saving.');
             if (rule.method !== 'Record-derived' || LA_KPI_RECORDS.aggregations.indexOf(rule.aggregation) < 0)
                 throw new Error('Invalid reporting rule.');
             if (previous.method !== rule.method && ctx.updates.some(function (u) { return u['KPI ID'] === k['KPI ID'] && u['Value Type'] !== 'Definition'; }) && !b.confirmSwitch)
                 throw new Error('Confirm the reporting-method switch; existing manual history will be preserved.');
-            j = { hash: hash, kind: 'rule', projectId: id, kpiId: k['KPI ID'], rule: { method: rule.method, aggregation: rule.aggregation, completedOnly: rule.completedOnly === true }, before: previous, links: [k['KPI ID']], now: now, actor: actor.email };
+            j = { hash: hash, kind: 'rule', projectId: id, kpiId: k['KPI ID'], rule: { method: rule.method, aggregation: rule.aggregation, completedOnly: rule.completedOnly === true, version:Number(previous.version||0)+1, goal:laKpiPeriodGoal_(rule,k) }, before: previous, links: [k['KPI ID']], now: now, actor: actor.email };
         }
         else {
             var table = ctx.records, current = b.recordId ? laKpiFind_(table.rows, b.recordId, 'Record ID') : null;
@@ -160,16 +162,18 @@ function laKpiRecordWrite_(ctx, b, actor) {
                 throw new Error('Record changed. Refresh before saving.');
             if (props.getProperty('LA_KPI_RECORD_PENDING_' + (b.recordId || '')))
                 throw new Error('Previous record request is incomplete; retry the original request.');
+            if(current&&current['Archived At']&&b.action!=='kpi.records.verify'&&!(Object.keys(b.changes||{}).length===1&&b.changes['Archived At']===''))throw new Error('Restore this archived record before editing.');
+            if(current&&current['Archived At']&&b.action==='kpi.records.verify')throw new Error('Restore this archived record before approval.');
             var changes = b.changes || {}, record = current ? laKpiPublicRow_(current) : { 'Project ID': id, 'Verification Status': 'Unverified', 'Created At': now }, before = {};
             Object.keys(changes).forEach(function (h) { if (LA_KPI_RECORDS.fields.indexOf(h) < 0)
                 throw new Error('Protected record field: ' + h); if (!editor && b.action !== 'kpi.records.create' && ['Metric Value', 'Record Date', 'Planned Date', 'Status', 'Evidence URL'].indexOf(h) < 0)
                 throw new Error('Editor permission is required to change ' + h); if (current && current._formulas[table.headers.indexOf(h)])
-                throw new Error('Formula-controlled record field: ' + h); before[h] = record[h] === undefined ? '' : record[h]; record[h] = changes[h]; });
+                throw new Error('Formula-controlled record field: ' + h); if(h==='Archived At'){if(!editor)throw new Error('Editor permission is required to archive records.');changes[h]=changes[h]?now:'';} if(!editor&&['Archived At','KPI Inclusion'].indexOf(h)>=0&&changes[h]!==''&&changes[h]!=='Include')throw new Error('Editor permission is required to change calculation eligibility.'); before[h] = record[h] === undefined ? '' : record[h]; record[h] = changes[h]; });
             if (!editor && !current) {
                 var reportValue = changes['Metric Value'], reportDate = changes['Record Date'];
-                if (laKpiRecordNumber_(reportValue) === null || !reportDate)
+                if (b.reviewState!=='Draft'&&(laKpiRecordNumber_(reportValue) === null || !reportDate))
                     throw new Error('Result and reporting date are required.');
-                record = Object.assign(record, { 'Record Type': 'Measurement', 'Record Name': reportKpi['KPI Name'] + ' · ' + reportDate, Category: laKpiRecordCategory_(record, reportKpi), Channel: reportKpi.Platform || '', 'Source Type': 'Planner Website', 'Source Reference': '', 'Metric Name': reportKpi['Metric Unit'], 'Related KPI IDs': reportKpi['KPI ID'], Owner: actor.email, Status: 'Completed', 'Record Target': changes['Record Target']===undefined?'':changes['Record Target'], 'Source Details': String(changes['Source Details'] || '') });
+                record = Object.assign(record, { 'Record Type': 'Measurement', 'Record Name': reportKpi['KPI Name'] + ' · ' + (reportDate||'Draft'), Category: laKpiRecordCategory_(record, reportKpi), Channel: reportKpi.Platform || '', 'Source Type': 'Planner Website', 'Source Reference': '', 'Metric Name': reportKpi['Metric Unit'], 'Related KPI IDs': reportKpi['KPI ID'], Owner: actor.email, Status: 'Completed', 'Record Target': changes['Record Target']===undefined?'':changes['Record Target'], 'Source Details': String(changes['Source Details'] || '') });
             }
             if (!current || Object.prototype.hasOwnProperty.call(changes, 'Category'))
                 record.Category = laKpiRecordCategory_(record);
@@ -189,11 +193,30 @@ function laKpiRecordWrite_(ctx, b, actor) {
             record.Baseline = laKpiNumber_(record.Baseline, false, 'Baseline');
             record['Metric Value'] = laKpiNumber_(record['Metric Value'], false);
             record['Record Target'] = laKpiNumber_(record['Record Target'], false);
+            ['Planned Budget','Actual Spend','Committed Spend','Refund Amount'].forEach(function(h){if(Object.prototype.hasOwnProperty.call(changes,h))record[h]=laKpiBudgetNumber_(record[h],h);});
+            if(!editor&&['Planned Budget','Actual Spend','Budget KPI ID','Budget Allocation ID','Committed Spend','Refund Amount','Spend Approval'].some(function(h){return changes[h]!==undefined&&changes[h]!==''&&changes[h]!==null;}))throw new Error('Editor permission is required to manage spending.');
+            if((laKpiRecordNumber_(record['Committed Spend'])||laKpiRecordNumber_(record['Refund Amount']))&&!record['Record Date'])throw new Error('A reporting date is required for financial entries.');
+            if(record['Actual Spend']!==null&&record['Actual Spend']!==undefined&&record['Actual Spend']!==''&&!record['Record Date'])throw new Error('A reporting date is required for actual spend.');
+            if(record['KPI Inclusion']&&!['Include','Exclude'].includes(record['KPI Inclusion']))throw new Error('Choose Include or Exclude for KPI calculation.');
+            if(record['Spend Approval']&&!['Pending','Approved','Excluded'].includes(record['Spend Approval']))throw new Error('Choose a spending approval state.');
+            if(laKpiRecordNumber_(record['Refund Amount'])> (laKpiRecordNumber_(record['Actual Spend'])||0))throw new Error('Refund cannot exceed actual spend.');
+            record['Budget Allocation ID']=laKpiText_(record['Budget Allocation ID'],100);
+            if(record['Budget Allocation ID']){var allocation=laKpiBudgetAllocations_(id).filter(function(a){return a.id===record['Budget Allocation ID'];})[0];if(!allocation)throw new Error('Choose an allocation in this project.');if(!allocation.active&&(!current||current['Budget Allocation ID']!==allocation.id))throw new Error('Restore the allocation before assigning spending.');}
             var links = laKpiRecordIds_(record);
-            if (!links.length || links.length > 12)
+            if ((!links.length&&!record['Budget Allocation ID']) || links.length > 12)
                 throw new Error('Select 1–12 related KPI IDs.');
             links.forEach(function (kid) { var kpi = laKpiFind_(ctx.kpis, kid, 'KPI ID'); if (kpi['Project ID'] !== id)
                 throw new Error('Related KPI belongs to another project.'); });
+            if(Object.prototype.hasOwnProperty.call(record,'Budget KPI ID'))record['Budget KPI ID']=laKpiText_(record['Budget KPI ID'],100);
+            if(!record['Budget Allocation ID']&&record['Budget KPI ID']){
+              var budgetKpi=laKpiFind_(ctx.kpis,record['Budget KPI ID'],'KPI ID');
+              if(budgetKpi['Project ID']!==id||!links.some(function(kid){var linked=laKpiFind_(ctx.kpis,kid,'KPI ID');return (linked['Budget Source KPI ID']||kid)===(budgetKpi['Budget Source KPI ID']||budgetKpi['KPI ID']);}))throw new Error('Choose a budget belonging to a related KPI in this project.');
+            }
+            if(!record['Budget Allocation ID']&&!record['Budget KPI ID']&&record['Actual Spend']!==null&&record['Actual Spend']!==undefined&&record['Actual Spend']!==''){
+              var allocations=links.map(function(kid){var k=laKpiFind_(ctx.kpis,kid,'KPI ID');return k['Budget Source KPI ID']||kid;}).filter(function(kid,i,a){return a.indexOf(kid)===i;});
+              if(allocations.length>1)throw new Error('Choose one budget allocation for this spending record.');
+              record['Budget KPI ID']=allocations[0];
+            }
             record['Related KPI IDs'] = links.join(', ');
             var type = b.measurementType || laKpiRecordType_(record, ctx);
             if (LA_KPI_RECORDS.types.indexOf(type) < 0)
@@ -213,8 +236,10 @@ function laKpiRecordWrite_(ctx, b, actor) {
                 var reported = record['Metric Value'] !== null || laKpiRecordDone_(record.Status), numericDated = type === 'Numeric' && record['Metric Value'] !== null && !!record['Record Date'], evidenced = /^https?:\/\/[^\s]+$/i.test(record['Evidence URL']);
                 var plannedGoal = !reported && (record['Record Target'] !== null || type === 'Completion');
                 var allowed = editor && (!current || !sourceChanged) && !laKpiRecordExcluded_(record) && (reported && (numericDated || evidenced) || plannedGoal);
-                record['Verification Status'] = editor && current && current['Verification Status'] === 'Verified' && !sourceChanged ? 'Verified' : allowed ? 'Verified' : current ? 'Pending' : 'Unverified';
+                var resultChanged=current&&['Metric Value','Record Date','Status'].some(function(h){return Object.prototype.hasOwnProperty.call(changes,h)&&String(changes[h]??'')!==String(current[h]??'');});
+                record['Verification Status'] = current&&current['Verification Status']==='Verified'&&!sourceChanged&&!resultChanged?'Verified':'Pending';
             }
+            if(b.action!=='kpi.records.verify'&&b.reviewState){if(['Draft','Pending'].indexOf(b.reviewState)<0)throw new Error('Choose Draft or Pending review.');if(b.reviewState==='Draft')record['Verification Status']='Draft';}
             var sameApproval = current && current['Verification Status'] === 'Verified' && record['Verification Status'] === 'Verified' && !sourceChanged && b.action !== 'kpi.records.verify';
             record['Reviewed By'] = sameApproval ? (current['Reviewed By'] || '') : record['Verification Status'] === 'Verified' || b.action === 'kpi.records.verify' ? actor.email : '';
             record['Reviewed At'] = sameApproval ? (current['Reviewed At'] || '') : record['Verification Status'] === 'Verified' || b.action === 'kpi.records.verify' ? now : '';
@@ -228,6 +253,7 @@ function laKpiRecordWrite_(ctx, b, actor) {
             j = { hash: hash, kind: 'record', projectId: id, recordId: record['Record ID'], record: record, before: before, links: allLinks, now: now, actor: actor.email, type: type, event: b.action.split('.').pop() };
         }
         j.requestId = requestId;
+        if(!j.links.length)j.links=[''];
         j.updateIds = j.links.map(function () { return laKpiNext_(ctx.history); });
         if (JSON.stringify(j).length > 8000)
             throw new Error('Record request is too large; shorten source details.');
@@ -272,12 +298,12 @@ function laKpiRecordWrite_(ctx, b, actor) {
     // Approval is persisted atomically with the record; legacy properties remain recovery-only.
     j.links.forEach(function (kid, i) { var rid = i ? requestId + ':' + kid : requestId; if (ctx.updates.some(function (u) { return u['Request ID'] === rid; }))
         return; laKpiAppend_(ctx.history, { 'Update ID': j.updateIds[i], 'KPI ID': kid, 'Project ID': id, 'Reporting Date': laKpiToday_(), 'Value Type': 'Definition', Notes: j.kind === 'rule' ? 'Reporting method updated' : 'Record ' + j.event + ': ' + j.recordId, 'Updated By': j.actor, 'Created At': j.now, 'Record Status': 'Valid', 'Request ID': rid, 'Request Hash': hash, 'Definition JSON': JSON.stringify(audit) }); });
-    j.links.forEach(function (kid) { var k = laKpiFind_(ctx.kpis, kid, 'KPI ID'); if (laKpiRecordsRule_(ctx, k).method === 'Record-derived')
+    j.links.filter(Boolean).forEach(function (kid) { var k = laKpiFind_(ctx.kpis, kid, 'KPI ID'); if (laKpiRecordsRule_(ctx, k).method === 'Record-derived')
         laKpiPersistCalc_(ctx, k); });
     props.deleteProperty(key);
     if (j.recordId)
         props.deleteProperty('LA_KPI_RECORD_PENDING_' + j.recordId);
-    return { ok: true, id: j.recordId || j.kpiId, savedVersion: j.record ? laKpiRecordVersion_(j.record) : undefined, record: j.record ? laKpiRecordView_(ctx, laKpiFind_(ctx.records.rows, j.recordId, 'Record ID')) : null, kpis: j.links.map(function (kid) { return laKpiView_(ctx, laKpiFind_(ctx.kpis, kid, 'KPI ID')); }) };
+    return { ok: true, id: j.recordId || j.kpiId, savedVersion: j.record ? laKpiRecordVersion_(j.record) : undefined, record: j.record ? laKpiRecordView_(ctx, laKpiFind_(ctx.records.rows, j.recordId, 'Record ID')) : null, kpis: j.links.filter(Boolean).map(function (kid) { return laKpiView_(ctx, laKpiFind_(ctx.kpis, kid, 'KPI ID')); }) };
 }
 /** Run by the script owner. Reuses audited writes and checks totals before switching each KPI. */
 function migrateKpiReportsToRecords(){throw new Error('Automatic legacy migration is disabled. Review a record-by-record migration plan first.');}
@@ -461,4 +487,32 @@ function finishKpiApprovalSetup(){
     var result=migrateKpiApprovalStorage();
     console.log('SETUP COMPLETE. Deploy a new version of the EXISTING deployment, then reload the website.');
     return result;
+}
+
+/** Additive, audited rules: legacy record goals are retained until an explicit period goal is saved. */
+function laKpiPeriodGoal_(rule,k){
+ if(!rule.goal)return null;
+ if(rule.aggregation!=='Numeric Latest')throw new Error('A reporting-period goal requires Latest total.');
+ var goal=rule.goal,baseline=laKpiRecordNumber_(goal.baseline),target=laKpiRecordNumber_(goal.target),start=laKpiOptionalDate_(goal.start),end=laKpiOptionalDate_(goal.end);
+ if(baseline===null||target===null||!start||!end||end<start||target===baseline||(k.Direction==='Decrease'?target>baseline:target<baseline))throw new Error('Set a valid period, baseline and target matching the KPI direction.');
+ return {baseline:baseline,target:target,start:start,end:end};
+}
+function laKpiBudgetAllocations_(projectId){var text=PropertiesService.getScriptProperties().getProperty('LA_KPI_BUDGET_ALLOCATIONS_'+projectId);return text?JSON.parse(text):[];}
+function laKpiBudgetAllocationWrite_(ctx,b,actor){
+ if(['editor','admin'].indexOf(actor.role)<0)throw new Error('Editor permission is required to manage allocations.');
+ var requestId=laKpiText_(b.requestId,80);if(!/^[A-Za-z0-9._:-]{8,80}$/.test(requestId))throw new Error('A stable requestId is required.');
+ var hash=laKpiHash_({actor:actor.email,project:b.projectId,action:b.action,allocation:b.allocation||{},version:b.expectedVersion??null}),prior=ctx.updates.filter(function(u){return u['Request ID']===requestId;})[0];
+ if(prior){if(prior['Request Hash']!==hash)throw new Error('requestId was already used with different input.');return {ok:true,replayed:true,budgetAllocations:laKpiBudgetAllocations_(b.projectId)};}
+ var allocations=laKpiBudgetAllocations_(b.projectId),input=b.allocation||{},old=input.id?allocations.filter(function(a){return a.id===input.id;})[0]:null;
+ if(input.id&&!old)throw new Error('Allocation does not belong to this project.');
+ if(old&&Number(b.expectedVersion)!==old.version)throw new Error('Allocation changed. Refresh before saving.');
+ var name=laKpiText_(input.name,120),planned=laKpiBudgetNumber_(input.planned,'Planned allocation');if(!name)throw new Error('Allocation name is required.');
+ if(input.active!==undefined&&typeof input.active!=='boolean')throw new Error('Allocation active state must be true or false.');
+ if(allocations.some(function(a){return a.id!==input.id&&a.name.toLowerCase()===name.toLowerCase();}))throw new Error('An allocation with this name already exists.');
+ var allocation={id:old?old.id:'BUD-'+laKpiHash_(requestId).slice(0,16),projectId:b.projectId,name:name,planned:planned,active:input.active!==false,version:(old?old.version:0)+1,updatedAt:new Date().toISOString()};
+ if(old)allocations=allocations.map(function(a){return a.id===old.id?allocation:a;});else allocations.push(allocation);
+ if(allocations.length>100)throw new Error('This project has reached its allocation limit.');
+ PropertiesService.getScriptProperties().setProperty('LA_KPI_BUDGET_ALLOCATIONS_'+b.projectId,JSON.stringify(allocations));
+ laKpiAppend_(ctx.history,{'Update ID':laKpiNext_(ctx.history),'KPI ID':'','Project ID':b.projectId,'Reporting Date':laKpiToday_(),'Value Type':'Definition',Notes:'Budget allocation '+(old?'updated':'created')+': '+name,'Updated By':actor.email,'Created At':allocation.updatedAt,'Record Status':'Valid','Request ID':requestId,'Request Hash':hash,'Definition JSON':JSON.stringify({_type:'Budget Allocation',before:old,allocation:allocation,requestId:requestId})});
+ return {ok:true,budgetAllocations:allocations};
 }

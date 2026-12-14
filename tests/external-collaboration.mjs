@@ -1,3 +1,4 @@
+import {serializers} from '../node_modules/postgres/src/types.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
@@ -7,7 +8,9 @@ const pg=new PGlite();
 await pg.exec('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE localalike_sales_server;');
 await pg.exec(fs.readFileSync('scripts/sharing/schema.sql','utf8'));
 await pg.exec(fs.readFileSync('scripts/sharing/phase3.sql','utf8'));
-const wrap=client=>({unsafe:async(sql,params=[])=>{const r=await client.query(sql,params);return Object.assign(r.rows,{count:r.affectedRows});}});
+await pg.exec(fs.readFileSync('scripts/sharing/view-settings.sql','utf8'));
+await pg.exec(fs.readFileSync('scripts/sharing/batches.sql','utf8'));
+const wrap=client=>({unsafe:async(sql,params=[])=>{const r=await client.query(sql,params,{serializers});return Object.assign(r.rows,{count:r.affectedRows});}});
 const db={...wrap(pg),begin:fn=>pg.transaction(tx=>fn(wrap(tx)))};
 let time=Date.parse('2026-01-01T00:00:00Z'),issuerAllowed=true,sourceAllowed=true,fileReads=0;
 const original={id:'original',version:'1',values:{title:'Synthetic title',internal:'DO NOT EXPOSE'},shareable:true,interactive:true,files:[{id:'file-a',version:'v1',digest:'digest-a'}]};
@@ -26,7 +29,7 @@ await denied(()=>issue(input({audience:'link',recipients:[],confirmPublic:true})
 await denied(()=>issue(input({expiresAt:new Date(time-1).toISOString()})));
 await denied(()=>issue(input({items:[...input().items,...input().items]})));
 await denied(()=>issue(input({items:[{...input().items[0],confirmFileRights:false}]})));
-const originalInput=input(),share=await issue(originalInput);assert.match(share.token,/^[a-f0-9]{64}$/);assert.equal((await issue(originalInput)).token,share.token);await denied(()=>issue({...originalInput,capabilities:['view']}));
+const originalInput=input({viewSettings:{mode:'List',date:'2026-01-01',project:'original',assigners:['PRIVATE-STAFF@example.test'],kpiFilters:{channel:'PRIVATE-CHANNEL'},filters:{'Tasks:Status':['Pending']}}}),share=await issue(originalInput);assert.match(share.token,/^[a-f0-9]{64}$/);assert.equal((await issue(originalInput)).token,share.token);await denied(()=>issue({...originalInput,capabilities:['view']}));
 await denied(()=>engine.read(share.token,undefined,'n1'));
 await denied(()=>engine.read('modified-token',undefined,'n1'));
 const unknown=await engine.requestVerification(share.token,'wrong@example.test','verify-unknown');assert.equal(unknown.accepted,true);assert.equal((await pg.query('select count(*)::int n from collaboration_runtime.challenges where id=$1',[unknown.id])).rows[0].n,0);
@@ -36,7 +39,7 @@ async function login(token,address='guest@example.test',net='verify-guest'){
  const result=await engine.verify(request.id,payload.code,net);await denied(()=>engine.verify(request.id,payload.code,net));return result.session;
 }
 const session=await login(share.token);
-let read=await engine.read(share.token,session,'n2');assert.deepEqual(read.items[0].values,{title:'Synthetic title'});assert.ok(!JSON.stringify(read).includes('DO NOT EXPOSE'));assert.equal(read.items.length,1);
+let read=await engine.read(share.token,session,'n2');assert.equal(read.viewSettings.mode,'List');assert.equal(read.viewSettings.project,'original');assert.deepEqual(read.viewSettings.filters,{});assert.equal(read.viewSettings.assigners,null);assert.deepEqual(read.viewSettings.kpiFilters,{});assert.ok(!JSON.stringify(read).includes('PRIVATE-STAFF'));assert.ok(!JSON.stringify(read).includes('PRIVATE-CHANNEL'));await denied(()=>issue({...originalInput,viewSettings:{mode:'Month'}}));assert.deepEqual(read.items[0].values,{title:'Synthetic title'});assert.ok(!JSON.stringify(read).includes('DO NOT EXPOSE'));assert.equal(read.items.length,1);assert.equal(read.items[0].recordId,'original');const maliciousView=await issue(input({viewSettings:{project:'other',fields:['internal'],records:[{type:'fixture.record',id:'other'}],filters:{'unknown':['other']}}}));const isolation=await engine.read(maliciousView.token,session,'settings-isolation');assert.deepEqual(isolation.items.map(i=>i.recordId),['original']);assert.ok(!JSON.stringify(isolation.items).includes('DO NOT EXPOSE'));await engine.revoke('issuer@example.test',maliciousView.id);
 const item=read.items[0].id;
 const change={item,version:'1',kind:'comment',text:'Synthetic external comment',requestId:'request-1'};
 const sent=await engine.interact(share.token,session,'n2',change);assert.equal(sent.state,'pending-internal-review');assert.equal((await engine.interact(share.token,session,'n2',change)).replayed,true);
@@ -69,6 +72,6 @@ time+=86400001;await denied(()=>engine.read(pub.token,undefined,'public'));await
 for(let i=0;i<120;i++)await denied(()=>engine.read('bad',undefined,'limited'));
 await assert.rejects(()=>engine.read('bad',undefined,'limited'),e=>e.status===429);
 const events=(await pg.query('select action,outcome from collaboration_runtime.events')).rows;assert.ok(events.some(e=>e.action==='read'&&e.outcome==='denied'));assert.ok(events.some(e=>e.action==='download'&&e.outcome==='allowed'));assert.ok(events.some(e=>e.action==='revoked'));
-assert.equal((await pg.query('select count(*)::int n from collaboration_runtime.items')).rows[0].n,5);assert.equal(source.size,2);
+assert.equal((await pg.query('select count(*)::int n from collaboration_runtime.items')).rows[0].n,6);assert.equal(source.size,2);
 await pg.exec('SET ROLE anon');await assert.rejects(()=>pg.query('select * from collaboration_runtime.grants'),/permission denied/);await pg.exec('RESET ROLE; SET ROLE authenticated');await assert.rejects(()=>pg.query('select * from collaboration_runtime.items'),/permission denied/);await pg.exec('RESET ROLE; SET ROLE localalike_sales_server');await assert.rejects(()=>pg.query('delete from collaboration_runtime.events'),/permission denied/);await assert.rejects(()=>pg.query("update collaboration_runtime.interactions set actor='forged'"),/permission denied/);
 await pg.close();console.log('PASS external collaboration: isolated Postgres schema/RLS, projections, collections, identities, tokens, expiry/revoke, live/snapshots, source lifecycle, file isolation, rate limits, audit and replay; no source mutations.');

@@ -356,9 +356,15 @@ function laV4Prepare_(body){
  function merged(name){var i=laV2HeaderIndex_(headers,name);return Object.prototype.hasOwnProperty.call(changes,name)?String(changes[name]||'').trim():String(existing[i]||'').trim();}
  if(body.sheet==='Tracker'){
   var type=merged('Related Record Type'),id=merged('Content Reference / Planner Row');
-  // Existing standalone tasks may change status without inventing a project link.
-  var standaloneStatus=!!row&&(!type||type==='General')&&!id&&keys.every(function(name){return name==='Status';});
-  if(!standaloneStatus){
+  // A task may stand alone. Removing an existing link requires an explicit,
+  // version-checked choice; a missing/broken reference never becomes standalone implicitly.
+  var existingRef=String(existing[laV2HeaderIndex_(headers,'Content Reference / Planner Row')]||'').trim();
+  var explicitStandalone=!!row&&body.intent==='standaloneTask'&&body.expectedValues&&body.expectedValues['Related Record Type']!==undefined&&body.expectedValues['Content Reference / Planner Row']!==undefined&&keys.indexOf('Related Record Type')>=0&&keys.indexOf('Content Reference / Planner Row')>=0;
+  var standalone=!id&&(!row||!existingRef||explicitStandalone);
+  var unlink=!!row&&body.intent==='unlinkTask'&&!type&&!id&&keys.length===2&&keys.indexOf('Related Record Type')>=0&&keys.indexOf('Content Reference / Planner Row')>=0&&body.expectedValues&&body.expectedValues['Related Record Type']!==undefined&&body.expectedValues['Content Reference / Planner Row']!==undefined;
+  // Unrelated task edits preserve historical links, even when the parent is absent.
+  var unchangedLink=!!row&&keys.indexOf('Related Record Type')<0&&keys.indexOf('Content Reference / Planner Row')<0;
+  if(!standalone&&!unlink&&!unchangedLink){
   var parentSheet=LA_V4_PARENT_SHEETS[type];
   if(parentSheet&&id)laV4UniqueId_(laV3Sheet_(parentSheet),id);
   if(!parentSheet||!id||!laV3FindRowById_(laV3Sheet_(parentSheet),id))throw new Error('Select a valid related record for '+(type||'this task'));

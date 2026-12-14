@@ -12,6 +12,7 @@
   "vars": {
     "PLANNER_DATABASE_BRIDGE_ENABLED": "true",
     "PLANNER_META_SCHEDULER_ENABLED": "true",
+    "PLANNER_PUBLISH_SCHEDULER_ENABLED": "true",
     "PLANNER_META_SCHEDULER_URL": "https://planner.localalike.com/api/internal/meta-sync"
   },
   "d1_databases": [
@@ -23,7 +24,8 @@
   ],
   "triggers": {
     "crons": [
-      "0 * * * *"
+      "0 * * * *",
+      "* * * * *"
     ]
   }
 }

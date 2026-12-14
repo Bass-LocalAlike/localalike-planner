@@ -1,0 +1,44 @@
+.destination-editor, .destination-version { display:grid; gap:16px; min-width:0; }
+.destination-version { border:1px solid var(--border); border-radius:12px; padding:16px; }
+.destination-add, .destination-heading, .destination-tabs, .destination-actions, .destination-preview header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.destination-add { align-items:end; }
+.destination-add label { flex:1 1 180px; }
+.destination-heading { gap:12px; }
+.destination-heading p, .destination-heading h4, .destination-preview h5 { margin:0; }
+.destination-heading p { color:var(--muted-foreground); }
+.destination-settings { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); }
+.destination-editor label { display:grid; gap:6px; min-width:0; }
+.destination-editor :is(input:not([type=checkbox],[type=file]),select,textarea) { width:100%; border:1px solid var(--border); border-radius:8px; padding:9px 12px; color:inherit; background:var(--background); }
+.destination-copy textarea { min-height:90px; max-height:55vh; resize:vertical; }
+.destination-editor summary { cursor:pointer; padding-block:6px; font-weight:600; }
+.destination-preview { min-width:0; }
+.destination-preview header { justify-content:space-between; }
+.destination-strip { overflow-x:auto; display:flex; gap:10px; scroll-snap-type:x mandatory; padding-block:4px; }
+.destination-strip a { flex:0 0 clamp(100px,23%,190px); position:relative; scroll-snap-align:start; border-radius:8px; overflow:hidden; }
+.destination-strip img { display:block; width:100%; aspect-ratio:1; object-fit:contain; background:var(--muted); }
+.destination-strip span { position:absolute; inset:auto 6px 6px auto; border-radius:6px; padding:2px 6px; background:var(--background); color:var(--foreground); }
+.destination-image-options > div { display:flex; align-items:center; gap:6px; min-height:36px; }
+.destination-image-options label { display:flex; gap:8px; align-items:center; }
+.destination-manual { display:grid; align-items:end; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
+.destination-manual p { grid-column:1/-1; margin:0; }
+@media(max-width:520px) { .destination-manual { grid-template-columns:1fr; } }
+
+.destination-review p, .destination-next-step { margin:0; color:var(--muted-foreground); }
+.destination-publish-controls { display:grid; gap:10px; justify-items:start; }
+.destination-publish-controls .destination-actions { align-items:end; }
+
+.destination-tabs{position:sticky;top:0;z-index:3;flex-wrap:nowrap;overflow-x:auto;padding:8px;background:var(--card);border-bottom:1px solid var(--border)}
+.destination-tabs button{flex:none}
+.destination-tabs button[aria-pressed="true"]{background:var(--primary);color:var(--primary-foreground)}
+.destination-strip a > .destination-video-tile{position:static;display:grid;align-content:center;justify-items:center;gap:6px;aspect-ratio:1;overflow-wrap:anywhere;background:var(--muted)}
+.destination-tabs{top:0;margin:0 -16px;padding:8px 16px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px)}
+.destination-heading{display:none}
+.destination-caption>summary{display:flex;width:100%;justify-content:space-between;padding:14px 0;cursor:pointer;border-bottom:1px solid var(--border);font-weight:600}
+.destination-caption>summary:after{content:'⌄'}
+.destination-caption[open]>summary:after{transform:rotate(180deg)}
+.destination-editor{gap:24px}
+
+.studio-content-editor .destination-tabs{top:-22px;margin-block:-1px 0;min-height:52px}
+@media(max-width:760px){.studio-content-editor .destination-tabs{top:-16px}}
+.destination-tab{display:flex;align-items:center;position:relative;flex:none;border-radius:10px}.destination-tab:has([aria-pressed="true"]){background:var(--primary);color:var(--primary-foreground)}.destination-tab .destination-remove{opacity:0;width:28px;padding:0;color:inherit}.destination-tab:hover .destination-remove,.destination-tab:focus-within .destination-remove{opacity:1}@media(hover:none){.destination-tab .destination-remove{opacity:1}}
+.destination-caption>summary:after{display:none}.destination-caption>summary svg{width:16px;height:16px;transition:transform .15s}.destination-caption[open]>summary svg{transform:rotate(180deg)}.destination-caption[open]>summary{border-bottom:0}

@@ -8,7 +8,7 @@ var LA_KPI = {
     updateBase: ['Update ID', 'KPI ID', 'Reporting Date', 'Reported Value', 'Value Type', 'Notes', 'Evidence URL', 'Updated By', 'Created At', 'Record Status'],
     trackExtra: ['Aggregation Mode', 'Platform', 'Required Clips', 'Created At', 'Created By', 'Updated At', 'Version', 'Request ID', 'Request Hash', 'Calculated Current Value', 'Calculated Progress (%)', 'Calculated KPI Status', 'Calculated Last Updated', 'Calculation Notes'],
     updateExtra: ['Project ID', 'Clip ID', 'Request ID', 'Request Hash', 'Supersedes Update ID', 'Definition Version', 'Definition JSON'],
-    editable: ['Project ID', 'KPI Name', 'KPI Description', 'KPI Category', 'Metric Unit', 'Direction', 'Start Date', 'Deadline', 'Owner', 'Update Frequency', 'Data Source', 'Remarks', 'Active', 'Aggregation Mode', 'Platform', 'Required Clips'],
+    editable: ['Planned Budget', 'Budget Source KPI ID', 'Project ID', 'KPI Name', 'KPI Description', 'KPI Category', 'Metric Unit', 'Direction', 'Start Date', 'Deadline', 'Owner', 'Update Frequency', 'Data Source', 'Remarks', 'Active', 'Aggregation Mode', 'Platform', 'Required Clips'],
     calculated: ['Calculated Current Value', 'Calculated Progress (%)', 'Calculated KPI Status', 'Calculated Last Updated', 'Calculation Notes'],
     modes: ['Snapshot', 'Increment', 'Sum', 'Count', 'Per Clip']
 };
@@ -101,6 +101,7 @@ function laKpiNumber_(v, required, field) { var label = field || 'Reported value
 } if (typeof v === 'boolean' || !/^\d+(\.\d+)?$|^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text))
     throw new Error(label + ': use a non-negative number.'); var n = Number(text.replace(/,/g, '')); if (!isFinite(n) || n > 1e15)
     throw new Error(label + ': numeric value is out of range.'); return n; }
+function laKpiBudgetNumber_(v,field){var n=laKpiNumber_(v,false,field);if(n!==null&&(n>1e12||Math.abs(n*100-Math.round(n*100))>0.00001))throw new Error(field+': use an amount with at most two decimal places (maximum 1 trillion THB).');return n;}
 function laKpiOptionalDate_(v) { if (v === '' || v === null || v === undefined)
     return ''; v = String(v); if (!/^\d{4}-\d{2}-\d{2}$/.test(v))
     throw new Error('Use ISO date yyyy-mm-dd.'); var d = new Date(v + 'T12:00:00Z'); if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v)
@@ -184,7 +185,7 @@ function laKpiCalculate_(k, updates, end) {
 }
 function laKpiDefinitionAt_(ctx, k, end) { if (!end)
     return k; var records = ctx.updates.filter(function (u) { return u['KPI ID'] === k['KPI ID'] && u['Definition JSON'] && !(typeof laKpiRecordAudit_ === 'function' && laKpiRecordAudit_(u)) && u['Created At'] && String(u['Created At']).slice(0, 10) <= end; }).sort(function (a, b) { return String(a['Created At']).localeCompare(String(b['Created At'])) || String(a['Update ID']).localeCompare(String(b['Update ID'])); }); return records.length ? JSON.parse(records[records.length - 1]['Definition JSON']) : k; }
-function laKpiView_(ctx,k,end){var definition=laKpiDefinitionAt_(ctx,k,end);return {id:k['KPI ID'],projectId:k['Project ID'],definition:laKpiPublicRow_(definition),editableFields:LA_KPI.editable.filter(function(h){var c=ctx.track.headers.indexOf(h);return c>=0&&!k._formulas[c];}),currentValue:null,progress:null,progressPercent:null,status:'No Data',lastUpdated:null,mode:k['Aggregation Mode']||'Snapshot',reportingMethod:'Record-derived',recordRule:laKpiRecordsRule_(ctx,k),requiredClips:typeof k['Required Clips']==='boolean'?null:k['Required Clips'],reportedClips:0,qualifyingClips:0,compliancePercent:null,calculationAuthority:'Website shared KPI engine'};}
+function laKpiView_(ctx,k,end){var definition=laKpiDefinitionAt_(ctx,k,end);return {id:k['KPI ID'],projectId:k['Project ID'],definition:laKpiPublicRow_(definition),editableFields:LA_KPI.editable.filter(function(h){var c=ctx.track.headers.indexOf(h);return ['Planned Budget','Budget Source KPI ID'].indexOf(h)>=0&&c<0||c>=0&&!k._formulas[c];}),currentValue:null,progress:null,progressPercent:null,status:'No Data',lastUpdated:null,mode:k['Aggregation Mode']||'Snapshot',reportingMethod:'Record-derived',recordRule:laKpiRecordsRule_(ctx,k),requiredClips:typeof k['Required Clips']==='boolean'?null:k['Required Clips'],reportedClips:0,qualifyingClips:0,compliancePercent:null,calculationAuthority:'Website shared KPI engine'};}
 function laKpiTrend_(){return []; /* Website builds dated trends from record history. */}
 function laKpiSchema_(ctx) { return { trackHeaders: ctx.track.headers, updateHeaders: ctx.history.headers, editableDefinitionFields: LA_KPI.editable, calculatedColumns: LA_KPI.calculated, aggregationModes: LA_KPI.modes, valueTypes: ['Definition'], legacyValueTypes: ['Snapshot', 'Increment'], statuses: ['No update', 'Not assessed', 'On Track', 'At Risk', 'Behind', 'Achieved'], progressStorage: 'Ratio, 1 = 100%; API progressPercent is 0–100+', historyPolicy: 'Append only; corrections link Supersedes Update ID. Definition changes are audit entries.', legacyFormulaPolicy: 'Existing formulas are never overwritten. Website shared calculation service is authoritative; legacy outputs require separate reconciliation.' }; }
 function laKpiCanonical_(o) { if (o === null || typeof o !== 'object')
@@ -268,6 +269,16 @@ function laKpiDefinition_(ctx, input, current, actor) {
     laKpiProjectAccess_(actor, result['Project ID']);
     if (current && result['Project ID'] !== current['Project ID'])
         throw new Error('A KPI cannot be reassigned to another project.');
+    if(Object.prototype.hasOwnProperty.call(input,'Planned Budget')||Object.prototype.hasOwnProperty.call(input,'Budget Source KPI ID')||Object.prototype.hasOwnProperty.call(result,'Planned Budget')){
+    result['Planned Budget'] = laKpiBudgetNumber_(result['Planned Budget'], 'Planned Budget');
+    result['Budget Source KPI ID'] = laKpiText_(result['Budget Source KPI ID'],100);
+    if(result['Budget Source KPI ID']){
+      var budgetSource=laKpiFind_(ctx.kpis,result['Budget Source KPI ID'],'KPI ID');
+      if(budgetSource['Project ID']!==result['Project ID']||budgetSource['KPI ID']===(current&&current['KPI ID'])||budgetSource['Budget Source KPI ID'])throw new Error('Choose a dedicated budget in the same project. Shared budgets cannot form a chain.');
+      if(result['Planned Budget']!==null)throw new Error('A shared budget uses its source amount. Clear the dedicated planned budget.');
+      if(current&&ctx.kpis.some(function(k){return k['Budget Source KPI ID']===current['KPI ID'];}))throw new Error('Other KPIs share this allocation. Keep its dedicated budget.');
+    }
+    }
     result['Required Clips'] = laKpiNumber_(result['Required Clips'] === false ? '' : result['Required Clips'], false, 'Required Clips');
     if (['Increase', 'Decrease'].indexOf(result.Direction) < 0 || LA_KPI.modes.indexOf(result['Aggregation Mode']) < 0)
         throw new Error('Invalid direction or aggregation mode.');

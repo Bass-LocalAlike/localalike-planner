@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS studio_schedule_checks (
+ job TEXT NOT NULL, phase TEXT NOT NULL, due INTEGER NOT NULL,
+ checked INTEGER NOT NULL, code INTEGER NOT NULL, PRIMARY KEY(job,phase)
+);

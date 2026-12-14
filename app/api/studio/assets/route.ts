@@ -1,6 +1,6 @@
 import {studioAssetAccess,CreativeError} from '@/lib/studio/creative-access';
 import {loadCreative,saveCreative} from '@/lib/studio/creative-store';
-import {prepareCreativeImage} from '@/lib/studio/creative-images';
+import {prepareCreativeMedia} from '@/lib/studio/creative-images';
 import {directUploadsEnabled} from '@/lib/platform/direct-upload';
 import type {CreativeCommand} from '@/lib/studio/creative-model';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -17,7 +17,11 @@ export async function POST(request:Request){
   const access=await studioAssetAccess(body.content,true);
   // Reject a stale editor before doing expensive image processing.
   const before=await loadCreative(body.content);if(before.revision!==body.revision)throw new CreativeError('Someone updated this review. Refresh before saving.',409);
-  const version=body.action==='attach'?await prepareCreativeImage(body.content,body.upload||'',access.user.email):undefined;
+  if(body.action==='attach'&&body.destinationId){
+   const {readPublishingDestination}=await import('@/lib/studio/destination-store');
+   if(!await readPublishingDestination(body.content,body.destinationId,access.user.email))throw new CreativeError('Save the destination before uploading images.');
+  }
+  const version=body.action==='attach'?await prepareCreativeMedia(body.content,body.upload||'',access.user.email,!!body.destinationId):undefined;
   return Response.json({...await saveCreative(body.content,body,access.user.email,access.canApprove,version),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});
  }catch(error){return failure(error);}
 }

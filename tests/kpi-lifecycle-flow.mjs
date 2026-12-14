@@ -1,0 +1,74 @@
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+
+
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import * as calculation from '../lib/kpi/calculate.ts';
+import {budgetSourceColor,recordBudgetSource} from '../lib/kpi/budget-color.ts';
+import * as budgetTools from '../lib/kpi/budget.ts';
+import {executeMarketingAction} from '../lib/marketing/engine.mjs';
+import {fixture} from './task-cascade.mjs';
+import {budgetWorkspace,allocationId} from '../lib/kpi/budget.ts';
+const context=vm.createContext({});for(const f of ['KPIService.gs','KPIRecordService.gs'])vm.runInContext(fs.readFileSync('apps-script/marketing-contract/'+f,'utf8'),context);
+const table=(headers,rows,id)=>({headers:[...headers],rows,sheetId:id,maxRows:1000,maxColumns:headers.length,display:{},formulas:{},formats:{},validations:{},columnRules:{}});
+let state=fixture(),properties={KPI_ACCESS_JSON:JSON.stringify({'example@example.com':'admin','reporter@example.com':'reporter'})};
+const kh=[...context.LA_KPI.trackBase,...context.LA_KPI.trackExtra],rh=[...context.LA_KPI_RECORDS.headers].filter(h=>!['Planned Budget','Actual Spend','Budget KPI ID'].includes(h)),uh=[...context.LA_KPI.updateBase,...context.LA_KPI.updateExtra];
+const row=(headers,values)=>headers.map(h=>values[h]??'');
+state['KPI Track']=table(kh,['K1','K2','K3'].map(id=>row(kh,{'KPI ID':id,'Project ID':'PRJ001','KPI Name':id,'KPI Category':'Content','Metric Unit':'Views',Direction:'Increase','Aggregation Mode':'Sum',Active:true,Version:1})),20);
+state['KPI Updates']=table(uh,[],21);state['KPI Records']=table(rh,[row(rh,{'Record ID':'KPC0001','Project ID':'PRJ001','Record Name':'Example result','Related KPI IDs':'K1','Record Date':'2026-12-01','Record Type':'Content',Status:'Planned'})],22);
+const call=(action,body={})=>{const out=executeMarketingAction(state,{action,projectId:'PRJ001',actorEmail:'example@example.com',...body},{properties,now:new Date('2026-12-10T00:00:00Z')});state=out.state;properties=out.properties;return out.result;};
+const kpis=()=>call('kpi.getProject').kpis,records=()=>call('kpi.records.list').records;
+
+call('kpi.updateDefinition',{kpiId:'K1',expectedVersion:1,requestId:'flow-plan-setup',changes:{'Planned Budget':20000}});
+call('kpi.updateDefinition',{kpiId:'K2',expectedVersion:1,requestId:'flow-share-setup',changes:{'Budget Source KPI ID':'K1'}});
+
+import {calculateWorkspace,calculateKpi,recordArchived,recordExcluded,recordAchievement} from '../lib/kpi/calculate.ts';
+const initial=records()[0],originalStatus=initial.values.Status,originalValue=initial.values['Metric Value'];
+const update=(changes,requestId)=>call('kpi.records.update',{recordId:initial.id,expectedVersion:records()[0].version,changes,requestId});
+update({'Actual Spend':3000,'Spend Approval':'Approved','Committed Spend':1000,'Refund Amount':500},'flow-financial-save');
+let b=budgetWorkspace(kpis(),records());assert.equal(b.spent,2500);assert.equal(b.committed,1000);assert.equal(b.remaining,16500);
+const beforeArchive=records()[0];update({'Archived At':'archive'},'flow-archive-record');let archived=records()[0];assert(recordArchived(archived));assert(recordExcluded(archived));assert.equal(archived.values.Status,originalStatus);assert.equal(archived.values['Metric Value'],originalValue);assert.equal(archived.values['Actual Spend'],3000);assert(archived.values['Archived At']);
+b=budgetWorkspace(kpis(),records());assert.equal(b.spent,0);assert.equal(b.allocations[0].spent,0);assert.equal(b.historicalSpent,2500);assert.equal(b.totalSpent,2500);
+assert.throws(()=>update({'Metric Value':10},'flow-archive-edit-deny'),/Restore/);
+assert.throws(()=>call('kpi.records.update',{recordId:initial.id,expectedVersion:beforeArchive.version,changes:{'Archived At':''},requestId:'flow-stale-restore'}),/changed/);
+update({'Archived At':''},'flow-restore-record');assert.equal(budgetWorkspace(kpis(),records()).spent,2500);
+update({'KPI Inclusion':'Exclude'},'flow-exclude-result');assert(recordExcluded(records()[0]));assert.equal(budgetWorkspace(kpis(),records()).spent,2500,'KPI exclusion does not remove money');
+update({'Spend Approval':'Pending'},'flow-pending-money');b=budgetWorkspace(kpis(),records());assert.equal(b.spent,0);assert.equal(b.pending,2500);
+assert.throws(()=>call('kpi.records.update',{actorEmail:'reporter@example.com',recordId:initial.id,expectedVersion:records()[0].version,changes:{'Spend Approval':'Approved'},requestId:'flow-approve-denied'}),/Editor/);
+update({'Spend Approval':'Approved'},'flow-approve-money');
+const allocationPayload={action:'kpi.records.setAllocation',allocation:{name:'Independent campaign fund',planned:50000,active:true},requestId:'flow-allocation-create'};
+const allocation=call(allocationPayload.action,allocationPayload).budgetAllocations[0];assert.equal(allocation.version,1);assert.equal(call(allocationPayload.action,allocationPayload).budgetAllocations.length,1);assert.throws(()=>call(allocationPayload.action,{...allocationPayload,allocation:{...allocationPayload.allocation,planned:9}}),/already used/);
+update({'Budget Allocation ID':allocation.id},'flow-use-independent-allocation');b=budgetWorkspace(kpis(),records(),[allocation]);assert.equal(b.allocations.find(a=>a.id===allocation.id).spent,2500);assert.equal(b.spent,2500);
+assert.throws(()=>call('kpi.records.setAllocation',{allocation:{...allocation,name:'Stale'},expectedVersion:0,requestId:'flow-allocation-stale'}),/changed/);
+assert.throws(()=>call('kpi.records.setAllocation',{actorEmail:'reporter@example.com',allocation:{name:'Forbidden',planned:1},requestId:'flow-allocation-role'}),/Editor/);
+call('kpi.records.setAllocation',{allocation:{...allocation,active:false},expectedVersion:1,requestId:'flow-allocation-archive'});const saved=call('kpi.records.list').budgetAllocations;b=budgetWorkspace(kpis(),records(),saved);assert.equal(b.spent,0);assert.equal(b.historicalSpent,2500);assert.equal(b.historicalAllocations.length,1);
+const k={id:'K',projectId:'P',definition:{'KPI Name':'Followers','Metric Unit':'Followers',Direction:'Increase',Active:true},recordRule:{method:'Record-derived',aggregation:'Numeric Latest',completedOnly:false,goal:{baseline:110000,target:180000,start:'2026-11-01',end:'2026-12-31'}}};
+const r=(id,value,date,extra={})=>({id,projectId:'P',relatedKpiIds:['K'],measurementType:'Numeric',verified:true,values:{'Metric Value':value,'Record Date':date,'Metric Name':'Followers','Record Target':999,Baseline:0,Status:'Completed',...extra}});
+let result=calculateKpi(k,[r('first',130000,'2026-11-01'),r('latest',144265,'2026-12-01'),r('outside',999999,'2027-01-01')]);assert.equal(result.currentValue,144265);assert.equal(result.targetValue,180000);assert.equal(result.baselineValue,110000);assert.equal(result.progress,(144265-110000)/70000);assert.equal(recordAchievement(r('latest',144265,'2026-12-01'),k),result.progress);
+assert.equal(calculateKpi(k,[r('pending',150000,'2026-12-02',{Status:'Completed'})].map(r=>({...r,verified:false}))).currentValue,null);
+result=calculateKpi(k,[r('old',130000,'2026-11-01'),r('new',144265,'2026-12-01',{'Archived At':'2026-12-02'})]);assert.equal(result.currentValue,130000);
+const rule={method:'Record-derived',aggregation:'Numeric Latest',completedOnly:false,goal:{baseline:10,target:20,start:'2026-12-01',end:'2026-12-31'}};call('kpi.records.setRule',{kpiId:'K1',rule,requestId:'flow-period-goal-save'});assert.deepEqual(kpis().find(k=>k.id==='K1').recordRule.goal,rule.goal);
+assert.throws(()=>call('kpi.records.setRule',{kpiId:'K1',rule:{...rule,goal:{...rule.goal,target:5}},requestId:'flow-invalid-goal'}),/valid period/);
+assert(call('kpi.records.history',{recordId:initial.id}).history.length>=7,'history retained for every lifecycle/financial write');
+console.log('PASS KPI lifecycle, archive/restore CAS, approval and financial separation, refunds, commitments, independent allocation persistence/replay/permissions/archive, period snapshots and retained history. Synthetic data only.');
+const created=call('kpi.records.create',{requestId:'flow-new-draft-result',measurementType:'Numeric',reviewState:'Draft',changes:{'Record Name':'Synthetic follower snapshot','Related KPI IDs':'K1','Metric Name':'Views','Metric Value':15,'Record Date':'2026-12-05',Status:'Completed'}}).record;
+assert.equal(created.verified,false);assert.equal(created.values['Verification Status'],'Draft');
+assert.equal(calculateKpi(kpis().find(k=>k.id==='K1'),[created]).currentValue,null);
+const submitted=call('kpi.records.update',{recordId:created.id,expectedVersion:created.version,requestId:'flow-submit-result',reviewState:'Pending',changes:{'Metric Value':16}}).record;assert.equal(submitted.verified,false);assert.equal(submitted.values['Verification Status'],'Pending');
+const approved=call('kpi.records.verify',{recordId:created.id,expectedVersion:submitted.version,requestId:'flow-approve-result',verified:true}).record;assert(approved.verified);assert.equal(calculateKpi(kpis().find(k=>k.id==='K1'),[approved]).currentValue,16);
+const changed=call('kpi.records.update',{recordId:created.id,expectedVersion:approved.version,requestId:'flow-correct-result',changes:{'Metric Value':17}}).record;assert(!changed.verified,'corrections require explicit approval');
+assert.equal(call('kpi.records.list').budgetHistory.length,2,'allocation create/archive history is exposed privately');
+assert.throws(()=>call('kpi.records.setRule',{kpiId:'K1',expectedVersion:0,rule,requestId:'flow-rule-stale'}),/changed/);
+console.log('PASS explicit Draft → Pending → Approved, changed actual invalidates approval, stale reporting rule rejected and allocation history retained.');
+
+export {state,properties,calculateWorkspace};
+
+const legacyPayload={recordId:initial.id,expectedVersion:records()[0].version,changes:{'Record Name':records()[0].values['Record Name']},requestId:'flow-legacy-hash-check'};
+call('kpi.records.update',legacyPayload);
+const canonical=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canonical).join(',')+']':'{'+Object.keys(v).sort().map(key=>JSON.stringify(key)+':'+canonical(v[key])).join(',')+'}';
+const legacyHash=createHash('sha256').update(canonical({actor:'example@example.com',project:'PRJ001',action:'kpi.records.update',recordId:initial.id,kpiId:'',changes:legacyPayload.changes,type:'',version:legacyPayload.expectedVersion,verified:false,rule:{},confirm:false})).digest('base64url');
+const historyTable=state['KPI Updates'];assert.equal(historyTable.rows.find(row=>row[historyTable.headers.indexOf('Request ID')]===legacyPayload.requestId)[historyTable.headers.indexOf('Request Hash')],legacyHash,'unchanged old requests keep their original hash contract');
+const reporterDraft=call('kpi.records.create',{actorEmail:'reporter@example.com',requestId:'flow-reporter-draft',reviewState:'Draft',measurementType:'Numeric',changes:{'Related KPI IDs':'K1','Record Name':'Draft'}}).record;assert.equal(reporterDraft.values['Verification Status'],'Draft');assert(!reporterDraft.verified);assert(!reporterDraft.values['Record Name'].includes('undefined'));
+console.log('PASS retained request hash compatibility and reporter drafts without invented actuals.');

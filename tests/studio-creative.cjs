@@ -8,7 +8,7 @@ const objects=new Map(),env={DB:db};
 const stream=bytes=>new ReadableStream({start(controller){controller.enqueue(bytes);controller.close();}});
 const provider={async put(key,bytes,type){objects.set(key,{bytes,type});return {url:'https://test.private.blob.vercel-storage.com/'+key}},async get(url){const o=objects.get(new URL(url).pathname.slice(1));return o?{body:stream(o.bytes),size:o.bytes.length}:null},async remove(){throw Error('Deletion is not enabled')}};
 const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async()=>({view,edit}),getRole:async()=>role},'@/lib/studio/server':{callStudio:async()=>({tables:{Planner:{rows:records}}})},'@/lib/sales-master/server':{},'@/lib/ugc/evidence':{},'@vercel/blob':{head:async key=>({pathname:key,size:objects.get(key).bytes.length,contentType:objects.get(key).type,url:'https://test.private.blob.vercel-storage.com/'+key}),get:async key=>({statusCode:200,stream:stream(objects.get(key).bytes)})}};
-const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name+'.ts'));return require(name)},mod,mod.exports);return mod.exports;}
+const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name.endsWith('.mjs')?name:name+'.ts'));return require(name)},mod,mod.exports);return mod.exports;}
 (async()=>{
  const {PrivateFiles}=load('lib/platform/private-files.ts');env.BUCKET=new PrivateFiles(db,provider);
  const access=load('lib/studio/creative-access.ts'),store=load('lib/studio/creative-store.ts'),model=load('lib/studio/creative-model.ts'),images=load('lib/studio/creative-images.ts'),uploads=load('lib/platform/direct-upload.ts'),route=load('app/api/studio/assets/route.ts'),fileRoute=load('app/api/studio/assets/file/route.ts');
@@ -20,10 +20,10 @@ const cache=new Map();function load(file){file=path.resolve(file);if(file===path
  const bytes=await sharp({create:{width:2000,height:1000,channels:3,background:'#3388cc'}}).png().toBuffer();
  const reservation=await uploads.reserveUpload({kind:'studio',recordId:'M130',name:'art.png',size:bytes.length,contentType:'image/png'});objects.set(reservation.key,{bytes,type:'image/png'});
  await uploads.completeUpload(reservation.id);
- actor='other@localalike.com';await assert.rejects(()=>images.prepareCreativeImage('M130',reservation.id,actor),/Finish/);actor='designer@localalike.com';
- const version=await images.prepareCreativeImage('M130',reservation.id,actor);
+ actor='other@localalike.com';await assert.rejects(()=>images.prepareCreativeMedia('M130',reservation.id,actor),/Finish/);actor='designer@localalike.com';
+ const version=await images.prepareCreativeMedia('M130',reservation.id,actor);
  const preview=await sharp(objects.get(version.preview).bytes).metadata(),thumbnail=await sharp(objects.get(version.thumbnail).bytes).metadata();assert.equal(preview.width,1600);assert.equal(thumbnail.width,240);assert.equal(preview.format,'webp');assert.equal(version.digest.length,64);
- await images.prepareCreativeImage('M130',reservation.id,actor);assert.equal(objects.size,3,'image preparation can safely reconcile existing derived keys');
+ await images.prepareCreativeMedia('M130',reservation.id,actor);assert.equal(objects.size,3,'image preparation can safely reconcile existing derived keys');
  let result=await store.saveCreative('M130',{action:'attach',revision:0},actor,false,version);assert.equal(result.revision,1);
  await assert.rejects(()=>store.saveCreative('M130',{action:'approve',revision:0},actor,true),/Someone updated/);
  await assert.rejects(()=>store.saveCreative('M130',{action:'approve',revision:1},actor,false),/marketing head/);
@@ -48,5 +48,22 @@ const cache=new Map();function load(file){file=path.resolve(file);if(file===path
  response=await route.POST(new Request(origin+'/api/studio/assets',{method:'POST',headers:{origin,'content-length':'13000'},body:'{}'}));assert.equal(response.status,413);
  // Actor cannot insert client-supplied storage URLs or forge an attachment.
  response=await route.POST(new Request(origin+'/api/studio/assets',{method:'POST',headers:{origin},body:JSON.stringify({content:'M130',action:'attach',revision:9,upload:crypto.randomUUID(),original:'https://evil.example'})}));assert.equal(response.status,403);
+ const mp4=Buffer.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
+ const clip=await uploads.reserveUpload({kind:'studio',recordId:'M130',name:'clip.mp4',size:mp4.length,contentType:'video/mp4'});
+ objects.set(clip.key,{bytes:mp4,type:'video/mp4'});
+ await uploads.completeUpload(clip.id);
+ await assert.rejects(()=>images.prepareCreativeMedia('M130',clip.id,actor),/inside a destination/);
+ const media=await images.prepareCreativeMedia('M130',clip.id,actor,true);
+ assert.equal(media.mediaType,'video');
+ assert.equal(media.preview,clip.key);
+ const video=await store.saveCreative('M130',{action:'attach',revision:9,destinationId:'video-destination'},actor,false,media);
+ assert.equal(video.state.assets.at(-1).destinationId,'video-destination');
+ const file=origin+'/api/studio/assets/file?content=M130&key='+encodeURIComponent(clip.key);
+ response=await fileRoute.GET(new Request(file,{headers:{Range:'bytes=4-7'}}));
+ assert.equal(response.status,206);
+ assert.equal(response.headers.get('Content-Range'),'bytes 4-7/16');
+ assert.equal(await response.text(),'ftyp');
+ response=await fileRoute.GET(new Request(file,{headers:{Range:'bytes=16-'}}));
+ assert.equal(response.status,416);
  console.log('PASS Studio permissions, private direct upload, real server image previews, actor isolation, version history, pinned comments, approval invalidation, SQLite optimistic concurrency and private file routes');
 })().catch(error=>{console.error(error);process.exitCode=1;});

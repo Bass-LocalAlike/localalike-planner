@@ -1,7 +1,6 @@
-import {entries,linkedTasks,value,type Dataset,type Entry,type RecordRow} from './model';
-import {taskWorkflow} from './workflow';
+import {linkedTasks,relationship,value,type Dataset,type Entry,type RecordRow} from './model';
 
-/** Sequence controls presentation; refuse a move that changes inferred dependencies. */
+/** Sequence controls both presentation and workflow. */
 export function insertionSequence(data:Dataset,rows:RecordRow[],index:number){
  const table=data.tables.Tracker;
  const field=table?.schema.fields.find(field=>field.name==='Sequence');
@@ -15,14 +14,8 @@ export function insertionSequence(data:Dataset,rows:RecordRow[],index:number){
  return String(next);
 }
 export function planTaskMove(data:Dataset,parent:Entry,row:RecordRow,index:number){
- const table=data.tables.Tracker;
- const peers=linkedTasks(data,parent);
- if(!table||!peers.some(task=>task.id===row.id&&task.row===row.row))throw new Error('Refresh the linked tasks before reordering.');
- const next=insertionSequence(data,peers.filter(task=>task.id!==row.id),index);
- const field=table.schema.fields.find(field=>field.name==='Sequence')!;
- const values=[...row.values];values[field.column-1]=next;
- const proposed={...data,tables:{...data.tables,Tracker:{...table,rows:table.rows.map(task=>task.id===row.id&&task.row===row.row?{...task,values}:task)}}};
- const signature=(dataset:Dataset)=>entries(dataset).filter(e=>e.source==='Tracker'&&peers.some(r=>r.id===e.record.id)).map(task=>[task.record.id,taskWorkflow(dataset,task).previous.map(previous=>previous.record.id).sort().join(',')].join(':')).sort().join('|');
- if(signature(data)!==signature(proposed))throw new Error('This move would change the existing task dependencies. Adjust the workflow in the task editor first.');
- return {Sequence:next};
+ const table=data.tables.Tracker,peers=linkedTasks(data,parent);
+ if(!table||!peers.some(task=>task.id===row.id&&task.row===row.row)||index<0||index>=peers.length)throw new Error('Refresh the linked tasks before reordering.');
+ const ids=peers.filter(task=>task.id!==row.id).map(task=>task.id);ids.splice(index,0,row.id);
+ return {...relationship(parent),ids,expected:peers.map(task=>({id:task.id,sequence:value(table,task,'Sequence')}))};
 }

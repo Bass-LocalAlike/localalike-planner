@@ -1,4 +1,5 @@
 'use client';
+import {WORKFORCE_REFRESH_MS} from '@/lib/browser-read-budget';
 import {useEffect,useRef,useState} from 'react';
 import {Activity,AudioLines,Compass,FlaskConical,Layers3,Lightbulb,ListChecks,Megaphone,ShieldCheck,Users,Waypoints} from 'lucide-react';
 import {WorkforceReadOrder} from '@/lib/workforce/read-order';
@@ -8,11 +9,13 @@ import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/u
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDecision} from '@/lib/workforce/model';
+import {followUpDraft} from '@/lib/workforce/follow-up';
 import {ROLE_BRIEFS} from '@/lib/workforce/briefs';
 import type {Command} from '@/lib/workforce/service';
 import type {Contact,requestEmail} from '@/lib/workforce/email';
 import ApprovedVersion from './approved-version';
 import TaskSummary from './task-summary';
+import ProgressSummaryEditor from './progress-summary-editor';
 import {controlTask} from '@/lib/workforce/controls';
 import AIOrb from './ai-orb';
 import {QuickReview} from './agent-brief';
@@ -41,6 +44,7 @@ export default function WorkforcePage(){
  const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
  const assignForm=useRef<HTMLDetailsElement>(null);
  const [assignOpen,setAssignOpen]=useState(false);
+ const [followUpSource,setFollowUpSource]=useState('');
  useEffect(()=>{if(assignOpen)assignForm.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});},[assignOpen,profile]);
  const openedLink=useRef('');
  const pending=useRef<{body:Command;at:number}|null>(null);
@@ -50,8 +54,8 @@ export default function WorkforcePage(){
   const ticket=readOrder.current.beginFull(replace);if(ticket===null)return;setError('');try{const response=await fetch('/api/workforce',{cache:'no-store'}),result=await response.json() as Data & {error?:string};if(!readOrder.current.isCurrent(ticket))return;if(!response.ok){if(response.status===401||response.status===403){readOrder.current.revoke();setData(null);setError(result.error||'Workforce access is no longer available.');}throw Error(result.error||'Unable to load workforce');}if(readOrder.current.finishFull(ticket,true)){setData({...result,activityAvailable:true});}}catch(e){if(readOrder.current.finishFull(ticket,false))setError(e instanceof Error?e.message:'Unable to load workforce');}
  }
  useEffect(()=>{queueMicrotask(()=>void load());},[]);
- useEffect(()=>{let stopped=false;async function refresh(){if(document.hidden||!document.querySelector('.ai-office:not([hidden])')||lockedSnapshot.current||snapshotBusy.current)return;const ticket=readOrder.current.beginActivity();if(ticket===null)return;snapshotBusy.current=true;try{const response=await fetch('/api/workforce?activity=1',{cache:'no-store'}),result=await response.json() as Pick<Data,'tasks'|'controls'|'observedAt'>;if(stopped||!readOrder.current.acceptsActivity(ticket))return;if(response.status===401||response.status===403){readOrder.current.revoke();setData(null);setError('Workforce access is no longer available.');return;}if(!response.ok)throw Error('Activity read unavailable');setData(previous=>previous?{...previous,tasks:result.tasks,controls:result.controls,observedAt:result.observedAt,activityAvailable:true}:previous);}catch{if(!stopped&&readOrder.current.acceptsActivity(ticket))setData(previous=>previous?{...previous,activityAvailable:false}:previous);}finally{snapshotBusy.current=false;}}
- const timer=setInterval(()=>void refresh(),20000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('la-task-notices-change',refresh);return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('la-task-notices-change',refresh);};},[]);
+ useEffect(()=>{let stopped=false;async function refresh(){if(document.hidden||lockedSnapshot.current||snapshotBusy.current)return;const ticket=readOrder.current.beginActivity();if(ticket===null)return;snapshotBusy.current=true;try{const response=await fetch('/api/workforce?activity=1',{cache:'no-store'}),result=await response.json() as Pick<Data,'tasks'|'controls'|'observedAt'>;if(stopped||!readOrder.current.acceptsActivity(ticket))return;if(response.status===401||response.status===403){readOrder.current.revoke();setData(null);setError('Workforce access is no longer available.');return;}if(!response.ok)throw Error('Activity read unavailable');setData(previous=>previous?{...previous,tasks:result.tasks,controls:result.controls,observedAt:result.observedAt,activityAvailable:true}:previous);}catch{if(!stopped&&readOrder.current.acceptsActivity(ticket))setData(previous=>previous?{...previous,activityAvailable:false}:previous);}finally{snapshotBusy.current=false;}}
+ const timer=setInterval(()=>void refresh(),WORKFORCE_REFRESH_MS);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('la-task-notices-change',refresh);return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('la-task-notices-change',refresh);};},[]);
 
  useEffect(()=>{function openLinkedTask(){const params=new URLSearchParams(window.location.search),id=params.get('task'),ref=params.get('question')||undefined,found=data?.tasks.find(t=>t.id===id),key=id+'|'+(ref||'');if(found&&openedLink.current!==key){openedLink.current=key;setProfile(found.assignment.profile);openChat(found.assignment.profile,undefined,found.id,ref);}}openLinkedTask();function onPop(){openedLink.current='';openLinkedTask();}window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[data,openChat]);
  const task=data?.tasks.find(t=>t.id===selected),role=profileInfo(profile);
@@ -62,6 +66,15 @@ export default function WorkforcePage(){
  const email=task?.emailDraft;
  function resetEvidence(){setQuestionRespondent('');setQuestionWhy('');setWaitingWork('');setQuestionNext('');setResponseDate('');setNote('');setUrl('');setMessageId('');setThreadId('');setQualityDecision('changes_requested');}
  function choose(id:ProfileId){setProfile(id);setSelected('');setRequestMode(false);setDepartment('');resetEvidence();}
+ function assignNext(id:ProfileId,previousTaskId?:string){
+  if(!data?.canEdit||locked||id==='video')return;
+  const previous=previousTaskId?data.tasks.find(t=>t.id===previousTaskId&&t.assignment.profile===id):undefined;
+  if(previousTaskId&&!previous)return;
+  const draft=previous?followUpDraft(previous,data.parents):undefined;
+  choose(id);setTitle(draft?.title||'');setBrief(draft?.brief||'');setParent(draft?.parent||'');
+  setNextTaskAction(draft?.nextAction||'');setCiSourceUrl(previous?.assignment.ciSourceUrl||'');setAssignee('');setDeadline('');setStartDate('');
+  setFollowUpSource(previous?`${previous.id}: ${previous.title}`:'');setAssignOpen(true);openTools();
+ }
  function template(){const t=ROLE_BRIEFS[profile];if(t){setTitle(t.title);setBrief(t.brief);}}
  async function save(action:string,extra:Partial<Command>={}){
   if(busy||commandLocked)return false;setSavingAgent(extra.profile||data?.tasks.find(t=>t.id===(extra.id||task?.id))?.assignment.profile||profile);setBusy(true);setError('');setSaved('');
@@ -72,16 +85,17 @@ export default function WorkforcePage(){
    }
    if(Date.now()-pending.current.at>5*60*60*1000)throw Error('The retry window has ended. Check Task Management for the saved result before creating another assignment.');
    const response=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify(pending.current.body)}),result=await response.json() as {error?:string;id?:string;answerReceipt?:unknown};
-   if(!response.ok){if(response.status<500)pending.current=null;throw Error(result.error||'Save not confirmed.');}
+   if(!response.ok){const failed=pending.current.body;if(response.status<500)pending.current=null;window.dispatchEvent(new CustomEvent('la-workforce-save-error',{detail:{id:failed.id,questionRef:failed.questionRef,message:result.error||'Save not confirmed.',retryable:response.status>=500}}));if(response.status===409)void load(true);throw Error(result.error||'Save not confirmed.');}
    const confirmed=pending.current.body,assigned=confirmed.action==='assign';if(confirmed.action==='approve')window.dispatchEvent(new CustomEvent('la-agent-feedback',{detail:{profile:confirmed.profile||data?.tasks.find(t=>t.id===confirmed.id)?.assignment.profile,state:'completed'}}));pending.current=null;window.dispatchEvent(new CustomEvent('la-workforce-confirmed',{detail:{...confirmed,answerReceipt:result.answerReceipt}}));setSaved('Saved to Task Management.');
-   if(assigned){setTitle('');setBrief('');if(result.id)setSelected(result.id);}
+   if(assigned){setTitle('');setBrief('');setFollowUpSource('');if(result.id)setSelected(result.id);}
    resetEvidence();window.dispatchEvent(new Event('la-task-notices-change'));void load(true);return true;
-  }catch(e){window.dispatchEvent(new CustomEvent('la-agent-feedback',{detail:{profile:pending.current?.body.profile||data?.tasks.find(t=>t.id===pending.current?.body.id)?.assignment.profile||task?.assignment.profile||profile,state:'error'}}));setError(e instanceof Error&&e.name==='TimeoutError'?'The save is taking too long to confirm. Your draft is kept. Retry the original save to check its result.':e instanceof Error?e.message:'Save not confirmed. Retry the same request.');return false;}finally{setSavePending(!!pending.current);setBusy(false);setSavingAgent(undefined);}
+  }catch(e){if(pending.current)window.dispatchEvent(new CustomEvent('la-workforce-save-error',{detail:{id:pending.current.body.id,questionRef:pending.current.body.questionRef,message:e instanceof Error?e.message:'Save not confirmed.',retryable:true}}));window.dispatchEvent(new CustomEvent('la-agent-feedback',{detail:{profile:pending.current?.body.profile||data?.tasks.find(t=>t.id===pending.current?.body.id)?.assignment.profile||task?.assignment.profile||profile,state:'error'}}));setError(e instanceof Error&&e.name==='TimeoutError'?'The save is taking too long to confirm. Your draft is kept. Retry the original save to check its result.':e instanceof Error?e.message:'Save not confirmed. Retry the same request.');return false;}finally{setSavePending(!!pending.current);setBusy(false);setSavingAgent(undefined);}
  }
+ useEffect(()=>{function retry(){if(pending.current&&!busy)void save(pending.current.body.action);}window.addEventListener('la-workforce-retry-save',retry);return()=>window.removeEventListener('la-workforce-retry-save',retry);});
  return <div className="workforce ai-hub">
   {busy&&<p className="ai-save-status" role="status">Saving your update…</p>}{error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p className="ai-save-status" role="status">{saved.replace('Saved to Task Management.','Saved. Saved to the linked task.')}</p>}
   {savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
-  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} savingProfile={savingAgent} onTools={openTools} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setAssignOpen(false);openTools();}} onAssign={id=>{choose(id);setAssignOpen(true);openTools();}}/>
+  <AIWorkbench data={data} profile={profile} locked={locked} focusTaskId={selected} onSave={save} onProfile={choose} onRefresh={()=>void load()} savingProfile={savingAgent} onTools={openTools} onSelect={t=>{setProfile(t.assignment.profile);setSelected(t.id);setAssignOpen(false);openTools();}} onAssign={assignNext}/>
   <Dialog open={toolsOpen} onOpenChange={setToolsOpen}><DialogContent className="workforce ai-task-panel" onCloseAutoFocus={e=>{e.preventDefault();toolsOpener.current?.focus();}}><header className="ai-task-panel-heading"><DialogTitle>Task tools & history</DialogTitle><DialogDescription>Inspect assignments and records without leaving your workspace.</DialogDescription></header><div className="ai-task-panel-body">{error&&<p role="alert" className="workforce-error">{error}</p>}{saved&&<p role="status">{saved}</p>}{savePending&&<p role="status">Save confirmation is pending. <Button disabled={busy} onClick={()=>void save(pending.current!.body.action)}>Retry original save</Button></p>}
   <section className="workforce-role-brief" aria-label="Selected role responsibilities"><span className="workforce-agent-icon"><RoleIcon size={21}/></span><div><h2>{role.name}</h2><p>{role.deliverables}</p><details><summary className="site-native-chevron">Scope & boundaries</summary><small>{role.boundary}</small></details></div></section>
   {!data&&!error&&<p role="status">Loading task records…</p>}
@@ -91,6 +105,7 @@ export default function WorkforcePage(){
    {data.canEdit&&profile!=='video'&&<details ref={assignForm} open={assignOpen} onToggle={e=>setAssignOpen(e.currentTarget.open)} className="workforce-assign"><summary className="site-native-chevron">Assign new work</summary><fieldset disabled={locked}>
     {ROLE_BRIEFS[profile]&&<Button variant="outline" onClick={template}>Use role brief</Button>}
     {profile==='coordinator'&&<label className="workforce-checkbox"><input type="checkbox" checked={requestMode} onChange={e=>setRequestMode(e.target.checked)}/>This is a data request</label>}
+    {followUpSource&&<p role="status">Following up on {followUpSource}. Review the carried context before assigning.</p>}
     <label>Title<Input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label>
     <label>{requestMode&&profile==='coordinator'?'Exact information needed and acceptance criteria':'Brief and acceptance criteria'}<Textarea value={brief} maxLength={6000} onChange={e=>setBrief(e.target.value)}/></label>
     {requestMode&&profile==='coordinator'&&<label>Department / team<Input value={department} maxLength={100} onChange={e=>setDepartment(e.target.value)}/></label>}
@@ -117,6 +132,7 @@ export default function WorkforcePage(){
    {data.canEdit&&<LiveActivityControls task={task} tasks={data.tasks} enabled={!!data.controls[task.assignment.profile]} actor={data.actorEmail} locked={locked} onSave={save}/>}
    <details className="ai-task-disclosure"><summary className="site-native-chevron">Messages and activity · {task.assignment.events.length}</summary><p>Updates are asynchronous and attributed to the signed-in member. Recorded work is not a live presence indicator.</p>
    <ol className="workforce-events">{task.assignment.events.map((e,i)=><li key={i}><strong>{e.action} · {e.actor}</strong><small>{e.at}</small><QuickReview brief={e.brief}/><details><summary className="site-native-chevron">Full record</summary><p className="workforce-text">{e.text}</p>{e.approvalVersion&&<ApprovedVersion snapshot={e.approvalVersion}/>}</details></li>)}</ol></details>
+   {data.canEdit&&<ProgressSummaryEditor key={task.id} disabled={locked} onSave={extra=>save('message',extra)}/>}
    {data.canEdit&&<details className="ai-task-disclosure"><summary className="site-native-chevron">Update task</summary><fieldset disabled={locked}>
     <label>Message, progress evidence or review note<Textarea value={note} maxLength={10000} onChange={e=>setNote(e.target.value)}/></label>
     <label>{task.assignment.profile==='quality'?'Reviewed creative / evidence link (HTTPS)':'Deliverable / verified source link (HTTPS)'}<Input type="url" value={url} maxLength={2000} onChange={e=>setUrl(e.target.value)}/></label>

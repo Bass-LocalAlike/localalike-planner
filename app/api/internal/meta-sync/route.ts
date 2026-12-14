@@ -1,3 +1,4 @@
+import {cleanupPublishedMedia} from '@/lib/studio/publishing/retention';
 import {env} from 'cloudflare:workers';
 import {OWNER_EMAIL,getRole,canManageRoles} from '@/lib/access';
 import {readMetaState} from '@/lib/kpi/meta-state';
@@ -16,6 +17,7 @@ export async function POST(request:Request){
   if(existing)return new Response(existing.result_json,{headers:{...headers,'Content-Type':'application/json'}});
   const now=Date.now(),lease=await env.DB.prepare("INSERT INTO portable_scheduler_receipts (id,status,lease_until,result_json) VALUES (?,'running',?,'') ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE status='running' AND lease_until < ? RETURNING id").bind(id,now+90000,now).first();
   if(!lease)return new Response('Previous run still active or awaiting reconciliation',{status:409,headers});
+  if(input.project===0&&input.batch===0){try{await cleanupPublishedMedia();}catch{console.error('Studio media cleanup will retry on the next scheduled run.');}}
   const rows=await env.DB.prepare("SELECT key FROM meta_settings WHERE key LIKE 'meta_auto_project:%' ORDER BY key").all<{key:string}>(),projects:string[]=[];
   for(const row of rows.results||[]){const setting=await readMetaState(row.key);if(setting?.enabled&&typeof setting.projectId==='string')projects.push(setting.projectId);}
   const project=projects[input.project];let remaining=0;

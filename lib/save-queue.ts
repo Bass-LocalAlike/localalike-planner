@@ -9,9 +9,16 @@ export function saveJobHref(job:SaveJob):string{
  }
  return job.href;
 }
+/** These record actions are rejected atomically by the server if their reviewed version changed. */
+function versionCheckedKpiRecord(job:SaveJob){return /^\/api\/kpi(?:\?|$)/.test(job.url)&&['kpi.records.update','kpi.records.verify'].includes(String(job.payload.action))&&typeof job.payload.recordId==='string'&&!!job.payload.recordId&&typeof job.payload.expectedVersion==='string'&&!!job.payload.expectedVersion;}
+/** Failed attempts cannot monopolize a version-checked record. In-flight and unsent predecessors stay ordered. */
+export function saveJobBlocked(job:SaveJob,jobs:SaveJob[]):boolean{
+ const index=jobs.findIndex(prior=>prior.id===job.id);
+ return jobs.slice(0,index<0?jobs.length:index).some(prior=>prior.entity===job.entity&&(['queued','saving'].includes(prior.state)||prior.state==='failed'&&!(versionCheckedKpiRecord(job)&&versionCheckedKpiRecord(prior)&&prior.url===job.url&&prior.payload.recordId===job.payload.recordId)));
+}
 export type QueueStorage={read:()=>SaveJob[];write:(jobs:SaveJob[])=>void};
 export class SaveQueue {
- jobs:SaveJob[]=[];listeners=new Set<()=>void>();running=false;
+ jobs:SaveJob[]=[];listeners=new Set<()=>void>();running=false;private rerun=false;private wake?:()=>void;
  constructor(private storage:QueueStorage,private send:(job:SaveJob)=>Promise<Record<string,unknown>>,private exclusive:<T>(name:string,run:()=>Promise<T>,optional?:boolean)=>Promise<T|undefined>,private onSaved:(job:SaveJob)=>void=()=>{}){this.reload();}
  reload(){this.jobs=this.storage.read();this.emit();}
  private emit(){this.listeners.forEach(fn=>fn());}
@@ -28,20 +35,29 @@ export class SaveQueue {
  }
  async retry(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.state==='failed'){j.state='queued';j.error='';}});void this.run();}
  async stop(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.url==='/api/ugc/relationships'&&j.attempts>0)throw Error('This relationship may be partly saved. Retry the same request to reconcile both sheets.');if(j&&['failed','queued'].includes(j.state)){j.state='stopped';j.finishedAt=Date.now();}});void this.run();}
- async run(){if(this.running)return;this.running=true;try{await this.exclusive('worker',async()=>{
+ async run(){if(this.running){this.rerun=true;this.wake?.();return;}this.rerun=false;this.running=true;try{await this.exclusive('worker',async()=>{
   // Holding the worker lock proves no other tab is still sending the retained requests.
   await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
-  for(;;){let next:SaveJob|undefined;await this.change(jobs=>{next=jobs.find((j,i)=>j.state==='queued'&&!jobs.slice(0,i).some(p=>p.entity===j.entity&&['failed','saving','queued'].includes(p.state)));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
-   if(!next)break;const job=next;
-   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
+  // One cross-tab owner, with at most three independent records in flight.
+  // Keep same-record requests ordered; only version-checked actions may pass a failed predecessor.
+  const active=new Set<Promise<void>>();
+  const send=async(job:SaveJob)=>{
+   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row,...(Array.isArray(result.completedTaskIds)?{completedTaskIds:result.completedTaskIds,completedTaskStatus:result.completedTaskStatus}:{})};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
     // Only a never-sent successor may adopt the returned version of its own predecessor.
     const following=jobs.find(x=>x.entity===j.entity&&x.state==='queued'&&x.attempts===0&&x.createdAt>=j.createdAt);
     if(following&&j.url.startsWith('/api/studio')&&Array.isArray(result.values)&&j.fieldColumns){const expected={...(following.payload.expectedValues as Record<string,unknown>||{})},changes=j.payload.changes as Record<string,unknown>||{};for(const key of Object.keys(expected)){const c=j.fieldColumns[key];if(c!==undefined&&Object.prototype.hasOwnProperty.call(changes,key)&&(String(expected[key]??'')===String(changes[key]??'')||String(expected[key]??'')===String((j.payload.expectedValues as Record<string,unknown>)?.[key]??'')))expected[key]=result.values[c]??'';}following.payload.expectedValues=expected;}
-    if(following&&j.url.startsWith('/api/kpi')){const record=result.record as {version?:string}|undefined,kpi=result.kpi as {definition?:{Version?:unknown}}|undefined;const version=record?.version??kpi?.definition?.Version;if(version!==undefined)following.payload.expectedVersion=version;}
+    if(following&&j.url.startsWith('/api/kpi')&&!jobs.slice(0,jobs.indexOf(j)).some(prior=>prior.entity===j.entity&&prior.state==='failed')){const record=result.record as {version?:string}|undefined,kpi=result.kpi as {definition?:{Version?:unknown}}|undefined;const version=record?.version??kpi?.definition?.Version;if(version!==undefined)following.payload.expectedVersion=version;}
    }});if(saved)this.onSaved(saved);
    }catch(error){await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='failed';j.error=error instanceof Error?error.message:'Save not confirmed. Retry the retained request.';}});}
-  }
- },true);}finally{this.running=false;}}
+  };
+  try{for(;;){
+   this.rerun=false;const wake=new Promise<void>(resolve=>{this.wake=resolve;});let next:SaveJob|undefined;
+   if(active.size<3){await this.change(jobs=>{next=jobs.find(j=>j.state==='queued'&&!saveJobBlocked(j,jobs));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
+   }
+   if(next){const task=send(next);active.add(task);void task.then(()=>active.delete(task),()=>active.delete(task));continue;}
+   if(!active.size)break;await Promise.race([...active,wake]);
+  }}finally{await Promise.allSettled(active);}
+ },true);}finally{this.wake=undefined;this.running=false;if(this.rerun)void this.run();}}
 }
 let owner='',queue:SaveQueue|null=null;
 const EMPTY:SaveJob[]=[];
@@ -70,7 +86,8 @@ export function startSaveQueue(email:string){
  window.addEventListener('storage',event=>{if(event.key===key){queue?.reload();void queue?.run();}});
  window.addEventListener('online',()=>void queue?.run());
  window.addEventListener('focus',()=>{queue?.reload();void queue?.run();});
- window.addEventListener('beforeunload',event=>{if(queue?.jobs.some(j=>['queued','saving'].includes(j.state))){event.preventDefault();event.returnValue='';}});
+ // Queued changes are durable before the editor closes. Navigation must remain
+ // available; interrupted requests resume with their original receipt ID on return.
  void queue.run();
 }
 export async function enqueueSave(input:Omit<SaveJob,'id'|'state'|'createdAt'|'attempts'>){if(!queue)throw Error('Your save queue is still loading. Try Save again.');const job=await queue.enqueue(input);window.dispatchEvent(new Event('la-save-accepted'));return job;}
@@ -83,8 +100,14 @@ export function studioQueueOverlay<T extends {tables:Record<string,any>}>(data:T
  for(const job of jobs){
   if(!job.url.startsWith('/api/studio'))continue;if(job.state==='failed'){blocked.add(job.entity);continue;}if(job.state==='stopped'||blocked.has(job.entity)||job.state==='saved'&&(job.finishedAt||0)<fetchedAt)continue;
   const sheet=String(job.payload.sheet||''),id=String(job.payload.id||''),table=tables[sheet];if(!table||!id)continue;
+  const order=job.payload.order as {ids?:string[]}|undefined;
+  if(sheet==='Tracker'&&Array.isArray(order?.ids)){const sequence=table.schema.fields.find((f:any)=>f.name==='Sequence');if(sequence){const rows=table.rows.map((r:any)=>{const index=order.ids!.indexOf(r.id);if(index<0)return r;const values=[...r.values];values[sequence.column-1]=String((index+1)*1024);return {...r,values};});tables={...tables,[sheet]:{...table,rows}};}continue;}
+  if(job.state==='saved'&&Array.isArray(job.result?.completedTaskIds)&&typeof job.result?.completedTaskStatus==='string'){
+   const tracker=tables.Tracker,status=tracker?.schema.fields.find((f:any)=>f.name==='Status');
+   if(status){const ids=new Set(job.result.completedTaskIds as string[]);tables={...tables,Tracker:{...tracker,rows:tracker.rows.map((r:any)=>{if(!ids.has(r.id))return r;const values=[...r.values];values[status.column-1]=job.result!.completedTaskStatus;return {...r,values};})}};}
+  }
   const changes=job.payload.changes as Record<string,unknown>||{};
-  const rows=table.rows.map((r:any)=>{if(r.id!==id)return r;const values=[...r.values],rawDates={...r.rawDates};for(const [name,value]of Object.entries(changes)){const field=table.schema.fields.find((f:any)=>f.name===name);if(!field)continue;values[field.column-1]=String(value??'');if(field.type==='date')rawDates[name]=String(value??'');}return {...r,values,rawDates};});
+  const rows=table.rows.map((r:any)=>{if(r.id!==id)return r;const values=[...r.values],rawDates={...r.rawDates};for(const [name,value]of Object.entries(changes)){if(job.state!=='saved'&&(['Planner','Project'].includes(sheet))&&['Status','Prior/Status'].includes(name)&&/^(posted|published|completed|done)$/i.test(String(value)))continue;const field=table.schema.fields.find((f:any)=>f.name===name);if(!field)continue;values[field.column-1]=String(value??'');if(field.type==='date')rawDates[name]=String(value??'');}return {...r,values,rawDates};});
   tables={...tables,[sheet]:{...table,rows}};
  }
  return tables===data.tables?data:{...data,tables};

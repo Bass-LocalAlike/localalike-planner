@@ -157,3 +157,67 @@
 
 .studio-page .studio-calendar-compact .studio-record-item.studio-duty-followup:not(.studio-state-overdue):not(.studio-record-quiet)[class][class]{--calendar-chip-surface:var(--accent)}
 .studio-page .studio-calendar-compact .studio-record-item.studio-duty-review:not(.studio-state-overdue):not(.studio-record-quiet)[class][class]{--calendar-chip-surface:var(--warning-soft)}
+
+/* One count interaction across day, duration, mobile and shared calendars. */
+.studio-calendar-count-group{min-width:0;max-width:100%}
+.studio-calendar-overflow[aria-expanded=true]>svg{transform:rotate(180deg)}
+.studio-day-overflow>.studio-calendar-count-group[data-expanded=true]{flex:1 1 100%}
+.studio-calendar-expanded{padding-block:5px}
+.studio-calendar-expanded[hidden]{display:none}
+.studio-calendar-expanded .studio-calendar-overflow-list{max-height:none;overflow:visible}
+.studio-week-overflow{flex-wrap:wrap;align-items:flex-start}
+.studio-week-overflow>.studio-calendar-count-group[data-expanded=true]{flex:1 1 100%}
+.studio-week-overflow .studio-calendar-expanded .studio-calendar-overflow-list{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.studio-calendar-count-group.is-finished .studio-calendar-title strong,.studio-calendar-overflow-panel.is-finished .studio-calendar-title strong{color:var(--muted-foreground)!important;font-weight:500}
+.studio-calendar-count-group.is-finished .studio-calendar-item,.studio-calendar-overflow-panel.is-finished .studio-calendar-item{--calendar-chip-surface:var(--muted)}
+@media(hover:none){.studio-calendar-overflow{min-height:36px}}
+
+/* Expanded records retain the calendar card surface, with dates below the title. */
+.studio-day-overflow:has(>.studio-calendar-count-group[data-expanded=true]),.studio-week-overflow:has(>.studio-calendar-count-group[data-expanded=true]){flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px}
+.studio-day-overflow:has(>.studio-calendar-count-group[data-expanded=true])>.studio-calendar-count-group,.studio-week-overflow:has(>.studio-calendar-count-group[data-expanded=true])>.studio-calendar-count-group{flex:none;width:100%}
+.studio-calendar-expanded,.studio-calendar-expanded .studio-calendar-overflow-list,.studio-calendar-expanded .studio-calendar-overflow-list>div{min-width:0;max-width:100%}
+.studio-week-overflow .studio-calendar-expanded .studio-calendar-overflow-list{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:4px}
+.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item.studio-record-item[class][class]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;flex-flow:initial!important;height:auto!important;min-height:24px!important;width:100%;max-width:100%;box-sizing:border-box;gap:3px 5px!important;margin:0;padding:4px 7px!important}
+.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-record-item .studio-calendar-title{width:100%!important;min-width:0}
+.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-record-item .studio-calendar-title strong{min-width:0;max-width:100%}
+.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item>small{grid-column:1/-1;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:0;font-size:10px;line-height:14px}
+.studio-page .studio-calendar-compact .studio-week-overflow .studio-calendar-expanded .studio-record-item .studio-calendar-title strong{white-space:normal!important;overflow-wrap:anywhere}
+.studio-page .studio-calendar-compact .studio-calendar-count-group.is-finished .studio-calendar-expanded .studio-calendar-title strong{color:var(--muted-foreground)!important}
+.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item.studio-milestone-card.studio-record-item[class][class]{grid-template-columns:auto minmax(0,1fr) auto}
+
+/* Duration expansion reveals date-aligned lanes, never a card gallery. */
+.studio-calendar-timeline-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-column:1/-1;gap:2px 0;min-width:0;width:100%}
+.studio-calendar-timeline-bars:empty{display:none}
+.studio-week-overflow:has(.is-timeline-group){padding-inline:0}
+.studio-week-overflow .is-timeline-group>.studio-calendar-overflow{margin-inline:8px}
+.studio-week-overflow .is-timeline-group .studio-calendar-expanded{padding-block:2px}
+.studio-page .studio-calendar-compact .studio-calendar-timeline-bars .studio-calendar-item.studio-record-item[class][class]{display:flex!important;flex-flow:row nowrap!important;height:22px!important;min-height:22px!important;grid-template-columns:none;padding:3px 7px!important;margin:0}
+.studio-page .studio-calendar-compact .studio-calendar-timeline-bars .studio-record-item .studio-calendar-title{width:auto!important;flex:1 1 0!important;min-width:0}
+.studio-page .studio-calendar-compact .studio-calendar-timeline-bars .studio-record-item .studio-calendar-title strong{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+.studio-page .studio-calendar-compact .studio-calendar-timeline-bars .studio-record-item.studio-record-quiet{--calendar-chip-surface:var(--muted)}
+.studio-page .studio-calendar-compact .studio-calendar-timeline-bars .studio-record-item.studio-record-quiet .studio-calendar-title strong{color:var(--muted-foreground)!important;font-weight:500}
+
+/* Shared week presentation: readable titles, task progress first, optional customer totals. */
+.studio-page .studio-calendar-compact>header{background:var(--card)!important}
+.studio-page .studio-calendar-compact>header>span{background:transparent!important}
+.studio-page .studio-calendar-compact .studio-calendar-title strong{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;display:block}
+.studio-week-span{container-type:inline-size}
+.studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{display:flex!important;flex:0 0 100px!important;max-width:44%;gap:12px!important;margin:0!important}
+.studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>.studio-progress-block{display:block!important;flex:1 1 90px!important;min-width:0;width:90px!important}
+.studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>.studio-participants{display:none!important}
+.studio-page .studio-calendar-compact .studio-week-span .studio-progress-block small{font-size:9px;line-height:11px;white-space:nowrap}
+.studio-page .studio-calendar-compact .studio-week-span .studio-progress-track{display:block!important;height:3px!important;margin-top:2px}
+@container(min-width:650px){
+ .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{flex-basis:220px!important}
+ .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>.studio-participants{display:block!important;flex:1 1 100px!important;width:100px!important}
+ .studio-week-span .studio-participants>small,.studio-week-span .studio-participants-label>span{display:none!important}
+ .studio-week-span .studio-participants-label{font-size:9px;line-height:11px}
+ .studio-week-span .studio-participants-label svg{width:10px;height:10px}
+ .studio-week-span .studio-participant-track{height:3px!important;margin-top:2px}
+}
+.studio-calendar-count-group{display:flex;flex-direction:column}
+.studio-calendar-count-group[data-expanded=true]>.studio-calendar-expanded{order:-1}
+.studio-hover-status{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.studio-calendar-popover .studio-posting-mode{border-radius:6px;background:var(--muted);padding:3px 7px;font-size:11px}
+.studio-calendar-popover .studio-card-progress{display:grid;gap:12px;margin-block:8px}
+.studio-page .studio-calendar-compact .studio-week-span .studio-participants-label strong{font-size:9px;line-height:11px;white-space:nowrap}

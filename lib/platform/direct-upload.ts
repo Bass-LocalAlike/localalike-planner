@@ -8,10 +8,11 @@ import {reportFor,evidencePrefix} from '@/lib/ugc/evidence';
 import {uploadInput,uploadSignature,readBoundedStream} from './upload-policy';
 import {studioAssetAccess} from '@/lib/studio/creative-access';
 import {publishingDb} from '@/lib/studio/publishing/database';
-export type Reservation={id:string;object_key:string;kind:'ugc'|'itinerary'|'studio'|'task';scope:string;actor:string;record_id:string;size:number;content_type:string;name:string;expires_at:number;completed:number};
+export type Reservation={id:string;object_key:string;kind:'ugc'|'itinerary'|'studio'|'task'|'kpi';scope:string;actor:string;record_id:string;size:number;content_type:string;name:string;expires_at:number;completed:number};
 export function directUploadsEnabled(){return process.env.PLANNER_RUNTIME==='vercel'&&!!env.DB&&!!process.env.BLOB_READ_WRITE_TOKEN;}
 function db(){if(!directUploadsEnabled()||!env.DB)throw Error('Private uploads are not configured.');return env.DB;}
 export async function authorizeUpload(kind:string,id:string,token?:unknown){
+ if(kind==='kpi')return (await import('@/lib/kpi/proof-access')).kpiProofAccess(id,true);
  if(kind==='task'){const user=await getChatGPTUser();if(!user||!(await pageAccess(user.email,'workspace.tasks')).edit)throw Error('Task edit access required.');const context=await (await import('@/lib/assignments/request-context')).requestContext(user.email),task=await (await import('@/lib/assignments/task-store')).readTask(id,user.email,context);if(task.ownerEmail!==user.email.trim().toLowerCase()&&!context.incomingDepartments.includes(task.department))throw Error('Only the responsible person or receiving head can upload evidence.');return {scope:id,actor:user.email};}
  if(kind==='studio'){const access=await studioAssetAccess(id,true);if(!access.writable)throw Error('This content is read only.');if(await(await publishingDb()).prepare("SELECT 1 AS pending FROM studio_publishing WHERE content_id=? AND status NOT IN ('published','cancelled','failed') LIMIT 1").bind(id).first())throw Error('Cancel the active publishing draft before uploading a new graphic.');return {scope:id,actor:access.user.email};}
  if(kind==='ugc'){
@@ -28,13 +29,13 @@ export async function authorizeUpload(kind:string,id:string,token?:unknown){
 }
 export async function reserveUpload(input:Record<string,unknown>){
  const file=uploadInput(input),identity=await authorizeUpload(file.kind,file.recordId,input.token),database=db();
- const id=crypto.randomUUID(),prefix=file.kind==='ugc'?'ugc-evidence/'+await evidencePrefix(identity.scope):(file.kind==='task'?'task-evidence/':file.kind==='studio'?'studio-assets/':'sales-itinerary/')+encodeURIComponent(file.recordId),key=prefix+'/'+id,now=Date.now();
+ const id=crypto.randomUUID(),prefix=file.kind==='ugc'?'ugc-evidence/'+await evidencePrefix(identity.scope):(file.kind==='kpi'?'kpi-proof/':file.kind==='task'?'task-evidence/':file.kind==='studio'?'studio-assets/':'sales-itinerary/')+encodeURIComponent(file.recordId),key=prefix+'/'+id,now=Date.now();
  // Count unfinished reservations as well as saved files. Expired reservations stay
  // charged until reconciled: abandoned direct uploads must not bypass the quota.
  const quota=file.kind==='ugc'?`AND (SELECT COUNT(*) FROM portable_uploads WHERE completed=0 AND kind='ugc' AND scope=?) + (SELECT COUNT(*) FROM portable_files WHERE substr(key,1,?)=?) < 30 AND (SELECT COALESCE(SUM(size),0) FROM portable_uploads WHERE completed=0 AND kind='ugc' AND scope=?) + (SELECT COALESCE(SUM(size),0) FROM portable_files WHERE substr(key,1,?)=?) + ? <= ?`:'';
  const studioQuota=file.kind==='studio'?`AND (SELECT COUNT(*) FROM portable_uploads WHERE kind='studio' AND scope=?) < 200 AND (SELECT COALESCE(SUM(size),0) FROM portable_uploads WHERE completed=0 AND kind='studio' AND scope=?) + (SELECT COALESCE(SUM(size),0) FROM portable_files WHERE substr(key,1,?)=?) + ? <= ?`:'';
- const taskQuota=file.kind==='task'?`AND (SELECT COUNT(*) FROM portable_uploads WHERE completed=0 AND kind='task' AND scope=?) + (SELECT COUNT(*) FROM portable_files WHERE substr(key,1,?)=?) < 30 AND (SELECT COALESCE(SUM(size),0) FROM portable_uploads WHERE completed=0 AND kind='task' AND scope=?) + (SELECT COALESCE(SUM(size),0) FROM portable_files WHERE substr(key,1,?)=?) + ? <= ?`:'';
- const params=file.kind==='ugc'?[identity.scope,prefix.length+1,prefix+'/',identity.scope,prefix.length+1,prefix+'/',file.size,50*1024*1024]:file.kind==='task'?[identity.scope,prefix.length+1,prefix+'/',identity.scope,prefix.length+1,prefix+'/',file.size,50*1024*1024]:file.kind==='studio'?[identity.scope,identity.scope,prefix.length+1,prefix+'/',file.size,500*1024*1024]:[];
+ const taskQuota=['task','kpi'].includes(file.kind)?`AND (SELECT COUNT(*) FROM portable_uploads WHERE completed=0 AND kind=? AND record_id=?) + (SELECT COUNT(*) FROM portable_files WHERE substr(key,1,?)=?) < 30 AND (SELECT COALESCE(SUM(size),0) FROM portable_uploads WHERE completed=0 AND kind=? AND record_id=?) + (SELECT COALESCE(SUM(size),0) FROM portable_files WHERE substr(key,1,?)=?) + ? <= ?`:'';
+ const params=file.kind==='ugc'?[identity.scope,prefix.length+1,prefix+'/',identity.scope,prefix.length+1,prefix+'/',file.size,50*1024*1024]:['task','kpi'].includes(file.kind)?[file.kind,file.recordId,prefix.length+1,prefix+'/',file.kind,file.recordId,prefix.length+1,prefix+'/',file.size,50*1024*1024]:file.kind==='studio'?[identity.scope,identity.scope,prefix.length+1,prefix+'/',file.size,500*1024*1024]:[];
  const result=await database.prepare(`INSERT INTO portable_uploads (id,object_key,kind,scope,actor,record_id,size,content_type,name,expires_at,completed) SELECT ?,?,?,?,?,?,?,?,?,?,0 WHERE (SELECT COUNT(*) FROM portable_uploads WHERE completed=0 AND actor=?) < 100 ${quota} ${studioQuota} ${taskQuota}`).bind(id,key,file.kind,identity.scope,identity.actor,file.recordId,file.size,file.contentType,file.name,now+10*60*1000,identity.actor,...params).run();
  if(result.meta.changes!==1)throw Error('Upload limit reached. Contact Marketing to review unfinished uploads.');
  return {id,key};
@@ -56,7 +57,7 @@ export async function completeUpload(id:unknown,token?:unknown){
   if(object.pathname!==row.object_key||object.size!==row.size||object.contentType!==row.content_type||!url.hostname.endsWith('.private.blob.vercel-storage.com'))throw Error('Uploaded file does not match the reservation.');
   const result=await get(row.object_key,{access:'private',useCache:false});if(!result||result.statusCode!==200)throw Error('Uploaded file unavailable.');
   const bytes=await readBoundedStream(result.stream,row.size);if(!uploadSignature(bytes,row.content_type))throw Error('File content does not match its type.');
- const metadata=row.kind==='ugc'?{collaborationId:row.scope,deliverableId:row.record_id}:row.kind==='task'?{taskId:row.record_id,name:row.name,owner:row.actor}:row.kind==='studio'?{contentId:row.record_id,name:row.name,owner:row.actor}:{itineraryId:row.record_id,name:row.name,owner:row.actor};
+ const metadata=row.kind==='ugc'?{collaborationId:row.scope,deliverableId:row.record_id}:row.kind==='kpi'?{kpiRecordId:row.record_id,projectId:row.scope,name:row.name,owner:row.actor}:row.kind==='task'?{taskId:row.record_id,name:row.name,owner:row.actor}:row.kind==='studio'?{contentId:row.record_id,name:row.name,owner:row.actor}:{itineraryId:row.record_id,name:row.name,owner:row.actor};
   // Single native transaction: quota accounting transfers from pending to saved.
   // An uncertain response retains both references; a retry is idempotent.
   await database.batch([
@@ -64,6 +65,6 @@ export async function completeUpload(id:unknown,token?:unknown){
    database.prepare('UPDATE portable_uploads SET completed=1,size=0 WHERE id=?').bind(row.id),
   ]);
  }
- const path=row.kind==='ugc'?'/api/ugc/evidence/'+row.object_key.slice('ugc-evidence/'.length).replace('/','_'):row.kind==='task'?'/api/tasks/files?key='+encodeURIComponent(row.object_key):row.kind==='studio'?'/api/studio/assets/file?content='+encodeURIComponent(row.record_id)+'&key='+encodeURIComponent(row.object_key):'/api/sales-master/files?key='+encodeURIComponent(row.object_key);
+ const path=row.kind==='ugc'?'/api/ugc/evidence/'+row.object_key.slice('ugc-evidence/'.length).replace('/','_'):row.kind==='kpi'?'/api/kpi/proofs?record='+encodeURIComponent(row.record_id)+'&key='+encodeURIComponent(row.object_key):row.kind==='task'?'/api/tasks/files?key='+encodeURIComponent(row.object_key):row.kind==='studio'?'/api/studio/assets/file?content='+encodeURIComponent(row.record_id)+'&key='+encodeURIComponent(row.object_key):'/api/sales-master/files?key='+encodeURIComponent(row.object_key);
  return {url:path,...(row.kind==='studio'?{key:row.object_key,id:row.id}:{})};
 }

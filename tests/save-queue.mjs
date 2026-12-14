@@ -44,3 +44,78 @@ assert.equal(saveJobHref({...creation,state:'queued',result:undefined}),'','unse
 assert.equal(saveJobHref({...creation,url:'/api/kpi',href:'/kpis?record=K1'}),'/kpis?record=K1','other workspace links are preserved');
 const created=harness(async()=>({ok:true,id:'T-confirmed',row:50}));await created.q.enqueue({...input('new-record','Tracker:new',{sheet:'Tracker',id:undefined}),href:'/studio'});await idle(created.q);assert.equal(created.storage.read()[0].href,'/studio?item=Tracker%3AT-confirmed');assert.equal(created.storage.read()[0].payload.id,undefined,'navigation repair never rewrites the original create request');
 console.log('PASS new and retained save receipts resolve permanent Studio IDs without altering original requests or unrelated links.');
+
+const taskData={tables:{Tracker:{schema:{fields:[{name:'Sequence',column:1}]},rows:[{id:'A',values:['1']},{id:'B',values:['2']}]}}};
+const reorder={...pending,url:'/api/studio',entity:'Tracker:B',payload:{sheet:'Tracker',id:'B',order:{ids:['B','A']}}};
+const ordered=studioQueueOverlay(taskData,0,[reorder]);assert.deepEqual(ordered.tables.Tracker.rows.map(r=>r.values[0]),['2048','1024']);assert.deepEqual(taskData.tables.Tracker.rows.map(r=>r.values[0]),['1','2']);assert.equal(studioQueueOverlay(taskData,0,[{...reorder,state:'failed'}]),taskData);
+console.log('PASS queued timeline order stays visible until refresh and failed reorder restores unchanged source order.');
+const parentData={tables:{Planner:{schema:{fields:[{name:'Prior/Status',column:1}]},rows:[{id:'M275',values:['In Progress']}]},Tracker:{schema:{fields:[{name:'Status',column:1}]},rows:[{id:'T495',values:['Pending Review']},{id:'T-other',values:['Not Started']}]}}};
+const parentJob={...pending,url:'/api/studio',entity:'Planner:M275',payload:{sheet:'Planner',id:'M275',changes:{'Prior/Status':'Posted'}}};
+assert.equal(studioQueueOverlay(parentData,0,[parentJob]).tables.Planner.rows[0].values[0],'In Progress','parent does not appear posted before task confirmation');
+const confirmedParent={...parentJob,state:'saved',finishedAt:20,result:{completedTaskIds:['T495'],completedTaskStatus:'Completed'}};
+const confirmedView=studioQueueOverlay(parentData,0,[confirmedParent]);assert.equal(confirmedView.tables.Planner.rows[0].values[0],'Posted');assert.equal(confirmedView.tables.Tracker.rows[0].values[0],'Completed');assert.equal(confirmedView.tables.Tracker.rows[1].values[0],'Not Started');assert.equal(parentData.tables.Tracker.rows[0].values[0],'Pending Review');
+const cascadeQueue=harness(async()=>({id:'M275',completedTaskIds:['T495'],completedTaskStatus:'Completed'}));await cascadeQueue.q.enqueue({...input('parent-cascade-receipt','Planner:M275',parentJob.payload),url:'/api/studio'});await idle(cascadeQueue.q);assert.deepEqual(cascadeQueue.storage.read()[0].result.completedTaskIds,['T495']);
+console.log('PASS confirmed parent/task status updates are shown together, retained across reload and never guessed while pending.');
+
+// A slow request must not hold independent work, even when it arrives after the worker is waiting.
+const slowGate=deferred(),parallelSent=[];
+const parallel=harness(async job=>{parallelSent.push(job.id);if(job.id==='slow')await slowGate.promise;return {ok:true};});
+await parallel.q.enqueue(input('slow','Planner:slow'));await tick();
+await parallel.q.enqueue(input('slow-successor','Planner:slow'));await tick();
+await parallel.q.enqueue(input('fast','Tracker:fast'));await tick();await tick();
+assert.equal(parallel.q.jobs.find(j=>j.id==='fast').state,'saved','late independent job saves while earlier request remains in flight');
+assert.equal(parallel.q.jobs.find(j=>j.id==='slow').state,'saving');
+assert(!parallelSent.includes('slow-successor'),'same-record successor still waits');
+const parallelTab=new SaveQueue(parallel.storage,async()=>{throw Error('second tab must not send');},parallel.exclusive);
+await parallelTab.run();assert.equal(parallel.q.jobs.find(j=>j.id==='slow').attempts,1);
+slowGate.resolve();await idle(parallel.q);assert.equal(parallel.q.jobs.find(j=>j.id==='slow-successor').state,'saved');
+// Concurrency is bounded while slow requests are outstanding.
+const capGate=deferred();let inflight=0,peak=0;
+const capped=harness(async()=>{inflight++;peak=Math.max(peak,inflight);await capGate.promise;inflight--;return {};});
+for(let i=0;i<6;i++)await capped.q.enqueue(input('cap-'+i,'Tracker:'+i));
+await tick();assert.equal(peak,3);capGate.resolve();await idle(capped.q);assert.equal(capped.done.length,6);assert.equal(peak,3);
+console.log('PASS late independent saves bypass slow requests, same-record order and cross-tab ownership survive, and concurrency is bounded.');
+// Durable browser saves do not trap navigation; an interrupted in-flight entry is retained.
+const {startSaveQueue,enqueueSave,queueSnapshot}=await import('../lib/save-queue');
+const priorGlobals=Object.fromEntries(['window','navigator','localStorage','fetch'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+const browserWindow=new EventTarget(),browserDisk=new Map(),browserGate=deferred();
+try{
+ Object.defineProperty(globalThis,'window',{configurable:true,value:browserWindow});
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks:{request:async(_name,_options,run)=>run({})}}});
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>browserDisk.get(key)||null,setItem:(key,value)=>browserDisk.set(key,value)}});
+ Object.defineProperty(globalThis,'fetch',{configurable:true,value:async()=>{await browserGate.promise;return {ok:true,json:async()=>({ok:true})};}});
+ startSaveQueue('test@example.invalid');
+ await enqueueSave(input('browser-durable','Planner:browser'));await tick();
+ const leaving=new Event('beforeunload',{cancelable:true});browserWindow.dispatchEvent(leaving);
+ assert.equal(leaving.defaultPrevented,false,'durable background saves must not block leaving the page');
+ assert.equal(JSON.parse([...browserDisk.values()][0])[0].id,'browser-durable');
+ browserGate.resolve();for(let i=0;i<100&&queueSnapshot()[0]?.state!=='saved';i++)await tick();
+ assert.equal(queueSnapshot()[0]?.state,'saved');
+}finally{browserGate.resolve();for(const [key,descriptor]of Object.entries(priorGlobals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
+console.log('PASS durable browser queue retains proposals without blocking page navigation.');
+// A failed browser proposal must not hold a separately version-checked current KPI action.
+const failedKpi={...kp('old-conflict'),id:'old-conflict',state:'failed',createdAt:1,attempts:1,error:'Record changed. Refresh before saving.'};
+const freshKpi=(id,version='current',action='kpi.records.verify')=>({...kp(id),payload:{...kp(id).payload,action,expectedVersion:version,verified:true}});
+const guardedAttempts=[];
+const recovered=harness(async job=>{guardedAttempts.push(clone(job));if(job.payload.expectedVersion!=='current')throw Error('Record changed. Refresh before saving.');return {record:{version:'current'}};},[failedKpi]);
+await recovered.q.enqueue(freshKpi('fresh-verification'));await idle(recovered.q);
+assert.equal(recovered.q.jobs.find(j=>j.id==='fresh-verification').state,'saved');
+assert.deepEqual(recovered.storage.read().find(j=>j.id==='old-conflict').payload,failedKpi.payload,'failed proposal retained unchanged');
+await recovered.q.enqueue(freshKpi('stale-verification','old'));await idle(recovered.q);
+assert.equal(recovered.q.jobs.find(j=>j.id==='stale-verification').state,'failed','stale action reaches CAS and is rejected rather than waiting forever');
+assert.deepEqual(guardedAttempts.map(j=>j.id),['fresh-verification','stale-verification']);
+// Do not silently rebase later verification onto edits made after a failed proposal.
+const editGate=deferred();let serverVersion='current',approved=false;
+const noRebase=harness(async job=>{if(job.id==='fresh-edit')await editGate.promise;if(job.payload.expectedVersion!==serverVersion)throw Error('Record changed. Refresh before saving.');if(job.payload.action==='kpi.records.update')serverVersion='edited';else approved=true;return {record:{version:serverVersion}};},[failedKpi]);
+await noRebase.q.enqueue(freshKpi('fresh-edit','current','kpi.records.update'));await tick();
+await noRebase.q.enqueue(freshKpi('review-before-edit','current'));await tick();
+assert.equal(noRebase.q.jobs.find(j=>j.id==='review-before-edit').state,'queued','in-flight same-record request remains ordered');
+editGate.resolve();await idle(noRebase.q);
+assert.equal(approved,false);assert.equal(noRebase.q.jobs.find(j=>j.id==='review-before-edit').payload.expectedVersion,'current');
+assert.equal(noRebase.q.jobs.find(j=>j.id==='review-before-edit').state,'failed');
+// A request without a version cannot use this exception; retained current actions recover on reload too.
+const unversioned=harness(async()=>{throw Error('must remain blocked');},[failedKpi]);
+const unsafe=freshKpi('unversioned');delete unsafe.payload.expectedVersion;await unversioned.q.enqueue(unsafe);await idle(unversioned.q);assert.equal(unversioned.q.jobs.find(j=>j.id==='unversioned').state,'queued');
+const retainedFresh={...freshKpi('retained-current'),id:'retained-current',state:'queued',createdAt:2,attempts:0};
+const reloaded=harness(async job=>({record:{version:job.payload.expectedVersion}}),[failedKpi,retainedFresh]);await reloaded.q.run();assert.equal(reloaded.q.jobs.find(j=>j.id==='retained-current').state,'saved');
+console.log('PASS fresh version-checked KPI actions and retained queues pass old failures, stale requests still fail CAS, proposals remain intact, and verification is never silently rebased across a conflict.');
