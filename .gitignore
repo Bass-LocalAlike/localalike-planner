@@ -58,3 +58,6 @@ next-env.d.ts
 
 # Supabase CLI machine-local cache
 /supabase/.temp/
+
+# Cloudflare Workers build output (OpenNext)
+/.open-next/
