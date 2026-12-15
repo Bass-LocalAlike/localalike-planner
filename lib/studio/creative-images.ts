@@ -1,9 +1,10 @@
 import 'server-only';
 import {env} from 'cloudflare:workers';
-import sharp from 'sharp';
 import {readBoundedStream} from '@/lib/platform/upload-policy';
 import type {CreativeVersion} from './creative-model';
 import {CreativeError} from './creative-access';
+// Loaded on first use: the native image library is unavailable on Cloudflare Workers and must not break unrelated routes.
+const loadSharp=async()=>(await import('sharp')).default;
 // Previews are derived on the server from the actual original, never supplied separately by a client.
 export async function prepareCreativeMedia(contentId:string,uploadId:string,actor:string,allowVideo=false):Promise<CreativeVersion>{
  if(!/^[a-f0-9-]{36}$/.test(uploadId)||!env.DB||!env.BUCKET)throw new CreativeError('Image storage unavailable.',503);
@@ -17,7 +18,7 @@ export async function prepareCreativeMedia(contentId:string,uploadId:string,acto
   return {id:uploadId,original:reservation.object_key,preview:reservation.object_key,thumbnail:reservation.object_key,
    mediaType:'video',name:reservation.name,width:0,height:0,size:original.size,by:actor,at:new Date().toISOString(),digest};
  }
- const image=sharp(bytes,{limitInputPixels:32000000,animated:false,failOn:'warning'}),metadata=await image.metadata();
+ const image=(await loadSharp())(bytes,{limitInputPixels:32000000,animated:false,failOn:'warning'}),metadata=await image.metadata();
  if(!['jpeg','png','webp'].includes(metadata.format||'')||(metadata.pages||1)>1)throw new CreativeError('Upload a still JPEG, PNG or WebP image.');
  const preview=await image.clone().rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).webp({quality:84}).toBuffer({resolveWithObject:true});
  const thumbnail=await image.clone().rotate().resize({width:240,height:240,fit:'inside',withoutEnlargement:true}).webp({quality:76}).toBuffer();

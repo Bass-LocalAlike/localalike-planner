@@ -1,7 +1,8 @@
 import QRCode from 'qrcode';
-import sharp from 'sharp';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+// Loaded on first use: the native image library is unavailable on Cloudflare Workers and must not break unrelated routes.
+const loadSharp=async()=>(await import('sharp')).default;
 export type QrOptions={color:'black'|'white';background:'solid'|'transparent'};
 /** Rounded connected modules and three soft finder rings. The encoded value is always the tracked URL. */
 export async function linkQrPng(url:string,options:QrOptions){
@@ -20,5 +21,5 @@ export async function linkQrPng(url:string,options:QrOptions){
  // A small white logo plate hides a bounded area; H correction and decode regressions guard scanability.
  const w=n*.22,h=w*.72,x=(n-w)/2,y=(n-h)/2;
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 ${total} ${total}">${options.background==='solid'?`<rect width="${total}" height="${total}" fill="${paper}"/>`:''}<g transform="translate(${margin} ${margin})"><g fill="${ink}">${cells.join('')}</g>${rings}<rect x="${x-.5}" y="${y-.5}" width="${w+1}" height="${h+1}" rx=".65" fill="#ffffff"/><image href="data:image/png;base64,${logo.toString('base64')}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/></g></svg>`;
- return sharp(Buffer.from(svg)).png().toBuffer();
+ return (await loadSharp())(Buffer.from(svg)).png().toBuffer();
 }
