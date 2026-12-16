@@ -1,4 +1,4 @@
-import {personalWorkAccess} from '../personal-work';
+import {personalWorkAccess} from '../page-permissions';
 import {listMembers} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import {companyRecords} from '@/lib/company/store';

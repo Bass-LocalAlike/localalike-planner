@@ -1,4 +1,4 @@
-import {personalWorkAccess} from './personal-work';
+import {personalWorkAccess} from './page-permissions';
 import {projectScope,scopedPermissions,type ProjectScope} from './project-access-policy';
 import { env } from "cloudflare:workers";
 import { canEdit, canView, normalizeRole, permissionsFor, type PageKey, type PermissionMap, type RolePreset } from "./page-permissions";

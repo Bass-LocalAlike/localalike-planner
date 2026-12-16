@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {personalWorkAccess} from '../lib/personal-work.ts';
+import {personalWorkAccess} from '../lib/page-permissions.ts';
 const p={overview:'read','marketing.tasks':'edit','workspace.tasks':'none','workspace.approvals':'none'};
 for(const role of ['admin','custom','marketing_outsource','unknown','constructor']) assert.equal(personalWorkAccess(role,p,null),p);
 for(const scope of [[],['project']]) assert.equal(personalWorkAccess('marketing_internal',p,scope),p);
