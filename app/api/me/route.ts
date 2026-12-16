@@ -8,5 +8,6 @@ export async function GET() {
   const role = await getRole(user.email);
   if (!role) return NextResponse.json({ error: "Access not assigned" }, { status: 403 });
   const permissions=await getPermissions(user.email);
+  if(!permissions)return NextResponse.json({error:"Access unavailable"},{status:403,headers:{"Cache-Control":"no-store"}});
   return NextResponse.json({ user, role, permissions }, { headers: { "Cache-Control": "no-store" } });
 }

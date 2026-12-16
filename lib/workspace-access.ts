@@ -7,6 +7,6 @@ export async function readWorkspaceAccess(signal?:AbortSignal):Promise<Workspace
  const response=await fetch('/api/me',{cache:'no-store',signal});
  if(!response.ok)throw new Error('Workspace access could not be loaded.');
  const data=await response.json() as WorkspaceAccess;
- if(!data?.user||typeof data.user.email!=='string'||!data.user.email||typeof data.role!=='string'||!data.role)throw new Error('Workspace access could not be loaded.');
+ if(!data?.permissions||typeof data.permissions!=="object"||Array.isArray(data.permissions)||!data?.user||typeof data.user.email!=='string'||!data.user.email||typeof data.role!=='string'||!data.role)throw new Error('Workspace access could not be loaded.');
  return data;
 }
