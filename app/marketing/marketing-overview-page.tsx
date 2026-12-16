@@ -10,7 +10,7 @@ import type {CompanyRecord} from '@/lib/company/modules';
 type Row={title:string;detail:string;href:string;progress?:number;date?:string};
 type Meta={trend:{date:string;reach:number;interactions:number}[];totals:{reach:number;interactions:number;clicks:number};adSpend:{status:string;amount:number|null;currency:string};warnings?:string[]};
 type Log={rows:{values:string[]}[];headers?:string[];schema?:{headers:string[]};total:number};
-type Data={work?:WorkFeed;requests?:SavedRequest[];issues?:Log;budgets?:CompanyRecord[];expenses?:CompanyRecord[];meta?:Meta;leads?:number};
+type Data={restricted?:boolean;work?:WorkFeed;requests?:SavedRequest[];issues?:Log;budgets?:CompanyRecord[];expenses?:CompanyRecord[];meta?:Meta;leads?:number};
 type Inbox={notices:InboxNotice[];error:string;loading:boolean;refresh:()=>void};
 const views=['Overview','Performance','Budget','Campaigns','Production'];
 const colors=['#df545e','#e38d32','#237ad6','#9066d8','#c88e18','#748ba1'];
@@ -29,9 +29,9 @@ function openRecord(href:string){
 function List({rows,empty='No items'}:{rows?:Row[];empty?:string}){
  return <div className="mo-list">{!rows?'Unavailable':!rows.length?empty:rows.map((r,i)=><button key={i} onClick={()=>openRecord(r.href)}><span><b>{r.title}</b><small>{r.detail}</small></span>{r.progress!=null&&<span className="mo-progress"><progress value={r.progress} max={100}/>{r.progress}%</span>}<span aria-hidden>›</span></button>)}</div>
 }
-function chart(data:Meta|undefined,metric:'reach'|'interactions'){
- const points=data?.trend||[],max=Math.max(1,...points.map(p=>p[metric]));
- return points.length?<div className="mo-chart"><div>{points.map(p=><button key={p.date} title={p.date+' · '+fmt(p[metric])} aria-label={p.date+' · '+fmt(p[metric])} style={{height:Math.max(1,p[metric]/max*100)+'%'}}/>)}</div><footer><span>{points[0].date}</span><span>{points[points.length-1].date}</span></footer></div>:<p>Meta data unavailable</p>
+function chart(points:{date:string;amount:number}[]){
+ const max=Math.max(1,...points.map(p=>p.amount));
+ return points.length?<div className="mo-chart"><div>{points.map(p=><button key={p.date} title={p.date+' · '+fmt(p.amount)} aria-label={p.date+' · '+fmt(p.amount)} style={{height:Math.max(1,p.amount/max*100)+'%'}}/>)}</div><footer><span>{points[0].date}</span><span>{points[points.length-1].date}</span></footer></div>:<p>Meta data unavailable</p>
 }
 export default function MarketingOverviewPage({permissions,inbox}:{permissions:PermissionMap;inbox:Inbox}){
  const [view,tab]=useState(0),[days,period]=useState(30),[pulse,refresh]=useState(0),[data,set]=useState<Data>({}),[loading,busy]=useState(true),[drawer,show]=useState(''),[metric,choose]=useState<'reach'|'interactions'>('reach');
@@ -47,14 +47,15 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  useEffect(()=>{
   const c=new AbortController();
   const can=(key:PageKey)=>['read','edit'].includes(permissions[key]);
+   const result:Data={};
+   const update=(patch:Data)=>{if(!c.signal.aborted){Object.assign(result,patch);set({...result})}};
   async function read<T,>(url:string):Promise<T>{
    const res=await fetch(url,{cache:'no-store',signal:AbortSignal.any([c.signal,AbortSignal.timeout(30000)])});
+   if(res.status===403&&url.startsWith('/api/assignments'))update({restricted:true});
    if(!res.ok)throw Error();return res.json()
   }
   async function load(){
    busy(true);set({});
-   const result:Data={};
-   const update=(patch:Data)=>{if(!c.signal.aborted){Object.assign(result,patch);set({...result})}};
    async function incoming(){
     const all:SavedRequest[]=[];const q=new URLSearchParams({view:'incoming',department:'marketing'});
     for(let page=0;page<50;page++){
@@ -124,12 +125,19 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  const lists:Record<string,Row[]|undefined>={'Campaigns':projects?.map(record),'Production':posts?.map(record),'Budget':budgetRows,'Open tasks':tasks?.map(record)};
  groups.forEach((g,i)=>lists[g]=buckets[i]);states.forEach((g,i)=>lists[g]=pipeline[i]);
  const partial=!data.work||data.work.sources.some(s=>s.state==="unavailable");
- const missing=[partial,partial||allowed('marketing.operation_log')&&(!log||status<0||log.total>log.rows.length),!data.requests,partial,!budgets||!data.budgets||!data.expenses,partial];
+ const missing=[partial,partial||allowed('marketing.operation_log')&&(!log||status<0||log.total>log.rows.length),!data.requests,partial,!budgets||!budgetRows?.length||!data.budgets||!data.expenses,partial];
  const report=data.meta;
+ const published=posts?.filter(w=>/published|posted/i.test(w.status)&&w.start);
+ const activity=Array.from({length:days},(_,i)=>{
+  const date=new Date(Date.parse(today)-(days-1-i)*86400000).toISOString().slice(0,10);
+  return {date,amount:published?.filter(w=>w.start===date).length||0}
+ });
+ const series=report?.trend.map(p=>({date:p.date,amount:p[metric]}));
+ const noAccess=drawer==='New requests'&&data.restricted;
  const stats=[['Active campaigns',fmt(projects?.length),'Campaigns'],['Open tasks',fmt(tasks?.length),'Open tasks'],['Content',fmt(posts?.length),'Production'],['Leads · all time',fmt(data.leads),'Leads'],['Meta spend · '+days+'d',report?.adSpend?.status==='complete'&&report.adSpend.amount!=null?fmt(report.adSpend.amount)+' '+report.adSpend.currency:'Unavailable','Performance']];
  const sections=[
- <article key="attention"><header><h3>Needs attention</h3><small>All dates{inbox.error||missing.some(Boolean)?' · Partial':''}</small></header><div className="mo-queue">{groups.map((g,i)=><button key={g} onClick={()=>show(g)}><i style={{background:colors[i]}}/>{g}<b>{buckets[i].length?buckets[i].length+(missing[i]?'+':''):missing[i]?loading?'…':'—':'0'}</b>›</button>)}</div></article>,
- <article key="performance"><header><h3>Meta performance</h3><select aria-label="Reporting period" value={days} onChange={e=>period(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></header><div className="mo-metrics">{(['reach','interactions'] as const).map(m=><button key={m} aria-pressed={metric===m} onClick={()=>choose(m)}>{m==='reach'?'Post reach':'Interactions'} <b>{fmt(report?.totals[m])}</b></button>)}</div>{chart(report,metric)}{report?.warnings?.length?<small>Partial Meta results</small>:null}</article>,
+ <article key="attention"><header><h3>Needs attention</h3><small>All dates{inbox.error||missing.some(Boolean)?' · Partial':''}</small></header><div className="mo-queue">{groups.map((g,i)=><button key={g} onClick={()=>show(g)}><i style={{background:colors[i]}}/>{g}<b>{buckets[i].length?buckets[i].length+(missing[i]?'+':''):i===2&&data.restricted?'Restricted':missing[i]?loading?'…':'—':'0'}</b>›</button>)}</div></article>,
+ <article key="performance"><header><h3>{report?'Meta performance':'Publishing activity'}</h3><select aria-label="Reporting period" value={days} onChange={e=>period(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></header>{report?<><div className="mo-metrics">{(['reach','interactions'] as const).map(m=><button key={m} aria-pressed={metric===m} onClick={()=>choose(m)}>{m==='reach'?'Post reach':'Interactions'} <b>{fmt(report?.totals[m])}</b></button>)}</div>{chart(series||[])}{report.warnings?.length?<small>Partial Meta results</small>:null}</>:posts?<><div className="mo-metrics"><b>{activity.reduce((a,b)=>a+b.amount,0)} published</b><small>By Planner publish date</small></div>{chart(activity)}<small>{loading?'Checking Meta…':'Meta performance unavailable'}</small></>:<p>{loading?'Loading…':'No performance source available'}</p>}</article>,
  <article key="campaigns"><header><h3>Campaigns</h3><button onClick={()=>show('Campaigns')}>View all ›</button></header><List rows={lists.Campaigns?.slice(0,view?undefined:3)} empty="No active campaigns"/></article>,
  <article key="production"><header><h3>Production</h3><button onClick={()=>show('Production')}>All content ›</button></header><div className="mo-pipe">{states.map((s,i)=><button key={s} onClick={()=>show(s)}>{s}<progress max={posts?.length||1} value={pipeline[i].length}/><b>{posts?pipeline[i].length:'—'}</b></button>)}</div></article>,
  <article key="budget"><header><h3>Campaign budgets</h3><small>All dates · linked records</small></header><p>Approved {money(sum('b'))} · Approved or reimbursed claims {money(sum('spent'))}</p><List rows={allowed('finance.budgets')&&data.budgets?budgetRows:undefined} empty="No linked budgets"/></article>
@@ -138,7 +146,7 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  <nav>{views.map((v,i)=><button key={v} aria-pressed={view===i} onClick={()=>tab(i)}>{v}</button>)}<button aria-label="Refresh overview" onClick={()=>{refresh(x=>x+1);inbox.refresh()}}><RefreshCw size={16}/>{loading?'Updating…':'Refresh'}</button></nav>
  <div className="mo-stats">{stats.map(([s,n,g])=><button key={s} disabled={g==='Leads'&&!allowed('marketing.leads')} onClick={()=>g==='Leads'?openRecord('/leads'):g==='Performance'?tab(1):show(g)}>{s}<strong>{loading&&n==='Unavailable'?'…':n}</strong></button>)}</div>
  <div className={'mo-grid'+(view?' mo-one':'')}>{view?[sections[[0,1,4,2,3][view]]]:sections.slice(0,4)}</div>
- <dialog ref={dialog} aria-label={drawer} onClick={e=>{if(e.target===dialog.current&&e.clientX<dialog.current.getBoundingClientRect().left)show('')}} onClose={()=>show('')}><header><h3>{drawer}</h3><button aria-label="Close details" onClick={()=>show('')}>✕</button></header>{missing[groups.indexOf(drawer)]&&<p>Some sources are unavailable or restricted.</p>}<List rows={lists[drawer]} empty="No matching items loaded"/>{drawer==='New requests'&&data.requests&&<button onClick={()=>openRecord('/my-requests?view=incoming&department=marketing')}>Open incoming requests ›</button>}</dialog>
+ <dialog ref={dialog} aria-label={drawer} onClick={e=>{if(e.target===dialog.current&&e.clientX<dialog.current.getBoundingClientRect().left)show('')}} onClose={()=>show('')}><header><h3>{drawer}</h3><button aria-label="Close details" onClick={()=>show('')}>✕</button></header>{noAccess?<p>Your account does not have Marketing intake access. A manager can confirm the department head in Roles &amp; Access.</p>:<>{missing[groups.indexOf(drawer)]&&<p>Some sources are unavailable or restricted.</p>}<List rows={lists[drawer]} empty="No matching items loaded"/></>}{drawer==='New requests'&&data.requests&&<button onClick={()=>openRecord('/my-requests?view=incoming&department=marketing')}>Open incoming requests ›</button>}</dialog>
  </section>
 }
 const styles=`
