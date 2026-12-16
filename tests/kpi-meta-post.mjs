@@ -15,3 +15,20 @@ mode='wrong';await assert.rejects(()=>linkedPost('https://facebook.com/cpot/post
 console.log('PASS exact authorized post matching, URL host validation, genuine zero, missing metrics, interaction semantics and token redaction');
 
 result=await linkedPost('https://instagram.com/localalike/','followers');assert.equal(result.actual,70000);assert.equal(result.kind,'page');await assert.rejects(()=>linkedPost('https://instagram.com/unconnected/','followers'),/not an authorized/);console.log('PASS authorized Instagram follower totals and unmatched account rejection');
+
+const reel='https://www.facebook.com/reel/12345/';
+const story={id:'42_987',permalink_url:'https://www.facebook.com/Test/posts/pfbidXYZ',attachments:{data:[{media_type:'video',target:{id:'12345'}}]}};
+const contextFor=items=>({pages:[{id:'42',access_token:'test'}],links:new Map(),graph:async(path,token,params)=>{
+ if(path==='42/published_posts')return {data:params.fields.includes('attachments')?items:[]};
+ if(path==='42_987/insights'&&params.metric==='post_media_view')return {data:[{name:'post_media_view',values:[{value:321}]}]};
+ throw Error('not a story');
+}});
+const attached=await linkedPost(reel,'views',contextFor([story]));
+assert.equal(attached.postId,'42_987');
+assert.equal(attached.actual,321);
+assert.equal(attached.url,story.permalink_url);
+for(const invalid of [{...story,id:'77_987'},{...story,attachments:{data:[{media_type:'video',target:{id:'999'}}]}},{...story,attachments:{data:[{media_type:'photo',target:{id:'12345'}}]}}]){
+ await assert.rejects(()=>linkedPost(reel,'views',contextFor([invalid])),/not matched/);
+}
+await assert.rejects(()=>linkedPost(reel,'views',contextFor([story,{...story,id:'42_988'}])),/Multiple published/);
+console.log('PASS authorized Page story lookup by exact Reel attachment');

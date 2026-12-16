@@ -52,6 +52,33 @@ export async function linkedPost(raw:string,metric:string|null,context?:MetaRead
    const candidates=[...(photoStory?[photoStory.includes('_')?photoStory:`${asset.id}_${photoStory}`]:[]),...(known?.pageId===asset.id?[known.postId]:[]),...(id?[`${asset.id}_${id}`,id]:[])];
    for(const candidate of candidates){try{const post=await graph(candidate,token,{fields:'id,from{id},permalink_url,created_time,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares'});if(post.from?.id===asset.id||String(post.id).startsWith(asset.id+'_')){match=post;page=asset;break}}catch(e){if(e instanceof Error&&/expired|revoked/.test(e.message))expiredPages.add(asset.name||asset.id);}}
    if(!match){let after='';for(let n=0;n<2;n++){let result:any;try{result=await graph(`${asset.id}/published_posts`,token,{fields:'id,permalink_url,created_time,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares',limit:'100',...(after?{after}:{})})}catch(e){if(e instanceof Error&&/expired|revoked/.test(e.message))expiredPages.add(asset.name||asset.id);break}match=result.data?.find((post:any)=>canonical(post.permalink_url||'')===canonical(raw));if(match){page=asset;break}after=result.paging?.cursors?.after;if(!result.paging?.next||!after)break}}
+   // A Reel URL identifies a video. Insights belong to the publishing Page's
+   // story, whose permalink can contain an entirely different opaque ID.
+   const videoLink=['reel','reels','videos'].includes(segments[marker])||link.url.searchParams.has('v');
+   if(!match&&metric==='views'&&videoLink&&id&&/^\d+$/.test(id)){
+    let after='';
+    for(let n=0;n<2;n++){
+     let result;
+     try{
+      result=await graph(`${asset.id}/published_posts`,token,{
+       fields:'id,created_time,permalink_url,attachments{target,media_type}',
+       limit:'100',...(after?{after}:{})
+      });
+     }catch(e){
+      if(e instanceof Error&&/expired|revoked/.test(e.message))expiredPages.add(asset.name||asset.id);
+      break;
+     }
+     const exact=result.data?.filter((post:any)=>{
+      const media=post.attachments?.data;
+      return String(post.id).startsWith(asset.id+'_')&&media?.length===1&&
+       media[0]?.media_type==='video'&&media[0]?.target?.id===id;
+     })||[];
+     if(exact.length>1)throw new Error('Multiple published posts reference this video. Use the specific Page post permalink.');
+     if(exact.length===1){match=exact[0];page=asset;break}
+     after=result.paging?.cursors?.after;
+     if(!result.paging?.next||!after)break;
+    }
+   }
   }else if(asset.instagram_business_account?.id){let after='';for(let n=0;n<2;n++){let result:any;try{result=await graph(`${asset.instagram_business_account.id}/media`,token,{fields:'id,permalink,timestamp,like_count,comments_count,media_type',limit:'100',...(after?{after}:{})})}catch(e){if(e instanceof Error&&/expired|revoked/.test(e.message))expiredPages.add(asset.name||asset.id);break}match=result.data?.find((post:any)=>canonical(post.permalink||'')===canonical(raw));if(match){page=asset;break}after=result.paging?.cursors?.after;if(!result.paging?.next||!after)break}}
   if(match)break;
  }
