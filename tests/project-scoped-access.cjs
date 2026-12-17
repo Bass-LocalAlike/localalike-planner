@@ -10,6 +10,43 @@ const cache=new Map();function load(file){file=path.resolve(file);if(file===path
 const origin='https://planner.localalike.com',post=(url,b,o=origin)=>new Request(origin+url,{method:'POST',headers:{origin:o,'Content-Type':'application/json'},body:JSON.stringify(b)});
 assert.equal((await roles.POST(post('/api/roles',{command:'syncDirectory'},'https://other.test'))).status,403);
 assert.equal(policy.projectScope({}),null);assert.deepEqual(policy.projectScope({__projectIds:'PRJ009'}),[]);assert.deepEqual(policy.projectScope({__projectIds:['PRJ009','PRJ009']}),['PRJ009']);
+const editor=load('app/api/project-editor/route.ts');
+const limited={role:'custom',email:'ops@example.test',directProject:'PRJ009'};
+const editUrl='/api/project-editor?project=PRJ009';
+const read=async path=>editor.GET(new Request(origin+path));
+const editBody={id:'PRJ009',source:'Project',changes:{'Project Name':'New'},expected:{'Project Name':'CPOT'}};
+const saved=await roles.POST(post('/api/roles',limited));
+assert.equal(saved.status,200);assert.equal(grants.length,0);
+email=limited.email;
+assert.deepEqual(policy.editorSections(await access.directProjects(email),'PRJ009'),{edit:true,kpis:false,budget:false});
+assert.equal(policy.conflictingEditorRights({'finance.budgets':'read'}),true);
+assert.equal((await access.pageAccess(email,'finance.budgets')).view,false);
+headers.push('Budget (THB)','KPI / Target','Actual Result');
+dataset.tables.Project.rows[0].values.push('secret-cost','secret-target','secret-result');
+const visible=await read(editUrl);assert.equal(visible.status,200);
+assert.doesNotMatch(await visible.text(),/secret-|Budget|KPI|PRJ010/);
+assert.equal((await read(editUrl.replace('009','010'))).status,403);
+assert.equal((await editor.POST(post(editUrl,editBody))).status,200);
+for(const key of ['Budget (THB)','KPI / Target','Actual Result','Project ID','Project Type']){
+ assert.equal((await editor.POST(post(editUrl,{...editBody,changes:{[key]:'1'}}))).status,409);
+}
+assert.equal((await editor.POST(post(editUrl,{...editBody,id:'PRJ010'}))).status,409);
+assert.equal((await editor.POST(post(editUrl,editBody,'https://other.test'))).status,403);
+assert.equal((await roles.POST(post('/api/roles',limited))).status,403);
+const restrictedTeam=load('lib/studio/project-team-access.ts');
+await assert.rejects(()=>restrictedTeam.projectTeamAccess(new Request(origin+'/api/projects/finance?project=PRJ009&kind=Projects')),/Restricted/);
+assert.equal((await restrictedTeam.projectTeamAccess(new Request(origin+'/api/studio/project-team?project=PRJ009&kind=Projects'))).permission.edit,true);
+for(const n of ['kpi/calculate','kpi/server-calculate','kpi/meta-refresh','kpi/meta-state','secure-value','kpi/model','company/store','company/project-finance-store','projects/finance-model','projects/expense-detail'])mocks['@/lib/'+n]={};
+mocks['@/app/api/sales-master/route']={};
+const kpiRoute=load('app/api/kpi/route.ts'),financeRoute=load('app/api/projects/finance/route.ts');
+for(const [api,path] of [[kpiRoute,'/api/kpi?project=PRJ009'],[financeRoute,'/api/projects/finance?project=PRJ009&kind=Projects']]){
+ assert.equal((await api.GET(new Request(origin+path))).status,403);
+ assert.equal((await (api.POST||api.PUT)(post(path,{}))).status,403);
+}
+assert.equal(writes,1);writes=0;
+email='bass@localalike.com';assert.equal((await roles.POST(post('/api/roles',{...limited,removeDirect:true}))).status,200);
+email=limited.email;assert.equal((await read(editUrl)).status,403);
+email='bass@localalike.com';sql.prepare('DELETE FROM members WHERE email=?').run(limited.email);
 const grant={actorEmail:'forged@example.test',email:'test-project@example.test',name:'TEST ONLY',role:'admin',enabled:true,permissions:{'marketing.projects':'edit'},projectIds:['PRJ009']};
 assert.equal((await roles.POST(post('/api/roles',grant,'https://other.test'))).status,403);
 assert.equal((await roles.POST(post('/api/roles',{...grant,projectIds:['PRJ999']}))).status,400);

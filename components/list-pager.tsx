@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/ui/chevron";
 import { Button } from "@/components/ui/button";
 
 import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
