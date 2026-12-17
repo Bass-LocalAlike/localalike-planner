@@ -13,6 +13,17 @@ Checked: type-check, production build, `tests/list-pager.mjs`, both navigation t
 Not deployed. Branch `fix/planner-jank`. Measured on production (Marketing Work hub, signed in, fast desktop): every screen update took about 450 ms, including each typed character in Search, every window focus and every save-queue update. One update made about 464,000 `Array.findIndex` calls and 24.6 million `toLowerCase` calls, all from `value()` in `lib/studio/model.ts`, which rescanned the header list for every field of every record. `value()` now reads header positions from a per-header-list cache (`headerIndex`); results are unchanged, covered by `tests/studio-value-lookup.mjs`.
 
 The improvement itself has not been measured: it needs a deployment with real data. Still open and measured the same day: opening AI Office freezes the page for roughly 0.4 to 0.9 s while the 3D scene is built, and the Work hub's first load waited about 8 s on `/api/work/studio`.
+## Website bookings with Stripe - 17 December 2026
+
+Not deployed, payments not switched on. Branch `feat/website-booking-stripe` (stacked on `feat/public-website`) adds a booking form on public trip pages, Stripe Checkout, a signed webhook at `/api/stripe/webhook`, a `website_orders` table (created on first use) and a Bookings tab under Marketing > Website. New page key `website.bookings` (Admin only by default; holds customer contact details). New managed settings, both unset: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Without them the site keeps showing each trip's existing booking link.
+
+Checked by unit tests (pricing, checkout request, webhook signatures, rendering) and a production build. No request has been made to Stripe, and the order store and webhook have not run against D1 or a real Stripe event. Before taking live payments run a test-mode booking end to end; steps are in `docs/WEBSITE.md`. Rollback is removing the two settings (form disappears) or the release; the table is additive.
+
+## Public website and Planner editor - 17 December 2026
+
+Not deployed. Branch `feat/public-website` adds the public Local Alike website (`/site` preview on the Planner host; `www.localalike.com` and `localalike.com` map to it in `proxy.ts` once those hostnames point here) and a Marketing > Website editor for trips, articles, pages, the home page and contact details. Content lives in a new `website_content` table in the existing D1 database, created on first use and seeded from `lib/website/seed.json` (imported from the public Squarespace site). New page key `marketing.website`: Admin and Marketing Head receive edit through existing presets, nobody else until granted.
+
+Checked locally without a database bridge, so pages were rendered from the seed fallback; the editor's load and save against D1 and the signed-in Website screen have not been exercised live. Before switching the domain: photos are still hosted on the Squarespace CDN, trip booking links still go to the Squarespace checkout, and domain switching needs the owner's authorization. See `docs/WEBSITE.md`. Rollback is removing the release; the table is additive and no existing data changes.
 
 ## Verified posting - 13 December 2026
 

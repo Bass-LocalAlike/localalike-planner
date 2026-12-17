@@ -1,0 +1,54 @@
+// Minimal Stripe client for website bookings: create a Checkout Session and verify webhooks.
+// Uses fetch and Web Crypto only, so it runs on both the Vercel and Cloudflare builds.
+// Keys come from managed settings: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.
+
+export class StripeError extends Error { constructor(message: string, public status = 502) { super(message); } }
+export const stripeConfigured = () => /^(sk|rk)_(test|live)_/.test(process.env.STRIPE_SECRET_KEY || "");
+
+export type CheckoutInput = { orderId: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email: string; successUrl: string; cancelUrl: string };
+/** Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested. */
+export function checkoutParams(input: CheckoutInput) {
+  const params = new URLSearchParams();
+  params.set("mode", "payment");
+  params.set("success_url", input.successUrl);
+  params.set("cancel_url", input.cancelUrl);
+  params.set("client_reference_id", input.orderId);
+  params.set("customer_email", input.email);
+  params.set("metadata[order_id]", input.orderId);
+  params.set("payment_intent_data[metadata][order_id]", input.orderId);
+  params.set("payment_intent_data[description]", `${input.orderId} ${input.name}`.slice(0, 500));
+  params.set("line_items[0][quantity]", String(input.quantity));
+  params.set("line_items[0][price_data][currency]", input.currency);
+  params.set("line_items[0][price_data][unit_amount]", String(input.unitAmount));
+  params.set("line_items[0][price_data][product_data][name]", input.name.slice(0, 250));
+  if (input.description) params.set("line_items[0][price_data][product_data][description]", input.description.slice(0, 500));
+  return params;
+}
+export async function createCheckoutSession(input: CheckoutInput): Promise<{ id: string; url: string }> {
+  const key = process.env.STRIPE_SECRET_KEY || "";
+  if (!stripeConfigured()) throw new StripeError("Online payment is not set up yet.", 503);
+  let response: Response;
+  try {
+    // The order id doubles as the idempotency key: a retried request cannot create a second session.
+    response = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": `checkout-${input.orderId}` }, body: checkoutParams(input), signal: AbortSignal.timeout(15000) });
+  } catch { throw new StripeError("The payment service could not be reached."); }
+  const body = await response.json().catch(() => null) as { id?: unknown; url?: unknown } | null;
+  if (!response.ok || typeof body?.id !== "string" || typeof body.url !== "string" || !body.url.startsWith("https://")) throw new StripeError("The payment page could not be opened.");
+  return { id: body.id, url: body.url };
+}
+
+const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+function sameText(a: string, b: string) { if (a.length !== b.length) return false; let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i); return diff === 0; }
+export async function signPayload(secret: string, timestamp: number, rawBody: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${rawBody}`)));
+}
+/** Checks the Stripe-Signature header against the exact request body. Five-minute tolerance. */
+export async function verifyWebhook(rawBody: string, header: string | null, secret: string, nowSeconds: number, toleranceSeconds = 300) {
+  if (!header || !secret) return false;
+  const parts = header.split(",").map((part) => part.trim().split("=")), timestamp = Number(parts.find(([name]) => name === "t")?.[1]);
+  const signatures = parts.filter(([name]) => name === "v1").map(([, value]) => value || "");
+  if (!Number.isSafeInteger(timestamp) || !signatures.length || Math.abs(nowSeconds - timestamp) > toleranceSeconds) return false;
+  const expected = await signPayload(secret, timestamp, rawBody);
+  return signatures.some((signature) => sameText(signature, expected));
+}

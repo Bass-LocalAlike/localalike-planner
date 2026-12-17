@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 const PLANNER_HOST = "planner.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
+// Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
+const SITE_HOSTS = new Set(["www.localalike.com", "localalike.com"]);
 const DASHBOARD_PATHS = new Set([
   "studio",
   "projects",
@@ -13,6 +15,7 @@ const DASHBOARD_PATHS = new Set([
   "planner",
   "post-today",
   "link-tracker",
+  "website",
   "sales-performance",
   "pipeline",
   "itinerary",
@@ -36,6 +39,16 @@ const DASHBOARD_PATHS = new Set([
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
+
+  if (SITE_HOSTS.has(host)) {
+    // Static files are served as they are; every other path is a page of the public website.
+    const isFile = pathname.startsWith("/site-assets/") || /\.[a-z0-9]{2,5}$/i.test(pathname);
+    const destination = request.nextUrl.clone();
+    if (!isFile && pathname !== "/site" && !pathname.startsWith("/site/")) destination.pathname = `/site${pathname === "/" ? "" : pathname}`;
+    const response = isFile ? NextResponse.next() : NextResponse.rewrite(destination);
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+    return response;
+  }
 
   if (host === TRACKING_HOST) {
     if (pathname === "/") {
@@ -86,7 +99,7 @@ const CONTENT_SECURITY_POLICY=[
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com https://www.facebook.com",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com",
 ].join("; ");
 const SECURITY_HEADERS:Record<string,string>={
   "X-Frame-Options":"SAMEORIGIN",

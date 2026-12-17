@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import {ContentError,DEFAULT_SETTINGS,assembleSite,optionDate,safeUrl,seedDocs,upcomingDepartures,validateDoc,validateTrip} from '../lib/website/model.ts';
+import {renderSite} from '../lib/website/render.ts';
+
+// The imported seed must pass the same validation as a save from the editor.
+const docs=seedDocs(),site=assembleSite(docs);
+assert.equal(docs.filter(doc=>doc.kind==='settings').length,1);
+assert.ok(site.trips.length>=10&&site.pages.length>=8&&site.posts.length>=1);
+assert.equal(new Set(docs.map(doc=>doc.id)).size,docs.length,'document ids are unique');
+for(const doc of docs)assert.deepEqual(validateDoc(doc.kind,doc.data),doc.data,`${doc.id} is stable under validation`);
+
+// Links and images: only https, mailto, tel or a path on this site.
+for(const bad of ['javascript:alert(1)','http://example.com','//evil.example','data:text/html,x','https://a.b/"><script>'])assert.throws(()=>safeUrl(bad,'Link','link'),ContentError,bad);
+assert.throws(()=>safeUrl('/trips','Photo','image'),ContentError);
+assert.equal(safeUrl('/trips?region=Bangkok','Link','link'),'/trips?region=Bangkok');
+assert.equal(safeUrl('mailto:booking@localalike.com','Link','link'),'mailto:booking@localalike.com');
+assert.throws(()=>validateTrip({slug:'Bad Slug',title:'x'}),ContentError);
+assert.throws(()=>validateTrip({slug:'ok',title:''}),ContentError);
+assert.equal(validateTrip({slug:'ok',title:'T',options:[{label:'A',price:900},{label:'B',price:500}]}).priceFrom,500);
+
+// Departures come from option labels that carry a date.
+assert.equal(optionDate('25 December 2026'),'2026-12-25');assert.equal(optionDate('5-7 January 2027'),'2027-01-05');assert.equal(optionDate('Group of 4'),'');
+const trip=validateTrip({slug:'a',title:'A',options:[{label:'1 January 2027',price:1},{label:'3 March 2027',price:1},{label:'Group of 2',price:1}]});
+assert.deepEqual(upcomingDepartures([trip],'2027-01-02').map(entry=>entry.date),['2027-03-03']);
+
+// Rendering escapes content and keeps drafts and unknown paths off the site.
+const hostile=validateTrip({slug:'x',title:'<img src=x onerror=alert(1)>',description:'**bold** <script>alert(1)</script> [go](https://example.com/a?b=1&c=2)',images:[],options:[]});
+const hidden=validateTrip({slug:'hidden',title:'Hidden trip',published:false});
+const test=assembleSite([{kind:'settings',data:DEFAULT_SETTINGS},{kind:'trip',data:hostile},{kind:'trip',data:hidden}]);
+const ctx=(base,indexable=false)=>({site:test,base,today:'2026-12-17',indexable,origin:'https://www.localalike.com'}),none=new URLSearchParams();
+const detail=renderSite(ctx('/site'),['trips','p','x'],none);
+assert.equal(detail.status,200);assert.ok(!detail.html.includes('<img src=x'));assert.ok(!detail.html.includes('<script>alert(1)'));
+assert.ok(detail.html.includes('<strong>bold</strong>'));assert.ok(detail.html.includes('href="https://example.com/a?b=1&amp;c=2"'));
+assert.ok(detail.html.includes('href="/site/trips"'),'links carry the preview base');
+assert.equal(renderSite(ctx('/site'),['trips','p','hidden'],none).status,404);
+assert.equal(renderSite(ctx(''),['no-such-page'],none).status,404);
+const home=renderSite(ctx('',true),[],none);
+assert.equal(home.status,200);assert.ok(home.html.includes('href="/trips"'));assert.ok(home.html.includes('rel="canonical" href="https://www.localalike.com/"'));assert.ok(!home.html.includes('Hidden trip'));
+assert.ok(renderSite(ctx('/site'),[],none).html.includes('noindex'));
+
+// Every seeded page, trip and article renders.
+const full=(segments)=>renderSite({site,base:'',today:'2026-12-17',indexable:true,origin:'https://www.localalike.com'},segments,none);
+for(const page of site.pages)assert.equal(full([page.slug]).status,200,page.slug);
+for(const item of site.trips)assert.equal(full(['trips','p',item.slug]).status,200,item.slug);
+for(const post of site.posts)assert.equal(full(['update',post.slug]).status,200,post.slug);
+assert.equal(full(['trips']).status,200);assert.equal(full(['update']).status,200);
+// Links back to the old site's own pages stay inside the new site.
+assert.ok(!full(['contact']).html.includes('href="https://www.localalike.com/service"'));
+// ---------- bookings and Stripe ----------
+const {MAX_GUESTS,bookableOptions,quoteBooking}=await import('../lib/website/model.ts');
+const {checkoutParams,signPayload,verifyWebhook}=await import('../lib/website/stripe.ts');
+const bookTrip=validateTrip({slug:'pay-trip',title:'Pay <Trip>',kind:'Join Tour',optionName:'Dates',options:[{label:'5 January 2026',price:900},{label:'20 March 2027',price:1500.5},{label:'Private group',price:0}],description:'x',images:[],bookingUrl:'https://example.com/old',published:true});
+assert.equal(bookTrip.booking,'online');assert.equal(bookTrip.perPerson,true,'dated options default to per-person pricing');
+assert.equal(validateTrip({...bookTrip,booking:'nonsense'}).booking,'online');assert.equal(validateTrip({...bookTrip,booking:'enquiry'}).booking,'enquiry');
+// Past departures and unpriced options cannot be paid for.
+assert.deepEqual(bookableOptions(bookTrip,'2026-12-17').map(o=>o.index),[1]);
+const quote=quoteBooking(bookTrip,1,3,'','2026-12-17');
+assert.deepEqual(quote,{optionLabel:'20 March 2027',quantity:3,unitAmount:150050,amount:450150,currency:'thb',travelDate:'2027-03-20'});
+for(const [option,guests] of [[0,1],[2,1],[9,1],[1,0],[1,MAX_GUESTS+1],[1,1.5],[1,NaN]])assert.throws(()=>quoteBooking(bookTrip,option,guests,'','2026-12-17'),ContentError,`option ${option} guests ${guests}`);
+assert.throws(()=>quoteBooking({...bookTrip,booking:'link'},1,1,'','2026-12-17'),ContentError);
+assert.throws(()=>quoteBooking({...bookTrip,published:false},1,1,'','2026-12-17'),ContentError);
+// Undated options need a future travel date; a flat price ignores the guest count.
+const flat=validateTrip({...bookTrip,slug:'flat',optionName:'Package',perPerson:false,options:[{label:'Half day',price:2000}]});
+assert.equal(flat.perPerson,false);
+assert.equal(quoteBooking(flat,0,7,'2027-01-10','2026-12-17').amount,200000);
+for(const date of ['','2026-12-17','2020-01-01','10/01/2027','2027-13-45'])assert.throws(()=>quoteBooking(flat,0,1,date,'2026-12-17'),ContentError,date);
+// Checkout request: amount and reference come from the quote, never from the visitor.
+const params=checkoutParams({orderId:'LA-261217-0A1B2C3D',name:bookTrip.title,description:'20 March 2027',unitAmount:quote.unitAmount,quantity:quote.quantity,currency:'thb',email:'a@example.com',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no'});
+assert.equal(params.get('mode'),'payment');assert.equal(params.get('line_items[0][price_data][unit_amount]'),'150050');assert.equal(params.get('line_items[0][quantity]'),'3');
+assert.equal(params.get('client_reference_id'),'LA-261217-0A1B2C3D');assert.equal(params.get('metadata[order_id]'),'LA-261217-0A1B2C3D');assert.equal(params.get('line_items[0][price_data][currency]'),'thb');
+// Webhook signatures: exact body, right secret, recent timestamp.
+const payload='{"type":"checkout.session.completed"}',secret='whsec_test_only',at=1800000000,sig=await signPayload(secret,at,payload);
+assert.equal(await verifyWebhook(payload,`t=${at},v1=${sig}`,secret,at+10),true);
+assert.equal(await verifyWebhook(payload,`t=${at},v1=${'0'.repeat(64)},v1=${sig}`,secret,at),true,'any listed signature may match');
+assert.equal(await verifyWebhook(payload+' ',`t=${at},v1=${sig}`,secret,at),false,'changed body');
+assert.equal(await verifyWebhook(payload,`t=${at},v1=${sig}`,'whsec_other',at),false,'wrong secret');
+assert.equal(await verifyWebhook(payload,`t=${at},v1=${sig}`,secret,at+301),false,'too old');
+assert.equal(await verifyWebhook(payload,`t=${at+1},v1=${sig}`,secret,at),false,'timestamp is signed');
+for(const header of [null,'','v1='+sig,`t=${at}`,`t=abc,v1=${sig}`])assert.equal(await verifyWebhook(payload,header,secret,at),false);
+assert.equal(await verifyWebhook(payload,`t=${at},v1=${sig}`,'',at),false);
+// The payment form appears only when payments are ready; otherwise the stored booking link is used.
+const paySite={...site,trips:[bookTrip,validateTrip({...bookTrip,slug:'enquiry-trip',booking:'enquiry'})]},payCtx={site:paySite,base:'',today:'2026-12-17',indexable:true,origin:'https://www.localalike.com'};
+const withPay=renderSite({...payCtx,payments:true},['trips','p','pay-trip'],new URLSearchParams()).html,withoutPay=renderSite(payCtx,['trips','p','pay-trip'],new URLSearchParams()).html;
+assert.ok(withPay.includes('action="/api/site/checkout"')&&withPay.includes('name="guests"')&&withPay.includes('value="1" data-price="1500.5"'));
+assert.ok(!withPay.includes('5 January 2026 ·'),'past departure is not offered');assert.ok(!withPay.includes('https://example.com/old'));
+assert.ok(!withoutPay.includes('/api/site/checkout')&&withoutPay.includes('href="https://example.com/old"'));
+const enquiry=renderSite({...payCtx,payments:true},['trips','p','enquiry-trip'],new URLSearchParams()).html;
+assert.ok(!enquiry.includes('/api/site/checkout')&&!enquiry.includes('https://example.com/old'));
+// Booking messages come from a fixed list; the success page shows only a well-formed order number.
+assert.ok(!renderSite(payCtx,['trips','p','pay-trip'],new URLSearchParams('booking=<script>x')).html.includes('<script>x'));
+assert.ok(renderSite(payCtx,['trips','p','pay-trip'],new URLSearchParams('booking=cancelled')).html.includes('class="book-note"'));
+const thanks=renderSite(payCtx,['booking','success'],new URLSearchParams('order=LA-261217-0A1B2C3D'));
+assert.equal(thanks.status,200);assert.ok(thanks.html.includes('LA-261217-0A1B2C3D')&&thanks.html.includes('noindex'));
+assert.ok(!renderSite(payCtx,['booking','success'],new URLSearchParams('order="><img src=x>')).html.includes('<img src=x>'));
+console.log('website content checks passed');

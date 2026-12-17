@@ -1,0 +1,224 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import type { Block, DocData, DocKind, Page, Post, Settings, SiteDoc, Trip } from "@/lib/website/model";
+import WebsiteBookings from "./website-bookings";
+import "./website.css";
+
+type Tab = "settings" | "trip" | "post" | "page";
+type Draft = { id: string; kind: DocKind; revision: number; data: DocData; isNew: boolean };
+const TABS: { key: Tab; label: string; one: string }[] = [
+  { key: "settings", label: "Home & contact", one: "home page" },
+  { key: "trip", label: "Trips", one: "trip" },
+  { key: "post", label: "Articles", one: "article" },
+  { key: "page", label: "Pages", one: "page" },
+];
+const SITE_PREVIEW = "/site";
+const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
+const previewPath = (kind: DocKind, data: DocData) => kind === "settings" ? SITE_PREVIEW : kind === "trip" ? `${SITE_PREVIEW}/trips/p/${(data as Trip).slug}` : kind === "post" ? `${SITE_PREVIEW}/update/${(data as Post).slug}` : `${SITE_PREVIEW}/${(data as Page).slug}`;
+const titleOf = (doc: { kind: DocKind; data: DocData }) => doc.kind === "settings" ? "Home page, contact details" : (doc.data as Trip | Post | Page).title || "Untitled";
+function blank(kind: Exclude<DocKind, "settings">): DocData {
+  if (kind === "trip") return { slug: "", title: "", kind: "Join Tour", region: "", place: "", optionName: "Dates", options: [], priceFrom: 0, currency: "THB", description: "", images: [], bookingUrl: "", booking: "online", perPerson: true, published: false, order: 0 } satisfies Trip;
+  if (kind === "post") return { slug: "", title: "", date: new Date().toISOString().slice(0, 10), excerpt: "", image: "", sections: [[]], published: false, order: 0 } satisfies Post;
+  return { slug: "", title: "", group: "main", sections: [[]], published: false, order: 0 } satisfies Page;
+}
+
+export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
+  const [docs, setDocs] = useState<SiteDoc[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("trip"), [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
+  const [canBookings, setCanBookings] = useState(false), [bookings, setBookings] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/website", { cache: "no-store" }), body = await response.json() as { docs?: SiteDoc[]; canBookings?: boolean; error?: string };
+      if (!response.ok || !body.docs) throw new Error(body.error || "Website content could not be loaded.");
+      setDocs(body.docs); setCanBookings(!!body.canBookings);
+    } catch (problem) { setError(problem instanceof Error ? problem.message : "Website content could not be loaded."); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => event.preventDefault(); window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
+
+  const list = useMemo(() => docs.filter((doc) => doc.kind === tab).sort((a, b) => tab === "post" ? (b.data as Post).date.localeCompare((a.data as Post).date) : ((a.data as Trip).order ?? 0) - ((b.data as Trip).order ?? 0) || titleOf(a).localeCompare(titleOf(b))), [docs, tab]);
+  const leave = () => !dirty || window.confirm("Discard the changes you have not saved?");
+  function open(doc: SiteDoc) { if (draft?.id === doc.id || !leave()) return; setDraft({ id: doc.id, kind: doc.kind, revision: doc.revision, data: structuredClone(doc.data), isNew: false }); setDirty(false); }
+  function create() { if (tab === "settings" || !leave()) return; setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true }); setDirty(false); }
+  function switchTab(next: Tab) { if ((next === tab && !bookings) || !leave()) return; setBookings(false); setTab(next); setDraft(null); setDirty(false); }
+  useEffect(() => { if (tab === "settings" && !draft) { const doc = docs.find((item) => item.kind === "settings"); if (doc) setDraft({ id: doc.id, kind: "settings", revision: doc.revision, data: structuredClone(doc.data), isNew: false }); } }, [tab, draft, docs]);
+  const change = (data: DocData) => { setDraft((current) => current && { ...current, data }); setDirty(true); };
+
+  async function save() {
+    if (!draft || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: draft.kind, revision: draft.revision, data: draft.data }) });
+      const body = await response.json() as { doc?: SiteDoc; error?: string };
+      if (!response.ok || !body.doc) throw new Error(body.error || "The change could not be saved.");
+      const saved = body.doc;
+      setDocs((current) => [...current.filter((doc) => doc.id !== saved.id), saved]);
+      setDraft({ id: saved.id, kind: saved.kind, revision: saved.revision, data: structuredClone(saved.data), isNew: false }); setDirty(false);
+      toast.success("Saved", { description: "The public website shows the change within about two minutes." });
+    } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
+    finally { setSaving(false); }
+  }
+
+  return <div className="website-manager">
+    <div className="wm-bar">
+      <div className="wm-tabs" role="tablist" aria-label="Website content">{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!bookings && tab === item.key} className={!bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{docs.filter((doc) => doc.kind === item.key).length}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { setBookings(true); setDraft(null); setDirty(false); } }}>Bookings</button>}</div>
+      <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={() => { if (leave()) { setDraft(null); setDirty(false); void load(); } }} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
+    </div>
+    {bookings ? <WebsiteBookings/> : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : loading && !docs.length ? <div className="wm-empty">Loading website content…</div> :
+    <div className={`wm-grid ${tab === "settings" ? "single" : ""}`}>
+      {tab !== "settings" && <aside className="wm-list" aria-label={TABS.find((item) => item.key === tab)!.label}>
+        {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
+        {list.map((doc) => <button key={doc.id} className={`wm-row ${draft?.id === doc.id ? "active" : ""}`} onClick={() => open(doc)}><strong>{titleOf(doc)}</strong><small>{doc.kind === "trip" ? [(doc.data as Trip).kind, (doc.data as Trip).region].filter(Boolean).join(" · ") : doc.kind === "post" ? (doc.data as Post).date : `/${(doc.data as Page).slug}`}{!(doc.data as Trip).published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
+        {!list.length && <p className="wm-hint">Nothing here yet.</p>}
+      </aside>}
+      <section className="wm-editor">
+        {!draft ? <div className="wm-empty">Choose an item to edit{canEdit && tab !== "settings" ? ", or add a new one" : ""}.</div> : <>
+          <header className="wm-editor-head"><div><h2>{draft.isNew ? `New ${TABS.find((item) => item.key === draft.kind)!.one}` : titleOf(draft)}</h2><small>{draft.isNew ? "Not on the website until you save it." : dirty ? "Unsaved changes" : "Saved"}</small></div>
+            <div className="wm-bar-actions">{!draft.isNew && <Button variant="outline" size="sm" asChild><a href={previewPath(draft.kind, draft.data)} target="_blank" rel="noreferrer"><ExternalLink/> View page</a></Button>}{canEdit && <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button>}</div></header>
+          <fieldset disabled={!canEdit || saving} className="wm-form">
+            {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
+            {draft.kind === "trip" && <TripForm value={draft.data as Trip} isNew={draft.isNew} onChange={change}/>}
+            {draft.kind === "post" && <PostForm value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}
+            {draft.kind === "page" && <PageForm value={draft.data as Page} isNew={draft.isNew} onChange={change}/>}
+          </fieldset>
+          {!canEdit && <p className="wm-hint">You can view this content. Ask an admin for edit access to change it.</p>}
+        </>}
+      </section>
+    </div>}
+  </div>;
+}
+
+// ---------- small form pieces ----------
+function Field({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
+  return <label className={`wm-field ${wide ? "wide" : ""}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+}
+function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return <section className="wm-group"><h3>{title}</h3>{hint && <p className="wm-hint">{hint}</p>}<div className="wm-fields">{children}</div></section>;
+}
+const FORMAT_HINT = "Leave a blank line between paragraphs. Start a line with “- ” for a bullet or “## ” for a heading. Use **bold** and [label](https://link).";
+function Lines({ label, hint, value, onChange }: { label: string; hint?: string; value: string[]; onChange: (next: string[]) => void }) {
+  return <Field label={label} hint={hint || "One per line."} wide><Textarea rows={Math.min(8, Math.max(3, value.length + 1))} value={value.join("\n")} onChange={(event) => onChange(event.target.value.split("\n"))} onBlur={() => onChange(value.map((line) => line.trim()).filter(Boolean))}/></Field>;
+}
+function Rows<T>({ label, items, onChange, make, addLabel, render }: { label: string; items: T[]; onChange: (next: T[]) => void; make: () => T; addLabel: string; render: (item: T, update: (next: T) => void, index: number) => ReactNode }) {
+  const move = (index: number, by: number) => { const next = [...items], [item] = next.splice(index, 1); next.splice(index + by, 0, item); onChange(next); };
+  return <div className="wm-rows wide"><span className="wm-rows-label">{label}</span>
+    {items.map((item, index) => <div className="wm-rowitem" key={index}><div className="wm-rowfields">{render(item, (next) => onChange(items.map((old, i) => i === index ? next : old)), index)}</div>
+      <div className="wm-rowtools"><button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp/></button><button type="button" aria-label="Move down" disabled={index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown/></button><button type="button" aria-label="Remove" onClick={() => onChange(items.filter((_, i) => i !== index))}><Trash2/></button></div></div>)}
+    <Button type="button" variant="outline" size="sm" onClick={() => onChange([...items, make()])}><Plus/> {addLabel}</Button></div>;
+}
+function Photo({ src }: { src: string }) { return /^https:\/\//.test(src) ? <img className="wm-thumb" src={src.includes("squarespace-cdn.com") ? `${src.split("?")[0]}?format=300w` : src} alt="" loading="lazy"/> : <span className="wm-thumb empty"/>; }
+function Identity<T extends { title: string; slug: string; published: boolean }>({ value, isNew, prefix, onChange }: { value: T; isNew: boolean; prefix: string; onChange: (next: T) => void }) {
+  return <>
+    <Field label="Title" wide><Input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value, slug: isNew && (!value.slug || value.slug === slugify(value.title)) ? slugify(event.target.value) : value.slug })}/></Field>
+    <Field label="Web address" hint={isNew ? `${prefix}${value.slug || "…"} — lowercase letters, numbers and hyphens. It cannot be changed after saving.` : `${prefix}${value.slug}`}><Input value={value.slug} readOnly={!isNew} onChange={(event) => onChange({ ...value, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}/></Field>
+    <label className="wm-check"><input type="checkbox" checked={value.published} onChange={(event) => onChange({ ...value, published: event.target.checked })}/> Show on the website</label>
+  </>;
+}
+
+function TripForm({ value, isNew, onChange }: { value: Trip; isNew: boolean; onChange: (next: Trip) => void }) {
+  const set = <K extends keyof Trip>(key: K, next: Trip[K]) => onChange({ ...value, [key]: next });
+  return <>
+    <Group title="Trip"><Identity value={value} isNew={isNew} prefix="/trips/p/" onChange={onChange}/>
+      <Field label="Type" hint="For example Join Tour or Private Tour."><Input value={value.kind} onChange={(event) => set("kind", event.target.value)}/></Field>
+      <Field label="Region" hint="Used for the filter on the trips page."><Input value={value.region} onChange={(event) => set("region", event.target.value)}/></Field>
+      <Field label="Community or place"><Input value={value.place} onChange={(event) => set("place", event.target.value)}/></Field>
+      <Field label="Position in the list" hint="Lower numbers come first."><Input type="number" min={0} value={value.order} onChange={(event) => set("order", Math.max(0, Math.round(Number(event.target.value) || 0)))}/></Field>
+    </Group>
+    <Group title="Dates and prices" hint="The lowest price is shown as “from”. Dates written like “25 December 2026” also appear under upcoming departures on the home page.">
+      <Field label="Column name" hint="For example Dates or Group size."><Input value={value.optionName} onChange={(event) => set("optionName", event.target.value)}/></Field>
+      <Field label="How people book" hint="Pay on the website uses Stripe and needs at least one priced option that has not passed."><select className="wm-select" value={value.booking} onChange={(event) => set("booking", event.target.value as Trip["booking"])}><option value="online">Pay on the website</option><option value="link">Send to the booking link</option><option value="enquiry">Enquiry only (LINE and email)</option></select></Field>
+    <label className="wm-check"><input type="checkbox" checked={value.perPerson} onChange={(event) => set("perPerson", event.target.checked)}/> Price is per person (ask how many guests)</label>
+    <Field label="Booking link" hint="Used when booking is sent to a link, and as the fallback while online payment is unavailable."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
+      <Rows label="Options" items={value.options} onChange={(next) => set("options", next)} make={() => ({ label: "", price: 0 })} addLabel="Add option" render={(option, update) => <><Input aria-label="Option" placeholder="25 December 2026" value={option.label} onChange={(event) => update({ ...option, label: event.target.value })}/><Input aria-label="Price in baht" type="number" min={0} className="wm-narrow" value={option.price} onChange={(event) => update({ ...option, price: Number(event.target.value) || 0 })}/></>}/>
+    </Group>
+    <Group title="Description"><Field label="Programme details" hint={FORMAT_HINT} wide><Textarea rows={16} value={value.description} onChange={(event) => set("description", event.target.value)}/></Field></Group>
+    <Group title="Photos" hint="Paste the address of each photo. The first one is the cover.">
+      <Rows label="Photos" items={value.images} onChange={(next) => set("images", next)} make={() => ""} addLabel="Add photo" render={(src, update) => <><Photo src={src}/><Input aria-label="Photo address" placeholder="https://" value={src} onChange={(event) => update(event.target.value)}/></>}/>
+    </Group>
+  </>;
+}
+
+function SectionsEditor({ value, onChange }: { value: Block[][]; onChange: (next: Block[][]) => void }) {
+  const make = (type: Block["type"]): Block => type === "heading" ? { type, level: 2, text: "" } : type === "text" ? { type, text: "" } : type === "image" ? { type, src: "", alt: "" } : { type, label: "", href: "" };
+  return <div className="wm-sections wide">
+    {value.map((section, s) => <div className="wm-section" key={s}>
+      <div className="wm-section-head"><strong>Section {s + 1}</strong><div className="wm-rowtools"><button type="button" aria-label="Move section up" disabled={s === 0} onClick={() => { const next = [...value]; [next[s - 1], next[s]] = [next[s], next[s - 1]]; onChange(next); }}><ArrowUp/></button><button type="button" aria-label="Move section down" disabled={s === value.length - 1} onClick={() => { const next = [...value]; [next[s + 1], next[s]] = [next[s], next[s + 1]]; onChange(next); }}><ArrowDown/></button><button type="button" aria-label="Remove section" onClick={() => { if (!section.length || window.confirm("Remove this section and everything in it?")) onChange(value.filter((_, i) => i !== s)); }}><Trash2/></button></div></div>
+      <Rows label="" items={section} onChange={(next) => onChange(value.map((old, i) => i === s ? next : old))} make={() => make("text")} addLabel="Add text" render={(block, update) => <>
+        <select aria-label="Block type" value={block.type} onChange={(event) => update(make(event.target.value as Block["type"]))}><option value="heading">Heading</option><option value="text">Text</option><option value="image">Photo</option><option value="button">Button</option></select>
+        {block.type === "heading" && <><Input aria-label="Heading" value={block.text} onChange={(event) => update({ ...block, text: event.target.value })}/><select aria-label="Size" value={block.level} onChange={(event) => update({ ...block, level: Number(event.target.value) as 2 | 3 | 4 })}><option value={2}>Large</option><option value={3}>Medium</option><option value={4}>Small</option></select></>}
+        {block.type === "text" && <Textarea aria-label="Text" rows={Math.min(12, Math.max(2, Math.ceil(block.text.length / 90)))} value={block.text} onChange={(event) => update({ ...block, text: event.target.value })}/>}
+        {block.type === "image" && <><Photo src={block.src}/><div className="wm-stack"><Input aria-label="Photo address" placeholder="https://" value={block.src} onChange={(event) => update({ ...block, src: event.target.value })}/><Input aria-label="Photo description" placeholder="Describe the photo for people who cannot see it" value={block.alt} onChange={(event) => update({ ...block, alt: event.target.value })}/></div></>}
+        {block.type === "button" && <><Input aria-label="Button label" placeholder="Label" value={block.label} onChange={(event) => update({ ...block, label: event.target.value })}/><Input aria-label="Button link" placeholder="https:// or /trips" value={block.href} onChange={(event) => update({ ...block, href: event.target.value })}/></>}
+      </>}/>
+    </div>)}
+    <Button type="button" variant="outline" size="sm" onClick={() => onChange([...value, []])}><Plus/> Add section</Button>
+    <p className="wm-hint">{FORMAT_HINT} A photo followed by a heading, repeated, is shown as a row of cards.</p>
+  </div>;
+}
+
+function PostForm({ value, isNew, onChange }: { value: Post; isNew: boolean; onChange: (next: Post) => void }) {
+  return <>
+    <Group title="Article"><Identity value={value} isNew={isNew} prefix="/update/" onChange={onChange}/>
+      <Field label="Date"><Input type="date" value={value.date} onChange={(event) => onChange({ ...value, date: event.target.value })}/></Field>
+      <Field label="Cover photo address"><Input value={value.image} placeholder="https://" onChange={(event) => onChange({ ...value, image: event.target.value })}/></Field>
+      <Field label="Summary" hint="Shown on the list of articles." wide><Textarea rows={3} value={value.excerpt} onChange={(event) => onChange({ ...value, excerpt: event.target.value })}/></Field>
+    </Group>
+    <Group title="Content"><SectionsEditor value={value.sections} onChange={(sections) => onChange({ ...value, sections })}/></Group>
+  </>;
+}
+function PageForm({ value, isNew, onChange }: { value: Page; isNew: boolean; onChange: (next: Page) => void }) {
+  return <>
+    <Group title="Page"><Identity value={value} isNew={isNew} prefix="/" onChange={onChange}/>
+      <Field label="Position in the footer" hint="Lower numbers come first."><Input type="number" min={0} value={value.order} onChange={(event) => onChange({ ...value, order: Math.max(0, Math.round(Number(event.target.value) || 0)) })}/></Field>
+    </Group>
+    <Group title="Content"><SectionsEditor value={value.sections} onChange={(sections) => onChange({ ...value, sections })}/></Group>
+  </>;
+}
+
+function SettingsForm({ value, onChange }: { value: Settings; onChange: (next: Settings) => void }) {
+  const part = <K extends "hero" | "banner" | "story" | "contact">(key: K, field: keyof Settings[K], next: string) => onChange({ ...value, [key]: { ...value[key], [field]: next } });
+  return <>
+    <Group title="Top of the home page">
+      <Field label="Headline"><Input value={value.hero.title} onChange={(event) => part("hero", "title", event.target.value)}/></Field>
+      <Field label="Highlighted words" hint="Shown in colour after the headline."><Input value={value.hero.accent} onChange={(event) => part("hero", "accent", event.target.value)}/></Field>
+      <Field label="Text under the headline" wide><Textarea rows={2} value={value.hero.subtitle} onChange={(event) => part("hero", "subtitle", event.target.value)}/></Field>
+      <Field label="Photo address"><Input value={value.hero.image} placeholder="https://" onChange={(event) => part("hero", "image", event.target.value)}/></Field>
+      <Field label="Photo description"><Input value={value.hero.imageAlt} onChange={(event) => part("hero", "imageAlt", event.target.value)}/></Field>
+      <Field label="Tagline beside the logo"><Input value={value.tagline} onChange={(event) => onChange({ ...value, tagline: event.target.value })}/></Field>
+      <Lines label="Destination shortcuts" hint="One per line. A name that matches a trip region filters the trips page." value={value.chips} onChange={(chips) => onChange({ ...value, chips })}/>
+    </Group>
+    <Group title="Call to work with us">
+      <Field label="Title" wide><Input value={value.banner.title} onChange={(event) => part("banner", "title", event.target.value)}/></Field>
+      <Field label="Text" wide><Textarea rows={2} value={value.banner.text} onChange={(event) => part("banner", "text", event.target.value)}/></Field>
+      <Field label="Button label"><Input value={value.banner.cta} onChange={(event) => part("banner", "cta", event.target.value)}/></Field>
+    </Group>
+    <Group title="Experience tiles"><Rows label="Tiles" items={value.tiles} onChange={(tiles) => onChange({ ...value, tiles })} make={() => ({ title: "", sub: "", image: "", href: "/trips" })} addLabel="Add tile" render={(tile, update) => <><Photo src={tile.image}/><div className="wm-stack"><Input aria-label="Tile title" placeholder="Title" value={tile.title} onChange={(event) => update({ ...tile, title: event.target.value })}/><Input aria-label="Tile subtitle" placeholder="Subtitle" value={tile.sub} onChange={(event) => update({ ...tile, sub: event.target.value })}/><Input aria-label="Tile photo address" placeholder="Photo https://" value={tile.image} onChange={(event) => update({ ...tile, image: event.target.value })}/><Input aria-label="Tile link" placeholder="/trips" value={tile.href} onChange={(event) => update({ ...tile, href: event.target.value })}/></div></>}/></Group>
+    <Group title="Impact figures"><Rows label="Figures" items={value.stats} onChange={(stats) => onChange({ ...value, stats })} make={() => ({ value: "", label: "" })} addLabel="Add figure" render={(stat, update) => <><Input aria-label="Figure" className="wm-narrow" placeholder="300+" value={stat.value} onChange={(event) => update({ ...stat, value: event.target.value })}/><Input aria-label="What it counts" value={stat.label} onChange={(event) => update({ ...stat, label: event.target.value })}/></>}/></Group>
+    <Group title="Other businesses"><Rows label="Businesses" items={value.beyond} onChange={(beyond) => onChange({ ...value, beyond })} make={() => ({ name: "", tag: "", text: "", href: "/" })} addLabel="Add business" render={(item, update) => <div className="wm-stack"><Input aria-label="Name" placeholder="Name" value={item.name} onChange={(event) => update({ ...item, name: event.target.value })}/><Input aria-label="Tagline" placeholder="Tagline" value={item.tag} onChange={(event) => update({ ...item, tag: event.target.value })}/><Textarea aria-label="Text" rows={2} value={item.text} onChange={(event) => update({ ...item, text: event.target.value })}/><Input aria-label="Link" placeholder="/goods" value={item.href} onChange={(event) => update({ ...item, href: event.target.value })}/></div>}/></Group>
+    <Group title="Our story">
+      <Field label="Heading"><Input value={value.story.heading} onChange={(event) => part("story", "heading", event.target.value)}/></Field>
+      <Field label="Quote"><Input value={value.story.quote} onChange={(event) => part("story", "quote", event.target.value)}/></Field>
+      <Field label="Text" hint={FORMAT_HINT} wide><Textarea rows={5} value={value.story.text} onChange={(event) => part("story", "text", event.target.value)}/></Field>
+      <Field label="Photo address"><Input value={value.story.image} placeholder="https://" onChange={(event) => part("story", "image", event.target.value)}/></Field>
+      <Field label="Photo description"><Input value={value.story.imageAlt} onChange={(event) => part("story", "imageAlt", event.target.value)}/></Field>
+    </Group>
+    <Group title="Partners"><Lines label="Partner names" value={value.partners} onChange={(partners) => onChange({ ...value, partners })}/></Group>
+    <Group title="Contact details" hint="Used in the header, on every page and on trip pages.">
+      <Field label="Email"><Input type="email" value={value.contact.email} onChange={(event) => part("contact", "email", event.target.value)}/></Field>
+      <Field label="Phone" hint="With country code, for example +66645598636."><Input value={value.contact.phone} onChange={(event) => part("contact", "phone", event.target.value)}/></Field>
+      <Field label="LINE link"><Input value={value.contact.line} placeholder="https://lin.ee/…" onChange={(event) => part("contact", "line", event.target.value)}/></Field>
+      <Field label="Facebook link"><Input value={value.contact.facebook} placeholder="https://" onChange={(event) => part("contact", "facebook", event.target.value)}/></Field>
+      <Field label="Instagram link"><Input value={value.contact.instagram} placeholder="https://" onChange={(event) => part("contact", "instagram", event.target.value)}/></Field>
+      <Field label="Address" wide><Textarea rows={2} value={value.contact.address} onChange={(event) => part("contact", "address", event.target.value)}/></Field>
+    </Group>
+  </>;
+}

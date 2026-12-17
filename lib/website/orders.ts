@@ -1,0 +1,96 @@
+import { env } from "cloudflare:workers";
+import { ContentError, type Quote } from "./model";
+
+// Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
+// staff can change the handling state and their note, never the amount or payment state.
+export const PAYMENT_STATES = ["pending", "paid", "failed", "expired", "review"] as const;
+export const HANDLING_STATES = ["new", "contacted", "confirmed", "cancelled"] as const;
+export type PaymentState = (typeof PAYMENT_STATES)[number];
+export type HandlingState = (typeof HANDLING_STATES)[number];
+export type Order = { id: string; createdAt: string; updatedAt: string; payment: PaymentState; handling: HandlingState; tripSlug: string; tripTitle: string; optionLabel: string; travelDate: string; quantity: number; unitAmount: number; amount: number; currency: string; customerName: string; customerEmail: string; customerPhone: string; customerNote: string; stripeSession: string; stripePaymentIntent: string; paidAt: string; staffNote: string; handledBy: string; revision: number };
+type Row = { id: string; created_at: string; updated_at: string; payment: string; handling: string; trip_slug: string; trip_title: string; option_label: string; travel_date: string; quantity: number; unit_amount: number; amount: number; currency: string; customer_name: string; customer_email: string; customer_phone: string; customer_note: string; stripe_session: string; stripe_payment_intent: string; paid_at: string; staff_note: string; handled_by: string; revision: number };
+const COLUMNS = "id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session,stripe_payment_intent,paid_at,staff_note,handled_by,revision";
+const toOrder = (row: Row): Order => ({ id: row.id, createdAt: row.created_at, updatedAt: row.updated_at, payment: row.payment as PaymentState, handling: row.handling as HandlingState, tripSlug: row.trip_slug, tripTitle: row.trip_title, optionLabel: row.option_label, travelDate: row.travel_date, quantity: row.quantity, unitAmount: row.unit_amount, amount: row.amount, currency: row.currency, customerName: row.customer_name, customerEmail: row.customer_email, customerPhone: row.customer_phone, customerNote: row.customer_note, stripeSession: row.stripe_session, stripePaymentIntent: row.stripe_payment_intent, paidAt: row.paid_at, staffNote: row.staff_note, handledBy: row.handled_by, revision: row.revision });
+
+let ready: Promise<void> | null = null;
+async function database() {
+  if (!env.DB) throw new ContentError("Booking storage is unavailable.", 503);
+  const db = env.DB;
+  ready ||= (async () => {
+    await db.prepare("CREATE TABLE IF NOT EXISTS website_orders (id TEXT PRIMARY KEY,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,payment TEXT NOT NULL,handling TEXT NOT NULL,trip_slug TEXT NOT NULL,trip_title TEXT NOT NULL,option_label TEXT NOT NULL,travel_date TEXT NOT NULL,quantity INTEGER NOT NULL,unit_amount INTEGER NOT NULL,amount INTEGER NOT NULL,currency TEXT NOT NULL,customer_name TEXT NOT NULL,customer_email TEXT NOT NULL,customer_phone TEXT NOT NULL,customer_note TEXT NOT NULL,stripe_session TEXT NOT NULL DEFAULT '',stripe_payment_intent TEXT NOT NULL DEFAULT '',paid_at TEXT NOT NULL DEFAULT '',staff_note TEXT NOT NULL DEFAULT '',handled_by TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 0)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS website_orders_created ON website_orders (created_at)").run();
+  })().catch((error) => { ready = null; throw error; });
+  await ready;
+  return db;
+}
+
+export type Customer = { name: string; email: string; phone: string; note: string };
+const field = (value: unknown, label: string, max: number, required: boolean) => {
+  const text = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim() : "";
+  if (required && !text) throw new ContentError(`${label} is required.`);
+  if (text.length > max) throw new ContentError(`${label} is too long.`);
+  return text;
+};
+export function validateCustomer(input: { name?: unknown; email?: unknown; phone?: unknown; note?: unknown }): Customer {
+  const email = field(input.email, "Email", 160, true).toLowerCase(), phone = field(input.phone, "Phone", 30, true);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new ContentError("Enter a valid email address.");
+  if (!/^\+?[0-9][0-9 ()-]{6,24}$/.test(phone)) throw new ContentError("Enter a valid phone number.");
+  return { name: field(input.name, "Name", 120, true), email, phone, note: field(input.note, "Note", 1000, false) };
+}
+export const newOrderId = (today: string) => `LA-${today.replace(/-/g, "").slice(2)}-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+export const validOrderId = (value: unknown): value is string => typeof value === "string" && /^LA-\d{6}-[0-9A-F]{8}$/.test(value);
+
+const RECENT_LIMIT = 40; // unpaid checkouts started in the last ten minutes, across all visitors
+/** Stores a pending order before the visitor is sent to pay. */
+export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer) {
+  const db = await database(), at = new Date().toISOString();
+  const recent = await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
+  if ((recent?.total || 0) >= RECENT_LIMIT) throw new ContentError("Too many bookings are being started right now. Please try again in a few minutes.", 429);
+  await db.prepare("INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note) VALUES (?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?)").bind(id, at, at, trip.slug, trip.title, quote.optionLabel, quote.travelDate, quote.quantity, quote.unitAmount, quote.amount, quote.currency, customer.name, customer.email, customer.phone, customer.note).run();
+}
+export async function attachSession(id: string, session: string) {
+  const db = await database();
+  await db.prepare("UPDATE website_orders SET stripe_session=?,updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(session, new Date().toISOString(), id).run();
+}
+export async function markCheckoutFailed(id: string) {
+  const db = await database();
+  await db.prepare("UPDATE website_orders SET payment='failed',updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(new Date().toISOString(), id).run();
+}
+
+export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string };
+/**
+ * Applies a verified Stripe event. Safe to receive more than once. A payment whose amount or
+ * session does not match the stored order is parked as "review" instead of being marked paid.
+ */
+export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentState | "unknown"> {
+  const db = await database(), row = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(event.orderId).first<Row>();
+  if (!row) return "unknown";
+  if (row.payment === "paid" || row.payment === "review") return row.payment as PaymentState; // never downgrade a settled order
+  const at = new Date().toISOString();
+  if (event.outcome !== "paid") {
+    if (row.stripe_session && row.stripe_session !== event.session) return row.payment as PaymentState;
+    await db.prepare("UPDATE website_orders SET payment=?,updated_at=? WHERE id=? AND payment IN ('pending','failed','expired')").bind(event.outcome, at, row.id).run();
+    return event.outcome;
+  }
+  const matches = event.amount === row.amount && event.currency.toLowerCase() === row.currency.toLowerCase() && (!row.stripe_session || row.stripe_session === event.session);
+  const next: PaymentState = matches ? "paid" : "review";
+  await db.prepare("UPDATE website_orders SET payment=?,paid_at=?,stripe_session=?,stripe_payment_intent=?,updated_at=? WHERE id=? AND payment IN ('pending','failed','expired')").bind(next, at, event.session, event.paymentIntent, at, row.id).run();
+  return next;
+}
+
+export async function listOrders(limit = 300): Promise<Order[]> {
+  const db = await database(), result = await db.prepare(`SELECT ${COLUMNS} FROM website_orders ORDER BY created_at DESC LIMIT ?`).bind(Math.min(500, Math.max(1, limit))).all<Row>();
+  return (result.results || []).map(toOrder);
+}
+/** Staff follow-up only: handling state and note. */
+export async function updateHandling(actor: string, body: { id?: unknown; revision?: unknown; handling?: unknown; staffNote?: unknown }) {
+  if (!body || !validOrderId(body.id)) throw new ContentError("Unknown booking.");
+  if (!Number.isSafeInteger(body.revision)) throw new ContentError("Reload the bookings before saving.");
+  if (typeof body.handling !== "string" || !(HANDLING_STATES as readonly string[]).includes(body.handling)) throw new ContentError("Unknown follow-up status.");
+  const note = field(body.staffNote, "Note", 2000, false), db = await database(), at = new Date().toISOString(), revision = Number(body.revision);
+  await db.prepare("UPDATE website_orders SET handling=?,staff_note=?,handled_by=?,updated_at=?,revision=? WHERE id=? AND revision=?").bind(body.handling, note, actor, at, revision + 1, body.id, revision).run();
+  const saved = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(body.id).first<Row>();
+  if (!saved) throw new ContentError("Unknown booking.", 404);
+  if (saved.revision !== revision + 1 || saved.handled_by !== actor || saved.handling !== body.handling || saved.staff_note !== note) throw new ContentError("Someone else updated this booking. Reload before saving.", 409);
+  return toOrder(saved);
+}

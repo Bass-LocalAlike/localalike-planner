@@ -1,0 +1,30 @@
+import { applyPaymentEvent, validOrderId, type PaymentEvent } from "@/lib/website/orders";
+import { verifyWebhook } from "@/lib/website/stripe";
+
+export const dynamic = "force-dynamic";
+const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const OUTCOMES: Record<string, PaymentEvent["outcome"]> = { "checkout.session.async_payment_succeeded": "paid", "checkout.session.async_payment_failed": "failed", "checkout.session.expired": "expired" };
+
+/**
+ * Stripe calls this when a website booking is paid, fails or expires. Only requests carrying a
+ * valid signature for STRIPE_WEBHOOK_SECRET are acted on. A storage failure answers 503 so that
+ * Stripe retries; everything else that is signed answers 200.
+ */
+export async function POST(request: Request) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
+  if (!secret) return reply(503, { error: "Webhook is not configured." });
+  const raw = await request.text();
+  if (raw.length > 500_000 || !(await verifyWebhook(raw, request.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000)))) return reply(400, { error: "Invalid signature." });
+  let event: { type?: unknown; data?: { object?: Record<string, unknown> } };
+  try { event = JSON.parse(raw); } catch { return reply(400, { error: "Invalid payload." }); }
+  const type = typeof event.type === "string" ? event.type : "", session = event.data?.object;
+  if (!session || !type.startsWith("checkout.session.")) return reply(200, { received: true, ignored: true });
+  // "completed" only means paid when the payment has actually settled; delayed methods settle later.
+  const outcome = type === "checkout.session.completed" ? (session.payment_status === "paid" ? "paid" : null) : OUTCOMES[type] || null;
+  const metadata = session.metadata as Record<string, unknown> | null | undefined, orderId = validOrderId(session.client_reference_id) ? session.client_reference_id : metadata?.order_id;
+  if (!outcome || !validOrderId(orderId) || typeof session.id !== "string") return reply(200, { received: true, ignored: true });
+  try {
+    const state = await applyPaymentEvent({ orderId, session: session.id, outcome, amount: Number(session.amount_total), currency: String(session.currency || ""), paymentIntent: typeof session.payment_intent === "string" ? session.payment_intent : "" });
+    return reply(200, { received: true, state });
+  } catch { return reply(503, { error: "Booking storage is unavailable." }); }
+}
