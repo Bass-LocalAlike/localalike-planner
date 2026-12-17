@@ -1,0 +1,109 @@
+# Public website and its Planner editor
+
+The public Local Alike website is served by this application, and its content is managed in
+Planner under **Marketing › Website**. Status: built and checked locally; **not deployed, and the
+`www.localalike.com` domain still points at the previous Squarespace site.**
+
+## What is where
+
+| Part | Location |
+| --- | --- |
+| Public pages (no sign-in) | `app/site/[[...path]]/route.ts` — a Route Handler, so it never enters the signed-in dashboard layout |
+| Page HTML | `lib/website/render.ts` (pure string rendering, all content escaped) |
+| Stylesheet | `public/site-assets/site.css` |
+| Content model and validation | `lib/website/model.ts` |
+| Storage | `lib/website/store.ts`, table `website_content` in the existing D1 database |
+| Editor API | `app/api/website/route.ts` (GET list, POST save one document) |
+| Editor screen | `app/website/website-manager.tsx`, page key `marketing.website` |
+| Starting content | `lib/website/seed.json`, produced by `scripts/website/import-squarespace.mjs` |
+
+Public paths keep the previous site's addresses: `/`, `/trips`, `/trips/p/<slug>`, `/update`,
+`/update/<slug>` and one path per content page (`/our-story`, `/impacts`, `/service`, `/food`,
+`/goods`, `/cherish-andaman`, `/thaivibes`, `/bcaw`, `/work`, `/contact`).
+
+- On the Planner host the site is a preview at `/site/...` and is marked `noindex`.
+- `proxy.ts` rewrites every page request on `www.localalike.com` and `localalike.com` to
+  `/site/...`, where it is indexable and uses root-relative links. This only takes effect once
+  those hostnames are pointed at this deployment.
+
+## Content and storage
+
+One row per document in `website_content`: `settings:main`, `trip:<slug>`, `post:<slug>`,
+`page:<slug>`. The table is created on first use and, when empty, filled from the seed. Saves use
+the loaded `revision` for optimistic concurrency; a stale save returns 409. There is no delete:
+hide an item with **Show on the website** instead. Web addresses cannot be changed after saving.
+
+If storage cannot be reached, public pages fall back to the seed and are sent `no-store`, so a
+visitor never sees an error page for a read. Otherwise pages are cached for two minutes.
+
+Text fields use a small plain format: blank line between paragraphs, `- ` for a bullet, `## ` for
+a heading, `**bold**`, `[label](https://link)`. Raw HTML is never stored or rendered.
+
+Access: `marketing.website` is a new page key. Admin and Marketing Head receive edit through the
+existing presets (every `marketing.*` key); other roles have none until granted in Roles & access.
+
+## Known limits — decide before the domain is switched
+
+1. **Photos are still hosted by Squarespace.** Every image address in the seed points at
+   `images.squarespace-cdn.com`. Cancelling the Squarespace plan will break them. Photos must be
+   copied to storage we control first; the editor currently accepts photo addresses only (no upload).
+2. **Online payment is built but switched off until Stripe keys are added** (see Bookings and
+   Stripe below). Until then each trip's Book button still goes to its old Squarespace product page.
+3. **Imported text is the English text of the old site**; the home page is Thai. There is no
+   language switch.
+4. The old site's contact and newsletter forms were not imported. The contact page lists the
+   channels instead.
+5. Pages built from custom code on the old site (Impacts, Thai Vibes, BCAW, Work, Contact) were
+   imported as text, photos and buttons. Their original layouts were not reproduced; review them.
+
+## Bookings and Stripe
+
+A trip page shows a payment form when the trip's **How people book** is "Pay on the website",
+Stripe is configured, storage is reachable, and the trip has a priced option that has not passed.
+Otherwise it shows the trip's booking link (or only the enquiry buttons).
+
+| Part | Location |
+| --- | --- |
+| Form submit (public) | `app/api/site/checkout/route.ts` — recomputes the price from stored trip content, saves a `pending` order, redirects to Stripe Checkout |
+| Stripe webhook (public, signed) | `app/api/stripe/webhook/route.ts` |
+| Stripe calls | `lib/website/stripe.ts` (fetch only, no SDK) |
+| Orders | `lib/website/orders.ts`, table `website_orders`, created on first use |
+| Staff list | Marketing › Website › **Bookings** tab, `app/api/website/orders/route.ts` |
+
+Rules worth knowing:
+
+- The amount is never taken from the browser. `quoteBooking` in `lib/website/model.ts` works it
+  out from the option price and guest count (1 to 20). Currency is THB.
+- An order becomes `paid` only from a signed webhook whose amount, currency and Checkout Session
+  match the stored order. A mismatch is stored as `review` and flagged to staff, not marked paid.
+  The thank-you page does not mark anything paid.
+- Staff can change only the follow-up status and a team note. Refunds are made in the Stripe
+  dashboard; nothing here refunds a customer.
+- Bookings contain customer contact details, so they have their own page key, `website.bookings`.
+  Only Admin has it by default; grant it in Roles & access. The tab sits inside the Website page,
+  so a person also needs `marketing.website` to reach it.
+- At most 40 unpaid checkouts can be started in any ten minutes across all visitors.
+
+### Switching payments on (owner steps, not done)
+
+1. In Stripe, create the webhook endpoint `https://<site host>/api/stripe/webhook` for the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed` and `checkout.session.expired`.
+2. Add two managed settings to the deployment: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+   Use test-mode keys first. Never commit them.
+3. Redeploy, make a test booking with a Stripe test card, and confirm it appears as Paid in the
+   Bookings tab.
+
+Not built: seat limits per departure, confirmation emails from us (Stripe sends its own receipt
+if enabled in the Stripe account), refunds from Planner, deposits, discount codes.
+
+## Re-importing
+
+`node scripts/website/import-squarespace.mjs` rewrites `lib/website/seed.json` from the public
+Squarespace pages. It does not touch content already saved in Planner; the seed is only used for
+an empty table and as the read fallback.
+
+## Checks
+
+`node tests/run-typescript-test.cjs tests/website-content.mjs` (part of `npm run check`) validates
+the seed, link and image rules, escaping, draft hiding and that every seeded page renders.
