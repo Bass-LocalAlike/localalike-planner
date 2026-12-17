@@ -1,3 +1,9 @@
+## Pinned page menu, one panel at a time, 20-row list pages - 17 December 2026
+
+Not deployed. Branch `fix/planner-jank`. A pinned page menu now takes its own column (the shell widens `--company-left`) instead of floating over the page, and the pin is remembered per browser (`la-menu-pinned`) and survives page changes; unpinned it still floats and closes on selection. Page menu preview, page search, account menu and notifications close each other through a `la-overlay` window event, so two never sit on top of each other. The Studio List view (Studio, Tasks, Work hubs, My tasks) draws 20 records per page with Previous/Next (`components/list-pager.tsx`, maths in `lib/list-pager.ts`); any filter, search, sort or date change returns to page 1. Calendar and timeline views are unchanged.
+
+Checked: type-check, production build, `tests/list-pager.mjs`, both navigation tests, and the pinned-menu CSS rule injected into the live signed-in page (content moved clear of the menu). The React changes themselves (pin memory, panel closing, pager) have not been exercised in a signed-in browser; that needs a deployment.
+
 ## Planner stutter: cached column lookup - 17 December 2026
 
 Not deployed. Branch `fix/planner-jank`. Measured on production (Marketing Work hub, signed in, fast desktop): every screen update took about 450 ms, including each typed character in Search, every window focus and every save-queue update. One update made about 464,000 `Array.findIndex` calls and 24.6 million `toLowerCase` calls, all from `value()` in `lib/studio/model.ts`, which rescanned the header list for every field of every record. `value()` now reads header positions from a per-header-list cache (`headerIndex`); results are unchanged, covered by `tests/studio-value-lookup.mjs`.

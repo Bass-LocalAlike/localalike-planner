@@ -86,3 +86,11 @@
 @media(max-width:760px){.company-shell .company-navigation.direct-menu .company-rail{grid-column:1/-1;width:auto}.company-shell .company-navigation.direct-menu .company-rail>button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-inline:16px;width:100%}.company-shell .company-navigation.direct-menu .company-rail>button>span{display:inline;font-size:13px}}
 
 .company-menu-category{min-width:0;padding-top:16px}.company-menu-category:first-child{padding-top:6px}.company-menu-category>h3{margin:0;padding:4px 15px 6px;color:var(--muted-foreground);font-size:11px;line-height:1.5;font-weight:600;letter-spacing:.025em}
+/* A pinned page menu takes its own column, so it never covers the page. Unpinned it floats briefly. */
+@media(min-width:761px) {
+ .company-shell.company-shell.company-shell:has(.company-navigation.menu-pinned:not(.direct-menu):not(.mobile-open)) {--company-left:calc(var(--company-rail) + var(--company-menu) + 8px)}
+ .company-shell .company-navigation.menu-pinned .company-submenu {box-shadow:none;border:1px solid var(--border)}
+}
+.list-pager {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:12px 4px 2px;color:var(--muted-foreground);font-size:13px}
+.list-pager>span:first-child {margin-right:auto}
+.list-pager-count {min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
