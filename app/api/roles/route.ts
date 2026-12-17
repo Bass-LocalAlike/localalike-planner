@@ -27,7 +27,7 @@ export async function GET() {try{
 export async function POST(request: Request) {try{
   const user = await manager();
   if (!user) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
-  const body = await request.json().catch(() => null) as { email?: string; name?:string; command?:string; enabled?:boolean; role?: string; permissions?:Partial<PermissionMap>; projectIds?:string[]|null } | null;
+  const body = await request.json().catch(() => null) as { email?: string; name?:string; command?:string; enabled?:boolean; role?: string; permissions?:Partial<PermissionMap>; directProject?:string;removeDirect?:boolean;projectIds?:string[]|null } | null;
   if(request.headers.get('origin')!==new URL(request.url).origin)return NextResponse.json({error:'Open access settings from Planner.'},{status:403});
   const requestId='roles:'+randomUUID();
   if(body?.command==='syncDirectory'){const members=await listMembers();for(const [index,member] of members.entries())await callStudio({action:'v4.ensureTeamMember',email:member.email,actorEmail:user.email,requestId:requestId+':member:'+index});return NextResponse.json({ok:true,members:await directory()});}
@@ -42,7 +42,25 @@ export async function POST(request: Request) {try{
   const projects=body?.projectIds;
   if(projects!==undefined&&projects!==null&&(!Array.isArray(projects)||projects.length>100||projects.some(id=>typeof id!=='string'||!/^PRJ[\w-]+$/.test(id))))return NextResponse.json({error:'Choose valid projects.'},{status:400});
   const existing=await listMembers(),prior=existing.find(m=>m.email===email);
+  if(body.directProject!==undefined){
+   const id=body.directProject;
+   if(typeof id!=='string'||!/^PRJ[\w-]+$/.test(id)||prior?.role==='admin'||prior?.projectIds?.includes(id))return NextResponse.json({error:'Check the member and project scope.'},{status:400});
+   const ds=await callStudio({action:'v4.studio',sheets:['Project'],currentUserEmail:user.email}) as any;
+   if(ds.tables.Project.rows.filter((r:any)=>r.id===id).length!==1)return NextResponse.json({error:'Project unavailable.'},{status:400});
+   const row=await env.DB!.prepare('SELECT permissions_json AS raw FROM members WHERE email=?').bind(email).first<{raw:string|null}>();
+   const data=JSON.parse(row?.raw||'{}')||{};
+   const ids=new Set<string>(data.__directProjects||[]);
+   if(body.removeDirect)ids.delete(id);else ids.add(id);
+   const raw=JSON.stringify({...data,__directProjects:[...ids]});
+   const stamp=new Date().toISOString();
+   const saved=row?await env.DB!.prepare('UPDATE members SET permissions_json=?,updated_at=? WHERE email=? AND permissions_json IS ?').bind(raw,stamp,email,row.raw).run():
+    await env.DB!.prepare('INSERT INTO members (email,role,permissions_json,added_by,created_at,updated_at) VALUES (?,?,?,?,?,?)').bind(email,'custom',JSON.stringify({...permissionsFor('custom'),__projectIds:[],__directProjects:[...ids]}),user.email,stamp,stamp).run();
+   forgetMember(email);
+   if(!saved.meta.changes)return NextResponse.json({error:'Access changed. Reload.'},{status:409});
+   return NextResponse.json({ok:true,members:await directory()});
+  }
   const scope=projects===undefined?(prior?.projectIds??null):projects===null?null:[...new Set(projects)];
+  if(scope?.some(id=>prior?.directProjects?.includes(id)))return NextResponse.json({error:'Remove restricted editing first.'},{status:409});
   if(scope!==null){
    const data=await callStudio({action:'v4.studio',sheets:['Project']}) as any;
    if(scope.some(id=>data.tables.Project.rows.filter((r:any)=>r.id===id).length!==1))return NextResponse.json({error:'A selected project is missing or duplicated.'},{status:400});
@@ -53,7 +71,7 @@ export async function POST(request: Request) {try{
   if(body?.enabled===false){await env.DB!.prepare('DELETE FROM members WHERE email = ?').bind(email).run();forgetMember(email);return NextResponse.json({ok:true,members:await directory()});}
   // Use the existing per-project KPI grant service; no new global role or backend bypass.
   if(scope!==null)for(const projectId of scope)await callStudio({action:'kpi.setAccess',actorEmail:user.email,requestId:requestId+':project:'+projectId,projectId,email,role:permissions['marketing.projects']==='edit'?'editor':'viewer'});
-  const stored=scope===null?permissions:{...permissions,__projectIds:scope};
+  const stored={...permissions,...(scope===null?{}:{__projectIds:scope}),...(prior?.directProjects?.length?{__directProjects:prior.directProjects}:{})};
   const now = new Date().toISOString();
   await env.DB!.prepare("INSERT INTO members (email, role, permissions_json, added_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, added_by = excluded.added_by, updated_at = excluded.updated_at")
     .bind(email, scope===null?role:'custom', JSON.stringify(stored), user.email, now, now).run();

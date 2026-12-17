@@ -12,7 +12,7 @@ export type Member = {
   permissions: PermissionMap;
   addedBy: string;
   createdAt: string;
-  projectIds?: ProjectScope;
+  projectIds?: ProjectScope; directProjects?:string[];
 };
 
 type MemberRow={role:string;permissionsJson:string|null};
@@ -60,7 +60,7 @@ export async function listMembers(): Promise<Member[]> {
   const owner: Member = { id: null, email: OWNER_EMAIL, role: "owner", permissions:permissionsFor("admin"), addedBy: OWNER_EMAIL, createdAt: "" };
   if (!env.DB) return [owner];
   const result = await env.DB.prepare("SELECT id, email, role, permissions_json AS permissionsJson, added_by AS addedBy, created_at AS createdAt FROM members ORDER BY email").all<Member&{permissionsJson:string|null}>();
-  return [owner,...(result.results??[]).map(member=>{let overrides:Partial<PermissionMap>|null=null;try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}return {...member,role:normalizeRole(member.role),permissions:scopedPermissions(permissionsFor(member.role,overrides),projectScope(overrides as Record<string,unknown>|null)),projectIds:projectScope(overrides as Record<string,unknown>|null)}})];
+  return [owner,...(result.results??[]).map(member=>{let overrides:Partial<PermissionMap>|null=null;try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}return {...member,role:normalizeRole(member.role),permissions:scopedPermissions(permissionsFor(member.role,overrides),projectScope(overrides as Record<string,unknown>|null)),directProjects:(overrides as any)?.__directProjects||[],projectIds:projectScope(overrides as Record<string,unknown>|null)}})];
 }
 
 export function canManageRoles(role: SiteRole | null) {
@@ -77,4 +77,11 @@ export async function getProjectScope(email:string):Promise<ProjectScope>{
  const row=await memberRow(email.trim().toLowerCase());
  if(!row)return [];
  try{return projectScope(row.permissionsJson?JSON.parse(row.permissionsJson):null);}catch{return [];}
+}
+
+export async function directProjects(email:string):Promise<string[]>{
+ if(!env.DB||email.trim().toLowerCase()===OWNER_EMAIL)return [];
+ const row=await memberRow(email.trim().toLowerCase());
+ const ids=JSON.parse(row?.permissionsJson||'{}')?.__directProjects;
+ return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^PRJ[\w-]+$/.test(id)):[];
 }
