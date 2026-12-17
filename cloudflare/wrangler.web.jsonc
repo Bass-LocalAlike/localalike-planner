@@ -21,6 +21,16 @@
     // Selects the Google sign-in, Blob file and Supabase code paths (the post-migration stack).
     "PLANNER_RUNTIME": "vercel"
   },
+  "limits": {
+    "cpu_ms": 1000
+  },
+  // Supabase is reached through Hyperdrive; a direct database socket from the Worker hangs.
+  "hyperdrive": [
+    {
+      "binding": "PLANNER_SQL",
+      "id": "73239412c3f646e398ef1581878a85f7"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
