@@ -1,0 +1,56 @@
+/* Website content editor (Marketing › Website). Uses the shared semantic tokens only. */
+.website-manager{display:flex;flex-direction:column;gap:16px;padding:4px 0 32px;min-width:0}
+.wm-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.wm-bar-actions{display:flex;flex-wrap:wrap;gap:8px}
+.wm-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--muted)}
+.wm-tabs button{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:9px;font-size:14px;font-weight:500;color:var(--muted-foreground)}
+.wm-tabs button.active{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+.wm-tabs span{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.wm-grid{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:start}
+.wm-grid.single{grid-template-columns:minmax(0,1fr)}
+.wm-list{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;max-height:calc(100vh - 140px);overflow-y:auto;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.wm-list>button:first-child{margin-bottom:6px}
+.wm-row{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:9px;text-align:left}
+.wm-row:hover{background:var(--muted)}
+.wm-row.active{background:var(--accent);color:var(--accent-foreground)}
+.wm-row strong{font-size:14px;font-weight:550;line-height:1.35}
+.wm-row small{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted-foreground)}
+.wm-editor{min-width:0;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.wm-editor-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;background:var(--card)}
+.wm-editor-head h2{font-size:17px;font-weight:650;line-height:1.3}
+.wm-editor-head small{font-size:12.5px;color:var(--muted-foreground)}
+.wm-form{display:flex;flex-direction:column;min-width:0;border:0;padding:0;margin:0}
+.wm-group{padding:18px;border-bottom:1px solid var(--border)}
+.wm-group:last-child{border-bottom:0}
+.wm-group h3{font-size:15px;font-weight:650;margin-bottom:4px}
+.wm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
+.wm-fields .wide{grid-column:1 / -1}
+.wm-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.wm-field>span,.wm-rows-label{font-size:13px;font-weight:550}
+.wm-field>small,.wm-hint{font-size:12.5px;line-height:1.5;color:var(--muted-foreground)}
+.wm-check{display:flex;align-items:center;gap:8px;font-size:14px;align-self:end;padding-bottom:8px}
+.wm-check input{width:16px;height:16px;accent-color:var(--primary)}
+.wm-rows{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.wm-rows-label:empty{display:none}
+.wm-rowitem{display:flex;align-items:flex-start;gap:8px;width:100%;min-width:0}
+.wm-rowfields{display:flex;flex:1;align-items:flex-start;gap:8px;min-width:0}
+.wm-rowfields>*{min-width:0}
+.wm-rowfields select{height:36px;padding:0 8px;border:1px solid var(--input);border-radius:8px;background:var(--background);font-size:13px;flex:none}
+.wm-stack{display:flex;flex:1;flex-direction:column;gap:6px;min-width:0}
+.wm-narrow{max-width:130px;flex:none}
+.wm-rowtools{display:flex;flex:none;gap:2px}
+.wm-rowtools button{width:30px;height:36px;display:grid;place-items:center;border-radius:7px;color:var(--muted-foreground)}
+.wm-rowtools button:hover:not(:disabled){background:var(--muted);color:var(--foreground)}
+.wm-rowtools button:disabled{opacity:.35}
+.wm-rowtools svg{width:15px;height:15px}
+.wm-thumb{flex:none;width:64px;height:48px;border-radius:8px;object-fit:cover;background:var(--muted)}
+.wm-sections{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+.wm-section{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--background)}
+.wm-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
+.wm-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 20px;text-align:center;color:var(--muted-foreground)}
+@media (max-width:900px){
+ .wm-grid{grid-template-columns:minmax(0,1fr)}
+ .wm-list{position:static;max-height:280px}
+ .wm-fields{grid-template-columns:minmax(0,1fr)}
+ .wm-rowitem,.wm-rowfields{flex-wrap:wrap}
+}

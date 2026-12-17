@@ -1,0 +1,167 @@
+// Content model for the public Local Alike website. Pure functions only (no storage, no env)
+// so the public renderer, the Planner editor and tests can all share it.
+import seedJson from "./seed.json";
+
+export type Block =
+  | { type: "heading"; level: 2 | 3 | 4; text: string }
+  | { type: "text"; text: string }
+  | { type: "image"; src: string; alt: string }
+  | { type: "button"; label: string; href: string };
+export type TripOption = { label: string; price: number };
+export type Trip = { slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; published: boolean; order: number };
+export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
+export type Settings = {
+  tagline: string;
+  hero: { title: string; accent: string; subtitle: string; image: string; imageAlt: string };
+  chips: string[];
+  banner: { title: string; text: string; cta: string };
+  tiles: { title: string; sub: string; image: string; href: string }[];
+  stats: { value: string; label: string }[];
+  beyond: { name: string; tag: string; text: string; href: string }[];
+  story: { heading: string; quote: string; text: string; image: string; imageAlt: string };
+  partners: string[];
+  contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string };
+};
+export type DocKind = "settings" | "trip" | "post" | "page";
+export type DocData = Settings | Trip | Post | Page;
+export type SiteDoc = { id: string; kind: DocKind; revision: number; data: DocData; updatedBy: string; updatedAt: string };
+export type Site = { settings: Settings; trips: Trip[]; posts: Post[]; pages: Page[] };
+
+export class ContentError extends Error { constructor(message: string, public status = 400) { super(message); } }
+export const DOC_KINDS: DocKind[] = ["settings", "trip", "post", "page"];
+export const docId = (kind: DocKind, slug: string) => (kind === "settings" ? "settings:main" : `${kind}:${slug}`);
+
+const CDN = "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/";
+export const DEFAULT_SETTINGS: Settings = {
+  tagline: "Good Traveling, Lasting Impact.",
+  hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
+  chips: ["Chiang Mai", "Chiang Rai", "Bangkok"],
+  banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี", cta: "ปรึกษาทีมงาน" },
+  tiles: [
+    { title: "เดินป่า", sub: "Trekking", image: CDN + "d598a2f6-a3a1-4e2d-b3f9-0caf4e120cc0/BBAS7635.jpg", href: "/trips" },
+    { title: "งานคราฟต์และเวิร์กช็อป", sub: "Craft & Workshop", image: CDN + "e30bb067-fb22-45e3-9d92-b61ce888238d/Connecting+Local+Craftsmanship.png", href: "/trips" },
+    { title: "อาหารท้องถิ่น", sub: "Food & Culinary", image: CDN + "1235bad3-0613-4946-98d4-4fd36959d56d/Connecting+Local+Craftsmanship+%281%29.png", href: "/food" },
+    { title: "ธรรมชาติและนิเวศ", sub: "Eco & Nature", image: CDN + "30a5a9af-9490-476d-80c7-54fa684e7d44/Connecting+Local+Craftsmanship+%283%29.png", href: "/trips" },
+    { title: "ผจญภัย", sub: "Adventure", image: CDN + "0a8b293f-50d5-4925-ad02-1d9780e00596/PR_Local+Alike_15.jpg", href: "/trips" },
+    { title: "จอยทัวร์", sub: "Join Tour", image: CDN + "4524efe9-eec9-4e56-9f58-b4e47434fcc5/9.43.jpg", href: "/trips?kind=Join+Tour" },
+  ],
+  stats: [
+    { value: "300+", label: "ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์" },
+    { value: "50+", label: "ชุมชนที่มีระบบจัดการขยะที่ดีขึ้น" },
+    { value: "13 ปี", label: "ของการทำงานเคียงข้างชุมชนทั่วประเทศ" },
+  ],
+  beyond: [
+    { name: "Local Alot", tag: "งานคราฟต์จากชุมชน", text: "แบรนด์ไลฟ์สไตล์ที่พางานฝีมือชุมชน ตั้งแต่ผ้าทอมือถึงของขวัญที่มีเรื่องเล่า มาอยู่ในชีวิตประจำวัน", href: "/goods" },
+    { name: "Local Aroi", tag: "รสมือท้องถิ่น", text: "รสชาติท้องถิ่นแท้ ๆ ถึงโต๊ะคุณ เปลี่ยนภูมิปัญญาอาหารของชุมชนให้เป็นประสบการณ์บนโต๊ะอาหาร", href: "/food" },
+    { name: "Local Academy", tag: "เรียนรู้และเติบโตไปด้วยกัน", text: "เวิร์กช็อป เครื่องมือ และหลักสูตรเสริมศักยภาพ สำหรับนักพัฒนาและชุมชนที่อยากเติบโตอย่างยั่งยืน", href: "/service" },
+  ],
+  story: { heading: "เริ่มจากคำถามเดียว", quote: "ทำไมคนต้องทิ้งบ้านเกิด เพื่อมาทำงานในกรุงเทพฯ?", text: "คำถามนั้นคือจุดเริ่มต้นของ Local Alike กิจการเพื่อสังคมที่ช่วยให้ชุมชนเติบโตจากภายในผ่านการท่องเที่ยวโดยชุมชน เราทำงานเคียงข้างคนในพื้นที่ เปลี่ยนวัฒนธรรม ภูมิปัญญา และวิถีชีวิต ให้เป็นประสบการณ์เดินทางที่มีความหมาย\n\nเมื่อชุมชนอยู่ดีได้ที่บ้าน การเดินทางก็เป็นมากกว่าทริป", image: CDN + "48c780f4-0852-4cd6-aaab-d40ac4eeddd1/PR_Local+Alike_13+%282%29.jpg", imageAlt: "ชายสูงวัยและหญิงสาวนั่งทำร่มกระดาษด้วยกันในเพิงไม้" },
+  partners: ["AirAsia", "Agoda", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP"],
+  contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400" },
+};
+
+// ---------- validation ----------
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
+function text(value: unknown, label: string, max: number, required = false) {
+  if (value === undefined || value === null) value = "";
+  if (typeof value !== "string") throw new ContentError(`${label} must be text.`);
+  const clean = value.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim();
+  if (required && !clean) throw new ContentError(`${label} is required.`);
+  if (clean.length > max) throw new ContentError(`${label} is too long (${max} characters at most).`);
+  return clean;
+}
+/** Image addresses must be https. Links may also be mailto:, tel: or a path on this site. */
+export function safeUrl(value: unknown, label: string, kind: "image" | "link", required = false) {
+  const url = text(value, label, 600, required);
+  if (!url) return "";
+  if (/[\s"'<>`\\]/.test(url)) throw new ContentError(`${label} contains characters that are not allowed in a link.`);
+  if (/^https:\/\/[^/]+\.[^/]+/i.test(url)) return url;
+  if (kind === "link" && (/^mailto:[^@\s]+@[^@\s]+$/i.test(url) || /^tel:\+?[0-9-]{6,20}$/i.test(url) || /^\/(?!\/)[^\s]*$/.test(url))) return url;
+  throw new ContentError(`${label} must start with https://${kind === "link" ? ", mailto:, tel: or /" : ""}.`);
+}
+function list<T>(value: unknown, label: string, max: number, each: (item: unknown, index: number) => T) {
+  if (value === undefined || value === null) return [] as T[];
+  if (!Array.isArray(value)) throw new ContentError(`${label} must be a list.`);
+  if (value.length > max) throw new ContentError(`${label} can have ${max} entries at most.`);
+  return value.map(each);
+}
+const record = (value: unknown, label: string) => { if (!isRecord(value)) throw new ContentError(`${label} is missing.`); return value; };
+const order = (value: unknown) => (Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) < 100000 ? Number(value) : 0);
+export function validSlug(value: unknown) {
+  if (typeof value !== "string" || !/^[a-z0-9][a-z0-9-]{0,139}$/.test(value)) throw new ContentError("The web address can use lowercase letters, numbers and hyphens only.");
+  return value;
+}
+function sections(value: unknown) {
+  let blocks = 0;
+  return list(value, "Sections", 40, (section, s) => list(section, `Section ${s + 1}`, 120, (raw, b) => {
+    const block = record(raw, "Block"), label = `Section ${s + 1}, block ${b + 1}`;
+    if (++blocks > 600) throw new ContentError("This page has too many blocks.");
+    if (block.type === "heading") return { type: "heading", level: block.level === 3 ? 3 : block.level === 4 ? 4 : 2, text: text(block.text, label, 300, true) } as Block;
+    if (block.type === "text") return { type: "text", text: text(block.text, label, 12000, true) } as Block;
+    if (block.type === "image") return { type: "image", src: safeUrl(block.src, `${label} image`, "image", true), alt: text(block.alt, `${label} description`, 300) } as Block;
+    if (block.type === "button") return { type: "button", label: text(block.label, `${label} label`, 80, true), href: safeUrl(block.href, `${label} link`, "link", true) } as Block;
+    throw new ContentError(`${label} has an unknown type.`);
+  }).filter(Boolean)).filter((section) => section.length);
+}
+export function validateTrip(value: unknown): Trip {
+  const v = record(value, "Trip");
+  const options = list(v.options, "Dates and prices", 40, (raw, i) => { const o = record(raw, "Option"); const price = Number(o.price); if (!Number.isFinite(price) || price < 0 || price > 10000000) throw new ContentError(`Price ${i + 1} must be a number.`); return { label: text(o.label, `Option ${i + 1}`, 120), price: Math.round(price * 100) / 100 }; }).filter((o) => o.label || o.price);
+  const prices = options.map((o) => o.price).filter((p) => p > 0);
+  return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), published: v.published !== false, order: order(v.order) };
+}
+export function validatePost(value: unknown): Post {
+  const v = record(value, "Article"), date = text(v.date, "Date", 10);
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
+  return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+}
+export function validatePage(value: unknown): Page {
+  const v = record(value, "Page");
+  return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), group: text(v.group, "Group", 30) || "main", sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+}
+export function validateSettings(value: unknown): Settings {
+  const v = record(value, "Settings"), hero = record(v.hero, "Hero"), banner = record(v.banner, "Banner"), story = record(v.story, "Story"), contact = record(v.contact, "Contact");
+  return {
+    tagline: text(v.tagline, "Tagline", 120),
+    hero: { title: text(hero.title, "Hero title", 80, true), accent: text(hero.accent, "Hero highlight", 80), subtitle: text(hero.subtitle, "Hero text", 400), image: safeUrl(hero.image, "Hero photo", "image", true), imageAlt: text(hero.imageAlt, "Hero photo description", 300) },
+    chips: list(v.chips, "Destinations", 16, (chip, i) => text(chip, `Destination ${i + 1}`, 40, true)),
+    banner: { title: text(banner.title, "Banner title", 160), text: text(banner.text, "Banner text", 400), cta: text(banner.cta, "Banner button", 40) },
+    tiles: list(v.tiles, "Experience tiles", 12, (raw, i) => { const t = record(raw, "Tile"); return { title: text(t.title, `Tile ${i + 1} title`, 60, true), sub: text(t.sub, `Tile ${i + 1} subtitle`, 60), image: safeUrl(t.image, `Tile ${i + 1} photo`, "image", true), href: safeUrl(t.href, `Tile ${i + 1} link`, "link", true) }; }),
+    stats: list(v.stats, "Impact figures", 6, (raw, i) => { const s = record(raw, "Figure"); return { value: text(s.value, `Figure ${i + 1}`, 20, true), label: text(s.label, `Figure ${i + 1} label`, 160, true) }; }),
+    beyond: list(v.beyond, "Other businesses", 8, (raw, i) => { const b = record(raw, "Business"); return { name: text(b.name, `Business ${i + 1} name`, 60, true), tag: text(b.tag, `Business ${i + 1} tagline`, 80), text: text(b.text, `Business ${i + 1} text`, 400), href: safeUrl(b.href, `Business ${i + 1} link`, "link", true) }; }),
+    story: { heading: text(story.heading, "Story heading", 120), quote: text(story.quote, "Story quote", 240), text: text(story.text, "Story text", 3000), image: safeUrl(story.image, "Story photo", "image"), imageAlt: text(story.imageAlt, "Story photo description", 300) },
+    partners: list(v.partners, "Partners", 40, (p, i) => text(p, `Partner ${i + 1}`, 80, true)),
+    contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400) },
+  };
+}
+export function validateDoc(kind: DocKind, value: unknown): DocData {
+  return kind === "settings" ? validateSettings(value) : kind === "trip" ? validateTrip(value) : kind === "post" ? validatePost(value) : validatePage(value);
+}
+
+// ---------- seed + assembly ----------
+type Seed = { trips: unknown[]; posts: unknown[]; pages: unknown[] };
+/** Starting documents: imported from the previous website, plus the home page defaults. */
+export function seedDocs(): { id: string; kind: DocKind; data: DocData }[] {
+  const seed = seedJson as unknown as Seed, docs: { id: string; kind: DocKind; data: DocData }[] = [{ id: docId("settings", "main"), kind: "settings", data: validateSettings(DEFAULT_SETTINGS) }];
+  const add = (kind: DocKind, items: unknown[]) => { for (const item of items) { const data = validateDoc(kind, item) as Trip | Post | Page; if (!docs.some((doc) => doc.id === docId(kind, data.slug))) docs.push({ id: docId(kind, data.slug), kind, data }); } };
+  add("trip", seed.trips); add("post", seed.posts); add("page", seed.pages);
+  return docs;
+}
+const sorted = <T extends { order: number; title: string }>(items: T[]) => [...items].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+export function assembleSite(docs: { kind: DocKind; data: DocData }[], includeDrafts = false): Site {
+  const pick = <T extends { published: boolean; order: number; title: string }>(kind: DocKind) => sorted(docs.filter((doc) => doc.kind === kind).map((doc) => doc.data as unknown as T).filter((item) => includeDrafts || item.published));
+  return { settings: (docs.find((doc) => doc.kind === "settings")?.data as Settings) || DEFAULT_SETTINGS, trips: pick<Trip>("trip"), posts: [...pick<Post>("post")].sort((a, b) => b.date.localeCompare(a.date)), pages: pick<Page>("page") };
+}
+export const seedSite = () => assembleSite(seedDocs());
+
+// ---------- departures ----------
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** Reads the first day out of labels such as "25 December 2026" or "5-7 January 2027". */
+export function optionDate(label: string) {
+  const match = /(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\s+([A-Za-z]+)\s+(\d{4})/.exec(label), month = match ? MONTHS.indexOf(match[2].toLowerCase()) : -1;
+  if (!match || month < 0) return "";
+  return `${match[3]}-${String(month + 1).padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+}
+export function upcomingDepartures(trips: Trip[], today: string, limit = 4) {
+  return trips.flatMap((trip) => trip.options.map((option) => ({ trip, label: option.label, date: optionDate(option.label) }))).filter((entry) => entry.date && entry.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.trip.order - b.trip.order).slice(0, limit);
+}
