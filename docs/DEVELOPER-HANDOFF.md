@@ -1,3 +1,7 @@
+## Project editors without KPI or budget access · 17 December 2026
+
+Release candidate. Roles & access stores explicit operational editor IDs separately from ordinary selected-project grants. Use the editor workspace link in Roles. No KPI provisioning or schema migration. Remove editor grants in Roles before reverting this release. Existing guest links have separate expirations. Test with npm run check and verify the production roster after reload.
+
 ## App opens on My Tasks; 3D office built on demand - 17 December 2026
 
 Not deployed. Branch `fix/planner-jank`. The landing page (`/` and the logo) is now My Tasks instead of AI Office, so signing in no longer downloads and builds the 3D scene (measured before: a 0.4 to 0.9 s frozen frame each time AI Office opened). AI Office is unchanged in the menu and at `/ai-workforce`; its scene now starts only when the Office view is first shown. People who cannot view My Tasks fall through to their first permitted page, as before. Checked by type-check, navigation tests and a production build; not exercised in a signed-in browser.

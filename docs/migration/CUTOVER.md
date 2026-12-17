@@ -1,3 +1,7 @@
+## Project editors without KPI or budget access · 17 December 2026
+
+Release candidate. Roles & access stores explicit operational editor IDs separately from ordinary selected-project grants. Use the editor workspace link in Roles. No KPI provisioning or schema migration. Remove editor grants in Roles before reverting this release. Existing guest links have separate expirations. Test with npm run check and verify the production roster after reload.
+
 ## Verified posting - 13 December 2026
 
 Existing scheduled destination jobs and immediate jobs now save confirmed live links and check all persisted destinations. The last verified delivery or manual Mark Posted invokes the existing permission-checked Planner and Tracker completion workflow. The first live link for a platform stays in its Planner field. Separate account links remain in publishing receipts. A cancelled schedule leaves the destination unposted until it is delivered or removed. Retry saving progress never sends the post again.

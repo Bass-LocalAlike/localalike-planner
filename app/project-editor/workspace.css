@@ -1,0 +1,8 @@
+.operational-editor{max-width:1050px;margin:auto;padding:clamp(16px,4vw,52px);height:100dvh;overflow:auto}
+.operational-editor h1{font-size:1.7rem;font-weight:650;margin:8px 0 20px}
+.operational-editor nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.operational-editor>details{border:1px solid #85858550;border-radius:14px;margin:12px 0;padding:18px}
+.operational-editor>details>summary{cursor:pointer;font-weight:600}
+.operational-editor form fieldset{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));margin-top:20px}
+.operational-editor form :is(select,textarea){display:block;width:100%;border:1px solid #85858570;border-radius:8px;padding:9px;background:transparent;margin-top:6px}
+.operational-editor form button{align-self:end}
