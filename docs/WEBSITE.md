@@ -47,14 +47,55 @@ existing presets (every `marketing.*` key); other roles have none until granted 
 1. **Photos are still hosted by Squarespace.** Every image address in the seed points at
    `images.squarespace-cdn.com`. Cancelling the Squarespace plan will break them. Photos must be
    copied to storage we control first; the editor currently accepts photo addresses only (no upload).
-2. **Booking still goes to the Squarespace checkout.** Each imported trip's booking link is its old
-   product page. The new site has no cart or payment. Trips also show LINE and email enquiry buttons.
+2. **Online payment is built but switched off until Stripe keys are added** (see Bookings and
+   Stripe below). Until then each trip's Book button still goes to its old Squarespace product page.
 3. **Imported text is the English text of the old site**; the home page is Thai. There is no
    language switch.
 4. The old site's contact and newsletter forms were not imported. The contact page lists the
    channels instead.
 5. Pages built from custom code on the old site (Impacts, Thai Vibes, BCAW, Work, Contact) were
    imported as text, photos and buttons. Their original layouts were not reproduced; review them.
+
+## Bookings and Stripe
+
+A trip page shows a payment form when the trip's **How people book** is "Pay on the website",
+Stripe is configured, storage is reachable, and the trip has a priced option that has not passed.
+Otherwise it shows the trip's booking link (or only the enquiry buttons).
+
+| Part | Location |
+| --- | --- |
+| Form submit (public) | `app/api/site/checkout/route.ts` — recomputes the price from stored trip content, saves a `pending` order, redirects to Stripe Checkout |
+| Stripe webhook (public, signed) | `app/api/stripe/webhook/route.ts` |
+| Stripe calls | `lib/website/stripe.ts` (fetch only, no SDK) |
+| Orders | `lib/website/orders.ts`, table `website_orders`, created on first use |
+| Staff list | Marketing › Website › **Bookings** tab, `app/api/website/orders/route.ts` |
+
+Rules worth knowing:
+
+- The amount is never taken from the browser. `quoteBooking` in `lib/website/model.ts` works it
+  out from the option price and guest count (1 to 20). Currency is THB.
+- An order becomes `paid` only from a signed webhook whose amount, currency and Checkout Session
+  match the stored order. A mismatch is stored as `review` and flagged to staff, not marked paid.
+  The thank-you page does not mark anything paid.
+- Staff can change only the follow-up status and a team note. Refunds are made in the Stripe
+  dashboard; nothing here refunds a customer.
+- Bookings contain customer contact details, so they have their own page key, `website.bookings`.
+  Only Admin has it by default; grant it in Roles & access. The tab sits inside the Website page,
+  so a person also needs `marketing.website` to reach it.
+- At most 40 unpaid checkouts can be started in any ten minutes across all visitors.
+
+### Switching payments on (owner steps, not done)
+
+1. In Stripe, create the webhook endpoint `https://<site host>/api/stripe/webhook` for the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed` and `checkout.session.expired`.
+2. Add two managed settings to the deployment: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+   Use test-mode keys first. Never commit them.
+3. Redeploy, make a test booking with a Stripe test card, and confirm it appears as Paid in the
+   Bookings tab.
+
+Not built: seat limits per departure, confirmation emails from us (Stripe sends its own receipt
+if enabled in the Stripe account), refunds from Planner, deposits, discount codes.
 
 ## Re-importing
 

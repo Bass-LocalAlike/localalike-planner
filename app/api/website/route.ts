@@ -13,7 +13,7 @@ async function access(edit: boolean) {
   const page = await pageAccess(user.email, "marketing.website");
   if (!page.view) throw new ContentError("Website access required.", 403);
   if (edit && !page.edit) throw new ContentError("You can view the website content but not change it.", 403);
-  return { user, canEdit: page.edit };
+  return { user, canEdit: page.edit, canBookings: (await pageAccess(user.email, "website.bookings")).view };
 }
 function failure(error: unknown) {
   const known = error instanceof ContentError;
@@ -22,8 +22,8 @@ function failure(error: unknown) {
 
 export async function GET() {
   try {
-    const { canEdit } = await access(false);
-    return NextResponse.json({ docs: await readDocs(), canEdit }, { headers });
+    const { canEdit, canBookings } = await access(false);
+    return NextResponse.json({ docs: await readDocs(), canEdit, canBookings }, { headers });
   } catch (error) { return failure(error); }
 }
 

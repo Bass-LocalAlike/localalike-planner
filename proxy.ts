@@ -99,7 +99,7 @@ const CONTENT_SECURITY_POLICY=[
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com https://www.facebook.com",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com",
 ].join("; ");
 const SECURITY_HEADERS:Record<string,string>={
   "X-Frame-Options":"SAMEORIGIN",
