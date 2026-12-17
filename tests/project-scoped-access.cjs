@@ -36,6 +36,13 @@ assert.equal((await roles.POST(post('/api/roles',limited))).status,403);
 const restrictedTeam=load('lib/studio/project-team-access.ts');
 await assert.rejects(()=>restrictedTeam.projectTeamAccess(new Request(origin+'/api/projects/finance?project=PRJ009&kind=Projects')),/Restricted/);
 assert.equal((await restrictedTeam.projectTeamAccess(new Request(origin+'/api/studio/project-team?project=PRJ009&kind=Projects'))).permission.edit,true);
+for(const n of ['kpi/calculate','kpi/server-calculate','kpi/meta-refresh','kpi/meta-state','secure-value','kpi/model','company/store','company/project-finance-store','projects/finance-model','projects/expense-detail'])mocks['@/lib/'+n]={};
+mocks['@/app/api/sales-master/route']={};
+const kpiRoute=load('app/api/kpi/route.ts'),financeRoute=load('app/api/projects/finance/route.ts');
+for(const [api,path] of [[kpiRoute,'/api/kpi?project=PRJ009'],[financeRoute,'/api/projects/finance?project=PRJ009&kind=Projects']]){
+ assert.equal((await api.GET(new Request(origin+path))).status,403);
+ assert.equal((await (api.POST||api.PUT)(post(path,{}))).status,403);
+}
 assert.equal(writes,1);writes=0;
 email='bass@localalike.com';assert.equal((await roles.POST(post('/api/roles',{...limited,removeDirect:true}))).status,200);
 email=limited.email;assert.equal((await read(editUrl)).status,403);
