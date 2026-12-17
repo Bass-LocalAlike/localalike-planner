@@ -18,6 +18,8 @@ const editBody={id:'PRJ009',source:'Project',changes:{'Project Name':'New'},expe
 const saved=await roles.POST(post('/api/roles',limited));
 assert.equal(saved.status,200);assert.equal(grants.length,0);
 email=limited.email;
+assert.deepEqual(policy.editorSections(await access.directProjects(email),'PRJ009'),{edit:true,kpis:false,budget:false});
+assert.equal(policy.conflictingEditorRights({'finance.budgets':'read'}),true);
 assert.equal((await access.pageAccess(email,'finance.budgets')).view,false);
 headers.push('Budget (THB)','KPI / Target','Actual Result');
 dataset.tables.Project.rows[0].values.push('secret-cost','secret-target','secret-result');

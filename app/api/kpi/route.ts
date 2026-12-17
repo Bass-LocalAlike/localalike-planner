@@ -1,3 +1,4 @@
+import {editorSections} from '@/lib/project-access-policy';
 import {directProjects,getProjectScope} from '@/lib/access';
 import {measurementTrends} from '@/lib/kpi/calculate';
 import {calculateSavedResponse} from '@/lib/kpi/server-calculate';
@@ -19,7 +20,7 @@ class AccessError extends Error {constructor(message:string,public status:number
 function failure(e:unknown){const raw=e instanceof Error?e.message:'KPI service is unavailable.';const message=/Missing .*?(Metric Unit|Target Value|Baseline Value)|KPI Records header missing|setupKpiService/.test(raw)?'The sheet layout has changed. Install the supplied KPI script replacements and use record targets before reporting. Existing records are preserved.':raw;const status=e instanceof AccessError?e.status:/denied|permission|Only KPI|Authenticated/.test(message)?403:/changed|already|incomplete/.test(message)?409:/required|Invalid|must|before|Unknown|cannot|greater|[Uu]se a|out of range|choose one of|validation rules|Record Date/.test(message)?400:502;return json({error:message,retryable:status===502},status);}
 async function context(request:Request){
  const p=new URL(request.url).searchParams,token=p.get('share'),user=await getChatGPTUser();
- if(user){const limited=await directProjects?.(user.email);if(limited?.length&&(token||!p.get('project')||limited.includes(p.get('project')!)))throw new AccessError('Restricted project.',403);const scope=await getProjectScope(user.email);if(scope!==null&&(token||!scope.includes(p.get('project')||'')))throw new AccessError('Access is limited to your selected projects.',403);}
+ if(user){const limited=await directProjects?.(user.email);if(limited?.length&&(token||!p.get('project')||!editorSections(limited,p.get('project')!.trim()).kpis))throw new AccessError('Restricted project.',403);const scope=await getProjectScope(user.email);if(scope!==null&&(token||!scope.includes(p.get('project')||'')))throw new AccessError('Access is limited to your selected projects.',403);}
  if(token){if(!tokenValid(token))throw new AccessError('This share link is unavailable.',404);const share=await shareDb().prepare('SELECT token,project_id,kind,active,created_by FROM project_shares WHERE token = ? AND active = 1').bind(token).first<ProjectShare>();if(!share||!await mayShare(share.created_by,share.kind))throw new AccessError('This share link is unavailable or disabled.',404);return {user,share,projectId:share.project_id};}
  if(!user)throw new AccessError('Sign in required.',401);
  return {user,share:null,projectId:p.get('project')||''};

@@ -11,3 +11,12 @@ export function scopedPermissions(permissions:PermissionMap,scope:ProjectScope):
  return Object.fromEntries(PAGE_KEYS.map(key=>[key,key==='marketing.projects'?permissions[key]:'none'])) as PermissionMap;
 }
 export function allowsProject(scope:ProjectScope,id:string){return scope===null||scope.includes(id);}
+
+export function editorSections(ids:string[],project:string){
+ const edit=ids.includes(project);
+ return {edit,kpis:!edit,budget:!edit};
+}
+export function conflictingEditorRights(map:Partial<PermissionMap>){
+ return (['marketing.projects','workspace.projects','finance.budgets','finance.expenses','finance.invoices','settings.roles'] as const)
+  .some(key=>map[key]==='read'||map[key]==='edit');
+}

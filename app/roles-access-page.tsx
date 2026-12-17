@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { PERMISSION_GROUPS,ROLE_LABELS,ROLE_PERMISSIONS,ROLE_PRESETS,type PageKey,type PagePermission,type PermissionMap,type RolePreset } from "@/lib/page-permissions";
 
+import {conflictingEditorRights,editorSections} from '@/lib/project-access-policy';
 type Member={id:number|null;email:string;role:"owner"|RolePreset;permissions:PermissionMap;addedBy:string;createdAt:string;name:string;teamId:string|null;teamStatus:string;accessGranted:boolean;directProjects?:string[];projectIds?:string[]|null};
 type User={email:string;displayName:string};
 const levels:[PagePermission,string][]=[["none","No access"],["read","Read only"],["edit","Edit"]];
@@ -39,7 +40,7 @@ export default function RolesAccessPage({currentUser,currentRole}:{currentUser:U
   <p>Direct edits to project work. Existing staff roles stay in place.</p>
   <select aria-label="Restricted editor project" value={directId} onChange={e=>setDirectId(e.target.value)}><option value="">Select project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.id} — {p.name}</option>)}</select>
   {directId&&<><p><a href={'/project-editor?project='+encodeURIComponent(directId)}>Editor workspace</a></p>
-  <ul>{members.filter(m=>m.directProjects?.includes(directId)).map(m=><li key={m.email}>{m.email}</li>)}</ul>
+  <ul>{members.filter(m=>m.directProjects?.includes(directId)).map(m=><li key={m.email}>{m.email} · {conflictingEditorRights(m.permissions)||editorSections(m.directProjects||[],directId).budget?'Review overlapping access':'Direct edit · KPIs and budgets denied'}</li>)}</ul>
   <textarea aria-label="Project editor emails" placeholder="One email per line" value={addresses} onChange={e=>setAddresses(e.target.value)}/>
   <Button disabled={saving||!addresses.trim()} onClick={()=>void updateEditors(false)}>Grant project editing</Button>
   <Button disabled={saving||!addresses.trim()} variant="outline" onClick={()=>void updateEditors(true)}>Remove project editing</Button></>}</details>

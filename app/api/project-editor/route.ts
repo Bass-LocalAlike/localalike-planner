@@ -1,3 +1,4 @@
+import {editorSections} from '@/lib/project-access-policy';
 import {randomUUID} from 'node:crypto';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {directProjects} from '@/lib/access';
@@ -8,7 +9,7 @@ const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cac
 async function handle(req:Request,write:boolean){
  try{
   const user=await getChatGPTUser(),url=new URL(req.url),project=url.searchParams.get('project');
-  if(!user||!project||!(await directProjects(user.email)).includes(project)||write&&req.headers.get('origin')!==url.origin)return json({error:'Access denied'},403);
+  if(!user||!project||!editorSections(await directProjects(user.email),project).edit||write&&req.headers.get('origin')!==url.origin)return json({error:'Access denied'},403);
   const data=await callStudio({action:'v4.studio',sheets:['Project','Planner','Tracker'],currentUserEmail:user.email}) as unknown as Dataset;
   if(!write)return json({records:editorRecords(data,project)});
   const input=await req.json();

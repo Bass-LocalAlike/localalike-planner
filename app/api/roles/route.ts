@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {scopedPermissions} from '@/lib/project-access-policy';
+import {conflictingEditorRights,scopedPermissions} from '@/lib/project-access-policy';
 import {callStudio} from "@/lib/studio/server";
 import {matchTeamAccess,type TeamIdentity} from "@/lib/team-directory";
 import { NextResponse } from "next/server";
@@ -44,10 +44,11 @@ export async function POST(request: Request) {try{
   const existing=await listMembers(),prior=existing.find(m=>m.email===email);
   if(body.directProject!==undefined){
    const id=body.directProject;
-   if(typeof id!=='string'||!/^PRJ[\w-]+$/.test(id)||prior?.role==='admin'||prior?.projectIds?.includes(id))return NextResponse.json({error:'Check the member and project scope.'},{status:400});
+   if(typeof id!=='string'||!/^PRJ[\w-]+$/.test(id)||(!body.removeDirect&&prior&&(prior.role==='admin'||prior.projectIds?.includes(id)||conflictingEditorRights(prior.permissions))))return NextResponse.json({error:'Check the member and project scope.'},{status:400});
    const ds=await callStudio({action:'v4.studio',sheets:['Project'],currentUserEmail:user.email}) as any;
    if(ds.tables.Project.rows.filter((r:any)=>r.id===id).length!==1)return NextResponse.json({error:'Project unavailable.'},{status:400});
    const row=await env.DB!.prepare('SELECT permissions_json AS raw FROM members WHERE email=?').bind(email).first<{raw:string|null}>();
+   if(!row&&body.removeDirect)return NextResponse.json({error:'Member not found.'},{status:404});
    const data=JSON.parse(row?.raw||'{}')||{};
    const ids=new Set<string>(data.__directProjects||[]);
    if(body.removeDirect)ids.delete(id);else ids.add(id);
@@ -66,6 +67,7 @@ export async function POST(request: Request) {try{
    if(scope.some(id=>data.tables.Project.rows.filter((r:any)=>r.id===id).length!==1))return NextResponse.json({error:'A selected project is missing or duplicated.'},{status:400});
   }
   const permissions=scopedPermissions(permissionsFor(role,supplied),scope);
+  if(prior?.directProjects?.length&&conflictingEditorRights(permissions))return NextResponse.json({error:"Remove restricted editing before granting broader access."},{status:409});
   // Identity must exist before access is saved. This never changes an existing profile or other users' permissions.
   await callStudio({action:'v4.ensureTeamMember',email,name:body?.name||email,actorEmail:user.email,requestId:requestId+':member'});
   if(body?.enabled===false){await env.DB!.prepare('DELETE FROM members WHERE email = ?').bind(email).run();forgetMember(email);return NextResponse.json({ok:true,members:await directory()});}
