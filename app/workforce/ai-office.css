@@ -223,3 +223,6 @@ body:has(.ai-stable-shell) .ai-command-panel.ai-office-sidepanel{background:colo
 @media(max-width:640px){.ai-work-status-card{flex-wrap:wrap}.ai-work-status-card>.ai-work-card-actions{flex-basis:100%;flex-direction:row;padding-left:52px}.ai-work-card-actions button{flex:1}.ai-continue-assign{margin-top:12px}}
 .ai-stable-shell.is-work-view .ai-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media(max-width:640px){.ai-work-status-card>.ai-work-card-actions{width:100%;box-sizing:border-box;padding-left:0}.ai-work-card-actions button{min-width:0;white-space:normal;min-height:40px}}
+/* The 3D scene starts to the right of the team list, so characters and name labels are never underneath it. The background still fills the page. */
+@media(min-width:761px){.ai-workbench.ai-stable-shell .office-scene{left:calc(var(--office-rail) + 24px);width:calc(100% - var(--office-rail) - 24px)!important}}
+@media(max-width:760px){.ai-workbench.ai-stable-shell .office-scene{left:60px;width:calc(100% - 60px)!important}}
