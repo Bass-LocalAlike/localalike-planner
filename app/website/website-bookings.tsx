@@ -1,0 +1,88 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw, Save } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import type { HandlingState, Order, PaymentState } from "@/lib/website/orders";
+
+const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
+const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
+const FILTERS: { key: "open" | "paid" | "all"; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "all", label: "All" }];
+const money = (order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
+const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+/** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
+export default function WebsiteBookings() {
+  const [orders, setOrders] = useState<Order[]>([]), [canEdit, setCanEdit] = useState(false), [ready, setReady] = useState(true);
+  const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState<"open" | "paid" | "all">("open");
+  const [openId, setOpenId] = useState(""), [handling, setHandling] = useState<HandlingState>("new"), [note, setNote] = useState(""), [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/website/orders", { cache: "no-store" }), body = await response.json() as { orders?: Order[]; canEdit?: boolean; paymentsReady?: boolean; error?: string };
+      if (!response.ok || !body.orders) throw new Error(body.error || "Bookings could not be loaded.");
+      setOrders(body.orders); setCanEdit(!!body.canEdit); setReady(!!body.paymentsReady);
+    } catch (problem) { setError(problem instanceof Error ? problem.message : "Bookings could not be loaded."); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const shown = useMemo(() => orders.filter((order) => filter === "all" || (filter === "paid" ? order.payment === "paid" || order.payment === "review" : (order.payment === "paid" || order.payment === "review") && (order.handling === "new" || order.handling === "contacted"))), [orders, filter]);
+  const current = orders.find((order) => order.id === openId) || null;
+  const dirty = !!current && (handling !== current.handling || note !== current.staffNote);
+  function open(order: Order) { if (dirty && !window.confirm("Discard the changes you have not saved?")) return; setOpenId(order.id); setHandling(order.handling); setNote(order.staffNote); }
+
+  async function save() {
+    if (!current || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/website/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: current.id, revision: current.revision, handling, staffNote: note }) });
+      const body = await response.json() as { order?: Order; error?: string };
+      if (!response.ok || !body.order) throw new Error(body.error || "The change could not be saved.");
+      const saved = body.order;
+      setOrders((list) => list.map((order) => order.id === saved.id ? saved : order)); setHandling(saved.handling); setNote(saved.staffNote);
+      toast.success("Saved");
+    } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
+    finally { setSaving(false); }
+  }
+
+  if (error) return <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div>;
+  if (loading && !orders.length) return <div className="wm-empty">Loading bookings…</div>;
+  return <>
+    {!ready && <p className="wm-notice">Online payment is not switched on yet: the Stripe keys have not been added to this deployment, so the website shows each trip's booking link instead of the payment form.</p>}
+    <div className="wm-grid">
+      <aside className="wm-list" aria-label="Bookings">
+        <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
+        {shown.map((order) => <button key={order.id} className={`wm-row ${openId === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{order.travelDate || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
+        {!shown.length && <p className="wm-hint">{filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
+      </aside>
+      <section className="wm-editor">
+        {!current ? <div className="wm-empty">Choose a booking to see its details.</div> : <>
+          <header className="wm-editor-head"><div><h2>{current.customerName}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
+            {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
+          {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
+          <dl className="wm-facts">
+            <div><dt>Trip</dt><dd><a href={`/site/trips/p/${current.tripSlug}`} target="_blank" rel="noreferrer">{current.tripTitle}</a></dd></div>
+            <div><dt>Option</dt><dd>{current.optionLabel || "-"}</dd></div>
+            <div><dt>Travel date</dt><dd>{current.travelDate || "-"}</dd></div>
+            <div><dt>Guests</dt><dd>{current.quantity}</dd></div>
+            <div><dt>Amount</dt><dd>{money(current)}</dd></div>
+            <div><dt>Payment</dt><dd>{PAYMENT_LABEL[current.payment]}{current.paidAt ? ` · ${when(current.paidAt)}` : ""}</dd></div>
+            <div><dt>Email</dt><dd><a href={`mailto:${current.customerEmail}`}>{current.customerEmail}</a></dd></div>
+            <div><dt>Phone</dt><dd><a href={`tel:${current.customerPhone.replace(/[^+\d]/g, "")}`}>{current.customerPhone}</a></dd></div>
+            {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
+            {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
+          </dl>
+          <fieldset disabled={!canEdit || saving} className="wm-form">
+            <label className="wm-field"><span>Follow-up</span><select value={handling} onChange={(event) => setHandling(event.target.value as HandlingState)}>{HANDLING.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+            <label className="wm-field wide"><span>Team note</span><Textarea value={note} maxLength={2000} rows={3} onChange={(event) => setNote(event.target.value)}/></label>
+          </fieldset>
+          <p className="wm-hint">{current.handledBy ? `Last updated by ${current.handledBy}. ` : ""}Refunds and payment changes are made in the Stripe dashboard; cancelling here does not refund the customer.</p>
+        </>}
+      </section>
+    </div>
+  </>;
+}

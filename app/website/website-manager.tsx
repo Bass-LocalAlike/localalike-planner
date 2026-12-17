@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import type { Block, DocData, DocKind, Page, Post, Settings, SiteDoc, Trip } from "@/lib/website/model";
+import WebsiteBookings from "./website-bookings";
 import "./website.css";
 
 type Tab = "settings" | "trip" | "post" | "page";
@@ -22,7 +23,7 @@ const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace
 const previewPath = (kind: DocKind, data: DocData) => kind === "settings" ? SITE_PREVIEW : kind === "trip" ? `${SITE_PREVIEW}/trips/p/${(data as Trip).slug}` : kind === "post" ? `${SITE_PREVIEW}/update/${(data as Post).slug}` : `${SITE_PREVIEW}/${(data as Page).slug}`;
 const titleOf = (doc: { kind: DocKind; data: DocData }) => doc.kind === "settings" ? "Home page, contact details" : (doc.data as Trip | Post | Page).title || "Untitled";
 function blank(kind: Exclude<DocKind, "settings">): DocData {
-  if (kind === "trip") return { slug: "", title: "", kind: "Join Tour", region: "", place: "", optionName: "Dates", options: [], priceFrom: 0, currency: "THB", description: "", images: [], bookingUrl: "", published: false, order: 0 } satisfies Trip;
+  if (kind === "trip") return { slug: "", title: "", kind: "Join Tour", region: "", place: "", optionName: "Dates", options: [], priceFrom: 0, currency: "THB", description: "", images: [], bookingUrl: "", booking: "online", perPerson: true, published: false, order: 0 } satisfies Trip;
   if (kind === "post") return { slug: "", title: "", date: new Date().toISOString().slice(0, 10), excerpt: "", image: "", sections: [[]], published: false, order: 0 } satisfies Post;
   return { slug: "", title: "", group: "main", sections: [[]], published: false, order: 0 } satisfies Page;
 }
@@ -30,13 +31,14 @@ function blank(kind: Exclude<DocKind, "settings">): DocData {
 export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   const [docs, setDocs] = useState<SiteDoc[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("trip"), [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
+  const [canBookings, setCanBookings] = useState(false), [bookings, setBookings] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const response = await fetch("/api/website", { cache: "no-store" }), body = await response.json() as { docs?: SiteDoc[]; error?: string };
+      const response = await fetch("/api/website", { cache: "no-store" }), body = await response.json() as { docs?: SiteDoc[]; canBookings?: boolean; error?: string };
       if (!response.ok || !body.docs) throw new Error(body.error || "Website content could not be loaded.");
-      setDocs(body.docs);
+      setDocs(body.docs); setCanBookings(!!body.canBookings);
     } catch (problem) { setError(problem instanceof Error ? problem.message : "Website content could not be loaded."); }
     finally { setLoading(false); }
   }, []);
@@ -47,7 +49,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   const leave = () => !dirty || window.confirm("Discard the changes you have not saved?");
   function open(doc: SiteDoc) { if (draft?.id === doc.id || !leave()) return; setDraft({ id: doc.id, kind: doc.kind, revision: doc.revision, data: structuredClone(doc.data), isNew: false }); setDirty(false); }
   function create() { if (tab === "settings" || !leave()) return; setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true }); setDirty(false); }
-  function switchTab(next: Tab) { if (next === tab || !leave()) return; setTab(next); setDraft(null); setDirty(false); }
+  function switchTab(next: Tab) { if ((next === tab && !bookings) || !leave()) return; setBookings(false); setTab(next); setDraft(null); setDirty(false); }
   useEffect(() => { if (tab === "settings" && !draft) { const doc = docs.find((item) => item.kind === "settings"); if (doc) setDraft({ id: doc.id, kind: "settings", revision: doc.revision, data: structuredClone(doc.data), isNew: false }); } }, [tab, draft, docs]);
   const change = (data: DocData) => { setDraft((current) => current && { ...current, data }); setDirty(true); };
 
@@ -68,10 +70,10 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
 
   return <div className="website-manager">
     <div className="wm-bar">
-      <div className="wm-tabs" role="tablist" aria-label="Website content">{TABS.map((item) => <button key={item.key} role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{docs.filter((doc) => doc.kind === item.key).length}</span>}</button>)}</div>
+      <div className="wm-tabs" role="tablist" aria-label="Website content">{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!bookings && tab === item.key} className={!bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{docs.filter((doc) => doc.kind === item.key).length}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { setBookings(true); setDraft(null); setDirty(false); } }}>Bookings</button>}</div>
       <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={() => { if (leave()) { setDraft(null); setDirty(false); void load(); } }} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
     </div>
-    {error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : loading && !docs.length ? <div className="wm-empty">Loading website content…</div> :
+    {bookings ? <WebsiteBookings/> : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : loading && !docs.length ? <div className="wm-empty">Loading website content…</div> :
     <div className={`wm-grid ${tab === "settings" ? "single" : ""}`}>
       {tab !== "settings" && <aside className="wm-list" aria-label={TABS.find((item) => item.key === tab)!.label}>
         {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
@@ -133,7 +135,9 @@ function TripForm({ value, isNew, onChange }: { value: Trip; isNew: boolean; onC
     </Group>
     <Group title="Dates and prices" hint="The lowest price is shown as “from”. Dates written like “25 December 2026” also appear under upcoming departures on the home page.">
       <Field label="Column name" hint="For example Dates or Group size."><Input value={value.optionName} onChange={(event) => set("optionName", event.target.value)}/></Field>
-      <Field label="Booking link" hint="Where the Book button goes. Leave empty to show only the LINE and email buttons."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
+      <Field label="How people book" hint="Pay on the website uses Stripe and needs at least one priced option that has not passed."><select className="wm-select" value={value.booking} onChange={(event) => set("booking", event.target.value as Trip["booking"])}><option value="online">Pay on the website</option><option value="link">Send to the booking link</option><option value="enquiry">Enquiry only (LINE and email)</option></select></Field>
+    <label className="wm-check"><input type="checkbox" checked={value.perPerson} onChange={(event) => set("perPerson", event.target.checked)}/> Price is per person (ask how many guests)</label>
+    <Field label="Booking link" hint="Used when booking is sent to a link, and as the fallback while online payment is unavailable."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
       <Rows label="Options" items={value.options} onChange={(next) => set("options", next)} make={() => ({ label: "", price: 0 })} addLabel="Add option" render={(option, update) => <><Input aria-label="Option" placeholder="25 December 2026" value={option.label} onChange={(event) => update({ ...option, label: event.target.value })}/><Input aria-label="Price in baht" type="number" min={0} className="wm-narrow" value={option.price} onChange={(event) => update({ ...option, price: Number(event.target.value) || 0 })}/></>}/>
     </Group>
     <Group title="Description"><Field label="Programme details" hint={FORMAT_HINT} wide><Textarea rows={16} value={value.description} onChange={(event) => set("description", event.target.value)}/></Field></Group>

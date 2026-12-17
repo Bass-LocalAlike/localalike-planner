@@ -336,3 +336,14 @@ main {
   .trip-grid { grid-template-columns: 1fr; }
   .prose { padding: 22px 20px; }
 }
+/* booking form */
+.book-form{display:grid;gap:12px}
+.field{display:grid;gap:4px;font-size:.875rem;color:var(--muted,#6b625c)}
+.field input,.field select,.field textarea{font:inherit;color:var(--ink,#1f1a17);background:#fff;border:1px solid var(--line,#e7ddd6);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.field[hidden]{display:none}
+.field-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.book-total{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 0}
+.book-total b{font-size:1.25rem}
+.book-fine{font-size:.75rem;color:var(--muted,#6b625c);margin:0}
+.book-note{background:var(--brand-soft);color:var(--brand);border-radius:12px;padding:10px 12px;margin:0 0 4px;font-size:.875rem}

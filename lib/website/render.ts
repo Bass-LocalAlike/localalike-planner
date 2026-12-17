@@ -1,12 +1,12 @@
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
-import { upcomingDepartures, type Block, type Page, type Post, type Settings, type Site, type Trip } from "./model";
+import { MAX_GUESTS, bookableOptions, upcomingDepartures, type Block, type Page, type Post, type Settings, type Site, type Trip } from "./model";
 
 const LOGO = "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "1";
+export const ASSET_VERSION = "2";
 
-export type RenderContext = { site: Site; base: string; today: string; indexable: boolean; origin: string };
+export type RenderContext = { site: Site; base: string; today: string; indexable: boolean; origin: string; payments?: boolean };
 export type Rendered = { status: number; html: string };
 
 export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -127,7 +127,46 @@ ${contactPanel(ctx)}`;
   return { status: 200, html: layout(ctx, { title: "ทริปทั้งหมด", description: "ทริปท่องเที่ยวโดยชุมชนของ Local Alike ทั่วประเทศไทย", active: "trips", path: "/trips", body }) };
 }
 
-function tripDetail(ctx: RenderContext, trip: Trip): Rendered {
+const BOOKING_NOTES: Record<string, string> = {
+  cancelled: "ยังไม่ได้ชำระเงิน คุณสามารถจองใหม่ได้ทุกเมื่อ",
+  details: "กรุณาตรวจสอบชื่อ อีเมล เบอร์โทร จำนวนคน และวันเดินทางอีกครั้ง",
+  gone: "รอบหรือตัวเลือกนี้ปิดรับจองแล้ว กรุณาเลือกใหม่",
+  busy: "ขณะนี้มีผู้จองจำนวนมาก กรุณาลองใหม่ในอีกสักครู่",
+  unavailable: "ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อเราทาง LINE หรืออีเมล",
+  invalid: "ส่งข้อมูลการจองไม่สำเร็จ กรุณาลองใหม่",
+  error: "เกิดข้อผิดพลาด ยังไม่มีการตัดเงิน กรุณาลองใหม่หรือติดต่อเรา",
+};
+/** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
+function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
+  const note = BOOKING_NOTES[query.get("booking") || ""], message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
+  const choices = trip.booking === "online" && ctx.payments ? bookableOptions(trip, ctx.today) : [];
+  if (!choices.length) {
+    const href = trip.booking !== "enquiry" ? trip.bookingUrl : "";
+    return `<div id="book">${message}${href ? `<a class="btn btn-brand" href="${link(ctx, href)}"${/^https:/i.test(href) ? ' target="_blank" rel="noopener"' : ""}>จองทริปนี้</a>` : ""}</div>`;
+  }
+  const needsDate = choices.some((o) => !o.date);
+  return `<form id="book" class="book-form" method="post" action="/api/site/checkout">${message}
+<input type="hidden" name="trip" value="${esc(trip.slug)}">
+<label class="field"><span>${esc(trip.optionName || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(o.label || trip.title)} · ${price(o.price)}</option>`).join("")}</select></label>
+${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(ctx.today)}"></label>` : ""}
+${trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="1" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
+<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
+<label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
+<label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" required maxlength="30" autocomplete="tel"></label>
+<label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="2"></textarea></label>
+<label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
+<p class="book-total">ยอดชำระ <b data-total>${price(choices[0].price)}</b></p>
+<button class="btn btn-brand" type="submit">จองและชำระเงิน</button>
+<p class="book-fine">ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ</p></form>
+<script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));t.textContent='฿'+(Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);g.addEventListener('input',u);u()})()</script>`;
+}
+function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {
+  const order = query.get("order") || "", id = /^LA-\d{6}-[0-9A-F]{8}$/.test(order) ? order : "", c = ctx.site.settings.contact;
+  const body = `<div class="panel empty"><h1>ขอบคุณสำหรับการจอง</h1>${id ? `<p>หมายเลขการจองของคุณคือ <b>${esc(id)}</b></p>` : ""}<p>เมื่อระบบยืนยันการชำระเงินแล้ว Stripe จะส่งใบเสร็จไปที่อีเมลของคุณ และทีมงานจะติดต่อกลับเพื่อยืนยันรายละเอียดการเดินทาง</p><div class="btn-row"><a class="btn btn-brand" href="${link(ctx, "/trips")}">ดูทริปอื่น</a>${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}ติดต่อทาง LINE</a>` : ""}</div></div>`;
+  return { status: 200, html: layout({ ...ctx, indexable: false }, { title: "ขอบคุณสำหรับการจอง", description: "ขอบคุณสำหรับการจอง", active: "trips", path: "/booking/success", body }) };
+}
+
+function tripDetail(ctx: RenderContext, trip: Trip, query: URLSearchParams): Rendered {
   const c = ctx.site.settings.contact, photos = trip.images.map(safeImage).filter(Boolean), subject = encodeURIComponent(`สอบถามทริป: ${trip.title}`);
   const gallery = photos.length ? `<div class="gallery"><img class="gallery-main" id="gallery-main" src="${esc(image(photos[0], 1500))}" alt="${esc(trip.title)}">${photos.length > 1 ? `<div class="gallery-thumbs">${photos.map((src, i) => `<button type="button" class="thumb${i ? "" : " is-active"}" data-full="${esc(image(src, 1500))}" aria-label="ดูรูปที่ ${i + 1}"><img loading="lazy" src="${esc(image(src, 300))}" alt=""></button>`).join("")}</div>` : ""}</div>` : "";
   const options = trip.options.length ? `<table class="options"><thead><tr><th>${esc(trip.optionName || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${trip.options.map((o) => `<tr><td>${esc(o.label || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>` : "";
@@ -135,7 +174,7 @@ function tripDetail(ctx: RenderContext, trip: Trip): Rendered {
 <div class="trip-layout"><article class="trip-main">${gallery}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}</p>` : ""}</header>
 <div class="panel prose">${lite(ctx, trip.description) || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div></article>
 <aside class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "<b>สอบถามราคา</b>"}</p>${options}
-${trip.bookingUrl ? `<a class="btn btn-brand" href="${link(ctx, trip.bookingUrl)}"${/^https:/i.test(trip.bookingUrl) ? ' target="_blank" rel="noopener"' : ""}>จองทริปนี้</a>` : ""}
+${bookingBox(ctx, trip, query)}
 ${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</aside></div>
 ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('click',function(){document.getElementById('gallery-main').src=b.dataset.full;document.querySelectorAll('.thumb').forEach(function(x){x.classList.toggle('is-active',x===b)})})})</script>` : ""}`;
   return { status: 200, html: layout(ctx, { title: trip.title, description: plain(trip.description, 160), active: "trips", path: tripPath(trip), body, image: photos[0] }) };
@@ -199,7 +238,8 @@ export function renderSite(ctx: RenderContext, segments: string[], query: URLSea
   const [first, second, third] = segments;
   if (!first) return home(ctx);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
-  if (first === "trips" && second === "p" && third && segments.length === 3) { const trip = ctx.site.trips.find((t) => t.slug === third); return trip ? tripDetail(ctx, trip) : notFound(ctx); }
+  if (first === "trips" && second === "p" && third && segments.length === 3) { const trip = ctx.site.trips.find((t) => t.slug === third); return trip ? tripDetail(ctx, trip, query) : notFound(ctx); }
+  if (first === "booking" && second === "success" && segments.length === 2) return bookingSuccess(ctx, query);
   if (first === "update" && !second) return postsIndex(ctx);
   if (first === "update" && second && segments.length === 2) { const post = ctx.site.posts.find((p) => p.slug === second); return post ? postDetail(ctx, post) : notFound(ctx); }
   if (segments.length === 1) { const page = ctx.site.pages.find((p) => p.slug === first); if (page) return contentPage(ctx, page); }

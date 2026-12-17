@@ -1,3 +1,9 @@
+## Website bookings with Stripe - 17 December 2026
+
+Not deployed, payments not switched on. Branch `feat/website-booking-stripe` (stacked on `feat/public-website`) adds a booking form on public trip pages, Stripe Checkout, a signed webhook at `/api/stripe/webhook`, a `website_orders` table (created on first use) and a Bookings tab under Marketing > Website. New page key `website.bookings` (Admin only by default; holds customer contact details). New managed settings, both unset: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Without them the site keeps showing each trip's existing booking link.
+
+Checked by unit tests (pricing, checkout request, webhook signatures, rendering) and a production build. No request has been made to Stripe, and the order store and webhook have not run against D1 or a real Stripe event. Before taking live payments run a test-mode booking end to end; steps are in `docs/WEBSITE.md`. Rollback is removing the two settings (form disappears) or the release; the table is additive.
+
 ## Public website and Planner editor - 17 December 2026
 
 Not deployed. Branch `feat/public-website` adds the public Local Alike website (`/site` preview on the Planner host; `www.localalike.com` and `localalike.com` map to it in `proxy.ts` once those hostnames point here) and a Marketing > Website editor for trips, articles, pages, the home page and contact details. Content lives in a new `website_content` table in the existing D1 database, created on first use and seeded from `lib/website/seed.json` (imported from the public Squarespace site). New page key `marketing.website`: Admin and Marketing Head receive edit through existing presets, nobody else until granted.

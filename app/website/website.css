@@ -54,3 +54,16 @@
  .wm-fields{grid-template-columns:minmax(0,1fr)}
  .wm-rowitem,.wm-rowfields{flex-wrap:wrap}
 }
+
+/* bookings */
+.website-manager .wm-notice{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:color-mix(in oklab,var(--primary) 10%,transparent);font-size:.875rem}
+.website-manager .wm-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.website-manager .wm-filters>button:not([data-slot]){padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:transparent;font-size:.8125rem;cursor:pointer}
+.website-manager .wm-filters>button.active{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.website-manager .wm-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px;margin:0 0 16px}
+.website-manager .wm-facts .wide{grid-column:1/-1}
+.website-manager .wm-facts dt{font-size:.75rem;color:var(--muted-foreground)}
+.website-manager .wm-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.website-manager .wm-field{display:grid;gap:4px;font-size:.8125rem}
+.website-manager .wm-field.wide{grid-column:1/-1}
+.website-manager .wm-field select,.website-manager .wm-select{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--background);color:inherit;font:inherit;width:100%}
