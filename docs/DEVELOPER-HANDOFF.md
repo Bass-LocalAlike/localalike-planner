@@ -1,3 +1,9 @@
+## Planner stutter: cached column lookup - 17 December 2026
+
+Not deployed. Branch `fix/planner-jank`. Measured on production (Marketing Work hub, signed in, fast desktop): every screen update took about 450 ms, including each typed character in Search, every window focus and every save-queue update. One update made about 464,000 `Array.findIndex` calls and 24.6 million `toLowerCase` calls, all from `value()` in `lib/studio/model.ts`, which rescanned the header list for every field of every record. `value()` now reads header positions from a per-header-list cache (`headerIndex`); results are unchanged, covered by `tests/studio-value-lookup.mjs`.
+
+The improvement itself has not been measured: it needs a deployment with real data. Still open and measured the same day: opening AI Office freezes the page for roughly 0.4 to 0.9 s while the 3D scene is built, and the Work hub's first load waited about 8 s on `/api/work/studio`.
+
 ## Verified posting - 13 December 2026
 
 Existing scheduled destination jobs and immediate jobs now save confirmed live links and check all persisted destinations. The last verified delivery or manual Mark Posted invokes the existing permission-checked Planner and Tracker completion workflow. The first live link for a platform stays in its Planner field. Separate account links remain in publishing receipts. A cancelled schedule leaves the destination unposted until it is delivered or removed. Retry saving progress never sends the post again.
