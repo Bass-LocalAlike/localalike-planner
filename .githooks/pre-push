@@ -1,0 +1,33 @@
+#!/bin/sh
+# Refuse a push unless the branch already contains the latest work on the remote:
+# both the default branch (main) and the remote copy of the branch being pushed.
+# Installed by scripts/install-git-hooks.mjs (core.hooksPath = .githooks).
+
+remote="$1"
+zero="0000000000000000000000000000000000000000"
+
+if ! git fetch --quiet "$remote"; then
+  echo "pre-push: could not fetch from '$remote', so the push cannot be checked against the latest work." >&2
+  echo "pre-push: fix the connection or sign-in, run 'git pull', then push again." >&2
+  exit 1
+fi
+
+default=$(git symbolic-ref --quiet --short "refs/remotes/$remote/HEAD" 2>/dev/null)
+[ -n "$default" ] || default="$remote/main"
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue            # deleting a remote branch
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  branch="${remote_ref#refs/heads/}"
+  for base in "$default" "$remote/$branch"; do
+    git rev-parse --verify --quiet "$base^{commit}" >/dev/null || continue
+    behind=$(git rev-list --count "$local_sha..$base")
+    if [ "$behind" -gt 0 ]; then
+      echo "pre-push: '$branch' is missing $behind commit(s) from $base." >&2
+      echo "pre-push: bring them in first (git pull, or: git merge $base), then push again." >&2
+      status=1
+    fi
+  done
+done
+exit $status

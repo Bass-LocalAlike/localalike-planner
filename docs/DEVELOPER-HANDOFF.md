@@ -1,3 +1,9 @@
+## Public website and Planner editor - 17 December 2026
+
+Not deployed. Branch `feat/public-website` adds the public Local Alike website (`/site` preview on the Planner host; `www.localalike.com` and `localalike.com` map to it in `proxy.ts` once those hostnames point here) and a Marketing > Website editor for trips, articles, pages, the home page and contact details. Content lives in a new `website_content` table in the existing D1 database, created on first use and seeded from `lib/website/seed.json` (imported from the public Squarespace site). New page key `marketing.website`: Admin and Marketing Head receive edit through existing presets, nobody else until granted.
+
+Checked locally without a database bridge, so pages were rendered from the seed fallback; the editor's load and save against D1 and the signed-in Website screen have not been exercised live. Before switching the domain: photos are still hosted on the Squarespace CDN, trip booking links still go to the Squarespace checkout, and domain switching needs the owner's authorization. See `docs/WEBSITE.md`. Rollback is removing the release; the table is additive and no existing data changes.
+
 ## Verified posting - 13 December 2026
 
 Existing scheduled destination jobs and immediate jobs now save confirmed live links and check all persisted destinations. The last verified delivery or manual Mark Posted invokes the existing permission-checked Planner and Tracker completion workflow. The first live link for a platform stays in its Planner field. Separate account links remain in publishing receipts. A cancelled schedule leaves the destination unposted until it is delivered or removed. Retry saving progress never sends the post again.
