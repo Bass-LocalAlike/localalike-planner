@@ -7,7 +7,17 @@ export type Dataset={taskLinkStates?:Record<string,import('./task-links').TaskLi
 export type Entry={key:string;source:Source;category:Category;record:RecordRow;title:string;status:string;start:string;end:string;dateField?:string;milestones?:{field:string;label:string;date:string}[];milestone?:boolean;dateMarker?:boolean};
 export const CATEGORIES:Category[]=['Content','Tasks','Projects','Exhibitions','Join-Tour'];
 export const SOURCES:Source[]=['Planner','Tracker','Project','Exhibition'];
-export function value(table:Table,row:RecordRow,name:string){const i=table.schema.headers.findIndex(h=>h.trim().toLowerCase()===name.trim().toLowerCase());return i<0?'':String(row.values[i]||'');}
+// Column lookup runs for every record on every screen update, so the position of each header is
+// worked out once per header list and once per spelling of a field name, not on every call.
+const headerIndexes=new WeakMap<readonly string[],{size:number;byHeader:Map<string,number>;byName:Map<string,number>}>();
+export function headerIndex(headers:readonly string[],name:string){
+ let cached=headerIndexes.get(headers);
+ if(!cached||cached.size!==headers.length){const byHeader=new Map<string,number>();headers.forEach((header,index)=>{const key=header.trim().toLowerCase();if(!byHeader.has(key))byHeader.set(key,index);});cached={size:headers.length,byHeader,byName:new Map()};headerIndexes.set(headers,cached);}
+ let index=cached.byName.get(name);
+ if(index===undefined){index=cached.byHeader.get(name.trim().toLowerCase())??-1;if(cached.byName.size<2000)cached.byName.set(name,index);}
+ return index;
+}
+export function value(table:Table,row:RecordRow,name:string){const i=headerIndex(table.schema.headers,name);return i<0?'':String(row.values[i]||'');}
 export function isoDate(input:string):string{
  const s=input.trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return validDate(s)?s:'';
  const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m){const date=`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;return validDate(date)?date:'';}

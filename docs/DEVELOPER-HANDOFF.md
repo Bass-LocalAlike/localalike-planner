@@ -1,3 +1,18 @@
+## App opens on My Tasks; 3D office built on demand - 17 December 2026
+
+Not deployed. Branch `fix/planner-jank`. The landing page (`/` and the logo) is now My Tasks instead of AI Office, so signing in no longer downloads and builds the 3D scene (measured before: a 0.4 to 0.9 s frozen frame each time AI Office opened). AI Office is unchanged in the menu and at `/ai-workforce`; its scene now starts only when the Office view is first shown. People who cannot view My Tasks fall through to their first permitted page, as before. Checked by type-check, navigation tests and a production build; not exercised in a signed-in browser.
+
+## Pinned page menu, one panel at a time, 20-row list pages - 17 December 2026
+
+Not deployed. Branch `fix/planner-jank`. A pinned page menu now takes its own column (the shell widens `--company-left`) instead of floating over the page, and the pin is remembered per browser (`la-menu-pinned`) and survives page changes; unpinned it still floats and closes on selection. Page menu preview, page search, account menu and notifications close each other through a `la-overlay` window event, so two never sit on top of each other. The Studio List view (Studio, Tasks, Work hubs, My tasks) draws 20 records per page with Previous/Next (`components/list-pager.tsx`, maths in `lib/list-pager.ts`); any filter, search, sort or date change returns to page 1. Calendar and timeline views are unchanged.
+
+Checked: type-check, production build, `tests/list-pager.mjs`, both navigation tests, and the pinned-menu CSS rule injected into the live signed-in page (content moved clear of the menu). The React changes themselves (pin memory, panel closing, pager) have not been exercised in a signed-in browser; that needs a deployment.
+
+## Planner stutter: cached column lookup - 17 December 2026
+
+Not deployed. Branch `fix/planner-jank`. Measured on production (Marketing Work hub, signed in, fast desktop): every screen update took about 450 ms, including each typed character in Search, every window focus and every save-queue update. One update made about 464,000 `Array.findIndex` calls and 24.6 million `toLowerCase` calls, all from `value()` in `lib/studio/model.ts`, which rescanned the header list for every field of every record. `value()` now reads header positions from a per-header-list cache (`headerIndex`); results are unchanged, covered by `tests/studio-value-lookup.mjs`.
+
+The improvement itself has not been measured: it needs a deployment with real data. Still open and measured the same day: opening AI Office freezes the page for roughly 0.4 to 0.9 s while the 3D scene is built, and the Work hub's first load waited about 8 s on `/api/work/studio`.
 ## Website bookings with Stripe - 17 December 2026
 
 Not deployed, payments not switched on. Branch `feat/website-booking-stripe` (stacked on `feat/public-website`) adds a booking form on public trip pages, Stripe Checkout, a signed webhook at `/api/stripe/webhook`, a `website_orders` table (created on first use) and a Bookings tab under Marketing > Website. New page key `website.bookings` (Admin only by default; holds customer contact details). New managed settings, both unset: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Without them the site keeps showing each trip's existing booking link.

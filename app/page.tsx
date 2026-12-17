@@ -95,7 +95,8 @@ const fmt=(v:number|null|undefined)=>v===null||v===undefined?"—":v>=1e6?`${(v/
 const WAITING_STATUSES=new Set(["urgent","general","drafting","wait for approve","ready to post"]);
 const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-export default function Home({initialPage="AI Workforce"}:{initialPage?:ActivePage}){
+// The app opens on My Tasks. The 3D AI Office is one click away and is only built when opened.
+export default function Home({initialPage="My Tasks"}:{initialPage?:ActivePage}){
  const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(null),[role,setRole]=useState<SiteRole>("custom"),[permissions,setPermissions]=useState<PermissionMap>(permissionsFor("custom")),[accessReady,setAccessReady]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false);
  const [accessFailed,setAccessFailed]=useState(false);
  const [studioPreset,setStudioPreset]=useState<Category[]|undefined>(undefined);
@@ -108,7 +109,7 @@ export default function Home({initialPage="AI Workforce"}:{initialPage?:ActivePa
   const selected=params.get('types')?.split('/')[0].replace(/^JoinTour$/,'Join-Tour').split(',').filter((type):type is Category=>['Content','Tasks','Projects','Exhibitions','Join-Tour'].includes(type));
   setStudioPreset(selected?.length?selected:undefined);
   const shortcut=Object.entries(PAGE_PATHS).find(([page,path])=>path===url&&page!=="Marketing Calendar"&&page!=="Assign to Marketing");
-  setActivePage(project.kind?(project.kind==="Exhibitions"?"Exhibitions & Booths":project.kind==="Projects"?"Projects & Campaigns":"Join Tour"):shortcut?.[0]==="Planner"?"Studio":(window.location.pathname==='/'?"AI Workforce":(shortcut?.[0] as ActivePage)||PATH_PAGES[window.location.pathname]||"AI Workforce"));
+  setActivePage(project.kind?(project.kind==="Exhibitions"?"Exhibitions & Booths":project.kind==="Projects"?"Projects & Campaigns":"Join Tour"):shortcut?.[0]==="Planner"?"Studio":(window.location.pathname==='/'?"My Tasks":(shortcut?.[0] as ActivePage)||PATH_PAGES[window.location.pathname]||"My Tasks"));
   if(window.location.pathname==='/studio'&&params.get('create')==='1')setStudioCreateRequest(current=>current+1);
  }
  const canViewPage=(page:ActivePage)=>page==="Studio"?(["marketing.content_studio","marketing.tasks","marketing.projects","marketing.exhibitions","marketing.join_tour","marketing.calendar"] as PageKey[]).some(key=>canView(permissions,key)):canView(permissions,PAGE_KEYS_BY_PAGE[page]);
@@ -126,7 +127,7 @@ export default function Home({initialPage="AI Workforce"}:{initialPage?:ActivePa
  useEffect(()=>{let active=true;const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),20000);void readWorkspaceAccess(controller.signal).then(data=>{if(!active)return;setCurrentUser(data.user);setRole(data.role);setPermissions(data.permissions||permissionsFor(data.role));setAccessReady(true);if(!isStructurePage(initialPage)&&!["AI Workforce","Studio","Assign to Marketing","Task Management","Projects & Campaigns","Exhibitions & Booths","Join Tour"].includes(initialPage)&&canView(data.permissions||permissionsFor(data.role),"marketing.content_studio"))void loadPlanner(false);}).catch(()=>{if(active)setAccessFailed(true);}).finally(()=>window.clearTimeout(timeout));return()=>{active=false;window.clearTimeout(timeout);controller.abort();};},[]);
  useEffect(()=>{if(!accessReady||canViewPage(activePage))return;const fallback=(Object.keys(PAGE_PATHS) as ActivePage[]).find(page=>canViewPage(page))||"Overview";setActivePage(fallback);window.history.replaceState({page:fallback},"",PAGE_PATHS[fallback])},[accessReady,activePage,permissions]);
  useEffect(()=>{syncStudioLocation();},[]);
- useEffect(()=>{setSidebarCollapsed(true)},[]);
+ useEffect(()=>{try{if(localStorage.getItem("la-menu-pinned")==="1"&&window.matchMedia("(min-width:761px)").matches)setSidebarCollapsed(false);}catch{/* The menu simply starts closed. */}},[]);
  useEffect(()=>{window.addEventListener("popstate",syncStudioLocation);return()=>window.removeEventListener("popstate",syncStudioLocation)},[]);
  useEffect(()=>{const ctx=(document as Document&{modelContext?:{registerTool?:(tool:unknown)=>void|Promise<void>}}).modelContext;if(!ctx?.registerTool)return;try{void Promise.resolve(ctx.registerTool({name:"find_content_items",title:"Find content items",description:"Search the visible content planner by topic, project, or platform.",inputSchema:{type:"object",properties:{query:{type:"string"}},required:["query"],additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:false},execute:(input:unknown)=>{const value=String((input as {query?:string}).query||"");setQuery(value);return {query:value,message:"The dashboard search has been updated."}}})).catch(()=>{})}catch{}},[]);
  async function loadPlanner(notify=true){setSyncing(true);try{const response=await fetch("/api/planner",{cache:"no-store"});if(!response.ok)throw new Error("Sync failed");const data=await response.json() as {items:ContentItem[];dropdowns?:PlannerDropdowns;dropdownsReady?:boolean};setItems(data.items);if(notify)toast.success("Planner refreshed",{description:"Content rows are up to date. Editing uses the shared Studio field settings."});return true}catch{if(notify)toast.error("Couldn’t refresh the records",{description:"The current dashboard view is still available."});return false}finally{setSyncing(false)}}
@@ -135,9 +136,11 @@ export default function Home({initialPage="AI Workforce"}:{initialPage?:ActivePa
  async function refreshPlanner(){await loadPlanner(true)}
 
  function addContent(){const row=Math.max(1,...items.map(item=>item.row))+1;setCreatingContent(true);setSelected({row,date:"Unscheduled",publishDate:"",status:"",project:"",platform:"",platforms:[],type:"",topic:"",note:"",views:null,interactions:null,clicks:null})}
- useEffect(()=>{setSidebarCollapsed(true);setMobileNav(false);},[activePage]);
+ useEffect(()=>{setMobileNav(false);},[activePage]);
+ useEffect(()=>{if(notificationsOpen)window.dispatchEvent(new CustomEvent("la-overlay",{detail:"notifications"}));},[notificationsOpen]);
+ useEffect(()=>{const other=(event:Event)=>{if((event as CustomEvent<string>).detail!=="notifications")setNotificationsOpen(false);};window.addEventListener("la-overlay",other);return()=>window.removeEventListener("la-overlay",other);},[]);
  function navigatePage(page:ActivePage){if(!canViewPage(page))return;const path=PAGE_PATHS[page];if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);startTransition(syncStudioLocation);}
- function toggleSidebar(){setSidebarCollapsed(current=>!current)}
+ function toggleSidebar(){setSidebarCollapsed(current=>{try{localStorage.setItem("la-menu-pinned",current?"1":"0");}catch{/* The pin still works for this visit. */}return !current;})}
  const canEditPage=canEditPermission(permissions,PAGE_KEYS_BY_PAGE[activePage]);
  if(!accessReady)return <WorkspaceOpening failed={accessFailed} action={accessFailed?<button onClick={()=>window.location.reload()}>Retry</button>:undefined}/>;
  return <main className={`company-shell ${UPDATING_PAGES.has(activePage)?"updating-active":""} ${isStructurePage(activePage)?"structure-active":""} min-h-screen bg-background text-foreground ${sidebarCollapsed?"nav-collapsed":""} ${activePage==="Assign to Marketing"?"assign-active":""} ${["Sales Performance","Sales Pipeline","Itinerary","Operations Itinerary","Project Performance","Operation","Project Reports","Marketing Tracks","Invoices & Payments"].includes(activePage)?"master-workspace":""} ${activePage==="Comments"?"comments-active":""}`}>
