@@ -1,3 +1,7 @@
+## App opens on My Tasks; 3D office built on demand - 17 December 2026
+
+Not deployed. Branch `fix/planner-jank`. The landing page (`/` and the logo) is now My Tasks instead of AI Office, so signing in no longer downloads and builds the 3D scene (measured before: a 0.4 to 0.9 s frozen frame each time AI Office opened). AI Office is unchanged in the menu and at `/ai-workforce`; its scene now starts only when the Office view is first shown. People who cannot view My Tasks fall through to their first permitted page, as before. Checked by type-check, navigation tests and a production build; not exercised in a signed-in browser.
+
 ## Pinned page menu, one panel at a time, 20-row list pages - 17 December 2026
 
 Not deployed. Branch `fix/planner-jank`. A pinned page menu now takes its own column (the shell widens `--company-left`) instead of floating over the page, and the pin is remembered per browser (`la-menu-pinned`) and survives page changes; unpinned it still floats and closes on selection. Page menu preview, page search, account menu and notifications close each other through a `la-overlay` window event, so two never sit on top of each other. The Studio List view (Studio, Tasks, Work hubs, My tasks) draws 20 records per page with Previous/Next (`components/list-pager.tsx`, maths in `lib/list-pager.ts`); any filter, search, sort or date change returns to page 1. Calendar and timeline views are unchanged.
