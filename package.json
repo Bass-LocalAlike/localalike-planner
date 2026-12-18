@@ -41,7 +41,8 @@
     "test:task-timeline-ui": "node tests/task-timeline-ui.mjs",
     "test:unified-project-foundation": "node tests/run-typescript-test.cjs tests/unified-project-foundation.mjs && node tests/unified-project-settings.cjs && node tests/run-typescript-test.cjs tests/project-visibility.mjs && node tests/project-finance.cjs && node tests/run-typescript-test.cjs tests/project-creation-database.mjs",
     "test:unified-project-ui": "node tests/unified-project-ui.mjs",
-    "test:kpi-records-ui": "node tests/kpi-records-ui.mjs"
+    "test:kpi-records-ui": "node tests/kpi-records-ui.mjs",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -81,6 +82,7 @@
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
     "@electric-sql/pglite": "^0.6.1",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
@@ -100,7 +102,7 @@
     "typescript": "5.9.3",
     "vinext": "1.0.0-beta.5",
     "vite": "8.0.13",
-    "wrangler": "4.92.0"
+    "wrangler": "^4.173.1"
   },
   "type": "module",
   "overrides": {

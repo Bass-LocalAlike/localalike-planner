@@ -21,7 +21,7 @@ export async function publishingAccess(content:string,write=false,actor?:string)
 }
 const sourceSignature=(table:Table,row:RecordRow)=>JSON.stringify(['Caption','Platform','Publish Date','Prior/Status','Content Title'].map(name=>value(table,row,name)));
 const linkField=(platform:string)=>platform==='facebook'?'FB Post':'IG Post';
-export function schedulingAvailable(){return process.env.PLANNER_PUBLISH_SCHEDULER_ENABLED==='true'&&(process.env.PLANNER_META_SCHEDULER_SECRET?.length||0)>=32;}
+export function schedulingAvailable(){return process.env.PLANNER_PUBLISH_SCHEDULER_ENABLED==='true'&&((process.env.PLANNER_PUBLISH_SIGNING_KEY||process.env.PLANNER_META_SCHEDULER_SECRET)?.length||0)>=32;}
 export async function publishingOverview(content:string){const access=await publishingAccess(content),creative=await loadCreative(content);return {schedulingAvailable:schedulingAvailable(),jobs:await listPublishingJobs(content),accounts:await publishingAccounts(),canPublish:access.canPublish,canConnect:access.canConnect,creative,sourceCaption:value(access.data.tables.Planner!,access.record,'Caption')};}
 async function otherReceipt(content:string,platform:string,url:string,id?:string){
  return (await listPublishingJobs(content)).some(j=>j.status==='published'&&j.payload.platform===platform&&

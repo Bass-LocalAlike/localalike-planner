@@ -25,18 +25,18 @@ export async function POST(request: Request) {
     slug = /^[a-z0-9][a-z0-9-]{0,139}$/.test(value("trip")) ? value("trip") : "";
     if (value("company")) return back("invalid"); // hidden field that people leave empty
     if (!slug) return back("invalid");
-    if (!stripeConfigured()) return back("unavailable");
+    if (!stripeConfigured() || !process.env.STRIPE_WEBHOOK_SECRET) return back("unavailable");
     const { site, live } = await publicSite();
     if (!live) return back("unavailable"); // never take payment against fallback content
     const trip = site.trips.find((item) => item.slug === slug);
-    if (!trip) return back("invalid");
+    if (!trip || (trip.minimum??1)>1) return back("invalid");
     const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-    const quote = quoteBooking(trip, Number(value("option")), Number(value("guests") || 1), value("date"), today);
+    const quote = quoteBooking(trip, Number(value("option")), Number(value("guests") || 1), value("date"), today, form.getAll("count").map(Number));
     const customer = validateCustomer({ name: value("name"), email: value("email"), phone: value("phone"), note: value("note") });
     const id = newOrderId(today);
     await createOrder(id, trip, quote, customer);
     try {
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${base}/booking/success?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` });
+      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${base}/booking/success?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` });
       await attachSession(id, session.id);
       return redirect(session.url);
     } catch (error) {

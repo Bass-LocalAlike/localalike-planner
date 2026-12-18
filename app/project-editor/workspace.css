@@ -6,3 +6,4 @@
 .operational-editor form fieldset{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));margin-top:20px}
 .operational-editor form :is(select,textarea){display:block;width:100%;border:1px solid #85858570;border-radius:8px;padding:9px;background:transparent;margin-top:6px}
 .operational-editor form button{align-self:end}
+.operational-editor .editor-links{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.operational-editor .editor-links small{margin-right:auto}

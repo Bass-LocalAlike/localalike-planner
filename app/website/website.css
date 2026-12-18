@@ -67,3 +67,25 @@
 .website-manager .wm-field{display:grid;gap:4px;font-size:.8125rem}
 .website-manager .wm-field.wide{grid-column:1/-1}
 .website-manager .wm-field select,.website-manager .wm-select{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--background);color:inherit;font:inherit;width:100%}
+
+.website-manager{--web-glow:linear-gradient(115deg,#0753be,#5346bb 72%,#a73578)}
+.website-manager .wm-tabs button.active,.website-manager .wm-editor-head button:not([data-variant=outline]){background:var(--web-glow);color:white}
+.wm-horizon{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;border-radius:16px;color:#fff;padding:22px 26px;background:radial-gradient(ellipse 28% 2% at 49% 77%,#fff,transparent),radial-gradient(ellipse 30% 9% at 33% 77%,#ffba8e,#ed619c88 32%,transparent),radial-gradient(ellipse 36% 36% at 56% 77%,#98cfff,#225aff85 42%,transparent),radial-gradient(ellipse at 32% 80%,#743c92,transparent 44%),linear-gradient(120deg,#091331,#102965 60%,#070e21)}
+.wm-horizon h2{font-weight:650;letter-spacing:-.035em;font-size:23px}
+.wm-horizon p{font-size:13px}
+.wm-horizon>div:last-child{display:flex;gap:5px}
+.wm-horizon button{background:#060d2a99;border:1px solid #ffffff38;padding:8px 14px;border-radius:12px;font-size:12px}
+.wm-horizon button[aria-pressed=true]{background:white;color:#15357d}
+.wm-horizon b{display:block;font-size:22px}
+.wm-index{border:1px solid var(--border);border-radius:15px;overflow:hidden;background:var(--card)}
+.wm-tools,.wm-results>div{display:grid;align-items:center;gap:12px;padding:12px 18px;grid-template-columns:1fr auto}
+.wm-tools select{background:var(--background);border:1px solid var(--border);border-radius:8px;padding:7px;font-size:14px}
+.wm-results{max-height:55dvh;overflow:auto}
+.wm-results>div{border-top:1px solid var(--border);grid-template-columns:minmax(0,1fr) 125px 118px 32px;font-size:14px}
+.wm-results button{text-align:left;overflow-wrap:anywhere}
+.wm-results small{display:block;color:var(--muted-foreground);font-size:12px}
+.wm-results a{padding:8px}
+.wm-results>div:hover,.wm-results>div:focus-within{background:linear-gradient(100deg,#297fff18,#af59f510)}
+.website-manager :focus-visible{outline:2px solid #689dff;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){.wm-horizon button,.wm-results a,.website-manager .wm-tabs button{transition:transform .16s,box-shadow .16s}.wm-horizon button:hover,.wm-results a:hover,.website-manager .wm-tabs button:hover{transform:translateY(-1px);box-shadow:0 4px 14px #637dff40}}
+@media(max-width:640px){.wm-results>div{grid-template-columns:1fr auto 32px}.wm-results button{grid-column:1/-1}.wm-horizon{padding:14px;background-position:center;background-size:180% 150%}.wm-tools{grid-template-columns:1fr}.wm-horizon button{padding:6px 10px}}

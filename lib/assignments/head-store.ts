@@ -9,11 +9,11 @@ import type {Actor,Department} from './model';
 export class HeadPolicyError extends Error{constructor(message:string,public status=400){super(message);}}
 type Row={email:string;revision:number;member_version:string;departments_json:string};
 type Account={role:string;permissions_json:string|null;updated_at:string|null;created_at:string|null};
-let ready:Promise<unknown>|undefined;
-async function database(){if(!env.DB)throw new HeadPolicyError('Access storage is unavailable.',503);const db=env.DB;ready??=db.batch([
+let ready=false;
+async function database(){if(!env.DB)throw new HeadPolicyError('Access storage is unavailable.',503);const db=env.DB;if(!ready){await db.batch([
  db.prepare('CREATE TABLE IF NOT EXISTS assignment_head_policies (email TEXT PRIMARY KEY,revision INTEGER NOT NULL,member_version TEXT NOT NULL,departments_json TEXT NOT NULL,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS assignment_head_receipts (request TEXT PRIMARY KEY,email TEXT NOT NULL,actor TEXT NOT NULL,fingerprint TEXT NOT NULL,revision INTEGER NOT NULL,before_json TEXT NOT NULL,after_json TEXT NOT NULL,recorded_at TEXT NOT NULL)'),
- ]);try{await ready;}catch(e){ready=undefined;throw e;}return db;}
+ ]);ready=true;}return db;}
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=(email:string)=>email.trim().toLowerCase();
 const versionFor=(email:string,account:Account|null)=>email===OWNER_EMAIL?'immutable-owner':account?hash({role:account.role,permissions_json:account.permissions_json,updated_at:account.updated_at,created_at:account.created_at}):'';

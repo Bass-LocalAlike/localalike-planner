@@ -3,8 +3,8 @@ const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE members(id INTEGER
 const db={prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(q).get(...args)||null},async all(){return {results:sql.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}};
 let email='bass@localalike.com',writes=0;const grants=[];
 const headers=['Project ID','Project Name','Project Type','Owner','Status','Start Date','End Date'];
-const dataset={tables:{Project:{sheet:'Project',schema:{headers,fields:headers.map(name=>({name,editable:true}))},rows:[{id:'PRJ009',row:2,values:['PRJ009','CPOT','Marketing Project','Bass','Active','','']},{id:'PRJ010',row:3,values:['PRJ010','Private other project','Marketing Project','Bass','Active','','']}]}}};
-const mocks={'server-only':{},'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>email?{email}:null},'@/lib/studio/server':{callStudio:async b=>{if(b.action==='v4.studio')return structuredClone(dataset);if(b.action==='v4.teamDirectory')return {people:[]};if(b.action==='v4.ensureTeamMember'){assert.equal(b.actorEmail,email);assert.match(b.requestId,/^roles:/);return {ok:true};}if(b.action==='kpi.setAccess'){assert.equal(b.actorEmail,email);assert.match(b.requestId,/^roles:/);grants.push(b);return {ok:true};}if(b.action==='v4.writeRecord'){writes++;return {ok:true,id:b.id};}throw Error('Unexpected source action '+b.action);}},'@/lib/studio/publishing/service':{},'@/lib/ugc/content-validation':{},'@/lib/save-receipts':{queuedWrite:async(r,e,s,b,fn)=>fn()},'@/lib/studio/save-recovery':{studioSaveRecovery:()=>({})}};
+const dataset={completedStatuses:["completed"],tables:{Project:{sheet:'Project',schema:{headers,fields:headers.map(name=>({name,editable:true}))},rows:[{id:'PRJ009',row:2,values:['PRJ009','CPOT','Marketing Project','Bass','Active','','']},{id:'PRJ010',row:3,values:['PRJ010','Private other project','Marketing Project','Bass','Active','','']}]}}};
+const mocks={'@/lib/projects/store':{projectSettingsIndex:async()=>({categories:[{id:'marketing'},{id:'government-funded'}],settings:{PRJ009:{categoryId:'marketing'},PRJ010:{categoryId:'government-funded',department:'Project'}}})},'server-only':{},'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>email?{email}:null},'@/lib/studio/server':{callStudio:async b=>{if(b.action==='v4.studio')return structuredClone(dataset);if(b.action==='v4.teamDirectory')return {people:[]};if(b.action==='v4.ensureTeamMember'){assert.equal(b.actorEmail,email);assert.match(b.requestId,/^roles:/);return {ok:true};}if(b.action==='kpi.setAccess'){assert.equal(b.actorEmail,email);assert.match(b.requestId,/^roles:/);grants.push(b);return {ok:true};}if(b.action==='v4.writeRecord'){writes++;return {ok:true,id:b.id};}throw Error('Unexpected source action '+b.action);}},'@/lib/studio/publishing/service':{},'@/lib/ugc/content-validation':{},'@/lib/save-receipts':{queuedWrite:async(r,e,s,b,fn)=>fn()},'@/lib/studio/save-recovery':{studioSaveRecovery:()=>({})}};
 const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts'):n.startsWith('.')?(n.endsWith('.mjs')?require(path.resolve(path.dirname(file),n)):load(path.resolve(path.dirname(file),n+'.ts'))):require(n),mod,mod.exports);return mod.exports;}
 (async()=>{const access=load('lib/access.ts'),policy=load('lib/project-access-policy.ts'),roles=load('app/api/roles/route.ts'),studio=load('app/api/studio/route.ts');
 const origin='https://planner.localalike.com',post=(url,b,o=origin)=>new Request(origin+url,{method:'POST',headers:{origin:o,'Content-Type':'application/json'},body:JSON.stringify(b)});
@@ -75,4 +75,20 @@ assert.equal((await studio.POST(post('/api/studio',{sheet:'Project',id:'PRJ009',
 const orgTeam=await team.projectTeamAccess(new Request(origin+'/api/studio/project-team?project=PRJ009&kind=Projects'));assert.equal(orgTeam.permission.view,true);assert.equal(orgTeam.permission.edit,false);
 sql.prepare('UPDATE members SET permissions_json=? WHERE email=?').run(JSON.stringify({'workspace.projects':'edit'}),email);access.forgetMember(email);assert.equal((await studio.POST(post('/api/studio',{sheet:'Project',id:'PRJ009',changes:{Remarks:'Explicit organization grant'}}))).status,200);
 console.log('PASS selected-project grants persist in SQLite; CPOT-only reads/writes; cross-project URL, payload, creation, role escalation, KPI/share escape and team access denied; owner access preserved.');
+
+const {inProjectTeams}=load('lib/projects/department.ts');
+assert.equal(inProjectTeams({categoryId:'marketing',department:'Project'}),false);
+assert.equal(inProjectTeams({categoryId:'government-funded',department:'Sales'}),false);
+assert.equal(inProjectTeams({categoryId:'corporate-csr',department:''}),true);
+assert.equal(inProjectTeams({categoryId:'',department:'Project'}),false);
+assert.equal(inProjectTeams({categoryId:'other',department:'Project'}),true);
+email='bass@localalike.com';
+for(const query of ['mode=projects','workspace=Projects']){
+ const response=await studio.GET(new Request(origin+'/api/studio?department=Project&'+query));
+ assert.equal(response.status,200,await response.clone().text());
+ const payload=await response.json();
+ assert.deepEqual(payload.tables.Project.rows.map(r=>r.id),['PRJ010']);
+ assert.deepEqual(payload.projectCategories.map(c=>c.id),['government-funded']);
+}
+assert.equal((await studio.GET(new Request(origin+'/api/studio?department=Project&project=PRJ009&kind=Projects'))).status,404);
 })().catch(e=>{console.error(e);process.exitCode=1});

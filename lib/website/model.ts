@@ -10,7 +10,7 @@ export type Block =
 export type TripOption = { label: string; price: number };
 /** online = pay on this site (Stripe); link = send to bookingUrl; enquiry = contact buttons only. */
 export type BookingMode = "online" | "link" | "enquiry";
-export type Trip = { slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
+export type Trip = { minimum?: number; rates?: TripOption[]; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 export type Settings = {
@@ -108,9 +108,16 @@ function sections(value: unknown) {
 }
 export function validateTrip(value: unknown): Trip {
   const v = record(value, "Trip");
+  const minimum = Number(v.minimum ?? 1);
+  if (!Number.isInteger(minimum) || minimum < 1 || minimum > 500) throw new ContentError("Choose a minimum between 1 and 500.");
+  const rates = list(v.rates ?? [], "Traveller rates", 8, raw => {
+    const r = record(raw, "Rate"), price = Number(r.price);
+    if (!Number.isFinite(price) || price < 1 || price > 1000000) throw new ContentError("Enter a positive traveller rate.");
+    return {label:text(r.label,"Traveller type",40,true),price:Math.round(price*100)/100};
+  });
   const options = list(v.options, "Dates and prices", 40, (raw, i) => { const o = record(raw, "Option"); const price = Number(o.price); if (!Number.isFinite(price) || price < 0 || price > 10000000) throw new ContentError(`Price ${i + 1} must be a number.`); return { label: text(o.label, `Option ${i + 1}`, 120), price: Math.round(price * 100) / 100 }; }).filter((o) => o.label || o.price);
-  const prices = options.map((o) => o.price).filter((p) => p > 0);
-  return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
+  const prices = (rates.length?rates:options).map((o) => o.price).filter((p) => p > 0);
+  return { minimum, rates, slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
 }
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
@@ -179,7 +186,7 @@ export type Quote = { optionLabel: string; quantity: number; unitAmount: number;
  * The price of a booking, worked out from stored trip content only. Nothing the visitor sends
  * is trusted except which option, how many guests and (for undated options) the wanted date.
  */
-export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, wantedDate: string, today: string): Quote {
+export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, wantedDate: string, today: string, counts: number[] = []): Quote {
   if (trip.booking !== "online" || !trip.published) throw new ContentError("This trip cannot be booked online.", 409);
   const option = bookableOptions(trip, today).find((item) => item.index === optionIndex);
   if (!option) throw new ContentError("That date or option is no longer available.", 409);
@@ -187,8 +194,13 @@ export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, 
   if (!Number.isSafeInteger(guests) || guests < 1 || guests > MAX_GUESTS) throw new ContentError(`Choose between 1 and ${MAX_GUESTS} guests.`);
   let travelDate = option.date;
   if (!travelDate) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(wantedDate) || Number.isNaN(Date.parse(wantedDate)) || wantedDate <= today) throw new ContentError("Choose a travel date after today.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(wantedDate) || (Number.isNaN(Date.parse(wantedDate)) || new Date(wantedDate).toISOString().slice(0,10)!==wantedDate) || wantedDate <= today) throw new ContentError("Choose a travel date after today.");
     travelDate = wantedDate;
+  }
+  if (trip.rates?.length) {
+    if (counts.length !== trip.rates.length || counts.some(n => !Number.isSafeInteger(n) || n < 0) || counts.reduce((a,b)=>a+b,0)!==quantity || quantity<1 || quantity>MAX_GUESTS) throw new ContentError("Check traveller counts.");
+    const amount = trip.rates.reduce((sum,r,i)=>sum+Math.round(r.price*100)*counts[i],0);
+    return {optionLabel:[option.label,...trip.rates.map((r,i)=>r.label+" × "+counts[i])].join(" · "),quantity,unitAmount:amount,amount,currency:"thb",travelDate};
   }
   const unitAmount = Math.round(option.price * 100), amount = unitAmount * guests; // smallest currency unit (satang)
   if (!Number.isSafeInteger(amount) || amount < 1000) throw new ContentError("This option cannot be paid for online.", 409);

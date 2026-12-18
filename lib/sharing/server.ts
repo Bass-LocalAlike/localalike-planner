@@ -1,7 +1,7 @@
 import 'server-only';
 import {createHmac,createHash} from 'node:crypto';
 import {env} from 'cloudflare:workers';
-import {getRole,pageAccess} from '@/lib/access';
+import {directProjects,getRole,pageAccess} from '@/lib/access';
 import {readBoundedStream} from '@/lib/platform/upload-policy';
 import {cookies} from 'next/headers';
 import {marketingDatabase} from '@/lib/marketing/database';
@@ -14,7 +14,7 @@ export async function sharingEngine(){
  if(process.env.EXTERNAL_COLLABORATION_ENABLED!=='true'){console.error('sharing-service-disabled',{gate:'environment'});throw new SharingError(503);}
  const db=marketingDatabase(),rows=await db.unsafe("SELECT enabled FROM collaboration_runtime.control WHERE id='live'");if(rows[0]?.enabled!==true){console.error('sharing-service-disabled',{gate:'database'});throw new SharingError(503);}
  const adapters=sourceAdapters();
- return createSharingEngine({db,adapters,canIssue:mayIssueSharing,canManageIdentities:mayManageCollaborators,encrypt:encryptValue,decrypt:decryptValue,canReceive:async(actor:string,item:{record_type:string;record_id:string},tx:unknown)=>!!await getRole(actor)&&(await pageAccess(actor,'workspace.tasks')).view&&!!await adapters.get(item.record_type)?.canRead?.(actor,item.record_id,tx as never),storeFile:async(key:string,bytes:Uint8Array,contentType:string)=>{if(!env.BUCKET)throw new SharingError(503);const digest=createHash('sha256').update(bytes).digest('hex'),prior=await env.BUCKET.head(key);if(prior){if(prior.size===bytes.length&&prior.customMetadata?.externalReviewDigest===digest)return;throw new SharingError(409);}await env.BUCKET.put(key,bytes,{httpMetadata:{contentType},customMetadata:{externalReviewDigest:digest}});},readFile:async(key:string)=>{if(!key.startsWith('external-review/')||!env.BUCKET)return null;const object=await env.BUCKET.get(key);return object?readBoundedStream(object.body,object.size):null;}});
+ return createSharingEngine({restrictedProjects:directProjects,db,adapters,canIssue:mayIssueSharing,canManageIdentities:mayManageCollaborators,encrypt:encryptValue,decrypt:decryptValue,canReceive:async(actor:string,item:{record_type:string;record_id:string},tx:unknown)=>!!await getRole(actor)&&(await pageAccess(actor,'workspace.tasks')).view&&!!await adapters.get(item.record_type)?.canRead?.(actor,item.record_id,tx as never),storeFile:async(key:string,bytes:Uint8Array,contentType:string)=>{if(!env.BUCKET)throw new SharingError(503);const digest=createHash('sha256').update(bytes).digest('hex'),prior=await env.BUCKET.head(key);if(prior){if(prior.size===bytes.length&&prior.customMetadata?.externalReviewDigest===digest)return;throw new SharingError(409);}await env.BUCKET.put(key,bytes,{httpMetadata:{contentType},customMetadata:{externalReviewDigest:digest}});},readFile:async(key:string)=>{if(!key.startsWith('external-review/')||!env.BUCKET)return null;const object=await env.BUCKET.get(key);return object?readBoundedStream(object.body,object.size):null;}});
 }
 export async function guestSession(){return (await cookies()).get(guestCookie)?.value;}
 export function networkKey(request:Request){

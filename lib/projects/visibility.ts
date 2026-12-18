@@ -1,9 +1,11 @@
 import 'server-only';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
-import {pageAccess,getProjectScope} from '@/lib/access';
+import {pageAccess,getProjectScope,directProjects} from '@/lib/access';
 import {isReadAction} from '@/lib/marketing/store.mjs';
 import type {SourceProjectPolicy} from './visibility-policy';
-export async function sourceVisibility(body:Record<string,unknown>,viewerEmail?:string):Promise<SourceProjectPolicy|null>{const read=isReadAction(String(body.action));let actor=viewerEmail||String(body.actorEmail||body.currentUserEmail||'');if(!actor)try{actor=(await getChatGPTUser())?.email||'';}catch{}const permission=actor?await pageAccess(actor,'workspace.projects'):{view:false,edit:false};if(read?permission.view:permission.edit)return null;return {scope:actor?await getProjectScope(actor):[],blocked:new Set(),names:new Set(),positions:new Set()};}
+export async function sourceVisibility(body:Record<string,unknown>,viewerEmail?:string):Promise<SourceProjectPolicy|null>{const read=isReadAction(String(body.action));let actor=viewerEmail||String(body.actorEmail||body.currentUserEmail||'');if(!actor)try{actor=(await getChatGPTUser())?.email||'';}catch{}const permission=actor?await pageAccess(actor,'workspace.projects'):{view:false,edit:false};const restricted=actor?await directProjects(actor):[];
+ if(!restricted.length&&(read?permission.view:permission.edit))return null;
+ return {restricted,scope:actor?await getProjectScope(actor):[],blocked:new Set(),names:new Set(),positions:new Set()};}
 export function visibleSourceResult<T>(result:T,body:Record<string,unknown>,policy:Awaited<ReturnType<typeof sourceVisibility>>):T{if(!policy||!policy.blocked.size)return result;const value=structuredClone(result) as Record<string,any>;
  const scrub=(schema:any)=>{for(const field of schema?.fields||[])if(['Project','Preference ID','Campaign / Project ID'].includes(field.name)&&Array.isArray(field.options))field.options=field.options.filter((option:string)=>!policy.names.has(option)&&!policy.blocked.has(option));};
  if(value.tables){for(const [name,table]of Object.entries(value.tables) as Array<[string,any]>){if(name==='Project')table.rows=table.rows.filter((row:any)=>!policy.blocked.has(row.id));scrub(table.schema);}}

@@ -2,7 +2,7 @@ import { PROJECT_SECTIONS, projectSections, type CategoryCatalog, type ProjectSe
 export const PROJECT_DEPARTMENTS = ['Marketing','Project','Sales','Operations','Finance','Central','Local Aroi','Local Alot','Executive'] as const;
 export type ProjectMilestone={id:string;title:string;start:string;due:string;actual:string;status:'Planned'|'In progress'|'Done'|'Cancelled';taskRef:string;ownerEmail:string;evidence:string;deliverable:string};
 export type ProjectDocument={id:string;title:string;url:string;kind:string};
-export type ProjectSettings = {categoryId:string;managerEmail:string;department:string;supportingDepartments:string[];clientRef:string;communityRefs:string[];province:string;sections:ProjectSection[];milestones?:ProjectMilestone[];links?:string[];documents?:ProjectDocument[]};
+export type ProjectSettings = {categoryId:string;managerEmail:string;department:string;supportingDepartments:string[];clientRef:string;communityRefs:string[];province:string;sections:ProjectSection[];milestones?:ProjectMilestone[];partnerNames?:string[];links?:string[];documents?:ProjectDocument[]};
 export type ProjectSettingsRecord = {revision:number;settings:ProjectSettings;history:Array<{at:string;actor:string;requestId:string;before:ProjectSettings;after:ProjectSettings}>};
 export const defaultProjectSettings = (categoryId=''):ProjectSettings => ({categoryId,managerEmail:'',department:'',supportingDepartments:[],clientRef:'',communityRefs:[],province:'',milestones:[],links:[],documents:[],sections:[...PROJECT_SECTIONS]});
 export function validateProjectSettings(raw:unknown,catalog:CategoryCatalog,before:ProjectSettings){
@@ -17,7 +17,8 @@ export function validateProjectSettings(raw:unknown,catalog:CategoryCatalog,befo
  if(department&&!(PROJECT_DEPARTMENTS as readonly string[]).includes(department)||supportingDepartments.some(d=>!(PROJECT_DEPARTMENTS as readonly string[]).includes(d)||d===department))throw Error('Choose distinct responsible and supporting departments.');
  const milestones=validateMilestones(input.milestones??before.milestones??[]),documents=validateDocuments(input.documents??before.documents??[]);
  const links=input.links===undefined?before.links||[]:list('links',100);
- return {milestones,documents,links,categoryId,managerEmail,department,supportingDepartments,clientRef:text('clientRef'),communityRefs:list('communityRefs'),province:text('province',100),sections:projectSections(list('sections',PROJECT_SECTIONS.length))};
+ const partnerNames=input.partnerNames===undefined?before.partnerNames:list('partnerNames',100);
+ return {...(partnerNames?{partnerNames}:{}),milestones,documents,links,categoryId,managerEmail,department,supportingDepartments,clientRef:text('clientRef'),communityRefs:list('communityRefs'),province:text('province',100),sections:projectSections(list('sections',PROJECT_SECTIONS.length))};
 }
 
 function string(value:unknown,max=500){if(typeof value!=='string'||value.length>max)throw Error('Check the project field.');return value.trim();}

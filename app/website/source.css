@@ -1,0 +1,4 @@
+.la-web-source{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.5;font-weight:500;padding:3px 8px;border-radius:9px;background:linear-gradient(112deg,#228aff22,#9766ed1a,#ff709715);color:inherit;max-width:100%;vertical-align:middle}
+.la-web-source svg{box-sizing:content-box;padding:3px;color:white;background:linear-gradient(135deg,#0262cb,#6345c4 65%,#e34787);border-radius:7px;flex:none}
+.la-web-source[data-muted=true]{background:none;opacity:.8}
+.la-web-source[data-muted=true] svg{background:none;color:inherit}

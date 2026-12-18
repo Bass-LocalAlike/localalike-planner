@@ -1,4 +1,5 @@
 "use client";
+import {WebsiteSource} from '@/app/website/source';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -65,7 +66,7 @@ export default function WebsiteBookings() {
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
           <dl className="wm-facts">
-            <div><dt>Trip</dt><dd><a href={`/site/trips/p/${current.tripSlug}`} target="_blank" rel="noreferrer">{current.tripTitle}</a></dd></div>
+            <div><dt>Source</dt><dd><WebsiteSource label="Website · Private booking"/></dd></div><div><dt>Trip</dt><dd><a href={`/site/trips/p/${current.tripSlug}`} target="_blank" rel="noreferrer">{current.tripTitle}</a></dd></div>
             <div><dt>Option</dt><dd>{current.optionLabel || "-"}</dd></div>
             <div><dt>Travel date</dt><dd>{current.travelDate || "-"}</dd></div>
             <div><dt>Guests</dt><dd>{current.quantity}</dd></div>

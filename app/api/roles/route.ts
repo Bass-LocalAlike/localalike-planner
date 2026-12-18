@@ -73,7 +73,9 @@ export async function POST(request: Request) {try{
   if(body?.enabled===false){await env.DB!.prepare('DELETE FROM members WHERE email = ?').bind(email).run();forgetMember(email);return NextResponse.json({ok:true,members:await directory()});}
   // Use the existing per-project KPI grant service; no new global role or backend bypass.
   if(scope!==null)for(const projectId of scope)await callStudio({action:'kpi.setAccess',actorEmail:user.email,requestId:requestId+':project:'+projectId,projectId,email,role:permissions['marketing.projects']==='edit'?'editor':'viewer'});
-  const stored={...permissions,...(scope===null?{}:{__projectIds:scope}),...(prior?.directProjects?.length?{__directProjects:prior.directProjects}:{})};
+  const financeRead=prior?.projectFinanceRead?.filter(id=>scope?.includes(id)&&!prior.directProjects?.includes(id))||[];
+  const owned=permissions['marketing.projects']==='edit'?prior?.projectOwners?.filter(id=>scope?.includes(id)&&!prior.directProjects?.includes(id))||[]:[];
+  const stored={...permissions,...(owned.length?{__projectOwners:owned}:{}),...(financeRead.length?{__projectFinanceRead:financeRead}:{}),...(scope===null?{}:{__projectIds:scope}),...(prior?.directProjects?.length?{__directProjects:prior.directProjects}:{})};
   const now = new Date().toISOString();
   await env.DB!.prepare("INSERT INTO members (email, role, permissions_json, added_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, added_by = excluded.added_by, updated_at = excluded.updated_at")
     .bind(email, scope===null?role:'custom', JSON.stringify(stored), user.email, now, now).run();

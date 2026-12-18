@@ -1,0 +1,133 @@
+import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { pageAccess, getRole } from "@/lib/access";
+import { callMaster } from "@/lib/sales-master/server";
+import { readDocs } from "@/lib/website/store";
+import { assembleSite } from "@/lib/website/model";
+import {
+  Lead,
+  fields,
+  requests,
+  privateHeaders,
+  key,
+} from "@/lib/website/requests";
+const reply = (data: unknown, status = 200) =>
+  Response.json(data, { status, headers: privateHeaders });
+async function access() {
+  const user = await getChatGPTUser();
+  if (!user) return;
+  const [pipeline, bookings] = await Promise.all(
+    (["sales.pipeline", "website.bookings"] as const).map((k) =>
+      pageAccess(user.email, k),
+    ),
+  );
+  if (pipeline.view && bookings.view)
+    return { email: user.email, edit: pipeline.edit && bookings.edit };
+}
+export async function GET() {
+  const user = await access();
+  if (!user) return reply({}, 403);
+  const db = await requests();
+  const leads = await db
+    .prepare(
+      "SELECT " +
+        fields.replace("profile,", "") +
+        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY created DESC LIMIT 150",
+    )
+    .all();
+  const library = assembleSite(await readDocs()).trips.map((t) => ({
+    name: t.place || t.title,
+    images: t.images,
+  }));
+  return reply({ items: leads.results, library, edit: user.edit });
+}
+export async function POST(req: Request) {
+  const user = await access();
+  if (!user?.edit || req.headers.get("origin") !== new URL(req.url).origin)
+    return reply({}, 403);
+  if (Number(req.headers.get("content-length")) > 1800000)
+    return reply({ error: "Maximum PDF size is 1.5 MB" }, 413);
+  const f = await req.formData(),
+    v = (k: string) => String(f.get(k) || "").trim(),
+    db = await requests();
+  const l = await db
+    .prepare(
+      "SELECT " + fields + " FROM website_requests WHERE id=? AND revision=?",
+    )
+    .bind(v("id"), Number(v("revision")))
+    .first<Lead>();
+  if (!l) return reply({ error: "Reload this request." }, 409);
+  if (v("action") === "accept" && !l.booking) {
+    const clean = (s: string) => s.replace(/^[=+@-]/, "'$&");
+    const result = await callMaster({
+      action: "booking.save",
+      module: "pipeline",
+      actor: user.email,
+      role: await getRole(user.email),
+      requestId: "website-" + l.id,
+      changes: {
+        "Project / Inquiry": clean(l.title),
+        Client: clean(l.name),
+        Status: "Pipeline: New",
+        "Travel Start": l.day,
+        Notes: [
+          "Website " + l.kind + " · " + l.id,
+          l.guests + " travellers",
+          l.email,
+          l.phone,
+          l.note,
+        ].join(" · "),
+      },
+    });
+    const id = (result.item as { id?: string })?.id;
+    if (!id)
+      return reply({ error: "Check the pipeline before retrying." }, 409);
+    await db
+      .prepare(
+        "UPDATE website_requests SET booking=?,revision=revision+1 WHERE id=? AND booking=''",
+      )
+      .bind(id, l.id)
+      .run();
+    return reply({ ok: true });
+  }
+  if (l.confirmed)
+    return reply({ error: "Confirmed proposals are locked." }, 409);
+  const amount = Math.round(Number(v("amount")) * 100),
+    images = f.getAll("image").map(String).filter(Boolean);
+  if (
+    images.length > 16 ||
+    images.some((x) => x.length > 2048 || !/^https:\/\/[^\s"'<>]+$/.test(x)) ||
+    !Number.isSafeInteger(amount) ||
+    amount < 0 ||
+    amount > 1000000000 ||
+    !v("title") ||
+    v("title").length > 180 ||
+    v("body").length > 15000
+  )
+    return reply({ error: "Check title, total and secure photo URLs." }, 400);
+  const file = f.get("pdf");
+  let pdf = null;
+  if (file instanceof File && file.size) {
+    if (file.size > 1500000 || (await file.slice(0, 5).text()) !== "%PDF-")
+      return reply({ error: "Choose a PDF under 1.5 MB." }, 400);
+    pdf = await file.arrayBuffer();
+  }
+  const result = await db
+    .prepare(
+      "UPDATE website_requests SET title=?,body=?,images=?,amount=?,share=?,pdf=CASE WHEN ?=1 THEN NULL ELSE coalesce(?,pdf) END,revision=revision+1 WHERE id=? AND revision=? AND confirmed=0",
+    )
+    .bind(
+      v("title"),
+      v("body"),
+      JSON.stringify(images),
+      amount,
+      v("action") === "publish" ? l.share || key() : "",
+      f.has("remove") ? 1 : 0,
+      pdf,
+      l.id,
+      l.revision,
+    )
+    .run();
+  return result.meta.changes
+    ? reply({ ok: true })
+    : reply({ error: "Reload before editing." }, 409);
+}

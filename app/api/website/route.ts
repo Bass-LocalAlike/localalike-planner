@@ -22,8 +22,8 @@ function failure(error: unknown) {
 
 export async function GET() {
   try {
-    const { canEdit, canBookings } = await access(false);
-    return NextResponse.json({ docs: await readDocs(), canEdit, canBookings }, { headers });
+    const { user, canEdit, canBookings } = await access(false);
+    return NextResponse.json({ docs: await readDocs(), canEdit, canBookings, canRequests: canBookings && (await pageAccess(user.email,"sales.pipeline")).view }, { headers });
   } catch (error) { return failure(error); }
 }
 

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {executeMarketingAction} from '../lib/marketing/engine.mjs';
+const body={action:'kpi.permissions',actorEmail:'owner@example.test',projectId:'PRJ001'};
+const properties={LA_KPI_ACCESS_PRJ001:JSON.stringify({[body.actorEmail]:'viewer'})};
+const run=(ownerKpi)=>executeMarketingAction({},{...body,ownerKpi:true},{properties,ownerKpi});
+const authorized=run(true);
+assert.equal(authorized.result.permissions.admin,true);
+assert.deepEqual(authorized.properties,properties);
+assert.equal(run(false).result.permissions.role,'viewer');
+console.log('PASS project owner KPI permission isolated from persisted roles and request fields');

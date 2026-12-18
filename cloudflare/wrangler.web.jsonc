@@ -1,0 +1,33 @@
+{
+  // The Next.js application on Cloudflare Workers. Separate from the database-bridge Worker
+  // (wrangler.database-bridge.jsonc), which keeps the hourly schedule.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "localalike-planner-web",
+  "account_id": "0bf56deb1ff5e3c69b08fcf0d83d6d2a",
+  "main": "../.open-next/worker.js",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": "../.open-next/assets",
+    "binding": "ASSETS"
+  },
+  "hyperdrive": [{"binding":"PLANNER_SQL","id":"73239412c3f646e398ef1581878a85f7"}],
+  "limits": {"cpu_ms":1000},
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    // Selects the Google sign-in, Blob file and Supabase code paths (the post-migration stack).
+    "PLANNER_RUNTIME": "vercel"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "localalike-planner-db",
+      "database_id": "8c478e31-e49f-4854-ba18-55d4bc0077aa"
+    }
+  ]
+}

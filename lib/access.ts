@@ -1,3 +1,4 @@
+import {personalWorkAccess} from './page-permissions';
 import {projectScope,scopedPermissions,type ProjectScope} from './project-access-policy';
 import { env } from "cloudflare:workers";
 import { canEdit, canView, normalizeRole, permissionsFor, type PageKey, type PermissionMap, type RolePreset } from "./page-permissions";
@@ -12,32 +13,33 @@ export type Member = {
   permissions: PermissionMap;
   addedBy: string;
   createdAt: string;
-  projectIds?: ProjectScope; directProjects?:string[];
+  projectIds?: ProjectScope; directProjects?:string[]; projectOwners?:string[]; projectFinanceRead?:string[];
 };
 
 type MemberRow={role:string;permissionsJson:string|null};
-// Every request checks the same member row two or three times (sign-in, role, page access), and each
-// check is a network round trip to the database. Share one lookup for a few seconds instead.
-// A removed or changed member is therefore honoured within MEMBER_TTL_MS; the Roles page clears it at once.
-const MEMBER_TTL_MS=5000,memberLookups=new Map<string,{at:number;row:Promise<MemberRow|null>}>();
-function memberRow(normalized:string):Promise<MemberRow|null>{
-  const now=Date.now(),hit=memberLookups.get(normalized);
-  if(hit&&now-hit.at<MEMBER_TTL_MS)return hit.row;
-  const row=env.DB!.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?").bind(normalized).first<MemberRow>();
-  memberLookups.set(normalized,{at:now,row});
-  row.catch(()=>{if(memberLookups.get(normalized)?.row===row)memberLookups.delete(normalized);});
-  if(memberLookups.size>500)for(const [key,value] of memberLookups)if(now-value.at>=MEMBER_TTL_MS)memberLookups.delete(key);
-  return row;
+// An in-flight database read belongs to one Worker request.
+const reads = new WeakMap<object,Map<string,Promise<MemberRow|null>>>();
+function memberCache(){
+ const ctx=(Reflect.get(globalThis,Symbol.for('__cloudflare-context__')) as {ctx?:object}|undefined)?.ctx;
+ if(!ctx)return;
+ if(!reads.has(ctx))reads.set(ctx,new Map());
+ return reads.get(ctx);
 }
-/** Call after writing a member so the next check reads the saved value. */
-export function forgetMember(email?:string){if(email)memberLookups.delete(email.trim().toLowerCase());else memberLookups.clear();}
-
+function memberRow(normalized:string):Promise<MemberRow|null>{
+ const cache=memberCache(),hit=cache?.get(normalized);
+ if(hit)return hit;
+ const row=env.DB!.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?").bind(normalized).first<MemberRow>();
+ cache?.set(normalized,row);
+ row.catch(()=>cache?.delete(normalized));
+ return row;
+}
+export function forgetMember(email?:string){if(email)memberCache()?.delete(email.trim().toLowerCase());else memberCache()?.clear();}
 export async function getRole(email: string): Promise<SiteRole | null> {
   const normalized = email.trim().toLowerCase();
   if (normalized === OWNER_EMAIL) return "owner";
   if (!env.DB) return null;
   const member = await memberRow(normalized);
-  if(!member?.role)return null;try{if(projectScope(member.permissionsJson?JSON.parse(member.permissionsJson):null)!==null)return 'custom';}catch{return 'custom';}return normalizeRole(member.role);
+  if(!member?.role)return null;try{if(projectScope(member.permissionsJson?JSON.parse(member.permissionsJson):null)!==null)return 'custom';}catch{return null;}return normalizeRole(member.role);
 }
 
 export async function getPermissions(email:string):Promise<PermissionMap|null>{
@@ -47,8 +49,10 @@ export async function getPermissions(email:string):Promise<PermissionMap|null>{
   const member=await memberRow(normalized);
   if(!member)return null;
   let overrides:Partial<PermissionMap>|null=null;
-  try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}
-  return scopedPermissions(permissionsFor(member.role,overrides),projectScope(overrides as Record<string,unknown>|null));
+  try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{return null}
+  if(overrides!==null&&(typeof overrides!=='object'||Array.isArray(overrides)))return null;
+  const scope=projectScope(overrides);
+  return personalWorkAccess(member.role,scopedPermissions(permissionsFor(member.role,overrides),scope),scope);
 }
 
 export async function pageAccess(email:string,key:PageKey){
@@ -60,7 +64,7 @@ export async function listMembers(): Promise<Member[]> {
   const owner: Member = { id: null, email: OWNER_EMAIL, role: "owner", permissions:permissionsFor("admin"), addedBy: OWNER_EMAIL, createdAt: "" };
   if (!env.DB) return [owner];
   const result = await env.DB.prepare("SELECT id, email, role, permissions_json AS permissionsJson, added_by AS addedBy, created_at AS createdAt FROM members ORDER BY email").all<Member&{permissionsJson:string|null}>();
-  return [owner,...(result.results??[]).map(member=>{let overrides:Partial<PermissionMap>|null=null;try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}return {...member,role:normalizeRole(member.role),permissions:scopedPermissions(permissionsFor(member.role,overrides),projectScope(overrides as Record<string,unknown>|null)),directProjects:(overrides as any)?.__directProjects||[],projectIds:projectScope(overrides as Record<string,unknown>|null)}})];
+  return [owner,...(result.results??[]).map(member=>{let overrides:Partial<PermissionMap>|null=null;try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}return {...member,role:normalizeRole(member.role),permissions:scopedPermissions(permissionsFor(member.role,overrides),projectScope(overrides as Record<string,unknown>|null)),projectOwners:ownerIds(overrides),projectFinanceRead:financeIds(overrides),directProjects:(overrides as any)?.__directProjects||[],projectIds:projectScope(overrides as Record<string,unknown>|null)}})];
 }
 
 export function canManageRoles(role: SiteRole | null) {
@@ -84,4 +88,36 @@ export async function directProjects(email:string):Promise<string[]>{
  const row=await memberRow(email.trim().toLowerCase());
  const ids=JSON.parse(row?.permissionsJson||'{}')?.__directProjects;
  return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^PRJ[\w-]+$/.test(id)):[];
+}
+
+function financeIds(raw:unknown):string[]{
+ const ids=(raw as {__projectFinanceRead?:unknown}|null)?.__projectFinanceRead;
+ return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^PRJ[\w-]+$/.test(id)):[];
+}
+export async function canReadProjectFinance(email:string,id:string){
+ if(!env.DB||!id)return false;
+ const row=await memberRow(email.trim().toLowerCase());
+ if(!row?.role||!row.permissionsJson)return false;
+ try{
+  const raw=JSON.parse(row.permissionsJson);
+  return projectScope(raw)?.includes(id)===true&&financeIds(raw).includes(id)
+   &&!(await directProjects(email)).includes(id)&&(await pageAccess(email,'marketing.projects')).view;
+ }catch{return false;}
+}
+
+function ownerIds(raw:unknown):string[]{
+ const ids=(raw as {__projectOwners?:unknown}|null)?.__projectOwners;
+ return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^PRJ[\w-]+$/.test(id)):[];
+}
+export async function ownedProjects(email:string){
+ const actor=email.trim().toLowerCase();
+ if(!actor||actor===OWNER_EMAIL||!env.DB)return [];
+ const row=await memberRow(actor);
+ if(!row?.permissionsJson)return [];
+ try{
+  const raw=JSON.parse(row.permissionsJson),scope=projectScope(raw);
+  if(!scope?.length||!(await pageAccess(actor,'marketing.projects')).edit)return [];
+  const denied=await directProjects(actor);
+  return ownerIds(raw).filter(id=>scope.includes(id)&&!denied.includes(id));
+ }catch{return []}
 }

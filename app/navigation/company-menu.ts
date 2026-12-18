@@ -6,7 +6,7 @@ export const futurePages=[
  ['Finance Work Hub','/finance-work','finance.expenses','Finance assignments and original expense records.'],
  ['Local Aroi Work Hub','/local-aroi-work','workspace.tasks','Local Aroi assignments in the shared work system.'],
  ['Local Alot Work Hub','/local-alot-work','workspace.tasks','Local Alot assignments in the shared work system.'],
- ['Project Management','/project-management','workspace.projects','Projects, teams and delivery across departments.'],
+ ['Project Management','/project-management','workspace.projects','Projects managed by Project Teams.'],
  ['Long-Term Partnerships','/long-term-partnerships','marketing.partnerships','Track partner relationships, commitments and review dates.'],
  ['Personalized Dashboard','/executive-dashboard','executive.dashboard','A personalized view of company performance, priorities and decisions.'],
  ['My Team Tasks','/my-team-tasks','workspace.tasks',"Tasks assigned to your department, within your existing access."],

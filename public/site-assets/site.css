@@ -347,3 +347,50 @@ main {
 .book-total b{font-size:1.25rem}
 .book-fine{font-size:.75rem;color:var(--muted,#6b625c);margin:0}
 .book-note{background:var(--brand-soft);color:var(--brand);border-radius:12px;padding:10px 12px;margin:0 0 4px;font-size:.875rem}
+
+/* Local Alike travel storefront */
+:root{--font:Poppins,Prompt,sans-serif;--ink:#1a1a1a;--canvas:#fff;--field:#f2f2f2;--muted:#635e5a;--brand:#f07b64;--line:#e9e7e5;--radius:22px}
+h1,h2,h3,.block-title{font-family:Manrope,Prompt,sans-serif;letter-spacing:-.025em}
+.btn-brand,.btn-brand:visited{color:#1a1a1a;font-weight:600}
+.btn-brand:hover{color:white}
+main{margin-inline:auto;max-width:1320px}
+.lead-grid{display:flex;flex-direction:column;gap:0}
+.lead-grid .departures{order:2;margin:16px 0}
+.hero{min-height:450px;justify-content:center;padding:4% 2% 7%}
+.hero-body{max-width:680px}
+.hero h1{font-size:clamp(36px,5vw,66px);line-height:1.18}
+.hero h1 em{color:#ffab96}
+.hero .chips{display:none}
+.finder,.briefs{display:flex;align-items:start;gap:14px;flex-wrap:wrap}
+.finder{position:relative;align-items:center;border:1px solid var(--line);padding:16px 20px;border-radius:24px;background:white;box-shadow:0 14px 42px #32261f10}
+.lead-grid:not(:has(.departures))+.finder{margin:-74px 5% 6px}
+.finder label{flex:1 1 125px;font-size:13px;font-weight:600;padding:0 12px;border-right:1px solid var(--line)}
+.finder input,.finder select{display:block;background:white;color:#514e4a;font:400 14px var(--font);border:0;width:100%;min-width:0;padding:6px 0}
+.finder button{min-height:52px;border-radius:18px}
+.brief{flex:1 1 265px;padding:18px 24px}
+.brief summary{cursor:pointer;font-weight:600;list-style:none}
+.brief summary::after{content:"↗";float:right;color:var(--brand-ink)}
+.brief[open] summary{margin-bottom:16px}
+.trip-card .trip-photo{aspect-ratio: 1.42}
+@media(min-width:1050px){
+.sidebar{position:static;width:auto;height:auto;flex-direction:row;justify-content:center;margin-top:var(--topbar);border:0;padding:6px}
+.sidebar .nav-item{width:auto;flex-direction:row;gap:6px;padding:12px;height:auto;font-size:13px}
+.sidebar .nav-sep{display:none}
+main{margin-top:0;padding-top:10px}
+}
+@media(max-width:1049px){.sidebar{top:auto;bottom:0;left:0;width:100%;height:68px;flex-direction:row;justify-content:space-evenly}.sidebar .nav-item{width:auto}.sidebar .nav-sep{display:none}main{padding-bottom:98px}}
+@media(max-width:700px){
+.topbar-actions .pill:nth-child(n+3),.brand-tag{display:none}
+.topbar-actions{gap:5px}.topbar-actions .pill{font-size:12px;padding:8px}
+.hero{min-height:365px;padding:0 0 52px}.hero-body{padding:22px}
+.lead-grid:not(:has(.departures))+.finder{margin:-62px 9px 0}
+.finder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:12px}
+.finder label{border:none;padding:0}.finder button{min-height:44px}
+.brief{font-size:14px;padding:16px}.briefs{gap:8px}
+}
+.lead-grid>.finder{z-index:1;margin:-55px 5% 0}
+main>.departures{margin:0;padding:20px}
+@media(min-width:980px){main>.departures .dep-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}main>.departures .dep-list li{border:0;min-width:0}}
+@media(max-width:700px){.lead-grid>.finder{margin:-42px 8px 0}.hero{padding-bottom:58px}.topbar{gap:6px;padding-inline:12px}.topbar-actions>.btn{display:none}}
+.topbar-actions .pill:nth-child(-n+2){width:auto;min-width:max-content;white-space:nowrap;padding-inline:14px}
+@media(max-width:360px){.topbar-actions .pill:nth-child(-n+2){padding-inline:9px}.brand img{height:32px}}

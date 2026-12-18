@@ -4,11 +4,14 @@ import {validateExpenseDetail,expenseAmounts,thb} from '../projects/expense-deta
 import {COMPANY_MODULES,validateRecord,type CompanyRecord} from './modules';
 export class CompanyError extends Error{constructor(message:string,public status=400){super(message)}}
 export async function companyDb(){if(!env.DB)throw new CompanyError('Company storage is unavailable.',503);await env.DB.prepare('CREATE TABLE IF NOT EXISTS company_records (id TEXT PRIMARY KEY,module TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL)').run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS company_records_module ON company_records(module,updated_at)').run();return env.DB;}
-export async function companyRecords(module:string){const db=await companyDb();const result=await db.prepare('SELECT payload FROM company_records WHERE module=? ORDER BY updated_at DESC LIMIT 1000').bind(module).all<{payload:string}>();return (result.results||[]).map(r=>JSON.parse(r.payload) as CompanyRecord);}
-export async function saveCompany(module:string,body:Record<string,unknown>,actor:string,manager:boolean){
+export async function companyRecords(module:string,email?:string){
+ const excluded=email?await (await import('@/lib/access')).directProjects(email):[];const db=await companyDb();const result=await db.prepare('SELECT payload FROM company_records WHERE module=? ORDER BY updated_at DESC LIMIT 1000').bind(module).all<{payload:string}>();return (result.results||[]).map(r=>JSON.parse(r.payload) as CompanyRecord).filter(row=>!excluded.includes(row.fields.project?.trim()));}
+export async function saveCompany(module:string,body:Record<string,unknown>,actor:string,manager:boolean,excluded:string[]=[]){
  const config=COMPANY_MODULES[module];if(!config||config.readOnly)throw new CompanyError('This workspace is read only.',403);
  if(typeof body.id!=='string'||!/^COR-[a-f0-9-]{36}$/.test(body.id)||typeof body.requestId!=='string'||!/^[-a-zA-Z0-9]{16,100}$/.test(body.requestId)||!Number.isInteger(body.revision)||Number(body.revision)<0)throw new CompanyError('Refresh this record before saving.');
  const db=await companyDb(),row=await db.prepare('SELECT payload FROM company_records WHERE id=? AND module=?').bind(body.id,module).first<{payload:string}>(),before=row?JSON.parse(row.payload) as CompanyRecord:null;
+ const requested=(body.record as {fields?:{project?:unknown}}|undefined)?.fields?.project;
+ if(excluded.some(id=>id===before?.fields.project?.trim()||id===String(requested||'').trim()))throw new CompanyError('Restricted project record.',403);
  const fingerprint=createHash('sha256').update(JSON.stringify({actor,body})).digest('hex'),receipt=before?.history.find(e=>e.requestId===body.requestId);
  if(receipt){if(receipt.fingerprint!==fingerprint)throw new CompanyError('Retry the original save unchanged.',409);return before;}
  if((before?.revision||0)!==body.revision)throw new CompanyError('Someone updated this record. Refresh before saving.',409);

@@ -6,7 +6,12 @@ import { connectedPages, graph, publicPage } from '@/lib/meta/connections';
 export async function GET(){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;
  if(!user||!canManageRoles(role))return NextResponse.json({error:'Owner or Admin access required'},{status:403});
- const secret=await env.DB!.prepare("SELECT 1 AS present FROM meta_settings WHERE key = 'app_secret'").first();
+ const saved=await env.DB!.prepare("SELECT encrypted_value AS value FROM meta_settings WHERE key = 'app_secret'").first<{value:string}>();
+ let configured=false;
+ if(saved?.value)try{
+  const {decryptValue}=await import('@/lib/secure-value');
+  configured=!!(await decryptValue(saved.value));
+ }catch{ /* An unreadable secret must allow the owner to reconnect. */ }
  const pages=await connectedPages();
  const assets=await Promise.all(pages.map(async page=>{
   let health='valid',issue='';try{await graph(page.id,page.access_token!,{fields:'id,name'})}catch(error){health='needs_authorization';issue=error instanceof Error?error.message:'Unable to check Page'}
@@ -14,5 +19,5 @@ export async function GET(){
   let lastSync=null;if(snapshot)try{const {decryptValue}=await import('@/lib/secure-value');lastSync=JSON.parse(await decryptValue(snapshot.value)).syncedAt}catch{}
   return {...publicPage(page),health,issue,expiresAt:page.expiresAt,lastSync,permissions:page.tasks||[],updatedAt:page.updatedAt};
  }));
- return NextResponse.json({configured:!!secret,connection:assets.length?{connectedBy:pages[0].connectedBy,assets,updatedAt:pages[0].updatedAt}:null},{headers:{'Cache-Control':'no-store'}});
+ return NextResponse.json({configured,connection:assets.length?{connectedBy:pages[0].connectedBy,assets,updatedAt:pages[0].updatedAt}:null},{headers:{'Cache-Control':'no-store'}});
 }

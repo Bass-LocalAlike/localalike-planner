@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {signOut} from 'next-auth/react';
 import {Button} from '@/components/ui/button';
 import ProjectSetup from '@/app/projects/project-setup';
 import ProjectTeam from '@/app/studio/project-team';
@@ -13,6 +14,7 @@ type Tab=typeof tabs[number];
 const panels={Timeline:'timeline',Partners:'links',Documents:'documents'} as const;
 const noop=()=>{};
 export default function Editor(){
+ const [grants,setGrants]=useState<string[]>([]),[staff,setStaff]=useState(false);
  const [project,setProject]=useState(''),[rows,setRows]=useState<Rows>([]),[tab,setTab]=useState<Tab>('Project');
  const [dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const section=useRef<ProjectSectionSave>(null);
@@ -21,7 +23,17 @@ export default function Editor(){
   const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('This project is unavailable for your account.');
   const data=await r.json() as {records:Rows};setRows(data.records);return data.records as Rows;
  },[url]);
- useEffect(()=>setProject(new URLSearchParams(location.search).get('project')||''),[]);
+ useEffect(()=>{
+  const id=new URLSearchParams(location.search).get('project');
+  if(id)setProject(id);
+  void fetch('/api/me',{cache:'no-store'}).then(async r=>{
+   if(!r.ok)throw Error();
+   const me=await r.json() as import('@/lib/workspace-access').WorkspaceAccess;
+   setGrants(me.editorProjects||[]);
+   setStaff(Object.values(me.permissions||{}).some(p=>p==='read'||p==='edit'));
+   if(!id){if(me.editorProjects?.length)setProject(me.editorProjects[0]);else setMessage('No editable projects assigned.');}
+  }).catch(()=>{if(!id)setMessage('Sign in to open a project.');});
+ },[]);
  useEffect(()=>{if(project)void load().catch(e=>setMessage(e.message));},[project,load]);
  const props={projectId:project,kind:'Projects',saveRef:section,onDirtyChange:setDirty};
  async function save(row?:Rows[number],form?:HTMLFormElement){
@@ -40,7 +52,10 @@ export default function Editor(){
    setDirty(false);setMessage('Changes saved.');
   }catch(e){setMessage(e instanceof Error?e.message:'Check your connection.');}finally{setBusy(false);}
  }
- return <main className="operational-editor"><header><small>Local Alike · Project editor</small>
+ return <main className="operational-editor"><header><div className="editor-links"><small>Local Alike · Project editor</small>
+ {staff&&<a href="/">Planner</a>}
+ {grants.length>1&&grants.map((id,i)=><a key={id} href={'/project-editor?project='+encodeURIComponent(id)}>Project {i+1}</a>)}
+ <Button variant="ghost" onClick={()=>void signOut({callbackUrl:'/sign-in'})}>Sign out</Button></div>
  <h1>{rows.length?project+' — '+rows[0].title:'Project workspace'}</h1></header>
  <p role="status">{message||(!rows.length?'Opening project…':'')}</p>
  {!!rows.length&&<><nav>{tabs.map(t=><Button variant={t===tab?'default':'outline'} key={t} disabled={busy||dirty} onClick={()=>{setTab(t);setMessage('')}}>{t}</Button>)}</nav>

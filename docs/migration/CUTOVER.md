@@ -1142,3 +1142,18 @@ Proof: full npm run check, docking regressions and final production build passed
 Blocker: the original development-task card remains unidentified, so Update visible progress was not written to an unrelated business task. Release proof is retained here and in the cutover record.
 
 Next: release complete. Refresh already-open pages to load the controls. Position is a browser display preference only; no data migration is required. Rollback is `dpl_6G4Czmftub3zkcqfhHto6NTNvpay` (source `62d79b1dbf71b24827b3ee857168d41af0fdfc02`).
+
+### Cloudflare project permissions
+
+Production uses the Pages gateway and the OpenNext web Worker in cloudflare/wrangler.web.jsonc. Leave scheduler, DNS and gateway unchanged. Build with npm run build:cloudflare, upload a version with keep-vars, verify bindings and test at zero traffic before promotion. Verify the editor chunk on the custom hostname after propagation.
+
+Direct project editors have durable membership metadata independent of temporary shares. Keep directProjects separate from standard project scope. Read-only project finance requires both matching project scope and explicit __projectFinanceRead metadata. Never replace this with department finance permissions. Check project-scoped-access, sharing, publishing and linked records before rollout. Restore previous grants before rolling back to a version without the policy.
+
+Project ownership requires a server-managed __projectOwners entry intersected with selected projects and project edit rights. Direct restrictions take priority. Owner access covers project operations, project KPI management and that project's financial records, including approval controls. Company receipt allocation and site roles remain separately authorized. Removing project edit or scope through Roles removes the matching ownership metadata. Test with node tests/project-owner.mjs.
+
+### Project Teams workspace
+
+/project-management uses the existing StudioPage, header, views, filters, picker and RecordEditor. Keep changes in those shared components. The Project department parameter narrows authorized Studio data before dates, summaries and export. Marketing and exhibition categories stay separate. For legacy rows without a department, lib/projects/department.ts lists the matching categories. No records are migrated or deleted. Run npm run test:unified-project-ui and verify the workspace and picker after deployment.
+
+### Marketing Website overview
+Cloudflare Worker 482d2cd0-3db5-4680-8e00-f77c50b193a5 replaced b9250300-b52c-44e1-aff8-20bd4907b32f. Gateway unchanged. No schema migration. Website inventory uses saved published flags and revision zero indicates seed content. Request and proposal states join on booking IDs after permission checks. Run node tests/site-journey.cjs and npm run check. Production reload showed 32 published items. Use previous Worker version for rollback. Reconcile this local branch with GitHub before another release.

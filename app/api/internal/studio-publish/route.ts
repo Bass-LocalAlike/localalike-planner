@@ -21,7 +21,7 @@ export async function POST(request:Request) {
  }
  if(size!==36&&size!==42)return new Response('Invalid job',{status:400,headers});
  const body=new TextDecoder().decode(bytes.subarray(0,size));
- if(!await verifyScheduler(request,body,process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
+ if(!await verifyScheduler(request,body,process.env.PLANNER_PUBLISH_SIGNING_KEY||process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
  try {
   if(body.startsWith('check:')){
    await checkSchedule(await getPublishingJob(body.slice(6)));

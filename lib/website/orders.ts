@@ -94,3 +94,7 @@ export async function updateHandling(actor: string, body: { id?: unknown; revisi
   if (saved.revision !== revision + 1 || saved.handled_by !== actor || saved.handling !== body.handling || saved.staff_note !== note) throw new ContentError("Someone else updated this booking. Reload before saving.", 409);
   return toOrder(saved);
 }
+
+export async function orderState(id:string){
+ return (await database()).prepare('SELECT payment FROM website_orders WHERE id=?').bind(id).first<string>('payment')
+}
