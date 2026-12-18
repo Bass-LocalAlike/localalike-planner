@@ -6,7 +6,9 @@ GitHub `main` is the primary source for Planner and the public website, from 19 
 
 Use feature branches from main, review the diff and pull the latest main before merging. Keep the pre-push hook enabled. Never store tokens in remote URLs.
 
-The Cloudflare Artifacts repository `localalike/localalike-planner` is an older copy and no longer receives this work. Workers Builds still watches its main, so a push there can upload a candidate that lacks newer GitHub work. Before promoting any version, confirm that it was built from GitHub main.
+Since 19 December 2026 Workers Builds watches GitHub `Bass-LocalAlike/localalike-planner`, branch `main`. Every push to `main` runs `npm run check:cloudflare` and then `npx wrangler versions upload --config cloudflare/wrangler.web.jsonc --keep-vars --upload-source-maps=false`, so a merge produces a candidate version without a local build. It does not change live traffic: test the candidate and promote it as below. Preview builds for other branches are off. Settings are under the Worker's Settings, Builds; the build uses the API token named `localalike-planner build token`.
+
+The Cloudflare Artifacts repository `localalike/localalike-planner` is an older copy, no longer receives this work and no longer triggers builds. To go back to it, disconnect GitHub there and connect that repository with the same branch, commands, root `/` and token.
 
 ## Release procedure
 
