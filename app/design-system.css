@@ -924,3 +924,12 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 160px 190px auto!important;gap:8px 16px!important}
  .company-shell .master-queue-row>span:first-child>.la-web-source {max-width:none!important;overflow:visible!important}
 }
+/* Names show in full: no trailing ellipsis in lists. Length is capped where the name is typed (80 characters). */
+.company-shell .sales-project-cell>strong,.company-shell .master-queue-row>span:first-child>strong,.company-shell .pipeline-mobile-record .pipeline-mobile-copy>strong,.company-shell .request-list>:is(button,a)>span:first-child>strong {display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;overflow-wrap:anywhere;max-width:none!important}
+.company-shell .unified-sales-table td {white-space:normal!important;text-overflow:clip!important;overflow:visible!important;overflow-wrap:anywhere;vertical-align:middle}
+.company-shell .unified-sales-table td:nth-child(n+5) {white-space:nowrap!important}
+.company-shell .unified-sales-table th:nth-child(2) {width:17%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:13%!important}
+.company-shell .wm-list-full>.wm-row :is(strong,small) {white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.record-page .field-count {font-size:12px;font-weight:400;color:var(--muted-foreground)}.company-shell .unified-sales-table th:nth-child(2) {width:14%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:11%!important}
