@@ -5,7 +5,7 @@ export const GRAPH = 'https://graph.facebook.com/v26.0';
 export type PageAsset = {id:string;name?:string;access_token?:string;tasks?:string[];instagram_business_account?:{id?:string;username?:string;name?:string}};
 export async function graph(path:string,token:string,params:Record<string,string>={},source:Source=path==='debug_token'?'permissions':'studio',pause?:()=>void) {
  const url=new URL(`${GRAPH}/${path}`);for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
- const response=await fetch(url,{signal:AbortSignal.timeout(15000),redirect:'error',headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+ const response=await fetch(url,{signal:AbortSignal.timeout(15000),redirect:'manual',headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
  const body=await response.json() as any;
  if(response.headers&&((metaPressure(response.headers)??0)>=80||[4,17,32,613,429].includes(body.error?.code||response.status)))pause?.();
  await observeMeta(response,source,body.error?.code);
