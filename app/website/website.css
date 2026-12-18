@@ -107,3 +107,5 @@
 .wm-more>.wm-fields{margin-top:2px}
 @media(max-width:640px){.wm-tabs button{min-height:44px}.wm-results a{min-width:44px;min-height:44px;display:grid;place-items:center}.website-manager .wm-filters>button:not([data-slot]){min-height:40px;padding-inline:14px}.wm-rowtools button{width:40px;height:40px}}
 .wm-rowfields>:not(.wm-narrow):not(select):not(img):not(.wm-thumb){flex:1 1 160px}
+/* Phone: each row is its own card, every field the full width, row tools on a line below. */
+@media(max-width:640px){.wm-rows{align-items:stretch}.wm-rowitem{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;padding:10px;border:1px solid var(--border);border-radius:12px}.wm-rowfields{flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:100%}.wm-rowfields>:not(.wm-narrow):not(select):not(img):not(.wm-thumb),.wm-rowfields>.wm-narrow,.wm-rowfields>select{flex:none;width:100%;max-width:none}.wm-rowtools{justify-content:flex-end;gap:4px}.wm-rows>button{align-self:stretch;justify-content:center}}
