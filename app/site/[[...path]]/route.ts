@@ -1,7 +1,7 @@
 import { renderSite } from "@/lib/website/render";
 import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
-import { stripeConfigured } from "@/lib/website/stripe";
+import { paymentsReady } from "@/lib/website/payment-keys";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase(), main = isSiteHost(host);
   const { site, live } = await publicSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
-  const page = renderSite({ site, base: main ? "" : "/site", today, indexable: main, origin: main ? `https://${host}` : url.origin, payments: live && stripeConfigured() && !!process.env.STRIPE_WEBHOOK_SECRET }, path.map((part) => part.toLowerCase()), url.searchParams);
+  const page = renderSite({ site, base: main ? "" : "/site", today, indexable: main, origin: main ? `https://${host}` : url.origin, payments: live && await paymentsReady() }, path.map((part) => part.toLowerCase()), url.searchParams);
   return new Response(page.html, {
     status: page.status,
     headers: {

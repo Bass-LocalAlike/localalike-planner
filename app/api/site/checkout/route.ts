@@ -1,7 +1,8 @@
 import { ContentError, quoteBooking } from "@/lib/website/model";
 import { isSiteHost } from "@/lib/website/hosts";
 import { attachSession, createOrder, markCheckoutFailed, newOrderId, validateCustomer } from "@/lib/website/orders";
-import { StripeError, createCheckoutSession, stripeConfigured } from "@/lib/website/stripe";
+import { StripeError, createCheckoutSession } from "@/lib/website/stripe";
+import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { publicSite } from "@/lib/website/store";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,8 @@ export async function POST(request: Request) {
     slug = /^[a-z0-9][a-z0-9-]{0,139}$/.test(value("trip")) ? value("trip") : "";
     if (value("company")) return back("invalid"); // hidden field that people leave empty
     if (!slug) return back("invalid");
-    if (!stripeConfigured() || !process.env.STRIPE_WEBHOOK_SECRET) return back("unavailable");
+    const keys = await stripeKeys();
+    if (!setupOf(keys).ready) return back("unavailable");
     const { site, live } = await publicSite();
     if (!live) return back("unavailable"); // never take payment against fallback content
     const trip = site.trips.find((item) => item.slug === slug);
@@ -36,7 +38,7 @@ export async function POST(request: Request) {
     const id = newOrderId(today);
     await createOrder(id, trip, quote, customer);
     try {
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${base}/booking/success?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` });
+      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${base}/booking/success?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       return redirect(session.url);
     } catch (error) {

@@ -1,7 +1,9 @@
 "use client";
 import {WebsiteSource} from '@/app/website/source';
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Save } from "lucide-react";
+import { Copy, RefreshCw, Save } from "lucide-react";
+import type { PaymentSetup } from "@/lib/website/stripe";
+import type { PaymentStatus } from "@/lib/website/payment-keys";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,7 +13,9 @@ import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/websi
 const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
 const FILTERS: { key: "open" | "paid" | "all"; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "all", label: "All" }];
-const money = (order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
+const KEY_STATE: Record<PaymentSetup["secretKey"], string> = { missing: "not added yet", invalid: "not a Stripe secret key (it should start with sk_test_ or sk_live_)", test: "added, test mode", live: "added, live mode" };
+const HOOK_STATE: Record<PaymentSetup["webhookSecret"], string> = { missing: "not added yet", invalid: "not a signing secret (it should start with whsec_)", set: "added" };
+const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
@@ -28,7 +32,20 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
     }catch(e){toast.error(e instanceof Error?e.message:"Check the pipeline before retrying.")}
     finally{setSaving(false)}
   }
-  const [orders, setOrders] = useState<Order[]>([]), [canEdit, setCanEdit] = useState(false), [ready, setReady] = useState(true);
+  const [orders, setOrders] = useState<Order[]>([]), [canEdit, setCanEdit] = useState(false), [setup, setSetup] = useState<PaymentStatus | null>(null);
+  const [canSetKeys, setCanSetKeys] = useState(false), [secretKey, setSecretKey] = useState(""), [webhookSecret, setWebhookSecret] = useState(""), [keysBusy, setKeysBusy] = useState(false);
+  async function sendKeys(payload: Record<string, string>, done: string) {
+    setKeysBusy(true);
+    try {
+      const response = await fetch("/api/website/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), body = await response.json() as { payments?: PaymentStatus; error?: string };
+      if (!response.ok || !body.payments) throw new Error(body.error || "Payment settings could not be saved.");
+      setSetup(body.payments); setSecretKey(""); setWebhookSecret(""); toast.success(done);
+    } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
+    finally { setKeysBusy(false); }
+  }
+  const saveKeys = () => sendKeys({ ...(secretKey.trim() ? { secretKey: secretKey.trim() } : {}), ...(webhookSecret.trim() ? { webhookSecret: webhookSecret.trim() } : {}) }, "Stripe keys saved");
+  const clearKeys = async () => { if (window.confirm("Remove the Stripe keys entered in Planner? Online payment stops unless keys are also set on the deployment.")) await sendKeys({ action: "clear" }, "Stripe keys removed"); };
+  const webhookUrl = typeof location === "undefined" ? "" : `${location.origin}/api/stripe/webhook`;
   const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open");
   const [openId, setOpenId] = useState(""), [handling, setHandling] = useState<HandlingState>("new"), [note, setNote] = useState(""), [saving, setSaving] = useState(false);
 
@@ -36,12 +53,12 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
     setLoading(true); setError("");
     try {
       const id=new URLSearchParams(location.search).get("order");
-      const response = await fetch("/api/website/orders"+(id?"?order="+encodeURIComponent(id):""), { cache: "no-store" }), body = await response.json() as { orders?: Order[]; canLink?:boolean; canEdit?: boolean; paymentsReady?: boolean; error?: string };
+      const response = await fetch("/api/website/orders"+(id?"?order="+encodeURIComponent(id):""), { cache: "no-store" }), body = await response.json() as { orders?: Order[]; canLink?:boolean; canEdit?: boolean; payments?: PaymentStatus; canSetKeys?: boolean; error?: string };
       if (!response.ok || !body.orders) throw new Error(body.error || "Bookings could not be loaded.");
       allowLink(!!body.canLink);
       const selected=body.orders.find(o=>o.id===id);
       if(selected){setOpenId(selected.id);setHandling(selected.handling);setNote(selected.staffNote)}
-      setOrders(body.orders); setCanEdit(!!body.canEdit); setReady(!!body.paymentsReady);
+      setOrders(body.orders); setCanEdit(!!body.canEdit); setSetup(body.payments || null); setCanSetKeys(!!body.canSetKeys);
     } catch (problem) { setError(problem instanceof Error ? problem.message : "Bookings could not be loaded."); }
     finally { setLoading(false); }
   }, []);
@@ -69,7 +86,27 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
   if (error) return <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div>;
   if (loading && !orders.length) return <div className="wm-empty">Loading bookings…</div>;
   return <>
-    {!ready && <p className="wm-notice">Online payment is not switched on yet: the Stripe keys have not been added to this deployment, so the website shows each trip's booking link instead of the payment form.</p>}
+    {setup && <section className="wm-notice wm-setup" aria-label="Online payment setup">
+      <strong>{!setup.ready ? "Online payment is off" : setup.webhookSecret === "invalid" ? "Check the webhook signing secret" : setup.secretKey === "test" ? "Online payment is on in test mode" : "Online payment is on"}</strong>
+      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Only Stripe test cards work and no real money moves. Enter the live keys to take real payments." : "Visitors can pay for trips on the website."}</p>
+      <ul>
+        <li>Secret key: {KEY_STATE[setup.secretKey]}{setup.secretKey !== "missing" && (setup.stored.secretKey ? ", entered in Planner" : ", from the deployment settings")}</li>
+        <li>Webhook signing secret: {HOOK_STATE[setup.webhookSecret]}{setup.webhookSecret !== "missing" && (setup.stored.webhookSecret ? ", entered in Planner" : ", from the deployment settings")}</li>
+      </ul>
+      {canSetKeys ? <details open={!setup.ready || undefined}>
+        <summary>{setup.ready ? "Change the Stripe keys" : "Enter the Stripe keys"}</summary>
+        <ol>
+          <li>In Stripe › Developers › Webhooks, add this endpoint for the four <code>checkout.session</code> events (completed, async_payment_succeeded, async_payment_failed, expired): <code>{webhookUrl}</code> <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(webhookUrl).then(() => toast.success("Copied"), () => toast.error("Could not copy"))}><Copy/> Copy</Button></li>
+          <li>Paste the secret key from Stripe › Developers › API keys and the signing secret of that endpoint below. Use the test keys first.</li>
+        </ol>
+        <form className="wm-keys" onSubmit={(event) => { event.preventDefault(); void saveKeys(); }}>
+          <label>Secret key<input type="password" autoComplete="off" spellCheck={false} placeholder="sk_test_… or sk_live_…" value={secretKey} onChange={(event) => setSecretKey(event.target.value)}/></label>
+          <label>Webhook signing secret<input type="password" autoComplete="off" spellCheck={false} placeholder="whsec_…" value={webhookSecret} onChange={(event) => setWebhookSecret(event.target.value)}/></label>
+          <div><Button type="submit" size="sm" disabled={keysBusy || (!secretKey.trim() && !webhookSecret.trim())}><Save/> {keysBusy ? "Saving…" : "Save keys"}</Button>{(setup.stored.secretKey || setup.stored.webhookSecret) && <Button type="button" variant="outline" size="sm" disabled={keysBusy} onClick={() => void clearKeys()}>Remove keys entered here</Button>}</div>
+        </form>
+        <p className="wm-hint">Leave a box empty to keep the key that is already saved. Keys are stored encrypted and are never shown again, here or anywhere in Planner.</p>
+      </details> : !setup.ready && <p className="wm-hint">An administrator can enter the Stripe keys on this page.</p>}
+    </section>}
     <div className="wm-grid">
       <aside className="wm-list" aria-label="Bookings">
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>

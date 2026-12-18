@@ -89,10 +89,25 @@ Rules worth knowing:
 1. In Stripe, create the webhook endpoint `https://<site host>/api/stripe/webhook` for the events
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed` and `checkout.session.expired`.
-2. Add two managed settings to the deployment: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
-   Use test-mode keys first. Never commit them.
-3. Redeploy, make a test booking with a Stripe test card, and confirm it appears as Paid in the
-   Bookings tab.
+2. An administrator (a role that can manage roles, with edit access to `website.bookings`) opens
+   the Bookings tab, pastes the secret key and the webhook signing secret into the setup panel and
+   saves. Use test-mode keys first. Never commit keys or paste them into chat.
+3. Make a test booking with a Stripe test card and confirm it appears as Paid in the Bookings tab.
+
+How the keys are held (`lib/website/payment-keys.ts`, `app/api/website/payments/route.ts`):
+
+- Saved keys go to the D1 table `website_payment_keys`, encrypted with `encryptValue`
+  (`lib/secure-value.ts`, key `META_ENCRYPTION_KEY`), with who saved them and when. If that
+  encryption key is missing, saving answers 503 and nothing is stored.
+- The route is write-only. Responses and the Bookings list carry only each key's state (missing,
+  malformed, test, live) and whether it came from Planner or the deployment, never a value.
+- A secret key is checked against Stripe (`GET /v1/balance`) before it is stored; a key Stripe
+  rejects is refused.
+- A key entered in Planner takes precedence over the deployment settings `STRIPE_SECRET_KEY` and
+  `STRIPE_WEBHOOK_SECRET`, which still work when nothing has been entered. "Remove keys entered
+  here" deletes the stored rows.
+- Keys are cached for 30 seconds per running copy of the app, so a change can take that long to
+  reach every visitor and the webhook.
 
 Not built: seat limits per departure, confirmation emails from us (Stripe sends its own receipt
 if enabled in the Stripe account), refunds from Planner, deposits, discount codes.
