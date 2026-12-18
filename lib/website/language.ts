@@ -108,7 +108,7 @@ const en: Record<string, string> = {
   เส้นทาง: "Breadcrumb",
   "Local Alike หน้าแรก": "Local Alike home",
   เมนูหลัก: "Main navigation",
-  "13 ปี": "13 years",
+  "15 ปี": "15 years",
   "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
@@ -116,7 +116,7 @@ const en: Record<string, string> = {
   "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400":
     "582/27 Soi Pho Pan, Lane 21, Din Daeng, Bangkok 10400",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
-  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี":
+  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี":
     "Plan a retreat, CSR project or workshop with our local partners.",
   ปรึกษาทีมงาน: "Talk to us",
   ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์:

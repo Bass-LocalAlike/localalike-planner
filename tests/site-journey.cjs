@@ -64,6 +64,24 @@ function load(file) {
 // Placeholder values in the shape Stripe uses; the test never reaches Stripe.
 process.env.STRIPE_SECRET_KEY="sk_test_"+"x".repeat(30);process.env.STRIPE_WEBHOOK_SECRET="whsec_"+"x".repeat(30)
 async function test() {
+  // An older database gets the corrected wording once; text edited in Planner is left alone.
+  {
+    const {seedSite}=load(path.resolve("lib/website/model.ts")), fresh=()=>{cache.delete(path.resolve("lib/website/store.ts"));return load(path.resolve("lib/website/store.ts"))}
+    const A="Have access to community tourism funds.", B="Community funding received from credit and sponsorships.", row=id=>db.prepare("SELECT data_json FROM website_content WHERE id=?").get(id).data_json
+    const put=(id,text,by)=>db.prepare("UPDATE website_content SET data_json=?,updated_by=? WHERE id=?").run(text,by,id)
+    assert.ok(!JSON.stringify(seedSite()).includes("13 ปี"))
+    await fresh().readDocs()
+    const story=row("page:our-story"), home=row("settings:main")
+    assert.ok(story.indexOf(B)<story.indexOf(A)&&story.indexOf("20 million")<story.indexOf(B)&&story.indexOf("1,500 people")<story.indexOf(A))
+    const oldStory=story.replace(A,"@@").replace(B,A).replace("@@",B), oldHome=home.replaceAll("15 ปี","13 ปี")
+    put("page:our-story",oldStory,"");put("settings:main",oldHome,"")
+    await fresh().readDocs();await fresh().readDocs()
+    assert.equal(row("page:our-story"),story);assert.equal(row("settings:main"),home)
+    put("page:our-story",oldStory,"staff");put("settings:main",oldHome,"staff")
+    await fresh().readDocs()
+    assert.equal(row("page:our-story"),oldStory);assert.equal(row("settings:main"),oldHome)
+    put("page:our-story",story,"");put("settings:main",home,"");cache.clear()
+  }
   const client = load("app/api/site/requests/route.ts"),
     sales = load("app/api/website/requests/route.ts"),
     proposal = load("app/proposal/[key]/route.ts");
