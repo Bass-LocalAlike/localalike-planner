@@ -1126,3 +1126,22 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .list-pager[aria-busy] >span:first-child {color:var(--foreground);font-weight:600}
 .company-shell .list-pager-spinner {width:14px;height:14px}.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 24px 0 calc(var(--office-rail) + 38px)}
 @media(max-width:760px) {.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 16px 0}}
+
+/* My Requests rows: title, then reference and owner / deadline / priority together on the left; status pill stays right */
+.company-shell .request-list>button[class],.company-shell .request-list>button {display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;grid-template-rows:auto auto;align-items:center;gap:6px 0!important;text-align:left}
+.company-shell .request-list>button>span {display:contents!important}
+.company-shell .request-list>button>span:first-child>strong {grid-column:1/3;grid-row:1;min-width:0}
+.company-shell .request-list>button>span:first-child>small {grid-column:1;grid-row:2;white-space:nowrap}
+.company-shell .request-list>button>span:nth-child(2)>small {grid-column:2;grid-row:2;justify-self:start!important;text-align:left!important;min-width:0;overflow-wrap:anywhere;margin:0!important}
+.company-shell .request-list>button>span:nth-child(2)>small::before {content:"\00a0· "}
+.company-shell .request-list>button>span:nth-child(2)>.request-status {grid-column:3;grid-row:1/3;align-self:center;justify-self:end;margin:0 16px 0 24px!important}
+.company-shell .request-list>button>svg {grid-column:4;grid-row:1/3;align-self:center}
+@media(max-width:760px) {
+ .company-shell .request-list>button {grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto auto}
+ .company-shell .request-list>button>span:first-child>strong {grid-column:1/-1}
+ .company-shell .request-list>button>span:first-child>small {grid-column:1/-1;white-space:normal}
+ .company-shell .request-list>button>span:nth-child(2)>small {grid-column:1/-1;grid-row:3}
+ .company-shell .request-list>button>span:nth-child(2)>small::before {content:none}
+ .company-shell .request-list>button>span:nth-child(2)>.request-status {grid-column:1;grid-row:4;justify-self:start;margin:2px 0 0!important}
+ .company-shell .request-list>button>svg {grid-column:2;grid-row:4}
+}.company-shell .request-list>button>span>small {font-size:12px!important;line-height:18px!important;align-self:center}
