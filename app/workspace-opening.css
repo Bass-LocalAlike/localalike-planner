@@ -4,7 +4,7 @@
 .workspace-loading-icon {display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--border,#dedee3);border-radius:14px;background:var(--muted,#f0f0f3);color:var(--primary,#0066cc)}
 .workspace-loading-ring {animation:workspace-loading-turn 1s linear infinite}
 .workspace-opening p {margin:0;font-size:13px;font-weight:500;line-height:1.5;color:var(--muted-foreground,#626268)}
-.workspace-opening-action button {padding:9px 18px;border:0;border-radius:10px;background:var(--action-fill,#0066cc);color:var(--on-accent,#fff);font-size:13px;cursor:pointer}
+.workspace-opening-action button {padding:9px 18px;border:0;border-radius:10px;background:var(--action-fill,#2563eb);color:var(--on-action,#fff);font-size:13px;cursor:pointer}
 .workspace-opening-action button:focus-visible {outline:3px solid var(--ring,#0066cc);outline-offset:3px}
 .workspace-opening--content {min-height:clamp(280px,calc(100dvh - 210px),720px);background:transparent}
 .workspace-opening--content .workspace-opening-center {max-width:280px}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ListPager } from "@/components/list-pager";
 import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
 import { pageWindow } from "@/lib/list-pager";
-import { Copy, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, Copy, RefreshCw, Save } from "lucide-react";
 import type { PaymentSetup } from "@/lib/website/stripe";
 import type { PaymentStatus } from "@/lib/website/payment-keys";
 import { toast } from "sonner";
@@ -132,17 +132,17 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
       </div> : !setup.ready && <p className="wm-hint">An administrator can enter the Stripe keys on this page.</p>}
       </details>
     </section>}
-    <div className="wm-grid">
-      <aside className="wm-list" ref={listTop} aria-busy={loading} aria-label="Bookings">
+    <div className="wm-grid single">
+      {!current && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label="Bookings">
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
         <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
         {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{shortDate(order.travelDate) || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
         {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
         <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
-      </aside>
-      <section className="wm-editor">
-        {!current ? <div className="wm-empty">Choose a booking to see its details.</div> : <>
-          <header className="wm-editor-head"><div><h2>{current.customerName}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
+      </aside>}
+      {current && <section className="wm-editor">
+        {<>
+          <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={() => { if (!dirty || window.confirm("Discard the changes you have not saved?")) setPicked(null); }}><ArrowLeft/> All bookings</Button><div><h2>{current.customerName}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
           {current.booking?<a className="la-web-source" href={"/pipeline?booking="+encodeURIComponent(current.booking)}>Open Sales booking · {current.booking}</a>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Add paid order to pipeline</Button>}
@@ -164,7 +164,7 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
           </fieldset>
           <p className="wm-hint">{current.handledBy ? `Last updated by ${current.handledBy}. ` : ""}Refunds and payment changes are made in the Stripe dashboard; cancelling here does not refund the customer.</p>
         </>}
-      </section>
+      </section>}
     </div>
   </>;
 }

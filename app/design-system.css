@@ -1,37 +1,39 @@
-/* Local Alike interface foundation. Content is solid; only navigation uses material. */
+/* Local Alike interface foundation: white canvas, slate ink, hairline borders, one blue for action. */
 :root {
   color-scheme: light;
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
+  --background: #ffffff;
+  --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: #0066cc;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --action-fill: #0066cc;
+  --action-fill: #2563eb;
+  --action-hover: #1d4ed8;
+  --on-action: #ffffff;
   --on-accent: #ffffff;
-  --secondary: #ececef;
-  --secondary-foreground: #454549;
-  --muted: #f0f0f3;
-  --muted-foreground: #626268;
-  --subtle-foreground: #737379;
-  --accent: #e8f1fc;
-  --accent-foreground: #0054ad;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #334155;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --subtle-foreground: #64748b;
+  --accent: #eff6ff;
+  --accent-foreground: #1d4ed8;
   --destructive: #b42334;
   --destructive-foreground: #ffffff;
-  --border: #dcdce2;
-  --input: #c8c8d0;
-  --ring: #0066cc;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2563eb;
   --surface-raised: #ffffff;
-  --surface-inset: #eeeef1;
-  --material: rgb(255 255 255 / .9);
-  --rail: #ececef;
-  --scrim: rgb(0 0 0 / .34);
-  --shadow-rgb: 20 20 24;
-  --shadow-sm: 0 1px 3px rgb(var(--shadow-rgb) / .05);
-  --shadow-panel: 0 8px 32px rgb(var(--shadow-rgb) / .06);
-  --shadow-overlay: 0 24px 80px rgb(var(--shadow-rgb) / .19);
+  --surface-inset: #f8fafc;
+  --material: #ffffff;
+  --rail: #f8fafc;
+  --scrim: rgb(15 23 42 / .4);
+  --shadow-rgb: 15 23 42;
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-rgb) / .04);
+  --shadow-panel: 0 4px 16px rgb(var(--shadow-rgb) / .06);
+  --shadow-overlay: 0 12px 32px rgb(var(--shadow-rgb) / .12);
   --success: #167149;
   --success-soft: #e8f4ed;
   --success-border: #add4bd;
@@ -52,39 +54,41 @@
   --teal-soft: #e4f3f3;
   --teal-border: #a9d5d8;
   --teal-solid: #0f6e75;
-  --radius: .875rem;
-  --space-page: clamp(20px, 2.8vw, 40px);
+  --radius: .625rem;
+  --space-page: clamp(16px, 2.2vw, 32px);
 }
 .dark {
   color-scheme: dark;
-  --background: #161618;
-  --foreground: #f3f3f5;
-  --card: #222225;
-  --popover: #2b2b2f;
-  --primary: #80bcff;
-  --primary-foreground: #10233b;
-  --action-fill: #0865ca;
-  --secondary: #333338;
-  --secondary-foreground: #e0e0e5;
-  --muted: #29292d;
-  --muted-foreground: #b3b3bd;
-  --subtle-foreground: #a4a4af;
-  --accent: #26364b;
-  --accent-foreground: #a6cfff;
+  --background: #000000;
+  --foreground: #fafafa;
+  --card: #0a0a0a;
+  --popover: #111111;
+  --primary: #3b82f6;
+  --primary-foreground: #0b0f17;
+  --action-fill: #3b82f6;
+  --action-hover: #60a5fa;
+  --on-action: #0b0f17;
+  --secondary: #1c1c1f;
+  --secondary-foreground: #e4e4e7;
+  --muted: #141416;
+  --muted-foreground: #a1a1aa;
+  --subtle-foreground: #a1a1aa;
+  --accent: #1e293b;
+  --accent-foreground: #60a5fa;
   --destructive: #ff9ca6;
   --destructive-foreground: #351318;
-  --border: #404047;
-  --input: #62626d;
-  --ring: #80bcff;
-  --surface-raised: #2b2b2f;
-  --surface-inset: #1c1c1f;
-  --material: rgb(34 34 37 / .94);
-  --rail: #1c1c1f;
-  --scrim: rgb(0 0 0 / .64);
+  --border: #222225;
+  --input: #34343a;
+  --ring: #3b82f6;
+  --surface-raised: #111111;
+  --surface-inset: #050505;
+  --material: #000000;
+  --rail: #050505;
+  --scrim: rgb(0 0 0 / .6);
   --shadow-rgb: 0 0 0;
-  --shadow-sm: 0 1px 4px rgb(0 0 0 / .2);
-  --shadow-panel: 0 8px 32px rgb(0 0 0 / .12);
-  --shadow-overlay: 0 24px 80px rgb(0 0 0 / .5);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .2);
+  --shadow-panel: 0 4px 16px rgb(0 0 0 / .24);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / .4);
   --success: #83d8ab;
   --success-soft: #20392c;
   --success-border: #38654a;
@@ -119,75 +123,21 @@ button:disabled {cursor:not-allowed;}
 :where(h1,h2,h3) {text-wrap:balance;letter-spacing:-.025em;}
 :where(p,small,label) {overflow-wrap:anywhere;}
 :where(table,strong,time,.stat-value) {font-variant-numeric:tabular-nums;}
-:where(.panel,.ugc-panel,.master-panel,.sales-filter-panel,.planner-table-panel) {box-shadow:var(--shadow-sm);border-radius:20px;}
+:where(.panel,.ugc-panel,.master-panel,.sales-filter-panel,.planner-table-panel) {box-shadow:none;border-radius:12px;}
 :where([data-slot="dialog-content"],[data-slot="sheet-content"]) {background:var(--card);color:var(--foreground);border-color:var(--border);box-shadow:var(--shadow-overlay);}
 :where([data-slot="select-content"],[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="context-menu-content"]) {background:var(--popover);color:var(--popover-foreground);border-color:var(--border);box-shadow:var(--shadow-overlay);}
-:where([data-slot="button"]) {border-radius:10px;font-weight:600;min-height:36px;transition:background-color .14s,color .14s,box-shadow .14s;}
+:where([data-slot="button"]) {border-radius:8px;font-weight:600;min-height:36px;transition:background-color .14s,color .14s,box-shadow .14s;}
 :where([data-slot="button"]):active:not(:disabled) {translate:0 1px;}
-:where([data-slot="input"],[data-slot="textarea"],[data-slot="select-trigger"]) {border-radius:10px;}
+:where([data-slot="input"],[data-slot="textarea"],[data-slot="select-trigger"]) {border-radius:8px;}
 :where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) {margin-bottom:8px;}
-:where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) :is(h1,h2) {font-size:clamp(25px,2.1vw,32px);font-weight:650;letter-spacing:-.035em;line-height:1.2;}
+:where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) :is(h1,h2) {font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.3;}
 :where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) p {color:var(--muted-foreground);font-size:14px;line-height:1.5;}
-/* Navigation is visually quiet, with one selected page and a single blue accent. */
-.company-shell {--company-rail:76px;--company-menu:228px;--company-left:304px;--company-header:68px;background:var(--background)!important;}
-.company-shell.nav-collapsed {--company-left:76px;}
-.company-topbar {background:var(--material);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-color:var(--border);box-shadow:none;padding-inline:20px;gap:24px;}
-.company-identity {width:262px;gap:12px;}
-.company-logo {color:var(--foreground);}
-.company-logo img {width:36px;height:36px;border-radius:10px;}
-.company-logo>span {color:var(--muted-foreground);font-size:11px;}
-.company-logo strong {color:var(--foreground);font-size:16px;font-weight:650;letter-spacing:-.02em;}
-.company-breadcrumb {font-size:13px;color:var(--muted-foreground);}
-.company-breadcrumb strong {color:var(--foreground);}
-.company-navigation {background:var(--card);border-color:var(--border);}
-.company-rail {width:var(--company-rail);background:var(--rail);border-color:var(--border);padding:12px 6px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
-.company-rail>button {min-height:58px;border-radius:14px;color:var(--muted-foreground);gap:5px;margin-bottom:4px;}
-.company-rail>button>svg {width:21px;height:21px;stroke-width:1.6;}
-.company-rail>button>span {font-size:10px;font-weight:550;line-height:1.25;}
-.company-rail>button:hover {background:var(--secondary);color:var(--foreground);}
-.company-rail>button.selected {background:var(--card);color:var(--foreground);box-shadow:var(--shadow-sm);border-color:var(--border);}
-.company-rail>button.current-section>svg {color:var(--primary);}
-.company-submenu>header {padding:26px 20px 20px;}
-.company-submenu>header>span {font-size:10px;letter-spacing:.12em;color:var(--muted-foreground);}
-.company-submenu>header h2 {color:var(--foreground);font-size:22px;letter-spacing:-.03em;font-weight:650;margin:8px 0 5px;}
-.company-submenu>header p {font-size:12px;line-height:1.5;color:var(--muted-foreground);}
-.company-page-row {margin:3px 10px;border-radius:10px;}
-.company-page-row>button:first-child {min-height:40px;font-size:13px;color:var(--muted-foreground);font-weight:500;padding:9px 30px 9px 12px;gap:10px;}
-.company-page-row>button:first-child svg {width:17px;height:17px;stroke-width:1.7;}
-.company-page-row.selected {background:var(--accent);box-shadow:none;}
-.company-page-row.selected>button:first-child {color:var(--accent-foreground);font-weight:600;}
-.company-page-row:not(.selected):hover {background:var(--muted);}
-.company-page-row em {font-size:10px;color:var(--muted-foreground);background:var(--muted);font-style:normal;}
-.company-shortcuts>summary {font-size:12px;color:var(--muted-foreground);padding:12px;}
-.company-submenu>footer {padding:16px 20px;gap:12px;border-color:var(--border);}
-.company-submenu>footer>a {font-size:11px;color:var(--muted-foreground);}
-.company-submenu>footer>a:hover {color:var(--primary);}
-.company-menu-search {background:var(--surface-inset);border-color:transparent;border-radius:11px;height:38px;}
-.company-menu-search input {font-size:13px;color:var(--foreground);width:144px;}
-.company-menu-search kbd {border-color:var(--border);color:var(--muted-foreground);font-size:10px;}
-.company-header-actions {gap:10px;}
-.company-panel-toggle,.company-topbar .icon-button,.appearance-trigger {display:grid;place-items:center;width:38px;height:38px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted-foreground);flex:none;}
-.company-panel-toggle:hover,.company-topbar .icon-button:hover,.appearance-trigger:hover {background:var(--secondary);color:var(--foreground);}
-.appearance-trigger svg {width:19px;height:19px;stroke-width:1.7;}
 .appearance-menu {min-width:188px;padding:6px;border-radius:14px;z-index:150;font-size:13px;}
 .appearance-menu [data-slot="dropdown-menu-label"] {padding:8px 10px;color:var(--muted-foreground);font-size:12px;}
 .appearance-menu [role="menuitemradio"] {min-height:38px;border-radius:8px;gap:10px;}
 .appearance-menu [role="menuitemradio"]>svg {width:16px;height:16px;}
-.company-account>summary {width:36px;height:36px;border:1px solid var(--border);border-radius:50%;background:var(--secondary);color:var(--foreground);font-size:12px;}
-.company-account>div {background:var(--popover);border-color:var(--border);border-radius:16px;box-shadow:var(--shadow-overlay);}
-.company-account strong {color:var(--foreground);}
-.company-account small,.company-account a {color:var(--muted-foreground);}
-.company-search-results {top:60px;border-radius:18px;background:var(--popover);border-color:var(--border);box-shadow:var(--shadow-overlay);}
-.company-search-results :is(strong,button) {color:var(--foreground);}
-.company-search-results>div>button:hover {background:var(--accent);}
-.company-search-results small {color:var(--muted-foreground);}
-.company-search-dismiss,.company-mobile-backdrop {background:var(--scrim);}
-.company-shell>.workspace,.company-shell.sales-active>.sales-pipeline-page,.company-shell.sales-active>.itinerary-page,.company-shell.comments-active>.comments-page {padding:calc(var(--company-header) + 28px) var(--space-page) 48px!important;}
-.company-shell>.link-tracker-overlay {padding:28px var(--space-page)!important;}
-.company-shell .topbar {margin-bottom:24px!important;}
-.company-shell .topbar h1 {font-size:28px;font-weight:650;letter-spacing:-.035em;}
 /* Workspaces share the same hierarchy without expanding dense record rows. */
-.workspace-header {border-radius:18px;border-color:var(--border);background:var(--card);box-shadow:var(--shadow-sm);margin-bottom:20px;}
+.workspace-header {border-radius:12px;border-color:var(--border);background:var(--card);box-shadow:none;margin-bottom:16px;}
 .workspace-header-heading {padding:20px 20px 16px;gap:16px;}
 .workspace-header-title h1 {font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.25;}
 .workspace-header-title small {font-size:13px;line-height:1.5;margin-top:5px;}
@@ -200,37 +150,13 @@ button:disabled {cursor:not-allowed;}
 .workspace-metric>span,.workspace-metric>small {font-size:12px;color:var(--muted-foreground);}
 .workspace-header-toolbar,.workspace-header-filters,.workspace-header-navigation {padding:12px 20px;gap:8px;}
 .workspace-header-navigation>h3 {font-size:14px;}
-.workspace-header .studio-new-record {background:var(--action-fill);color:var(--on-accent);}
+.workspace-header .studio-new-record {background:var(--action-fill);color:var(--on-action);}
 .studio-content-editor .content-workspace-scroll {background:var(--background);}
 .ugc-kpis strong {font-variant-numeric:tabular-nums;letter-spacing:-.035em;}
 .ugc-tabs,.studio-view-switch {background:var(--surface-inset);border-radius:11px;padding:4px;}
 .ugc-tabs button,.studio-view-switch button {border-radius:8px;min-height:34px;}
 .ugc-tabs button.active,.studio-view-switch button.active {background:var(--card);color:var(--foreground);box-shadow:var(--shadow-sm);}
-@media (max-width:1150px) and (min-width:761px) {
- .company-shell {--company-menu:210px;--company-left:286px;}
- .company-shell.nav-collapsed {--company-left:76px;}
- .company-identity {width:244px;}
-}
 @media (max-width:760px) {
- .company-shell,.company-shell.nav-collapsed {--company-left:0px;--company-header:64px;--space-page:16px;}
- .company-topbar {padding-inline:12px;gap:8px;}
- .company-identity {width:auto;gap:6px;}
- .company-logo img {width:32px;height:32px;}
- .company-logo>span {font-size:10px;}
- .company-logo strong {font-size:13px;}
- .company-header-actions {gap:2px;}
- .company-mobile-trigger,.company-topbar .icon-button,.appearance-trigger,.company-menu-search {min-width:40px;width:40px;height:44px;}
- .company-mobile-trigger {color:var(--foreground);}
- .company-menu-search {background:transparent;border:0;}
- .company-menu-search:focus-within {background:var(--popover);}
- .company-account>summary {width:32px;height:32px;}
- .company-navigation {grid-template-columns:76px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);}
- .company-drawer-head {color:var(--foreground);border-color:var(--border);background:var(--card);}
- .company-drawer-head button {min-width:44px;min-height:44px;}
- .company-navigation .company-rail {width:76px;}
- .company-page-row>button:first-child {min-height:44px;}
- .company-shell>.workspace,.company-shell.sales-active>.sales-pipeline-page,.company-shell.sales-active>.itinerary-page,.company-shell.comments-active>.comments-page {padding:84px 16px 36px!important;}
- .company-shell .topbar h1 {font-size:24px;}
  .workspace-header-heading {padding:16px;flex-wrap:wrap;}
  .workspace-header-title h1 {font-size:22px;}
  .workspace-overview {padding:0 16px 16px;}
@@ -247,13 +173,9 @@ button:disabled {cursor:not-allowed;}
 @media (prefers-reduced-motion:reduce) {
  *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
 }
-@media (prefers-reduced-transparency:reduce) {
- .company-topbar {background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;}
-}
 @media (prefers-contrast:more) {
  :root {--muted-foreground:#44444a;--subtle-foreground:#505057;--border:#8b8b94;--input:#74747e;}
  .dark {--muted-foreground:#dedee5;--subtle-foreground:#d0d0da;--border:#8a8a96;--input:#a0a0ad;}
- .company-topbar {background:var(--card);backdrop-filter:none;}
 }
 @media print {
  :root,.dark {--background:white;--foreground:black;--card:white;--muted:#eee;--muted-foreground:#333;--border:#aaa;color-scheme:light;}
@@ -261,9 +183,6 @@ button:disabled {cursor:not-allowed;}
  .company-shell>.workspace {padding:0!important;}
 }
 /* Keep long navigation names readable and summary metrics in a full-width row. */
-.company-page-row>button:first-child>span {min-width:0;flex:1;overflow-wrap:normal;word-break:normal;line-height:1.45;}
-/* "Updating" shows as a small dot; the word stays for screen readers but can never spill out, whatever CSS loads later. */
-.company-page-row>button:first-child>em {position:absolute;right:32px;top:50%;transform:translateY(-50%);width:5px;height:5px;min-width:5px;margin:0;padding:0;border:0;border-radius:50%;background:var(--subtle-foreground);font-size:0;line-height:0;color:transparent;overflow:hidden;white-space:nowrap;}
 .workspace-header {display:block;}
 .workspace-header .workspace-header-heading {display:flex;}
 .workspace-metric>strong {overflow-wrap:normal;word-break:normal;}
@@ -273,29 +192,21 @@ button:disabled {cursor:not-allowed;}
 .ugc-tabs {width:fit-content;max-width:100%;border:0;gap:4px;overflow-x:auto;}
 .ugc-tabs button {border:0;border-radius:8px;padding:8px 16px;white-space:nowrap;}
 .ugc-tabs button.active {border:0;box-shadow:var(--shadow-sm);}
-@media(max-width:760px) {
- .company-panel-toggle {display:none;}
- .ugc-tabs button {padding:8px 10px;font-size:13px;}
-}
 /* Quiet secondary actions; saturated fills are reserved for the next action. */
-[data-slot="button"][data-variant="outline"] {border-color:var(--border);background:var(--card);color:var(--foreground);box-shadow:var(--shadow-sm);}
+[data-slot="button"][data-variant="outline"] {border-color:var(--border);background:var(--card);color:var(--foreground);box-shadow:none;}
 [data-slot="button"][data-variant="outline"]:hover:not(:disabled) {background:var(--muted);border-color:var(--input);}
 [data-slot="button"][data-variant="destructive"] {background:var(--danger-solid);color:var(--on-accent);}
 .studio-page {--studio-ready-surface:var(--action-fill);--studio-ready-label:var(--primary);}
-@media(max-width:760px) {
- .company-navigation:not(.mobile-open) {visibility:hidden;pointer-events:none;}
- .company-navigation.mobile-open {visibility:visible;pointer-events:auto;}
-}
 
 /* Group with surfaces and spacing; retain focus, validation and semantic selections. */
-:root {--border:#e6e6eb;--input:#d4d4dc}
-.dark {--border:#34343b;--input:#64646f}
-.company-shell :is(.panel,.ugc-panel,.master-panel,.sp-panel,.sales-filter-panel,.planner-table-panel,.kpi-panel,.kpi-card,.metric-card,.focus-card,.today-card,.sync-card,.studio-assign-panel,.workspace-header,.ideas-filters,.module-table-wrap) {border-color:transparent;box-shadow:none}
-.company-shell :is(.ugc-metric-grid,.ugc-overview-panels,.master-metrics,.sp-kpis,.marketing-overview-kpis,.performance-metrics,.sales-performance-metrics,.kpi-summary,.kpi-overview)>:is(button,section,article,div) {border-color:transparent;box-shadow:none}
-.company-shell [data-slot=button][data-variant=outline] {border-color:transparent;background:var(--muted);box-shadow:none}
-.company-shell [data-slot=button][data-variant=outline]:hover:not(:disabled) {border-color:transparent;background:var(--secondary)}
+:root {--border:#e2e8f0;--input:#cbd5e1}
+.dark {--border:#222225;--input:#34343a}
+.company-shell :is(.panel,.ugc-panel,.master-panel,.sp-panel,.sales-filter-panel,.planner-table-panel,.kpi-panel,.kpi-card,.metric-card,.focus-card,.today-card,.sync-card,.studio-assign-panel,.workspace-header,.ideas-filters,.module-table-wrap) {border:1px solid var(--border);box-shadow:none}
+.company-shell :is(.ugc-metric-grid,.ugc-overview-panels,.master-metrics,.sp-kpis,.marketing-overview-kpis,.performance-metrics,.sales-performance-metrics,.kpi-summary,.kpi-overview)>:is(button,section,article,div) {border:1px solid var(--border);box-shadow:none}
+.company-shell [data-slot=button][data-variant=outline] {border-color:var(--border);background:var(--card);box-shadow:none}
+.company-shell [data-slot=button][data-variant=outline]:hover:not(:disabled) {border-color:var(--input);background:var(--muted)}
 .company-shell :is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger]):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset);box-shadow:none}
-.company-shell :is([data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content],[data-slot=dropdown-menu-content],.notification-panel,.company-account>div) {border-color:transparent}
+.company-shell :is([data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content],[data-slot=dropdown-menu-content],.notification-panel,.company-account>div) {border-color:var(--border)}
 .company-shell table :is(td,th) {border-inline:0;border-block-color:color-mix(in srgb,var(--border) 50%,var(--card))}
 .company-shell :is(.ugc-table-tools,.ugc-filter-row,.ugc-action-panel,.studio-filter-strip,.sales-filter-head,.sales-filter-groups) {border-color:transparent}
 .company-shell :is(.ugc-table-tools,.ugc-filter-row,.master-controls,.sp-controls) :is(input,select):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset);box-shadow:none}
@@ -305,7 +216,7 @@ button:disabled {cursor:not-allowed;}
  .company-shell :is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=button][data-variant=outline]):not(:focus):not([aria-invalid=true]) {border-color:var(--input)}
  .company-shell table :is(td,th) {border-block-color:var(--border)}
 }
-.company-shell :is(.performance-overview>article,.performance-list,.ugc-connection,.ugc-form-section,.ugc-deliverable-form,.kpi-form,.tracker-detail-metrics>div) {border-color:transparent;box-shadow:none}
+.company-shell :is(.performance-overview>article,.performance-list,.ugc-connection,.ugc-form-section,.ugc-deliverable-form,.kpi-form,.tracker-detail-metrics>div) {border-color:var(--border);box-shadow:none}
 .company-shell :is(.ugc-field,.ugc-search,.ugc-connection,.master-field,.sp-commentary) :is(input,textarea,select):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset)}
 /* Tooltip portals need explicit theme surfaces, independent of generated utility classes. */
 [data-slot=tooltip-content] {z-index:160;max-width:220px;width:max-content;padding:7px 10px;border:0;border-radius:9px;background:var(--popover);color:var(--popover-foreground);font-size:12px;line-height:1.4;box-shadow:var(--shadow-panel);pointer-events:none}
@@ -317,3 +228,936 @@ summary.site-native-chevron::-webkit-details-marker{display:none}
 summary.site-native-chevron::marker{content:""}
 summary.site-native-chevron::before{content:"";display:inline-block;width:1em;height:1em;margin-inline-end:.25em;vertical-align:-.12em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m8 5 8 7-8 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(0deg)}
 details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
+
+/* Form fields: one look everywhere. A visible hairline, a calm surface, a clear focus ring and a
+   size that is comfortable to tap. Older page styles set their own borders and sizes, so the
+   shared look is marked important. A field whose wrapper already draws the box is left alone:
+   add the wrapper to the list below, or put data-plain on the field. Written by a script; keep
+   the selectors in step when editing by hand. */
+:root {--field-border:color-mix(in oklab,var(--foreground) 16%,transparent);--field-border-strong:color-mix(in oklab,var(--foreground) 32%,transparent);--field-surface:var(--card)}
+.dark {--field-border:color-mix(in oklab,var(--foreground) 18%,transparent);--field-border-strong:color-mix(in oklab,var(--foreground) 36%,transparent);--field-surface:color-mix(in oklab,var(--foreground) 4%,var(--background))}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *):not(:focus-visible):not([aria-invalid=true]) {border:1px solid var(--field-border)!important;background-color:var(--field-surface)!important;box-shadow:none!important}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *) {min-height:36px;border-radius:10px!important;color:var(--foreground);font-size:14px;line-height:1.4;transition:border-color .12s ease-out,box-shadow .12s ease-out}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),textarea):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *):not([data-slot]) {padding-inline:12px}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) textarea:not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *) {min-height:88px;padding-block:8px}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *):hover:not(:focus-visible):not(:disabled):not([aria-invalid=true]) {border-color:var(--field-border-strong)!important}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *):focus-visible {outline:0!important;border:1px solid var(--ring)!important;box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 28%,transparent)!important}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *)[aria-invalid=true] {border:1px solid var(--destructive)!important}
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *):disabled {opacity:.55;cursor:not-allowed}
+@media(max-width:760px) {
+ /* 16px stops iOS zooming the page when a field takes focus; 44px is the touch target. */
+ :is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=button],[type=submit],[type=image]),select,textarea,[data-slot=select-trigger]):not([data-slot=input-group-control],[cmdk-input],[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *) {min-height:44px!important;font-size:16px!important}
+}
+
+/* Every plain select carries the same chevron. */
+:is(.company-shell,[role=dialog],[data-slot=popover-content],[data-slot=sheet-content]) select:not([multiple],[size],.studio-view-select>select,[data-plain]):not(:is(.search-box,.ideas-search,.idea-colour-sliders,.idea-note-draft,.auto-note,.tracker-search,.tracker-copy-bar,.company-search-field,.company-menu-search,.project-link-tools,.studio-editor-title,[data-slot=dialog-title],.studio-status-select,.kpi-record-search-overlay,.kpi-filter-inputs,.pt-photo-input,.work-search,.ai-conversation form,.ai-command-composer,.ai-command-target,[data-slot=input-group],[cmdk-root],[data-plain]) *) {appearance:none;-webkit-appearance:none;padding-right:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238a8a93%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:16px!important;text-overflow:ellipsis}
+
+/* The search pill draws its own box; the field inside stays clear. */
+.company-shell :is(.search-box,.company-search-field,.company-menu-search,.work-search,.tracker-search,.ideas-search) input {background:transparent!important}
+
+/* Work toolbar on a computer: the search box keeps its room; the repeated page name gives way when the side panel is open. */
+.company-shell .workspace-command-tools {flex-shrink:0}
+@media(min-width:761px) and (max-width:1439px) {.company-shell:not(.nav-collapsed) .workspace-command-title {display:none}}
+
+/* Nothing in the link tracker, itinerary or calendar is set below 11px. */
+.company-shell :is(.tracker-folder-name small,.tracker-folder-count,.tracker-link-name small,.tracker-list-head span,.itinerary-page small,.auto-signal b) {font-size:11px}
+
+/* Phones: everything you tap is at least 44px tall, and nothing is set smaller than 12px. */
+@media(max-width:760px) {
+ .company-shell :is(button,[role=button],[role=tab],summary,a[data-slot=button],a[role=button]):not(.company-rail>button,[role=gridcell],[role=option],[role=switch],[role=checkbox],[data-slot=switch],[data-slot=checkbox],[data-slot=calendar] *,.rdp *,.sp-bar,.free-resize,.creative-review-pin,.creative-review-point-target,.idea-colour-trigger,[data-compact]) {min-height:44px}
+ .company-shell :is([data-slot=button][data-size^=icon],.icon-button,.studio-icon-button,.tracker-icon-button,button:has(>svg:only-child)):not(.sp-bar,[data-compact]) {min-width:44px}
+ .company-shell summary:not([class*=company-account]) {align-content:center}
+ .company-shell .member-row>:is(span,.member-actions) {grid-column:2;justify-self:start}
+ .company-shell .company-topbar :is(.company-mobile-trigger,.company-search-trigger,.icon-button,.appearance-trigger),.company-shell .company-header-actions>button {width:40px;min-width:40px;height:44px}
+ .company-shell .company-account>summary {width:40px;height:40px;min-height:40px;display:grid;place-items:center}
+ .company-shell .company-account>div a {min-height:44px;display:flex;align-items:center}
+ .company-shell .company-connected a,.company-shell :is(td,li,article) a:not([data-slot]):only-child {display:inline-flex;align-items:center;min-height:44px}
+ .company-shell :is([data-slot=popover-trigger],[data-slot=dropdown-menu-trigger],[data-slot=button]) {font-size:14px}
+ .company-shell :is(.studio-today-label,.studio-filter-notice,.ai-command-launcher span,.studio-new-record span,.tracker-folder-name small,.tracker-link-name small,.itinerary-page small,.ai-nav-short,.ai-view-tabs span,.studio-calendar-item time,.auto-signal b,.studio-calendar-overflow,.tracker-library-toolbar span,.tracker-list-head span,.tracker-domain,.tracker-builder-heading span) {font-size:12px}
+ .company-shell .ai-member strong {font-size:11px}
+ .company-shell :is(select,input,textarea) {max-width:100%}
+ .company-shell .connections-grid {grid-template-columns:minmax(0,1fr)}
+ .company-shell .connection-card {min-width:0;max-width:100%;overflow:hidden}
+ .company-shell .connection-card :is(.connection-actions,.connected-assets,.connected-assets>div) {flex-wrap:wrap;min-width:0}
+
+ /* Work toolbar: every row fills the width, main action first. */
+ .company-shell .workspace-command-bar {gap:8px!important;align-items:stretch}
+ .company-shell .workspace-command-bar>:is(.workspace-command-navigation,.workspace-command-tools,.workspace-command-menus,.workspace-command-primary) {flex:1 1 100%!important;width:100%!important;max-width:none!important;margin:0!important}
+ .company-shell .workspace-command-primary {order:1!important}
+ .company-shell .workspace-command-navigation {order:2!important;justify-content:space-between;gap:6px}
+ .company-shell .workspace-command-tools {order:3!important;gap:6px}
+ .company-shell .workspace-command-menus {order:4!important;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+ .company-shell .workspace-command-primary>* {display:flex;width:100%;justify-content:center}
+ .company-shell .workspace-command-menus>button {justify-content:center;border:1px solid var(--field-border);border-radius:10px;padding-inline:8px}
+ .company-shell .workspace-command-navigation>h3 {flex:1;min-width:0;text-align:center;font-size:14px}
+ .company-shell .workspace-command-navigation>button {min-width:44px}
+ .company-shell .workspace-command-tools>input {flex:1;min-width:0}
+
+ /* Sales performance: controls sit on a grid instead of wrapping where they fall. */
+ .company-shell .sp-heading .sp-controls {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
+ .company-shell .sp-heading .sp-controls>input {grid-column:span 2;width:100%}
+ .company-shell .sp-heading .sp-controls>select {grid-column:span 4;width:100%}
+ .company-shell .sp-heading .sp-controls>button {grid-column:span 2;padding-inline:6px;border:1px solid var(--field-border);border-radius:10px}
+ .company-shell .sp-heading .sp-controls>button svg {display:none}
+ .company-shell .sp-navigation {gap:8px}
+ .company-shell .sp-navigation>nav {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+ .company-shell .sp-navigation>nav>button {text-align:center}
+ .company-shell .sp-navigation .sp-controls {display:flex;flex-wrap:nowrap;gap:4px;width:100%}
+ .company-shell .sp-navigation .sp-controls>select {flex:1;min-width:0}
+ .company-shell .sp-navigation .sp-controls>button {flex:none}
+
+ /* Filter chips stay on one line and scroll sideways instead of wrapping. */
+ .company-shell :is(.sales-attention-bar,.master-workflow,.request-tabs) {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px;scroll-padding-inline:12px}
+ .company-shell :is(.sales-attention-bar,.master-workflow,.request-tabs)::-webkit-scrollbar {display:none}
+ .company-shell :is(.sales-attention-bar,.master-workflow,.request-tabs)>* {flex:none}
+
+ /* Two-way switches fill the row; stacked labels sit above their field. */
+ .company-shell .module-source-tabs {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin-bottom:16px}
+ .company-shell .module-source-tabs>* {text-align:center;justify-content:center}
+ .company-shell .kpi-project-select {flex-direction:column;align-items:stretch;gap:4px}
+ .company-shell .roles-page :is(form,.panel) :is(select,[data-slot=select-trigger]) {width:100%}
+}
+
+/* ───────────── Unified system ─────────────
+   One title per page, one button hierarchy, tab and filter rows that never wrap.
+   Older page styles set their own versions, so these rules come last. */
+
+/* Title: the shell names the page once. Phones read it in the top bar. */
+@media(min-width:761px) {.company-shell.master-workspace>.workspace>.topbar,.company-shell.structure-active .workspace>.topbar,.company-shell .studio-workspace>.topbar {display:flex!important}}
+.company-shell .studio-workspace:has(.studio-project-context)>.topbar,.company-shell>.workforce-workspace>.topbar,.company-shell>.ideas-workspace>.topbar,.company-shell:has(.ugc-page) .workspace>.topbar {display:none!important}
+.company-shell .workspace-command-title:not(:has(.studio-project-context)) {display:none!important}
+.company-shell :is(.eyebrow,.structure-eyebrow):has(+ :is(h1,h2,h3)) {display:none}
+@media(max-width:760px) {.company-shell .workspace>.topbar {display:none!important}}
+
+/* Buttons: solid blue for the one main action, hairline for the rest. */
+.company-shell [data-slot=button]:is([data-variant=default],:not([data-variant])),:is([role=dialog],[data-slot=sheet-content],[data-slot=popover-content]) [data-slot=button][data-variant=default],.company-shell :is(.request-primary,.structure-action,.studio-new-record) {border:1px solid transparent;background:var(--action-fill);color:var(--on-action);box-shadow:none}
+.company-shell [data-slot=button]:is([data-variant=default],:not([data-variant])):hover:not(:disabled),:is([role=dialog],[data-slot=sheet-content],[data-slot=popover-content]) [data-slot=button][data-variant=default]:hover:not(:disabled),.company-shell :is(.request-primary,.structure-action,.studio-new-record):hover:not(:disabled) {background:var(--action-hover);border-color:transparent}
+.company-shell [data-slot=button][data-variant=ghost] {border:1px solid transparent;background:transparent;color:var(--muted-foreground);box-shadow:none}
+.company-shell [data-slot=button][data-variant=ghost]:hover:not(:disabled) {background:var(--muted);color:var(--foreground)}
+.company-shell [data-slot=button]:disabled {opacity:.5}
+
+/* Two or three choices: a segmented control. */
+.company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch) {display:inline-flex;grid-template-columns:none;align-items:center;gap:2px;width:auto;max-width:100%;margin:0;padding:3px;border:0;border-radius:10px;background:var(--muted);box-shadow:none;overflow-x:auto;scrollbar-width:none}
+.company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button {flex:1 0 auto;min-width:0;min-height:32px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font-size:13px;font-weight:550;line-height:1.3;white-space:nowrap;box-shadow:none}
+.company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button:hover {color:var(--foreground)}
+.company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button:is(.active,[aria-pressed=true],[aria-selected=true]) {background:var(--card);color:var(--foreground);font-weight:600;box-shadow:0 0 0 1px var(--border),var(--shadow-sm)}
+.company-shell .module-source-tabs {margin-bottom:16px}
+@media(max-width:760px) {
+ .company-shell :is(.module-source-tabs,.pipeline-mode-switch,.studio-view-switch) {display:flex;width:100%}
+ .company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button {min-height:40px;font-size:14px}
+}
+
+/* Four or more: one row that scrolls sideways. Tabs for views, pills for filters. */
+.company-shell :is(.request-tabs,.sales-attention-strip) {display:flex;flex-wrap:nowrap;align-items:center;min-width:0;margin:0;padding:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;white-space:nowrap}
+.company-shell :is(.request-tabs,.sales-attention-strip)::-webkit-scrollbar {display:none}
+.company-shell :is(.request-tabs,.sales-attention-strip)>button {flex:none}
+.company-shell .request-tabs {gap:4px;border-bottom:1px solid var(--border)}
+.company-shell .request-tabs>button {min-height:40px;margin-bottom:-1px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted-foreground);font-size:13.5px;font-weight:550}
+.company-shell .request-tabs>button:hover:not(:disabled) {color:var(--foreground);border-color:transparent;border-bottom-color:var(--input)}
+.company-shell .request-tabs>button[aria-pressed=true] {color:var(--accent-foreground);background:transparent;border-bottom-color:var(--primary);font-weight:600}
+.company-shell .sales-attention-strip {gap:6px;flex:1}
+.company-shell .sales-attention-bar button {min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--secondary-foreground);font-size:13px;font-weight:500;white-space:nowrap}
+.company-shell .sales-attention-bar button:hover {border-color:var(--input);color:var(--foreground)}
+.company-shell .sales-attention-strip>button[aria-pressed=true] {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
+@media(max-width:760px) {
+ .company-shell :is(.request-tabs,.sales-attention-strip) {margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+ .company-shell .request-tabs>button {min-height:44px}
+ .company-shell .sales-attention-bar button {min-height:40px;font-size:14px}
+}
+
+/* Sales pipeline */
+.company-shell .sales-pipeline-head {display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.company-shell .unified-sales-head>div:first-child {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-width:0}
+.company-shell .sales-pipeline-head p {margin:0;font-size:13px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.company-shell .pipeline-mode-switch>button.active {background:var(--card);color:var(--foreground)}
+.company-shell .sales-head-buttons {display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:auto;min-width:0}
+.company-shell .sales-page-search {position:relative;display:block;width:240px;min-width:0}
+.company-shell .sales-page-search>svg {position:absolute;z-index:1;top:50%;left:11px;width:16px;height:16px;translate:0 -50%;color:var(--muted-foreground);pointer-events:none}
+.company-shell .sales-page-search input {padding-left:36px!important}
+.company-shell .sales-head-buttons>button:not([data-variant=outline]) {background:var(--action-fill);color:var(--on-action)}
+.company-shell .sales-attention-bar {display:flex;flex-wrap:nowrap;align-items:center;gap:8px 12px;margin:0 0 16px;padding:0;overflow:visible}
+.company-shell .sales-attention-actions {display:flex;flex:none;gap:6px}
+.company-shell .sales-attention-actions>button {display:inline-flex;align-items:center;gap:6px;border-radius:8px}
+.company-shell .sales-table-title {display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.company-shell .sales-table-title>h3 {display:flex;align-items:baseline;gap:8px;margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.company-shell .sales-table-title>h3>span {font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.company-shell .sales-table-title>span {order:2;margin-left:auto;font-size:12px;color:var(--muted-foreground)}
+.company-shell .sales-table-title>select {order:3;width:auto;min-width:160px}
+@media(max-width:760px) {
+ .company-shell .sales-pipeline-head {align-items:stretch}
+ .company-shell .unified-sales-head>div:first-child,.company-shell .sales-head-buttons {width:100%}
+ .company-shell .sales-head-buttons {flex-wrap:wrap}
+ .company-shell .sales-page-search {flex:1 1 100%;width:100%}
+ .company-shell .sales-head-buttons>button {flex:1}
+ .company-shell .sales-head-buttons>button:not([data-variant=outline]) {order:-1;flex:1 1 100%}
+ .company-shell .sales-attention-bar {flex-wrap:wrap}
+ .company-shell .sales-attention-strip {flex:1 1 100%}
+ .company-shell .sales-attention-actions {flex:1 1 100%}
+ .company-shell .sales-attention-actions>button {flex:1;justify-content:center}
+ .company-shell .sales-table-title>span {order:4;flex:1 1 100%;margin:0}
+ .company-shell .sales-table-title>select {flex:1 1 100%;margin:0}
+}
+
+/* Requests */
+.company-shell .request-workspace {gap:16px}
+.company-shell .request-workspace>header {align-items:center}
+.company-shell .request-workspace>header h2 {font-size:17px;font-weight:650;margin:0 0 4px}
+.company-shell .request-tools {flex-wrap:nowrap;gap:8px}
+.company-shell .request-workspace button {border-radius:8px;min-height:36px}
+.company-shell .request-workspace button:hover:not(:disabled) {border-color:var(--input)}
+.company-shell .request-list-heading h2 {font-size:15px;font-weight:650}
+.company-shell :is(.request-list,.request-editor,.request-empty) {border-radius:12px}
+.company-shell .request-workspace :is(.coordinator-attention,details.request-external) {border:1px solid var(--border);border-radius:12px;background:var(--card)}
+@media(max-width:760px) {
+ .company-shell .request-workspace>header {flex-direction:column;align-items:stretch;gap:12px}
+ .company-shell .request-tools>button {flex:1}
+ .company-shell .request-tools>.request-primary {order:-1;flex:2}
+}
+
+/* Team and other database pages */
+.company-shell .module-page-head {align-items:center;gap:12px;margin-bottom:16px}
+.company-shell .module-page-head p {font-size:13px}
+@media(max-width:760px) {
+ .company-shell .module-page-head {flex-direction:column;align-items:stretch}
+ .company-shell .module-page-head>div:last-child>button {flex:1}
+ .company-shell .module-page-head>div:last-child>button:not([data-variant=outline]) {order:-1;flex:2}
+}
+/* Workspace toolbar: one row of controls, then one quiet row for the date range and the summary */
+.company-shell .workspace-header.workspace-command {display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"tools menus primary" "nav notice notice";align-items:center;gap:8px 10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:none}
+.company-shell .workspace-command-bar {display:contents!important}
+.company-shell .workspace-command-tools {grid-area:tools;display:flex;align-items:center;gap:8px;min-width:0}
+.company-shell .workspace-command-menus {grid-area:menus;display:flex;align-items:center;gap:2px}
+.company-shell .workspace-command-primary {grid-area:primary}
+.company-shell .workspace-command-navigation {grid-area:nav;display:flex;align-items:center;gap:6px;min-width:0}
+.company-shell .workspace-command-notice {grid-area:notice;padding:0;min-width:0;display:flex;justify-content:flex-end}
+.company-shell .workspace-command-notice:empty {display:none}
+.company-shell .workspace-command-tools>input {flex:1 1 160px;min-width:120px;width:auto;height:36px;padding-inline:12px;border:1px solid var(--input);border-radius:8px;background:var(--card);font-size:13px}
+.company-shell .workspace-command-tools :is(select,.studio-view-select>select) {height:36px;min-height:36px;border-radius:8px;font-size:13px}
+.company-shell .workspace-command-tools .work-type-selector {flex:0 1 185px;min-width:132px;border:1px solid var(--input);background-color:var(--card)}
+.company-shell .workspace-command-menus>button {height:36px;min-height:36px;padding-inline:10px;border:0;border-radius:8px;background:transparent;color:var(--muted-foreground);font-size:13px;font-weight:500}
+.company-shell .workspace-command-menus>button:is(:hover,[aria-expanded=true]) {background:var(--muted);color:var(--foreground)}
+.company-shell .workspace-command-primary>* {height:36px;min-height:36px;padding-inline:14px;border-radius:8px;font-size:13px;font-weight:600}
+.company-shell .workspace-command-navigation>button {height:32px;min-height:32px;border:1px solid var(--border);background:var(--card);box-shadow:none}
+.company-shell .workspace-command-navigation>h3 {margin:0;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.company-shell .workspace-command-notice .studio-filter-notice {margin:0;font-size:12.5px}
+.company-shell .workspace-summary-strip {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0;margin:0;padding:0!important;border:0!important;background:none!important;color:var(--muted-foreground);font-size:12.5px;line-height:1.4}
+.company-shell .workspace-summary-strip>span+span::before {content:"·";margin-inline:8px;color:var(--border-strong,var(--input))}
+.company-shell .workspace-summary-strip b {color:var(--foreground);font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:1100px) and (min-width:761px) {
+ .company-shell:not(.nav-collapsed) .workspace-header.workspace-command {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tools primary" "nav menus" "notice notice"}
+ .company-shell:not(.nav-collapsed) .workspace-command-menus {justify-content:flex-end}
+ .company-shell:not(.nav-collapsed) .workspace-command-notice {justify-content:flex-start}
+}
+@media(max-width:760px) {
+ .company-shell .workspace-header.workspace-command {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nav primary" "tools tools" "menus menus" "notice notice";gap:8px;padding:10px}
+ .company-shell .workspace-command-bar>:is(.workspace-command-navigation,.workspace-command-primary) {width:auto!important}
+ .company-shell .workspace-command-navigation {justify-content:flex-start!important;gap:4px}
+ .company-shell .workspace-command-navigation>h3 {flex:0 1 auto!important;font-size:13px!important;text-align:left;overflow:hidden;text-overflow:ellipsis}
+ .company-shell .workspace-command-navigation>button {min-width:36px!important;height:36px;min-height:36px;padding-inline:8px}
+ .company-shell .workspace-command-primary>* {width:auto!important;height:36px}
+ .company-shell .workspace-command-tools {flex-wrap:nowrap!important}
+ .company-shell .workspace-command-tools .work-type-selector {flex:1 1 0!important;min-width:0!important}
+ .company-shell .workspace-command-tools .studio-view-select {width:92px}
+ .company-shell .workspace-command-tools>input {flex:1 1 0!important;min-width:0!important;font-size:16px}
+ .company-shell .workspace-command-menus {display:flex!important;gap:2px;margin-inline:-6px!important;width:auto!important}
+ .company-shell .workspace-command-menus>button {border:0!important;justify-content:flex-start;height:32px;min-height:32px}
+ .company-shell .workspace-command-notice,.company-shell .workspace-summary-strip {justify-content:flex-start}
+}
+/* Agenda (phone and narrow) task rows: hairline day cards, two crisp lines per record */
+.studio-agenda-meta {display:none}
+.company-shell .studio-calendar-agenda {gap:10px!important;padding:0;background:transparent}
+.company-shell .studio-calendar.studio-calendar-compact:has(>.studio-calendar-agenda) {container-type:inline-size}
+@container(max-width:800px) {
+ .company-shell .studio-calendar-compact {border:0!important;background:transparent!important;border-radius:0!important;overflow:visible}
+ .company-shell .studio-calendar-agenda>section {padding:0!important;border:1px solid var(--border)!important;border-radius:12px;background:var(--card)!important;overflow:hidden}
+ .company-shell .studio-calendar-agenda>section.studio-today {border-color:color-mix(in srgb,var(--primary) 45%,var(--border))!important}
+ .company-shell .studio-calendar-agenda>section>h3 {display:flex;align-items:center;gap:8px;margin:0!important;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px!important;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+ .company-shell .studio-calendar-agenda .studio-today-label {margin:0;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--accent-foreground);font-size:11px;font-weight:600}
+ .company-shell .studio-calendar-agenda>section>div {border-bottom:1px solid var(--border)}
+ .company-shell .studio-calendar-agenda>section>div:last-child {border-bottom:0}
+ .company-shell .studio-calendar-agenda>section>div:empty {display:none}
+ .company-shell .studio-page .studio-calendar-compact .studio-calendar-agenda .studio-calendar-item.studio-record-item[class][class] {display:grid!important;grid-template-columns:8px minmax(0,1fr);grid-template-areas:"dot title" ". meta" ". extra";align-items:start;gap:4px 10px;width:100%;height:auto!important;min-height:56px;margin:0!important;padding:11px 14px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:var(--foreground)}
+ .company-shell .studio-page .studio-calendar-compact .studio-calendar-agenda .studio-calendar-item.studio-record-item[class][class]:hover {background:var(--muted)!important}
+ .company-shell .studio-calendar-agenda .studio-calendar-item::before {content:"";grid-area:dot;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--muted-foreground)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item:is(.studio-state-urgent,.studio-state-priority)::before {background:var(--danger,#dc2626)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item.studio-state-blocked::before {background:var(--warning,#d97706)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item:is(.studio-state-active,.studio-state-ready,.studio-state-publish)::before {background:var(--primary)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item.studio-state-done::before {background:var(--success,#16a34a)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item>.studio-calendar-title {grid-area:title;display:flex!important;align-items:center;gap:6px;min-width:0;width:auto!important}
+ .company-shell .studio-calendar-agenda .studio-calendar-item>.studio-calendar-title strong {font-size:14px!important;font-weight:600;line-height:1.35;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;color:var(--foreground)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item>.studio-calendar-title>svg {flex:none;color:var(--muted-foreground)}
+ .company-shell .studio-calendar-agenda .studio-calendar-item:has(>.studio-agenda-meta)>.studio-record-status {display:none!important}
+ .company-shell .studio-calendar-agenda .studio-calendar-item>:not(.studio-calendar-title,.studio-agenda-meta) {grid-column:2}
+ .company-shell .studio-calendar-agenda .studio-agenda-meta {grid-area:meta;display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;line-height:1.3;color:var(--muted-foreground)}
+ .company-shell .studio-agenda-pill {flex:0 1 auto;min-width:0;padding:2px 8px;border-radius:999px;background:var(--muted);color:var(--foreground);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .company-shell .studio-agenda-priority {font-weight:600;color:var(--foreground);white-space:nowrap}
+ .company-shell .studio-agenda-status {white-space:nowrap}
+ .company-shell .studio-agenda-status:is(.tone-urgent,.tone-priority) {color:var(--danger,#dc2626);font-weight:600}
+ .company-shell .studio-agenda-owner {margin-left:auto;flex:none}
+ .company-shell .studio-agenda-owner>i {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-foreground);font-size:10px;font-weight:700;font-style:normal;letter-spacing:.02em}
+ .company-shell .studio-agenda-meta>time {flex:none;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+ .company-shell .studio-agenda-meta>.studio-agenda-owner+time {margin-left:0}
+ .company-shell .studio-agenda-meta>:not(.studio-agenda-owner)+time {margin-left:auto}
+}
+@media(max-width:760px) {
+ .company-shell .workspace-header.workspace-command {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nav nav" "tools tools" "menus primary" "notice notice"}
+ .company-shell .workspace-command-navigation>h3 {flex:1 1 auto!important;text-align:center}
+ .company-shell .workspace-command-tools :is(select,.studio-view-select>select) {font-size:14px;padding-inline:10px 26px}
+}@media(max-width:760px) {
+ .company-shell .workspace-command-menus {margin-inline:-4px 0!important;gap:0!important;min-width:0}
+ .company-shell .workspace-command-menus>button {padding-inline:6px!important;gap:4px;font-size:13px}
+ .company-shell .workspace-command-primary>* {height:36px!important;min-height:36px!important}
+}@container(max-width:800px) {
+ .company-shell .studio-calendar-agenda .studio-calendar-item>.studio-card-progress:not(:has(*)) {display:none!important}
+ .company-shell .studio-page .studio-calendar-compact .studio-calendar-agenda .studio-calendar-item.studio-record-item[class][class] {min-height:0;gap:5px 10px}
+ .company-shell .studio-calendar-agenda .studio-agenda-meta>* {align-self:center}
+ .company-shell .studio-calendar-agenda .studio-agenda-meta>time {line-height:22px}
+}
+@media(max-width:760px) {
+ .company-shell .workspace-command-tools :is(select,.studio-view-select>select)[class],.company-shell .workspace-command-tools .studio-view-select>select {font-size:14px!important}
+ .company-shell .workspace-command-tools .work-type-selector {flex:1.4 1 0!important}
+}
+/* Phone top bar: the title gives way before the actions do */
+@media(max-width:760px) {
+ .company-topbar .company-breadcrumb {flex:1 1 0;min-width:0}
+ .company-topbar .company-header-actions {flex:none;margin-left:0}
+ .company-topbar .company-header-actions>:is(button,.notification-wrap),.company-topbar .company-header-actions .notification-wrap>button {width:40px;min-width:40px}
+}
+
+/* Requests: every collapsible section is the same hairline card */
+.company-shell .request-workspace>details {margin:0;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:none;overflow:hidden}
+.company-shell .request-workspace>details>summary {display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:0;background:transparent;font-size:13.5px;font-weight:600;color:var(--foreground);cursor:pointer;list-style:none}
+.company-shell .request-workspace>details>summary::-webkit-details-marker {display:none}
+.company-shell .request-workspace>details>summary:hover {background:var(--muted)}
+.company-shell .request-workspace>details[open]>summary {border-bottom:1px solid var(--border)}
+.company-shell .request-workspace>details>:not(summary) {margin:12px 14px}
+.company-shell .request-workspace>details>.review-list-item {width:calc(100% - 28px);margin:8px 14px}
+.company-shell .request-workspace {display:grid;gap:12px}
+.company-shell .request-workspace>.request-list-heading {margin-top:8px}
+@media(max-width:760px) {
+ .company-shell .request-workspace>header p {margin:0;font-size:13px}
+ .company-shell .request-list>button {padding:12px 14px}
+ /* Pipeline: main action and refresh share a row, search sits under them */
+ .company-shell .sales-head-buttons>button:not([data-variant=outline]) {order:-2;flex:2 1 0}
+ .company-shell .sales-head-buttons>button[data-variant=outline] {order:-1;flex:1 1 0}
+ .company-shell .sales-page-search input {font-size:16px}
+}
+/* Sales pipeline table: the project gets the room, dates and money stay on one line */
+.company-shell .unified-sales-table {width:100%!important;min-width:920px!important;table-layout:fixed;font-size:13px}
+.company-shell .unified-sales-table :is(th,td) {padding:10px 12px!important;overflow-wrap:normal;vertical-align:middle;border:0}
+.company-shell .unified-sales-table :is(th,td):first-child {padding-left:16px!important}
+.company-shell .unified-sales-table th:nth-child(1) {width:auto!important}
+.company-shell .unified-sales-table th:nth-child(2) {width:16%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:11%!important}
+.company-shell .unified-sales-table th:nth-child(4) {width:112px!important}
+.company-shell .unified-sales-table th:nth-child(5) {width:110px!important}
+.company-shell .unified-sales-table th:nth-child(6),.company-shell .unified-sales-table th:nth-child(7) {width:98px!important}
+.company-shell .unified-sales-table th:last-child {width:44px!important;padding:0!important}
+.company-shell .unified-sales-table td:nth-child(n) {width:auto!important}
+.company-shell .unified-sales-table thead tr {border-bottom:1px solid var(--border)}
+.company-shell .unified-sales-table th {height:38px;background:var(--rail);color:var(--muted-foreground);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+.company-shell .unified-sales-table tbody tr {border-bottom:1px solid var(--border)}
+.company-shell .unified-sales-table tbody tr:last-child {border-bottom:0}
+.company-shell .unified-sales-table tbody tr:hover td {background:var(--muted)}
+.company-shell .unified-sales-table td {color:var(--secondary-foreground);line-height:1.4;white-space:normal}
+.company-shell .unified-sales-table td:nth-child(2) {font-weight:500;color:var(--foreground)}
+.company-shell .unified-sales-table td:nth-child(2),.company-shell .unified-sales-table td:nth-child(3) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-shell .unified-sales-table td:nth-child(n+5):not(:last-child) {white-space:nowrap;font-variant-numeric:tabular-nums}
+.company-shell .unified-sales-table td:nth-child(5),.company-shell .unified-sales-table th:nth-child(5) {text-align:right}
+.company-shell .unified-sales-table .sales-money {font-weight:600;color:var(--foreground)}
+.company-shell .unified-sales-table td:last-child {padding:0 8px 0 0!important;text-align:right}
+.company-shell .unified-sales-table td:last-child button {width:32px;height:32px;border-radius:8px;color:var(--muted-foreground)}
+.company-shell .sales-project-cell {display:grid;gap:3px;min-width:0}
+.company-shell .sales-project-cell>strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--foreground)}
+.company-shell .sales-project-cell>.la-web-source {justify-self:start;gap:5px;padding:0;border-radius:0;background:none;color:var(--accent-foreground);font-size:12px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.company-shell .sales-project-cell>.la-web-source svg {width:13px;height:13px;padding:0;background:none;color:currentColor}
+.company-shell .sales-project-cell>.la-web-source[data-muted=true] {display:none}
+.company-shell .unified-sales-table .sales-status {display:inline-block;max-width:100%;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+/* Collapsible section cards: one look everywhere (44px row, same chevron, hairline) */
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews) {margin:0 0 12px;padding:0!important;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--card);box-shadow:none!important;overflow:hidden}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary {display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 16px!important;font-size:14px;font-weight:600;line-height:1.3;color:var(--foreground);cursor:pointer;list-style:none}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary::-webkit-details-marker {display:none}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary::marker {content:""}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary::before {content:"";flex:none;display:block;width:16px;height:16px;margin:0;background:var(--muted-foreground);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 6 6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .15s ease-out}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)[open]>summary::before {transform:rotate(90deg)}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary:hover {background:var(--muted)}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)[open]>summary {border-bottom:1px solid var(--border)}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary>strong {font-weight:600;font-variant-numeric:tabular-nums}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary>span {font-size:13px;font-weight:400;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-shell .workspace details:is(.web-inbox,.master-quality)>:not(summary) {margin:12px 16px}
+.company-shell .sales-attention-bar {margin:0 0 12px}
+/* The pipeline has its own search; the generic content search is redundant there */
+.company-shell .workspace:has(.sales-page-search)>.topbar .top-actions {display:none}
+.company-shell .workspace>.topbar {min-height:36px;margin-bottom:16px;align-items:center}
+/* One control size on desktop: 36px high, 13.5px text, 8px radius, 12px inner padding */
+@media(min-width:761px) {
+ .company-shell .workspace :is([data-slot=button]:not([data-size=icon],[data-size=sm],[data-size=xs],[data-variant=link]),[data-slot=input],[data-slot=select-trigger],select,input:is([type=text],[type=search],[type=date],[type=number],[type=email],[type=url],:not([type]))) {height:36px;min-height:36px;border-radius:8px;font-size:13.5px;line-height:1.2}
+ .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.sales-table-title,.sales-attention-actions,.top-actions,.structure-header,.tracker-library-toolbar) :is(button,[data-slot=button],select,input,[data-slot=select-trigger]) {height:36px!important;min-height:36px!important;border-radius:8px!important;font-size:13.5px!important}
+ .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.structure-header) :is(button,[data-slot=button]) {padding-inline:14px;gap:6px;font-weight:550}
+ .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.structure-header) :is(button,[data-slot=button]) svg {width:15px;height:15px}
+ .company-shell .workspace select:not(.studio-view-select>select) {padding:0 32px 0 12px}
+ .company-shell .workspace :is([data-slot=input],input:is([type=text],[type=search],:not([type]))):not(.sales-page-search input,.search-box input) {padding-inline:12px}
+ .company-shell .sales-attention-bar .sales-attention-strip>button {min-height:32px!important;height:32px!important}
+}
+.company-shell .request-workspace>details {margin:0!important}
+.company-shell .request-list>button>span:nth-child(2) {text-align:right;justify-items:end}
+.company-shell .request-list>button {border-radius:0}
+/* ---- Detail pass: borders, panels, tables, chips, tabs ---- */
+:where(.company-shell) :where(*,::before,::after) {border-color:var(--border)}
+.company-shell .workspace :is(.panel,.wm-horizon,.wm-index,.wm-list,.wm-editor,.master-queue,.module-toolbar,.module-table-panel) {border:1px solid var(--border);border-radius:12px!important;box-shadow:none}
+.company-shell .workspace .module-toolbar {padding:12px 14px;margin-bottom:12px}
+.company-shell .workspace .module-toolbar>span {font-size:12.5px;font-weight:400;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* Tables share one header and one row rule */
+.company-shell .workspace table thead th {height:38px;padding-block:0;background:var(--rail);color:var(--muted-foreground);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;border-bottom:1px solid var(--border)}
+.company-shell .workspace table tbody td {font-size:13px;line-height:1.4;border-color:var(--border)}
+.company-shell .workspace table tbody tr {border-color:var(--border)}
+.company-shell .workspace .module-table-wrap table :is(th,td) {padding-inline:14px}
+/* Website source: a flat chip, no gradient */
+.la-web-source {gap:5px;padding:2px 8px;border-radius:999px;background:var(--accent)!important;color:var(--accent-foreground)!important;font-size:12px;font-weight:500;line-height:1.5;white-space:nowrap}
+.la-web-source svg {width:13px;height:13px;padding:0!important;background:none!important;color:currentColor!important;border-radius:0}
+.la-web-source[data-muted=true] {padding-inline:0;background:none!important;color:var(--muted-foreground)!important;opacity:1;font-weight:400}
+/* Plain text links styled as buttons join the outline style */
+.company-shell .workspace a.border.rounded-lg {display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);font-size:13.5px;font-weight:550;white-space:nowrap}
+.company-shell .workspace a.border.rounded-lg:hover {border-color:var(--input);background:var(--muted)}
+/* Website manager and Bookings */
+.company-shell .wm-bar {gap:10px 12px;margin-bottom:12px}
+.company-shell .wm-tabs {flex-wrap:nowrap;gap:2px;padding:3px;border-radius:10px;overflow-x:auto;scrollbar-width:none;order:-1;margin-right:auto}
+.company-shell .wm-tabs button {flex:none;min-height:32px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:550;white-space:nowrap}
+.company-shell .wm-tabs button.active {background:var(--card)!important;color:var(--foreground)!important;font-weight:600;box-shadow:0 0 0 1px var(--border),var(--shadow-sm)}
+.company-shell .wm-horizon {padding:14px 16px;margin-bottom:12px}
+.company-shell .wm-horizon h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
+.company-shell .wm-horizon p {font-size:12.5px;color:var(--muted-foreground);margin:2px 0 0}
+.company-shell .wm-horizon>div:last-child>button {min-width:76px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;text-align:left}
+.company-shell .wm-horizon-links {display:flex;padding:0!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;background:none!important;margin-bottom:16px}
+.company-shell .wm-horizon-links>div {display:flex;gap:4px}
+.company-shell .wm-horizon-links>div>button {height:38px;min-width:0!important;margin-bottom:-1px;padding:0 12px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:none;color:var(--muted-foreground);font-size:13.5px;font-weight:550}
+.company-shell .wm-horizon-links>div>button:hover {color:var(--foreground);border-bottom-color:var(--input)!important}
+.company-shell .wm-notice {padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:13px;line-height:1.5}
+.company-shell .wm-notice.warn {border-color:color-mix(in srgb,var(--warning,#d97706) 35%,var(--border));background:color-mix(in srgb,var(--warning,#d97706) 6%,var(--card))}
+.company-shell .wm-notice>strong {font-size:13.5px;font-weight:600}
+.company-shell .wm-notice summary {font-size:13px;font-weight:550;cursor:pointer}
+.company-shell .wm-list {gap:2px;padding:12px}
+.company-shell .wm-list>input {margin-bottom:6px}
+.company-shell .wm-filters {gap:6px;margin-bottom:6px}
+.company-shell .wm-filters>button {height:30px!important;min-height:30px!important;padding:0 12px!important;border:1px solid var(--border);border-radius:999px!important;background:var(--card);font-size:12.5px!important;font-weight:500}
+.company-shell .wm-filters>button.active {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
+.company-shell .wm-filters>button[data-slot=button] {border-radius:8px!important;margin-left:auto}
+.company-shell .wm-row {padding:10px 12px}
+.company-shell .wm-row strong {font-size:13.5px;font-weight:600}
+.company-shell .wm-tools,.company-shell .wm-results>div {padding:12px 16px}
+/* Itinerary and other sales-master queues */
+.company-shell .sales-pipeline-head h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child>p {flex:1 1 100%;margin:0}
+.company-shell .master-actions {display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:auto}
+.company-shell .master-actions>input {width:240px}
+.company-shell .master-error {margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--danger,#dc2626) 30%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--danger,#dc2626) 6%,var(--card));font-size:13px;line-height:1.4}
+.company-shell .master-workflow {display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.company-shell .master-workflow>button {flex:none;height:32px!important;min-height:32px!important;padding:0 12px;border:1px solid var(--border);border-radius:999px!important;background:var(--card);color:var(--secondary-foreground);font-size:13px!important;font-weight:500}
+.company-shell .master-workflow>button>small {margin-left:2px;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.company-shell .master-workflow>button:is(.active,[aria-pressed=true]) {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
+.company-shell .master-queue {overflow:hidden}
+.company-shell .master-queue-row {align-items:center;gap:16px;padding:12px 16px;border-radius:0;border-bottom:1px solid var(--border);font-size:13px}
+.company-shell .master-queue-row:last-child {border-bottom:0}
+.company-shell .master-queue-row>span:first-child {display:grid;gap:3px;justify-items:start;min-width:0}
+.company-shell .master-queue-row strong {font-size:13.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.company-shell .master-queue-row small {font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.company-shell .master-queue-row progress {display:block;width:100%;height:4px;margin-top:6px;border:0;border-radius:999px;overflow:hidden;appearance:none;background:var(--muted)}
+.company-shell .master-queue-row progress::-webkit-progress-bar {background:var(--muted)}
+.company-shell .master-queue-row progress::-webkit-progress-value {background:var(--primary);border-radius:999px}
+.company-shell .master-queue-row progress::-moz-progress-bar {background:var(--primary)}
+.company-shell .master-queue-row>span:last-child {color:var(--accent-foreground);font-size:13px;font-weight:550;white-space:nowrap}.company-shell .itinerary-page .sales-pipeline-head {flex-wrap:nowrap;align-items:center}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child {flex:1 1 auto;flex-wrap:nowrap;min-width:0}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child>p {order:-1;flex:0 1 auto;font-size:13px;color:var(--muted-foreground)}
+.company-shell .wm-notice details>summary {list-style:none;display:inline-flex;align-items:center;gap:6px;margin-top:6px;color:var(--accent-foreground)}
+.company-shell .wm-notice details>summary::-webkit-details-marker {display:none}
+/* AI Office sits beside the sidebar, not under it */
+.company-shell {--company-rail:var(--company-left)}
+@media(max-width:760px) {.company-shell {--company-rail:0px}}
+/* Section headings inside a page are one size below the page title */
+.company-shell .workspace :is(.roles-hero,.connections-hero,.sp-heading,.company-workspace>header) h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;line-height:1.3;margin:0}
+.company-shell .workspace :is(.roles-hero,.connections-hero,.sp-heading,.company-workspace>header) p {margin:2px 0 0;font-size:13px;color:var(--muted-foreground)}
+.company-shell .workspace :is(.roles-hero,.connections-hero,.company-workspace>header) {align-items:center;margin-bottom:16px}
+.company-shell .company-workspace {padding-top:0}
+.company-shell .workspace details.panel:not(.web-inbox)>summary {cursor:pointer;font-size:14px;font-weight:600}
+.company-shell .workspace .roles-page details.panel {padding:12px 16px}
+/* Connections: plain type scale, keys on their own tab */
+.company-shell .connections-page {gap:16px}
+.company-shell .connections-page :is(h2,h3) {font-weight:650;letter-spacing:-.01em;line-height:1.3;margin:0;color:var(--foreground)}
+.company-shell .connections-page h3 {font-size:15px}
+.company-shell .connections-page .panel {padding:16px}
+.company-shell .connections-page .panel p {margin:0;font-size:13px;line-height:1.5;color:var(--muted-foreground)}
+.company-shell .connection-card {gap:12px}
+.company-shell .connection-usage {gap:4px}
+.company-shell .connection-usage p {font-variant-numeric:tabular-nums}
+.company-shell .connection-tabs {justify-self:start;margin:0}
+.company-shell .connection-brand>span {width:40px;height:40px;border-radius:10px;background:var(--accent);color:var(--accent-foreground)}
+.company-shell .connection-brand>span svg {width:16px}
+.company-shell .connection-brand h3 {font-size:15px}
+.company-shell .connection-steps>div {padding:12px;border-radius:10px}
+.company-shell .connection-steps strong {font-size:13.5px;font-weight:600}
+.company-shell .connection-steps small {font-size:12px;color:var(--muted-foreground)}
+.company-shell .connection-hint {padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--muted)}
+.company-shell .connection-hint>button {height:auto!important;min-height:0!important;padding:0;border:0;background:none;color:var(--accent-foreground);font-size:13px!important;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.company-shell .connection-info ul {display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.company-shell .connection-info li {display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;color:var(--secondary-foreground)}
+.company-shell .connection-info li svg {flex:none;width:15px;height:15px;margin-top:2px;color:var(--success,#16a34a)}
+.company-shell .connection-info>p {padding:10px 12px;border-radius:10px;background:var(--muted);font-size:12.5px}
+.company-shell .connection-keys {max-width:720px;gap:16px}
+.company-shell .connection-keys .secret-entry {display:grid;gap:8px;margin:0;padding:16px 0 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none}
+.company-shell .connection-keys .secret-entry :is(label,strong) {display:grid;gap:6px;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--foreground)}
+.company-shell .connection-keys .secret-entry label>div {position:relative;display:flex}
+.company-shell .connection-keys .secret-entry input {width:100%;font-weight:400}
+.company-shell .connection-keys .secret-entry label>div>button {position:absolute;right:4px;top:50%;translate:0 -50%;display:grid;place-items:center;width:28px;height:28px!important;min-height:0!important;padding:0;border:0;background:none;color:var(--muted-foreground)}
+.company-shell .connection-keys .secret-entry label>div>button svg {width:16px;height:16px}
+.company-shell .connection-keys .secret-entry>[data-slot=button] {justify-self:start}
+/* Type scale inside pages: 22 page title, 16 section, 15 card */
+.company-shell .workspace :is(.roles-page,.permissions-page,.kpi-workspace-header,.tracker-page,.link-tracker,.database-module-page,.connections-page,.company-workspace,.website-manager,.sales-master-page) h2 {font-size:16px!important;font-weight:650;letter-spacing:-.01em;line-height:1.3}
+.company-shell :is(.ugc-page,.ideas-head) :is(h1,h2) {font-size:22px!important;font-weight:650;letter-spacing:-.02em;line-height:1.25}
+.company-shell .workspace h3 {letter-spacing:-.005em}
+.company-shell .connections-grid {align-items:start}
+/* Desktop: the top bar is the only place the page name appears. The in-page title stays for
+   screen readers, and the page's content search moves up into the top bar. */
+@media(min-width:761px) {
+ .company-shell .workspace>.topbar {position:fixed;top:0;right:156px;z-index:51;height:var(--company-header);min-height:0;margin:0!important;padding:0;gap:0;align-items:center;pointer-events:none;background:none;border:0}
+ .company-shell .workspace>.topbar>div:first-child {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .company-shell .workspace>.topbar .top-actions {pointer-events:auto}
+ .company-shell .workspace>.topbar .search-box {width:240px}
+ .company-shell .workspace>.topbar .search-box input {height:34px!important;min-height:34px!important;background:var(--rail)}
+ .company-topbar .company-search-trigger {display:none}
+ .company-shell.nav-collapsed .company-topbar .company-search-trigger {display:inline-flex}
+ .company-shell.nav-collapsed .workspace>.topbar {right:200px}
+ .company-topbar .company-breadcrumb {font-size:14px}
+ .company-topbar .company-breadcrumb>strong {font-size:15px;font-weight:650;letter-spacing:-.01em}
+ .company-shell .workspace {padding-top:calc(var(--company-header) + 20px)}
+}
+/* Sales pipeline: a long project name stays on one line and trails off; the full name is in the tooltip */
+.company-shell .sales-project-cell>strong {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.company-shell .unified-sales-table th:nth-child(2) {width:14%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:10%!important}
+.company-shell .unified-sales-table :is(th,td) {padding-block:12px!important}
+/* Website and Bookings: the list uses the whole page; opening an item replaces it with a full-page editor */
+.company-shell .wm-list.wm-list-full {position:static;max-height:none;overflow:visible;gap:0;padding:0}
+.company-shell .wm-list-full>:is(input,.wm-filters,[data-slot=button],.wm-notice,.wm-hint,.list-pager) {margin:12px 16px}
+.company-shell .wm-list-full>input {width:min(420px,calc(100% - 32px));margin-bottom:0}
+.company-shell .wm-list-full>.wm-filters {margin-block:10px 12px}
+.company-shell .wm-list-full>[data-slot=button] {align-self:flex-start;margin-bottom:0}
+.company-shell .wm-list-full>.wm-row {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) auto;align-items:center;gap:4px 20px;padding:12px 16px;border-top:1px solid var(--border);border-radius:0}
+.company-shell .wm-list-full>.wm-row:hover {background:var(--muted)}
+.company-shell .wm-list-full>.wm-row strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-shell .wm-list-full>.wm-row small {flex-wrap:nowrap;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.company-shell .wm-list-full>.wm-row>small:last-child {justify-self:end}
+.company-shell .wm-list-full>.wm-row:has(>small:only-of-type) {grid-template-columns:minmax(0,1fr) auto}
+.company-shell .wm-editor-head {justify-content:flex-start;gap:12px 16px;padding:12px 16px;border-radius:12px 12px 0 0}
+.company-shell .wm-editor-head>div:not(.wm-bar-actions) {min-width:0;flex:1}
+.company-shell .wm-editor-head h2 {font-size:16px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-shell .wm-editor-head .wm-bar-actions {margin-left:auto}
+.company-shell .wm-editor .wm-back {flex:none}
+@media(max-width:760px) {
+ .company-shell .wm-list-full>.wm-row {grid-template-columns:minmax(0,1fr);gap:2px}
+ .company-shell .wm-list-full>.wm-row>small:last-child {justify-self:start}
+}.company-shell .wm-list-full>.wm-row {text-align:left;justify-items:start}
+.company-shell .wm-list-full>.wm-row>* {text-align:left}
+.company-shell .wm-editor>:not(.wm-editor-head,.wm-empty) {margin:16px!important}
+.company-shell .wm-editor :is(.wm-facts,.wm-form) {padding:0}
+.company-shell .wm-editor .wm-facts {gap:16px 24px}
+.company-shell .wm-editor .wm-facts dt {font-size:12px;color:var(--muted-foreground);margin-bottom:2px}
+.company-shell .wm-editor .wm-facts dd {font-size:14px;margin:0}
+.company-shell .wm-editor .wm-form {display:grid;gap:14px;border:0;min-width:0}
+.company-shell .wm-editor .wm-field {display:grid;gap:6px}
+.company-shell .wm-editor .wm-field>span {font-size:13px;font-weight:600}
+.company-shell .wm-editor .wm-field>select {max-width:320px}
+/* Sales pipeline record: a full page beside the sidebar, not a popup over half the screen */
+[data-slot=dialog-overlay]:has(+.record-page) {display:none}
+.record-page.merged-sales-dialog {position:fixed!important;inset:56px 0 0 256px!important;transform:none!important;translate:none!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--background)!important;animation:none!important;overflow:hidden!important}
+body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64px!important}
+.record-page>[data-slot=dialog-header] {display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"back title" "back note";align-items:center;gap:0 16px;padding:12px 32px!important;border-bottom:1px solid var(--border);text-align:left}
+.record-page .record-page-back {grid-area:back;height:36px}
+.record-page>[data-slot=dialog-header] h2 {grid-area:title;font-size:16px!important;font-weight:650;line-height:1.3!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-page>[data-slot=dialog-header] p {grid-area:note;font-size:13px!important;color:var(--muted-foreground)}
+.record-page .merged-sales-scroll {display:grid;align-content:start;gap:16px;width:100%;max-width:1120px;margin:0 auto;padding:20px 32px 24px!important;max-height:none!important;overflow-y:auto}
+.record-page .merged-field-section {padding:16px 20px 20px;border-radius:12px;background:var(--card)}
+.record-page .merged-field-section h3 {margin:0 0 14px;font-size:15px;font-weight:650}
+.record-page .merged-field-section>div {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}
+.record-page .merged-field-section label {font-size:13px;font-weight:600}
+.record-page .merged-field-section :is(input,button[role=combobox]) {width:100%;height:36px!important;font-size:13.5px;font-weight:400}
+.record-page .pipeline-edit-actions {display:flex!important;flex-direction:row!important;justify-content:flex-end!important;gap:8px!important;width:auto!important;padding:12px 32px!important;border-top:1px solid var(--border);background:var(--background)!important}
+.record-page .pipeline-edit-actions>button {flex:none!important;width:auto!important;height:36px!important;font-size:13.5px!important;padding-inline:14px}
+.record-page .pipeline-edit-actions>button:first-child {margin-right:auto}
+.record-page .action-missing-note {margin:0;padding:0 32px 12px;text-align:right;font-size:13px;background:var(--background)}
+@media(max-width:1100px) {.record-page .merged-field-section>div {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px) {
+ .record-page.merged-sales-dialog {left:0!important}
+ .record-page>[data-slot=dialog-header],.record-page .pipeline-edit-actions {padding-inline:16px!important}
+ .record-page .merged-sales-scroll {padding-inline:16px!important}
+ .record-page .merged-field-section>div {grid-template-columns:1fr}
+ .record-page .pipeline-edit-actions {flex-wrap:wrap}
+ .record-page .pipeline-edit-actions>button {flex:1 1 40%!important}
+}.record-page .merged-field-section textarea {font-size:13.5px;font-weight:400}
+.record-page .merged-field-section label small {font-weight:400}
+/* Bookings list: every row shares the same three columns, so names, trips and amounts line up */
+.company-shell .wm-list-full>.wm-row {grid-template-columns:minmax(180px,280px) minmax(0,1fr) 340px!important;justify-items:stretch!important}
+.company-shell .wm-list-full>.wm-row>:is(strong,small) {width:100%;text-align:left!important;justify-self:stretch!important}
+.company-shell .wm-list-full>.wm-row>small {display:block}
+.company-shell .wm-list-full>.wm-row>small:last-child:not(:only-of-type) {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.company-shell .wm-list-full>.wm-row:has(>small:only-of-type) {grid-template-columns:minmax(0,1fr) 260px!important}
+.company-shell .wm-list-full>.wm-row:has(>small:only-of-type)>small {display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:900px) {.company-shell .wm-list-full>.wm-row,.company-shell .wm-list-full>.wm-row:has(>small:only-of-type) {grid-template-columns:minmax(0,1fr)!important}}/* Itinerary queue: the name takes the row and stays on one line */
+.company-shell .master-queue-row {grid-template-columns:minmax(0,1fr) 150px 210px auto!important;gap:0 24px!important;align-items:center}
+.company-shell .master-queue-row>span:first-child {display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;align-items:center;min-width:0}
+.company-shell .master-queue-row>span:first-child>strong {grid-column:1/-1;display:block;max-width:none;width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.company-shell .master-queue-row>span:first-child>small {white-space:nowrap}
+.company-shell .master-queue-row>span:first-child>.la-web-source {justify-self:start}
+.company-shell .master-queue-row>span:nth-child(3) {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px) {.company-shell .master-queue-row {grid-template-columns:minmax(0,1fr) auto!important}}.company-shell .master-queue-row>span:first-child {min-width:0!important;overflow:hidden!important}
+.company-shell .master-queue-row>span:first-child>strong {display:block!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.company-shell .master-queue-row>span:first-child {grid-template-columns:auto minmax(0,1fr)!important}/* Itinerary queue, final layout: the name runs the full row; codes, status and owner sit on the line below */
+@media(min-width:901px) {
+ .company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 170px 230px auto!important;gap:6px 20px!important}
+ .company-shell .master-queue-row>span:first-child {display:contents!important}
+ .company-shell .master-queue-row>span:first-child>strong {grid-column:1/5;grid-row:1}
+ .company-shell .master-queue-row>span:first-child>small {grid-column:1;grid-row:2}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {grid-column:2;grid-row:2}
+ .company-shell .master-queue-row>span:nth-child(2) {grid-column:3;grid-row:2;display:grid;grid-template-columns:auto minmax(40px,1fr);align-items:center;gap:10px;white-space:nowrap}
+ .company-shell .master-queue-row>span:nth-child(2)>progress {width:100%;margin:0}
+ .company-shell .master-queue-row>span:nth-child(3) {grid-column:4;grid-row:2;display:flex;gap:10px;align-items:baseline}
+ .company-shell .master-queue-row>span:nth-child(3)>small {flex:none}
+ .company-shell .master-queue-row>span:nth-child(4) {grid-column:5;grid-row:1/3;align-self:center}
+}@media(min-width:901px) {
+ .company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 190px 200px auto!important}
+ .company-shell .master-queue-row>span:first-child>strong {grid-column:1/4}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .company-shell .master-queue-row>span:nth-child(3) {grid-row:1/3;display:grid;gap:6px;align-self:center;align-items:start}
+}
+/* Tabs: one pill style everywhere. The active tab is a soft filled pill; no underline on any page. */
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs) {display:flex!important;flex-wrap:nowrap;align-items:center;gap:4px!important;border:0!important;box-shadow:none!important;padding:0!important;overflow-x:auto;scrollbar-width:none}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button {flex:none;height:34px!important;min-height:34px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;color:var(--muted-foreground)!important;font-size:13.5px!important;font-weight:550!important;white-space:nowrap}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button::after,.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button::before {display:none!important}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button:hover {background:var(--muted)!important;color:var(--foreground)!important}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button:is(.active,.selected,.on,[aria-selected=true],[aria-pressed=true],[aria-current],[data-state=active],[data-active=true]) {background:var(--accent)!important;color:var(--accent-foreground)!important;font-weight:650!important}.company-shell .wm-horizon.wm-horizon-links,.company-shell .sp-navigation,.company-shell .kpi-main-tabs {border-bottom:0!important;box-shadow:none!important}
+/* Itinerary queue: roomier rows, and a ceiling on how far the name runs */
+@media(min-width:901px) {
+ .company-shell .master-queue-row {min-height:84px;padding:16px 20px!important;gap:8px 24px!important;grid-template-columns:auto minmax(0,1fr) 210px 220px auto!important}
+ .company-shell .master-queue-row>span:first-child>strong {max-width:64ch!important;font-size:15px;line-height:1.4}
+ .company-shell .master-queue-row>span:first-child>small,.company-shell .master-queue-row>span:nth-child(3)>small {font-size:13px}
+ .company-shell .master-queue-row>span:nth-child(2),.company-shell .master-queue-row>span:nth-child(3) {font-size:13.5px}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {max-width:22ch}
+}@media(min-width:901px) {
+ .company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 180px 200px auto!important;gap:8px 20px!important}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {max-width:100%!important;min-width:0}
+}
+
+/* My Requests: one accordion group, status pills, clean title wrapping */
+.company-shell .request-workspace>details {margin:0!important;border:1px solid var(--border)!important;border-radius:0!important;background:var(--card);box-shadow:none!important;padding:0!important}
+.company-shell .request-workspace>details+details {border-top:0!important}
+.company-shell .request-workspace>nav+details,.company-shell .request-workspace>:not(details)+details {margin-top:12px!important;border-radius:12px 12px 0 0!important}
+.company-shell .request-workspace>details:not(:has(+details)) {border-radius:0 0 12px 12px!important;margin-bottom:16px!important}
+.company-shell .request-workspace>:not(details)+details:not(:has(+details)) {border-radius:12px!important}
+.company-shell .request-workspace>details>summary {min-height:44px;padding:0 16px!important;font-size:14px;font-weight:600}
+.company-shell .request-workspace>details[open]>summary {border-bottom:1px solid var(--border)}
+.company-shell .request-workspace>details>:not(summary) {margin:10px 16px!important}
+.company-shell .request-workspace>details>.review-list-item {width:calc(100% - 32px)}
+.company-shell .request-list>:is(button,a) {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(200px,auto) 16px;gap:8px 32px!important;align-items:center;padding:14px 16px!important;text-align:left}
+.company-shell .request-list>:is(button,a)>span:first-child {min-width:0;display:grid;gap:4px}
+.company-shell .request-list>:is(button,a)>span:first-child>strong {font-size:14px;font-weight:650;line-height:1.5;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.company-shell .request-list>button>span:nth-child(2) {display:grid;gap:6px;justify-items:end;text-align:right;min-width:0}
+.company-shell .request-list>button>span:nth-child(2)>small {white-space:nowrap}
+.company-shell .request-status {display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--border);background:var(--muted);color:var(--secondary-foreground);font-size:12px;font-weight:600;white-space:nowrap}
+.company-shell .request-status:is([data-state*=progress],[data-state*=accepted],[data-state*=active]) {background:var(--accent);border-color:transparent;color:var(--accent-foreground)}
+.company-shell .request-status:is([data-state*=clarif],[data-state*=await],[data-state*=review],[data-state*=pending]) {background:var(--warning-soft);border-color:var(--warning-border);color:var(--warning)}
+.company-shell .request-status:is([data-state*=approved],[data-state*=complete],[data-state*=done]) {background:var(--success-soft);border-color:var(--success-border);color:var(--success)}
+.company-shell .request-status:is([data-state*=reject],[data-state*=cancel],[data-state*=declin]) {background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger)}
+@media(max-width:760px) {
+ .company-shell .request-list>:is(button,a) {grid-template-columns:minmax(0,1fr) 16px;gap:8px 12px!important}
+ .company-shell .request-list>button>span:nth-child(2) {grid-column:1;grid-row:2;justify-items:start;text-align:left;grid-auto-flow:column;justify-content:start;align-items:center;gap:8px}
+ .company-shell .request-list>button>span:nth-child(2)>small {white-space:normal}
+ .company-shell .request-list>:is(button,a)>svg {grid-row:1;grid-column:2}
+}
+
+/* My Tasks: a compact search, and the counters quietly on their own line under the title */
+@media(min-width:761px) {
+ .company-shell .workspace-toolbar-grid,.company-shell .studio-toolbar {grid-template-areas:"notice notice notice" "tools menus primary" "nav nav nav"}
+ .company-shell .studio-page .workspace-summary-strip {justify-content:flex-start!important;justify-self:start!important;text-align:left;margin:0 0 2px!important;padding:0!important}
+ .company-shell .studio-page input[type=search],.company-shell .studio-page .studio-search,.company-shell .studio-page .search-box {max-width:260px!important}
+}
+/* Sales pipeline on phones: one scrolling filter strip, two-up actions */
+@media(max-width:760px) {
+ .company-shell .sales-quick-filters,.company-shell .pipeline-quick-filters {display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px}
+ .company-shell :is(.sales-quick-filters,.pipeline-quick-filters)>* {flex:none}
+}@media(min-width:901px) {.company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 170px 190px auto!important}}
+.company-shell .request-workspace>details[class][class] {margin:0!important;border-radius:0!important}
+.company-shell .request-workspace>details[class][class]+details {border-top:0!important}
+.company-shell .request-workspace>:not(details)+details[class][class] {margin-top:12px!important;border-radius:12px 12px 0 0!important}
+.company-shell .request-workspace>details[class][class]:not(:has(+details)) {border-radius:0 0 12px 12px!important;margin-bottom:16px!important}
+@media(min-width:761px) {
+ .company-shell .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "tools menus primary" "nav nav nav"!important;grid-template-columns:auto minmax(0,1fr) auto!important}
+ .company-shell .studio-page .workspace-command-notice {justify-self:start!important;text-align:left}
+ .company-shell .studio-page .workspace-command-notice .workspace-summary-strip {justify-content:flex-start!important;margin:0!important}
+ .company-shell .studio-page .workspace-command-tools input {width:240px!important;max-width:240px!important;flex:none!important}
+ .company-shell .studio-page .workspace-command-menus {justify-self:end}
+}.company-shell .request-workspace>details[class][class]+details {margin-top:-12px!important}
+.company-shell .request-workspace>:not(details)+details[class][class] {margin-top:0!important}
+.company-shell .request-workspace>details[class][class]:not(:has(+details)) {margin-bottom:4px!important}/* Phones: nothing runs off the side. Filter chips wrap, notes wrap, record names take two lines. */
+@media(max-width:760px) {
+ .company-shell .sales-attention-strip {display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;mask-image:none!important;-webkit-mask-image:none!important}
+ .company-shell .sales-attention-strip>button {flex:0 1 auto;min-width:0}
+ .company-shell .sales-attention-bar {overflow:visible!important}
+ .company-shell details.master-quality>summary {height:auto!important;min-height:44px;flex-wrap:wrap;gap:2px 8px;padding-block:10px!important;white-space:normal!important}
+ .company-shell details.master-quality>summary>* {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-width:0}
+ .company-shell details.master-quality>summary>span {flex:1 1 100%}
+ .company-shell .pipeline-mobile-record .pipeline-mobile-copy {min-width:0}
+ .company-shell .pipeline-mobile-record .pipeline-mobile-copy>strong {white-space:normal!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.4}
+ .company-shell .pipeline-mobile-record .pipeline-mobile-copy>:not(strong) {white-space:normal!important;overflow-wrap:anywhere}
+}/* Phone pipeline: buttons on one even grid — filters two-up with the first spanning, equal heights */
+@media(max-width:760px) {
+ .company-shell .sales-attention-strip {display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+ .company-shell .sales-attention-strip>button {width:100%;height:40px!important;min-height:40px!important;justify-content:center;text-align:center;border-radius:10px!important;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px!important}
+ .company-shell .sales-attention-strip>button:first-child:nth-last-child(odd) {grid-column:1/-1}
+ .company-shell .sales-attention-bar {display:grid!important;gap:8px!important}
+ .company-shell .sales-attention-bar>:not(.sales-attention-strip) {display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;width:100%}
+ .company-shell .sales-attention-bar>:not(.sales-attention-strip)>* {width:100%;height:40px!important;min-height:40px!important;justify-content:center}
+ .company-shell details.master-quality>summary {align-items:center}
+ .company-shell details.master-quality>summary>span {flex:1 1 100%;padding-left:26px}
+}/* Itinerary queue: a long name continues on a second line; the source chip shows in full */
+.company-shell .master-queue-row>span:first-child>strong {white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;overflow:hidden!important;text-overflow:clip!important;overflow-wrap:anywhere}
+@media(min-width:901px) {
+ .company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 160px 190px auto!important;gap:8px 16px!important}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {max-width:none!important;overflow:visible!important}
+}
+/* Names show in full: no trailing ellipsis in lists. Length is capped where the name is typed (80 characters). */
+.company-shell .sales-project-cell>strong,.company-shell .master-queue-row>span:first-child>strong,.company-shell .pipeline-mobile-record .pipeline-mobile-copy>strong,.company-shell .request-list>:is(button,a)>span:first-child>strong {display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;overflow-wrap:anywhere;max-width:none!important}
+.company-shell .unified-sales-table td {white-space:normal!important;text-overflow:clip!important;overflow:visible!important;overflow-wrap:anywhere;vertical-align:middle}
+.company-shell .unified-sales-table td:nth-child(n+5) {white-space:nowrap!important}
+.company-shell .unified-sales-table th:nth-child(2) {width:17%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:13%!important}
+.company-shell .wm-list-full>.wm-row :is(strong,small) {white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.record-page .field-count {font-size:12px;font-weight:400;color:var(--muted-foreground)}.company-shell .unified-sales-table th:nth-child(2) {width:14%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:11%!important}
+
+/* Sales pipeline table, desktop: the project name runs the full row; client, segment, status, money and dates sit beneath it */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table {display:block!important;width:100%!important;table-layout:auto!important}
+ .company-shell .unified-sales-table :is(thead,tbody) {display:block!important}
+ .company-shell .unified-sales-table tr {display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 130px 130px 110px 120px 44px;column-gap:16px;align-items:center;padding:0 16px}
+ .company-shell .unified-sales-table :is(th,td) {width:auto!important;min-width:0;padding-inline:0!important;border:0!important}
+ .company-shell .unified-sales-table tbody tr {padding-block:12px;row-gap:4px;border-top:1px solid var(--border)}
+ .company-shell .unified-sales-table tbody td {padding-block:0!important;height:auto!important}
+ .company-shell .unified-sales-table tbody td:first-child {grid-column:1/7;grid-row:1}
+ .company-shell .unified-sales-table tbody td:last-child {grid-column:7;grid-row:1/3;justify-self:end}
+ .company-shell .unified-sales-table tbody td:not(:first-child):not(:last-child) {grid-row:2;font-size:13px;color:var(--muted-foreground)}
+ .company-shell .unified-sales-table tbody td:nth-child(5) {color:var(--foreground)}
+ .company-shell .unified-sales-table .sales-project-cell {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+ .company-shell .unified-sales-table .sales-project-cell>strong {font-size:14.5px;font-weight:650;line-height:1.45}
+ .company-shell .unified-sales-table thead th:first-child {display:none!important}
+ .company-shell .unified-sales-table thead th:last-child {grid-column:7}
+ .company-shell .unified-sales-table thead tr {min-height:38px}
+}@media(min-width:761px) {
+ .company-shell .unified-sales-table tbody td:first-child,.company-shell .unified-sales-table .sales-project-cell {margin:0!important;padding-left:0!important;text-indent:0}
+ .company-shell .unified-sales-table tbody td:first-child>* {margin-left:0!important}
+ .company-shell .unified-sales-table thead tr {background:var(--rail)!important}
+ .company-shell .unified-sales-table thead th {background:transparent!important;display:flex;align-items:center;height:38px}
+ .company-shell .unified-sales-table :is(th,td):nth-child(5) {text-align:right!important;justify-content:flex-end}
+ .company-shell .unified-sales-table tbody tr {border-bottom:0!important;box-shadow:none!important}
+ .company-shell .unified-sales-table tbody td:nth-child(2) {white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+}/* Pipeline rows: the Website chip always sits at the right end of the name line */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table .sales-project-cell {display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 16px}
+ .company-shell .unified-sales-table .sales-project-cell>.la-web-source {grid-column:2;justify-self:end;white-space:nowrap;margin-top:1px}
+}/* Pipeline rows: each text stops at its own column edge and wraps; nothing is clipped or runs into the next column */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table tbody tr {align-items:start}
+ .company-shell .unified-sales-table tbody td:not(:first-child):not(:last-child) {white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;line-height:1.45}
+ .company-shell .unified-sales-table tbody td:nth-child(n+5):not(:last-child) {white-space:nowrap!important}
+ .company-shell .unified-sales-table tbody td:last-child {align-self:center}
+ .company-shell .unified-sales-table .sales-project-cell>strong {max-width:72ch!important}
+}
+/* My Requests accordion content: left-aligned hairline rows that stay inside the card */
+.company-shell .request-workspace>details[class]>:is(.review-list-item,p) {display:flex!important;flex-wrap:wrap;align-items:baseline;justify-content:flex-start!important;gap:2px 8px;width:100%!important;max-width:100%;box-sizing:border-box;height:auto!important;min-height:44px;margin:0!important;padding:11px 16px!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;font-size:13.5px;font-weight:500;line-height:1.5;color:var(--foreground)}
+.company-shell .request-workspace>details[class]>summary+:is(.review-list-item,p) {border-top:0!important}
+.company-shell .request-workspace>details[class]>.review-list-item {align-items:center;cursor:pointer}
+.company-shell .request-workspace>details[class]>.review-list-item:hover {background:var(--muted)!important}
+.company-shell .request-workspace>details[class]>p>.request-link {display:inline!important;height:auto!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:left;white-space:normal;font-size:13.5px;font-weight:600;color:var(--foreground)}
+.company-shell .request-workspace>details[class]>p>.request-link:hover {color:var(--accent-foreground);text-decoration:underline}
+.company-shell .request-workspace>details[class]>p>small {font-size:13px;color:var(--muted-foreground)}
+.company-shell .request-workspace>details[class]>button:not(.review-list-item) {display:inline-flex;align-items:center;height:36px!important;margin:12px 16px!important;padding:0 12px!important;border:1px solid var(--input)!important;border-radius:8px!important;background:var(--background)!important;color:var(--foreground);font-size:13.5px;font-weight:550}
+.company-shell .request-workspace>details[class]>:is(.review-list-item,p)+button:not(.review-list-item) {margin-top:4px!important}
+/* Website requests: an opened request uses the full card width — brief on the left, quote details on the right, actions on one row */
+.company-shell details.web-inbox>details {margin:0!important;padding:0 16px!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;background:transparent!important}
+.company-shell details.web-inbox>details>summary {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:44px;padding:8px 0;list-style:none;cursor:pointer;font-size:14px;font-weight:600;line-height:1.45}
+.company-shell details.web-inbox>details>summary::-webkit-details-marker {display:none}
+.company-shell details.web-inbox>details>p {margin:0 0 6px!important;font-size:13.5px;line-height:1.5}
+.company-shell details.web-inbox>details>p:first-of-type {color:var(--muted-foreground);font-size:13px}
+.company-shell details.web-inbox>details>form {margin:12px 0 16px!important}
+@media(min-width:900px) {
+ .company-shell details.web-inbox>details>form {display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-auto-rows:min-content;gap:10px 20px!important;width:100%!important;max-width:none!important;align-items:start}
+ .company-shell details.web-inbox>details>form>* {width:100%;max-width:none!important;margin:0!important;min-width:0}
+ .company-shell details.web-inbox>details>form>input[type=text] {grid-column:1;grid-row:1}
+ .company-shell details.web-inbox>details>form>textarea {grid-column:1;grid-row:2/7;height:100%!important;min-height:190px;resize:vertical}
+ .company-shell details.web-inbox>details>form>div:nth-of-type(1) {grid-column:2;grid-row:1}
+ .company-shell details.web-inbox>details>form>label:nth-of-type(1) {grid-column:2;grid-row:2}
+ .company-shell details.web-inbox>details>form>select {grid-column:2;grid-row:3}
+ .company-shell details.web-inbox>details>form>div:nth-of-type(2) {grid-column:2;grid-row:4}
+ .company-shell details.web-inbox>details>form>input[type=url] {grid-column:2;grid-row:5}
+ .company-shell details.web-inbox>details>form>label:nth-of-type(2) {grid-column:2;grid-row:6}
+ .company-shell details.web-inbox>details>form>button[type=submit] {grid-column:1;grid-row:7;width:auto!important;justify-self:start;margin-top:6px!important}
+ .company-shell details.web-inbox>details>form>div:nth-of-type(3) {grid-column:2;grid-row:7;display:flex;justify-content:flex-end;gap:8px;margin-top:6px!important}
+}
+.company-shell details.web-inbox>details>form>label {display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted-foreground)}
+.company-shell details.web-inbox>details>form>label>input {width:100%!important;min-width:0}
+.company-shell details.web-inbox>details>form :is(input:not([type=file]),select) {height:36px!important;font-size:13.5px}
+.company-shell details.web-inbox>details>form>label>input[type=file] {height:36px;padding:5px 8px;border:1px solid var(--input);border-radius:8px;font-size:13px;background:var(--background)}
+.company-shell details.web-inbox>details>form>div:nth-of-type(1)>button {height:36px;padding:0 12px!important;font-size:13.5px;font-weight:550}
+/* Sales Performance: boxes never touch — one 12px rhythm between every block and card */
+.company-shell .sp-dashboard {display:grid!important;gap:12px!important;align-content:start}
+.company-shell .sp-dashboard>* {margin:0!important;min-width:0}
+.company-shell .sp-dashboard :is(.sp-kpis,.sp-charts) {gap:12px!important}
+.company-shell .sp-dashboard .sp-kpis>button {padding:14px 16px!important;border-radius:12px!important;text-align:left}
+.company-shell .sp-dashboard .sp-panel {padding:16px!important;border-radius:12px!important}
+.company-shell .sp-dashboard .sp-quality {padding:10px 16px!important;border-radius:12px!important;flex-wrap:wrap;height:auto!important}.company-shell .sp-dashboard .sp-kpis>button {padding:14px 12px!important}
+.company-shell .sp-dashboard .sp-kpis>button>span {white-space:nowrap;font-size:12.5px}
+
+/* Pipeline rows: the Website tag lives in its own fixed column, so every tag starts at the same x; quiet outlined style */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table .sales-project-cell {grid-template-columns:minmax(0,1fr) 204px!important;gap:0 20px!important}
+ .company-shell .unified-sales-table .sales-project-cell>.la-web-source {justify-self:start!important;margin-top:0}
+}
+.company-shell .unified-sales-table .la-web-source,.company-shell .pipeline-mobile-record .la-web-source {display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--muted-foreground)!important;font-size:12.5px!important;font-weight:500!important;line-height:1;text-decoration:none!important}
+.company-shell .unified-sales-table .la-web-source svg,.company-shell .pipeline-mobile-record .la-web-source svg {width:13px;height:13px;color:var(--accent-foreground);flex:none}
+.company-shell .unified-sales-table a.la-web-source:hover {color:var(--foreground)!important;border-color:var(--input)!important}.company-shell .unified-sales-table .la-web-source,.company-shell .pipeline-mobile-record .la-web-source {color:var(--secondary-foreground)!important}
+
+/* Website requests list: the tag sits in a fixed column; long titles wrap beside it, never under it */
+.company-shell details.web-inbox>details>summary {display:grid!important;grid-template-columns:204px minmax(0,1fr);align-items:start;gap:0 12px!important;padding:10px 0!important}
+.company-shell details.web-inbox>details>summary>.la-web-source {justify-self:start;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--secondary-foreground)!important;font-size:12.5px!important;font-weight:500!important;white-space:nowrap}
+.company-shell details.web-inbox>details>summary>.la-web-source svg {width:13px;height:13px;color:var(--accent-foreground)}
+@media(max-width:760px) {.company-shell details.web-inbox>details>summary {grid-template-columns:minmax(0,1fr);gap:6px!important}}
+/* Website editor repeaters: a tile's four fields sit two-up instead of four full-width rows */
+@media(min-width:761px) {
+ .company-shell .wm-editor .wm-stack {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px!important;flex:1 1 auto;min-width:0}
+ .company-shell .wm-editor .wm-stack>* {width:100%;min-width:0;margin:0!important}
+ .company-shell .wm-editor .wm-stack>textarea,.company-shell .wm-editor .wm-stack>:only-child {grid-column:1/-1}
+ .company-shell .wm-editor .wm-rows>*:has(>.wm-stack) {align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);width:100%}
+ .company-shell .wm-editor .wm-rows>*:has(>.wm-stack):first-of-type {border-top:0;padding-top:0}
+ .company-shell .wm-editor .wm-thumb {width:112px;height:80px;border-radius:10px;border:1px solid var(--border)}
+ .company-shell .wm-editor .wm-rows {gap:8px;width:100%}
+ .company-shell .wm-editor .wm-rows>* {width:100%}
+}
+/* Changing page: the new rows fade in briefly and the list returns to its top, so the change is visible */
+@keyframes page-fade-in {from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none}}
+.company-shell .page-fade {animation:page-fade-in .14s ease-out}
+.company-shell :is(.sales-pipeline-table-wrap,.master-queue) {scroll-margin-top:calc(var(--company-header) + 16px)}
+@media(prefers-reduced-motion:reduce) {.company-shell .page-fade {animation:none}}
+.company-shell .list-pager {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}
+.company-shell .list-pager>span:first-child {margin-right:auto}
+/* Calendar chips: titles wrap inside the day cell and are shown in full, never cut with an ellipsis */
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item.studio-record-item[class][class] {height:auto!important;min-height:26px!important;max-height:none!important;align-items:flex-start!important;padding:5px 8px!important}
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item .studio-calendar-title {min-width:0;align-items:flex-start!important}
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item .studio-calendar-title strong {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:block!important;-webkit-line-clamp:unset!important;overflow-wrap:anywhere;line-height:16px!important}
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item :is(.studio-record-status,.studio-calendar-title>svg) {flex:none;margin-top:1px}
+.company-shell .work-calendar-item span {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+.company-shell .work-calendar-item {height:auto!important;align-items:flex-start!important}
+/* Operations tables: ID and Overdue on one line, Website tag beneath; IDs and dates never break mid-value */
+.company-shell .master-table td.master-id-cell>div {display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:start;gap:6px 8px;min-width:150px}
+.company-shell .master-table td.master-id-cell :is(.master-booking-link,div>span:first-child) {white-space:nowrap;font-weight:600}
+.company-shell .master-table .master-overdue {display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--destructive) 14%,transparent);color:var(--destructive);font-size:11.5px;font-weight:600;white-space:nowrap}
+.company-shell .master-table td.master-id-cell .la-web-source {grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--secondary-foreground)!important;font-size:12px!important;font-weight:500!important;white-space:nowrap}
+.company-shell .master-table td.master-id-cell .la-web-source svg {width:12px;height:12px;color:var(--accent-foreground);flex:none}
+.company-shell .master-table td.master-id-cell .la-web-source[data-muted=true] {border:0!important;padding:0!important;height:auto;color:var(--muted-foreground)!important}
+.company-shell .master-table td.master-id-cell .la-web-source[data-muted=true] svg {color:var(--muted-foreground)}
+.company-shell .master-table td:is([data-field="Booking ID"],[data-field$="Start"],[data-field$="End"],[data-field$="Date"],[data-field$="Due"],[data-field="Status"]) {white-space:nowrap}
+.company-shell .master-table :is(th,td) {vertical-align:middle;padding-top:12px;padding-bottom:12px}
+.company-shell .master-table th {white-space:nowrap}.company-shell .master-table td.master-id-cell>div {min-width:max-content}
+.company-shell .master-table th {white-space:normal}
+.company-shell .master-table td:is([data-field="Trip Name"],[data-field="Task"]) {min-width:260px}
+.company-shell .master-table td:is([data-field="OP Owner"],[data-field="Owner"]) {overflow-wrap:anywhere;min-width:140px}
+.company-shell .master-table-wrap {overflow-x:auto}.company-shell .master-table td:is([data-field="OP Owner"],[data-field="Owner"]) {overflow-wrap:normal;white-space:nowrap}
+
+/* Master tables: breathing room above each table heading and between heading and table */
+.company-shell .sales-master-page section:has(>.master-table-wrap) {margin-top:28px!important}
+.company-shell .sales-master-page section:has(>.master-table-wrap)>h3 {margin:0 0 12px!important;font-size:15px;font-weight:650;line-height:1.4}
+.company-shell .sales-master-page>footer {margin-top:20px!important}
+/* Comments: rows take their own height instead of stretching to fill the page */
+.company-shell .comments-page {align-content:start!important;grid-auto-rows:max-content!important;gap:16px!important}
+.company-shell .comments-page>.comments-head {align-items:center!important}
+.company-shell .comments-page>.comments-head h2 {font-size:20px!important;font-weight:650;line-height:1.3;margin:0 0 2px!important;letter-spacing:0}
+.company-shell .comments-page>.comments-toolbar {padding:12px 16px!important;flex-wrap:wrap;gap:10px}
+/* "Being prepared" pages: start at the same left edge as every other page instead of floating in the centre */
+.company-shell .structure-workspace[class] {width:100%!important;max-width:1180px;margin:0!important;padding:24px 28px 64px!important}
+.company-shell .structure-workspace>header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px!important}
+.company-shell .structure-workspace>header>p {margin:0!important}
+.company-shell .structure-workspace>section {border-radius:12px!important;padding:20px!important;margin:0 0 16px!important;box-shadow:none!important}
+.company-shell .structure-workspace>section h2 {font-size:16px!important;font-weight:650;margin:0 0 6px!important;letter-spacing:0}
+@media(max-width:760px) {.company-shell .structure-workspace[class] {padding:16px 16px 48px!important}}
+/* Page change reads as a short load: current rows dim, a spinner shows, then the new rows fade in */
+.company-shell .page-fade {animation:page-fade-in .24s ease-out;transition:opacity .12s ease-out}
+.company-shell .page-fade[data-busy] {opacity:.35;pointer-events:none}
+.company-shell .list-pager-spinner {display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;vertical-align:-2px;animation:list-pager-spin .7s linear infinite}
+@keyframes list-pager-spin {to {transform:rotate(360deg)}}
+/* Table headings: the count is a quiet badge beside the name */
+.company-shell .sales-master-page section>h3 {display:flex;align-items:center;gap:8px}
+.company-shell .master-count {display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:var(--secondary);color:var(--muted-foreground);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+/* AI Office chrome uses the shared tokens: no lavender tint, flat hairline panels, pill tabs like every other page */
+.company-shell .ai-workbench.ai-stable-shell[class],body:has(.ai-stable-shell) {--office-bg:var(--background);--office-panel:var(--card);--office-solid:var(--card);--office-text:var(--foreground);--office-secondary:var(--muted-foreground);--office-line:var(--border);--office-tint:var(--accent);--office-accent:var(--accent-foreground)}
+.company-shell .ai-workbench .ai-team-rail {border:1px solid var(--border)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;background:var(--card)!important}
+.company-shell .ai-workbench .ai-view-tabs {background:transparent!important;border:0!important;box-shadow:none!important;gap:4px;padding:0!important}
+.company-shell .ai-workbench .ai-view-tabs>button {height:36px;padding:0 12px!important;border-radius:8px!important;border:0!important;font-size:13.5px;font-weight:550;color:var(--muted-foreground)!important;background:transparent!important;box-shadow:none!important}
+.company-shell .ai-workbench .ai-view-tabs>button:hover {color:var(--foreground)!important;background:var(--muted)!important}
+.company-shell .ai-workbench .ai-view-tabs>button[aria-current] {background:var(--accent)!important;color:var(--accent-foreground)!important}
+.company-shell .ai-workbench .ai-sidebar-chat {height:36px;border-radius:8px!important;background:var(--primary)!important;color:var(--primary-foreground)!important;border:0!important;box-shadow:none!important;font-weight:600}
+.company-shell .workforce-error {border:1px solid var(--border);border-radius:12px;background:var(--card);padding:12px 16px!important;color:var(--muted-foreground)}
+/* Pipeline rows: the Website tag sits on the left, right after the project name (wraps under it when the name is long) */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table .sales-project-cell[class] {display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 12px!important}
+ .company-shell .unified-sales-table .sales-project-cell>strong {flex:0 1 auto;min-width:0}
+ .company-shell .unified-sales-table .sales-project-cell>.la-web-source {flex:none;margin:0!important}
+}
+/* AI Office: a failed load says so and offers a retry, instead of an endless "Reading…" line */
+.company-shell .ai-load-failed {display:grid;justify-items:start;gap:8px;max-width:520px;margin:16px 0;padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.company-shell .ai-load-failed strong {font-size:15px;font-weight:650;color:var(--foreground)}
+.company-shell .ai-load-failed p {margin:0;font-size:13.5px;color:var(--muted-foreground)}
+.company-shell .ai-load-failed button {display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;margin-top:4px;border-radius:8px;border:1px solid var(--border)!important;background:transparent!important;color:var(--foreground)!important;font-size:13.5px;font-weight:550}
+.company-shell .ai-load-failed button:hover {background:var(--muted)!important}
+.company-shell .ai-workbench:has(.ai-load-failed)~.workforce-error,.company-shell .workforce:has(.ai-load-failed)>.workforce-error {display:none}
+/* Team rail rows: hover and selection use the shared surfaces, not a light grey slab */
+.company-shell .ai-workbench .ai-team-list>div>button.ai-member:hover {background:var(--muted)!important}
+.company-shell .ai-workbench .ai-team-list>div.is-selected>button.ai-member {background:var(--accent)!important}
+.company-shell .ai-workbench .ai-team-list button.ai-member {border-radius:8px!important;box-shadow:none!important}
+/* Page change: the hold is clearly visible — rows dim further and the pager shows the spinner in the primary colour */
+.company-shell .page-fade[data-busy] {opacity:.22}
+.company-shell .list-pager[aria-busy] >span:first-child {color:var(--foreground);font-weight:600}
+.company-shell .list-pager-spinner {width:14px;height:14px}.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 24px 0 calc(var(--office-rail) + 38px)}
+@media(max-width:760px) {.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 16px 0}}
+
+/* My Requests rows: title, then reference and owner / deadline / priority together on the left; status pill stays right */
+.company-shell .request-list>button[class],.company-shell .request-list>button {display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;grid-template-rows:auto auto;align-items:center;gap:6px 0!important;text-align:left}
+.company-shell .request-list>button>span {display:contents!important}
+.company-shell .request-list>button>span:first-child>strong {grid-column:1/3;grid-row:1;min-width:0}
+.company-shell .request-list>button>span:first-child>small {grid-column:1;grid-row:2;white-space:nowrap}
+.company-shell .request-list>button>span:nth-child(2)>small {grid-column:2;grid-row:2;justify-self:start!important;text-align:left!important;min-width:0;overflow-wrap:anywhere;margin:0!important}
+.company-shell .request-list>button>span:nth-child(2)>small::before {content:"\00a0· "}
+.company-shell .request-list>button>span:nth-child(2)>.request-status {grid-column:3;grid-row:1/3;align-self:center;justify-self:end;margin:0 16px 0 24px!important}
+.company-shell .request-list>button>svg {grid-column:4;grid-row:1/3;align-self:center}
+@media(max-width:760px) {
+ .company-shell .request-list>button {grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto auto}
+ .company-shell .request-list>button>span:first-child>strong {grid-column:1/-1}
+ .company-shell .request-list>button>span:first-child>small {grid-column:1/-1;white-space:normal}
+ .company-shell .request-list>button>span:nth-child(2)>small {grid-column:1/-1;grid-row:3}
+ .company-shell .request-list>button>span:nth-child(2)>small::before {content:none}
+ .company-shell .request-list>button>span:nth-child(2)>.request-status {grid-column:1;grid-row:4;justify-self:start;margin:2px 0 0!important}
+ .company-shell .request-list>button>svg {grid-column:2;grid-row:4}
+}.company-shell .request-list>button>span>small {font-size:12px!important;line-height:18px!important;align-self:center}
+
+/* Page header row wraps instead of crushing its description into a one-letter column */
+.company-shell .sales-pipeline-head {flex-wrap:wrap!important;gap:12px 16px}
+.company-shell .sales-pipeline-head>div:first-child {flex:1 1 320px!important;min-width:min(100%,320px)!important;flex-wrap:wrap}
+.company-shell .sales-pipeline-head>div:first-child>p {overflow-wrap:break-word!important;word-break:normal!important;min-width:min(100%,240px);flex:1 1 240px}
+.company-shell .sales-pipeline-head>.master-actions {flex:0 1 auto;flex-wrap:wrap;min-width:0}
+/* Page change: a loading card in the middle of the page while the next rows are held */
+.company-shell .page-loading {position:fixed;z-index:60;top:50%;left:calc(var(--company-left,0px) + (100vw - var(--company-left,0px))/2);transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px;border:1px solid var(--border);border-radius:12px;background:var(--popover);color:var(--foreground);font-size:14px;font-weight:600;white-space:nowrap}
+.company-shell .page-loading .list-pager-spinner {width:18px;height:18px;margin:0}
+/* Pipeline rows: hover tints the whole row once, not each cell separately */
+.company-shell .unified-sales-table tbody tr>td,.company-shell .unified-sales-table tbody tr:hover>td {background:transparent!important;box-shadow:none!important}
+.company-shell .unified-sales-table tbody tr {transition:background-color .12s ease-out}
+.company-shell .unified-sales-table tbody tr:hover {background:var(--muted)!important}
+/* My Requests: status pills share one width and centre their label */
+.company-shell .request-list>button>span:nth-child(2)>.request-status {display:inline-flex!important;align-items:center;justify-content:center;width:196px;height:26px;padding:0 10px!important;text-align:center;white-space:nowrap;overflow:hidden;font-size:12.5px;line-height:1}
+@media(max-width:760px) {.company-shell .request-list>button>span:nth-child(2)>.request-status {width:auto;min-width:120px}}

@@ -21,5 +21,5 @@
 @media(prefers-reduced-motion:reduce){.tracker-folder-children{animation:none}.tracker-folder-name>svg{transition:none}.tracker-spin,.tracker-qr-loading{animation:none}.tracker-icon-button:active{transform:none}.tracker-share-dialog{animation:none!important;transition:none!important}}
 @media(prefers-contrast:more){.tracker-builder,.tracker-library{outline:1px solid var(--muted-foreground)}.tracker-list-head{border-color:var(--muted-foreground)}}
 /* Keep the primary action visible even where the shared reset neutralizes utility fills. */
-.tracker-builder-footer>button[data-variant=default],.tracker-qr-options>button[data-variant=default],.tracker-rename-dialog>button[data-variant=default]{background:var(--action-fill);color:var(--on-accent);border:0;box-shadow:none}
+.tracker-builder-footer>button[data-variant=default],.tracker-qr-options>button[data-variant=default],.tracker-rename-dialog>button[data-variant=default]{background:var(--action-fill);color:var(--on-action);border:0;box-shadow:none}
 .tracker-builder-footer>button[data-variant=default]:hover:not(:disabled),.tracker-qr-options>button[data-variant=default]:hover:not(:disabled){filter:brightness(1.08)}

@@ -1,5 +1,5 @@
 /* Use the site's surfaces, action accent and semantic status tokens. */
-.task-inbox{--inbox-question:var(--primary);--inbox-approval:var(--purple);--inbox-blocker:var(--warning);--inbox-overdue:var(--danger);--inbox-update:var(--success);color:var(--foreground);font-family:inherit}
+.task-inbox{--inbox-question:var(--teal);--inbox-approval:var(--purple);--inbox-blocker:var(--warning);--inbox-overdue:var(--danger);--inbox-update:var(--success);color:var(--foreground);font-family:inherit}
 .task-inbox>nav{display:flex;gap:4px;margin:0 16px 8px;padding:4px;border-radius:10px;background:var(--muted)}
 .task-inbox>nav>button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;min-height:32px;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font:inherit;font-size:12px;cursor:pointer}
 .task-inbox>nav>button[aria-pressed=true]{color:var(--primary);background:var(--card);box-shadow:var(--shadow-sm);font-weight:600}
@@ -15,7 +15,7 @@
 .inbox-card .inbox-deadline{display:flex;gap:6px;align-items:start;color:var(--inbox-tone);background:color-mix(in srgb,var(--inbox-tone) 8%,var(--card));border-radius:8px;padding:8px;margin:10px 0;font-size:11px}.inbox-deadline>svg{margin-top:2px;flex:none}.inbox-card>small{font-size:11px;line-height:1.5;color:var(--muted-foreground)}
 .inbox-card>footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
 .inbox-card>footer>a,.inbox-card>footer>button,.inbox-card summary{display:inline-flex;gap:4px;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;background:transparent;border:0;border-radius:8px;color:var(--muted-foreground);font:inherit;font-size:12px;cursor:pointer;text-decoration:none}
-.inbox-card>footer>a{color:var(--on-accent);background:var(--action-fill);font-weight:600}.inbox-card>footer>a:hover{filter:brightness(.92)}.inbox-card>footer>button:hover:not(:disabled),.inbox-card summary:hover{background:var(--muted);color:var(--foreground)}
+.inbox-card>footer>a{color:var(--on-action);background:var(--action-fill);font-weight:600}.inbox-card>footer>a:hover{filter:brightness(.92)}.inbox-card>footer>button:hover:not(:disabled),.inbox-card summary:hover{background:var(--muted);color:var(--foreground)}
 .inbox-card>footer>details>div{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.inbox-card>footer>details button{min-height:32px;padding:6px 10px;background:var(--muted);color:var(--foreground);border:0;border-radius:8px;font:inherit;font-size:12px;cursor:pointer}.inbox-card>footer>details button:hover:not(:disabled){background:var(--secondary)}
 .inbox-card button:disabled{opacity:.45;cursor:default}.inbox-card :is(a,button,summary):focus-visible,.task-inbox>nav>button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .inbox-empty{padding:24px 8px;text-align:center;color:var(--muted-foreground);font-size:12px}.inbox-note{display:block;padding:12px 16px;color:var(--muted-foreground);font-size:11px;line-height:1.5}.inbox-sync-error{padding:8px 16px;margin:0;font-size:12px;line-height:1.5;color:var(--foreground);background:var(--muted)}

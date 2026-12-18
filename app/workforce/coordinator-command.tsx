@@ -6,13 +6,12 @@ import MyQuestions from './my-questions';
 import QuestionCards from './question-cards';
 import ChatTaskDetail from './chat-task-detail';
 import {ResponseDockContext,GrowingTextarea} from './response-composer';
-import FloatingAgentLauncher from './floating-agent-launcher';
 import {PopupExpand} from '@/components/ui/popup-expand';
 import AgentCharacter from './agent-character';
 import {QuickReview,ContentIcon} from './agent-brief';
 import {AGENT_IDENTITIES,type AgentActivityState} from './agent-identity';
 import {agentTaskSections} from './office-model';
-import {Dialog,DialogContent,DialogDescription,DialogTitle,DialogTrigger} from '@/components/ui/dialog';
+import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import type {Assignment,ProfileId} from '@/lib/workforce/model';
 import type {Command} from '@/lib/workforce/service';
 type ThreadTask={id:string;title:string;raw:string;parentId?:string;parentSource?:string;taskStatus?:string;assignment:Assignment};
@@ -46,7 +45,7 @@ export default function CoordinatorCommand({focusQuestionRef,focusTaskId,canCont
   }catch(reason){setFeedback('error');const waiting=!!pending.current;setUncertain(waiting);onLock(waiting);setError(reason instanceof Error&&reason.name==='TimeoutError'?'The save is taking too long to confirm. Your draft is kept. Retry the original command to check its result.':reason instanceof Error?reason.message:'Connection interrupted. Retry this same command.');return false;}finally{setBusy(false);onSaving?.(false);}
  }
  useEffect(()=>{const show=()=>{if(new URLSearchParams(window.location.search).get('aiQuestions')==='1'){changeOpen(true);setSection('active');}};show();window.addEventListener('popstate',show);return()=>window.removeEventListener('popstate',show);},[]);
- return <Dialog modal={false} open={open} onOpenChange={next=>{changeOpen(next);if(next){returnFocus.current=window.document.activeElement as HTMLElement;onOpen?.();}}}><DialogTrigger asChild><FloatingAgentLauncher className={dock?'is-office-launcher':''} data-uncertain={uncertain} aria-label="Open AI command chat"><span className="ai-command-glyph"><AgentCharacter profile={profile} size={60} state={characterState}/></span></FloatingAgentLauncher></DialogTrigger>
+ return <Dialog modal={false} open={open} onOpenChange={next=>{changeOpen(next);if(next){returnFocus.current=window.document.activeElement as HTMLElement;onOpen?.();}}}>
  <DialogContent className={'ai-command-panel '+(dock?'ai-office-sidepanel':'')} showCloseButton={false} showExpandButton={false} onPointerDownOutside={event=>{const target=event.target;if(dock&&target instanceof Element&&target.closest('.ai-member,.office-agent,.office-3d-label,.office-attention,.office-human-label,.office-webgl,.office-toolbar,.office-meeting-table'))event.preventDefault();}} onCloseAutoFocus={event=>{if(returnFocus.current?.isConnected){event.preventDefault();returnFocus.current.focus();}}} onOpenAutoFocus={event=>{if(canEdit&&task){event.preventDefault();end.current?.scrollIntoView({block:'nearest'});composer.current?.focus({preventScroll:true});}}}><header className="ai-command-header"><span className="ai-command-glyph"><AgentCharacter profile={profile} size={48} state={characterState}/></span><div><DialogTitle>{identity.name} <small>{identity.role}</small></DialogTitle><DialogDescription>{loading?'Loading conversations…':enabled===undefined?identity.role:enabled?'Messages and tasks in one place':'Paused · commands are saved for later'}</DialogDescription></div><PopupExpand inline/><button className="ai-command-refresh" aria-label={'Refresh '+identity.name+' messages'} disabled={busy} onClick={()=>void onRefresh()}><RefreshCw size={16}/></button><button aria-label="Close AI command chat" onClick={()=>changeOpen(false)}><X size={18}/></button></header>
  <nav className="ai-chat-tabs" aria-label={identity.name+' workspace'}>{(['chat','active','history'] as const).map(id=><button key={id} type="button" aria-pressed={section===id} disabled={busy||uncertain} onClick={()=>{setSelectedTaskId(undefined);setSection(id);}}>{id==='chat'?'Chat':id==='active'?'Active work':'History'}</button>)}</nav>
  <div className="ai-command-thread" role={!selectedTask&&section==='chat'?'log':undefined} aria-label={identity.name+' '+section} aria-live="polite">
