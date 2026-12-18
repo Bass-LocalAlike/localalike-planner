@@ -1181,3 +1181,8 @@ Cloudflare main 7deee95, Worker 5ecbb5b2-82c3-405c-9284-602732733068 verified at
 
 ### Studio save recovery
 Cloudflare main 4a7b206 Worker 3c2a3780-b6bd-4971-aaea-c8abc744e880 at 100%, rollback 5ecbb5b2-82c3-405c-9284-602732733068. No migration. Keep for review preserves blocked proposals locally as retained stopped entries. Live title change and restoration confirmed in Save history. No publication.
+
+Result — Studio auto-post readiness deployed on Cloudflare 805cd1b / 3085d0b1-a367-4a64-b54d-a15fc9e7c792 at 100%. Full checks passed. M231 — Who It’s For | Mae Sa Noi showed Needs Approval and Save + approve auto-post. No post approved or sent.
+Blocker — Instagram shows Unavailable account. Original development card link unavailable.
+Next — Verify connection before scheduling. Record visible progress once the original card is identified.
+Rollback Worker 3c2a3780-b6bd-4971-aaea-c8abc744e880.
