@@ -835,3 +835,66 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button::after,.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button::before {display:none!important}
 .company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button:hover {background:var(--muted)!important;color:var(--foreground)!important}
 .company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button:is(.active,.selected,.on,[aria-selected=true],[aria-pressed=true],[aria-current],[data-state=active],[data-active=true]) {background:var(--accent)!important;color:var(--accent-foreground)!important;font-weight:650!important}.company-shell .wm-horizon.wm-horizon-links,.company-shell .sp-navigation,.company-shell .kpi-main-tabs {border-bottom:0!important;box-shadow:none!important}
+/* Itinerary queue: roomier rows, and a ceiling on how far the name runs */
+@media(min-width:901px) {
+ .company-shell .master-queue-row {min-height:84px;padding:16px 20px!important;gap:8px 24px!important;grid-template-columns:auto minmax(0,1fr) 210px 220px auto!important}
+ .company-shell .master-queue-row>span:first-child>strong {max-width:64ch!important;font-size:15px;line-height:1.4}
+ .company-shell .master-queue-row>span:first-child>small,.company-shell .master-queue-row>span:nth-child(3)>small {font-size:13px}
+ .company-shell .master-queue-row>span:nth-child(2),.company-shell .master-queue-row>span:nth-child(3) {font-size:13.5px}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {max-width:22ch}
+}@media(min-width:901px) {
+ .company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 180px 200px auto!important;gap:8px 20px!important}
+ .company-shell .master-queue-row>span:first-child>.la-web-source {max-width:100%!important;min-width:0}
+}
+
+/* My Requests: one accordion group, status pills, clean title wrapping */
+.company-shell .request-workspace>details {margin:0!important;border:1px solid var(--border)!important;border-radius:0!important;background:var(--card);box-shadow:none!important;padding:0!important}
+.company-shell .request-workspace>details+details {border-top:0!important}
+.company-shell .request-workspace>nav+details,.company-shell .request-workspace>:not(details)+details {margin-top:12px!important;border-radius:12px 12px 0 0!important}
+.company-shell .request-workspace>details:not(:has(+details)) {border-radius:0 0 12px 12px!important;margin-bottom:16px!important}
+.company-shell .request-workspace>:not(details)+details:not(:has(+details)) {border-radius:12px!important}
+.company-shell .request-workspace>details>summary {min-height:44px;padding:0 16px!important;font-size:14px;font-weight:600}
+.company-shell .request-workspace>details[open]>summary {border-bottom:1px solid var(--border)}
+.company-shell .request-workspace>details>:not(summary) {margin:10px 16px!important}
+.company-shell .request-workspace>details>.review-list-item {width:calc(100% - 32px)}
+.company-shell .request-list>:is(button,a) {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(200px,auto) 16px;gap:8px 32px!important;align-items:center;padding:14px 16px!important;text-align:left}
+.company-shell .request-list>:is(button,a)>span:first-child {min-width:0;display:grid;gap:4px}
+.company-shell .request-list>:is(button,a)>span:first-child>strong {font-size:14px;font-weight:650;line-height:1.5;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.company-shell .request-list>button>span:nth-child(2) {display:grid;gap:6px;justify-items:end;text-align:right;min-width:0}
+.company-shell .request-list>button>span:nth-child(2)>small {white-space:nowrap}
+.company-shell .request-status {display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--border);background:var(--muted);color:var(--secondary-foreground);font-size:12px;font-weight:600;white-space:nowrap}
+.company-shell .request-status:is([data-state*=progress],[data-state*=accepted],[data-state*=active]) {background:var(--accent);border-color:transparent;color:var(--accent-foreground)}
+.company-shell .request-status:is([data-state*=clarif],[data-state*=await],[data-state*=review],[data-state*=pending]) {background:var(--warning-soft);border-color:var(--warning-border);color:var(--warning)}
+.company-shell .request-status:is([data-state*=approved],[data-state*=complete],[data-state*=done]) {background:var(--success-soft);border-color:var(--success-border);color:var(--success)}
+.company-shell .request-status:is([data-state*=reject],[data-state*=cancel],[data-state*=declin]) {background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger)}
+@media(max-width:760px) {
+ .company-shell .request-list>:is(button,a) {grid-template-columns:minmax(0,1fr) 16px;gap:8px 12px!important}
+ .company-shell .request-list>button>span:nth-child(2) {grid-column:1;grid-row:2;justify-items:start;text-align:left;grid-auto-flow:column;justify-content:start;align-items:center;gap:8px}
+ .company-shell .request-list>button>span:nth-child(2)>small {white-space:normal}
+ .company-shell .request-list>:is(button,a)>svg {grid-row:1;grid-column:2}
+}
+
+/* My Tasks: a compact search, and the counters quietly on their own line under the title */
+@media(min-width:761px) {
+ .company-shell .workspace-toolbar-grid,.company-shell .studio-toolbar {grid-template-areas:"notice notice notice" "tools menus primary" "nav nav nav"}
+ .company-shell .studio-page .workspace-summary-strip {justify-content:flex-start!important;justify-self:start!important;text-align:left;margin:0 0 2px!important;padding:0!important}
+ .company-shell .studio-page input[type=search],.company-shell .studio-page .studio-search,.company-shell .studio-page .search-box {max-width:260px!important}
+}
+/* Sales pipeline on phones: one scrolling filter strip, two-up actions */
+@media(max-width:760px) {
+ .company-shell .sales-quick-filters,.company-shell .pipeline-quick-filters {display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px}
+ .company-shell :is(.sales-quick-filters,.pipeline-quick-filters)>* {flex:none}
+}@media(min-width:901px) {.company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 170px 190px auto!important}}
+.company-shell .request-workspace>details[class][class] {margin:0!important;border-radius:0!important}
+.company-shell .request-workspace>details[class][class]+details {border-top:0!important}
+.company-shell .request-workspace>:not(details)+details[class][class] {margin-top:12px!important;border-radius:12px 12px 0 0!important}
+.company-shell .request-workspace>details[class][class]:not(:has(+details)) {border-radius:0 0 12px 12px!important;margin-bottom:16px!important}
+@media(min-width:761px) {
+ .company-shell .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "tools menus primary" "nav nav nav"!important;grid-template-columns:auto minmax(0,1fr) auto!important}
+ .company-shell .studio-page .workspace-command-notice {justify-self:start!important;text-align:left}
+ .company-shell .studio-page .workspace-command-notice .workspace-summary-strip {justify-content:flex-start!important;margin:0!important}
+ .company-shell .studio-page .workspace-command-tools input {width:240px!important;max-width:240px!important;flex:none!important}
+ .company-shell .studio-page .workspace-command-menus {justify-self:end}
+}.company-shell .request-workspace>details[class][class]+details {margin-top:-12px!important}
+.company-shell .request-workspace>:not(details)+details[class][class] {margin-top:0!important}
+.company-shell .request-workspace>details[class][class]:not(:has(+details)) {margin-bottom:4px!important}
