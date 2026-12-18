@@ -8,15 +8,30 @@ export function missingForPost(v:Destination){
  if(!(v.assets?.length||v.mediaUrl)||v.format==='Carousel'&&(v.assets?.length||0)<2||v.pageId&&!v.assets?.length)missing.push('media');
  return missing;
 }
-export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string}[]){
+export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string;approved?:number}[]){
+ const posts:{channel:string;at:number;auto:boolean;ready:boolean;error:boolean;posted:boolean;reason:string}[]=[];
  const dates=new Set<string>(),alerts:{at:number;message:string}[]=[];
  for(const v of versions){
   const job=jobs.find(j=>j.id===v.id),at=job?.at||v.plannedAt;
   if(!at)continue;
   dates.add(bangkokDay(at));
-  if(v.liveUrl||v.manualPosted||job?.status==='published')continue;
+  const posted=Boolean(v.liveUrl||v.manualPosted||job?.status==='published');
   const missing=missingForPost(v);
+  const error=['failed','uncertain','blocked'].includes(job?.status||'');
+  const ready=Boolean(job?.approved&&job.status==='ready'&&!missing.length);
+  posts.push({channel:v.channel,at,auto:Boolean(v.pageId||job),posted,ready,error,
+   reason:error?'Check publishing':missing.length?'Missing '+missing.join(', '):ready?'Scheduled':'Awaiting scheduling'});
+  if(posted)continue;
   if(missing.length||job?.status==='failed'||!job)alerts.push({at,message:v.channel+' · '+(job?.status==='failed'?'Publishing failed':missing.length?'Missing '+missing.join(', '):'Planned time passed. Check publishing')});
  }
- return {dates:[...dates].sort(),alerts};
+ return {dates:[...dates].sort(),alerts,posts};
+}
+
+export const urgentWindow=24*60*60*1000;
+export function calendarSignal(posts:ReturnType<typeof contentPlan>['posts'],now:number){
+ const active=posts.filter(p=>p.auto&&!p.posted);
+ const error=active.some(p=>p.error||p.at<=now);
+ const urgent=active.some(p=>!p.ready&&p.at-now<=urgentWindow);
+ const tone=!active.length?null:error?'error':urgent?'urgent':active.every(p=>p.ready)?'ready':'pending';
+ return {tone,label:active.map(p=>p.channel+' · '+(p.at<=now?'Overdue · ':'')+p.reason).join(' / ')};
 }
