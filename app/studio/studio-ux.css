@@ -156,7 +156,7 @@
 .studio-page .studio-record-item:is(.studio-state-publish,.category-tasks.studio-state-ready) .studio-category-dot {background:var(--studio-ready-dot)}
 .studio-calendar-compact .studio-record-item .studio-milestone-header {
  background:var(--action-fill);
- color:var(--on-accent)!important;
+ color:var(--on-action)!important;
 }
 .studio-calendar-compact .studio-record-quiet .studio-milestone-header {background:var(--studio-quiet-background);color:var(--studio-quiet-title)!important}
 .studio-calendar-compact .studio-week-days>article.studio-today {

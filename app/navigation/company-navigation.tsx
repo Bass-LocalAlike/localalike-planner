@@ -1,60 +1,103 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Clock3, LogOut, Mail, Menu, Pin, PinOff, Search, ShieldCheck, Star, X} from "lucide-react";
-import {ChevronRight} from "@/components/ui/chevron";
+import {LogOut,Mail,Menu,PanelLeftClose,PanelLeftOpen,Search,ShieldCheck,Sparkles,Star,X} from 'lucide-react';
+import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
 import './compact-chrome.css';
-import AIOrb from '../workforce/ai-orb';
 import {useCoordinatorChat} from '../workforce/coordinator-chat-provider';
 import {AppearanceControl} from '../appearance';
-import {COMPANY_MENU,MENU_ITEMS,menuGroup,menuSections} from './company-menu';
+import {MENU_ITEMS,sidebarSectionFor,sidebarSections} from './company-menu';
+
 type Props={editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
+type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
+
+/** One sidebar for the whole back office: sections of pages, page search, and the assistant in the footer. */
 export default function CompanyNavigation({editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
  const coordinatorChat=useCoordinatorChat();
- const activeGroup=menuGroup(activePage),[groupId,setGroupId]=useState<string>(activeGroup.id),[search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false),[favourites,setFavourites]=useState<string[]>([]),[recent,setRecent]=useState<string[]>([]),[ready,setReady]=useState(false),[loadedKey,setLoadedKey]=useState(''),[previewOpen,setPreviewOpen]=useState(false);
- const hoverTimer=useRef<ReturnType<typeof setTimeout>|null>(null),suppressHover=useRef(false),railTrigger=useRef<HTMLButtonElement|null>(null);
- const visibleGroups=COMPANY_MENU.filter(group=>group.items.some(([page])=>canView(page))),group=visibleGroups.find(group=>group.id===groupId)||visibleGroups.find(group=>group.id===activeGroup.id)||visibleGroups[0];
- const activeHasSubmenu=activeGroup.items.filter(([page])=>canView(page)).length>1;
- const submenuOpen=(mobileOpen||!collapsed||previewOpen)&&!!group&&group.items.filter(([page])=>canView(page)).length>1;
- const menuOpen=mobileOpen||submenuOpen;
- function clearHover(){if(hoverTimer.current)clearTimeout(hoverTimer.current);}
- function closeMenu(restore=false){clearHover();setPreviewOpen(false);suppressHover.current=true;if(!collapsed&&!mobileOpen)onCollapse();if(mobileOpen)onMobileChange(false);if(restore)(railTrigger.current||pageSwitchRef.current)?.focus();}
- function previewGroup(id:string){clearHover();if(suppressHover.current||!window.matchMedia('(hover:hover) and (pointer:fine)').matches)return;hoverTimer.current=setTimeout(()=>{setGroupId(id);setPreviewOpen(true);},140);}
- useEffect(()=>()=>{if(hoverTimer.current)clearTimeout(hoverTimer.current);},[]);
- const inputRef=useRef<HTMLInputElement>(null),drawerRef=useRef<HTMLElement>(null),mobileTrigger=useRef<HTMLButtonElement>(null),pageSwitchRef=useRef<HTMLButtonElement>(null),searchTriggerRef=useRef<HTMLButtonElement>(null);
- useEffect(()=>{if(searchOpen)inputRef.current?.focus();},[searchOpen]);
- // Only one floating panel at a time: page menu preview, page search, account menu, notifications.
- const accountRef=useRef<HTMLDetailsElement>(null),announce=(name:string)=>window.dispatchEvent(new CustomEvent('la-overlay',{detail:name}));
- useEffect(()=>{if(searchOpen)announce('search');},[searchOpen]);
- useEffect(()=>{if(previewOpen&&collapsed)announce('menu');},[previewOpen,collapsed]);
- useEffect(()=>{const other=(event:Event)=>{const name=(event as CustomEvent<string>).detail;if(name!=='search')setSearchOpen(false);if(name!=='menu'&&collapsed){clearHover();setPreviewOpen(false);}if(name!=='account'&&accountRef.current?.open)accountRef.current.open=false;};window.addEventListener('la-overlay',other);return()=>window.removeEventListener('la-overlay',other);},[collapsed]);
+ const activeSection=sidebarSectionFor(activePage);
+ const [openSections,setOpenSections]=useState<Record<string,boolean>>({});
+ const [search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
+ const [favourites,setFavourites]=useState<string[]>([]),[recent,setRecent]=useState<string[]>([]);
+ const [ready,setReady]=useState(false),[loadedKey,setLoadedKey]=useState('');
+ const inputRef=useRef<HTMLInputElement>(null),drawerRef=useRef<HTMLElement>(null),mobileTrigger=useRef<HTMLButtonElement>(null),searchTriggerRef=useRef<HTMLButtonElement>(null),accountRef=useRef<HTMLDetailsElement>(null);
+ const visibleItems:Item[]=MENU_ITEMS.filter(item=>canView(item.page));
+ const sections=sidebarSections(visibleItems as unknown as readonly (typeof MENU_ITEMS)[number][]);
+ const iconOnly=collapsed&&!mobileOpen;
+ // A section is open when the person opened it, or by default when it holds the current page.
+ const isOpen=(id:string)=>openSections[id]??(id===activeSection.id||id==='my-work');
+
+ // Only one floating panel at a time: page search, account menu, notifications.
+ const announce=(name:string)=>window.dispatchEvent(new CustomEvent('la-overlay',{detail:name}));
+ useEffect(()=>{if(searchOpen){announce('search');inputRef.current?.focus();}},[searchOpen]);
+ useEffect(()=>{const other=(event:Event)=>{const name=(event as CustomEvent<string>).detail;if(name!=='search')setSearchOpen(false);if(name!=='account'&&accountRef.current?.open)accountRef.current.open=false;};window.addEventListener('la-overlay',other);return()=>window.removeEventListener('la-overlay',other);},[]);
+
+ // Favourites, recent pages and opened sections are remembered per person in this browser.
  const storageKey='back-office-navigation-v1:'+userKey;
- useEffect(()=>{setGroupId(activeGroup.id);setPreviewOpen(false);},[activePage,activeGroup.id]);
- useEffect(()=>{setReady(false);try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');setFavourites(Array.isArray(saved.favourites)?saved.favourites.filter((v:unknown)=>typeof v==='string').slice(0,12):[]);setRecent(Array.isArray(saved.recent)?saved.recent.filter((v:unknown)=>typeof v==='string').slice(0,6):[]);}catch{setFavourites([]);setRecent([]);}setLoadedKey(storageKey);setReady(true);},[storageKey]);
+ useEffect(()=>{setReady(false);try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');const strings=(value:unknown,limit:number)=>Array.isArray(value)?value.filter((v:unknown)=>typeof v==='string').slice(0,limit) as string[]:[];setFavourites(strings(saved.favourites,12));setRecent(strings(saved.recent,6));setOpenSections(saved.sections&&typeof saved.sections==='object'&&!Array.isArray(saved.sections)?Object.fromEntries(Object.entries(saved.sections).filter(([,value])=>typeof value==='boolean')) as Record<string,boolean>:{});}catch{setFavourites([]);setRecent([]);setOpenSections({});}setLoadedKey(storageKey);setReady(true);},[storageKey]);
  useEffect(()=>{if(!ready||loadedKey!==storageKey)return;setRecent(rows=>[activePage,...rows.filter(page=>page!==activePage)].slice(0,6));},[activePage,ready,loadedKey,storageKey]);
- useEffect(()=>{if(ready&&loadedKey===storageKey)try{localStorage.setItem(storageKey,JSON.stringify({favourites,recent}));}catch{}},[storageKey,favourites,recent,ready,loadedKey]);
- useEffect(()=>{const handler=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key==='k'){event.preventDefault();setSearchOpen(true);inputRef.current?.focus();}if(event.key==='Escape'){if(searchOpen){setSearchOpen(false);searchTriggerRef.current?.focus();}else if(menuOpen)closeMenu(true);}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[mobileOpen,onMobileChange,searchOpen,menuOpen,collapsed,onCollapse]);
+ useEffect(()=>{if(ready&&loadedKey===storageKey)try{localStorage.setItem(storageKey,JSON.stringify({favourites,recent,sections:openSections}));}catch{/* The menu still works without saved preferences. */}},[storageKey,favourites,recent,openSections,ready,loadedKey]);
+ // Arriving on a page always reveals its section.
+ useEffect(()=>{setOpenSections(current=>current[activeSection.id]===false?{...current,[activeSection.id]:true}:current);},[activePage,activeSection.id]);
+
+ function closeDrawer(restore=false){if(mobileOpen)onMobileChange(false);if(restore)mobileTrigger.current?.focus();}
+ useEffect(()=>{const handler=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key==='k'){event.preventDefault();setSearchOpen(true);inputRef.current?.focus();}if(event.key==='Escape'){if(searchOpen){setSearchOpen(false);searchTriggerRef.current?.focus();}else if(mobileOpen)closeDrawer(true);}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[mobileOpen,onMobileChange,searchOpen]);
  useEffect(()=>{if(!mobileOpen)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';drawerRef.current?.querySelector<HTMLButtonElement>('button')?.focus();return()=>{document.body.style.overflow=old;mobileTrigger.current?.focus();};},[mobileOpen]);
- useEffect(()=>{if(!previewOpen||!collapsed||mobileOpen)return;const dismiss=(event:PointerEvent)=>{if(drawerRef.current?.contains(event.target as Node)||pageSwitchRef.current?.contains(event.target as Node))return;clearHover();setPreviewOpen(false);};document.addEventListener('pointerdown',dismiss);return()=>document.removeEventListener('pointerdown',dismiss);},[previewOpen,collapsed,mobileOpen]);
- const visibleItems=MENU_ITEMS.filter(item=>canView(item.page)),results=visibleItems.filter(item=>`${item.label} ${item.groupLabel}`.toLowerCase().includes(search.toLowerCase()));
- function go(page:string){if(!collapsed&&!mobileOpen){clearHover();setPreviewOpen(false);}else closeMenu();onNavigate(page);setSearch('');setSearchOpen(false);pageSwitchRef.current?.focus();}
+
+ function go(page:string){closeDrawer();onNavigate(page);setSearch('');setSearchOpen(false);}
  function toggleFavourite(page:string){setFavourites(rows=>rows.includes(page)?rows.filter(value=>value!==page):[...rows,page].slice(-12));}
- function row(item:(typeof MENU_ITEMS)[number],shortcut=false){const updating=isUpdating(item.page);return <div className={'company-page-row '+(activePage===item.page?'selected ':'')+(updating?'updating':'')} key={item.page}><button onClick={()=>go(item.page)} aria-current={activePage===item.page?'page':undefined}><item.icon/><span>{item.label}{shortcut&&<small>{item.groupLabel}</small>}</span>{updating&&<em>Updating</em>}</button><button className={'company-favourite '+(favourites.includes(item.page)?'saved':'')} aria-label={(favourites.includes(item.page)?'Remove ':'Add ')+item.label+(favourites.includes(item.page)?' from favourites':' to favourites')} aria-pressed={favourites.includes(item.page)} onClick={()=>toggleFavourite(item.page)}><Star/></button></div>;}
+ function toggleSection(id:string){if(iconOnly){setOpenSections(current=>({...current,[id]:true}));onCollapse();return;}setOpenSections(current=>({...current,[id]:!isOpen(id)}));}
+ function askAssistant(){closeDrawer();coordinatorChat.openChat?.();}
+ function trapFocus(event:React.KeyboardEvent<HTMLElement>){if(event.key!=='Tab'||!mobileOpen)return;const nodes=Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button,a[href]')||[]).filter(node=>node.offsetParent!==null),first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
+
+ function row(item:Item,context=false){
+  const updating=isUpdating(item.page),saved=favourites.includes(item.page),current=activePage===item.page;
+  return <li className={'company-page-row'+(current?' selected':'')+(updating?' updating':'')} key={item.page}>
+   <button type="button" className="company-page-link" onClick={()=>go(item.page)} aria-current={current?'page':undefined}><item.icon aria-hidden="true"/><span>{item.label}{context&&<small>{item.groupLabel}</small>}</span>{updating&&<em>Updating</em>}</button>
+   <button type="button" className={'company-favourite'+(saved?' saved':'')} aria-label={(saved?'Remove ':'Add ')+item.label+(saved?' from favourites':' to favourites')} aria-pressed={saved} onClick={()=>toggleFavourite(item.page)}><Star aria-hidden="true"/></button>
+  </li>;
+ }
+ const favouriteItems=favourites.map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
+ const recentItems=recent.filter(page=>page!==activePage).map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
+ const query=search.trim().toLowerCase();
+ const results=query?visibleItems.filter(item=>`${item.label} ${item.groupLabel} ${item.page}`.toLowerCase().includes(query)):recentItems;
+ const initials=(userName||'LA').split(/\s|@/).slice(0,2).map(value=>value[0]).join('').toUpperCase();
+ const home=canView('My Tasks')?'My Tasks':canView('Overview')?'Overview':'';
+
  return <>
-  <header className="company-topbar"><div className="company-identity"><button ref={mobileTrigger} className="company-mobile-trigger" onClick={()=>onMobileChange(true)} aria-label="Open company menu" aria-expanded={mobileOpen}><Menu/></button><a className="company-logo" href="/" onClick={e=>{if(canView('My Tasks')){e.preventDefault();go('My Tasks');}else if(canView('Overview')){e.preventDefault();go('Overview');}}}><img src="/brand/back-office-icon.png" alt="Back Office"/><span>Local Alike<strong>Back Office</strong></span></a></div>
-   <nav className="company-breadcrumb" aria-label="Current page">{activeHasSubmenu?<button ref={pageSwitchRef} className="company-page-switch" aria-label={'Open '+activeGroup.label+' page menu'} aria-expanded={menuOpen} aria-controls="company-page-menu" onClick={event=>{const keyboard=event.detail===0,opening=window.matchMedia('(max-width:760px)').matches?!mobileOpen:collapsed;setGroupId(activeGroup.id);suppressHover.current=false;if(window.matchMedia('(max-width:760px)').matches)onMobileChange(!mobileOpen);else if(!collapsed)closeMenu();else{setPreviewOpen(false);onCollapse();}if(keyboard&&opening)requestAnimationFrame(()=>drawerRef.current?.querySelector<HTMLButtonElement>('.company-submenu nav button')?.focus());}}><strong>{pageTitle}</strong><ChevronRight/></button>:<span className="company-page-title"><strong>{pageTitle}</strong></span>}</nav>
-   <div className="company-header-actions"><button ref={searchTriggerRef} className="company-search-trigger" aria-label="Open page search" title="Search pages (⌘K / Ctrl+K)" onClick={()=>{setSearchOpen(true);setPreviewOpen(false);}}><Search/></button><AppearanceControl/>{utilities}<details className="company-account" ref={accountRef} onToggle={event=>{if(event.currentTarget.open)announce('account');}}><summary aria-label="Account menu" title={userEmail||"Account"}>{(userName||"LA").split(/\s|@/).slice(0,2).map(value=>value[0]).join("").toUpperCase()}</summary><div><strong>{userName||"Your account"}</strong><small>{userEmail}</small>{editorProjects.map((id,i)=><a key={id} href={'/studio/project?project='+encodeURIComponent(id)}>Project Studio{editorProjects.length>1?' '+(i+1):''}</a>)}<a href="/signout-with-chatgpt?return_to=%2F" onClick={event=>{event.preventDefault();void signOut({callbackUrl:'/sign-in'}).catch(()=>{location.href='/signout-with-chatgpt?return_to=%2F';});}}><LogOut/>Sign out</a></div></details></div>
+  <header className="company-topbar">
+   <button ref={mobileTrigger} type="button" className="company-mobile-trigger" onClick={()=>onMobileChange(true)} aria-label="Open menu" aria-expanded={mobileOpen} aria-controls="company-sidebar"><Menu aria-hidden="true"/></button>
+   <button type="button" className="company-sidebar-toggle" onClick={onCollapse} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="company-sidebar" title={collapsed?'Expand sidebar':'Collapse sidebar'}>{collapsed?<PanelLeftOpen aria-hidden="true"/>:<PanelLeftClose aria-hidden="true"/>}</button>
+   <nav className="company-breadcrumb" aria-label="Breadcrumb"><span>{activeSection.label}</span><ChevronRight aria-hidden="true"/><strong aria-current="page">{pageTitle}</strong></nav>
+   <div className="company-header-actions">
+    <button ref={searchTriggerRef} type="button" className="company-search-trigger" aria-label="Search pages" title="Search pages (Ctrl K)" onClick={()=>setSearchOpen(true)}><Search aria-hidden="true"/></button>
+    {coordinatorChat.available&&<button type="button" className="company-ai-command" aria-label="Ask Ari" title="Ask Ari" onClick={askAssistant}><Sparkles aria-hidden="true"/></button>}
+    <AppearanceControl/>
+    {utilities}
+    <details className="company-account" ref={accountRef} onToggle={event=>{if(event.currentTarget.open)announce('account');}}><summary aria-label="Account menu" title={userEmail||'Account'}>{initials}</summary><div><strong>{userName||'Your account'}</strong><small>{userEmail}</small>{editorProjects.map((id,i)=><a key={id} href={'/studio/project?project='+encodeURIComponent(id)}>Project Studio{editorProjects.length>1?' '+(i+1):''}</a>)}<a href="/signout-with-chatgpt?return_to=%2F" onClick={event=>{event.preventDefault();void signOut({callbackUrl:'/sign-in'}).catch(()=>{location.href='/signout-with-chatgpt?return_to=%2F';});}}><LogOut aria-hidden="true"/>Sign out</a></div></details>
+   </div>
   </header>
-  {searchOpen&&<><button className="company-search-dismiss" aria-label="Close page search" onClick={()=>setSearchOpen(false)}/><section className="company-search-results" aria-label="Page search results"><header><div className="company-search-field"><Search/><input ref={inputRef} aria-label="Search company pages" placeholder="Find a page…" value={search} onChange={e=>setSearch(e.target.value)}/><kbd>⌘ K</kbd></div><button onClick={()=>setSearchOpen(false)} aria-label="Close search"><X/></button></header><div>{results.length?results.map(item=><button className={isUpdating(item.page)?'updating':''} key={item.page} onClick={()=>go(item.page)}><item.icon/><span>{item.label}<small>{item.groupLabel}</small></span>{isUpdating(item.page)?<em>Updating</em>:<ChevronRight/>}</button>):<p>No pages match “{search}”.</p>}</div></section></>}
-  {mobileOpen&&<button className="company-mobile-backdrop" aria-label="Close company menu" onClick={()=>closeMenu(true)}/>}
-  <aside ref={drawerRef} className={'company-navigation '+(!menuOpen?'collapsed ':'')+(!collapsed?'menu-pinned ':'')+(mobileOpen?'mobile-open ':'')+(!submenuOpen?'direct-menu':'')} onPointerEnter={()=>{clearHover();suppressHover.current=false;}} onPointerLeave={()=>{clearHover();suppressHover.current=false;if(collapsed)hoverTimer.current=setTimeout(()=>setPreviewOpen(false),180);}} aria-label="Company navigation" onKeyDown={event=>{if(event.key!=='Tab'||!mobileOpen)return;const nodes=Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button,a[href]')||[]).filter(node=>node.offsetParent!==null),first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}}>
-   <div className="company-drawer-head"><strong>Company menu</strong><button onClick={()=>closeMenu(true)} aria-label="Close company menu"><X/></button></div>
-   <nav className="company-rail" aria-label="Company sections">{visibleGroups.map(section=>{const pages=section.items.filter(([page])=>canView(page)),directPage=pages.length===1?pages[0][0]:undefined;const upcoming=section.items.every(([page])=>!canView(page)||isUpdating(page)),label=section.label+(upcoming?' — Updating':'');return <button key={section.id} className={(menuOpen&&group?.id===section.id?'selected ':'')+(activeGroup.id===section.id&&(!menuOpen||group?.id===section.id)?'current-section ':'')+(upcoming?'updating':'')} aria-current={activeGroup.id===section.id?'true':undefined} aria-label={label} aria-expanded={directPage?undefined:submenuOpen&&group?.id===section.id} aria-controls={directPage?undefined:"company-page-menu"} onPointerEnter={()=>{if(directPage){clearHover();setPreviewOpen(false);setGroupId(section.id);}else previewGroup(section.id);}} onPointerLeave={clearHover} onFocus={event=>{railTrigger.current=event.currentTarget;}} onClick={event=>{if(directPage){go(directPage);return;}clearHover();railTrigger.current=event.currentTarget;suppressHover.current=false;setGroupId(section.id);setPreviewOpen(true);if(collapsed)onCollapse();if(event.detail===0)requestAnimationFrame(()=>drawerRef.current?.querySelector<HTMLButtonElement>('.company-submenu nav button')?.focus());}}>{section.id==='ai'?<AIOrb size={30} busy={coordinatorChat.commandSaving&&coordinatorChat.chatProfile==='coordinator'}/>:<section.icon/>}<span>{section.label}</span></button>;})}</nav>
-   <div className="company-submenu" id="company-page-menu" hidden={!submenuOpen} inert={!submenuOpen}><header><h2>{group?.label||'Company'}</h2><button className="company-menu-pin" aria-label={collapsed?'Pin page menu':'Unpin page menu'} aria-pressed={!collapsed} title={collapsed?'Pin menu':'Unpin menu'} onClick={()=>{setPreviewOpen(true);onCollapse();}}>{collapsed?<Pin/>:<PinOff/>}</button><button aria-label="Close page menu" title="Close menu" onClick={()=>closeMenu(true)}><X/></button></header><div className="company-submenu-scroll">
-    {favourites.some(page=>visibleItems.some(item=>item.page===page))&&<details className="company-shortcuts"><summary><Star/>Favourites</summary>{favourites.map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is (typeof MENU_ITEMS)[number]=>!!item).map(item=>row(item,true))}</details>}
-    {group&&<nav aria-label={group.label+' pages'}>{menuSections(group.id,visibleItems).map(section=>section.label?<section className="company-menu-category" key={section.label} aria-label={section.label}><h3>{section.label}</h3>{section.items.map(item=>row(item))}</section>:section.items.map(item=>row(item)))}</nav>}
-    {recent.some(page=>visibleItems.some(item=>item.page===page))&&<details className="company-shortcuts company-recent"><summary><Clock3/>Recent pages</summary>{recent.map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is (typeof MENU_ITEMS)[number]=>!!item).map(item=>row(item,true))}</details>}
-   </div><footer><a href="/privacy"><ShieldCheck/>Privacy</a><a href="mailto:bass@localalike.com?subject=Dashboard%3A%20Issue%20Report"><Mail/>Report issue</a></footer></div>
+  {searchOpen&&<><button type="button" className="company-search-dismiss" aria-label="Close page search" onClick={()=>setSearchOpen(false)}/><section className="company-search-results" aria-label="Page search"><header><div className="company-search-field"><Search aria-hidden="true"/><input ref={inputRef} aria-label="Search pages" placeholder="Find a page…" value={search} onChange={event=>setSearch(event.target.value)}/><kbd>Esc</kbd></div></header><div>{!query&&results.length>0&&<h3>Recent</h3>}{results.length?results.map(item=><button type="button" className={isUpdating(item.page)?'updating':''} key={item.page} onClick={()=>go(item.page)}><item.icon aria-hidden="true"/><span>{item.label}<small>{item.groupLabel}</small></span>{isUpdating(item.page)?<em>Updating</em>:<ChevronRight aria-hidden="true"/>}</button>):<p>{query?<>No pages match “{search}”.</>:'Type a page name, such as “pipeline” or “requests”.'}</p>}</div></section></>}
+  {mobileOpen&&<button type="button" className="company-mobile-backdrop" aria-label="Close menu" onClick={()=>closeDrawer(true)}/>}
+  <aside ref={drawerRef} id="company-sidebar" className={'company-navigation'+(iconOnly?' collapsed':'')+(mobileOpen?' mobile-open':'')} aria-label="Company navigation" onKeyDown={trapFocus}>
+   <div className="company-sidebar-head">
+    <a className="company-logo" href="/" onClick={event=>{if(home){event.preventDefault();go(home);}}}><img src="/brand/back-office-icon.png" alt=""/><span><strong>Local Alike</strong>Back Office</span></a>
+    <button type="button" className="company-drawer-close" onClick={()=>closeDrawer(true)} aria-label="Close menu"><X aria-hidden="true"/></button>
+   </div>
+   <button type="button" className="company-sidebar-search" onClick={()=>{closeDrawer();setSearchOpen(true);}} aria-label="Search pages" title={iconOnly?'Search pages':undefined}><Search aria-hidden="true"/><span>Search pages</span><kbd>Ctrl K</kbd></button>
+   <nav className="company-sidebar-scroll" aria-label="Pages">
+    {favouriteItems.length>0&&!iconOnly&&<section className="company-nav-section" aria-label="Favourites"><h3 className="company-nav-label"><Star aria-hidden="true"/>Favourites</h3><ul>{favouriteItems.map(item=>row(item,true))}</ul></section>}
+    {sections.map(section=>{
+     const open=isOpen(section.id)&&!iconOnly,current=section.id===activeSection.id,panel='company-section-'+section.id;
+     return <section className={'company-nav-section'+(current?' current':'')} key={section.id}>
+      <h3><button type="button" className="company-nav-toggle" aria-expanded={open} aria-controls={panel} aria-label={iconOnly?section.label:undefined} title={iconOnly?section.label:undefined} onClick={()=>toggleSection(section.id)}><section.icon aria-hidden="true"/><span>{section.label}</span><ChevronRight aria-hidden="true"/></button></h3>
+      <div id={panel} hidden={!open}>{section.blocks.map(block=><ul key={block.label||section.id} aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>)}</div>
+     </section>;
+    })}
+   </nav>
+   <footer className="company-sidebar-foot">
+    {coordinatorChat.available&&<button type="button" className="company-ask-ari" onClick={askAssistant} title={iconOnly?'Ask Ari':undefined} aria-label={iconOnly?'Ask Ari':undefined}><Sparkles aria-hidden="true"/><span>Ask Ari<small>Your work assistant</small></span></button>}
+    <div className="company-sidebar-links"><a href="/privacy"><ShieldCheck aria-hidden="true"/>Privacy</a><a href="mailto:bass@localalike.com?subject=Dashboard%3A%20Issue%20Report"><Mail aria-hidden="true"/>Report issue</a></div>
+   </footer>
   </aside>
  </>;
 }

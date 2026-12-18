@@ -125,7 +125,7 @@
 .studio-content-editor .content-workspace-footer{display:flex;flex:none;justify-content:space-between;align-items:center;gap:16px;padding:13px 26px;border-top:1px solid var(--border);background:color-mix(in srgb, var(--card) 92.9%, transparent);backdrop-filter:blur(16px)}
 .studio-content-editor .content-workspace-footer>div{display:flex;align-items:center;gap:12px;min-width:0}
 .studio-content-editor .content-workspace-footer button{min-height:38px;height:38px;font-size:14px;font-weight:550;border-radius:9px;padding:7px 14px;white-space:nowrap}
-.studio-content-editor .content-workspace-footer .content-save-button{background:var(--action-fill);color:var(--on-accent);border:1px solid var(--ring);box-shadow:0 2px 4px rgb(var(--shadow-rgb) / 0.102);padding-inline:20px}
+.studio-content-editor .content-workspace-footer .content-save-button{background:var(--action-fill);color:var(--on-action);border:1px solid var(--ring);box-shadow:0 2px 4px rgb(var(--shadow-rgb) / 0.102);padding-inline:20px}
 .studio-content-editor .content-workspace-footer .content-save-button:disabled{background:var(--accent);color:var(--muted-foreground);border-color:var(--border);opacity:1;box-shadow:none}
 .studio-content-editor .content-workspace-footer .studio-mark-button{background:var(--card);color:var(--muted-foreground);border:1px solid var(--border);box-shadow:0 1px 2px rgb(var(--shadow-rgb) / 0.031)}
 .studio-content-editor .content-cancel-button{background:transparent;color:var(--danger);border:0;box-shadow:none;font-weight:450!important}

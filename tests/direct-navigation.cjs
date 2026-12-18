@@ -1,15 +1,32 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript'),React=require('react');
-function localRequire(n){if(n.includes('ai-orb'))return {default:()=>null};if(n==='./company-structure'){const m={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-structure.ts','utf8'),{module:ts.ModuleKind.CommonJS}),{exports:m.exports,require});return m.exports;}return require(n)}
+function localRequire(n){if(n==='./company-structure'){const m={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-structure.ts','utf8'),{module:ts.ModuleKind.CommonJS}),{exports:m.exports,require});return m.exports;}return require(n)}
 const menuModule={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-menu.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),{exports:menuModule.exports,require:localRequire});
 const hooks={...React,useState:v=>[v,()=>{}],useEffect:()=>{},useRef:()=>({current:null})};
-const mod={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-navigation.tsx','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}),{exports:mod.exports,require:n=>n==='react'?hooks:n.endsWith('.css')?{}:n==='./company-menu'?menuModule.exports:n.includes('coordinator-chat-provider')?{useCoordinatorChat:()=>({})}:n.includes('tooltip')?new Proxy({},{get:()=>({children})=>children}):n.includes('chevron')?{ChevronRight:()=>null}:n.includes('appearance')?{AppearanceControl:()=>null}:n.includes('ai-orb')?{default:()=>null}:require(n),clearTimeout,setTimeout});
-function nodes(node,out=[]){if(!node||typeof node!=='object')return out;out.push(node);React.Children.forEach(node.props?.children,c=>nodes(c,out));return out;}
-function render(activePage,canView=()=>true,mobileOpen=false){let navigated;const tree=mod.exports.default({activePage,pageTitle:activePage,userKey:'test',userName:'Test',userEmail:'',collapsed:false,mobileOpen,onMobileChange(){},onCollapse(){},onNavigate:p=>navigated=p,canView,isUpdating:()=>false});return {all:nodes(tree),get navigated(){return navigated}};}
-for(const id of ['assign','inbox','ai']){const section=menuModule.exports.COMPANY_MENU.find(g=>g.id===id),page=section.items[0][0],r=render(page);const button=r.all.find(n=>n.type==='button'&&n.props['aria-label']===section.label);assert.equal(button.props['aria-expanded'],undefined);assert.equal(button.props['aria-controls'],undefined);button.props.onClick({detail:1});assert.equal(r.navigated,page);assert.ok(r.all.find(n=>n.props?.id==='company-page-menu').props.hidden);assert.ok(!r.all.some(n=>n.props?.className==='company-page-switch'));}
+let opened=0;
+const mod={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-navigation.tsx','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}),{exports:mod.exports,require:n=>n==='react'?hooks:n.endsWith('.css')?{}:n==='./company-menu'?menuModule.exports:n.includes('coordinator-chat-provider')?{useCoordinatorChat:()=>({available:true,openChat:()=>{opened++;}})}:n.includes('chevron')?{ChevronRight:()=>null}:n.includes('appearance')?{AppearanceControl:()=>null}:require(n),clearTimeout,setTimeout});
+function nodes(node,out=[]){if(Array.isArray(node)){node.forEach(c=>nodes(c,out));return out;}if(!node||typeof node!=='object')return out;out.push(node);React.Children.forEach(node.props?.children,c=>nodes(c,out));return out;}
+function render(activePage,canView=()=>true,mobileOpen=false,collapsed=false){let navigated,toggled=0;const tree=mod.exports.default({activePage,pageTitle:activePage,userKey:'test',userName:'Test',userEmail:'',collapsed,mobileOpen,onMobileChange(){},onCollapse(){toggled++;},onNavigate:p=>navigated=p,canView,isUpdating:()=>false});return {all:nodes(tree),get navigated(){return navigated},get toggled(){return toggled}};}
+const {MENU_ITEMS,SIDEBAR_SECTIONS,sidebarSections,sidebarSectionFor}=menuModule.exports;
+const links=r=>r.all.filter(n=>n.type==='button'&&n.props.className==='company-page-link');
+// One sidebar: every page the person can see is reachable from it exactly once, and a click navigates.
+const full=render('My Tasks');assert.ok(!full.all.some(n=>/company-rail|company-submenu|company-page-switch/.test(String(n.props?.className||''))),'the icon rail, second panel and top-bar page menu are gone');
+assert.equal(new Set(sidebarSections(MENU_ITEMS).flatMap(s=>s.blocks.flatMap(b=>b.items.map(i=>i.page)))).size,MENU_ITEMS.length);
+assert.deepEqual(Array.from(SIDEBAR_SECTIONS,s=>s.label).slice(0,3),['My Work','Operations','Sales']);assert.equal(SIDEBAR_SECTIONS.at(-1).label,'Workspace');assert.equal(sidebarSectionFor('Website').label,'Website');
+for(const page of ['My Tasks','My Requests','Assign Work','Inbox']){assert.equal(sidebarSectionFor(page).label,'My Work');}
+const tasks=links(full).find(n=>n.props['aria-current']==='page');assert.ok(tasks);const requests=full.all.filter(n=>n.type==='button'&&n.props.className==='company-page-link');assert.ok(requests.length>=4);requests[2].props.onClick();assert.equal(full.navigated,'My Requests');
+// The current page's section starts open; the others are closed until asked for.
+const toggles=full.all.filter(n=>n.type==='button'&&n.props.className==='company-nav-toggle');assert.equal(toggles.length,SIDEBAR_SECTIONS.length);assert.equal(toggles[0].props['aria-expanded'],true);assert.equal(toggles.find(n=>n.props['aria-controls']==='company-section-sales').props['aria-expanded'],false);
+assert.equal(render('Sales Pipeline').all.find(n=>n.type==='button'&&n.props['aria-controls']==='company-section-sales').props['aria-expanded'],true);
+// The breadcrumb names the section and the page once.
+const crumb=full.all.find(n=>n.props?.className==='company-breadcrumb');assert.equal(nodes(crumb).filter(n=>n.type==='strong').length,1);
+// Permission-filtered: a section with no visible page is not drawn.
+const page='Studio',restricted=render(page,p=>p===page,true);assert.equal(links(restricted).length,1);assert.equal(restricted.all.filter(n=>n.props?.className==='company-nav-toggle').length,1);assert.ok(restricted.all.some(n=>String(n.props?.className||'').includes('mobile-open')));
+// Icon-only sidebar: a section icon expands the sidebar instead of navigating.
+const icons=render('My Tasks',()=>true,false,true);assert.ok(icons.all.some(n=>String(n.props?.className||'').includes('company-navigation collapsed')));icons.all.find(n=>n.props?.className==='company-nav-toggle').props.onClick();assert.equal(icons.toggled,1);
+// The assistant lives in the sidebar footer and the phone top bar, not in a floating button.
+const ask=full.all.filter(n=>n.type==='button'&&['company-ask-ari','company-ai-command'].includes(n.props.className));assert.equal(ask.length,2);ask[0].props.onClick();assert.equal(opened,1);
+console.log('PASS single sidebar, section defaults, permission-filtered pages, icon-only mode, mobile drawer and assistant entry');
 const marketing=menuModule.exports.COMPANY_MENU.find(g=>g.id==='marketing');assert.ok(marketing);
-const r=render(marketing.items[0][0]);assert.equal(r.all.find(n=>n.props?.id==='company-page-menu').props.hidden,false);
-const page=marketing.items[0][0],restricted=render(page,p=>p===page,true);assert.ok(restricted.all.find(n=>n.props?.id==='company-page-menu').props.hidden);assert.ok(restricted.all.some(n=>n.props?.className?.includes('mobile-open direct-menu')));
-console.log('PASS direct single-page navigation, shared department menus, permission-filtered sections and mobile menu');
 const sections=menuModule.exports.menuSections('marketing',menuModule.exports.MENU_ITEMS),categorized=sections.flatMap(s=>s.items.map(i=>i.page));
 assert.deepEqual([...categorized].sort(),Array.from(marketing.items,i=>i[0]).sort());assert.equal(new Set(categorized).size,categorized.length);
 const allowed=menuModule.exports.MENU_ITEMS.filter(i=>['Studio','Assets'].includes(i.page)),scoped=menuModule.exports.menuSections('marketing',allowed);
