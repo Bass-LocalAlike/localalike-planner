@@ -963,4 +963,11 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 @media(min-width:761px) {
  .company-shell .unified-sales-table .sales-project-cell {display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 16px}
  .company-shell .unified-sales-table .sales-project-cell>.la-web-source {grid-column:2;justify-self:end;white-space:nowrap;margin-top:1px}
+}/* Pipeline rows: each text stops at its own column edge and wraps; nothing is clipped or runs into the next column */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table tbody tr {align-items:start}
+ .company-shell .unified-sales-table tbody td:not(:first-child):not(:last-child) {white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;line-height:1.45}
+ .company-shell .unified-sales-table tbody td:nth-child(n+5):not(:last-child) {white-space:nowrap!important}
+ .company-shell .unified-sales-table tbody td:last-child {align-self:center}
+ .company-shell .unified-sales-table .sales-project-cell>strong {max-width:72ch!important}
 }
