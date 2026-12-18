@@ -8,7 +8,10 @@ const table={sheet:'Planner',schema:{headers,fields:headers.map((name,i)=>({name
 const objects=new Map(),publicPosts=new Map(),calls=[],sentLinks=[];const stream=bytes=>new ReadableStream({start(c){c.enqueue(bytes);c.close();}});
 const videoKey='studio-assets/M130/test.mp4';
 const env={DB:db,BUCKET:{async head(key){const bytes=objects.get(key);return bytes?{size:bytes.length,customMetadata:{contentId:'M130'},httpMetadata:{contentType:key===videoKey?'video/mp4':'image/png'}}:null},async get(key){const metadata=await this.head(key);return metadata?{...metadata,body:stream(objects.get(key))}:null}}};
+let debugCount=0;
 async function graph(target,token,params){
+ if(target==='debug_token')debugCount++;
+ if(target==='debug_token'&&params.input_token==='limited')throw Error('Meta request failed (4).');
  if(target==='debug_token'&&params.input_token==='analytics')return {data:{is_valid:true,app_id:'1426024552882115',profile_id:page.id,scopes:['pages_read_engagement']}};
  if(target==='debug_token')return {data:{is_valid:true,app_id:'1426024552882115',profile_id:page.id,scopes,granular_scopes:granular}};
  if(target.endsWith('/published_posts')||target.endsWith('/media'))return {data:[...publicPosts.values()]};
@@ -75,6 +78,17 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  const drafts=[{pageId:page.id,platform:'facebook',caption:'FB caption',assets:[version.id]},{pageId:page.id,platform:'instagram',caption:'IG caption',assets:[version.id]}];
  role='marketing_outsource';await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/Publishing requires/);role='owner';postEdit=false;await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/Publishing requires/);postEdit=true;
  const resolver=load('lib/studio/publishing/meta.ts'),connections=mocks['@/lib/meta/connections'],originalPages=connections.connectedPages;
+ connections.connectedPages=async()=>[{...page,access_token:'limited'},page];
+ debugCount=0;
+ await assert.rejects(()=>resolver.publishingPage(page.id,'facebook',true),/temporarily limited/);
+ assert.equal(debugCount,1);
+ const hints=new Map();
+ global.caches={default:{match:async k=>hints.get(k)?.clone(),put:async(k,v)=>hints.set(k,v)}};
+ await resolver.publishingAccounts();await resolver.publishingAccounts();
+ assert.equal(debugCount,2);
+ await assert.rejects(()=>resolver.publishingPage(page.id,'instagram',true),/temporarily limited/);
+ assert.equal(debugCount,3);
+ delete global.caches;
  const analytics={...page,access_token:'analytics'};
  connections.connectedPages=async()=>[analytics,page];
  const accounts=await resolver.publishingAccounts();

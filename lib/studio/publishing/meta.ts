@@ -30,6 +30,23 @@ export async function publishingCapability(page:PageAsset):Promise<PublishingAcc
 type Grant=Awaited<ReturnType<typeof connectedPages>>[number];
 // Analytics still uses the latest grant. Publishing verifies each destination independently.
 // Keep credential selection server-only and pin fallback to the same authorizer and target.
+const limited=(cap:PublishingAccount)=>/^Meta verification error (4|17|32|613|429)$/.test(cap.issue||'');
+// Only cache display hints. Scheduling and execution always require live validation.
+async function displayCapability(page:Grant){
+ const cache=(globalThis.caches as (CacheStorage & {default?:Cache})|undefined)?.default;
+ if(!cache)return publishingCapability(page);
+ const input=JSON.stringify([META_APP_ID,page.id,page.instagram_business_account?.id,page.tasks,page.connectedBy,page.access_token]);
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+ const key='https://planner.localalike.com/__internal/meta-check/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ try{
+  const response=await cache.match(key);
+  if(response)return await response.json() as PublishingAccount;
+ }catch{}
+ const cap=await publishingCapability(page);
+ const ttl=limited(cap)?120:cap.facebook||cap.instagram?900:60;
+ try{await cache.put(key,Response.json(cap,{headers:{'Cache-Control':'public, max-age='+ttl}}));}catch{}
+ return cap;
+}
 async function resolveGrants(rows:Grant[],only?:SocialPlatform){
  const latest=rows[0];
  const selected:Partial<Record<SocialPlatform,Grant>>={};
@@ -38,8 +55,9 @@ async function resolveGrants(rows:Grant[],only?:SocialPlatform){
  for(const page of rows){
   if(!page.access_token||seen.has(page.access_token)||page.connectedBy!==latest.connectedBy||page.id!==latest.id)continue;
   seen.add(page.access_token);
-  const cap=await publishingCapability(page);
+  const cap=await (only?publishingCapability(page):displayCapability(page));
   first??=cap;
+  if(limited(cap)){first=cap;break;}
   if(cap.facebook&&!selected.facebook)selected.facebook=page;
   if(cap.instagram&&cap.instagramId===latest.instagram_business_account?.id&&!selected.instagram)selected.instagram=page;
   if(only?selected[only]:selected.facebook&&(!latest.instagram_business_account?.id||selected.instagram))break;
@@ -48,7 +66,7 @@ async function resolveGrants(rows:Grant[],only?:SocialPlatform){
   facebook:!!selected.facebook,instagram:!!selected.instagram};
  const fallback=(['facebook','instagram'] as const).filter(k=>selected[k]&&selected[k]!==latest);
  if(fallback.length)account.issue='Using verified earlier grant for '+fallback.join(' and ')+'. Latest grant · '+(first?.issue||'not eligible');
- else if(!account.facebook||account.instagramId&&!account.instagram)account.issue=first?.issue||'Publishing grant unavailable';
+ else if(!account.facebook||account.instagramId&&!account.instagram)account.issue=first&&limited(first)?'Meta temporarily limited permission checks. Try later without reconnecting.':first?.issue||'Publishing grant unavailable';
  return {account,selected};
 }
 export async function publishingAccounts(){
@@ -58,9 +76,10 @@ export async function publishingAccounts(){
 export async function publishingPage(pageId:string,platform:SocialPlatform,verify=false){
  const pages=(await connectedPages(true)).filter(p=>p.id===pageId);
  if(!pages.length)throw new MetaPublishingError('This Page is disconnected. Check Meta accounts.',true);
- const {selected}=await resolveGrants(pages,platform);
+ const {selected,account}=await resolveGrants(pages,verify?platform:undefined);
  if(selected[platform])return selected[platform];
  if(!verify&&pages[0].access_token)return pages[0];
+ if(account.issue?.startsWith('Meta temporarily'))throw new MetaPublishingError(account.issue,true);
  throw new MetaPublishingError('Publishing permission is missing or expired. Check Manage accounts.',true);
 }
 export async function metaPublishPost(path:string,token:string,params:Record<string,string>){
