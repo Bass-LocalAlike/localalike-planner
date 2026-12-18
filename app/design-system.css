@@ -897,4 +897,15 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .studio-page .workspace-command-menus {justify-self:end}
 }.company-shell .request-workspace>details[class][class]+details {margin-top:-12px!important}
 .company-shell .request-workspace>:not(details)+details[class][class] {margin-top:0!important}
-.company-shell .request-workspace>details[class][class]:not(:has(+details)) {margin-bottom:4px!important}
+.company-shell .request-workspace>details[class][class]:not(:has(+details)) {margin-bottom:4px!important}/* Phones: nothing runs off the side. Filter chips wrap, notes wrap, record names take two lines. */
+@media(max-width:760px) {
+ .company-shell .sales-attention-strip {display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;mask-image:none!important;-webkit-mask-image:none!important}
+ .company-shell .sales-attention-strip>button {flex:0 1 auto;min-width:0}
+ .company-shell .sales-attention-bar {overflow:visible!important}
+ .company-shell details.master-quality>summary {height:auto!important;min-height:44px;flex-wrap:wrap;gap:2px 8px;padding-block:10px!important;white-space:normal!important}
+ .company-shell details.master-quality>summary>* {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-width:0}
+ .company-shell details.master-quality>summary>span {flex:1 1 100%}
+ .company-shell .pipeline-mobile-record .pipeline-mobile-copy {min-width:0}
+ .company-shell .pipeline-mobile-record .pipeline-mobile-copy>strong {white-space:normal!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.4}
+ .company-shell .pipeline-mobile-record .pipeline-mobile-copy>:not(strong) {white-space:normal!important;overflow-wrap:anywhere}
+}
