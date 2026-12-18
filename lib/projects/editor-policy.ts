@@ -1,5 +1,5 @@
 import {projectEntries} from '../studio/project-scope';
-import type {Dataset} from '../studio/model';
+import {value,type Dataset} from '../studio/model';
 
 // Allowlist both directions. New columns never become visible by default.
 const fields:Record<string,string[]>={
@@ -13,7 +13,10 @@ export function editorRecords(data:Dataset,id:string){
  return items.map(({source,record,title})=>{
   const t=data.tables[source]!;
   if(!record.id||t.rows.filter(r=>r.id===record.id).length!==1)throw Error('Ambiguous record');
-  return {source,id:record.id,title,fields:t.schema.headers.flatMap((name,i)=>{
+  // projectEntries has already checked that these references resolve inside this grant.
+  const parent=source==='Tracker'?{type:value(t,record,'Related Record Type').trim(),id:value(t,record,'Content Reference / Planner Row').trim()}:undefined;
+  const status=source==='Planner'?value(t,record,'Prior/Status'):undefined;
+  return {source,id:record.id,title,parent,status,fields:t.schema.headers.flatMap((name,i)=>{
    if(!fields[source]?.includes(name))return [];
    const field=t.schema.fields.find(f=>f.name===name);
    return [{name,value:String(record.values[i]||''),editable:!!field?.editable&&!field.formulaControlled&&!field.derived&&!field.id&&name!=='Project Type',options:field?.options||[]}];

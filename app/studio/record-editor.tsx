@@ -47,7 +47,7 @@ const PROJECT_TAB_ICONS:Record<string,typeof Eye>={Details:Info,Team:Users,Creat
 export type EditTarget={focusTaskId?:string;placement?:{type:string;id:string;before?:string;after?:string};followup?:boolean;tab?:'Details'|'KPIs'|'Tasks'|'History'|'Creators'|'Team'|'Timeline'|'Budget'|'Partners'|'Documents';source:Source;record?:RecordRow;parent?:Entry;assign?:boolean;defaults?:Record<string,string>};
 const refField='Content Reference / Planner Row',typeField='Related Record Type';
 const protectedContent=new Set(['ID','Preference ID','Prior/Status']);
-function FieldControl({field,current,onChange,label=field.name}:{label?:string;field:Field;current:string;onChange:(value:string)=>void}){
+export function FieldControl({field,current,onChange,label=field.name}:{label?:string;field:Field;current:string;onChange:(value:string)=>void}){
  const date=isoDate(current),datetime=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(current),isDatetime=/date.*time/i.test(field.name),[textMode,setTextMode]=useState(!!current&&!date&&!datetime);
  if(field.name==='Brief or Raw Assets Link')return <RichBrief value={current} onChange={onChange}/>;
  if(/url|link|folder|^FB Post$|^IG Post$/i.test(field.name))return <div className="studio-link-field"><Input aria-label={field.name} type="url" value={current} onChange={e=>onChange(e.target.value)}/>{/^https?:\/\//i.test(current)&&<a href={current} target="_blank" rel="noopener noreferrer" aria-label={'View '+field.name}><ExternalLink/></a>}</div>;

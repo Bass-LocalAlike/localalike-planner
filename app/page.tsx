@@ -128,7 +128,7 @@ export default function Home({initialPage="My Tasks"}:{initialPage?:ActivePage})
  useEffect(()=>{let active=true;const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),20000);void readWorkspaceAccess(controller.signal).then(data=>{if(!active)return;
  const projects=data.editorProjects||[];
  if(projects.length&&!Object.values(data.permissions||{}).some(p=>p==='edit'||p==='read')){
-  location.replace('/project-editor?project='+encodeURIComponent(projects[0]));return;
+  location.replace('/studio/project?project='+encodeURIComponent(projects[0]));return;
  }
  setEditorProjects(projects);setCurrentUser(data.user);setRole(data.role);setPermissions(data.permissions||permissionsFor(data.role));setAccessReady(true);if(!isStructurePage(initialPage)&&!["AI Workforce","Project Management","Studio","Assign to Marketing","Task Management","Projects & Campaigns","Exhibitions & Booths","Join Tour"].includes(initialPage)&&canView(data.permissions||permissionsFor(data.role),"marketing.content_studio"))void loadPlanner(false);}).catch(()=>{if(active)setAccessFailed(true);}).finally(()=>window.clearTimeout(timeout));return()=>{active=false;window.clearTimeout(timeout);controller.abort();};},[]);
  useEffect(()=>{if(!accessReady||canViewPage(activePage))return;const fallback=(Object.keys(PAGE_PATHS) as ActivePage[]).find(page=>canViewPage(page))||"Overview";setActivePage(fallback);window.history.replaceState({page:fallback},"",PAGE_PATHS[fallback])},[accessReady,activePage,permissions]);

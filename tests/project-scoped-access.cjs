@@ -11,6 +11,12 @@ const origin='https://planner.localalike.com',post=(url,b,o=origin)=>new Request
 assert.equal((await roles.POST(post('/api/roles',{command:'syncDirectory'},'https://other.test'))).status,403);
 assert.equal(policy.projectScope({}),null);assert.deepEqual(policy.projectScope({__projectIds:'PRJ009'}),[]);assert.deepEqual(policy.projectScope({__projectIds:['PRJ009','PRJ009']}),['PRJ009']);
 const editor=load('app/api/project-editor/route.ts');
+const projectStudio=fs.readFileSync('app/studio/project/page.tsx','utf8');
+assert.match(projectStudio,/<StudioPage/);
+assert.match(projectStudio,/RecordPopup/);
+assert.doesNotMatch(projectStudio,/['"]\/api\/studio['"]|operational-editor/);
+assert.match(fs.readFileSync('app/project-editor/page.tsx','utf8'),/redirect\(/);
+assert.match(fs.readFileSync('app/page.tsx','utf8'),/studio\/project\?project=/);
 const limited={role:'custom',email:'ops@example.test',directProject:'PRJ009'};
 const editUrl='/api/project-editor?project=PRJ009';
 const read=async path=>editor.GET(new Request(origin+path));
