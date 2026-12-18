@@ -1,0 +1,362 @@
+import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { getPermissions, getRole } from "@/lib/access";
+import { canView, canEdit } from "@/lib/page-permissions";
+import { env } from "cloudflare:workers";
+import { programs, retail, dateTH } from "@/lib/website/programs";
+import { redirect, notFound } from "next/navigation";
+import { Button } from "@/components/ui/button";
+export const dynamic = "force-dynamic";
+async function access() {
+  const user = await getChatGPTUser();
+  if (!user) redirect("/sign-in?callbackUrl=/programs");
+  const email = user.email,
+    p = await getPermissions(email),
+    owner = (await getRole(email)) === "owner";
+  if (
+    !owner &&
+    !(
+      [
+        "marketing.website",
+        "operations.bookings",
+        "project.operation",
+        "sales.itinerary",
+        "sales.pipeline",
+        "finance.invoices",
+        "finance.budgets",
+      ] as const
+    ).some((k) => canView(p, k))
+  )
+    notFound();
+  return {
+    owner,
+    email,
+    edit: owner || canEdit(p, "operations.bookings"),
+    publish: owner || canEdit(p, "marketing.website"),
+    net: owner || canView(p, "finance.budgets"),
+  };
+}
+async function manage(f: FormData) {
+  "use server";
+  const a = await access();
+  if (!a.owner) notFound();
+  const email = String(f.get("email")).toLowerCase().trim(),
+    type = String(f.get("type")),
+    expires = String(f.get("expires"));
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Error("Invalid email");
+  if (type === "Remove")
+    await env
+      .DB!.prepare("DELETE FROM tour_partners WHERE email=?")
+      .bind(email)
+      .run();
+  else if (
+    ["Hotel", "Partner"].includes(type) &&
+    /^\d{4}-\d\d-\d\d$/.test(expires) &&
+    expires >= dateTH() &&
+    expires <= "2027-10-31"
+  )
+    await env
+      .DB!.prepare("INSERT OR REPLACE INTO tour_partners VALUES (?,?,?)")
+      .bind(email, type, expires)
+      .run();
+  else throw Error("Check expiry");
+  redirect("/programs#partners");
+}
+async function save(f: FormData) {
+  "use server";
+  const a = await access(),
+    t = (await programs(true)).find((x) => x.slug === f.get("slug"));
+  if (!t || (!a.edit && !a.publish)) notFound();
+  const { published, revision, ...record } = t;
+  if (a.edit) {
+    const title = String(f.get("title") || "").trim(),
+      description = String(f.get("description") || "").trim();
+    if (
+      !title ||
+      title.length > 180 ||
+      !description ||
+      description.length > 15000
+    )
+      throw Error("Check program details");
+    record.title = title;
+    record.description = description;
+  }
+  if (a.owner) {
+    for (const [i, v] of record.variants.entries()) {
+      v.prices = v.prices.map((_, j) => {
+        const price = Number(f.get("net-" + i + "-" + j));
+        if (!Number.isSafeInteger(price) || price < 1 || price > 500000)
+          throw Error("Check contract prices");
+        return price;
+      });
+    }
+    record.place = String(f.get("place") || "")
+      .trim()
+      .slice(0, 80);
+    record.region = String(f.get("region") || "")
+      .trim()
+      .slice(0, 60);
+    const photo = String(f.get("photo") || "").trim();
+    if (
+      !record.place ||
+      !record.region ||
+      (photo && !/^https:\/\/[^\s"'<>]+$/.test(photo))
+    )
+      throw Error("Check location and image");
+    record.images = photo ? [photo] : [];
+    if (f.get("action") === "copy") {
+      record.slug = "group-" + crypto.randomUUID().replaceAll("-", "");
+      record.title = "Draft · " + record.title;
+      await env
+        .DB!.prepare(
+          "INSERT INTO tour_programs(slug,record,actor) VALUES(?,?,?)",
+        )
+        .bind(record.slug, JSON.stringify(record), a.email)
+        .run();
+      redirect("/programs?saved=1#" + record.slug);
+    }
+  }
+  const result = await env
+    .DB!.prepare(
+      "UPDATE tour_programs SET record=?,published=?,revision=revision+1,actor=?,updated=CURRENT_TIMESTAMP WHERE slug=? AND revision=?",
+    )
+    .bind(
+      JSON.stringify(record),
+      Number(
+        a.publish
+          ? f.has("published")
+          : published &&
+              record.title === t.title &&
+              record.description === t.description,
+      ),
+      a.email,
+      t.slug,
+      Number(f.get("revision")),
+    )
+    .run();
+  if (!result.meta.changes) redirect("/programs?conflict=1");
+  redirect("/programs?saved=1#" + t.slug);
+}
+export default async function Library({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; saved?: string; conflict?: string }>;
+}) {
+  const a = await access(),
+    params = await searchParams,
+    q = String(params.q || "")
+      .trim()
+      .toLowerCase();
+  const list = (await programs(true)).filter((t) =>
+    (t.title + " " + t.place).toLowerCase().includes(q),
+  );
+  const grants = a.owner
+    ? (
+        await env
+          .DB!.prepare(
+            "SELECT email,audience,expires FROM tour_partners ORDER BY email",
+          )
+          .all<{ email: string; audience: string; expires: string }>()
+      ).results
+    : [];
+  return (
+    <main className="mx-auto max-w-5xl space-y-3 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Tour programs</h1>
+        <a href="/site/trips?kind=Group%20Tour" target="_blank">
+          Group tours ↗
+        </a>
+      </div>
+      <form className="flex gap-2">
+        <input
+          type="search"
+          className="min-w-0 flex-1 rounded-lg border bg-transparent p-2"
+          name="q"
+          placeholder="Search programs or destinations"
+          defaultValue={q}
+        />
+        <Button>Search</Button>
+      </form>
+      {params.conflict && (
+        <p role="alert">
+          Another edit was saved. Reopen the program to review it.
+        </p>
+      )}
+      {params.saved && <p>Saved · Website updates within a minute.</p>}
+      {a.owner && (
+        <details id="partners" className="rounded-xl border p-4">
+          <summary className="cursor-pointer">
+            Partner access · {grants.length}
+          </summary>
+          <p className="my-3">
+            Both types can view the same discounted catalog. Google sign-in
+            required.
+          </p>
+          <input
+            aria-label="Share link"
+            readOnly
+            className="w-full bg-transparent"
+            value="https://planner.localalike.com/partner-rates"
+          />
+          {grants.map((g) => (
+            <form
+              className="flex flex-wrap items-center gap-2"
+              action={manage}
+              key={g.email}
+            >
+              <input type="hidden" name="email" value={g.email} />
+              {g.email} · {g.audience} · {g.expires}
+              <Button variant="outline" name="type" value="Remove">
+                Revoke
+              </Button>
+            </form>
+          ))}
+          <form action={manage} className="mt-3 flex flex-wrap gap-3">
+            <input
+              className="rounded border bg-transparent p-2"
+              type="email"
+              name="email"
+              required
+              placeholder="Partner email"
+            />
+            <select name="type" aria-label="Account type">
+              <option>Hotel</option>
+              <option>Partner</option>
+            </select>
+            <input
+              type="date"
+              aria-label="Access until"
+              name="expires"
+              min={dateTH()}
+              max="2027-10-31"
+              required
+            />
+            <Button>Grant access</Button>
+          </form>
+        </details>
+      )}
+      <small>{list.length} programs · THB per person</small>
+      {list.map((t) => (
+        <details key={t.slug} id={t.slug} className="rounded-xl border p-4">
+          <summary className="cursor-pointer">
+            <b>{t.title}</b> · {t.place} ·{" "}
+            {t.end < dateTH() ? "Expired" : t.published ? "Published" : "Draft"}
+          </summary>
+          <div className="my-4 flex flex-wrap gap-3">
+            {t.images[0] && (
+              <img
+                src={t.images[0]}
+                alt=""
+                loading="lazy"
+                className="h-24 w-36 rounded-xl object-cover"
+              />
+            )}
+            {t.start} – {t.end}{" "}
+            {t.published && (
+              <a target="_blank" href={"/site/trips/p/" + t.slug}>
+                View trip ↗
+              </a>
+            )}
+          </div>
+          {retail(t).group!.variants.map((v, i) => (
+            <section key={i} className="my-3">
+              <p>{v.label}</p>
+              <div className="flex flex-wrap gap-2">
+                {v.bands.map((b, j) => (
+                  <div key={b} className="rounded-lg border p-2 text-sm">
+                    {b} pax
+                    <br />
+                    <b>฿{v.prices[j]}</b>
+                    {a.net && (
+                      <>
+                        <br />
+                        Net ฿{t.variants[i].prices[j]}
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+          <form action={save} className="space-y-3">
+            <input type="hidden" name="slug" value={t.slug} />
+            <input type="hidden" name="revision" value={t.revision} />
+            <input
+              aria-label="Title"
+              name="title"
+              className="w-full rounded border bg-transparent p-2"
+              defaultValue={t.title}
+              readOnly={!a.edit}
+            />
+            <textarea
+              aria-label="Itinerary"
+              className="w-full rounded border bg-transparent p-3"
+              rows={8}
+              name="description"
+              defaultValue={t.description}
+              readOnly={!a.edit}
+            />
+            {a.owner && (
+              <details>
+                <summary className="cursor-pointer">
+                  Location, cover and contract prices
+                </summary>
+                {(["region", "place", "photo"] as const).map((k) => (
+                  <label key={k} className="block">
+                    {k}
+                    <input
+                      className="w-full rounded border bg-transparent p-2"
+                      name={k}
+                      defaultValue={k === "photo" ? t.images[0] : t[k]}
+                    />
+                  </label>
+                ))}
+                {t.variants.map((v, i) => (
+                  <section key={i}>
+                    <p>{v.label}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {v.prices.map((p, j) => (
+                        <label key={j}>
+                          {v.bands[j]} pax
+                          <input
+                            className="block w-24 rounded border bg-transparent p-2"
+                            name={"net-" + i + "-" + j}
+                            type="number"
+                            min={1}
+                            max={500000}
+                            required
+                            defaultValue={p}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+                <p>
+                  Public prices include a 20% markup. Copy to keep the same
+                  service options and group sizes.
+                </p>
+                <Button name="action" value="copy" variant="outline">
+                  Copy to new draft
+                </Button>
+              </details>
+            )}
+            {a.publish && (
+              <label>
+                <input
+                  type="checkbox"
+                  name="published"
+                  defaultChecked={t.published}
+                />{" "}
+                Published ·{" "}
+              </label>
+            )}
+            {a.edit && !a.publish && (
+              <p>Changes return this program to draft for Marketing review.</p>
+            )}
+            {(a.edit || a.publish) && <Button>Save program</Button>}
+          </form>
+        </details>
+      ))}
+    </main>
+  );
+}

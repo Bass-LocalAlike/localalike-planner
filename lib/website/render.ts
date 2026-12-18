@@ -258,13 +258,14 @@ function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
 
 function brief(ctx: RenderContext, kind: string, trip?: Trip) {
   const corporate = kind === "corporate";
-  return `<details class="panel brief"><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : "Private trip · ขอใบเสนอราคา"}</summary>
+  return `<details class="panel brief"><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : trip?.group ? (ctx.thai?"ขอราคาทัวร์กลุ่ม":"Request group tour") : "Private trip · ขอใบเสนอราคา"}</summary>
   <form class="book-form" method="post" action="/api/site/requests">
   <input type="hidden" name="kind" value="${kind}"><input type="hidden" name="trip" value="${esc(trip?.slug)}">
   <label class="field">ชื่อ / Name<input name="name" required maxlength="120"></label><label class="field">Email<input type="email" name="email" required></label><label class="field">Phone<input name="phone" type="tel" required></label>
-  <label class="field">Travel date<input type="date" name="date" min="${ctx.today}" required></label>
-  <label class="field">Travellers<input name="guests" type="number" min="1" max="${10000}" value="1" required></label>
-  <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" required></textarea></label>
+  ${trip?.group?`<label class="field">${ctx.thai?"เลือกบริการ":"Service"}<select name="option" required>${trip.group.variants.map((v,i)=>`<option value="${i}">${i+1}. ${/transportation/i.test(v.label)?(ctx.thai?"รวมรถรับส่ง":"With transfer"):(ctx.thai?"พบที่จุดนัดหมาย":"Meet on site")}${/electric/i.test(v.label)?" · Electric":/classic/i.test(v.label)?" · Classic":""}</option>`).join("")}</select></label>`:""}
+  <label class="field">Travel date<input type="date" name="date" min="${trip?.group && trip.group.start>ctx.today?trip.group.start:ctx.today}" max="${trip?.group?.end||'2099-12-31'}" required></label>
+  <label class="field">Travellers<input name="guests" type="number" min="1" max="${trip?.group?.variants[0].bands.at(-1)?.split("-").pop()||10000}" value="1" required></label>
+  <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}></textarea></label>
   <button class="btn btn-brand">ส่งคำขอ · Submit</button></form></details>`;
 }
 const briefs = (ctx: RenderContext) =>
@@ -368,10 +369,11 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
         .includes(term) &&
       (!budget || t.priceFrom <= budget) &&
       (!date ||
+        (t.group && date>=t.group.start && date<=t.group.end && date>ctx.today) ||
         bookableOptions(t, ctx.today).some((o) => !o.date || o.date === date)),
   );
   const body = `<header class="page-head"><h1>ทริปทั้งหมด</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-${finder(ctx, query, true)}<div class="block-head"><b>${shown.length} ทริป</b>${more(ctx, "/trips", "ล้างตัวกรอง")}</div>
+${finder(ctx, query, true)}${all.some(t=>t.group)?`<a class="chip" href="${link(ctx,"/trips?kind=Group%20Tour")}">${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<div class="block-head"><b>${shown.length} ทริป</b>${more(ctx, "/trips", "ล้างตัวกรอง")}</div>
 ${shown.length ? `<div class="trip-grid">${shown.map((t) => tripCard(ctx, t)).join("")}</div>` : `<div class="panel empty"><p>ยังไม่มีทริปในหมวดนี้</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
 ${briefs(ctx)}${contactPanel(ctx)}`;
   return {
@@ -397,6 +399,12 @@ const BOOKING_NOTES: Record<string, string> = {
 };
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
+  if(trip.group){
+    const {variants,start,end}=trip.group;
+    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Per person · Subject to availability"} · ${start} – ${end}</p>
+    ${variants.map((v,i)=>`<details ${i===0?"open":""}><summary>${i+1}. ${esc(v.label)}</summary><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${ctx.thai?"คน":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table></details>`).join("")}
+    <small>${ctx.thai?"นับผู้เดินทางอายุ 2 ปีขึ้นไป กรุณาแจ้งจำนวนทารกในหมายเหตุ":"Count guests aged 2+. Infants travel free. Include them in your notes."}</small>${brief(ctx,"private",trip)}`;
+  }
   const note = BOOKING_NOTES[query.get("booking") || ""],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
   const interest = (trip.minimum ?? 1) > 1,

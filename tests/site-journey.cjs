@@ -119,6 +119,15 @@ async function test() {
     state=run.state
     return run.result
   }
+  db.exec(fs.readFileSync("db/tour-programs.sql","utf8"))
+  const tours=load(path.resolve("lib/website/programs.ts"))
+  const sample={slug:"group-01",title:"Fixture",place:"Town",region:"North",images:[],description:"Walk",start:"2020-01-01",end:"2099-12-31",variants:[{label:"Walk",bands:["1","2-4"],prices:[555,333]}]}
+  db.prepare("INSERT INTO tour_programs(slug,record,published) VALUES(?,?,1)").run(sample.slug,JSON.stringify(sample))
+  const retail=tours.retail(sample)
+  assert.deepEqual(retail.group.variants[0].prices,[666,399.6])
+  assert.equal(tours.groupQuote(retail,"0",5,day),undefined)
+  stubs["@/lib/auth/google"]={auth:async()=>null}
+  const partnerPage=load("app/partner-rates/route.ts")
   const first = await post(brief);
   assert.equal(first.status, 303, await first.clone().text());
   const token = first.headers.get("set-cookie").split(";")[0].split("=")[1];
@@ -280,12 +289,32 @@ async function test() {
     assert.equal(perms["finance.invoices"],"none")
   }
   console.log("PASS shared website booking through Sales, Operations, invoice, payment, role overrides and project isolation")
+  const group={...brief,trip:sample.slug,kind:"private",guests:3,amount:1}
+  assert.equal((await post({...group,guests:5})).status,400)
+  assert.equal((await post(group)).status,303)
+  const snapshot=db.prepare("SELECT amount,body FROM website_requests WHERE slug=?").get(sample.slug)
+  assert.equal(snapshot.amount,119880)
+  assert.equal(snapshot.body,"Walk")
+  stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})
+  const groupId=db.prepare("SELECT id FROM website_requests WHERE slug=?").get(sample.slug).id
+  assert.equal((await post({action:"accept",id:groupId,revision:0},"",true)).status,200)
+  assert.ok(db.prepare("SELECT booking FROM website_requests WHERE id=?").get(groupId).booking)
   db.exec("DROP TABLE website_requests")
   const missing={"SALES PIPELINE":{rows:[{id:booking,values:{}}]}}
   await annotateWebsite(missing)
   assert.equal(missing["SALES PIPELINE"].rows[0].website,"unknown")
   stubs['@/lib/access'].pageAccess=async()=>({view:false,edit:false})
   assert.equal((await sales.GET()).status,403)
+  const req=new Request(origin+"/partner-rates")
+  assert.equal((await partnerPage.GET(req)).status,303)
+  stubs["@/lib/auth/google"].auth=async()=>({user:{email:"test@example.invalid",verifiedForExternal:true}})
+  assert.equal((await partnerPage.GET(req)).status,403)
+  db.exec("INSERT INTO tour_partners VALUES ('test@example.invalid','Hotel','2099-01-01')")
+  const response=await partnerPage.GET(req)
+  assert.match(response.headers.get("cache-control"),/no-store/)
+  assert.match(await response.text(),/333/)
+  db.exec("DELETE FROM tour_partners")
+  assert.equal((await partnerPage.GET(req)).status,403)
   console.log("Local SQLite journey passed");
 }
 test().catch((e) => {

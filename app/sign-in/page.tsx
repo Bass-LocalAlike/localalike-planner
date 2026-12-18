@@ -38,8 +38,8 @@ export default async function SignInPage({searchParams}:{searchParams:Promise<Re
   <section className="signin-panel">
    <div className="signin-card">
     <img className="signin-card-mark" src="/brand/back-office-icon.png" alt="Back Office" width={52} height={52}/>
-    <h1>Sign in to Back Office</h1>
-    <p className="signin-lede">Use the Google account your team added to the planner.</p>
+    <h1>{callbackUrl==="/partner-rates"?"Partner sign-in":"Sign in to Back Office"}</h1>
+    <p className="signin-lede">{callbackUrl==="/partner-rates"?"Use your approved hotel or travel partner Google account.":"Use the Google account your team added to the planner."}</p>
     {error&&<p className="signin-error" role="alert">{error}</p>}
     {ready?<GoogleSignInButton callbackUrl={callbackUrl}/>:<p className="signin-error" role="status">Google sign-in is being set up. Please try again after setup is complete.</p>}
     <p className="signin-note"><LockKeyhole size={13} aria-hidden="true"/>Only invited Local Alike team accounts can sign in.</p>

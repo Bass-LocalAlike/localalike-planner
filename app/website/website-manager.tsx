@@ -99,7 +99,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   }
 
   return <div className="website-manager">
-    <div className="wm-bar">
+    <div className="wm-bar"><a className="inline-flex rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank">Tour programs ↗</a>
       <div className="wm-tabs" role="tablist" aria-label="Website content"><button role="tab" aria-selected={overview} className={overview?"active":""} onClick={()=>{if(leave()){setDraft(null);setDirty(false);show(true);setBookings(false)}}}>Overview</button>{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!overview && !bookings && tab === item.key} className={!overview && !bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{docs.filter((doc) => doc.kind === item.key).length}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { show(false);setBookings(true); setDraft(null); setDirty(false); } }}>Bookings</button>}</div>
       <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={() => { if (leave()) { setDraft(null); setDirty(false); void load(); } }} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
     </div>

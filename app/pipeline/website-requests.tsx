@@ -1,4 +1,5 @@
 "use client";
+import ProgramPicker from '@/app/programs/picker';
 import {WebsiteSource} from '@/app/website/source';
 import { useState, useEffect } from "react";
 import { communityPhoto } from "@/lib/website/photo";
@@ -34,7 +35,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
     <details open={expanded} className="panel web-inbox" style={{ padding: 16 }}>
       <summary style={{ cursor: "pointer" }}>
         Website requests · {data.fresh} new
-      </summary>
+      </summary><a className="inline-flex rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank">Tour programs ↗</a>
       <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button>
       {data.total>40 && <span> <Button size="sm" disabled={busy||!data.page} onClick={()=>void load(data.page-1)}>Previous</Button> {data.page+1} / {Math.ceil(data.total/40)} <Button size="sm" disabled={busy||(data.page+1)*40>=data.total} onClick={()=>void load(data.page+1)}>Next</Button></span>}
       {!data.items.length && <p>No website requests yet.</p>}
@@ -119,6 +120,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
               )}
               {!l.confirmed && (
                 <>
+                  <ProgramPicker guests={l.guests} day={l.day}/>
                   <input
                     aria-label="Proposal title"
                     name="title"

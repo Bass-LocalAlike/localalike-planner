@@ -10,7 +10,7 @@ export type Block =
 export type TripOption = { label: string; price: number };
 /** online = pay on this site (Stripe); link = send to bookingUrl; enquiry = contact buttons only. */
 export type BookingMode = "online" | "link" | "enquiry";
-export type Trip = { minimum?: number; rates?: TripOption[]; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
+export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 export type Settings = {

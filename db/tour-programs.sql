@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS tour_programs (slug TEXT PRIMARY KEY, record TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 1, actor TEXT, updated TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS tour_partners (email TEXT PRIMARY KEY, audience TEXT NOT NULL CHECK(audience IN ('Hotel','Partner')), expires TEXT NOT NULL);

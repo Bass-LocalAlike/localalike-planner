@@ -222,10 +222,17 @@ export async function POST(req: NextRequest) {
       phone: v("phone"),
       note: v("note"),
     });
-    const trip = slug
+    const {programs,retail,groupQuote}=await import("@/lib/website/programs");
+    const trip = /^group-(?:\d{2}|[a-f0-9]{32})$/.test(slug) ? (await programs()).map(retail).find(t=>t.slug===slug) : slug
       ? assembleSite(await readDocs()).trips.find((t) => t.slug === slug)
       : undefined;
     if (slug && !trip) return error("Trip unavailable");
+    if(trip?.group){
+      const q=groupQuote(trip,v("option"),guests,day);
+      if(!q||kind!=="private")return error("Check group size, service and travel date.");
+      amount=q.amount;
+      customer.note=[q.label,customer.note].join(" · ").slice(0,1000);
+    }
     if (kind === "interest" || kind === "individual") {
       if (
         !trip ||
@@ -260,7 +267,7 @@ export async function POST(req: NextRequest) {
     const now = Date.now();
     const added = await db
       .prepare(
-        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,created) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
+        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
       )
       .bind(
         key(),
@@ -278,6 +285,7 @@ export async function POST(req: NextRequest) {
           (kind === "corporate" ? "Corporate & CSR" : "Private group"),
         JSON.stringify(trip?.images.slice(0, 4) || []),
         amount,
+        trip?.group ? trip.description : "",
         now,
         now - 3600000,
         p,

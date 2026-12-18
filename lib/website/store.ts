@@ -53,6 +53,8 @@ export async function publicSite(): Promise<{ site: Site; live: boolean }> {
   if (cache && Date.now() - cache.at < CACHE_MS) return { site: cache.site, live: true };
   try {
     const site = assembleSite(await readDocs());
+    const {programs,retail}=await import("./programs");
+    site.trips.push(...(await programs().catch(()=>[])).map(retail));
     cache = { at: Date.now(), site };
     return { site, live: true };
   } catch {

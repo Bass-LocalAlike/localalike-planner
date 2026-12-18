@@ -36,7 +36,8 @@ export async function GET(req: Request) {
         ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY (booking='') DESC, created DESC,id DESC LIMIT 40 OFFSET ?",
     )
     .bind(page*40).all();
-  const library = assembleSite(await readDocs()).trips.map((t) => ({
+  const {programs,retail}=await import("@/lib/website/programs");
+  const library = [...assembleSite(await readDocs()).trips,...(await programs().catch(()=>[])).map(retail)].map((t) => ({
     name: t.place || t.title,
     images: t.images,
   }));
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
           l.guests + " travellers",
           l.email,
           l.phone,
+          ...(l.slug.startsWith("group-")?[l.slug,"Estimate THB "+l.amount/100]:[]),
           l.note,
         ].join(" · "),
       },
