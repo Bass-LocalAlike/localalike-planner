@@ -1172,3 +1172,6 @@ Cloudflare localalike-planner-web version ea366d9c-20ec-4320-9ed1-7d9859ef694d f
 ### Studio schedules and owner navigation
 
 Cloudflare Worker localalike-planner-web b7930a40-c88e-4cea-9ead-24d4b28e94ef from 3f2504b verified at 100% after clean Node 24 checks. Rollback version ea366d9c-20ec-4320-9ed1-7d9859ef694d. All 25 bindings matched. Live owner redirect, project KPI and budget controls, Creative defaults, upload control and unauthenticated denial verified. Other accounts used live grants in isolated authorization tests. No production records or permissions changed.
+
+### 2026-12-18 Studio live verification
+Cloudflare main 390352e, Worker e921a2d9-4848-4d15-b257-ad73a03a42c3 at 100%. Prior Worker 8e028525-47e2-4900-a64d-b13a3e4726fe had broken private reads. Pre-batch rollback b7930a40-c88e-4cea-9ead-24d4b28e94ef also rejects email defaults. No schema changes. Keep the Worker-specific Blob SDK fetch replacement ahead of server aliases. Full check:cloudflare passed. M302 — QA Studio FB IG 1812 — DO NOT PUBLISH verified two manual dates, selective overdue alerts and two private PNGs after reload. Cleared dates and verified zero publishing jobs. Keep unscheduled.

@@ -1171,3 +1171,6 @@ Release 6d421bd uses /studio/project with the existing Studio page, record dialo
 ### Studio schedules and owner controls
 
 Cloudflare main 3f2504b. Site owners entering /studio/project go to full Studio. Project owners have a Project controls link alongside operational Studio. The signed-in project API still checks every grant. Planned time is per destination, separate from a publish job. An approved job takes precedence for calendar display. Studio derives distinct Bangkok dates before date filtering. Preserve the approval gate and private upload checks. Create & continue waits for the save receipt to obtain a permanent record ID. Workers reuse the original private image for previews. Test with tests/studio-plan.cjs and tests/studio-creative.cjs.
+
+### 2026-12-18 Studio live verification
+Cloudflare main 390352e, Worker e921a2d9-4848-4d15-b257-ad73a03a42c3 at 100%. Prior Worker 8e028525-47e2-4900-a64d-b13a3e4726fe had broken private reads. Pre-batch rollback b7930a40-c88e-4cea-9ead-24d4b28e94ef also rejects email defaults. No schema changes. Keep the Worker-specific Blob SDK fetch replacement ahead of server aliases. Full check:cloudflare passed. M302 — QA Studio FB IG 1812 — DO NOT PUBLISH verified two manual dates, selective overdue alerts and two private PNGs after reload. Cleared dates and verified zero publishing jobs. Keep unscheduled.
