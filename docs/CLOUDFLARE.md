@@ -19,3 +19,5 @@ Compare bindings with production before promotion. Test with isolated data. Prom
 The planner.localalike.com Pages gateway localalike-planner-gateway serves localalike-planner-web. The go.localalike.com gateway and schedules remain independent. Preserve Supabase, D1, existing Blob uploads, OAuth settings and legacy runtime compatibility flags. Migration baseline c35d886cfd549db8d7fdab67a5fe693244914b22 served by version 1581558f-489b-48fa-859c-63de6517c36a. Always check live state before rollback.
 
 Workers Builds watches main in localalike/localalike-planner. The automatic build runs npm run check:cloudflare and uploads a candidate only. Use the manual upload above only for recovery to avoid duplicate versions. Preview builds are disabled.
+
+For manual recovery in the canonical checkout, run sh scripts/cloudflare-candidate.sh after npm ci. It checks the work login, clean main and remote commit before uploading.
