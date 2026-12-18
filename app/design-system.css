@@ -959,4 +959,8 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .unified-sales-table :is(th,td):nth-child(5) {text-align:right!important;justify-content:flex-end}
  .company-shell .unified-sales-table tbody tr {border-bottom:0!important;box-shadow:none!important}
  .company-shell .unified-sales-table tbody td:nth-child(2) {white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+}/* Pipeline rows: the Website chip always sits at the right end of the name line */
+@media(min-width:761px) {
+ .company-shell .unified-sales-table .sales-project-cell {display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 16px}
+ .company-shell .unified-sales-table .sales-project-cell>.la-web-source {grid-column:2;justify-self:end;white-space:nowrap;margin-top:1px}
 }
