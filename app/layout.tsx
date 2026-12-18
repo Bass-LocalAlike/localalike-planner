@@ -40,7 +40,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [{media: "(prefers-color-scheme: light)", color: "#ffffff"}, {media: "(prefers-color-scheme: dark)", color: "#0b0f17"}],
+  themeColor: [{media: "(prefers-color-scheme: light)", color: "#ffffff"}, {media: "(prefers-color-scheme: dark)", color: "#000000"}],
 };
 
 /** Authentication still gates children; only the public loading illustration streams first. */

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,17 +116,17 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
         <div className="wm-pager"><ListPager pager={pager} label="items" onChange={toTop}/></div>
       </section>
     </> :
-    <div className={`wm-grid ${tab === "settings" ? "single" : ""}`}>
-      {tab !== "settings" && <aside className="wm-list" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
+    <div className="wm-grid single">
+      {tab !== "settings" && !draft && !opening && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
         {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
         {searchBox}{failure}
-        {rows.map((doc) => <button key={doc.id} className={`wm-row ${(opening || draft?.id) === doc.id ? "active" : ""}`} onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
+        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
         {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
         <ListPager pager={pager} label="items" onChange={toTop}/>
       </aside>}
-      <section className="wm-editor" aria-busy={!!opening}>
+      {(tab === "settings" || !!draft || !!opening) && <section className="wm-editor" aria-busy={!!opening}>
         {!draft ? <div className="wm-empty">{opening ? "Opening…" : tab === "settings" ? <Button variant="outline" size="sm" onClick={() => void fetchDoc("settings:main")}>Open home page settings</Button> : `Choose an item to edit${canEdit ? ", or add a new one" : ""}.`}</div> : <>
-          <header className="wm-editor-head"><div><h2>{draft.isNew ? `New ${TABS.find((item) => item.key === draft.kind)!.one}` : titleOf(draft)}</h2><small>{draft.isNew ? "Not on the website until you save it." : dirty ? "Unsaved changes" : "Saved"}</small></div>
+          <header className="wm-editor-head">{tab !== "settings" && <Button variant="outline" size="sm" className="wm-back" onClick={() => { if (leave()) close(); }}><ArrowLeft/> All {TABS.find((item) => item.key === tab)!.label.toLowerCase()}</Button>}<div><h2>{draft.isNew ? `New ${TABS.find((item) => item.key === draft.kind)!.one}` : titleOf(draft)}</h2><small>{draft.isNew ? "Not on the website until you save it." : dirty ? "Unsaved changes" : "Saved"}</small></div>
             <div className="wm-bar-actions">{!draft.isNew && !dirty && published(draft) && <Button variant="outline" size="sm" asChild><a href={previewPath(draft.kind, draft.data)} target="_blank" rel="noreferrer"><ExternalLink/> View page</a></Button>}{canEdit && <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : published(draft) ? "Save & publish" : draft.wasPublished?"Save & hide":"Save hidden"}</Button>}</div></header>
           <fieldset disabled={!canEdit || saving || !!opening} className="wm-form">
             {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
@@ -136,7 +136,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
           </fieldset>
           {!canEdit && <p className="wm-hint">You can view this content. Ask an admin for edit access to change it.</p>}
         </>}
-      </section>
+      </section>}
     </div>}
   </div>;
 }
