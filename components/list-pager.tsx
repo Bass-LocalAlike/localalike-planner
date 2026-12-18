@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 
-const PAGE_CHANGE_MS = 550;
+const PAGE_CHANGE_MS = 2000;
 
 /**
  * Shows a long list one page at a time so only `size` rows are drawn. `resetKey` is any value
