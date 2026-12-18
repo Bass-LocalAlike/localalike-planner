@@ -17,3 +17,5 @@ Verify Wrangler identity and the current live version, record the rollback versi
 Compare bindings with production before promotion. Test with isolated data. Promote the exact verified version in Cloudflare Workers. Verify traffic, sign-in, website intake and Sales visibility. Revert to the recorded previous version if checks fail.
 
 The planner.localalike.com Pages gateway localalike-planner-gateway serves localalike-planner-web. The go.localalike.com gateway and schedules remain independent. Preserve Supabase, D1, existing Blob uploads, OAuth settings and legacy runtime compatibility flags. Migration baseline c35d886cfd549db8d7fdab67a5fe693244914b22 served by version 1581558f-489b-48fa-859c-63de6517c36a. Always check live state before rollback.
+
+Workers Builds watches main in localalike/localalike-planner. The automatic build runs npm run check:cloudflare and uploads a candidate only. Use the manual upload above only for recovery to avoid duplicate versions. Preview builds are disabled.
