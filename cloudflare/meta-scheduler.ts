@@ -1,11 +1,11 @@
-import {signScheduler} from '../lib/platform/scheduler-security';
-export type SchedulerEnv={PLANNER_META_SCHEDULER_ENABLED?:string;PLANNER_META_SCHEDULER_URL?:string;PLANNER_META_SCHEDULER_SECRET?:string;VERCEL_AUTOMATION_BYPASS_SECRET?:string};
+import {signScheduler,metaSyncKey} from '../lib/platform/scheduler-security';
+export type SchedulerEnv={PLANNER_PUBLISH_SIGNING_KEY?:string;PLANNER_META_SCHEDULER_ENABLED?:string;PLANNER_META_SCHEDULER_URL?:string;PLANNER_META_SCHEDULER_SECRET?:string;VERCEL_AUTOMATION_BYPASS_SECRET?:string};
 /** Candidate schedule for the existing Free Worker; disabled until cutover. */
 export async function runMetaSchedule(env:SchedulerEnv,scheduledTime:number,send:typeof fetch=fetch){
  if(env.PLANNER_META_SCHEDULER_ENABLED!=='true')return {enabled:false};
  const endpoint=new URL(env.PLANNER_META_SCHEDULER_URL||'');
  if(endpoint.protocol!=='https:'||!['localalike-planner-bass19.vercel.app','planner.localalike.com','planner-origin.localalike.com'].includes(endpoint.hostname)||endpoint.pathname!=='/api/internal/meta-sync'||endpoint.search||endpoint.hash||endpoint.username||endpoint.password)throw Error('Invalid scheduler destination.');
- const secret=env.PLANNER_META_SCHEDULER_SECRET||'',hour=Math.floor(scheduledTime/3600000);
+ const secret=await metaSyncKey(env),hour=Math.floor(scheduledTime/3600000);
  let cursor:{project:number;batch:number}={project:0,batch:0};
  // Free Worker subrequest budget remains bounded. Continuation is deterministic;
  // the receiver persists receipts so uncertain requests cannot run twice blindly.

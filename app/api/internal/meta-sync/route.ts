@@ -4,12 +4,12 @@ import {env} from 'cloudflare:workers';
 import {OWNER_EMAIL,getRole,canManageRoles} from '@/lib/access';
 import {readMetaState} from '@/lib/kpi/meta-state';
 import {refreshMetaProject} from '@/lib/kpi/meta-refresh';
-import {verifyScheduler} from '@/lib/platform/scheduler-security';
+import {verifyScheduler,metaSyncKey} from '@/lib/platform/scheduler-security';
 export const maxDuration=60;
 const headers={'Cache-Control':'no-store'};
 export async function POST(request:Request){
  if(process.env.PLANNER_META_SCHEDULER_ENABLED!=='true'||!env.DB)return new Response('Unavailable',{status:503,headers});
- const body=await request.text();if(body.length>1024||!await verifyScheduler(request,body,process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
+ const body=await request.text();if(body.length>1024||!await verifyScheduler(request,body,await metaSyncKey({PLANNER_PUBLISH_SIGNING_KEY:process.env.PLANNER_PUBLISH_SIGNING_KEY,PLANNER_META_SCHEDULER_SECRET:process.env.PLANNER_META_SCHEDULER_SECRET})))return new Response('Unauthorized',{status:401,headers});
  if(body==='health:'+'meta-sync'.padEnd(29,'.'))return new Response(null,{status:204,headers:{...headers,'X-Planner-Probe':'meta-sync'}});
  try{
   const input=JSON.parse(body) as {hour:number;project:number;batch:number};

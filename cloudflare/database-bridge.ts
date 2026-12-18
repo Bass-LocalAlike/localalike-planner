@@ -32,12 +32,12 @@ export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number;cr
 }};
 
 // Never use a real job ID. Health messages have a separate signed payload and no write action.
-import {signScheduler} from '../lib/platform/scheduler-security';
+import {signScheduler,metaSyncKey} from '../lib/platform/scheduler-security';
 export async function checkAutomation(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLISH_SIGNING_KEY?:string;PLANNER_PUBLISH_SCHEDULER_ENABLED?:string},time:number,send:typeof fetch=fetch){
  for(const path of ['studio-publish','meta-sync']){
   const publishing=path==='studio-publish';
   if((publishing?env.PLANNER_PUBLISH_SCHEDULER_ENABLED:env.PLANNER_META_SCHEDULER_ENABLED)!=='true')continue;
-  const secret=(publishing&&env.PLANNER_PUBLISH_SIGNING_KEY)||env.PLANNER_META_SCHEDULER_SECRET||'';
+  const secret=publishing?(env.PLANNER_PUBLISH_SIGNING_KEY||env.PLANNER_META_SCHEDULER_SECRET||''):await metaSyncKey(env);
   const body='health:'+path.padEnd(29,'.');
   let status=0;
   try{

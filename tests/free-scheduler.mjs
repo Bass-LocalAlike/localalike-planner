@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {signScheduler,verifyScheduler} from '../lib/platform/scheduler-security.ts';
+import {signScheduler,verifyScheduler,metaSyncKey} from '../lib/platform/scheduler-security.ts';
 import {runMetaSchedule} from '../cloudflare/meta-scheduler.ts';
 const secret='s'.repeat(48),body=JSON.stringify({hour:Math.floor(Date.now()/3600000),project:0,batch:0}),s=await signScheduler(body,secret);
 const request=(headers={})=>new Request('https://test/api/internal/meta-sync',{method:'POST',headers:{'X-Planner-Timestamp':s.timestamp,'X-Planner-Signature':s.signature,...headers},body});
@@ -13,3 +13,13 @@ await assert.rejects(()=>runMetaSchedule({...env,PLANNER_META_SCHEDULER_URL:'htt
 const result=await runMetaSchedule(env,Date.now(),async(url,options)=>{count++;assert.equal(options.redirect,'manual');assert.equal(await verifyScheduler(new Request(url,options),options.body,secret),true);return Response.json({next:count<3?{project:count,batch:0}:null})});assert.equal(count,3);assert.equal(result.complete,true);
 count=0;const capped=await runMetaSchedule(env,Date.now(),async()=>{count++;return Response.json({next:{project:0,batch:count}})});assert.equal(count,40);assert.equal(capped.complete,false);
 console.log('PASS scheduler default-off, signed calls, origin/tamper/expiry denial, destination lock and bounded continuations');
+const bridge={...env,PLANNER_META_SCHEDULER_URL:'https://planner.localalike.com/api/internal/meta-sync',PLANNER_PUBLISH_SIGNING_KEY:'p'.repeat(48)};
+const scoped=await metaSyncKey({...bridge,PLANNER_META_SCHEDULER_SECRET:'different'.repeat(6)});
+await runMetaSchedule(bridge,Date.now(),async(url,options)=>{
+ const req=new Request(url,options);
+ assert.ok(await verifyScheduler(req,options.body,scoped));
+ assert.equal(await verifyScheduler(req,options.body,bridge.PLANNER_PUBLISH_SIGNING_KEY),false);
+ assert.equal(await verifyScheduler(req,options.body,secret),false);
+ return Response.json({next:null});
+});
+console.log('PASS scoped sync authentication across workers with differing legacy keys, rejects publishing and legacy signatures');
