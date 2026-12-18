@@ -9,6 +9,7 @@ const objects=new Map(),publicPosts=new Map(),calls=[],sentLinks=[];const stream
 const videoKey='studio-assets/M130/test.mp4';
 const env={DB:db,BUCKET:{async head(key){const bytes=objects.get(key);return bytes?{size:bytes.length,customMetadata:{contentId:'M130'},httpMetadata:{contentType:key===videoKey?'video/mp4':'image/png'}}:null},async get(key){const metadata=await this.head(key);return metadata?{...metadata,body:stream(objects.get(key))}:null}}};
 async function graph(target,token,params){
+ if(target==='debug_token'&&params.input_token==='analytics')return {data:{is_valid:true,app_id:'1426024552882115',profile_id:page.id,scopes:['pages_read_engagement']}};
  if(target==='debug_token')return {data:{is_valid:true,app_id:'1426024552882115',profile_id:page.id,scopes,granular_scopes:granular}};
  if(target.endsWith('/published_posts')||target.endsWith('/media'))return {data:[...publicPosts.values()]};
  if(params.fields==='status_code')return {status_code:'FINISHED'};
@@ -73,6 +74,18 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  assert.equal(updatedScope.assets[0].versions.length,2);
  const drafts=[{pageId:page.id,platform:'facebook',caption:'FB caption',assets:[version.id]},{pageId:page.id,platform:'instagram',caption:'IG caption',assets:[version.id]}];
  role='marketing_outsource';await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/Publishing requires/);role='owner';postEdit=false;await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/Publishing requires/);postEdit=true;
+ const resolver=load('lib/studio/publishing/meta.ts'),connections=mocks['@/lib/meta/connections'],originalPages=connections.connectedPages;
+ const analytics={...page,access_token:'analytics'};
+ connections.connectedPages=async()=>[analytics,page];
+ const accounts=await resolver.publishingAccounts();
+ assert(accounts[0].facebook&&accounts[0].instagram&&accounts[0].issue.includes('earlier grant'));
+ assert(!JSON.stringify(accounts).includes(page.access_token));
+ for(const platform of ['facebook','instagram'])assert.equal(await resolver.publishingPage(page.id,platform,true),page);
+ connections.connectedPages=async()=>[analytics,{...page,connectedBy:'other'}];
+ await assert.rejects(()=>resolver.publishingPage(page.id,'facebook',true),/permission/);
+ connections.connectedPages=async()=>[analytics,{...page,instagram_business_account:{id:'other'}}];
+ await assert.rejects(()=>resolver.publishingPage(page.id,'instagram',true),/permission/);
+ connections.connectedPages=originalPages;
  scopes=['pages_read_engagement'];await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/permission/);scopes=['pages_manage_posts','pages_read_engagement','instagram_basic','instagram_content_publish'];
  granular=[{scope:'pages_manage_posts',target_ids:['other-page']}];await assert.rejects(()=>service.preparePublishing('M130',2,drafts),/permission/);granular=[];
  await assert.rejects(()=>service.preparePublishing('M130',1,drafts),/Approve/);

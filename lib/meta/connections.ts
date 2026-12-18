@@ -11,14 +11,16 @@ export async function graph(path:string,token:string,params:Record<string,string
  return body;
 }
 export function publicPage(asset:PageAsset){return {id:asset.id,name:asset.name,tasks:asset.tasks,instagram_business_account:selectedInstagram(asset).instagram_business_account}}
-export async function connectedPages(){
+export async function connectedPages(allGrants=false){
  const rows=await env.DB!.prepare('SELECT id, encrypted_token AS encryptedToken, assets_json AS assetsJson, expires_at AS expiresAt, updated_at AS updatedAt, connected_by AS connectedBy, token_type AS tokenType FROM meta_connections ORDER BY id DESC').all<any>();
  const found=new Map<string,PageAsset & {expiresAt:string|null;updatedAt:string;connectedBy:string}>();
  for(const row of rows.results||[]){let token:string;try{token=await decryptValue(row.encryptedToken)}catch{continue}
  let list:PageAsset[]=[];try{list=JSON.parse(row.assetsJson)}catch{continue}
  // Existing grants remain untouched; discover Page tokens only server-side.
  if(!String(row.tokenType).startsWith('page:'))try{const live=await graph('me/accounts',token,{fields:'id,name,access_token,tasks,instagram_business_account{id,username,name}',limit:'100'});list=[...live.data,...list]}catch{}
- for(const asset of list)if(candidatePageAllowed(asset)&&asset.id&&!found.has(asset.id))found.set(asset.id,{...selectedInstagram(asset),access_token:asset.access_token||token,expiresAt:row.expiresAt,updatedAt:row.updatedAt,connectedBy:row.connectedBy});
+ for(const asset of list)if(candidatePageAllowed(asset)&&asset.id&&(!String(row.tokenType).startsWith('page:')||row.tokenType==='page:'+asset.id)&&
+  (!allGrants||String(row.tokenType).startsWith('page:')||asset.access_token)&&!found.has(allGrants?row.id+':'+asset.id:asset.id))
+  found.set(allGrants?row.id+':'+asset.id:asset.id,{...selectedInstagram(asset),access_token:asset.access_token||token,expiresAt:row.expiresAt,updatedAt:row.updatedAt,connectedBy:row.connectedBy});
  }
  return [...found.values()];
 }

@@ -4,7 +4,10 @@ import type {PublishingDraft,PublishingJob} from '@/lib/studio/publishing/model'
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const publicJob=(job:PublishingJob)=>{const {lease,leaseUntil,...safe}=job;void lease;void leaseUntil;return safe;};
 const failure=(error:unknown)=>Response.json({error:error instanceof CreativeError?error.message:'Publishing could not continue. Refresh to check the saved receipt before retrying.'},{status:error instanceof CreativeError?error.status:502,headers});
-export async function GET(request:Request){try{const overview=await publishingOverview(new URL(request.url).searchParams.get('content')||'');return Response.json({...overview,jobs:overview.jobs.map(publicJob)},{headers});}catch(error){return failure(error);}}
+export async function GET(request:Request){try{
+ const params=new URL(request.url).searchParams;
+ if(params.has('auditPage'))return Response.json({rows:await (await import('@/lib/studio/publishing/audit')).publishingAudit(params.get('content')||'',params.get('auditPage')||'')},{headers});
+ const overview=await publishingOverview(new URL(request.url).searchParams.get('content')||'');return Response.json({...overview,jobs:overview.jobs.map(publicJob)},{headers});}catch(error){return failure(error);}}
 export async function POST(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'Open publishing from Planner.'},{status:403,headers});
  try{

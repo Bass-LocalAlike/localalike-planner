@@ -15,16 +15,53 @@ export async function publishingCapability(page:PageAsset):Promise<PublishingAcc
   const valid=data.is_valid&&String(data.app_id)===META_APP_ID&&(!data.profile_id||String(data.profile_id)===page.id)&&page.tasks?.includes('CREATE_CONTENT');
   result.facebook=!!valid&&scoped('pages_manage_posts',[page.id])&&scoped('pages_read_engagement',[page.id]);
   result.instagram=!!valid&&!!result.instagramId&&scoped('instagram_basic',[page.id,result.instagramId])&&scoped('instagram_content_publish',[page.id,result.instagramId])&&scoped('pages_read_engagement',[page.id]);
-  if(!result.facebook||result.instagramId&&!result.instagram)result.issue='Publishing access needs authorization for this destination.';
- }catch{result.issue='Publishing access could not be verified. Ask an owner or administrator to connect Meta publishing.';}
+  if(!valid)result.issue=!data.is_valid?'Invalid or expired grant':String(data.app_id)!==META_APP_ID?'Different Meta app':!page.tasks?.includes('CREATE_CONTENT')?'Page lacks Create content':'Page identity mismatch';
+  else{
+   const missing=['pages_read_engagement','pages_manage_posts',...(result.instagramId?['instagram_basic','instagram_content_publish']:[])].filter(name=>!scoped(name,name.startsWith('instagram_')?[page.id,result.instagramId!]:[page.id]));
+   if(missing.length)result.issue='Missing or out of scope · '+missing.join(', ');
+  }
+ }catch(e){
+  const code=e instanceof Error?e.message.match(/Meta request failed \((\d+)\)/)?.[1]:undefined;
+  result.issue=code?'Meta verification error '+code:'Unable to verify credential with Meta';
+ }
  return result;
 }
-export async function publishingAccounts(){return Promise.all((await connectedPages()).map(publishingCapability));}
+
+type Grant=Awaited<ReturnType<typeof connectedPages>>[number];
+// Analytics still uses the latest grant. Publishing verifies each destination independently.
+// Keep credential selection server-only and pin fallback to the same authorizer and target.
+async function resolveGrants(rows:Grant[],only?:SocialPlatform){
+ const latest=rows[0];
+ const selected:Partial<Record<SocialPlatform,Grant>>={};
+ let first:PublishingAccount|undefined;
+ const seen=new Set<string>();
+ for(const page of rows){
+  if(!page.access_token||seen.has(page.access_token)||page.connectedBy!==latest.connectedBy||page.id!==latest.id)continue;
+  seen.add(page.access_token);
+  const cap=await publishingCapability(page);
+  first??=cap;
+  if(cap.facebook&&!selected.facebook)selected.facebook=page;
+  if(cap.instagram&&cap.instagramId===latest.instagram_business_account?.id&&!selected.instagram)selected.instagram=page;
+  if(only?selected[only]:selected.facebook&&(!latest.instagram_business_account?.id||selected.instagram))break;
+ }
+ const account:PublishingAccount={pageId:latest.id,name:latest.name||latest.id,instagramId:latest.instagram_business_account?.id,instagramName:latest.instagram_business_account?.username,
+  facebook:!!selected.facebook,instagram:!!selected.instagram};
+ const fallback=(['facebook','instagram'] as const).filter(k=>selected[k]&&selected[k]!==latest);
+ if(fallback.length)account.issue='Using verified earlier grant for '+fallback.join(' and ')+'. Latest grant · '+(first?.issue||'not eligible');
+ else if(!account.facebook||account.instagramId&&!account.instagram)account.issue=first?.issue||'Publishing grant unavailable';
+ return {account,selected};
+}
+export async function publishingAccounts(){
+ const grants=await connectedPages(true);
+ return Promise.all([...new Set(grants.map(p=>p.id))].map(async id=>(await resolveGrants(grants.filter(p=>p.id===id))).account));
+}
 export async function publishingPage(pageId:string,platform:SocialPlatform,verify=false){
- const page=(await connectedPages()).find(p=>p.id===pageId);if(!page?.access_token)throw new MetaPublishingError('This Page is disconnected. Reconnect it before continuing.',true);
- if(platform==='instagram'&&!page.instagram_business_account?.id)throw new MetaPublishingError('The selected Instagram professional account is unavailable.',true);
- if(verify&&!(await publishingCapability(page))[platform])throw new MetaPublishingError('Publishing permission is missing or expired. Reconnect this destination.',true);
- return page;
+ const pages=(await connectedPages(true)).filter(p=>p.id===pageId);
+ if(!pages.length)throw new MetaPublishingError('This Page is disconnected. Check Meta accounts.',true);
+ const {selected}=await resolveGrants(pages,platform);
+ if(selected[platform])return selected[platform];
+ if(!verify&&pages[0].access_token)return pages[0];
+ throw new MetaPublishingError('Publishing permission is missing or expired. Check Manage accounts.',true);
 }
 export async function metaPublishPost(path:string,token:string,params:Record<string,string>){
  let response:Response;try{response=await fetch((path.endsWith('/videos')?GRAPH.replace('graph.facebook.com','graph-video.facebook.com'):GRAPH)+'/'+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{throw new MetaPublishingError('Meta did not confirm the request.');}

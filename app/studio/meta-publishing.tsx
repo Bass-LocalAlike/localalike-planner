@@ -14,6 +14,7 @@ type PublicJob=Omit<PublishingJob,'lease'|'leaseUntil'>;
 type Overview={schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingAccount[];canPublish:boolean;canConnect:boolean};
 async function json<T>(response:Response){const body=await response.json() as T&{error?:string};if(!response.ok)throw Error(body.error||'Publishing could not continue. Refresh before retrying.');return body;}
 export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,onPermission,onSchedule,draft,canEdit,originalBrief='',postLinkFields,active=true}:{onPermission?:(allowed:boolean)=>void;onSchedule?:(dates:{id:string;at:number;status:string;approved?:number}[])=>void;active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
+ const [audit,setAudit]=useState<string[]>([]);
  const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[confirm,setConfirm]=useState(''),[verifyUrls,setVerifyUrls]=useState<Record<string,string>>({});
  const [footer,setFooter]=useState<Element|null>(null);
  const anchor=useRef<HTMLElement>(null);
@@ -133,7 +134,16 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
    dirty={contentDirty||versionDirty} busy={!!busy||draft.assetBusy||draft.busy} save={schedule}/>} connections={data&&<details><summary className="site-native-chevron">Manage accounts</summary><div className="destination-actions">
    {data.canConnect&&<a className="meta-publishing-connect" href="/api/meta/connect?mode=publishing" target="_blank" rel="noopener noreferrer">Authorize Meta publishing</a>}
    <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={()=>void run('Checking publishing access…',async()=>{await reload();})}><RefreshCw size={16}/>Refresh accounts</Button>
-  </div></details>} accounts={data?.accounts} originalBrief={originalBrief} postLinkFields={postLinkFields} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={protectedJob} routingBlocked={modeBlocked}/>}
+  </div>
+  {data.accounts.map(a=><p key={a.pageId}>{a.name} · Facebook {a.facebook?'available':'unavailable'}{a.instagramId?' · Instagram '+(a.instagram?'available':'unavailable'):''}{a.issue?' · '+a.issue:''}</p>)}
+  {data.canConnect&&data.canPublish&&draft.current?.pageId&&<Button type="button" variant="outline" disabled={!!busy} onClick={()=>void run('Checking recent posts…',async()=>{
+   setAudit([]);
+   const report=await json<{rows:string[]}>(await fetch('/api/studio/publishing?'+new URLSearchParams({content,auditPage:draft.current!.pageId!}),{cache:'no-store'}));
+   setAudit(report.rows);
+  })}>Check publishing history · Owner</Button>}
+  {audit.length>0&&<div style={{maxHeight:300,overflow:'auto',overflowWrap:'anywhere'}}>{audit.map((row,i)=><p key={i}>{row}</p>)}</div>}
+  <p>Automatic scheduler {data.schedulingAvailable?'enabled':'unavailable'}</p>
+  </details>} accounts={data?.accounts} originalBrief={originalBrief} postLinkFields={postLinkFields} draft={draft} canEdit={canEdit} actions={destinationActions} modeBlocked={protectedJob} routingBlocked={modeBlocked}/>}
  <section ref={anchor} className="meta-publishing" aria-label="Direct Facebook and Instagram publishing" aria-busy={!!busy}>
 
   <p className="meta-publishing-progress" role="status">{busy}</p>{busy&&<Button type="button" size="sm" variant="ghost" onClick={()=>{stop.current=true;}}>Pause after this step</Button>}
