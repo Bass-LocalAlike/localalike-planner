@@ -85,7 +85,7 @@ html {
 }
 .block-title {
   font-size: clamp(19px, 2.1vw, 23px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   margin-top: 2px;
   text-wrap: balance;
@@ -127,7 +127,7 @@ html {
   height: 44px;
   padding: 0 20px;
   border-radius: 10px;
-  font: 650 14px/1 var(--font);
+  font: 600 14px/1 var(--font);
   white-space: nowrap;
   transition:
     background 0.15s,
@@ -156,7 +156,6 @@ html {
   background: #ffffff24;
   color: #fff;
   border: 1px solid #ffffff55;
-  backdrop-filter: blur(6px);
 }
 .btn-glass:hover {
   background: #ffffff3a;
@@ -177,11 +176,10 @@ html {
   padding: 0 16px;
   flex: none;
   border-radius: 999px;
-  background: #1a1a1a8c;
+  background: #1a1a1acc;
   border: 1px solid #ffffff2e;
   font-size: 13px;
   font-weight: 600;
-  backdrop-filter: blur(6px);
   transition: background 0.15s;
 }
 .chip .ico {
@@ -207,7 +205,7 @@ html {
 }
 .panel-head h2 {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .dep-list {
   display: flex;
@@ -237,13 +235,13 @@ html {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
 }
 .dep-date b {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .dep-info {
@@ -252,8 +250,8 @@ html {
   flex-direction: column;
 }
 .dep-info strong {
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.35;
 }
 .dep-info small {
@@ -290,7 +288,7 @@ html {
 }
 .banner-text h2 {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
 }
 .banner-text p {
@@ -337,9 +335,7 @@ html {
     transparent 80%
   );
 }
-.tile:hover img {
-  transform: scale(1.05);
-}
+
 .tile-body {
   padding: 16px 18px;
   display: flex;
@@ -349,7 +345,7 @@ html {
 }
 .tile-body strong {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
 }
 .tile-body small {
@@ -381,7 +377,7 @@ html {
 .stat b {
   display: block;
   font-size: clamp(30px, 3.6vw, 40px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--brand-ink);
   font-variant-numeric: tabular-nums;
@@ -410,7 +406,6 @@ html {
 }
 .row-link:hover {
   border-color: #f2f2f2;
-  transform: translateY(-1px);
 }
 .row-text {
   flex: 1;
@@ -426,7 +421,7 @@ html {
 }
 .row-text strong {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
 }
 .row-text span {
@@ -463,7 +458,7 @@ html {
 }
 .story blockquote {
   font-size: clamp(20px, 2.4vw, 26px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.45;
   color: var(--brand-ink);
   text-wrap: balance;
@@ -480,7 +475,7 @@ html {
 /* ---------- Partners / contact / footer ---------- */
 .partners-label {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--muted);
 }
 .partners {
@@ -547,7 +542,7 @@ html {
 }
 .page-head h1 {
   font-size: clamp(26px, 3.4vw, 36px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   text-wrap: balance;
 }
@@ -626,8 +621,7 @@ html {
     transform 0.15s;
 }
 .trip-card:hover {
-  border-color: #f2f2f2;
-  transform: translateY(-2px);
+  border-color: #1a1a1a33;
 }
 .trip-photo {
   position: relative;
@@ -641,9 +635,7 @@ html {
   object-fit: cover;
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.trip-card:hover .trip-photo img {
-  transform: scale(1.04);
-}
+
 .tag {
   position: absolute;
   left: 12px;
@@ -652,9 +644,8 @@ html {
   border-radius: 999px;
   background: #1a1a1ab3;
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  backdrop-filter: blur(6px);
 }
 .tag-soft {
   position: static;
@@ -672,14 +663,14 @@ html {
 }
 .trip-body strong {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.4;
 }
 .trip-body small {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .trip-body small .ico {
@@ -698,7 +689,7 @@ html {
   font-variant-numeric: tabular-nums;
 }
 .post-excerpt {
-  font-size: 13.5px;
+  font-size: 14px;
   color: #1a1a1abf;
 }
 
@@ -749,7 +740,7 @@ html {
 }
 .trip-head h1 {
   font-size: clamp(24px, 3vw, 32px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   margin-top: 8px;
   text-wrap: balance;
@@ -785,7 +776,7 @@ html {
 .options {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 14px;
   margin-bottom: 6px;
 }
 .options th {
@@ -811,7 +802,7 @@ html {
 .prose {
   padding: 28px 32px;
   color: #1a1a1a;
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.75;
 }
 .prose > * + * {
@@ -819,20 +810,20 @@ html {
 }
 .prose h2 {
   font-size: clamp(20px, 2.3vw, 25px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--ink);
   text-wrap: balance;
 }
 .prose h3 {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
 }
 .prose h4 {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 .prose > h2:not(:first-child),
@@ -858,7 +849,7 @@ html {
 }
 .prose strong {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .photo img {
   width: 100%;
@@ -1151,10 +1142,8 @@ main {
 }
 .hero-body small,
 .block > small {
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-size: 12px;
+  font-weight: 600;
+  font-size: 13px;
 }
 .hero h1 {
   font-size: clamp(46px, 6vw, 96px);
@@ -1182,7 +1171,7 @@ main {
   width: 100%;
   align-items: center;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: 16px;
   box-shadow: 0 10px 42px #1a1a1a12;
 }
 .hero .finder {
@@ -1286,7 +1275,7 @@ main {
   background: linear-gradient(transparent, #1a1a1ae6);
   font-size: clamp(20px, 2vw, 34px);
   color: white;
-  font-weight: 700;
+  font-weight: 600;
 }
 .destination .ico {
   width: 38px;
@@ -1345,9 +1334,7 @@ main {
 }
 .destination:hover img,
 .trip-card:hover img,
-.tile:hover img {
-  transform: scale(1.05);
-}
+
 .journal img {
   height: auto;
   aspect-ratio: 1.55;
@@ -1563,7 +1550,7 @@ main {
     font-size: 15px;
   }
   .hero-body small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .finder {
     display: grid;
@@ -1693,12 +1680,12 @@ main {
 }
 .trip-photo:not(:has(img)):before {
   content: "Local Alike";
-  font-weight: 700;
+  font-weight: 600;
   font-size: 23px;
 }
 .missing-cover {
   padding: 48px;
-  border-radius: 18px;
+  border-radius: 16px;
   gap: 12px;
   justify-items: center;
 }
@@ -1766,8 +1753,7 @@ button:not(.thumb):hover {
   width: 42px;
   height: 42px;
   flex: none;
-  font:
-    700 13px Manrope,
+  font: 600 13px Manrope,
     sans-serif;
 }
 :focus-visible {
@@ -1905,7 +1891,7 @@ button:not(.thumb):hover {
     display: none;
   }
   .finder label {
-    font-size: 11px;
+    font-size: 12px;
   }
   .finder {
     padding: 10px;
@@ -1918,7 +1904,7 @@ button:not(.thumb):hover {
     gap: 5px;
   }
   .chip {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -2030,4 +2016,22 @@ button:not(.thumb):hover {
   .foot a {
     padding: 11px 0;
   }
+}
+
+/* Chips and tags sit on photos without glass blur */
+.chip {
+  background: #1a1a1acc;
+}
+.chip:hover {
+  background: #1a1a1a;
+}
+.tag {
+  background: #1a1a1acc;
+}
+.tag-soft {
+  background: var(--brand-soft);
+}
+.menu summary .ico {
+  width: 24px;
+  height: 24px;
 }
