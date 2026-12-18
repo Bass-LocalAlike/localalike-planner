@@ -1175,3 +1175,6 @@ Cloudflare Worker localalike-planner-web b7930a40-c88e-4cea-9ead-24d4b28e94ef fr
 
 ### 2026-12-18 Studio live verification
 Cloudflare main 390352e, Worker e921a2d9-4848-4d15-b257-ad73a03a42c3 at 100%. Prior Worker 8e028525-47e2-4900-a64d-b13a3e4726fe had broken private reads. Pre-batch rollback b7930a40-c88e-4cea-9ead-24d4b28e94ef also rejects email defaults. No schema changes. Keep the Worker-specific Blob SDK fetch replacement ahead of server aliases. Full check:cloudflare passed. M302 — QA Studio FB IG 1812 — DO NOT PUBLISH verified two manual dates, selective overdue alerts and two private PNGs after reload. Cleared dates and verified zero publishing jobs. Keep unscheduled.
+
+### Studio calendar times
+Cloudflare main 7deee95, Worker 5ecbb5b2-82c3-405c-9284-602732733068 verified at 100%. Rollback e921a2d9-4848-4d15-b257-ad73a03a42c3. No data changes. Live Dec 13 finished card showed both saved times at 18:30 Bangkok. Pending automatic schedules turn orange within 24 hours.
