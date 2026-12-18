@@ -1,4 +1,5 @@
 "use client";
+import { ExternalLink } from "lucide-react";
 import ProgramPicker from '@/app/programs/picker';
 import {WebsiteSource} from '@/app/website/source';
 import { useState, useEffect, useRef } from "react";
@@ -41,7 +42,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
     <details open={expanded} className="panel web-inbox" style={{ padding: 16 }}>
       <summary style={{ cursor: "pointer" }}>
         Website requests · {data.fresh} new
-      </summary><a className="inline-flex rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank">Tour programs ↗</a>
+      </summary><a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a>
       <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button>
       {!data.items.length && <p>No website requests yet.</p>}
       <p role="status">{message}</p>
