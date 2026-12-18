@@ -1177,3 +1177,6 @@ Cloudflare main 390352e, Worker e921a2d9-4848-4d15-b257-ad73a03a42c3 at 100%. Pr
 
 ### Studio calendar times
 Cloudflare main 7deee95, Worker 5ecbb5b2-82c3-405c-9284-602732733068 verified at 100%. Rollback e921a2d9-4848-4d15-b257-ad73a03a42c3. No data changes. Live Dec 13 finished card showed both saved times at 18:30 Bangkok. Pending automatic schedules turn orange within 24 hours.
+
+### Studio save recovery
+Cloudflare main 4a7b206 Worker 3c2a3780-b6bd-4971-aaea-c8abc744e880 at 100%, rollback 5ecbb5b2-82c3-405c-9284-602732733068. No migration. Keep for review preserves blocked proposals locally as retained stopped entries. Live title change and restoration confirmed in Save history. No publication.
