@@ -1,6 +1,6 @@
 # Local Alike production application
 
-Use the private Cloudflare Artifacts repository and [Cloudflare release procedure](docs/CLOUDFLARE.md). Cloudflare Workers is production. Earlier GitHub and Vercel deployment instructions are historical.
+GitHub `main` (`Bass-LocalAlike/localalike-planner`) is the primary source. Release it with the [Cloudflare release procedure](docs/CLOUDFLARE.md). Cloudflare Workers is production. The Cloudflare Artifacts copy and earlier Vercel deployment instructions are historical.
 
 Read `docs/DEVELOPER-HANDOFF.md` and the current `docs/migration/CUTOVER.md` before deployment or infrastructure work. Historical migration notes describe past states and must not override current verified configuration.
 

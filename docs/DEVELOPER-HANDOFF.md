@@ -1,4 +1,4 @@
-> **Current releases** use [Cloudflare Artifacts and Workers](CLOUDFLARE.md). This supersedes GitHub and Vercel release steps below.
+> **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
 ## Project editors without KPI or budget access · 17 December 2026
 

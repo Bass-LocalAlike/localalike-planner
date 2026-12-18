@@ -1,8 +1,8 @@
 #!/bin/sh
-# Recovery if Workers Builds is unavailable. Never change live traffic.
+# Upload a candidate built from GitHub main. Never change live traffic.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
-test "$(git remote get-url origin)" = "https://0bf56deb1ff5e3c69b08fcf0d83d6d2a.artifacts.cloudflare.net/git/localalike/localalike-planner.git"
+test "$(git remote get-url origin)" = "https://github.com/Bass-LocalAlike/localalike-planner.git"
 test "$(git branch --show-current)" = main
 check_source() {
   git fetch origin main
