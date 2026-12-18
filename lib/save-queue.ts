@@ -1,6 +1,6 @@
 /** Browser-owned outbox. Every write retains its original idempotency key. No credentials are persisted. */
 export type SaveState='queued'|'saving'|'failed'|'saved'|'stopped';
-export type SaveJob={id:string;url:string;payload:Record<string,unknown>;label:string;entity:string;href:string;state:SaveState;createdAt:number;finishedAt?:number;attempts:number;error?:string;result?:Record<string,unknown>;fieldColumns?:Record<string,number>};
+export type SaveJob={id:string;url:string;payload:Record<string,unknown>;label:string;entity:string;href:string;state:SaveState;createdAt:number;finishedAt?:number;attempts:number;retained?:boolean;error?:string;result?:Record<string,unknown>;fieldColumns?:Record<string,number>};
 /** Use permanent confirmed IDs for created records, including older retained save receipts. */
 export function saveJobHref(job:SaveJob):string{
  if(/^\/api\/studio(?:\?|$)/.test(job.url)&&['Planner','Tracker','Project','Exhibition'].includes(String(job.payload.sheet))){
@@ -30,14 +30,27 @@ export class SaveQueue {
   const result=await this.change(jobs=>{const existing=jobs.find(j=>j.id===id);if(existing){if(JSON.stringify(existing.payload)!==JSON.stringify(clone.payload)||existing.url!==clone.url)throw Error('This request ID already has different changes.');return existing;}
    if(jobs.filter(j=>!['saved','stopped'].includes(j.state)).length>=100)throw Error('The save queue is full. Check Notifications before adding more changes.');
    const job:SaveJob={...clone,id,state:'queued',createdAt:Date.now(),attempts:0};jobs.push(job);
-   const old=jobs.filter(j=>['saved','stopped'].includes(j.state));for(const item of old.slice(0,Math.max(0,old.length-40)))jobs.splice(jobs.indexOf(item),1);return job;});
+   const old=jobs.filter(j=>!j.retained&&['saved','stopped'].includes(j.state));for(const item of old.slice(0,Math.max(0,old.length-40)))jobs.splice(jobs.indexOf(item),1);return job;});
   if(!result)throw Error('The change could not be queued.');void this.run();return result;
  }
  async retry(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.state==='failed'){j.state='queued';j.error='';}});void this.run();}
+ // Preserve the entire blocked chain together. Releasing the first failure alone could send stale edits.
+ async keepDraft(id:string){
+  await this.change(jobs=>{
+   const failed=jobs.find(j=>j.id===id);
+   if(!failed||failed.state!=='failed'||!/^\/api\/(studio|kpi)(?:\?|$)/.test(failed.url))return;
+   const chain=jobs.slice(jobs.indexOf(failed)).filter(j=>j.entity===failed.entity);
+   if(chain.some(j=>j.state==='saving'))throw Error('Wait until this save finishes.');
+   for(const job of chain)if(job.state==='queued'||job.state==='failed'){
+    job.state='stopped';job.retained=true;job.finishedAt=Date.now();
+   }
+  });
+ }
  async stop(id:string){await this.change(jobs=>{const j=jobs.find(x=>x.id===id);if(j?.url==='/api/ugc/relationships'&&j.attempts>0)throw Error('This relationship may be partly saved. Retry the same request to reconcile both sheets.');if(j&&['failed','queued'].includes(j.state)){j.state='stopped';j.finishedAt=Date.now();}});void this.run();}
  async run(){if(this.running){this.rerun=true;this.wake?.();return;}this.rerun=false;this.running=true;try{await this.exclusive('worker',async()=>{
   // Holding the worker lock proves no other tab is still sending the retained requests.
-  await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
+  this.reload();
+  if(this.jobs.some(j=>j.state==='saving'))await this.change(jobs=>jobs.forEach(j=>{if(j.state==='saving')j.state='queued';}));
   // One cross-tab owner, with at most three independent records in flight.
   // Keep same-record requests ordered; only version-checked actions may pass a failed predecessor.
   const active=new Set<Promise<void>>();
@@ -52,7 +65,7 @@ export class SaveQueue {
   };
   try{for(;;){
    this.rerun=false;const wake=new Promise<void>(resolve=>{this.wake=resolve;});let next:SaveJob|undefined;
-   if(active.size<3){await this.change(jobs=>{next=jobs.find(j=>j.state==='queued'&&!saveJobBlocked(j,jobs));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
+   if(active.size<3&&this.jobs.some(j=>j.state==='queued'&&!saveJobBlocked(j,this.jobs))){await this.change(jobs=>{next=jobs.find(j=>j.state==='queued'&&!saveJobBlocked(j,jobs));if(next){next.state='saving';next.attempts++;next.error='';next=JSON.parse(JSON.stringify(next));}});
    }
    if(next){const task=send(next);active.add(task);void task.then(()=>active.delete(task),()=>active.delete(task));continue;}
    if(!active.size)break;await Promise.race([...active,wake]);
@@ -75,7 +88,13 @@ export function startSaveQueue(email:string){
   return navigator.locks.request(key+':'+name,{ifAvailable:optional},lock=>lock?run():undefined);
  };
  queue=new SaveQueue({read,write:jobs=>{try{localStorage.setItem(key,JSON.stringify(jobs));}catch{throw Error('Browser storage is full or unavailable. This change has not been queued; keep the form open.');}}},async job=>{
-  const response=await fetch(job.url,{method:'POST',headers:{'Content-Type':'application/json','X-Background-Save':'1','X-Save-Owner':email},body:JSON.stringify(job.payload),signal:AbortSignal.timeout(120000)});
+  const transmit=()=>fetch(job.url,{method:'POST',headers:{'Content-Type':'application/json','X-Background-Save':'1','X-Save-Owner':email},body:JSON.stringify(job.payload),signal:AbortSignal.timeout(120000)});
+  // One transport retry, only for receipt-protected Studio writes, with identical bytes.
+  const response=await transmit().catch(async error=>{
+   if(job.url!=='/api/studio'||!navigator.onLine||!(error instanceof TypeError||error?.name==='TimeoutError'))throw error;
+   await new Promise(resolve=>setTimeout(resolve,600));
+   return transmit();
+  });
   let body:Record<string,unknown>;try{body=await response.json();}catch{throw Error('Save not confirmed. Retry uses the original request, preventing duplicates.');}
   if(!response.ok||body.ok===false){const text=String(body.error||'Save not confirmed.');if(response.status===401||response.status===403)throw Error('Sign in with the same account and check your access before retrying.');if(/changed|conflict|concurrent edit|refresh before|expected value/i.test(text))throw Error('This record changed elsewhere. Your proposed change is retained below. Open the record and review before trying again.');if(/violates.*validation|Enter a non-negative/i.test(text))throw Error('A field was rejected by the database. Your proposed values are retained below. Open the record to correct them.');throw Error(text.length>500?text.slice(0,500):text);}
   return body;
@@ -92,6 +111,7 @@ export function startSaveQueue(email:string){
 }
 export async function enqueueSave(input:Omit<SaveJob,'id'|'state'|'createdAt'|'attempts'>){if(!queue)throw Error('Your save queue is still loading. Try Save again.');const job=await queue.enqueue(input);window.dispatchEvent(new Event('la-save-accepted'));return job;}
 export const retrySave=(id:string)=>queue?.retry(id);
+export const keepDraft=(id:string)=>queue?.keepDraft(id);
 export const stopSave=(id:string)=>queue?.stop(id);
 export const hasStudioSaves=()=>queueSnapshot().some(j=>j.url.startsWith('/api/studio')&&['queued','saving'].includes(j.state));
 /** Overlay only the user's unsynced proposals; failures reveal the last server result. */

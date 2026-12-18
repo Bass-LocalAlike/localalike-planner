@@ -31,3 +31,8 @@ let sourceRequests=[];const standaloneCall=async body=>{sourceRequests.push(body
 const replayBody={...recoveryBody,expectedValues:{Status:'Not Started'}};const scoped=studioSaveRecovery(replayBody,standaloneCall,{email:'owner@example.com',name:'Test owner'});assert.equal((await scoped.resumeIdempotentUpdate()).id,'TEST-T1');const sent=sourceRequests.find(r=>r.action==='v4.writeRecord');assert.equal(sent.requestId,replayBody.requestId);assert.deepEqual(sent.expectedValues,replayBody.expectedValues);
 sourceRequests=[];assert.equal(await studioSaveRecovery({...replayBody,id:undefined},standaloneCall,{email:'owner@example.com',name:'Test owner'}).resumeIdempotentUpdate?.(),undefined);assert(!sourceRequests.length);
 console.log('PASS narrow standalone completion resumes with original source ID and expected values; ambiguous creates remain blocked');
+entries.set('verified',{hash:'same',status:'processing',result:null});
+const beforeProof=writes;
+const verified=await receiptWrite(store,'verified','same',execute,encode,decode,{confirmed:async()=>({ok:true,id:'fixture',row:2})});
+assert.equal(verified.id,'fixture');assert.equal(writes,beforeProof);
+assert.equal(entries.get('verified').status,'saved');

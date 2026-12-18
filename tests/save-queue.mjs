@@ -119,3 +119,10 @@ const unsafe=freshKpi('unversioned');delete unsafe.payload.expectedVersion;await
 const retainedFresh={...freshKpi('retained-current'),id:'retained-current',state:'queued',createdAt:2,attempts:0};
 const reloaded=harness(async job=>({record:{version:job.payload.expectedVersion}}),[failedKpi,retainedFresh]);await reloaded.q.run();assert.equal(reloaded.q.jobs.find(j=>j.id==='retained-current').state,'saved');
 console.log('PASS fresh version-checked KPI actions and retained queues pass old failures, stale requests still fail CAS, proposals remain intact, and verification is never silently rebased across a conflict.');
+const parked=harness(async()=>{throw Error('unexpected write')},[
+ {...input('blocked-link'),id:'blocked-link',state:'failed',attempts:1},
+ {...input('later-change'),id:'later-change',state:'queued',attempts:0}
+]);
+await parked.q.keepDraft('blocked-link');await parked.q.run();
+assert.deepEqual(parked.q.jobs.map(j=>[j.state,j.retained,j.attempts]),[['stopped',true,1],['stopped',true,0]]);
+assert.equal(parked.q.jobs[1].payload.requestId,'later-change');
