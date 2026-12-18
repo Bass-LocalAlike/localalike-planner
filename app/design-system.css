@@ -1197,3 +1197,4 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 }
 /* The same for the status pill at the end of full-width list rows. */
 .company-shell .wm-list-full>.wm-row [data-slot=badge] {min-width:92px;justify-content:center;text-align:center}
+@media (min-width:761px){.company-shell .member-row>.member-actions {justify-self:stretch;justify-content:flex-start}.company-shell .member-row {grid-template-columns:42px minmax(0,1fr) 190px 156px!important}}
