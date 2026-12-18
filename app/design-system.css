@@ -1188,3 +1188,12 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 /* Structure pages start at the same point as every other page. */
 .company-shell .structure-workspace[class] {padding:0 0 64px!important}
 @media(max-width:760px) {.company-shell .structure-workspace[class] {padding:0 0 48px!important}}
+
+/* Access & roles: role pills share one width with centred text, and the buttons keep one column. */
+@media (min-width:761px){
+ .company-shell .member-row {grid-template-columns:42px minmax(0,1fr) 190px 168px!important}
+ .company-shell .member-row>.role-badge {grid-column:3;width:100%;justify-content:center;text-align:center;min-height:24px;white-space:normal;line-height:1.25;padding-block:3px}
+ .company-shell .member-row>.member-actions {grid-column:4;justify-self:end}
+}
+/* The same for the status pill at the end of full-width list rows. */
+.company-shell .wm-list-full>.wm-row [data-slot=badge] {min-width:92px;justify-content:center;text-align:center}
