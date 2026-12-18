@@ -52,10 +52,14 @@ export async function completeUpload(id:unknown,token?:unknown){
  const row=await permittedReservation(id,token),database=db();
  if(!row.completed){
   // Resolve only a server-generated path in our own store, never a client URL.
-  const object=await head(row.object_key);
+  // Studio can validate metadata and bytes with a single bounded private read.
+  const studio=row.kind==='studio';
+  const metadataHead=studio?null:await head(row.object_key);
+  const result=await get(row.object_key,{access:'private',useCache:false,...(studio?{abortSignal:AbortSignal.timeout(30000)}:{})});
+  if(!result||result.statusCode!==200)throw Error('Uploaded file unavailable.');
+  const object=metadataHead??result.blob;
   const url=new URL(object.url);
   if(object.pathname!==row.object_key||object.size!==row.size||object.contentType!==row.content_type||!url.hostname.endsWith('.private.blob.vercel-storage.com'))throw Error('Uploaded file does not match the reservation.');
-  const result=await get(row.object_key,{access:'private',useCache:false});if(!result||result.statusCode!==200)throw Error('Uploaded file unavailable.');
   const bytes=await readBoundedStream(result.stream,row.size);if(!uploadSignature(bytes,row.content_type))throw Error('File content does not match its type.');
  const metadata=row.kind==='ugc'?{collaborationId:row.scope,deliverableId:row.record_id}:row.kind==='kpi'?{kpiRecordId:row.record_id,projectId:row.scope,name:row.name,owner:row.actor}:row.kind==='task'?{taskId:row.record_id,name:row.name,owner:row.actor}:row.kind==='studio'?{contentId:row.record_id,name:row.name,owner:row.actor}:{itineraryId:row.record_id,name:row.name,owner:row.actor};
   // Single native transaction: quota accounting transfers from pending to saved.

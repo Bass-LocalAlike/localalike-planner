@@ -124,19 +124,25 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const [waiting,setWaiting]=useState(false);
  const [confirmed,setConfirmed]=useState<RecordRow>();
  useEffect(()=>{
-  if(target.record||target.source!=='Planner')return;
+  if(confirmed||target.record||target.source!=='Planner')return;
+  let handled=false;
   const done=(event:Event)=>{
    const job=(event as CustomEvent<import('@/lib/save-queue').SaveJob>).detail;
    if(job?.url!=='/api/studio'||job.payload?.requestId!==requestId.current)return;
    if(job.state!=='saved'){setError(job.error||'Check the save queue.');return;}
+   if(handled)return;
+   handled=true;
    const r=job.result;
    if(!r?.id||!r.row){void onSaved();onClose();return;}
    setConfirmed({id:String(r.id),row:Number(r.row),values:Array.isArray(r.values)?r.values:table!.schema.fields.map(f=>f.id?String(r.id):form[f.name]||'')});void onSaved();
   };
-  const unsubscribe=queueSubscribe(()=>{
+  const reconcile=()=>{
    const job=queueSnapshot().find(j=>j.payload.requestId===requestId.current);
+   if(job?.state==='saved')done(new CustomEvent('la-save-complete',{detail:job}));
    if(job?.state==='failed'||job?.state==='stopped')setError(job.error||'Save stopped. Check the save queue.');
-  });
+  };
+  const unsubscribe=queueSubscribe(reconcile);
+  if(waiting&&!confirmed)reconcile();
   window.addEventListener('la-save-complete',done);return()=>{unsubscribe();window.removeEventListener('la-save-complete',done);};
  });
  const [editableForm,setForm]=useState(initial),[saving,setSaving]=useState(false),[error,setError]=useState(''),[assigning,setAssigning]=useState(!!target.assign),[existingTask,setExistingTask]=useState(''),[marking,setMarking]=useState(false),[taskBusy,setTaskBusy]=useState(''),[discardAction,setDiscardAction]=useState<(()=>void)|null>(null);
