@@ -7,7 +7,7 @@ let actor='bass@localalike.com',role='owner',view=true,edit=true,records=[{id:'M
 const objects=new Map(),env={DB:db};
 const stream=bytes=>new ReadableStream({start(controller){controller.enqueue(bytes);controller.close();}});
 const provider={async put(key,bytes,type){objects.set(key,{bytes,type});return {url:'https://test.private.blob.vercel-storage.com/'+key}},async get(url){const o=objects.get(new URL(url).pathname.slice(1));return o?{body:stream(o.bytes),size:o.bytes.length}:null},async remove(){throw Error('Deletion is not enabled')}};
-const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async()=>({view,edit}),getRole:async()=>role},'@/lib/studio/server':{callStudio:async()=>({tables:{Planner:{rows:records}}})},'@/lib/sales-master/server':{},'@/lib/ugc/evidence':{},'@vercel/blob':{head:async key=>({pathname:key,size:objects.get(key).bytes.length,contentType:objects.get(key).type,url:'https://test.private.blob.vercel-storage.com/'+key}),get:async key=>({statusCode:200,stream:stream(objects.get(key).bytes)})}};
+const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async()=>({view,edit}),getRole:async()=>role},'@/lib/studio/server':{callStudio:async()=>({tables:{Planner:{rows:records}}})},'@/lib/sales-master/server':{},'@/lib/ugc/evidence':{},'@vercel/blob':{head:async key=>({pathname:key,size:objects.get(key).bytes.length,contentType:objects.get(key).type,url:'https://test.private.blob.vercel-storage.com/'+key}),get:async key=>({statusCode:200,blob:{pathname:key,size:objects.get(key).bytes.length,contentType:objects.get(key).type,url:'https://test.private.blob.vercel-storage.com/'+key},stream:stream(objects.get(key).bytes)})}};
 const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name.endsWith('.mjs')?name:name+'.ts'));return require(name)},mod,mod.exports);return mod.exports;}
 (async()=>{
  const {PrivateFiles}=load('lib/platform/private-files.ts');env.BUCKET=new PrivateFiles(db,provider);
@@ -19,6 +19,9 @@ const cache=new Map();function load(file){file=path.resolve(file);if(file===path
  records=[{id:'M130'},{id:'M130'}];await assert.rejects(()=>access.studioAssetAccess('M130'),/duplicated/);records=[{id:'M130'}];
  const bytes=await sharp({create:{width:2000,height:1000,channels:3,background:'#3388cc'}}).png().toBuffer();
  const reservation=await uploads.reserveUpload({kind:'studio',recordId:'M130',name:'art.png',size:bytes.length,contentType:'image/png'});objects.set(reservation.key,{bytes,type:'image/png'});
+ objects.get(reservation.key).type='image/jpeg';
+ await assert.rejects(()=>uploads.completeUpload(reservation.id),/does not match/);
+ objects.get(reservation.key).type='image/png';
  await uploads.completeUpload(reservation.id);
  actor='other@localalike.com';await assert.rejects(()=>images.prepareCreativeMedia('M130',reservation.id,actor),/Finish/);actor='designer@localalike.com';
  global.WebSocketPair=class {};

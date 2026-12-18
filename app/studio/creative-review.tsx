@@ -20,7 +20,7 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
  const reload=useCallback(async(signal?:AbortSignal)=>{
   const next=await responseJson<CreativeSnapshot>(await fetch(endpoint,{cache:'no-store',signal}));setSnapshot(next);setNeedsRefresh(false);return next;
  },[endpoint]);
- useEffect(()=>{const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error&&reason.name==='TimeoutError'?'File verification timed out. Choose Recover upload to retry.':reason instanceof Error?reason.message:'Could not load images.');});return()=>abort.abort();},[reload]);
+ useEffect(()=>{const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load images.');});return()=>abort.abort();},[reload]);
  const state=snapshot?.state;
  const types=video?(mp4Only?['video/mp4']:['video/mp4','video/webm']):['image/jpeg','image/png','image/webp'];
  const fileHelp=video?(mp4Only?'MP4 · up to 20 MB each.':'MP4 or WebM · up to 20 MB each.'):'JPEG, PNG or WebP · up to 20 MB each.';
