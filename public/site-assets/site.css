@@ -1956,3 +1956,78 @@ button:not(.thumb):hover {
 #list {
   scroll-margin-top: 96px;
 }
+
+/* Readable footer links, touch targets and small type */
+.foot .foot-links a {
+  color: #ffffffd9;
+  font-weight: 500;
+}
+.tag,
+.dep-date {
+  font-size: 12px;
+}
+.link-more,
+.mine {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.book-price span {
+  font-size: 13px;
+}
+.trip-main .prose h2 {
+  font-size: 18px;
+  line-height: 1.4;
+}
+.chip-line {
+  width: fit-content;
+  justify-self: start;
+  align-self: flex-start;
+  height: 44px;
+  background: #fff;
+  color: #1a1a1a;
+  border-color: #1a1a1a33;
+  backdrop-filter: none;
+}
+.chip-line:hover,
+.chip-line[aria-current] {
+  background: #1a1a1a;
+  color: #fff;
+}
+@media (max-width: 1080px) {
+  .jump {
+    position: sticky;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 5;
+    height: 48px;
+    box-shadow: 0 10px 28px #1a1a1a3d;
+  }
+}
+@media (max-width: 760px) {
+  .language {
+    width: 44px;
+    height: 44px;
+  }
+  .menu summary {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .finder input,
+  .finder select {
+    min-height: 44px;
+  }
+  .finder label,
+  .hero-body small {
+    font-size: 12px;
+  }
+  .chip {
+    height: 44px;
+    font-size: 12px;
+  }
+  .foot a {
+    padding: 11px 0;
+  }
+}

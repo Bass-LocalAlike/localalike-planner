@@ -55,7 +55,13 @@ const en: Record<string, string> = {
   ประเภท: "Trip type",
   ราคาเริ่มต้นสูงสุด: "Max starting price",
   ล้างตัวกรอง: "Clear filters",
-  ยังไม่มีทริปในหมวดนี้: "No trips match these filters.",
+  ยังไม่มีทริปในหมวดนี้: "No trips here yet.",
+  "ไม่พบทริปที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง":
+    "No trips match your search. Try another word or remove a filter.",
+  ต่อคน: "per person",
+  ต่อการจอง: "per booking",
+  "หลังชำระเงิน Stripe จะส่งใบเสร็จไปที่อีเมลของคุณ และทีมงานจะติดต่อกลับเพื่อยืนยันรายละเอียดการเดินทาง":
+    "After you pay, Stripe emails your receipt and our team contacts you to confirm the trip details.",
   ดูราคาและวันเดินทาง: "See prices and dates",
   สอบถามราคา: "Request a price",
   สอบถาม: "Enquire",

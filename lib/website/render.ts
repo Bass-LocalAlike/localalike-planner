@@ -18,7 +18,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "5";
+export const ASSET_VERSION = "6";
 
 export type RenderContext = {
   thai?: boolean;
@@ -397,10 +397,11 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
         (t.group && date>=t.group.start && date<=t.group.end && date>ctx.today) ||
         bookableOptions(t, ctx.today).some((o) => !o.date || o.date === date)),
   );
-  const view = pageOf(shown.length, query);
+  const view = pageOf(shown.length, query),
+    filtered = !!(region || kind || term || date || budget);
   const body = `<header class="page-head"><h1>ทริปทั้งหมด</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-${finder(ctx, query, true)}${all.some(t=>t.group)?`<a class="chip" href="${link(ctx,"/trips?kind=Group%20Tour")}">${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<div id="list" class="block-head"><b>${shown.length} ทริป</b>${more(ctx, "/trips", "ล้างตัวกรอง")}</div>
-${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : `<div class="panel empty"><p>ยังไม่มีทริปในหมวดนี้</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
+${finder(ctx, query, true)}${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,"/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<div id="list" class="block-head"><b>${shown.length} ทริป</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
+${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : `<div class="panel empty"><p>${filtered ? "ไม่พบทริปที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง" : "ยังไม่มีทริปในหมวดนี้"}</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
 ${briefs(ctx)}${contactPanel(ctx)}`;
   return {
     status: 200,
@@ -461,7 +462,7 @@ ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.la
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
 <p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
 <button class="btn btn-brand" type="submit">${interest ? "แสดงความสนใจ · Show your interest" : request ? "ขอจอง · Request booking" : "จองและชำระเงิน"}</button>
-<p class="book-fine">${interest ? `เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now` : request ? "ยังไม่ต้องชำระเงิน · No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
+<p class="book-fine">${interest ? `เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now` : request ? "ยังไม่ต้องชำระเงิน · No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p>${request ? "" : '<p class="book-fine">หลังชำระเงิน Stripe จะส่งใบเสร็จไปที่อีเมลของคุณ และทีมงานจะติดต่อกลับเพื่อยืนยันรายละเอียดการเดินทาง</p>'}</form>
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {
@@ -499,11 +500,15 @@ function tripDetail(
   const options = rows.length
     ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length ? "Travellers" : trip.optionName || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(o.label || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>`
     : "";
+  // The booking form's own list already shows each option with its price.
+  const box = bookingBox(ctx, trip, query),
+    listed = !trip.group && !trip.rates?.length && box.includes('name="option"');
+  const basis = !trip.priceFrom || trip.group ? "" : trip.perPerson || trip.rates?.length ? "ต่อคน" : "ต่อการจอง";
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/trips")}">ทริป</a><span>/</span><span>${esc(trip.title)}</span></nav>
 <div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}</p>` : ""}</header>
-<a class="jump btn btn-brand" href="#reserve">ดูราคาและวันเดินทาง ${icon("arrow")}</a><div class="panel prose">${lite(ctx, trip.description) || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div></article>
-<aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "<b>สอบถามราคา</b>"}</p>${options}
-${bookingBox(ctx, trip, query)}
+<div class="panel prose">${lite(ctx, trip.description).replace(/<(\/?)h3>/g, "<$1h2>") || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div><a class="jump btn btn-brand" href="#reserve">ดูราคาและวันเดินทาง ${icon("arrow")}</a></article>
+<aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>${basis ? ` <span>${basis}</span>` : ""}` : "<b>สอบถามราคา</b>"}</p>${listed ? "" : options}
+${box}
 ${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</aside></div>
 <section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
     .filter((t) => t.slug !== trip.slug && t.region && t.region === trip.region)

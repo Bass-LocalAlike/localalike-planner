@@ -13,7 +13,7 @@ import { useFilteredPage, useServerPage, useSettled } from "@/components/use-ser
 import { pageWindow } from "@/lib/list-pager";
 import WebsiteRequests from "../pipeline/website-requests";
 import {WebsiteSource} from "./source";
-import WebsiteBookings from "./website-bookings";
+import WebsiteBookings, { shortDate } from "./website-bookings";
 import "./website.css";
 
 type Tab = "settings" | "trip" | "post" | "page";
@@ -91,7 +91,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   const failure = error && <p className="wm-notice" role="alert">{error} <Button variant="outline" size="sm" onClick={reload}>Try again</Button></p>;
   return <div className="website-manager">
     <div className="wm-bar"><a className="inline-flex rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank">Tour programs ↗</a>
-      <div className="wm-tabs" role="tablist" aria-label="Website content"><button role="tab" aria-selected={overview} className={overview?"active":""} onClick={()=>{if(!overview&&leave()){close();query("");show(true);setBookings(false)}}}>Overview</button>{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!overview && !bookings && tab === item.key} className={!overview && !bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{body?.counts[item.key] ?? (body ? 0 : "")}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { show(false);setBookings(true); close(); } }}>Bookings</button>}</div>
+      <div className="wm-tabs" role="tablist" aria-label="Website content" onKeyDown={(event) => { if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return; const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")], at = tabs.indexOf(document.activeElement as HTMLButtonElement); if (at < 0) return; event.preventDefault(); tabs[(at + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].focus(); }}><button role="tab" aria-selected={overview} className={overview?"active":""} onClick={()=>{if(!overview&&leave()){close();query("");show(true);setBookings(false)}}}>Overview</button>{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!overview && !bookings && tab === item.key} className={!overview && !bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{body?.counts[item.key] ?? (body ? 0 : "")}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { show(false);setBookings(true); close(); } }}>Bookings</button>}</div>
       <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
     </div>
     {bookings ? <WebsiteBookings/> : !body ? error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading website content…</div> :
@@ -108,7 +108,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
         </div>
         <div className="wm-results" ref={listTop} aria-busy={loading}>{rows.map(d=><div key={d.id}>
           <button onClick={()=>select(d)}><strong>{d.title}</strong><small>{TABS.find(t=>t.key===d.kind)?.label} · {rowPath(d)}</small></button>
-          <span>{d.revision?"Planner edit":"Imported"}<small>{d.updatedAt?.slice(0,10)}</small></span>
+          <span>{d.revision?"Planner edit":"Imported"}<small>{shortDate(d.updatedAt?.slice(0,10))}</small></span>
           <WebsiteSource label={d.published?"Published":"Hidden"}/>
           {d.published&&<a aria-label={"View "+d.title} href={rowPath(d)} target="_blank" rel="noreferrer"><ExternalLink size={16}/></a>}
         </div>)}
@@ -156,7 +156,7 @@ function Rows<T>({ label, items, onChange, make, addLabel, render }: { label: st
   const move = (index: number, by: number) => { const next = [...items], [item] = next.splice(index, 1); next.splice(index + by, 0, item); onChange(next); };
   return <div className="wm-rows wide"><span className="wm-rows-label">{label}</span>
     {items.map((item, index) => <div className="wm-rowitem" key={index}><div className="wm-rowfields">{render(item, (next) => onChange(items.map((old, i) => i === index ? next : old)), index)}</div>
-      <div className="wm-rowtools"><button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp/></button><button type="button" aria-label="Move down" disabled={index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown/></button><button type="button" aria-label="Remove" onClick={() => onChange(items.filter((_, i) => i !== index))}><Trash2/></button></div></div>)}
+      <div className="wm-rowtools"><button type="button" aria-label={`Move row ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp/></button><button type="button" aria-label={`Move row ${index + 1} down`} disabled={index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown/></button><button type="button" aria-label={`Remove row ${index + 1}`} onClick={() => onChange(items.filter((_, i) => i !== index))}><Trash2/></button></div></div>)}
     <Button type="button" variant="outline" size="sm" onClick={() => onChange([...items, make()])}><Plus/> {addLabel}</Button></div>;
 }
 function Photo({ src }: { src: string }) { return /^https:\/\//.test(src) ? <img className="wm-thumb" src={src.includes("squarespace-cdn.com") ? `${src.split("?")[0]}?format=300w` : src} alt="" loading="lazy"/> : <span className="wm-thumb empty"/>; }
@@ -178,13 +178,19 @@ function TripForm({ value, isNew, onChange }: { value: Trip; isNew: boolean; onC
       <Field label="Position in the list" hint="Lower numbers come first."><Input type="number" min={0} value={value.order} onChange={(event) => set("order", Math.max(0, Math.round(Number(event.target.value) || 0)))}/></Field>
     </Group>
     <Group title="Dates and prices" hint="The lowest price is shown as “from”. Dates written like “25 December 2026” also appear under upcoming departures on the home page.">
-      <Field label="Column name" hint="For example Dates or Group size."><Input value={value.optionName} onChange={(event) => set("optionName", event.target.value)}/></Field>
       <Field label="How people book" hint="Pay on the website uses Stripe and needs at least one priced option that has not passed."><select className="wm-select" value={value.booking} onChange={(event) => set("booking", event.target.value as Trip["booking"])}><option value="online">Pay on the website</option><option value="link">Send to the booking link</option><option value="enquiry">Enquiry only (LINE and email)</option></select></Field>
-    <Field label="Minimum travellers per departure" hint="Above 1, collect interest first. No payment until the group forms."><input type="number" min="1" max="500" value={value.minimum??1} onChange={e=>set("minimum",Number(e.target.value))}/></Field>
-    <Rows label="Optional traveller rates · replace option prices for every date" items={value.rates??[]} onChange={items=>set("rates",items)} make={()=>({label:"",price:0})} addLabel="Add traveller type" render={(r,change)=><><input aria-label="Traveller type" placeholder="Adult" value={r.label} onChange={e=>change({...r,label:e.target.value})}/><input aria-label="THB per traveller" type="number" value={r.price} onChange={e=>change({...r,price:Number(e.target.value)})}/></>}/>
-    <label className="wm-check"><input type="checkbox" checked={value.perPerson} onChange={(event) => set("perPerson", event.target.checked)}/> Price is per person (ask how many guests)</label>
-    <Field label="Booking link" hint="Used when booking is sent to a link, and as the fallback while online payment is unavailable."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
-      <Rows label="Options" items={value.options} onChange={(next) => set("options", next)} make={() => ({ label: "", price: 0 })} addLabel="Add option" render={(option, update) => <><Input aria-label="Option" placeholder="25 December 2026" value={option.label} onChange={(event) => update({ ...option, label: event.target.value })}/><Input aria-label="Price in baht" type="number" min={0} className="wm-narrow" value={option.price} onChange={(event) => update({ ...option, price: Number(event.target.value) || 0 })}/></>}/>
+      <Field label="Booking link" hint="Used when booking is sent to a link, and as the fallback while online payment is unavailable."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
+      <Field label="Heading above the options" hint="For example Dates or Group size."><Input value={value.optionName} onChange={(event) => set("optionName", event.target.value)}/></Field>
+      <label className="wm-check"><input type="checkbox" checked={value.perPerson} onChange={(event) => set("perPerson", event.target.checked)}/> Price is per person (ask how many guests)</label>
+      <Rows label="Options and prices in baht" items={value.options} onChange={(next) => set("options", next)} make={() => ({ label: "", price: 0 })} addLabel="Add option" render={(option, update) => <><Input aria-label="Option" placeholder="25 December 2026" value={option.label} onChange={(event) => update({ ...option, label: event.target.value })}/><Input aria-label="Price in baht" type="number" min={0} className="wm-narrow" value={option.price} onChange={(event) => update({ ...option, price: Number(event.target.value) || 0 })}/></>}/>
+      <details className="wm-more wide" open={(value.minimum ?? 1) > 1 || !!value.rates?.length || undefined}>
+        <summary>Group minimum and prices by traveller type</summary>
+        <div className="wm-fields">
+          <Field label="Minimum travellers per departure" hint="Above 1, the website collects interest first. Nobody pays until the group forms."><Input type="number" min={1} max={500} value={value.minimum ?? 1} onChange={(event) => set("minimum", Math.max(1, Math.round(Number(event.target.value) || 1)))}/></Field>
+          <Rows label="Prices by traveller type" items={value.rates ?? []} onChange={(items) => set("rates", items)} make={() => ({ label: "", price: 0 })} addLabel="Add traveller type" render={(rate, update) => <><Input aria-label="Traveller type" placeholder="Adult" value={rate.label} onChange={(event) => update({ ...rate, label: event.target.value })}/><Input aria-label="Baht per traveller" type="number" min={0} className="wm-narrow" value={rate.price} onChange={(event) => update({ ...rate, price: Number(event.target.value) || 0 })}/></>}/>
+          <p className="wm-hint wide">When traveller types are filled in, they replace the option prices for every date.</p>
+        </div>
+      </details>
     </Group>
     <Group title="Description"><Field label="Programme details" hint={FORMAT_HINT} wide><Textarea rows={16} value={value.description} onChange={(event) => set("description", event.target.value)}/></Field></Group>
     <Group title="Photos" hint="Paste the address of each photo. The first one is the cover.">
@@ -235,7 +241,7 @@ function SettingsForm({ value, onChange }: { value: Settings; onChange: (next: S
   return <>
     <Group title="Top of the home page">
       <Field label="Headline"><Input value={value.hero.title} onChange={(event) => part("hero", "title", event.target.value)}/></Field>
-      <Field label="Highlighted words" hint="Shown in colour after the headline."><Input value={value.hero.accent} onChange={(event) => part("hero", "accent", event.target.value)}/></Field>
+      <Field label="Highlighted words" hint="Added after the headline."><Input value={value.hero.accent} onChange={(event) => part("hero", "accent", event.target.value)}/></Field>
       <Field label="Text under the headline" wide><Textarea rows={2} value={value.hero.subtitle} onChange={(event) => part("hero", "subtitle", event.target.value)}/></Field>
       <Field label="Photo address"><Input value={value.hero.image} placeholder="https://" onChange={(event) => part("hero", "image", event.target.value)}/></Field>
       <Field label="Photo description"><Input value={value.hero.imageAlt} onChange={(event) => part("hero", "imageAlt", event.target.value)}/></Field>

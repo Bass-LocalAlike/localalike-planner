@@ -50,7 +50,7 @@
 .wm-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 20px;text-align:center;color:var(--muted-foreground)}
 @media (max-width:900px){
  .wm-grid{grid-template-columns:minmax(0,1fr)}
- .wm-list{position:static;max-height:280px}
+ .wm-list{position:static;max-height:60dvh}
  .wm-fields{grid-template-columns:minmax(0,1fr)}
  .wm-rowitem,.wm-rowfields{flex-wrap:wrap}
 }
@@ -87,7 +87,7 @@
 .wm-results small{display:block;color:var(--muted-foreground);font-size:12px}
 .wm-results a{padding:8px}
 .wm-results>div:hover,.wm-results>div:focus-within{background:linear-gradient(100deg,#297fff18,#af59f510)}
-.website-manager :focus-visible{outline:2px solid #689dff;outline-offset:-2px}
+.website-manager :focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 @media(prefers-reduced-motion:no-preference){.wm-horizon button,.wm-results a,.website-manager .wm-tabs button{transition:transform .16s,box-shadow .16s}.wm-horizon button:hover,.wm-results a:hover,.website-manager .wm-tabs button:hover{transform:translateY(-1px);box-shadow:0 4px 14px #637dff40}}
 @media(max-width:640px){.wm-results>div{grid-template-columns:1fr auto 32px}.wm-results button{grid-column:1/-1}.wm-horizon{padding:14px;background-position:center;background-size:180% 150%}.wm-tools{grid-template-columns:1fr}.wm-horizon button{padding:6px 10px}}
 .web-inbox summary{cursor:pointer;font-weight:550;padding:8px 0}
@@ -98,3 +98,14 @@
 .wm-pager:not(:empty){padding:0 18px 12px;border-top:1px solid var(--border)}
 .wm-list[aria-busy=true] .wm-row,.wm-results[aria-busy=true]>div{opacity:.6}
 .wm-list .list-pager{justify-content:space-between}
+.website-manager .wm-tabs button.active span{color:#fff;opacity:.85}
+.website-manager .wm-setup :is(ul){list-style:disc}
+.website-manager .wm-setup.warn{background:color-mix(in oklab,#f59e0b 18%,transparent)}
+.website-manager .wm-setup details>summary{font-weight:550}
+.website-manager .wm-keybox{display:grid;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid var(--border)}
+.wm-more{border:1px solid var(--border);border-radius:12px;padding:0 14px}
+.wm-more>summary{cursor:pointer;padding:12px 0;font-size:13px;font-weight:550}
+.wm-more[open]{padding-bottom:14px}
+.wm-more>.wm-fields{margin-top:2px}
+@media(max-width:640px){.wm-tabs button{min-height:44px}.wm-results a{min-width:44px;min-height:44px;display:grid;place-items:center}.website-manager .wm-filters>button:not([data-slot]){min-height:40px;padding-inline:14px}.wm-rowtools button{width:40px;height:40px}}
+.wm-rowfields>:not(.wm-narrow):not(select):not(img):not(.wm-thumb){flex:1 1 160px}
