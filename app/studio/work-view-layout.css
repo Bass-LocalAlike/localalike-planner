@@ -112,3 +112,10 @@
 .auto-signal.ready{color:var(--primary)}
 .auto-signal.error{color:var(--destructive)}
 .auto-signal.urgent{color:light-dark(#b54a00,#ffab52)}
+.studio-page .studio-calendar .studio-record-item .post-copy{flex:1 1 0;min-width:0;display:grid;gap:3px;text-align:start}
+.studio-page .studio-calendar .studio-record-item .post-copy .studio-calendar-title{width:100%!important;min-width:0;max-height:none!important;height:auto!important}
+.studio-page .studio-calendar .post-copy .post-networks{display:flex;flex-wrap:wrap;gap:3px 9px;align-items:center}
+.post-networks>span{display:inline-flex;align-items:center;gap:4px}
+.post-networks time{font-size:11px;font-weight:600;line-height:15px;font-variant-numeric:tabular-nums}
+.studio-page .studio-calendar .post-icons .auto-signal.urgent{color:#ac4900}
+.dark .studio-page .studio-calendar .post-icons .auto-signal.urgent{color:#ffab52}

@@ -1,4 +1,5 @@
 import type {Destination} from './destinations';
+export const bangkokTime=(at:number)=>new Date(at+25200000).toISOString().slice(11,16);
 export const bangkokDay=(at:number)=>new Date(at+25200000).toISOString().slice(0,10);
 export function missingForPost(v:Destination){
  const missing=[];
@@ -12,16 +13,15 @@ export function contentPlan(versions:Destination[],jobs:{id:string;at:number;sta
  const posts:{channel:string;at:number;auto:boolean;ready:boolean;error:boolean;posted:boolean;reason:string}[]=[];
  const dates=new Set<string>(),alerts:{at:number;message:string}[]=[];
  for(const v of versions){
-  const job=jobs.find(j=>j.id===v.id),at=job?.at||v.plannedAt;
-  if(!at)continue;
-  dates.add(bangkokDay(at));
+  const job=jobs.find(j=>j.id===v.id),at=job?.at||v.plannedAt||0;
+  if(at)dates.add(bangkokDay(at));
   const posted=Boolean(v.liveUrl||v.manualPosted||job?.status==='published');
   const missing=missingForPost(v);
   const error=['failed','uncertain','blocked'].includes(job?.status||'');
-  const ready=Boolean(job?.approved&&job.status==='ready'&&!missing.length);
+  const ready=Boolean(at&&job?.approved&&job.status==='ready'&&!missing.length);
   posts.push({channel:v.channel,at,auto:Boolean(v.pageId||job),posted,ready,error,
-   reason:error?'Check publishing':missing.length?'Missing '+missing.join(', '):ready?'Scheduled':'Awaiting scheduling'});
-  if(posted)continue;
+   reason:error?'Check publishing':missing.length?'Missing '+missing.join(', '):ready&&at>0?'Scheduled':'Awaiting scheduling'});
+  if(!at||posted)continue;
   if(missing.length||job?.status==='failed'||!job)alerts.push({at,message:v.channel+' · '+(job?.status==='failed'?'Publishing failed':missing.length?'Missing '+missing.join(', '):'Planned time passed. Check publishing')});
  }
  return {dates:[...dates].sort(),alerts,posts};
@@ -30,8 +30,8 @@ export function contentPlan(versions:Destination[],jobs:{id:string;at:number;sta
 export const urgentWindow=24*60*60*1000;
 export function calendarSignal(posts:ReturnType<typeof contentPlan>['posts'],now:number){
  const active=posts.filter(p=>p.auto&&!p.posted);
- const error=active.some(p=>p.error||p.at<=now);
- const urgent=active.some(p=>!p.ready&&p.at-now<=urgentWindow);
+ const error=active.some(p=>p.error||p.at>0&&p.at<=now);
+ const urgent=active.some(p=>!p.ready&&p.at>0&&p.at-now<=urgentWindow);
  const tone=!active.length?null:error?'error':urgent?'urgent':active.every(p=>p.ready)?'ready':'pending';
- return {tone,label:active.map(p=>p.channel+' · '+(p.at<=now?'Overdue · ':'')+p.reason).join(' / ')};
+ return {tone,label:active.map(p=>p.channel+' · '+(p.at>0&&p.at<=now?'Overdue · ':'')+p.reason).join(' / ')};
 }

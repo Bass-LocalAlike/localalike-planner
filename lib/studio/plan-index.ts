@@ -13,5 +13,6 @@ export async function applyPlans(data:Dataset){
   const row=index.get(r.content_id);if(!row)continue;
   const plan=contentPlan(JSON.parse(r.versions),jobs.results.filter(j=>j.content_id===row.id));
   if(plan.dates.length)row.plan=plan;
+  else row.unscheduledPosts=plan.posts;
  }
 }
