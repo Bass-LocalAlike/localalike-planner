@@ -15,6 +15,8 @@ const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: 
 const FILTERS: { key: "open" | "paid" | "all"; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "all", label: "All" }];
 const KEY_STATE: Record<PaymentSetup["secretKey"], string> = { missing: "not added yet", invalid: "not a Stripe secret key (it should start with sk_test_ or sk_live_)", test: "added, test mode", live: "added, live mode" };
 const HOOK_STATE: Record<PaymentSetup["webhookSecret"], string> = { missing: "not added yet", invalid: "not a signing secret (it should start with whsec_)", set: "added" };
+const METHOD_LABEL: Record<string, string> = { card: "Cards", promptpay: "PromptPay", apple_pay: "Apple Pay", google_pay: "Google Pay", link: "Link", alipay: "Alipay", wechat_pay: "WeChat Pay", grabpay: "GrabPay" };
+const methodName = (key: string) => METHOD_LABEL[key] || key.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
@@ -45,6 +47,18 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
   }
   const saveKeys = () => sendKeys({ ...(secretKey.trim() ? { secretKey: secretKey.trim() } : {}), ...(webhookSecret.trim() ? { webhookSecret: webhookSecret.trim() } : {}) }, "Stripe keys saved");
   const clearKeys = async () => { if (window.confirm("Remove the Stripe keys entered in Planner? Online payment stops unless keys are also set on the deployment.")) await sendKeys({ action: "clear" }, "Stripe keys removed"); };
+  // undefined while loading; null when Stripe's settings could not be read.
+  const [methods, setMethods] = useState<string[] | null | undefined>(undefined);
+  const hasKey = setup?.secretKey === "test" || setup?.secretKey === "live";
+  useEffect(() => {
+    if (!hasKey) return;
+    const controller = new AbortController();
+    void fetch("/api/website/payments", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => response.ok ? (await response.json() as { methods?: string[] | null }).methods ?? null : null)
+      .catch(() => null)
+      .then((found) => { if (!controller.signal.aborted) setMethods(found); });
+    return () => controller.abort();
+  }, [hasKey, setup]);
   const webhookUrl = typeof location === "undefined" ? "" : `${location.origin}/api/stripe/webhook`;
   const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open");
   const [openId, setOpenId] = useState(""), [handling, setHandling] = useState<HandlingState>("new"), [note, setNote] = useState(""), [saving, setSaving] = useState(false);
@@ -88,11 +102,14 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
   return <>
     {setup && <section className="wm-notice wm-setup" aria-label="Online payment setup">
       <strong>{!setup.ready ? "Online payment is off" : setup.webhookSecret === "invalid" ? "Check the webhook signing secret" : setup.secretKey === "test" ? "Online payment is on in test mode" : "Online payment is on"}</strong>
-      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Only Stripe test cards work and no real money moves. Enter the live keys to take real payments." : "Visitors can pay for trips on the website."}</p>
+      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Only Stripe test payments work and no real money moves. Enter the live keys to take real payments." : "Visitors can pay for trips on the website."}</p>
       <ul>
         <li>Secret key: {KEY_STATE[setup.secretKey]}{setup.secretKey !== "missing" && (setup.stored.secretKey ? ", entered in Planner" : ", from the deployment settings")}</li>
         <li>Webhook signing secret: {HOOK_STATE[setup.webhookSecret]}{setup.webhookSecret !== "missing" && (setup.stored.webhookSecret ? ", entered in Planner" : ", from the deployment settings")}</li>
+        {hasKey && <li>Payment methods on in Stripe: {methods === undefined ? "checking…" : methods === null ? "could not be read. Check them in Stripe › Settings › Payment methods" : methods.map(methodName).join(", ") || "none"}</li>}
       </ul>
+      {hasKey && methods && !methods.includes("promptpay") && <p>PromptPay is off. Turn it on in Stripe › Settings › Payment methods and it appears on the payment page. Test and live mode have separate settings.</p>}
+      {hasKey && <p className="wm-hint">Stripe shows each visitor the methods that fit a payment in baht and their device, so some of these may not appear for everyone.</p>}
       {canSetKeys ? <details open={!setup.ready || undefined}>
         <summary>{setup.ready ? "Change the Stripe keys" : "Enter the Stripe keys"}</summary>
         <ol>

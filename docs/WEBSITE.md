@@ -92,7 +92,20 @@ Rules worth knowing:
 2. An administrator (a role that can manage roles, with edit access to `website.bookings`) opens
    the Bookings tab, pastes the secret key and the webhook signing secret into the setup panel and
    saves. Use test-mode keys first. Never commit keys or paste them into chat.
-3. Make a test booking with a Stripe test card and confirm it appears as Paid in the Bookings tab.
+3. In Stripe › Settings › Payment methods, turn on PromptPay, cards and any other method wanted.
+   Test and live mode have separate settings. The Bookings tab lists what is on.
+4. Make one test booking with a Stripe test card and one with PromptPay (Stripe's test QR code opens
+   a page to approve or fail it). Confirm both appear as Paid in the Bookings tab.
+
+### Payment methods
+
+Checkout requests do not name payment methods, so Stripe offers whatever is switched on in its
+dashboard and fits a THB payment. Adding a method needs no code change. Stripe's documentation
+(checked 19 December 2026) lists PromptPay for Thai businesses in THB, from 10 to 999,999.99 THB.
+Its Alipay, WeChat Pay and GrabPay pages do not list Thai businesses or THB. Do not add
+`payment_method_types`, manual capture or `setup_future_usage`: they would remove methods such as
+PromptPay. Refunding a PromptPay payment may need the customer's bank account number, which
+Stripe asks them for by email.
 
 How the keys are held (`lib/website/payment-keys.ts`, `app/api/website/payments/route.ts`):
 

@@ -435,7 +435,7 @@ ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.la
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
 <p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
 <button class="btn btn-brand" type="submit">${interest ? "แสดงความสนใจ · Show your interest" : request ? "ขอจอง · Request booking" : "จองและชำระเงิน"}</button>
-<p class="book-fine">${interest ? `เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now` : request ? "ยังไม่ต้องชำระเงิน · No payment now" : "ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
+<p class="book-fine">${interest ? `เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now` : request ? "ยังไม่ต้องชำระเงิน · No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {

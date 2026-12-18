@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { decryptValue, encryptValue } from "../secure-value";
 import { ContentError } from "./model";
-import { paymentSetup, secretKeyAccepted, type PaymentSetup } from "./stripe";
+import { paymentMethods, paymentSetup, secretKeyAccepted, type PaymentSetup } from "./stripe";
 
 // Stripe keys for website bookings. An administrator can enter them in Planner; they are stored
 // encrypted and are never sent back to a browser. Deployment settings (STRIPE_SECRET_KEY and
@@ -41,6 +41,9 @@ export async function stripeKeys(): Promise<StripeKeys> {
 }
 export const setupOf = (keys: StripeKeys): PaymentStatus => ({ ...paymentSetup({ STRIPE_SECRET_KEY: keys.secretKey, STRIPE_WEBHOOK_SECRET: keys.webhookSecret }), stored: keys.stored });
 export const paymentsReady = async () => setupOf(await stripeKeys()).ready;
+
+/** Payment methods switched on in the Stripe account. null when that could not be read. */
+export const enabledPaymentMethods = async () => paymentMethods((await stripeKeys()).secretKey);
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 /** Saves whichever keys were sent. A secret key is checked with Stripe before it is stored. */

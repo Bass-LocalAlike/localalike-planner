@@ -19,8 +19,33 @@ export function paymentSetup(env: Record<string, string | undefined> = process.e
   return { secretKey: !key ? "missing" : mode || "invalid", webhookSecret: !hook ? "missing" : hook.startsWith("whsec_") ? "set" : "invalid", ready: !!mode && !!hook };
 }
 
+/** Names of the payment methods switched on in Stripe's default configuration. null when the reply is not usable. */
+export function enabledMethods(body: unknown): string[] | null {
+  const list = (body as { data?: unknown } | null)?.data;
+  if (!Array.isArray(list)) return null;
+  const config = (list as Record<string, unknown>[]).find((item) => item?.is_default === true && item.active === true && !item.application);
+  if (!config) return null;
+  return Object.entries(config).filter(([, value]) => {
+    const method = value as { available?: unknown; display_preference?: { value?: unknown } } | null;
+    return !!method && typeof method === "object" && method.available === true && method.display_preference?.value === "on";
+  }).map(([name]) => name);
+}
+/** Reads the account's payment method settings. null when Stripe cannot be reached or the key may not read them. */
+export async function paymentMethods(key: string): Promise<string[] | null> {
+  if (!validKey(key)) return null;
+  try {
+    const response = await fetch("https://api.stripe.com/v1/payment_method_configurations?limit=100", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+    return response.ok ? enabledMethods(await response.json()) : null;
+  } catch { return null; }
+}
+
 export type CheckoutInput = { orderId: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email: string; successUrl: string; cancelUrl: string };
-/** Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested. */
+/**
+ * Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested.
+ * payment_method_types is left out on purpose: Stripe then offers the methods that are switched on
+ * in its dashboard and fit the payment (cards, PromptPay, wallets). Manual capture or
+ * setup_future_usage would remove PromptPay, so neither is set.
+ */
 export function checkoutParams(input: CheckoutInput) {
   const params = new URLSearchParams();
   params.set("mode", "payment");
