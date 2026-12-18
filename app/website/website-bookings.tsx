@@ -21,6 +21,8 @@ const HOOK_STATE: Record<PaymentSetup["webhookSecret"], string> = { missing: "no
 const METHOD_LABEL: Record<string, string> = { card: "Cards", promptpay: "PromptPay", apple_pay: "Apple Pay", google_pay: "Google Pay", link: "Link", alipay: "Alipay", wechat_pay: "WeChat Pay", grabpay: "GrabPay" };
 const methodName = (key: string) => METHOD_LABEL[key] || key.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
+/** 2027-01-20 becomes 20 Jan 2027; anything else is shown as it is. */
+export const shortDate = (value?: string) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : value || "";
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
@@ -103,9 +105,11 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
 
   if (!body) return error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading bookings…</div>;
   return <>
-    {setup && <section className="wm-notice wm-setup" aria-label="Online payment setup">
+    {setup && <section className={`wm-notice wm-setup ${setup.ready && setup.secretKey === "test" || setup.webhookSecret === "invalid" ? "warn" : ""}`} aria-label="Online payment setup">
       <strong>{!setup.ready ? "Online payment is off" : setup.webhookSecret === "invalid" ? "Check the webhook signing secret" : setup.secretKey === "test" ? "Online payment is on in test mode" : "Online payment is on"}</strong>
-      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Only Stripe test payments work and no real money moves. Enter the live keys to take real payments." : "Visitors can pay for trips on the website."}</p>
+      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Visitors see the payment form, but only Stripe test payments work and no real money moves. Enter the live keys before taking bookings." : "Visitors can pay for trips on the website."}</p>
+      <details open={!setup.ready || setup.webhookSecret === "invalid" || undefined}>
+      <summary>Payment settings</summary>
       <ul>
         <li>Secret key: {KEY_STATE[setup.secretKey]}{setup.secretKey !== "missing" && (setup.stored.secretKey ? ", entered in Planner" : ", from the deployment settings")}</li>
         <li>Webhook signing secret: {HOOK_STATE[setup.webhookSecret]}{setup.webhookSecret !== "missing" && (setup.stored.webhookSecret ? ", entered in Planner" : ", from the deployment settings")}</li>
@@ -113,8 +117,8 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
       </ul>
       {hasKey && methods && !methods.includes("promptpay") && <p>PromptPay is off. Turn it on in Stripe › Settings › Payment methods and it appears on the payment page. Test and live mode have separate settings.</p>}
       {hasKey && <p className="wm-hint">Stripe shows each visitor the methods that fit a payment in baht and their device, so some of these may not appear for everyone.</p>}
-      {canSetKeys ? <details open={!setup.ready || undefined}>
-        <summary>{setup.ready ? "Change the Stripe keys" : "Enter the Stripe keys"}</summary>
+      {canSetKeys ? <div className="wm-keybox">
+        <strong>{setup.ready ? "Change the Stripe keys" : "Enter the Stripe keys"}</strong>
         <ol>
           <li>In Stripe › Developers › Webhooks, add this endpoint for the four <code>checkout.session</code> events (completed, async_payment_succeeded, async_payment_failed, expired): <code>{webhookUrl}</code> <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(webhookUrl).then(() => toast.success("Copied"), () => toast.error("Could not copy"))}><Copy/> Copy</Button></li>
           <li>Paste the secret key from Stripe › Developers › API keys and the signing secret of that endpoint below. Use the test keys first.</li>
@@ -125,13 +129,14 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
           <div><Button type="submit" size="sm" disabled={keysBusy || (!secretKey.trim() && !webhookSecret.trim())}><Save/> {keysBusy ? "Saving…" : "Save keys"}</Button>{(setup.stored.secretKey || setup.stored.webhookSecret) && <Button type="button" variant="outline" size="sm" disabled={keysBusy} onClick={() => void clearKeys()}>Remove keys entered here</Button>}</div>
         </form>
         <p className="wm-hint">Leave a box empty to keep the key that is already saved. Keys are stored encrypted and are never shown again, here or anywhere in Planner.</p>
-      </details> : !setup.ready && <p className="wm-hint">An administrator can enter the Stripe keys on this page.</p>}
+      </div> : !setup.ready && <p className="wm-hint">An administrator can enter the Stripe keys on this page.</p>}
+      </details>
     </section>}
     <div className="wm-grid">
       <aside className="wm-list" ref={listTop} aria-busy={loading} aria-label="Bookings">
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
         <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
-        {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{order.travelDate || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
+        {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{shortDate(order.travelDate) || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
         {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
         <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
       </aside>
@@ -144,7 +149,7 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
           <dl className="wm-facts">
             <div><dt>Source</dt><dd><WebsiteSource label="Website · Order"/></dd></div><div><dt>Trip</dt><dd>{["corporate","private"].includes(current.tripSlug)?current.tripTitle:<a href={`/site/trips/p/${current.tripSlug}` } target="_blank" rel="noreferrer">{current.tripTitle}</a>}</dd></div>
             <div><dt>Option</dt><dd>{current.optionLabel || "-"}</dd></div>
-            <div><dt>Travel date</dt><dd>{current.travelDate || "-"}</dd></div>
+            <div><dt>Travel date</dt><dd>{shortDate(current.travelDate) || "-"}</dd></div>
             <div><dt>Guests</dt><dd>{current.quantity}</dd></div>
             <div><dt>Amount</dt><dd>{money(current)}</dd></div>
             <div><dt>Payment</dt><dd>{PAYMENT_LABEL[current.payment]}{current.paidAt ? ` · ${when(current.paidAt)}` : ""}</dd></div>
