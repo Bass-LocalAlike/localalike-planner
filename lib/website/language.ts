@@ -1,3 +1,5 @@
+import { PROVINCES } from "./map";
+
 // Exact interface labels. Untranslated CMS content retains the original wording.
 const en: Record<string, string> = {
   "ที่เที่ยวหยุดยาวกับ 4 ชุมชนภาคเหนือ สัมผัสวิถีชีวิตกลางธรรมชาติ":
@@ -16,6 +18,10 @@ const en: Record<string, string> = {
   จองทริป: "Book a trip",
   หน้าแรก: "Home",
   ทริป: "Trips",
+  แผนที่: "Map",
+  เที่ยวกับเรา: "Travel with us",
+  "เกี่ยวกับ Local Alike": "About Local Alike",
+  โครงการของเรา: "Our projects",
   อาหาร: "Food",
   สินค้า: "Local goods",
   พัฒนาชุมชน: "Community development",
@@ -173,6 +179,13 @@ const en: Record<string, string> = {
   "ธ.ค.": "Dec",
 };
 const th: Record<string, string> = {
+  ...Object.fromEntries(PROVINCES.map((p) => [p.en, p.th])),
+  Central: "ภาคกลาง",
+  North: "ภาคเหนือ",
+  Northeast: "ภาคอีสาน",
+  East: "ภาคตะวันออก",
+  South: "ภาคใต้",
+  "Group Tour": "ทัวร์แบบกลุ่ม",
   "Doi Tung Stargazing: A Night Under the Stars": "ดูดาวบนดอยตุง",
   "Chulabhorn Phatthana 9 Community-Based Tourism: Nature, Mist and Forest Adventure":
     "เที่ยวชุมชนจุฬาภรณ์พัฒนา 9 สัมผัสสายหมอกและผืนป่า",
@@ -236,7 +249,8 @@ export function localize(html: string, thai: boolean) {
     const key = value.trim();
     if (Object.hasOwn(labels, key))
       return value.replace(key, () => labels[key]);
-    if (thai) return value;
+    // "Place · Region" lines: each part that has a Thai name shows it.
+    if (thai) return key.includes(" · ") ? value.split(" · ").map((part) => (Object.hasOwn(labels, part) ? labels[part] : part)).join(" · ") : value;
     if (key.startsWith("Local Alike | ท่องเที่ยว"))
       return "Local Alike | Community-based travel in Thailand";
     if (key.endsWith(" | Local Alike"))

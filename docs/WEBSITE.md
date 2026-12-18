@@ -10,14 +10,17 @@ Planner under **Marketing › Website**. Status: built and checked locally; **no
 | --- | --- |
 | Public pages (no sign-in) | `app/site/[[...path]]/route.ts` — a Route Handler, so it never enters the signed-in dashboard layout |
 | Page HTML | `lib/website/render.ts` (pure string rendering, all content escaped) |
-| Stylesheet | `public/site-assets/site.css` |
+| Stylesheet | `public/site-assets/site.css` (raise `ASSET_VERSION` in `render.ts` when it changes) |
+| Page scripts | `public/site-assets/language.js`, `public/site-assets/site.js` (date picker, filters without a page jump, saved details); every page works without them |
+| Map | `lib/website/map.ts`, outlines in `lib/website/thailand.json` |
+| My trips | `lib/website/my-trips.ts`, `lib/website/traveller.ts`, `app/api/site/requests/route.ts` |
 | Content model and validation | `lib/website/model.ts` |
 | Storage | `lib/website/store.ts`, table `website_content` in the existing D1 database |
 | Editor API | `app/api/website/route.ts` (GET list, POST save one document) |
 | Editor screen | `app/website/website-manager.tsx`, page key `marketing.website` |
 | Starting content | `lib/website/seed.json`, produced by `scripts/website/import-squarespace.mjs` |
 
-Public paths keep the previous site's addresses: `/`, `/trips`, `/trips/p/<slug>`, `/update`,
+Public paths keep the previous site's addresses, plus `/map`: `/`, `/trips`, `/trips/p/<slug>`, `/update`,
 `/update/<slug>` and one path per content page (`/our-story`, `/impacts`, `/service`, `/food`,
 `/goods`, `/cherish-andaman`, `/thaivibes`, `/bcaw`, `/work`, `/contact`).
 
@@ -55,6 +58,16 @@ existing presets (every `marketing.*` key); other roles have none until granted 
    channels instead.
 5. Pages built from custom code on the old site (Impacts, Thai Vibes, BCAW, Work, Contact) were
    imported as text, photos and buttons. Their original layouts were not reproduced; review them.
+
+## Map
+
+`/map` draws the 77 provinces; those with published trips are links, and `?province=<id>` lists that
+province's trips with a Book link. A trip's province is read from its region, then its place, then a
+`Province:` line in its description, then its title. A trip none of these match is missing from the
+map but still in the trip list; `tests/site-language.mjs` checks that every starting trip has one.
+
+The outlines come from [svg-maps](https://github.com/VictorCazanave/svg-maps) `@svg-maps/thailand`
+2.0.0 (CC BY 4.0), simplified by `scripts/website/build-thailand-map.mjs`. Keep the credit on the page.
 
 ## Long lists
 

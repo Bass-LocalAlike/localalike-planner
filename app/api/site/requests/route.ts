@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import {
   requests,
-  Lead,
+  type Lead,
   fields,
   people,
   eligible,
@@ -24,101 +24,44 @@ import {
   createOrder,
   newOrderId,
   attachSession,
-  orderStates,
 } from "@/lib/website/orders";
-import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
+import { publicSite } from "@/lib/website/store";
+import { isSiteHost } from "@/lib/website/hosts";
+import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trips";
+import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, travellerCookie, travellerDetails, travellerId, travellerTrips } from "@/lib/website/traveller";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
-const cookie = "__Host-la-traveller";
-const profile = (req: NextRequest) =>
-  req.cookies.get(cookie)?.value.match(/^[a-f0-9]{32}$/)?.[0] || "";
+const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
 
-const back = (p: string) =>
-  new Response(null, {
+const back = (p: string, notice = "", thai = false, view = "") => {
+  const query = new URLSearchParams({ ...(view ? { view } : {}), ...(notice ? { notice } : {}), ...(thai ? { lang: "th" } : {}) });
+  return new Response(null, {
     status: 303,
     headers: {
       ...privateHeaders,
-      Location: "/api/site/requests",
-      "Set-Cookie":
-        cookie +
-        "=" +
-        p +
-        "; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax",
+      Location: MY_TRIPS + (query.size ? "?" + query : ""),
+      "Set-Cookie": travellerCookie(p),
     },
   });
+};
 const error = (message: string, status = 400) =>
-  new Response(message, { status, headers: privateHeaders });
-export async function GET(req: NextRequest) {
-  const p = profile(req);
-  let list: Lead[] = [],
-    view = pageWindow(0, 0);
-  if (p) {
-    const db = await requests(),
-      total = await db
-        .prepare("SELECT count(*) AS total FROM website_requests WHERE profile=?")
-        .bind(p)
-        .first<number>("total");
-    view = pageWindow(total || 0, Number(new URL(req.url).searchParams.get("page")) - 1);
-    // Group sizes come with the page, so twenty trips do not need twenty more queries.
-    list = (
-      await db
-        .prepare(
-          "SELECT " +
-            fields +
-            ",CASE WHEN kind='interest' THEN (SELECT sum(o.guests) FROM website_requests o WHERE o.kind='interest' AND o.slug=website_requests.slug AND o.day=website_requests.day) ELSE guests END AS people FROM website_requests WHERE profile=? ORDER BY created DESC,id DESC LIMIT ? OFFSET ?",
-        )
-        .bind(p, LIST_PAGE_SIZE, view.start)
-        .all<Lead>()
-    ).results;
-  }
-  const [keys, payments] = await Promise.all([
-    stripeKeys(),
-    orderStates(list.map((l) => l.order_id).filter(Boolean)),
-  ]);
-  const on = setupOf(keys).ready, ready = () => on;
-  const blocks = list.map((l) => {
-      const count = Number(l.people),
-        payment = payments[l.order_id] || null;
-      const active = eligible(l, count);
-      const step =
-        payment === "paid"
-          ? "Payment received"
-          : payment === "review"
-            ? "Payment under review"
-            : !validDay(l.day)
-              ? "Departure closed"
-              : count < l.minimum
-                ? "Waiting for more travellers"
-                : !l.share
-                  ? "Awaiting a proposal"
-                  : !l.amount
-                    ? "Awaiting a quotation"
-                    : l.confirmed
-                      ? "Booking confirmed"
-                      : "Review your proposal";
-      const action = !l.confirmed
-        ? "confirm"
-        : ready() && !payment
-          ? "pay"
-          : "";
-      return `<article><small>${l.id.slice(0, 8).toUpperCase()} · ${l.day} · ${l.guests} travellers</small><h2>${esc(l.title)}</h2><p>${step}${l.kind === "interest" ? " · " + count + " / " + l.minimum + " interested" : ""}</p>
- ${l.share ? `<a href="/proposal/${l.share}">View itinerary or quotation ↗</a><p>${l.amount ? "฿" + (l.amount / 100).toLocaleString("en-US") + " total" : ""}</p>` : ""}
- ${active && action ? `<form method="post"><input type="hidden" name="id" value="${l.id}"><input type="hidden" name="revision" value="${l.revision}"><button name="action" value="${action}">${action === "confirm" ? "Confirm booking" : "Pay securely"}</button></form>` : active && l.confirmed && !ready() ? "Online payment is currently unavailable." : payment === "pending" ? "Payment pending" : payment === "failed" || payment === "expired" ? "Contact Local Alike to restart payment." : ""}</article>`;
-    });
-  const lang = new URL(req.url).searchParams.get("lang") === "th" ? "&lang=th" : "",
-    turn = (to: number, label: string) =>
-      `<a href="?page=${to + 1}${lang}">${label}</a>`;
-  return sheet(
-    "<h1>My trips</h1><p>Your travel requests and proposals</p>" +
-      (blocks.join("") || "No requests yet.") +
-      (view.pages > 1
-        ? `<nav aria-label="Pages of trips"><p>${view.page ? turn(view.page - 1, "← Newer") + " · " : ""}${view.page + 1} / ${view.pages}${view.page < view.pages - 1 ? " · " + turn(view.page + 1, "Older →") : ""}</p></nav>`
-        : "") +
-      (p
-        ? '<form method="post"><button name="action" value="transfer">Connect another device</button> <button name="action" value="logout">Sign out</button></form>'
-        : '<details><summary>Open an existing profile</summary><form method="post"><input required name="code" autocomplete="off" placeholder="One-time code"><button name="action" value="connect">Connect</button></form></details>') +
-      '<nav><a href="/site/trips">Explore trips</a></nav>',
+  sheet(`<h1>${esc(message)}</h1><p><a href="javascript:history.back()">Go back</a> · <a href="${MY_TRIPS}">My trips</a></p>`, status);
+async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
+  const url = new URL(req.url), query = url.searchParams, thai = query.get("lang") === "th", past = tab === "history";
+  const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), toggle = new URLSearchParams({ view: tab, lang: thai ? "en" : "th" });
+  const [{ site }, mine, details, keys] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys()]);
+  const html = renderMyTrips(
+    { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, thai, switchQuery: toggle.toString() },
+    { known: !!p, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code },
   );
+  return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
+}
+export async function GET(req: NextRequest) {
+  const p = profile(req), query = new URL(req.url).searchParams;
+  // The booking form asks for these to fill in a returning visitor's name, email and phone.
+  if (query.has("contact")) return Response.json((p && (await travellerDetails(p))) || {}, { headers: privateHeaders });
+  const view = query.get("view");
+  return page(req, p, view === "history" || view === "details" ? view : "upcoming");
 }
 export async function POST(req: NextRequest) {
   if (req.headers.get("origin") !== new URL(req.url).origin)
@@ -134,8 +77,26 @@ export async function POST(req: NextRequest) {
     const form = await req.formData(),
       v = (k: string) => String(form.get(k) || "").trim(),
       db = await requests(),
-      p = profile(req) || key();
-    if (v("action") === "logout") return back("");
+      p = profile(req) || key(),
+      thai = v("lang") === "th";
+    if (v("action") === "logout") return back("", "", thai);
+    if (v("action") === "details") {
+      try {
+        await saveDetails(p, { name: v("name"), email: v("email"), phone: v("phone") });
+      } catch (e) {
+        if (e instanceof ContentError && e.status === 400) return back(p, "invalid", thai, "details");
+        throw e;
+      }
+      return back(p, "saved", thai, "details");
+    }
+    if (v("action") === "forget") {
+      await forgetDetails(p);
+      return back(p, "forgotten", thai, "details");
+    }
+    if (v("action") === "claim") {
+      const result = await claimOrder(p, v("order"), v("email"));
+      return back(result === "added" ? p : profile(req), result, thai, result === "added" ? "" : "details");
+    }
     if (v("action") === "transfer" && profile(req)) {
       const code = key();
       await db
@@ -144,9 +105,8 @@ export async function POST(req: NextRequest) {
         )
         .bind(code, p, Date.now() + 600000)
         .run();
-      return sheet(
-        `<h1>Connect another device</h1><p>Open My trips on your other device and enter this one-time code within ten minutes. It gives access to your trips and booking actions. Keep it private.</p><input readonly value="${code}"><p><a href="/api/site/requests">My trips</a></p>`,
-      );
+      const next = new NextRequest(req.url.split("?")[0] + "?view=details" + (thai ? "&lang=th" : ""), { headers: req.headers });
+      return page(next, p, "details", code);
     }
     if (v("action") === "connect" && !profile(req)) {
       const linked = await db
@@ -155,7 +115,7 @@ export async function POST(req: NextRequest) {
         )
         .bind(v("code"), Date.now())
         .first<string>("profile");
-      return linked ? back(linked) : error("Invalid or expired code.", 403);
+      return linked ? back(linked, "", thai) : error("Invalid or expired code.", 403);
     }
     if (v("action")) {
       const l = await db
@@ -175,7 +135,7 @@ export async function POST(req: NextRequest) {
           )
           .bind(l.id, l.revision)
           .run();
-        return back(p);
+        return back(p, "confirmed", thai);
       }
       const keys = await stripeKeys();
       if (!setupOf(keys).ready || !l.confirmed || v("action") !== "pay" || l.order_id)
@@ -187,7 +147,7 @@ export async function POST(req: NextRequest) {
         )
         .bind(id, l.id, l.revision)
         .run();
-      if (!lock.meta.changes) return back(p);
+      if (!lock.meta.changes) return back(p, "", thai);
       const origin = new URL(req.url).origin;
       try {
         await createOrder(
@@ -316,7 +276,7 @@ export async function POST(req: NextRequest) {
         "Request already submitted or submission limit reached. Check My trips.",
         409,
       );
-    return back(p);
+    return back(p, "sent", thai);
   } catch (e) {
     return e instanceof ContentError
       ? error(e.message, e.status)

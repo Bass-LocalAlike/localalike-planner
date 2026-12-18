@@ -1,6 +1,7 @@
 import { localize } from "./language";
 import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
+import { PROVINCES, provinceOf, tripsByProvince } from "./map";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
 import {
@@ -18,7 +19,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "7";
+export const ASSET_VERSION = "8";
 
 export type RenderContext = {
   thai?: boolean;
@@ -41,7 +42,7 @@ export const esc = (value: unknown) =>
       ]!,
   );
 /** Squarespace images accept a width hint; other hosts are used as given. */
-const image = (src: string, width: number) =>
+export const image = (src: string, width: number) =>
   communityPhoto(src) !== src
     ? communityPhoto(src)
     : /^https:\/\/images\.squarespace-cdn\.com\//.test(src)
@@ -62,7 +63,7 @@ const unavailable = new Set([
   "https://res.cloudinary.com/yauhpylw/image/upload/v1788283808/LA_Baan_Bat_1.jpg",
   "https://res.cloudinary.com/yauhpylw/image/upload/v1788284682/IMG_2711.jpg",
 ]);
-const safeImage = (src: string) =>
+export const safeImage = (src: string) =>
   !unavailable.has(src) &&
   !(
     src.startsWith("https://static1.squarespace.com/static/") &&
@@ -72,7 +73,7 @@ const safeImage = (src: string) =>
     ? src
     : "";
 /** Internal paths get the site base; links to the old site's own pages become internal. */
-function link(ctx: RenderContext, href: string) {
+export function link(ctx: RenderContext, href: string) {
   let url =
     String(href || "")
       .trim()
@@ -95,9 +96,9 @@ const external = (href: string) =>
   /^https:\/\//i.test(href) && !OLD_ORIGIN.test(href)
     ? ' target="_blank" rel="noopener"'
     : "";
-const icon = (name: string, cls = "") =>
+export const icon = (name: string, cls = "") =>
   `<svg class="ico${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const price = (value: number) =>
+export const price = (value: number) =>
   "฿" +
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
@@ -165,6 +166,7 @@ const NAV: [
 ][] = [
   ["home", "/", "หน้าแรก", "home", true],
   ["trips", "/trips", "ทริป", "compass", true],
+  ["map", "/map", "แผนที่", "pin", true],
   ["food", "/food", "อาหาร", "bowl", false],
   ["goods", "/goods", "สินค้า", "bag", false],
   ["service", "/service", "พัฒนาชุมชน", "users", true],
@@ -176,7 +178,7 @@ const NAV: [
 const phoneLabel = (phone: string) =>
   phone.replace(/^\+66/, "0").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 
-function layout(
+export function layout(
   ctx: RenderContext,
   page: {
     title: string;
@@ -190,7 +192,11 @@ function layout(
   const { settings, pages } = ctx.site,
     contact = settings.contact,
     home = link(ctx, "/"),
-    extra = pages.filter((p) => !NAV.some(([key]) => key === p.slug));
+    extra = pages.filter((p) => !NAV.some(([key]) => key === p.slug)),
+    foot = (title: string, items: string[]) =>
+      items.length ? `<nav class="foot-col" aria-label="${title}"><h2>${title}</h2><ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul></nav>` : "",
+    go = (...keys: string[]) =>
+      NAV.filter(([key]) => keys.includes(key)).map(([, path, label]) => `<a href="${link(ctx, path)}">${label}</a>`);
   const title = page.title
     ? `${page.title} | Local Alike`
     : "Local Alike | ท่องเที่ยวโดยชุมชน เที่ยวดี มีผลลัพธ์ที่ยั่งยืน";
@@ -207,13 +213,13 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta nam
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg"></head><body class="${page.active === "home" ? "landing" : "inner"}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
-<nav aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">ค้นหาทริป</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/update")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
-<a class="language" hreflang="${ctx.thai ? "en" : "th"}" href="?${esc(ctx.switchQuery)}" aria-label="${ctx.thai ? "English" : "ภาษาไทย"}">${ctx.thai ? "EN" : "TH"}</a><a class="mine" href="/api/site/requests">${icon("bag")} My trips</a><a class="btn btn-brand" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a>
+<nav aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">ค้นหาทริป</a><a href="${link(ctx, "/map")}">แผนที่</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/update")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
+<a class="language" hreflang="${ctx.thai ? "en" : "th"}" href="?${esc(ctx.switchQuery)}" aria-label="${ctx.thai ? "English" : "ภาษาไทย"}">${ctx.thai ? "EN" : "TH"}</a><a class="mine" href="/api/site/requests"${page.active === "my-trips" ? ' aria-current="page"' : ""}>${icon("bag")} My trips</a><a class="btn btn-brand" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a>
 <details class="menu"><summary aria-label="เมนู">${icon("menu")}</summary><nav><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav></details></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
-<div class="foot-links">${NAV.map(([, path, label]) => `<a href="${link(ctx, path)}">${label}</a>`).join("")}</div><div class="foot-links">${extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`).join("")}</div><div class="foot-base"><a href="/api/site/requests">My trips</a><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-<script src="/site-assets/language.js?v=4" defer></script></body></html>`;
+${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", go("our-story", "impacts", "service", "update", "contact"))}${foot("โครงการของเรา", extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`))}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
+<script src="/site-assets/language.js?v=5" defer></script><script src="/site-assets/site.js?v=1" defer></script></body></html>`;
   return localize(markup, !!ctx.thai);
 }
 
@@ -235,6 +241,8 @@ const TH_MONTHS = [
   "พ.ย.",
   "ธ.ค.",
 ];
+// Bookings need at least a day, so the earliest date offered is tomorrow.
+const dayAfter = (day: string) => new Date(Date.parse(day) + 86400_000).toISOString().slice(0, 10);
 const tripPath = (trip: Trip) => `/trips/p/${trip.slug}`;
 const tripWhere = (trip: Trip) =>
   [trip.place, trip.region].filter(Boolean).join(" · ");
@@ -265,7 +273,7 @@ function brief(ctx: RenderContext, kind: string, trip?: Trip) {
   <input type="hidden" name="kind" value="${kind}"><input type="hidden" name="trip" value="${esc(trip?.slug)}">
   <label class="field">ชื่อ / Name<input name="name" required maxlength="120"></label><label class="field">Email<input type="email" name="email" required></label><label class="field">Phone<input name="phone" type="tel" required></label>
   ${trip?.group?`<label class="field">${ctx.thai?"เลือกบริการ":"Service"}<select name="option" required>${trip.group.variants.map((v,i)=>`<option value="${i}">${i+1}. ${/transportation/i.test(v.label)?(ctx.thai?"รวมรถรับส่ง":"With transfer"):(ctx.thai?"พบที่จุดนัดหมาย":"Meet on site")}${/electric/i.test(v.label)?" · Electric":/classic/i.test(v.label)?" · Classic":""}</option>`).join("")}</select></label>`:""}
-  <label class="field">Travel date<input type="date" name="date" min="${trip?.group && trip.group.start>ctx.today?trip.group.start:ctx.today}" max="${trip?.group?.end||'2099-12-31'}" required></label>
+  <label class="field">Travel date<input type="date" name="date" min="${trip?.group && trip.group.start>ctx.today?trip.group.start:dayAfter(ctx.today)}" max="${trip?.group?.end||'2099-12-31'}" required></label>
   <label class="field">Travellers<input name="guests" type="number" min="1" max="${trip?.group?.variants[0].bands.at(-1)?.split("-").pop()||10000}" value="1" required></label>
   <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}></textarea></label>
   <button class="btn btn-brand">ส่งคำขอ · Submit</button></form></details>`;
@@ -354,7 +362,7 @@ function contactPanel(ctx: RenderContext) {
 }
 
 /** Newer and older pages of a public list. Filters and language stay in the address. */
-function pages(
+export function pages(
   ctx: RenderContext,
   path: string,
   query: URLSearchParams,
@@ -401,8 +409,8 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
   const view = pageOf(shown.length, query),
     filtered = !!(region || kind || term || date || budget);
   const body = `<header class="page-head"><h1>ทริปทั้งหมด</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-${finder(ctx, query, true)}${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,"/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<div id="list" class="block-head"><b>${shown.length} ทริป</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
-${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : `<div class="panel empty"><p>${filtered ? "ไม่พบทริปที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง" : "ยังไม่มีทริปในหมวดนี้"}</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
+<div id="live" class="live">${finder(ctx, query, true)}<div class="list-tools">${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,kind === "Group Tour" ? "/trips" : "/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<a class="chip chip-line" href="${link(ctx,"/map")}">${icon("pin")}${ctx.thai?"เลือกจากแผนที่":"Choose on the map"}</a></div><div id="list" aria-live="polite" class="block-head"><b>${shown.length} ทริป</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
+${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : `<div class="panel empty"><p>${filtered ? "ไม่พบทริปที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง" : "ยังไม่มีทริปในหมวดนี้"}</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}</div>
 ${briefs(ctx)}${contactPanel(ctx)}`;
   return {
     status: 200,
@@ -429,7 +437,7 @@ const BOOKING_NOTES: Record<string, string> = {
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group){
     const {variants,start,end}=trip.group;
-    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Per person · Subject to availability"} · ${start} – ${end}</p>
+    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Per person · Subject to availability"} · ${dayLabel(start, ctx.thai)} – ${dayLabel(end, ctx.thai)}</p>
     ${variants.map((v,i)=>`<details ${i===0?"open":""}><summary>${i+1}. ${esc(v.label)}</summary><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${ctx.thai?"คน":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table></details>`).join("")}
     <small>${ctx.thai?"นับผู้เดินทางอายุ 2 ปีขึ้นไป กรุณาแจ้งจำนวนทารกในหมายเหตุ":"Count guests aged 2+. Infants travel free. Include them in your notes."}</small>${brief(ctx,"private",trip)}`;
   }
@@ -453,13 +461,13 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   return `<form id="book" class="book-form" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
 <input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}">
-<label class="field"><span>${esc(trip.optionName || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(o.label || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
-${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(ctx.today)}"></label>` : ""}
+<label class="field"><span>${esc(optionText(trip.optionName, ctx.thai) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(optionText(o.label, ctx.thai) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
+${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"></label>` : ""}
 ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="1" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 <label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
 <label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
 <label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" required maxlength="30" autocomplete="tel"></label>
-<label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="2"></textarea></label>
+<label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
 <p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
 <button class="btn btn-brand" type="submit">${interest ? "แสดงความสนใจ · Show your interest" : request ? "ขอจอง · Request booking" : "จองและชำระเงิน"}</button>
@@ -470,7 +478,7 @@ function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {
   const order = query.get("order") || "",
     id = /^LA-\d{6}-[0-9A-F]{8}$/.test(order) ? order : "",
     c = ctx.site.settings.contact;
-  const body = `<div class="panel empty"><h1>ขอบคุณสำหรับการจอง</h1>${id ? `<p>หมายเลขการจองของคุณคือ <b>${esc(id)}</b></p>` : ""}<p>เมื่อระบบยืนยันการชำระเงินแล้ว Stripe จะส่งใบเสร็จไปที่อีเมลของคุณ และทีมงานจะติดต่อกลับเพื่อยืนยันรายละเอียดการเดินทาง</p><div class="btn-row"><a class="btn btn-brand" href="${link(ctx, "/trips")}">ดูทริปอื่น</a>${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}ติดต่อทาง LINE</a>` : ""}</div></div>`;
+  const body = `<div class="panel empty"><h1>ขอบคุณสำหรับการจอง</h1>${id ? `<p>หมายเลขการจองของคุณคือ <b>${esc(id)}</b></p>` : ""}<p>เมื่อระบบยืนยันการชำระเงินแล้ว Stripe จะส่งใบเสร็จไปที่อีเมลของคุณ และทีมงานจะติดต่อกลับเพื่อยืนยันรายละเอียดการเดินทาง</p><div class="btn-row"><a class="btn btn-brand" href="/api/site/requests">${ctx.thai ? "ดูในทริปของฉัน" : "See it in My trips"}</a><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปอื่น</a>${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}ติดต่อทาง LINE</a>` : ""}</div></div>`;
   return {
     status: 200,
     html: layout(
@@ -499,18 +507,18 @@ function tripDetail(
     : "";
   const rows = trip.rates?.length ? trip.rates : trip.options;
   const options = rows.length
-    ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length ? "Travellers" : trip.optionName || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(o.label || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>`
+    ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length ? (ctx.thai ? "ผู้เดินทาง" : "Travellers") : optionText(trip.optionName, ctx.thai) || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(optionText(o.label, ctx.thai) || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>`
     : "";
   // The booking form's own list already shows each option with its price.
   const box = bookingBox(ctx, trip, query),
     listed = !trip.group && !trip.rates?.length && box.includes('name="option"');
   const basis = !trip.priceFrom || trip.group ? "" : trip.perPerson || trip.rates?.length ? "ต่อคน" : "ต่อการจอง";
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/trips")}">ทริป</a><span>/</span><span>${esc(trip.title)}</span></nav>
-<div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}</p>` : ""}</header>
+<div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}${provinceOf(trip) ? ` <a href="${link(ctx, "/map?province=" + provinceOf(trip)!.id)}">${ctx.thai ? "ดูบนแผนที่" : "See on the map"}</a>` : ""}</p>` : ""}</header>
 <div class="panel prose">${lite(ctx, trip.description).replace(/<(\/?)h3>/g, "<$1h2>") || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div><a class="jump btn btn-brand" href="#reserve">ดูราคาและวันเดินทาง ${icon("arrow")}</a></article>
 <aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>${basis ? ` <span>${basis}</span>` : ""}` : "<b>สอบถามราคา</b>"}</p>${listed ? "" : options}
 ${box}
-${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</aside></div>
+<div class="book-ask">${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</div></aside></div>
 <section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
     .filter((t) => t.slug !== trip.slug && t.region && t.region === trip.region)
     .slice(0, 4)
@@ -616,8 +624,114 @@ const firstText = (sections: Block[][]) =>
     160,
   );
 
+const brief1 = (b?: Block, max = 60) => b?.type === "text" && b.text.length <= max && !/[.!?]$/.test(b.text.trim());
+/** Content pages read as one story: photo beside text, short facts in a row, people in a grid, long policies folded. */
+function storyHtml(ctx: RenderContext, sections: Block[][]) {
+  type Img = Extract<Block, { type: "image" }>;
+  type Said = Extract<Block, { type: "text" | "heading" }>;
+  const img = (b: Img, width = 1000) => (safeImage(b.src) ? `<img loading="lazy" src="${esc(image(b.src, width))}" alt="${esc(b.alt)}">` : ""),
+    said = (list: Block[]) => {
+      // Three or more one-line paragraphs in a row are a list in all but markup.
+      const out: string[] = [];
+      for (let i = 0; i < list.length; ) {
+        // "300+" then what it counts, twice or more: figures side by side.
+        const pairs: Said[][] = [];
+        for (let at = i; list[at]?.type === "text" && (list[at] as Said).text.length <= 16 && list[at + 1]?.type === "text" && (list[at + 1] as Said).text.length > 20; at += 2) pairs.push([list[at] as Said, list[at + 1] as Said]);
+        if (pairs.length >= 2 && /\d/.test(pairs[0][0].text)) { out.push(`<dl class="figures">${pairs.map(([n, what]) => `<div><dt>${esc(n.text)}</dt><dd>${esc(what.text)}</dd></div>`).join("")}</dl>`); i += pairs.length * 2; continue; }
+        let end = i;
+        while (end < list.length && list[end].type === "text" && (list[end] as Said).text.length < 170 && !(list[end] as Said).text.includes("\n")) end++;
+        if (end - i >= 3) { out.push(`<ul>${list.slice(i, end).map((b) => `<li>${lite(ctx, (b as Said).text).replace(/^<p>|<\/p>$/g, "")}</li>`).join("")}</ul>`); i = end; continue; }
+        const b = list[i++];
+        out.push(b.type === "heading" ? `<h${b.level}${b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>` : b.type === "text" ? lite(ctx, b.text) : b.type === "button" ? `<a class="btn btn-soft" href="${link(ctx, b.href)}"${external(b.href)}>${esc(b.label)}</a>` : img(b));
+      }
+      return out.join("");
+    };
+  let side = 0;
+  return sections
+    .map((all) => {
+      // A short first line above a photo or heading is that section's title.
+      const titled = all.length > 2 && brief1(all[0]) && (all[1].type === "image" || all[1].type === "heading"),
+        title = titled ? `<h2>${esc((all[0] as Said).text)}</h2>` : "",
+        section = titled ? all.slice(1) : all,
+        images = section.filter((b): b is Img => b.type === "image"),
+        rest = section.filter((b) => b.type !== "image"),
+        heads = rest.filter((b) => b.type === "heading"),
+        size = rest.reduce((n, b) => n + (b.type === "text" ? b.text.length : 0), 0);
+      const groups: { photo: Img; head: Said; more: Block[] }[] = [];
+      let even = images.length >= 3;
+      for (let i = 0; even && i < section.length; ) {
+        const photo = section[i], head = section[i + 1];
+        if (photo.type !== "image" || head?.type !== "heading") { even = false; break; }
+        i += 2;
+        const more: Block[] = [];
+        while (i < section.length && section[i].type !== "image" && section[i].type !== "heading") more.push(section[i++]);
+        groups.push({ photo, head, more });
+      }
+      if (even && groups.every((g) => g.head.text.length <= 40 && g.more.length === 1 && brief1(g.more[0])))
+        return `<section class="story-sec">${title}<ul class="people">${groups.map((g) => `<li>${img(g.photo, 500)}<h3>${esc(g.head.text)}</h3><p>${esc((g.more[0] as Said).text)}</p></li>`).join("")}</ul></section>`;
+      if (even && groups.every((g) => !g.more.length))
+        return `<section class="story-sec">${title}<ul class="facts">${groups.map((g) => `<li>${img(g.photo, 500)}<p>${esc(g.head.text)}</p></li>`).join("")}</ul></section>`;
+      const folds = rest.findIndex((b) => b.type === "heading" && b.level === 4);
+      if (!images.length && size > 3000 && heads.length >= 4 && folds > 0) {
+        const intro = rest.slice(0, folds), from = intro.findIndex((b) => b.type === "text"), parts: { name: string; body: Block[] }[] = [];
+        for (const b of rest.slice(folds)) if (b.type === "heading" && b.level === 4) parts.push({ name: b.text.replace(/:$/, ""), body: [] }); else parts.at(-1)!.body.push(b);
+        const fold = (name: string, body: Block[]) => `<details><summary>${esc(name)}</summary><div>${said(body)}</div></details>`;
+        return `<section class="story-sec folds">${title}${said(intro.slice(0, from + 1))}${intro.length > from + 1 ? fold(ctx.thai ? "อ่านหลักการทั้งหมด" : "Read the full principles", intro.slice(from + 1)) : ""}${parts.map((part) => fold(part.name, part.body)).join("")}</section>`;
+      }
+      if (images.length && images.length <= 2 && heads.length === 1 && size && size < 1600)
+        return `<section class="story-sec split${side++ % 2 ? " split-flip" : ""}"><div class="split-photo${images.length > 1 ? " split-two" : ""}">${images.map((b) => img(b)).join("")}</div><div class="split-text">${title}${said(rest)}</div></section>`;
+      if (images.length === 1 && rest.length === 1 && heads.length === 1)
+        return `<section class="story-sec wide">${title}<h2>${esc((rest[0] as Said).text)}</h2>${img(images[0], 1500)}</section>`;
+      const plain = images.length ? "" : said(rest);
+      if (plain.includes('class="figures"')) return `<section class="story-sec stack">${title}${plain}</section>`;
+      return sectionsHtml(ctx, [all]).replace('class="panel prose page-sec"', 'class="story-sec prose page-sec"');
+    })
+    .join("");
+}
+
+/** Thailand by province. Each province with trips is a link, so it works without scripts and by keyboard. */
+function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
+  const groups = tripsByProvince(ctx.site.trips), lang = ctx.thai ? "&lang=th" : "",
+    name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en),
+    open = PROVINCES.filter((p) => groups.has(p.id)),
+    chosen = open.find((p) => p.id === query.get("province")),
+    to = (id: string) => `${link(ctx, "/map?province=" + id)}${lang.replace("&", "&amp;")}`,
+    count = (n: number) => (ctx.thai ? `${n} ทริป` : `${n} trip${n === 1 ? "" : "s"}`);
+  const near = new Set(["bkk", "nbi", "spk", "skm", "pte", "npt", "skn"]),
+    // Names stay off the land: text position, then a line to a point inside the province.
+    // A province without a place here is named only in the list and on hover.
+    places: Record<string, [x: number, y: number, anchor: "start" | "middle" | "end", line: string]> = {
+      cmi: [70, 14, "end", "M76 8 120 60"], cri: [232, 14, "start", "M226 8 178 40"], kri: [50, 404, "end", "M56 398 90 410"], spb: [50, 486, "end", "M56 480 176 436"],
+      pna: [30, 800, "end", "M36 794 62 800"], pkt: [30, 866, "end", "M36 860 67.6 865.2"], kbi: [60, 926, "end", "M66 920 113 851.1"], nrt: [226, 826, "start", "M220 820 180 826"],
+      yla: [230, 1042, "end", "M236 1036 262 990"], nwt: [320, 940, "start", "M314 936 300 970"],
+      nbi: [188, 426, "end", "M191 426 204 455"], bkk: [251, 426, "end", "M236 428 226 466"], skm: [149, 527, "start", "M172 521 176.1 495.5"], spk: [251, 527, "end", "M232 521 227.1 481.8"],
+    };
+  const shape = (p: (typeof PROVINCES)[number]) => {
+    const trips = groups.get(p.id), path = `<path d="${p.d}"/>`;
+    return trips ? `<a class="prov${p === chosen ? " is-on" : ""}" href="${to(p.id)}" data-keep aria-label="${esc(name(p))}, ${count(trips.length)}"${p === chosen ? ' aria-current="true"' : ""}><title>${esc(name(p))} · ${count(trips.length)}</title>${path}</a>` : path;
+  };
+  const label = (p: (typeof PROVINCES)[number]) => {
+    const place = places[p.id];
+    return place ? `<path class="map-line" d="${place[3]}"/><text x="${place[0]}" y="${place[1]}" text-anchor="${place[2]}">${esc(name(p))}</text>` : "";
+  };
+  const ordered = [...PROVINCES.filter((p) => !groups.has(p.id)), ...open.filter((p) => p !== chosen), ...(chosen ? [chosen] : [])],
+    inset = ordered.filter((p) => p.x > 120 && p.x < 300 && p.y > 400 && p.y < 560);
+  const row = (trip: Trip) => {
+    const cover = trip.images.map(safeImage).find(Boolean), href = link(ctx, tripPath(trip));
+    return `<li><a class="map-trip" href="${href}">${cover ? `<img loading="lazy" src="${esc(image(cover, 300))}" alt="">` : `<span class="map-blank">${icon("compass")}</span>`}<span><strong>${esc(trip.title)}</strong><small>${trip.priceFrom ? `${ctx.thai ? "เริ่มต้น" : "From"} ${price(trip.priceFrom)}` : ctx.thai ? "สอบถามราคา" : "Request a price"}</small></span></a><a class="btn btn-brand" href="${href}#reserve" aria-label="${ctx.thai ? "จอง" : "Book"} ${esc(trip.title)}">${ctx.thai ? "จอง" : "Book"}</a></li>`;
+  };
+  const list = chosen ? groups.get(chosen.id)! : [], view = pageOf(list.length, query);
+  const body = `<header class="page-head my-head"><h1>${ctx.thai ? "เลือกทริปจากแผนที่" : "Choose a trip on the map"}</h1><p>${ctx.thai ? "กดจังหวัดสีส้มเพื่อดูทริปและจองได้เลย" : "Press a coral province to see its trips and book."}</p></header>
+<div id="live" class="live map-layout"><div class="map-art"><svg class="map-main" viewBox="-95 -14 715 1074" role="group" aria-label="${ctx.thai ? "แผนที่ประเทศไทย" : "Map of Thailand"}">${ordered.map(shape).join("")}<g class="map-names" aria-hidden="true">${open.filter((p) => !near.has(p.id)).map(label).join("")}</g></svg>
+<figure class="map-inset"><svg viewBox="146 418 108 112" role="group" aria-label="${ctx.thai ? "กรุงเทพฯ และใกล้เคียง" : "Bangkok and nearby"}"><svg x="146" y="430" width="108" height="88" viewBox="146 430 108 88">${inset.map(shape).join("")}</svg><g class="map-names" aria-hidden="true">${open.filter((p) => near.has(p.id)).map(label).join("")}</g></svg><figcaption>${ctx.thai ? "กรุงเทพฯ และใกล้เคียง" : "Bangkok and nearby"}</figcaption></figure></div>
+<div class="map-side" aria-live="polite">${chosen ? `<div id="list" class="map-chosen"><div class="block-head"><h2>${esc(name(chosen))}</h2><b>${count(list.length)}</b></div><ul class="map-trips">${list.slice(view.start, view.end).map(row).join("")}</ul>${pages(ctx, "/map", query, view, list.length)}</div>` : ""}
+<h2 class="map-pick">${chosen ? (ctx.thai ? "จังหวัดอื่น" : "Other provinces") : ctx.thai ? "จังหวัดที่มีทริป" : "Provinces with trips"}</h2><div class="map-chips">${open.filter((p) => p !== chosen).sort((a, b) => a.y - b.y).map((p) => `<a href="${to(p.id)}" data-keep>${esc(name(p))} <span>${groups.get(p.id)!.length}</span></a>`).join("")}</div></div></div>
+<p class="map-credit">${ctx.thai ? "แผนที่ดัดแปลงจาก" : "Map adapted from"} <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">svg-maps</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)</p>`;
+  return { status: 200, html: layout(ctx, { title: ctx.thai ? "แผนที่" : "Map", description: ctx.thai ? "เลือกทริปชุมชนทั่วประเทศไทยจากแผนที่" : "Choose community trips across Thailand on a map", active: "map", path: "/map", body }) };
+}
+
 function contentPage(ctx: RenderContext, page: Page): Rendered {
-  const body = `<header class="page-head"><h1>${esc(page.title)}</h1></header>${sectionsHtml(ctx, page.sections) || `<div class="panel empty"><p>เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้</p></div>`}${briefs(ctx)}${contactPanel(ctx)}`;
+  const body = `<header class="page-head"><h1>${esc(page.title)}</h1></header>${storyHtml(ctx, page.sections) || `<div class="panel empty"><p>เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้</p></div>`}${briefs(ctx)}${contactPanel(ctx)}`;
   return {
     status: 200,
     html: layout(ctx, {
@@ -630,6 +744,16 @@ function contentPage(ctx: RenderContext, page: Page): Rendered {
     }),
   };
 }
+/** "25 Dec 2026", or "25 ธ.ค. 2569" in Thai. */
+export const dayLabel = (date: string, thai = false) => postDate(date, thai);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const OPTION_NAMES: Record<string, string> = { Dates: "วันที่", Date: "วันที่", "Group Size": "ขนาดกลุ่ม", Options: "ตัวเลือก", Type: "ประเภท" };
+/** Option names and the dates inside option labels, in the language being read. Stored values stay as they are. */
+export const optionText = (text: string, thai = false) =>
+  !thai ? text : OPTION_NAMES[text.trim()] || text.replace(/\b(\d{1,2}) ([A-Z][a-z]+) (\d{4})\b/g, (found, day: string, month: string, year: string) => {
+    const at = MONTHS.indexOf(month);
+    return at < 0 ? found : dayLabel(`${year}-${String(at + 1).padStart(2, "0")}-${day.padStart(2, "0")}`, true);
+  });
 const postDate = (date: string, thai = false) =>
   !thai && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date))
     ? new Intl.DateTimeFormat("en-GB", {
@@ -701,6 +825,7 @@ export function renderSite(
   const [first, second, third] = segments;
   if (!first) return home(ctx);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
+  if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "trips" && second === "p" && third && segments.length === 3) {
     const trip = ctx.site.trips.find((t) => t.slug === third);
     return trip ? tripDetail(ctx, trip, query) : notFound(ctx);

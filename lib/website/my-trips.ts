@@ -1,0 +1,110 @@
+// The visitor's own page: upcoming trips, booking history and saved details. Pure rendering.
+import { communityPhoto } from "./photo";
+import { eligible, today, validDay } from "./requests";
+import { dayLabel, esc, icon, image, layout, link, optionText, pages, price, safeImage, type RenderContext } from "./render";
+import type { pageWindow } from "../list-pager";
+import type { Details, TravellerTrip } from "./traveller";
+
+export const MY_TRIPS = "/api/site/requests";
+export type MyTripsView = "upcoming" | "history" | "details";
+export type MyTripsData = {
+  known: boolean;
+  tab: MyTripsView;
+  trips: TravellerTrip[];
+  upcoming: number;
+  history: number;
+  view: ReturnType<typeof pageWindow>;
+  details: Details | null;
+  payments: boolean;
+  notice?: string;
+  code?: string;
+};
+const NOTICES: Record<string, [en: string, th: string, bad?: boolean]> = {
+  sent: ["Request sent. Our team will reply by email or phone.", "ส่งคำขอแล้ว ทีมงานจะติดต่อกลับทางอีเมลหรือโทรศัพท์"],
+  confirmed: ["Booking confirmed.", "ยืนยันการจองแล้ว"],
+  saved: ["Your details are saved.", "บันทึกข้อมูลของคุณแล้ว"],
+  forgotten: ["Your saved details are deleted.", "ลบข้อมูลที่บันทึกไว้แล้ว"],
+  added: ["Booking added to My trips.", "เพิ่มการจองในทริปของฉันแล้ว"],
+  missing: ["No booking matches that number and email. Check both and try again.", "ไม่พบการจองที่ตรงกับหมายเลขและอีเมลนี้ กรุณาตรวจสอบแล้วลองใหม่", true],
+  busy: ["Too many tries. Wait an hour, then try again.", "ลองหลายครั้งเกินไป กรุณารอ 1 ชั่วโมงแล้วลองใหม่", true],
+  invalid: ["Check your name, email and phone number.", "กรุณาตรวจสอบชื่อ อีเมล และเบอร์โทร", true],
+};
+type Tone = "good" | "wait" | "off";
+type Step = [en: string, th: string];
+
+export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
+  const t = (en: string, th: string) => (ctx.thai ? th : en),
+    lang = ctx.thai ? "&lang=th" : "",
+    tabUrl = (tab: string) => `${MY_TRIPS}?view=${tab}${lang}`,
+    hidden = ctx.thai ? '<input type="hidden" name="lang" value="th">' : "",
+    contact = ctx.site.settings.contact;
+  const form = (action: string, inner: string, cls = "") => `<form method="post" action="${MY_TRIPS}"${cls ? ` class="${cls}"` : ""}>${hidden}<input type="hidden" name="action" value="${action}">${inner}</form>`;
+
+  function card(view: { slug: string; title: string; photo: string; day: string; guests: string; reference: string; option: string; amount: number; status: Step; tone: Tone; hint: string; steps: Step[]; done: number; actions: string; past: boolean }) {
+    const href = view.slug && ctx.site.trips.some((trip) => trip.slug === view.slug) ? link(ctx, "/trips/p/" + view.slug) : "",
+      cover = view.photo ? `<img loading="lazy" src="${esc(image(view.photo, 750))}" alt="">` : icon("compass"),
+      facts = [[t("Travel date", "วันเดินทาง"), view.day ? dayLabel(view.day, !!ctx.thai) : t("To be agreed", "รอตกลง")], [t("Travellers", "ผู้เดินทาง"), view.guests], [t("Total", "ราคารวม"), view.amount ? price(view.amount / 100) : t("Awaiting a quotation", "รอใบเสนอราคา")], [t("Booking number", "หมายเลขการจอง"), view.reference]];
+    return `<li class="booking"><span class="booking-photo">${cover}</span><div class="booking-main"><div class="booking-top"><h2>${href ? `<a href="${href}">${esc(view.title)}</a>` : esc(view.title)}</h2><span class="status status-${view.tone}">${t(...view.status)}</span></div>
+${view.option ? `<p class="booking-option">${esc(optionText(view.option, ctx.thai))}</p>` : ""}<dl class="booking-facts">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+${view.past ? "" : `<ol class="steps" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
+${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-row">${view.actions}${href ? `<a class="btn btn-soft" href="${href}">${view.past ? t("Book again", "จองอีกครั้ง") : t("View trip", "ดูรายละเอียดทริป")}</a>` : ""}${!view.past && contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Ask on LINE", "สอบถามทาง LINE")}</a>` : ""}</div></div></li>`;
+  }
+  const photoFor = (slug: string, images = "[]") => {
+    let own: string[] = [];
+    try { own = JSON.parse(images || "[]") as string[]; } catch { /* keep the trip's own photo */ }
+    return [...own, ...(ctx.site.trips.find((trip) => trip.slug === slug)?.images || [])].map(safeImage).find((src) => src && communityPhoto(src)) || "";
+  };
+  function row(item: TravellerTrip) {
+    const past = data.tab === "history";
+    if (item.source === "order") {
+      const o = item.order, gone = o.travelDate < today();
+      const [status, tone, hint, done]: [Step, Tone, string, number] =
+        o.handling === "cancelled" ? [["Cancelled", "ยกเลิกแล้ว"], "off", "", 1]
+        : o.payment === "failed" || o.payment === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", t("No payment was taken for this booking.", "การจองนี้ยังไม่มีการตัดเงิน"), 1]
+        : o.payment === "pending" ? [["Waiting for payment", "รอการชำระเงิน"], "wait", t("PromptPay and some banks can take a few minutes to confirm.", "พร้อมเพย์และบางธนาคารอาจใช้เวลาสักครู่ในการยืนยัน"), 1]
+        : o.payment === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", t("Our team is checking this payment and will contact you.", "ทีมงานกำลังตรวจสอบการชำระเงินและจะติดต่อคุณ"), 1]
+        : gone ? [["Travelled", "เดินทางแล้ว"], "good", "", 3]
+        : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]
+        : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2];
+      return card({ slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: "", past });
+    }
+    const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
+    const [status, tone, done]: [Step, Tone, number] =
+      paid === "paid" ? [["Payment received", "ชำระเงินแล้ว"], "good", 4]
+      : paid === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", 3]
+      : !validDay(l.day) ? [["Departure closed", "รอบเดินทางนี้ปิดแล้ว"], "off", 1]
+      : short ? [["Waiting for more travellers", "รอผู้ร่วมเดินทาง"], "wait", 1]
+      : !l.share ? [["Awaiting a proposal", "รอข้อเสนอ"], "wait", 1]
+      : !l.amount ? [["Awaiting a quotation", "รอใบเสนอราคา"], "wait", 1]
+      : l.confirmed ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", 3]
+      : [["Review your proposal", "ตรวจสอบข้อเสนอ"], "wait", 2];
+    const hint = l.kind === "interest" && short ? t(`${item.people} / ${l.minimum} interested`, `มีผู้สนใจแล้ว ${item.people} / ${l.minimum} คน`)
+      : active && l.confirmed && !data.payments && !paid ? t("Online payment is currently unavailable.", "ยังไม่เปิดรับชำระเงินออนไลน์")
+      : paid === "pending" ? t("Payment pending", "รอการชำระเงิน")
+      : paid === "failed" || paid === "expired" ? t("Contact Local Alike to restart payment.", "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง")
+      : !l.share && validDay(l.day) && !short ? t("Our team is preparing your itinerary and price.", "ทีมงานกำลังเตรียมแผนการเดินทางและราคาให้คุณ") : "";
+    const action = !active ? "" : !l.confirmed ? "confirm" : data.payments && !paid ? "pay" : "";
+    const actions = (action ? `<form method="post" action="${MY_TRIPS}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
+      + (l.share ? `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View itinerary or quotation", "ดูแผนการเดินทางหรือใบเสนอราคา")}</a>` : "");
+    return card({ slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"]], done, actions, past });
+  }
+
+  const field = (label: string, input: string) => `<label class="field"><span>${label}</span>${input}</label>`;
+  const find = `<section class="panel my-box"><h2>${t("Add a booking", "เพิ่มการจองที่มีอยู่")}</h2><p>${t("Booked on another device? Enter the booking number and the email you used.", "จองจากเครื่องอื่นใช่ไหม ใส่หมายเลขการจองและอีเมลที่ใช้จอง")}</p>${form("claim", `${field(t("Booking number", "หมายเลขการจอง"), '<input name="order" required maxlength="20" placeholder="LA-261219-XXXXXXXX" autocomplete="off" autocapitalize="characters">')}${field(t("Email used to book", "อีเมลที่ใช้จอง"), '<input type="email" name="email" required maxlength="160" autocomplete="email">')}<button class="btn btn-brand">${t("Find booking", "ค้นหาการจอง")}</button>`, "book-form")}</section>`;
+  const connect = `<section class="panel my-box"><h2>${t("Use a code from another device", "ใช้รหัสจากอีกเครื่อง")}</h2><p>${t("Open My trips on the first device, then My details, to get a one-time code.", "เปิดทริปของฉันในเครื่องแรก ไปที่ข้อมูลของฉัน แล้วขอรหัสใช้ครั้งเดียว")}</p>${form("connect", `${field(t("One-time code", "รหัสใช้ครั้งเดียว"), '<input name="code" required autocomplete="off">')}<button class="btn btn-brand">${t("Connect", "เชื่อมต่อ")}</button>`, "book-form")}</section>`;
+  const d = data.details;
+  const details = `<div class="my-grid"><section class="panel my-box my-wide"><h2>${t("Contact details", "ข้อมูลติดต่อ")}</h2><p>${d && !d.saved ? t("These come from your latest booking. Save them to keep or change them.", "ข้อมูลนี้มาจากการจองล่าสุดของคุณ กดบันทึกเพื่อเก็บไว้หรือแก้ไข") : t("We fill these in for you the next time you book on this device.", "ครั้งต่อไปที่จองจากเครื่องนี้ เราจะกรอกข้อมูลนี้ให้อัตโนมัติ")}</p>
+${form("details", `${field(t("Full name", "ชื่อ-นามสกุล"), `<input name="name" required maxlength="120" autocomplete="name" value="${esc(d?.name)}">`)}<div class="field-pair">${field(t("Email", "อีเมล"), `<input type="email" name="email" required maxlength="160" autocomplete="email" value="${esc(d?.email)}">`)}${field(t("Phone", "เบอร์โทร"), `<input type="tel" name="phone" required maxlength="30" autocomplete="tel" value="${esc(d?.phone)}">`)}</div><button class="btn btn-brand">${t("Save details", "บันทึกข้อมูล")}</button>`, "book-form")}
+${d?.saved ? form("forget", `<button class="text-button">${t("Delete saved details", "ลบข้อมูลที่บันทึกไว้")}</button>`) : ""}</section>
+${find}${data.known ? `<section class="panel my-box"><h2>${t("Use another device", "ใช้กับเครื่องอื่น")}</h2>${data.code ? `<p>${t("Enter this code on your other device within ten minutes. It opens your trips and details, so keep it private.", "ใส่รหัสนี้ในอีกเครื่องภายใน 10 นาที รหัสนี้เปิดดูทริปและข้อมูลของคุณได้ กรุณาเก็บเป็นความลับ")}</p><output class="my-code">${esc(data.code)}</output>` : `<p>${t("Get a one-time code to open My trips on your phone or computer.", "ขอรหัสใช้ครั้งเดียวเพื่อเปิดทริปของฉันในมือถือหรือคอมพิวเตอร์เครื่องอื่น")}</p>${form("transfer", `<button class="btn btn-soft">${t("Get a code", "ขอรหัส")}</button>`)}`}
+<hr><p>${t("On a shared device? Sign out so others cannot see your trips. Get a code first if you want to come back.", "ใช้เครื่องร่วมกับคนอื่นใช่ไหม ออกจากระบบเพื่อไม่ให้คนอื่นเห็นทริปของคุณ และขอรหัสไว้ก่อนหากต้องการกลับมาดู")}</p>${form("logout", `<button class="btn btn-soft">${t("Sign out", "ออกจากระบบ")}</button>`)}</section>` : connect}</div>`;
+
+  const notice = NOTICES[data.notice || ""], past = data.tab === "history";
+  const nothing = `<div class="my-grid"><section class="panel my-box my-wide my-empty">${icon("calendar")}<h2>${past ? t("No past bookings", "ยังไม่มีประวัติการจอง") : t("No upcoming trips", "ยังไม่มีทริปที่กำลังจะมาถึง")}</h2><p>${past ? t("Trips you have taken, cancelled or not paid for are kept here.", "ทริปที่เดินทางแล้ว ยกเลิก หรือไม่ได้ชำระเงิน จะเก็บไว้ที่นี่") : t("Choose a place on the map, or look through every trip.", "เลือกสถานที่จากแผนที่ หรือดูทริปทั้งหมด")}</p>${past ? "" : `<div class="btn-row"><a class="btn btn-brand" href="${link(ctx, "/map")}">${icon("pin")}${t("Choose on the map", "เลือกจากแผนที่")}</a><a class="btn btn-soft" href="${link(ctx, "/trips")}">${t("All trips", "ดูทริปทั้งหมด")}</a></div>`}</section>${past ? "" : find}${past || data.known ? "" : connect}</div>`;
+  const list = data.trips.length ? `<ul class="bookings">${data.trips.map(row).join("")}</ul>${pages({ ...ctx, base: "" }, MY_TRIPS, new URLSearchParams({ view: data.tab, ...(ctx.thai ? { lang: "th" } : {}) }), data.view, past ? data.history : data.upcoming)}` : nothing;
+  const tab = (key: MyTripsView, label: string, count?: number) => `<a href="${tabUrl(key)}"${data.tab === key ? ' aria-current="page"' : ""}>${label}${count === undefined ? "" : ` <span>${count}</span>`}</a>`;
+  const body = `<header class="page-head my-head"><h1>${t("My trips", "ทริปของฉัน")}</h1>${data.details?.name ? `<p>${t("Hello", "สวัสดี")} ${esc(data.details.name)}</p>` : ""}</header>
+<nav class="tabs" aria-label="${t("My trips", "ทริปของฉัน")}">${tab("upcoming", t("Upcoming", "กำลังจะมาถึง"), data.upcoming)}${tab("history", t("Booking history", "ประวัติการจอง"), data.history)}${tab("details", t("My details", "ข้อมูลของฉัน"))}</nav>
+${notice ? `<p class="notice${notice[2] ? " notice-bad" : ""}" role="status">${t(notice[0], notice[1])}</p>` : ""}<div id="list">${data.tab === "details" ? details : list}</div>`;
+  return layout({ ...ctx, indexable: false }, { title: t("My trips", "ทริปของฉัน"), description: t("Your bookings and saved details", "การจองและข้อมูลที่บันทึกไว้ของคุณ"), active: "my-trips", path: "/", body });
+}

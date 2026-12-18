@@ -1,0 +1,160 @@
+// Public site behaviour: filters that keep the page still, a date picker in the site's language,
+// and saved contact details filled into booking forms. Every page also works without this file.
+(() => {
+  const thai = document.documentElement.lang === "th";
+  const say = (en, th) => (thai ? th : en);
+
+  /* ---------- Dates in the language chosen on the site, not the browser's ---------- */
+  const locale = thai ? "th-TH-u-ca-buddhist" : "en-GB";
+  const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
+  const asDate = (iso) => new Date(iso + "T00:00:00Z"), asIso = (date) => date.toISOString().slice(0, 10);
+  const short = (iso) => `${format({ day: "numeric" }).format(asDate(iso))} ${format({ month: "short" }).format(asDate(iso))} ${year(asDate(iso))}`;
+  const year = (date) => date.getUTCFullYear() + (thai ? 543 : 0);
+  const shift = (iso, days) => { const d = asDate(iso); d.setUTCDate(d.getUTCDate() + days); return asIso(d); };
+  let close = () => {};
+
+  function enhance(native) {
+    if (native.dataset.ready) return;
+    const shown = document.createElement("input"), min = native.min || "1900-01-01", max = native.max || "2099-12-31";
+    const today = asIso(new Date(Date.now() + 7 * 3600_000)), first = min > today ? min : today;
+    native.dataset.ready = "1";
+    shown.type = "text"; shown.inputMode = "none"; shown.autocomplete = "off"; shown.className = "date-shown";
+    shown.required = native.required;
+    shown.placeholder = say("e.g. ", "เช่น ") + short(shift(first, 7));
+    shown.setAttribute("aria-haspopup", "dialog");
+    const show = () => { shown.value = native.value ? short(native.value) : ""; };
+    show();
+    shown.addEventListener("beforeinput", (e) => { e.preventDefault(); if (e.inputType.startsWith("delete") && !shown.required) pick(""); });
+    native.before(shown);
+    native.type = "hidden";
+    const pick = (iso) => { native.value = iso; show(); native.dispatchEvent(new Event("change", { bubbles: true })); };
+    const open = () => {
+      close();
+      let at = native.value || first;
+      const box = document.createElement("div");
+      box.className = "cal"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", say("Choose a date", "เลือกวันที่"));
+      const place = () => {
+        const r = shown.getBoundingClientRect(), h = box.offsetHeight, w = box.offsetWidth;
+        box.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+        box.style.top = (r.bottom + h + 14 > innerHeight && r.top > h + 14 ? r.top - h - 6 : Math.min(r.bottom + 6, Math.max(8, innerHeight - h - 8))) + "px";
+      };
+      const draw = (focus) => {
+        const month = at.slice(0, 7), start = asDate(month + "-01"), lead = start.getUTCDay(), days = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+        const cells = Array.from({ length: days }, (_, i) => {
+          const iso = month + "-" + String(i + 1).padStart(2, "0"), off = iso < min || iso > max;
+          return `<button type="button" data-day="${iso}"${off ? " disabled" : ""}${iso === native.value ? ' aria-pressed="true"' : ""}${iso === today ? ' aria-current="date"' : ""} tabindex="${iso === at ? 0 : -1}" aria-label="${format({ dateStyle: "full" }).format(asDate(iso))}">${i + 1}</button>`;
+        }).join("");
+        const week = Array.from({ length: 7 }, (_, i) => `<span aria-hidden="true">${format({ weekday: thai ? "narrow" : "short" }).format(new Date(Date.UTC(2023, 0, 1 + i))).slice(0, thai ? 2 : 2)}</span>`).join("");
+        const arrow = (d) => `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+        box.innerHTML = `<div class="cal-head"><button type="button" data-step="-1"${month <= min.slice(0, 7) ? " disabled" : ""} aria-label="${say("Previous month", "เดือนก่อนหน้า")}">${arrow("m15 5-7 7 7 7")}</button><b aria-live="polite">${format({ month: "long" }).format(start)} ${year(start)}</b><button type="button" data-step="1"${month >= max.slice(0, 7) ? " disabled" : ""} aria-label="${say("Next month", "เดือนถัดไป")}">${arrow("m9 5 7 7-7 7")}</button></div><div class="cal-week">${week}</div><div class="cal-days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ""}${cells}</div>${native.value && !shown.required ? `<button type="button" class="cal-clear" data-clear>${say("Clear date", "ล้างวันที่")}</button>` : ""}`;
+        place();
+        if (focus) box.querySelector(`[data-day="${at}"]`)?.focus({ preventScroll: true });
+      };
+      const limit = (iso) => (iso < min ? min : iso > max ? max : iso);
+      const step = (n) => { const d = asDate(at.slice(0, 7) + "-01"); d.setUTCMonth(d.getUTCMonth() + n); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); at = limit(asIso(d).slice(0, 8) + String(Math.min(Number(at.slice(8)), last)).padStart(2, "0")); };
+      box.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        e.stopPropagation();
+        if (b.dataset.step) { step(Number(b.dataset.step)); draw(); box.querySelector(`[data-step="${b.dataset.step}"]`)?.focus({ preventScroll: true }); return; }
+        pick(b.dataset.day || "");
+        close(); shown.focus({ preventScroll: true });
+      });
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.stopPropagation(); close(); shown.focus({ preventScroll: true }); return; }
+        const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (move && e.target.dataset.day) { e.preventDefault(); at = limit(shift(at, move)); draw(true); }
+        else if (e.key === "PageUp" || e.key === "PageDown") { e.preventDefault(); step(e.key === "PageUp" ? -1 : 1); draw(true); }
+      });
+      const outside = (e) => { if (!box.contains(e.target) && e.target !== shown) close(); };
+      const leave = () => setTimeout(() => { if (box.isConnected && document.activeElement !== document.body && !box.contains(document.activeElement) && document.activeElement !== shown) close(); });
+      document.body.append(box);
+      draw();
+      document.addEventListener("pointerdown", outside, true);
+      document.addEventListener("focusin", leave);
+      addEventListener("scroll", place, { passive: true, capture: true });
+      addEventListener("resize", place);
+      shown.setAttribute("aria-expanded", "true");
+      close = () => {
+        box.remove(); shown.setAttribute("aria-expanded", "false"); close = () => {};
+        document.removeEventListener("pointerdown", outside, true); document.removeEventListener("focusin", leave);
+        removeEventListener("scroll", place, { capture: true }); removeEventListener("resize", place);
+      };
+      return () => draw(true);
+    };
+    shown.addEventListener("click", () => { if (shown.getAttribute("aria-expanded") !== "true") open(); });
+    shown.addEventListener("keydown", (e) => {
+      if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); open()(); }
+      else if (e.key === "Escape") close();
+    });
+  }
+  const dates = (root) => root.querySelectorAll('input[type="date"]').forEach(enhance);
+  dates(document);
+
+  /* ---------- Filters, map provinces and page links change the list without moving the page ---------- */
+  let request;
+  async function visit(url, { push = true, toList = false } = {}) {
+    const live = document.getElementById("live");
+    request?.abort();
+    const mine = (request = new AbortController());
+    live.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch(url, { signal: mine.signal }), next = new DOMParser().parseFromString(await response.text(), "text/html"), fresh = next.getElementById("live");
+      if (!response.ok || !fresh) throw new Error("unexpected page");
+      const focused = document.activeElement?.getAttribute?.("href"), y = scrollY;
+      close();
+      live.innerHTML = fresh.innerHTML;
+      if (push) history.pushState({ live: true }, "", url);
+      const toggle = document.querySelector(".language"), other = next.querySelector(".language");
+      if (toggle && other) toggle.setAttribute("href", other.getAttribute("href"));
+      window.laKeepLanguage?.();
+      dates(live);
+      scrollTo({ top: y, behavior: "instant" });
+      const list = document.getElementById("list");
+      if (toList && list) list.scrollIntoView({ behavior: "instant", block: "start" });
+      if (focused) [...live.querySelectorAll("a[href]")].find((a) => a.getAttribute("href") === focused)?.focus({ preventScroll: true });
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      location.assign(url); // fall back to an ordinary page load
+    } finally {
+      if (request === mine) live.removeAttribute("aria-busy");
+    }
+  }
+  if (document.getElementById("live")) {
+    const here = location.pathname;
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("#live a[href]");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const url = new URL(a.getAttribute("href"), location.href);
+      if (url.origin !== location.origin || url.pathname !== here) return;
+      e.preventDefault();
+      const toList = !!a.closest(".pages") || (a.hasAttribute("data-keep") && matchMedia("(max-width: 1080px)").matches);
+      url.hash = "";
+      visit(url.href, { toList });
+    });
+    document.addEventListener("submit", (e) => {
+      const form = e.target.closest("#live form.finder");
+      if (!form) return;
+      e.preventDefault();
+      const url = new URL(form.action);
+      for (const [name, value] of new FormData(form)) if (value) url.searchParams.set(name, value);
+      visit(url.href);
+    });
+    // A changed list choice applies at once; typed words wait for the button or Enter.
+    document.addEventListener("change", (e) => { if (e.target.matches("#live .finder select, #live .finder input[type=hidden][name=date]")) e.target.form.requestSubmit(); });
+    addEventListener("popstate", () => { if (location.pathname === here) visit(location.href, { push: false }); });
+  }
+
+  /* ---------- Fill in saved contact details ---------- */
+  let details;
+  const fill = async (form) => {
+    if (form.dataset.filled) return;
+    form.dataset.filled = "1";
+    details ??= fetch("/api/site/requests?contact=1", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : {}), () => ({}));
+    const known = await details;
+    for (const name of ["name", "email", "phone"]) { const input = form.elements[name]; if (input && !input.value && known[name]) input.value = known[name]; }
+  };
+  const booking = document.querySelector('form#book[action^="/api/site/"]');
+  if (booking) fill(booking);
+  document.querySelectorAll("details.brief").forEach((d) => d.addEventListener("toggle", () => { const form = d.open && d.querySelector("form"); if (form) fill(form); }));
+})();
