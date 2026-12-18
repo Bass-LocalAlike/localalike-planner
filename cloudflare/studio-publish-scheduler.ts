@@ -2,7 +2,7 @@ import {signScheduler} from '../lib/platform/scheduler-security';
 import type {SchedulerEnv} from './meta-scheduler';
 
 type ScheduledRow={id:string;due:number};
-export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLISH_SCHEDULER_ENABLED?:string},send:typeof fetch=fetch) {
+export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLISH_SIGNING_KEY?:string;PLANNER_PUBLISH_SCHEDULER_ENABLED?:string},send:typeof fetch=fetch) {
  if(env.PLANNER_PUBLISH_SCHEDULER_ENABLED!=='true')return;
  const exists=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='studio_publishing'").first();
  if(!exists)return;
@@ -16,7 +16,7 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
   const body=check?'check:'+id:id;
   let code=0;
   try{
-   const signed=await signScheduler(body,env.PLANNER_META_SCHEDULER_SECRET||'');
+   const signed=await signScheduler(body,env.PLANNER_PUBLISH_SIGNING_KEY||env.PLANNER_META_SCHEDULER_SECRET||'');
    const response=await send('https://planner.localalike.com/api/internal/studio-publish',{
     method:'POST',redirect:'manual',body,signal:AbortSignal.timeout(55000),
     headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,
