@@ -1,3 +1,4 @@
+import {acceptOrder,orderLinks} from "@/lib/website/order-links";
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
@@ -19,10 +20,14 @@ function failure(error: unknown) {
   const known = error instanceof ContentError;
   return NextResponse.json({ error: known ? error.message : error instanceof SyntaxError ? "Invalid booking request." : "Booking storage is unavailable. Try again." }, { status: known ? error.status : error instanceof SyntaxError ? 400 : 503, headers });
 }
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const { canEdit } = await access(false);
-    return NextResponse.json({ orders: await listOrders(), canEdit, paymentsReady: stripeConfigured() && !!process.env.STRIPE_WEBHOOK_SECRET }, { headers });
+    const { user,canEdit } = await access(false);
+    const pipeline=await pageAccess(user.email,"sales.pipeline");
+    const orders=await listOrders(), id=req && new URL(req.url).searchParams.get("order");
+    if(id && !orders.some(o=>o.id===id)) orders.unshift(...await listOrders(1,id));
+    const links=pipeline.view?await orderLinks():{};
+    return NextResponse.json({ orders:orders.map(o=>({...o,booking:links[o.id]})), canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: stripeConfigured() && !!process.env.STRIPE_WEBHOOK_SECRET }, { headers });
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {
@@ -32,6 +37,11 @@ export async function POST(request: Request) {
     if (!request.headers.get("content-type")?.includes("application/json")) throw new ContentError("JSON required.", 415);
     const text = await request.text();
     if (text.length > 8000) throw new ContentError("Request is too large.", 413);
-    return NextResponse.json({ order: await updateHandling(user.email, JSON.parse(text)) }, { headers });
+    const body=JSON.parse(text)
+    if(body.action==="accept"){
+      if(!(await pageAccess(user.email,"sales.pipeline")).edit)throw new ContentError("Pipeline edit access required.",403)
+      return NextResponse.json({booking:await acceptOrder(user.email,body.id)},{headers})
+    }
+    return NextResponse.json({ order: await updateHandling(user.email, body) }, { headers });
   } catch (error) { return failure(error); }
 }

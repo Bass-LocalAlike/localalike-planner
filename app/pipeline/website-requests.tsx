@@ -6,35 +6,41 @@ import type { Lead } from "@/lib/website/requests";
 import { Button } from "@/components/ui/button";
 type Library = { name: string; images: string[] };
 const path = "/api/website/requests";
-export default function WebsiteRequests({ refresh }: { refresh: () => void }) {
+export default function WebsiteRequests({ refresh, expanded=false }: { refresh: () => void; expanded?:boolean }) {
   const [data, set] = useState<{
-      items: Lead[];
+      items: Lead[]; page:number; total:number; fresh:number;
       library: Library[];
       edit: boolean;
     }>(),
     [message, msg] = useState(""),
     [busy, setBusy] = useState(false);
-  async function load() {
+  async function load(page=data?.page||0) {
     try {
-      const r = await fetch(path, { cache: "no-store" });
-      if (r.ok) set(await r.json());
-      else if (r.status !== 403) msg("Unable to load requests.");
+      const r = await fetch(path+"?page="+page, { cache: "no-store" });
+      if (r.ok) {set(await r.json());msg("")}
+      else {set(undefined);msg(r.status===403?"Website request access is restricted.":"Unable to load requests.")}
     } catch {
       msg("Website requests unavailable.");
     }
   }
   useEffect(() => {
-    void load();
-  }, []);
+    const update=()=>{if(!document.hidden && !document.querySelector("details[data-request][open]"))void load()};
+    document.addEventListener("visibilitychange",update);
+    if(!data) void load();
+    return ()=>document.removeEventListener("visibilitychange",update);
+  }, [data?.page]);
   if (!data) return message ? <p>{message}</p> : null;
   return (
-    <details className="panel" style={{ padding: 16 }}>
+    <details open={expanded} className="panel web-inbox" style={{ padding: 16 }}>
       <summary style={{ cursor: "pointer" }}>
-        Website requests · {data.items.filter((x) => !x.booking).length} new
+        Website requests · {data.fresh} new
       </summary>
+      <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button>
+      {data.total>40 && <span> <Button size="sm" disabled={busy||!data.page} onClick={()=>void load(data.page-1)}>Previous</Button> {data.page+1} / {Math.ceil(data.total/40)} <Button size="sm" disabled={busy||(data.page+1)*40>=data.total} onClick={()=>void load(data.page+1)}>Next</Button></span>}
+      {!data.items.length && <p>No website requests yet.</p>}
       <p role="status">{message}</p>
       {data.items.map((l) => (
-        <details key={l.id + "-" + l.revision} style={{ padding: 12 }}>
+        <details data-request key={l.id + "-" + l.revision} style={{ padding: 12 }}>
           <summary>
             <WebsiteSource label={l.share?"Website · Proposal shared":"Website · No shared proposal"}/> {l.day} · {l.name} · {l.title} ·{" "}
             {l.confirmed
@@ -50,6 +56,8 @@ export default function WebsiteRequests({ refresh }: { refresh: () => void }) {
             {l.kind === "interest" && `· ${l.people} / ${l.minimum} interested`}
           </p>
           <p>{l.note}</p>
+          {l.booking && <a className="la-web-source" href={"/pipeline?booking="+encodeURIComponent(l.booking)}>Open booking · {l.booking}</a>}
+          {l.order_id && <a className="la-web-source" href={"/bookings?order="+encodeURIComponent(l.order_id)}>Check order</a>}
           {l.share && (
             <p>
               <a href={"/proposal/" + l.share} target="_blank" rel="noreferrer">
@@ -87,15 +95,15 @@ export default function WebsiteRequests({ refresh }: { refresh: () => void }) {
                         "Save failed",
                     );
                   await load();
-                  if (action === "accept") refresh();
+                  refresh();
                   msg(
                     action === "publish"
                       ? "Proposal shared in My trips."
                       : "Saved.",
                   );
-                } catch {
+                } catch (err) {
                   msg(
-                    "Unable to save. Check the fields and reload before retrying.",
+                    err instanceof Error ? err.message : "Unable to save. Reload before retrying.",
                   );
                 } finally {
                   setBusy(false);
@@ -105,7 +113,7 @@ export default function WebsiteRequests({ refresh }: { refresh: () => void }) {
               <input type="hidden" name="id" value={l.id} />
               <input type="hidden" name="revision" value={l.revision} />
               {!l.booking && (
-                <Button type="submit" value="accept" disabled={busy}>
+                <Button type="submit" formNoValidate value="accept" disabled={busy}>
                   Add to Sales pipeline
                 </Button>
               )}

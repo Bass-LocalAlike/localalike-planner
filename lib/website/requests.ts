@@ -41,6 +41,7 @@ export async function requests() {
     .batch(
       [
         schema,
+        "CREATE TABLE IF NOT EXISTS website_order_links(order_id TEXT PRIMARY KEY,booking TEXT NOT NULL)",
         "CREATE TABLE IF NOT EXISTS website_transfer(code TEXT PRIMARY KEY,profile TEXT UNIQUE NOT NULL,expires INTEGER NOT NULL)",
         "CREATE INDEX IF NOT EXISTS web_profile ON website_requests(profile)",
         "CREATE INDEX IF NOT EXISTS web_share ON website_requests(share)",

@@ -21,7 +21,7 @@ export const DEPARTMENTS=[
  {id:'executive',name:'C-Levels',hub:'Executive Work Hub',description:'Company direction, oversight and executive decisions.',tools:['Personalized Dashboard','My Approvals']},
  {id:'marketing',name:'Marketing',hub:'Marketing Work Hub',description:'Marketing requests, content and creative production.',tools:['Studio','Task Management','Ideation','KPI Performance']},
  {id:'central',name:'Central Team',hub:'Central Work Hub',description:'Company support, shared services and coordination.',tools:['Team Management','Shared Documents','SOPs & Policies','Invoices & Payments']},
- {id:'sales',name:'Sales',hub:'Sales Work Hub',description:'Leads, customers, proposals and bookings.',tools:['Sales Pipeline','Sales Performance','Leads']},
+ {id:'sales',name:'Sales',hub:'Sales Work Hub',description:'Leads, customers, proposals and bookings.',tools:['Sales Pipeline','Bookings','Proposals & Quotations','Itinerary','Sales Performance','Leads']},
  {id:'operations',name:'Operations',hub:'Operations Work Hub',description:'Itinerary preparation, tour readiness and delivery.',tools:['Itinerary','Operations Itinerary','Operation','Bookings & Departures','Suppliers & Communities']},
  {id:'projects',name:'Project Teams',hub:'Project Work Hub',description:'Project planning, execution, milestones and handovers.',tools:['Project Performance','Project Reports','Marketing Tracks']},
 ] as const;

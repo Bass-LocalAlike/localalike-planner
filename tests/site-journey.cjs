@@ -109,6 +109,16 @@ async function test() {
     email: "mock@example.invalid",
     phone: "0812345678",
   };
+  const {executeDatabaseAction}=await import("../lib/sales-master/database-engine.mjs")
+  const headers=JSON.parse(fs.readFileSync("tests/sales-master-headers.json"))
+  let state=Object.fromEntries(Object.entries(headers).filter(([,h])=>h.length).map(([name,h])=>[name,{headers:h,rows:[Array(h.length).fill("")],columnValidations:{},calculatedFields:[]}]))
+  for(const [name,h] of Object.entries({CUSTOMERS:["Customer ID","Customer / Organization"],CONTACTS:["Contact ID","Customer ID","Full Name"],SETTINGS:["Setting","Value"]}))state[name]??={headers:h,rows:[],columnValidations:{},calculatedFields:[]}
+  stubs["@/lib/access"].getRole=async()=>"sales_staff"
+  stubs["@/lib/sales-master/server"].callMaster=async body=>{
+    const run=executeDatabaseAction(state,body)
+    state=run.state
+    return run.result
+  }
   const first = await post(brief);
   assert.equal(first.status, 303, await first.clone().text());
   const token = first.headers.get("set-cookie").split(";")[0].split("=")[1];
@@ -120,12 +130,15 @@ async function test() {
     (await post({ action: "accept", id, revision: 0 }, "", true)).status,
     200,
   );
-  assert.equal(get().booking, "fixture");
+  const booking=get().booking;
+  assert.ok(booking);
+  assert.equal((await post({action:"accept",id,revision:1},"",true)).status,200)
+  assert.equal(get().booking,booking);
   const {annotateWebsite} = load(path.resolve("lib/website/origin.ts"));
   async function checkSource(expected) {
-    const tables = {"SALES PIPELINE":{rows:[{id:"fixture",values:{}},{id:"other",values:{}}]}};
+    const tables = {"SALES PIPELINE":{rows:[{id:booking,values:{}},{id:"other",values:{}}]}};
     for (const name of ["TOUR OPERATIONS","ITINERARY BOARD","INVOICES","TASKS & FOLLOWUPS"])
-      tables[name]={rows:[{id:"child",values:{"Booking ID":"fixture"}}]};
+      tables[name]={rows:[{id:"child",values:{"Booking ID":booking}}]};
     await annotateWebsite(tables);
     for (const t of Object.values(tables)) assert.equal(t.rows[0].website,expected);
     assert.equal(tables["SALES PIPELINE"].rows[1].website,"unlinked");
@@ -208,8 +221,32 @@ async function test() {
   stubs['@/lib/access'].pageAccess=async(_,k)=>({view:k==="marketing.website",edit:false})
   assert.equal((await (await cms.GET()).json()).canRequests,false)
   assert.equal((await save(3,false)).status,403)
+  for(const kind of ["corporate","private"]){
+    assert.equal((await post({...brief,kind,trip:"",email:kind+"@example.invalid"})).status,303)
+  }
+  const policy=load(path.resolve("lib/page-permissions.ts"))
+  for(const role of ["sales_head","sales_staff"]){
+    for(const level of ["edit","read","none"])
+      assert.equal(policy.permissionsFor(role,{"sales.pipeline":level})["website.bookings"],level)
+    assert.equal(policy.permissionsFor(role,{"website.bookings":"none"})["website.bookings"],"none")
+  }
+  const orders=load(path.resolve("lib/website/orders.ts"))
+  const links=load(path.resolve("lib/website/order-links.ts"))
+  const order=orders.newOrderId("2099-01-01")
+  await orders.createOrder(order,trip,{quantity:2,unitAmount:10000,amount:20000,currency:"thb",travelDate:day,optionLabel:"Adult"},{name:"Test",email:"order@example.invalid",phone:"0812345678",note:""})
+  await assert.rejects(()=>links.acceptOrder("sales@example.invalid",order))
+  const event={orderId:order,session:"fixture",outcome:"paid",amount:20000,currency:"thb",paymentIntent:"fixture"}
+  assert.equal(await orders.applyPaymentEvent(event),"paid")
+  assert.equal(await orders.applyPaymentEvent(event),"paid")
+  const savedId=await links.acceptOrder("sales@example.invalid",order)
+  assert.ok(savedId && savedId!==booking)
+  assert.equal(await links.acceptOrder("sales@example.invalid",order),savedId)
+  assert.equal((await links.orderLinks())[order],savedId)
+  const handled=await orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"contacted",staffNote:"follow up"})
+  assert.equal(handled.handling,"contacted")
+  await assert.rejects(()=>orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"cancelled"}))
   db.exec("DROP TABLE website_requests")
-  const missing={"SALES PIPELINE":{rows:[{id:"fixture",values:{}}]}}
+  const missing={"SALES PIPELINE":{rows:[{id:booking,values:{}}]}}
   await annotateWebsite(missing)
   assert.equal(missing["SALES PIPELINE"].rows[0].website,"unknown")
   stubs['@/lib/access'].pageAccess=async()=>({view:false,edit:false})

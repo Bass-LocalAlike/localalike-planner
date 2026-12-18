@@ -23,22 +23,24 @@ async function access() {
   if (pipeline.view && bookings.view)
     return { email: user.email, edit: pipeline.edit && bookings.edit };
 }
-export async function GET() {
+export async function GET(req: Request) {
   const user = await access();
   if (!user) return reply({}, 403);
   const db = await requests();
+  const page=Math.min(100000,Math.max(0,parseInt(req?new URL(req.url).searchParams.get("page")||"0":"0",10)||0));
+  const counts=await db.prepare("SELECT count(*) total,count(CASE WHEN booking='' THEN 1 END) fresh FROM website_requests").first<{total:number,fresh:number}>();
   const leads = await db
     .prepare(
       "SELECT " +
         fields.replace("profile,", "") +
-        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY created DESC LIMIT 150",
+        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY (booking='') DESC, created DESC,id DESC LIMIT 40 OFFSET ?",
     )
-    .all();
+    .bind(page*40).all();
   const library = assembleSite(await readDocs()).trips.map((t) => ({
     name: t.place || t.title,
     images: t.images,
   }));
-  return reply({ items: leads.results, library, edit: user.edit });
+  return reply({ items: leads.results, page, total:counts?.total, fresh:counts?.fresh, library, edit: user.edit });
 }
 export async function POST(req: Request) {
   const user = await access();
@@ -56,6 +58,8 @@ export async function POST(req: Request) {
     .bind(v("id"), Number(v("revision")))
     .first<Lead>();
   if (!l) return reply({ error: "Reload this request." }, 409);
+  if (v("action")==="accept" && l.booking) return reply({ok:true});
+  if (!["accept","publish","draft"].includes(v("action"))) return reply({},400);
   if (v("action") === "accept" && !l.booking) {
     const clean = (s: string) => s.replace(/^[=+@-]/, "'$&");
     const result = await callMaster({

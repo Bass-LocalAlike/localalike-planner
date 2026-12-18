@@ -1157,3 +1157,6 @@ Project ownership requires a server-managed __projectOwners entry intersected wi
 
 ### Marketing Website overview
 Cloudflare Worker 482d2cd0-3db5-4680-8e00-f77c50b193a5 replaced b9250300-b52c-44e1-aff8-20bd4907b32f. Gateway unchanged. No schema migration. Website inventory uses saved published flags and revision zero indicates seed content. Request and proposal states join on booking IDs after permission checks. Run node tests/site-journey.cjs and npm run check. Production reload showed 32 published items. Use previous Worker version for rollback. Reconcile this local branch with GitHub before another release.
+
+### Website sales handoff
+Cloudflare Worker 35f29915-278a-48eb-9d67-8101cd5e7d48 replaced 482d2cd0-3db5-4680-8e00-f77c50b193a5. Keep website_order_links on rollback. Sales staff and heads inherit website booking access up to their pipeline access unless independently restricted. Sales Work Hub and Proposals share the request inbox. Sales Bookings includes website orders. Acceptance creates a pipeline record with a stable request ID. Winning, itinerary and finance actions retain their own approval and evidence requirements. Run node tests/site-journey.cjs and npm run test:sales-database. No live payments or customer mutations tested.

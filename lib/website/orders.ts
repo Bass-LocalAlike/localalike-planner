@@ -78,8 +78,8 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
   return next;
 }
 
-export async function listOrders(limit = 300): Promise<Order[]> {
-  const db = await database(), result = await db.prepare(`SELECT ${COLUMNS} FROM website_orders ORDER BY created_at DESC LIMIT ?`).bind(Math.min(500, Math.max(1, limit))).all<Row>();
+export async function listOrders(limit = 300,id?:string): Promise<Order[]> {
+  const db = await database(), result = id ? await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(id).all<Row>() : await db.prepare(`SELECT ${COLUMNS} FROM website_orders ORDER BY created_at DESC LIMIT ?`).bind(Math.min(500, Math.max(1, limit))).all<Row>();
   return (result.results || []).map(toOrder);
 }
 /** Staff follow-up only: handling state and note. */

@@ -10,7 +10,7 @@ export async function annotateWebsite(tables?: Record<string, MasterTable>) {
   const links = new Map<string,boolean>()
   try {
     const db = await requests()
-    const result = await db.prepare("SELECT booking, max(CASE WHEN share<>'' THEN 1 ELSE 0 END) AS shared FROM website_requests WHERE booking<>'' GROUP BY booking").all<{booking:string,shared:number}>()
+    const result = await db.prepare("SELECT booking, max(CASE WHEN share<>'' THEN 1 ELSE 0 END) AS shared FROM website_requests WHERE booking<>'' GROUP BY booking UNION ALL SELECT booking,0 AS shared FROM website_order_links").all<{booking:string,shared:number}>()
     for (const item of result.results) links.set(item.booking,!!item.shared)
   } catch {
     for (const {row} of rows) row.website='unknown'

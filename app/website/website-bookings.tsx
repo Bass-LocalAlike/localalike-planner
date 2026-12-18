@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import type { HandlingState, Order, PaymentState } from "@/lib/website/orders";
+import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
 
 const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
@@ -15,23 +15,39 @@ const money = (order: Order) => `${(order.amount / 100).toLocaleString("en-US", 
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
-export default function WebsiteBookings() {
+type Order=RawOrder & {booking?:string}
+export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
+  const [canLink,allowLink]=useState(false),[search,query]=useState("");
+  async function accept(id:string){
+    setSaving(true);
+    try{
+      const r=await fetch("/api/website/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"accept",id})})
+      const data=await r.json() as {error?:string,booking?:string}
+      if(!r.ok || !data.booking)throw Error(data.error||"Check the pipeline before retrying.")
+      setOrders(rows=>rows.map(o=>o.id===id?{...o,booking:data.booking}:o))
+    }catch(e){toast.error(e instanceof Error?e.message:"Check the pipeline before retrying.")}
+    finally{setSaving(false)}
+  }
   const [orders, setOrders] = useState<Order[]>([]), [canEdit, setCanEdit] = useState(false), [ready, setReady] = useState(true);
-  const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState<"open" | "paid" | "all">("open");
+  const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open");
   const [openId, setOpenId] = useState(""), [handling, setHandling] = useState<HandlingState>("new"), [note, setNote] = useState(""), [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const response = await fetch("/api/website/orders", { cache: "no-store" }), body = await response.json() as { orders?: Order[]; canEdit?: boolean; paymentsReady?: boolean; error?: string };
+      const id=new URLSearchParams(location.search).get("order");
+      const response = await fetch("/api/website/orders"+(id?"?order="+encodeURIComponent(id):""), { cache: "no-store" }), body = await response.json() as { orders?: Order[]; canLink?:boolean; canEdit?: boolean; paymentsReady?: boolean; error?: string };
       if (!response.ok || !body.orders) throw new Error(body.error || "Bookings could not be loaded.");
+      allowLink(!!body.canLink);
+      const selected=body.orders.find(o=>o.id===id);
+      if(selected){setOpenId(selected.id);setHandling(selected.handling);setNote(selected.staffNote)}
       setOrders(body.orders); setCanEdit(!!body.canEdit); setReady(!!body.paymentsReady);
     } catch (problem) { setError(problem instanceof Error ? problem.message : "Bookings could not be loaded."); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const shown = useMemo(() => orders.filter((order) => filter === "all" || (filter === "paid" ? order.payment === "paid" || order.payment === "review" : (order.payment === "paid" || order.payment === "review") && (order.handling === "new" || order.handling === "contacted"))), [orders, filter]);
+  const shown = useMemo(() => orders.filter(o=>[o.id,o.tripTitle,o.customerName,o.travelDate,o.customerEmail].join(" ").toLowerCase().includes(search.trim().toLowerCase())).filter((order) => filter === "all" || (filter === "paid" ? order.payment === "paid" || order.payment === "review" : (order.payment === "paid" || order.payment === "review") && (order.handling === "new" || order.handling === "contacted"))), [orders, filter, search]);
   const current = orders.find((order) => order.id === openId) || null;
   const dirty = !!current && (handling !== current.handling || note !== current.staffNote);
   function open(order: Order) { if (dirty && !window.confirm("Discard the changes you have not saved?")) return; setOpenId(order.id); setHandling(order.handling); setNote(order.staffNote); }
@@ -44,7 +60,7 @@ export default function WebsiteBookings() {
       const body = await response.json() as { order?: Order; error?: string };
       if (!response.ok || !body.order) throw new Error(body.error || "The change could not be saved.");
       const saved = body.order;
-      setOrders((list) => list.map((order) => order.id === saved.id ? saved : order)); setHandling(saved.handling); setNote(saved.staffNote);
+      setOrders((list) => list.map((order) => order.id === saved.id ? {...order,...saved} : order)); setHandling(saved.handling); setNote(saved.staffNote);
       toast.success("Saved");
     } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
     finally { setSaving(false); }
@@ -56,6 +72,7 @@ export default function WebsiteBookings() {
     {!ready && <p className="wm-notice">Online payment is not switched on yet: the Stripe keys have not been added to this deployment, so the website shows each trip's booking link instead of the payment form.</p>}
     <div className="wm-grid">
       <aside className="wm-list" aria-label="Bookings">
+        <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
         <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
         {shown.map((order) => <button key={order.id} className={`wm-row ${openId === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{order.travelDate || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
         {!shown.length && <p className="wm-hint">{filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
@@ -65,8 +82,9 @@ export default function WebsiteBookings() {
           <header className="wm-editor-head"><div><h2>{current.customerName}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
+          {current.booking?<a className="la-web-source" href={"/pipeline?booking="+encodeURIComponent(current.booking)}>Open Sales booking · {current.booking}</a>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Add paid order to pipeline</Button>}
           <dl className="wm-facts">
-            <div><dt>Source</dt><dd><WebsiteSource label="Website · Private booking"/></dd></div><div><dt>Trip</dt><dd><a href={`/site/trips/p/${current.tripSlug}`} target="_blank" rel="noreferrer">{current.tripTitle}</a></dd></div>
+            <div><dt>Source</dt><dd><WebsiteSource label="Website · Order"/></dd></div><div><dt>Trip</dt><dd>{["corporate","private"].includes(current.tripSlug)?current.tripTitle:<a href={`/site/trips/p/${current.tripSlug}` } target="_blank" rel="noreferrer">{current.tripTitle}</a>}</dd></div>
             <div><dt>Option</dt><dd>{current.optionLabel || "-"}</dd></div>
             <div><dt>Travel date</dt><dd>{current.travelDate || "-"}</dd></div>
             <div><dt>Guests</dt><dd>{current.quantity}</dd></div>

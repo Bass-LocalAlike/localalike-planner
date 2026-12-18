@@ -61,8 +61,8 @@ export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={
   marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.content_studio","marketing.calendar","marketing.leads","marketing.comments","marketing.engagement","marketing.reports"],"edit")}),
   marketing_outsource:preset({...grant(["marketing.content_studio","marketing.calendar","marketing.assets","marketing.tasks"],"edit"),"marketing.projects":"read","marketing.team":"read"}),
   marketing_internal:preset({"marketing.ugc":"edit",...grant(["marketing.overview","marketing.projects","marketing.exhibitions","marketing.content_studio","marketing.calendar","marketing.join_tour","marketing.ideation","marketing.tasks","marketing.team","marketing.operation_log","marketing.leads","marketing.competition","marketing.assets"],"edit"),"project.marketing_tracks":"read"}),
-  sales_head:preset({"marketing.ugc":"edit",...grant(["sales.performance","sales.pipeline","sales.itinerary","marketing.leads","marketing.join_tour"],"edit")}),
-  sales_staff:preset({"marketing.ugc":"edit","sales.performance":"read","sales.pipeline":"edit","sales.itinerary":"edit","marketing.leads":"read","marketing.join_tour":"read"}),
+  sales_head:preset({"website.bookings":"edit","marketing.ugc":"edit",...grant(["sales.performance","sales.pipeline","sales.itinerary","marketing.leads","marketing.join_tour"],"edit")}),
+  sales_staff:preset({"website.bookings":"edit","marketing.ugc":"edit","sales.performance":"read","sales.pipeline":"edit","sales.itinerary":"edit","marketing.leads":"read","marketing.join_tour":"read"}),
   project_head:preset({...grant(projectAll,"edit"),"marketing.calendar":"read","marketing.join_tour":"read"}),
   project_staff:preset({"project.performance":"read","project.operation":"edit","project.reports":"read","project.marketing_tracks":"edit","marketing.calendar":"read"}),
   custom:preset({}),
@@ -75,7 +75,13 @@ export function normalizeRole(value:string):RolePreset{
   return "custom";
 }
 export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
-  return {...ROLE_PERMISSIONS[normalizeRole(role)],...(overrides||{})};
+  const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{})};
+  if(preset==="sales_head"||preset==="sales_staff"){
+    const pipeline=result["sales.pipeline"];
+    if(!overrides || !Object.hasOwn(overrides,"website.bookings")) result["website.bookings"]=pipeline;
+    if(pipeline==="none" || (pipeline==="read" && result["website.bookings"]==="edit")) result["website.bookings"]=pipeline;
+  }
+  return result;
 }
 export function canView(permissions:Partial<PermissionMap>|null|undefined,key:PageKey){return permissions?.[key]==="read"||permissions?.[key]==="edit";}
 export function canEdit(permissions:Partial<PermissionMap>|null|undefined,key:PageKey){return permissions?.[key]==="edit";}

@@ -89,3 +89,8 @@
 .website-manager :focus-visible{outline:2px solid #689dff;outline-offset:-2px}
 @media(prefers-reduced-motion:no-preference){.wm-horizon button,.wm-results a,.website-manager .wm-tabs button{transition:transform .16s,box-shadow .16s}.wm-horizon button:hover,.wm-results a:hover,.website-manager .wm-tabs button:hover{transform:translateY(-1px);box-shadow:0 4px 14px #637dff40}}
 @media(max-width:640px){.wm-results>div{grid-template-columns:1fr auto 32px}.wm-results button{grid-column:1/-1}.wm-horizon{padding:14px;background-position:center;background-size:180% 150%}.wm-tools{grid-template-columns:1fr}.wm-horizon button{padding:6px 10px}}
+.web-inbox summary{cursor:pointer;font-weight:550;padding:8px 0}
+.web-inbox details{border-top:1px solid var(--border);overflow-wrap:anywhere}
+.web-inbox p{margin:8px 0;font-size:14px}
+.web-inbox :is(input:not([type=checkbox]),textarea){background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:9px;max-width:100%;padding:9px}
+.web-inbox a{color:var(--primary);margin-inline-end:12px}
