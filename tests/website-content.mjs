@@ -46,9 +46,23 @@ for(const post of site.posts)assert.equal(full(['update',post.slug]).status,200,
 assert.equal(full(['trips']).status,200);assert.equal(full(['update']).status,200);
 // Links back to the old site's own pages stay inside the new site.
 assert.ok(!full(['contact']).html.includes('href="https://www.localalike.com/service"'));
+// ---------- long lists: twenty at a time ----------
+const many=Array.from({length:45},(_,i)=>validateTrip({slug:`many-${i}`,title:`Many ${i}`,kind:i%2?'Odd':'Even',region:'North',optionName:'Dates',options:[],description:'x',images:[],published:true}));
+const longSite={...site,trips:many,posts:Array.from({length:21},(_,i)=>({slug:`p-${i}`,title:`Post ${i}`,date:'2026-01-01',excerpt:'',image:'',sections:[],published:true,order:0}))};
+const listPage=(path,query)=>renderSite({site:longSite,base:'/site',today:'2026-12-17',indexable:true,origin:'https://www.localalike.com'},path,new URLSearchParams(query)).html;
+const cards=html=>[...html.matchAll(/class="panel trip-card" href="([^"]+)"/g)].map(m=>m[1]);
+const shownTrips=[1,2,3].map(n=>cards(listPage(['trips'],`page=${n}`)));
+assert.deepEqual(shownTrips.map(list=>list.length),[20,20,5]);assert.equal(new Set(shownTrips.flat()).size,45,'every trip appears once');
+for(const odd of ['','page=0','page=-3','page=x'])assert.deepEqual(cards(listPage(['trips'],odd)),shownTrips[0],odd);
+assert.deepEqual(cards(listPage(['trips'],'page=99')),shownTrips[2],'past the end shows the last page');
+const filtered=listPage(['trips'],'kind=Odd&lang=th&page=2');
+assert.equal(cards(filtered).length,2);assert.ok(filtered.includes('href="/site/trips?kind=Odd&amp;lang=th#list"')&&!filtered.includes('rel="next"'),'filters and language stay in page links');
+assert.ok(listPage(['trips'],'page=2').includes('<link rel="canonical" href="https://www.localalike.com/site/trips?page=2">')&&listPage(['trips'],'').includes('<link rel="canonical" href="https://www.localalike.com/site/trips">'));
+assert.ok(!listPage(['trips'],'q="><script>x').includes('<script>x'));
+assert.deepEqual([1,2].map(n=>cards(listPage(['update'],`page=${n}`)).length),[20,1]);
 // ---------- bookings and Stripe ----------
 const {MAX_GUESTS,bookableOptions,quoteBooking}=await import('../lib/website/model.ts');
-const {checkoutParams,signPayload,verifyWebhook,paymentSetup}=await import('../lib/website/stripe.ts');
+const {checkoutParams,enabledMethods,signPayload,verifyWebhook,paymentSetup}=await import('../lib/website/stripe.ts');
 assert.deepEqual(paymentSetup({}),{secretKey:'missing',webhookSecret:'missing',ready:false});
 assert.deepEqual(paymentSetup({STRIPE_SECRET_KEY:'sk_test_x',STRIPE_WEBHOOK_SECRET:'whsec_x'}),{secretKey:'test',webhookSecret:'set',ready:true});
 assert.deepEqual(paymentSetup({STRIPE_SECRET_KEY:'rk_live_x'}),{secretKey:'live',webhookSecret:'missing',ready:false});
@@ -72,6 +86,11 @@ for(const date of ['','2026-12-17','2020-01-01','10/01/2027','2027-13-45'])asser
 const params=checkoutParams({orderId:'LA-261217-0A1B2C3D',name:bookTrip.title,description:'20 March 2027',unitAmount:quote.unitAmount,quantity:quote.quantity,currency:'thb',email:'a@example.com',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no'});
 assert.equal(params.get('mode'),'payment');assert.equal(params.get('line_items[0][price_data][unit_amount]'),'150050');assert.equal(params.get('line_items[0][quantity]'),'3');
 assert.equal(params.get('client_reference_id'),'LA-261217-0A1B2C3D');assert.equal(params.get('metadata[order_id]'),'LA-261217-0A1B2C3D');assert.equal(params.get('line_items[0][price_data][currency]'),'thb');
+// Stripe picks the methods (cards, PromptPay, wallets); these settings would hide PromptPay.
+assert.ok(![...params.keys()].some(key=>/^payment_method_types|setup_future_usage|capture_method/.test(key)));
+const on={available:true,display_preference:{value:'on'}},off={available:true,display_preference:{value:'off'}};
+assert.deepEqual(enabledMethods({data:[{id:'a',active:true,is_default:false,alipay:on},{id:'b',name:'Default',active:true,is_default:true,application:null,card:on,promptpay:on,link:off,grabpay:{available:false,display_preference:{value:'on'}}}]}),['card','promptpay']);
+for(const bad of [null,{},{data:[]},{data:[null]},{data:[{is_default:true,active:false,card:on}]},{error:{message:'no'}}])assert.equal(enabledMethods(bad),null);
 // Webhook signatures: exact body, right secret, recent timestamp.
 const payload='{"type":"checkout.session.completed"}',secret='whsec_test_only',at=1800000000,sig=await signPayload(secret,at,payload);
 assert.equal(await verifyWebhook(payload,`t=${at},v1=${sig}`,secret,at+10),true);

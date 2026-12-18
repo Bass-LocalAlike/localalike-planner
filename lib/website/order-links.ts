@@ -4,9 +4,11 @@ import {getRole} from '@/lib/access'
 import {ContentError} from './model'
 import {listOrders,validOrderId} from './orders'
 
-export async function orderLinks(){
-  const db=await requests()
-  const {results}=await db.prepare("SELECT order_id,booking FROM website_requests WHERE order_id<>'' UNION ALL SELECT order_id,booking FROM website_order_links").all<{order_id:string,booking:string}>()
+/** Sales bookings for the given orders only (one page at a time). */
+export async function orderLinks(ids:string[]):Promise<Record<string,string>>{
+  if(!ids.length) return {}
+  const db=await requests(), marks=ids.map((_,i)=>'?'+(i+1)).join(',')
+  const {results}=await db.prepare(`SELECT order_id,booking FROM website_requests WHERE order_id IN (${marks}) UNION ALL SELECT order_id,booking FROM website_order_links WHERE order_id IN (${marks})`).bind(...ids).all<{order_id:string,booking:string}>()
   return Object.fromEntries(results.map(x=>[x.order_id,x.booking]))
 }
 export async function acceptOrder(actor:string,id:string){

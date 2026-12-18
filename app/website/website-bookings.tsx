@@ -1,6 +1,9 @@
 "use client";
 import {WebsiteSource} from '@/app/website/source';
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ListPager } from "@/components/list-pager";
+import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
+import { pageWindow } from "@/lib/list-pager";
 import { Copy, RefreshCw, Save } from "lucide-react";
 import type { PaymentSetup } from "@/lib/website/stripe";
 import type { PaymentStatus } from "@/lib/website/payment-keys";
@@ -15,84 +18,101 @@ const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: 
 const FILTERS: { key: "open" | "paid" | "all"; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "all", label: "All" }];
 const KEY_STATE: Record<PaymentSetup["secretKey"], string> = { missing: "not added yet", invalid: "not a Stripe secret key (it should start with sk_test_ or sk_live_)", test: "added, test mode", live: "added, live mode" };
 const HOOK_STATE: Record<PaymentSetup["webhookSecret"], string> = { missing: "not added yet", invalid: "not a signing secret (it should start with whsec_)", set: "added" };
+const METHOD_LABEL: Record<string, string> = { card: "Cards", promptpay: "PromptPay", apple_pay: "Apple Pay", google_pay: "Google Pay", link: "Link", alipay: "Alipay", wechat_pay: "WeChat Pay", grabpay: "GrabPay" };
+const methodName = (key: string) => METHOD_LABEL[key] || key.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
 type Order=RawOrder & {booking?:string}
+type ListReply={orders:Order[];total:number;canLink?:boolean;canEdit?:boolean;payments?:PaymentStatus;canSetKeys?:boolean}
 export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
-  const [canLink,allowLink]=useState(false),[search,query]=useState("");
+  const [search,query]=useState("");
   async function accept(id:string){
     setSaving(true);
     try{
       const r=await fetch("/api/website/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"accept",id})})
       const data=await r.json() as {error?:string,booking?:string}
       if(!r.ok || !data.booking)throw Error(data.error||"Check the pipeline before retrying.")
-      setOrders(rows=>rows.map(o=>o.id===id?{...o,booking:data.booking}:o))
+      setPicked(o=>o?.id===id?{...o,booking:data.booking}:o);reload()
     }catch(e){toast.error(e instanceof Error?e.message:"Check the pipeline before retrying.")}
     finally{setSaving(false)}
   }
-  const [orders, setOrders] = useState<Order[]>([]), [canEdit, setCanEdit] = useState(false), [setup, setSetup] = useState<PaymentStatus | null>(null);
-  const [canSetKeys, setCanSetKeys] = useState(false), [secretKey, setSecretKey] = useState(""), [webhookSecret, setWebhookSecret] = useState(""), [keysBusy, setKeysBusy] = useState(false);
+  // What saving the keys answered; it is newer than the list's copy.
+  const [newSetup, setSetup] = useState<PaymentStatus | null>(null), [keysTurn, setKeysTurn] = useState(0);
+  const [secretKey, setSecretKey] = useState(""), [webhookSecret, setWebhookSecret] = useState(""), [keysBusy, setKeysBusy] = useState(false);
   async function sendKeys(payload: Record<string, string>, done: string) {
     setKeysBusy(true);
     try {
       const response = await fetch("/api/website/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), body = await response.json() as { payments?: PaymentStatus; error?: string };
       if (!response.ok || !body.payments) throw new Error(body.error || "Payment settings could not be saved.");
-      setSetup(body.payments); setSecretKey(""); setWebhookSecret(""); toast.success(done);
+      setSetup(body.payments); setMethods(undefined); setKeysTurn((value) => value + 1); setSecretKey(""); setWebhookSecret(""); toast.success(done);
     } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
     finally { setKeysBusy(false); }
   }
   const saveKeys = () => sendKeys({ ...(secretKey.trim() ? { secretKey: secretKey.trim() } : {}), ...(webhookSecret.trim() ? { webhookSecret: webhookSecret.trim() } : {}) }, "Stripe keys saved");
   const clearKeys = async () => { if (window.confirm("Remove the Stripe keys entered in Planner? Online payment stops unless keys are also set on the deployment.")) await sendKeys({ action: "clear" }, "Stripe keys removed"); };
   const webhookUrl = typeof location === "undefined" ? "" : `${location.origin}/api/stripe/webhook`;
-  const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open");
-  const [openId, setOpenId] = useState(""), [handling, setHandling] = useState<HandlingState>("new"), [note, setNote] = useState(""), [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open"), q = useSettled(search.trim());
+  const filters = new URLSearchParams({ filter, q }).toString(), [page, setPage] = useFilteredPage(filters);
+  const { body, error, loading, reload } = useServerPage<ListReply>("/api/website/orders?" + filters + "&page=" + page, "Bookings could not be loaded.");
+  const orders = body?.orders || [], canEdit = !!body?.canEdit, canLink = !!body?.canLink, canSetKeys = !!body?.canSetKeys, setup = newSetup || body?.payments || null;
+  const pager = { ...pageWindow(body?.total || 0, page), total: body?.total || 0, setPage }, listTop = useRef<HTMLElement>(null);
+  // undefined while loading; null when Stripe's settings could not be read.
+  const [methods, setMethods] = useState<string[] | null | undefined>(undefined);
+  const hasKey = setup?.secretKey === "test" || setup?.secretKey === "live";
+  useEffect(() => {
+    if (!hasKey) return;
+    const controller = new AbortController();
+    void fetch("/api/website/payments", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => response.ok ? (await response.json() as { methods?: string[] | null }).methods ?? null : null)
+      .catch(() => null)
+      .then((found) => { if (!controller.signal.aborted) setMethods(found); });
+    return () => controller.abort();
+  }, [hasKey, keysTurn]);
+  const [picked, setPicked] = useState<Order | null>(null), [handling, setHandling] = useState<HandlingState>("new"), [note, setNote] = useState(""), [saving, setSaving] = useState(false);
+  const show = useCallback((order: Order) => { setPicked(order); setHandling(order.handling); setNote(order.staffNote); }, []);
+  // A link from Sales opens one booking, whichever page it is on.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("order");
+    if (!id) return;
+    const controller = new AbortController();
+    void fetch("/api/website/orders?order=" + encodeURIComponent(id), { cache: "no-store", signal: controller.signal })
+      .then(async (response) => { const reply = await response.json() as { order?: Order; error?: string }; if (!response.ok || !reply.order) throw new Error(reply.error || "Try again."); if (!controller.signal.aborted) show(reply.order); })
+      .catch((problem) => { if (!controller.signal.aborted) toast.error("Booking not opened", { description: problem instanceof Error ? problem.message : "Try again." }); });
+    return () => controller.abort();
+  }, [show]);
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
-    try {
-      const id=new URLSearchParams(location.search).get("order");
-      const response = await fetch("/api/website/orders"+(id?"?order="+encodeURIComponent(id):""), { cache: "no-store" }), body = await response.json() as { orders?: Order[]; canLink?:boolean; canEdit?: boolean; payments?: PaymentStatus; canSetKeys?: boolean; error?: string };
-      if (!response.ok || !body.orders) throw new Error(body.error || "Bookings could not be loaded.");
-      allowLink(!!body.canLink);
-      const selected=body.orders.find(o=>o.id===id);
-      if(selected){setOpenId(selected.id);setHandling(selected.handling);setNote(selected.staffNote)}
-      setOrders(body.orders); setCanEdit(!!body.canEdit); setSetup(body.payments || null); setCanSetKeys(!!body.canSetKeys);
-    } catch (problem) { setError(problem instanceof Error ? problem.message : "Bookings could not be loaded."); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-
-  const shown = useMemo(() => orders.filter(o=>[o.id,o.tripTitle,o.customerName,o.travelDate,o.customerEmail].join(" ").toLowerCase().includes(search.trim().toLowerCase())).filter((order) => filter === "all" || (filter === "paid" ? order.payment === "paid" || order.payment === "review" : (order.payment === "paid" || order.payment === "review") && (order.handling === "new" || order.handling === "contacted"))), [orders, filter, search]);
-  const current = orders.find((order) => order.id === openId) || null;
+  // The open booking stays open when the list moves on. Payment news for the same revision shows at once.
+  const fresh = orders.find((order) => order.id === picked?.id), current = fresh && fresh.revision === picked?.revision ? fresh : picked;
   const dirty = !!current && (handling !== current.handling || note !== current.staffNote);
-  function open(order: Order) { if (dirty && !window.confirm("Discard the changes you have not saved?")) return; setOpenId(order.id); setHandling(order.handling); setNote(order.staffNote); }
+  function open(order: Order) { if (dirty && (order.id === picked?.id || !window.confirm("Discard the changes you have not saved?"))) return; show(order); }
 
   async function save() {
     if (!current || saving) return;
     setSaving(true);
     try {
       const response = await fetch("/api/website/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: current.id, revision: current.revision, handling, staffNote: note }) });
-      const body = await response.json() as { order?: Order; error?: string };
-      if (!response.ok || !body.order) throw new Error(body.error || "The change could not be saved.");
-      const saved = body.order;
-      setOrders((list) => list.map((order) => order.id === saved.id ? {...order,...saved} : order)); setHandling(saved.handling); setNote(saved.staffNote);
+      const reply = await response.json() as { order?: Order; error?: string };
+      if (!response.ok || !reply.order) throw new Error(reply.error || "The change could not be saved.");
+      show({ ...current, ...reply.order }); reload();
       toast.success("Saved");
     } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
     finally { setSaving(false); }
   }
 
-  if (error) return <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div>;
-  if (loading && !orders.length) return <div className="wm-empty">Loading bookings…</div>;
+  if (!body) return error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading bookings…</div>;
   return <>
     {setup && <section className="wm-notice wm-setup" aria-label="Online payment setup">
       <strong>{!setup.ready ? "Online payment is off" : setup.webhookSecret === "invalid" ? "Check the webhook signing secret" : setup.secretKey === "test" ? "Online payment is on in test mode" : "Online payment is on"}</strong>
-      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Only Stripe test cards work and no real money moves. Enter the live keys to take real payments." : "Visitors can pay for trips on the website."}</p>
+      <p>{!setup.ready ? "Until both Stripe keys are added, the website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : setup.secretKey === "test" ? "Only Stripe test payments work and no real money moves. Enter the live keys to take real payments." : "Visitors can pay for trips on the website."}</p>
       <ul>
         <li>Secret key: {KEY_STATE[setup.secretKey]}{setup.secretKey !== "missing" && (setup.stored.secretKey ? ", entered in Planner" : ", from the deployment settings")}</li>
         <li>Webhook signing secret: {HOOK_STATE[setup.webhookSecret]}{setup.webhookSecret !== "missing" && (setup.stored.webhookSecret ? ", entered in Planner" : ", from the deployment settings")}</li>
+        {hasKey && <li>Payment methods on in Stripe: {methods === undefined ? "checking…" : methods === null ? "could not be read. Check them in Stripe › Settings › Payment methods" : methods.map(methodName).join(", ") || "none"}</li>}
       </ul>
+      {hasKey && methods && !methods.includes("promptpay") && <p>PromptPay is off. Turn it on in Stripe › Settings › Payment methods and it appears on the payment page. Test and live mode have separate settings.</p>}
+      {hasKey && <p className="wm-hint">Stripe shows each visitor the methods that fit a payment in baht and their device, so some of these may not appear for everyone.</p>}
       {canSetKeys ? <details open={!setup.ready || undefined}>
         <summary>{setup.ready ? "Change the Stripe keys" : "Enter the Stripe keys"}</summary>
         <ol>
@@ -108,11 +128,12 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
       </details> : !setup.ready && <p className="wm-hint">An administrator can enter the Stripe keys on this page.</p>}
     </section>}
     <div className="wm-grid">
-      <aside className="wm-list" aria-label="Bookings">
+      <aside className="wm-list" ref={listTop} aria-busy={loading} aria-label="Bookings">
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
-        <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
-        {shown.map((order) => <button key={order.id} className={`wm-row ${openId === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{order.travelDate || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
-        {!shown.length && <p className="wm-hint">{filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
+        <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
+        {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{order.travelDate || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
+        {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
+        <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
       </aside>
       <section className="wm-editor">
         {!current ? <div className="wm-empty">Choose a booking to see its details.</div> : <>

@@ -71,8 +71,8 @@ const en: Record<string, string> = {
   "ขอจอง · Request booking": "Request booking",
   จองและชำระเงิน: "Book and pay",
   "ยังไม่ต้องชำระเงิน · No payment now": "No payment now",
-  "ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ":
-    "Pay securely with Stripe. We do not store card details.",
+  "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ":
+    "Choose how to pay on the next page. Pay securely with Stripe. We do not store card details.",
   จองทริปนี้: "Book this trip",
   ขอบคุณสำหรับการจอง: "Thank you for booking",
   หมายเลขการจองของคุณคือ: "Booking reference",

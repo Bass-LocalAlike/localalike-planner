@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError, DOC_KINDS, assembleSite, docId, seedDocs, seedSite, validateDoc, validSlug, type DocData, type DocKind, type Site, type SiteDoc } from "./model";
 
 type Row = { id: string; kind: string; revision: number; data_json: string; updated_by: string; updated_at: string };
@@ -23,6 +24,40 @@ function toDoc(row: Row): SiteDoc | null {
 export async function readDocs(): Promise<SiteDoc[]> {
   const db = await database(), result = await db.prepare("SELECT id,kind,revision,data_json,updated_by,updated_at FROM website_content ORDER BY id").all<Row>();
   return (result.results || []).map(toDoc).filter((doc): doc is SiteDoc => !!doc);
+}
+
+/** What a staff list shows about a document, without its text and photos. */
+export type DocSummary = { id: string; kind: DocKind; revision: number; updatedAt: string; title: string; slug: string; published: boolean; tripKind: string; region: string; date: string };
+export type DocPage = { items: DocSummary[]; total: number; page: number; all: number; published: number; counts: Record<string, number> };
+// Unreadable rows become empty objects, so one bad row cannot stop the whole list.
+const LISTED = `WITH d AS (SELECT id,kind,revision,updated_at,CASE WHEN json_valid(data_json) THEN data_json ELSE '{}' END AS j FROM website_content),
+ l AS (SELECT id,kind,revision,updated_at,
+  CASE kind WHEN 'settings' THEN 'Home page, contact details' ELSE coalesce(nullif(json_extract(j,'$.title'),''),'Untitled') END AS title,
+  coalesce(json_extract(j,'$.slug'),'') AS slug,
+  CASE WHEN kind='settings' OR json_extract(j,'$.published')=1 THEN 1 ELSE 0 END AS live,
+  coalesce(json_extract(j,'$.order'),0) AS ord,coalesce(json_extract(j,'$.date'),'') AS day,
+  coalesce(json_extract(j,'$.kind'),'') AS trip_kind,coalesce(json_extract(j,'$.region'),'') AS region FROM d)`;
+/** One page of documents, filtered and counted in the database. */
+export async function listDocs(query: { kind?: string; q?: string; source?: string; status?: string; page?: number }): Promise<DocPage> {
+  const db = await database(), kind = (DOC_KINDS as string[]).includes(query.kind || "") ? query.kind! : "", search = (query.q || "").trim().toLowerCase().slice(0, 120);
+  const where = `(?1='' OR kind=?1) AND (?2='' OR instr(lower(title||' /site'||CASE kind WHEN 'trip' THEN '/trips/p/' WHEN 'post' THEN '/update/' WHEN 'page' THEN '/' ELSE '' END||slug),?2)>0) AND (?3='' OR (revision>0)=(?3='Planner'))`;
+  const source = query.source === "Planner" || query.source === "Imported" ? query.source : "", status = query.status === "Published" ? 1 : query.status === "Hidden" ? 0 : -1;
+  const [kinds, sums] = await Promise.all([
+    db.prepare("SELECT kind,COUNT(*) AS total FROM website_content GROUP BY kind").all<{ kind: string; total: number }>(),
+    db.prepare(`${LISTED} SELECT COUNT(*) AS total,coalesce(SUM(live),0) AS live FROM l WHERE ${where}`).bind(kind, search, source).first<{ total: number; live: number }>(),
+  ]);
+  const all = sums?.total || 0, live = sums?.live || 0, total = status === 1 ? live : status === 0 ? all - live : all, view = pageWindow(total, query.page || 0);
+  const order = kind === "post" ? "day DESC,id" : kind ? "ord,title,id" : "id";
+  const rows = await db.prepare(`${LISTED} SELECT id,kind,revision,updated_at,title,slug,live,trip_kind,region,day FROM l WHERE ${where} AND (?4=-1 OR live=?4) ORDER BY ${order} LIMIT ?5 OFFSET ?6`).bind(kind, search, source, status, LIST_PAGE_SIZE, view.start)
+    .all<{ id: string; kind: DocKind; revision: number; updated_at: string; title: string; slug: string; live: number; trip_kind: string; region: string; day: string }>();
+  return {
+    items: rows.results.map((row) => ({ id: row.id, kind: row.kind, revision: row.revision, updatedAt: row.updated_at, title: row.title, slug: row.slug, published: !!row.live, tripKind: row.trip_kind, region: row.region, date: row.day })),
+    total, page: view.page, all, published: live, counts: Object.fromEntries(kinds.results.map((row) => [row.kind, row.total])),
+  };
+}
+export async function readDoc(id: string): Promise<SiteDoc | null> {
+  const row = await (await database()).prepare("SELECT id,kind,revision,data_json,updated_by,updated_at FROM website_content WHERE id=?").bind(id).first<Row>();
+  return row ? toDoc(row) : null;
 }
 
 /** Saves one document. `revision` is the revision the editor loaded; 0 with a new address creates it. */
@@ -54,8 +89,10 @@ export async function publicSite(): Promise<{ site: Site; live: boolean }> {
   try {
     const site = assembleSite(await readDocs());
     const {programs,retail}=await import("./programs");
-    site.trips.push(...(await programs().catch(()=>[])).map(retail));
-    cache = { at: Date.now(), site };
+    // If only the group programs cannot be read, keep the last ones shown and ask again soon.
+    const groups=await programs().then(list=>list.map(retail),()=>null);
+    site.trips.push(...(groups||cache?.site.trips.filter(trip=>trip.group)||[]));
+    cache = { at: groups ? Date.now() : Date.now() - CACHE_MS + 5_000, site };
     return { site, live: true };
   } catch {
     return { site: cache?.site || seedSite(), live: false };

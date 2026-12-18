@@ -56,6 +56,19 @@ existing presets (every `marketing.*` key); other roles have none until granted 
 5. Pages built from custom code on the old site (Impacts, Thai Vibes, BCAW, Work, Contact) were
    imported as text, photos and buttons. Their original layouts were not reproduced; review them.
 
+## Long lists
+
+Every website list shows 20 rows at a time (`LIST_PAGE_SIZE` in `lib/list-pager.ts`).
+
+- Public trips and articles use `?page=`; filters and language stay in the page links. Published
+  content is read once and cached for a minute, so paging there costs no extra database reads.
+- The Website page, Bookings and website requests ask the server for one page. Filtering, search and
+  counts run in D1 (`listDocs`, `pageOrders`). A document's full text loads only when it is opened.
+- `components/use-server-page.ts` keeps the current rows on screen until the next page arrives,
+  drops replies that were overtaken, and waits until typing stops before searching.
+- If group programs cannot be read, the public site keeps the last ones it had and tries again in
+  about five seconds instead of hiding them for a minute.
+
 ## Bookings and Stripe
 
 A trip page shows a payment form when the trip's **How people book** is "Pay on the website",
@@ -92,7 +105,20 @@ Rules worth knowing:
 2. An administrator (a role that can manage roles, with edit access to `website.bookings`) opens
    the Bookings tab, pastes the secret key and the webhook signing secret into the setup panel and
    saves. Use test-mode keys first. Never commit keys or paste them into chat.
-3. Make a test booking with a Stripe test card and confirm it appears as Paid in the Bookings tab.
+3. In Stripe › Settings › Payment methods, turn on PromptPay, cards and any other method wanted.
+   Test and live mode have separate settings. The Bookings tab lists what is on.
+4. Make one test booking with a Stripe test card and one with PromptPay (Stripe's test QR code opens
+   a page to approve or fail it). Confirm both appear as Paid in the Bookings tab.
+
+### Payment methods
+
+Checkout requests do not name payment methods, so Stripe offers whatever is switched on in its
+dashboard and fits a THB payment. Adding a method needs no code change. Stripe's documentation
+(checked 19 December 2026) lists PromptPay for Thai businesses in THB, from 10 to 999,999.99 THB.
+Its Alipay, WeChat Pay and GrabPay pages do not list Thai businesses or THB. Do not add
+`payment_method_types`, manual capture or `setup_future_usage`: they would remove methods such as
+PromptPay. Refunding a PromptPay payment may need the customer's bank account number, which
+Stripe asks them for by email.
 
 How the keys are held (`lib/website/payment-keys.ts`, `app/api/website/payments/route.ts`):
 

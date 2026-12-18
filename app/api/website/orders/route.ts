@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { canManageRoles, getRole, pageAccess } from "@/lib/access";
 import { ContentError } from "@/lib/website/model";
-import { listOrders, updateHandling } from "@/lib/website/orders";
+import { listOrders, pageOrders, updateHandling, type Order } from "@/lib/website/orders";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 
 const headers = { "Cache-Control": "no-store" };
@@ -24,10 +24,17 @@ export async function GET(req: Request) {
   try {
     const { user,canEdit } = await access(false);
     const pipeline=await pageAccess(user.email,"sales.pipeline");
-    const orders=await listOrders(), id=req && new URL(req.url).searchParams.get("order");
-    if(id && !orders.some(o=>o.id===id)) orders.unshift(...await listOrders(1,id));
-    const links=pipeline.view?await orderLinks():{}, setup=setupOf(await stripeKeys()), canSetKeys=canEdit&&canManageRoles(await getRole(user.email));
-    return NextResponse.json({ orders:orders.map(o=>({...o,booking:links[o.id]})), canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: setup.ready, payments: setup, canSetKeys }, { headers });
+    const query=new URL(req.url).searchParams, id=query.get("order");
+    const linked=async(orders:Order[])=>{const links=pipeline.view?await orderLinks(orders.map(o=>o.id)):{};return orders.map(o=>({...o,booking:links[o.id]}))};
+    if(id){
+      const [order]=await linked(await listOrders(1,id));
+      if(!order) throw new ContentError("This booking was not found.",404);
+      return NextResponse.json({order},{headers});
+    }
+    const list=await pageOrders({filter:query.get("filter")||"all",q:query.get("q")||"",page:Number(query.get("page"))||0});
+    const [orders,keys,role]=await Promise.all([linked(list.orders),stripeKeys(),getRole(user.email)]);
+    const setup=setupOf(keys), canSetKeys=canEdit&&canManageRoles(role);
+    return NextResponse.json({ orders, total:list.total, page:list.page, canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: setup.ready, payments: setup, canSetKeys }, { headers });
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {

@@ -1,4 +1,5 @@
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {build} from 'esbuild';import {PGlite} from '@electric-sql/pglite';import {serializers} from '../node_modules/postgres/src/types.js';import {marketingCall} from '../lib/marketing/store.mjs';
+fs.mkdirSync(path.join(process.cwd(),'node_modules/.cache'),{recursive:true});
 const dir=fs.mkdtempSync(path.join(process.cwd(),'node_modules/.cache/kpi-db-'));
 await build({entryPoints:['tests/kpi-lifecycle-flow.mjs'],bundle:true,outfile:path.join(dir,'fixture.mjs'),format:'esm',platform:'node',packages:'external'});
 const {state,properties,calculateWorkspace}=await import('file://'+path.join(dir,'fixture.mjs'));
