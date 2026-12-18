@@ -1110,3 +1110,19 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .unified-sales-table .sales-project-cell>strong {flex:0 1 auto;min-width:0}
  .company-shell .unified-sales-table .sales-project-cell>.la-web-source {flex:none;margin:0!important}
 }
+/* AI Office: a failed load says so and offers a retry, instead of an endless "Reading…" line */
+.company-shell .ai-load-failed {display:grid;justify-items:start;gap:8px;max-width:520px;margin:16px 0;padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.company-shell .ai-load-failed strong {font-size:15px;font-weight:650;color:var(--foreground)}
+.company-shell .ai-load-failed p {margin:0;font-size:13.5px;color:var(--muted-foreground)}
+.company-shell .ai-load-failed button {display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;margin-top:4px;border-radius:8px;border:1px solid var(--border)!important;background:transparent!important;color:var(--foreground)!important;font-size:13.5px;font-weight:550}
+.company-shell .ai-load-failed button:hover {background:var(--muted)!important}
+.company-shell .ai-workbench:has(.ai-load-failed)~.workforce-error,.company-shell .workforce:has(.ai-load-failed)>.workforce-error {display:none}
+/* Team rail rows: hover and selection use the shared surfaces, not a light grey slab */
+.company-shell .ai-workbench .ai-team-list>div>button.ai-member:hover {background:var(--muted)!important}
+.company-shell .ai-workbench .ai-team-list>div.is-selected>button.ai-member {background:var(--accent)!important}
+.company-shell .ai-workbench .ai-team-list button.ai-member {border-radius:8px!important;box-shadow:none!important}
+/* Page change: the hold is clearly visible — rows dim further and the pager shows the spinner in the primary colour */
+.company-shell .page-fade[data-busy] {opacity:.22}
+.company-shell .list-pager[aria-busy] >span:first-child {color:var(--foreground);font-weight:600}
+.company-shell .list-pager-spinner {width:14px;height:14px}.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 24px 0 calc(var(--office-rail) + 38px)}
+@media(max-width:760px) {.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 16px 0}}

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 
-const PAGE_CHANGE_MS = 280;
+const PAGE_CHANGE_MS = 550;
 
 /**
  * Shows a long list one page at a time so only `size` rows are drawn. `resetKey` is any value
@@ -19,8 +19,6 @@ export function usePagedList<T>(items: readonly T[], resetKey: unknown = "", siz
   // A page change holds the current rows dimmed for a moment, so the change reads as a load rather than a flicker.
   const setPage = useCallback((next: number) => {
     if (timer.current) clearTimeout(timer.current);
-    const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) { setPageNow(next); return; }
     setBusy(true);
     timer.current = setTimeout(() => { setPageNow(next); setBusy(false); timer.current = null; }, PAGE_CHANGE_MS);
   }, []);
