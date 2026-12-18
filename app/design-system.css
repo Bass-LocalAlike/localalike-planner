@@ -1048,3 +1048,10 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 @media(prefers-reduced-motion:reduce) {.company-shell .page-fade {animation:none}}
 .company-shell .list-pager {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}
 .company-shell .list-pager>span:first-child {margin-right:auto}
+/* Calendar chips: titles wrap inside the day cell and are shown in full, never cut with an ellipsis */
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item.studio-record-item[class][class] {height:auto!important;min-height:26px!important;max-height:none!important;align-items:flex-start!important;padding:5px 8px!important}
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item .studio-calendar-title {min-width:0;align-items:flex-start!important}
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item .studio-calendar-title strong {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:block!important;-webkit-line-clamp:unset!important;overflow-wrap:anywhere;line-height:16px!important}
+.company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item :is(.studio-record-status,.studio-calendar-title>svg) {flex:none;margin-top:1px}
+.company-shell .work-calendar-item span {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+.company-shell .work-calendar-item {height:auto!important;align-items:flex-start!important}

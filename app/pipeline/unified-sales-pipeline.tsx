@@ -4,6 +4,7 @@ import {WebsiteSource,origin} from "@/app/website/source";
 import WebsiteRequests from "./website-requests";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { ListPager, usePagedList } from "@/components/list-pager";
+import { freshRead } from "@/lib/sales-master/fresh-read";
 import { AlertTriangle, ArrowLeft, ArrowUpDown, CheckCircle2, ExternalLink, Eye, Filter, MessageCircle, Plus, RefreshCw, Search, TrendingUp, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,7 @@ export default function UnifiedSalesPipelinePage({ query = "", canEdit, requeste
     if(activeLoad.current)return;const abort=new AbortController();activeLoad.current=abort;const deadline=setTimeout(()=>abort.abort(),45000);
     setLoading(true);
     try {
-      const response = await fetch("/api/sales-pipeline", { cache: "no-store",signal:abort.signal });
+      const response = await fetch(freshRead() ? "/api/sales-pipeline?fresh=1" : "/api/sales-pipeline", { cache: "no-store",signal:abort.signal });
       const data = await response.json() as {error?:string;rows?:SalesPipelineRow[];headerRow?:number;options?:Record<string,string[]>;emails?:string[]};
       if (!response.ok) throw new Error(data.error || "Couldn’t load Pipeline Tour");
       setLoadError("");setRows(data.rows || []); setHeaderRow(Number(data.headerRow) || 13); setOptions(data.options || {}); setEmails(data.emails || []);
