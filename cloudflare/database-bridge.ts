@@ -24,6 +24,27 @@ export async function bridgeFetch(request:Request,env:Env){
  }catch{return Response.json({error:'Database operation failed; no automatic retry is safe.'},{status:502,headers:noStore});}
 }
 export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number;cron?:string},env:Env&SchedulerEnv&{PLANNER_PUBLISH_SCHEDULER_ENABLED?:string}){
- if(event.cron==='* * * * *')await runStudioPublishSchedule(env);
+ if(event.cron==='* * * * *'){
+  await runStudioPublishSchedule(env);
+  if(Math.floor(event.scheduledTime/60000)%15===2)await checkAutomation(env,event.scheduledTime);
+ }
  else await runMetaSchedule(env,event.scheduledTime);
 }};
+
+// Never use a real job ID. Health messages have a separate signed payload and no write action.
+import {signScheduler} from '../lib/platform/scheduler-security';
+export async function checkAutomation(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLISH_SIGNING_KEY?:string;PLANNER_PUBLISH_SCHEDULER_ENABLED?:string},time:number,send:typeof fetch=fetch){
+ for(const path of ['studio-publish','meta-sync']){
+  const publishing=path==='studio-publish';
+  if((publishing?env.PLANNER_PUBLISH_SCHEDULER_ENABLED:env.PLANNER_META_SCHEDULER_ENABLED)!=='true')continue;
+  const secret=(publishing&&env.PLANNER_PUBLISH_SIGNING_KEY)||env.PLANNER_META_SCHEDULER_SECRET||'';
+  const body='health:'+path.padEnd(29,'.');
+  let status=0;
+  try{
+   const signed=await signScheduler(body,secret);
+   const response=await send('https://planner.localalike.com/api/internal/'+path,{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature}});
+   status=response.status===204&&response.headers.get('X-Planner-Probe')!==path?502:response.status;
+  }catch{}
+  await env.DB.prepare("INSERT INTO meta_settings(key,encrypted_value,updated_by,updated_at) VALUES (?,?,'scheduler-monitor',?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at").bind('scheduler:health:'+path,JSON.stringify({time,status}),new Date().toISOString()).run();
+ }
+}

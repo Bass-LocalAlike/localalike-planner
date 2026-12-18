@@ -1,4 +1,4 @@
-import {connectedPages,graph as metaGraph} from './connections';
+import {connectedPages,graph as metaGraph,requireAnalytics,analyticsReader} from './connections';
 export function socialLink(raw:unknown){
  try{const url=new URL(String(raw||''));if(url.protocol!=='https:'&&url.protocol!=='http:')return null;if(url.username||url.password||url.port)return null;const host=url.hostname.toLowerCase().replace(/^(www\.|m\.|mbasic\.)/,'');if(host==='facebook.com'||host==='fb.com')return {platform:'facebook' as const,url};if(host==='instagram.com')return {platform:'instagram' as const,url};}catch{}return null;
 }
@@ -18,7 +18,7 @@ export async function resolveSocialLink(raw:string){
  return link;
 }
 export type MetaReadContext={pages:Awaited<ReturnType<typeof connectedPages>>;graph:typeof metaGraph;links:Map<string,Promise<Awaited<ReturnType<typeof resolveSocialLink>>>>};
-export async function metaReadContext():Promise<MetaReadContext>{const pending=new Map<string,ReturnType<typeof metaGraph>>();return {pages:await connectedPages(),links:new Map(),graph:(path,token,params={})=>{const key=JSON.stringify([path,token,params]);let result=pending.get(key);if(!result){result=metaGraph(path,token,params);pending.set(key,result);}return result;}};}
+export async function metaReadContext():Promise<MetaReadContext>{await requireAnalytics();const read=analyticsReader();const pending=new Map<string,ReturnType<typeof metaGraph>>();return {pages:await connectedPages(),links:new Map(),graph:(path,token,params={})=>{const key=JSON.stringify([path,token,params]);let result=pending.get(key);if(!result){result=read(path,token,params);pending.set(key,result);}return result;}};}
 export async function linkedPost(raw:string,metric:string|null,context?:MetaReadContext,known?:{pageId:string;postId:string}){
  const graph=context?.graph||metaGraph;
  let resolved=context?.links.get(raw);if(!resolved){resolved=resolveSocialLink(raw);context?.links.set(raw,resolved);}const link=await resolved;raw=link.url.href;

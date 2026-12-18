@@ -185,6 +185,10 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  page.id=originalPage;
  sql.prepare("UPDATE studio_publishing SET page_id='schedule-test',status='ready',revision=1,payload_json=? WHERE id=?").run(JSON.stringify(moved.find(j=>j.id===scheduledId).payload),scheduledId);
  sql.prepare("UPDATE studio_destinations SET revision=?,versions=? WHERE content_id='M130'").run(approvedDestination.revision,JSON.stringify(approvedDestination.versions));
+ const health='health:'+'studio-publish'.padEnd(29,'.'),healthSig=await signScheduler(health,schedulerSecret);
+ const ping=signature=>scheduleRoute.POST(new Request(origin+'/api/internal/studio-publish',{method:'POST',body:health,headers:{'X-Planner-Timestamp':healthSig.timestamp,'X-Planner-Signature':signature}}));
+ assert.equal((await ping('bad')).status,401);
+ assert.equal((await ping(healthSig.signature)).status,204);
  const probe='check:'+scheduledId, signature=await signScheduler(probe,schedulerSecret);
  const preflight=()=>scheduleRoute.POST(new Request(origin+'/api/internal/studio-publish',{method:'POST',body:probe,headers:{'X-Planner-Timestamp':signature.timestamp,'X-Planner-Signature':signature.signature}}));
  const beforeProbe=calls.length;

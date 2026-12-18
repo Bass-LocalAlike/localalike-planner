@@ -1,4 +1,4 @@
-import { connectedPages } from "@/lib/meta/connections";
+import { connectedPages,analyticsPage,analyticsReader,requireAnalytics,graph as sharedGraph } from "@/lib/meta/connections";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -14,7 +14,6 @@ type FacebookPost={id:string;message?:string;permalink_url?:string;full_picture?
 type InstagramComment={id:string;text?:string;timestamp?:string;username?:string;replies?:{data?:Reply[]}};
 type InstagramPost={id:string;caption?:string;permalink?:string;media_url?:string;thumbnail_url?:string;comments?:{data?:InstagramComment[]}};
 
-async function graph(path:string,token:string,params:Record<string,string>={}){const url=new URL(`${GRAPH}/${path}`);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));url.searchParams.set("access_token",token);const response=await fetch(url,{cache:"no-store"}),body=await response.json() as {data?:unknown[];error?:{message?:string}};if(!response.ok)throw new Error(body.error?.message||"Meta request failed");return body}
 async function assets(token:string,storedJson:string){const found=new Map<string,Asset>();try{for(const item of JSON.parse(storedJson||"[]") as Asset[])if(item.id)found.set(item.id,item)}catch{}for(const path of ["me/accounts",`${BUSINESS_ID}/owned_pages`,`${BUSINESS_ID}/client_pages`]){try{const result=await graph(path,token,{fields:"id,name,access_token,instagram_business_account{id,username,name}",limit:"100"}) as {data?:Asset[]};for(const item of result.data||[])if(item.id)found.set(item.id,{...found.get(item.id),...item})}catch{}}return [...found.values()]}
 async function connection(){const stored=await env.DB!.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)throw new Error("Connect Meta first");return {token:await decryptValue(stored.encryptedToken),assets:await connectedPages()}}
 
@@ -35,3 +34,5 @@ export async function POST(request:Request){
  try{const connected=await connection(),asset=connected.assets.find(item=>item.id===assetId);if(!asset)throw new Error("The Page connected to this comment is no longer assigned");const token=asset.access_token||connected.token,path=body?.platform==="instagram"?`${commentId}/replies`:`${commentId}/comments`,url=new URL(`${GRAPH}/${path}`);url.searchParams.set("access_token",token);const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({message}),cache:"no-store"}),result=await response.json() as {id?:string;error?:{message?:string}};if(!response.ok||!result.id)throw new Error(result.error?.message||"Meta did not accept the reply");return NextResponse.json({ok:true,id:result.id,accountName:body?.platform==="instagram"?(asset.instagram_business_account?.username?`@${asset.instagram_business_account.username}`:asset.instagram_business_account?.name):asset.name})
  }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Couldn’t publish reply"},{status:502})}
 }
+
+function graph(path:string,token:string,params:Record<string,string>={}){return sharedGraph(path,token,params,'analytics');}

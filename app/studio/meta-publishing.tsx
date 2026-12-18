@@ -30,6 +30,13 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  const creativeRevision=draft.snapshot?.creative.revision;
  const locked=useRef(false),stop=useRef(false),mounted=useRef(true);
  const reload=useCallback(async(signal?:AbortSignal)=>{const next=await json<Overview>(await fetch('/api/studio/publishing?content='+encodeURIComponent(content),{cache:'no-store',signal}));setData(next);return next;},[content]);
+ useEffect(()=>{
+  if(!active||!data?.accounts.some(account=>account.issue?.startsWith('Meta temporarily')))return;
+  const abort=new AbortController();
+  const refresh=()=>{if(!document.hidden&&!locked.current)void reload(abort.signal).catch(()=>{});};
+  const timer=setInterval(refresh,305000);
+  return()=>{clearInterval(timer);abort.abort();};
+ },[active,data,reload]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop.current=true;};},[]);
  useEffect(()=>{if(!active||!content)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active,draft.snapshot?.revision]);
  useEffect(()=>{onBusyChange(!!busy);},[busy,onBusyChange]);

@@ -1,7 +1,7 @@
 import 'server-only';
 import {env} from 'cloudflare:workers';
 import {decryptValue} from '@/lib/secure-value';
-import {connectedPages,graph,GRAPH,type PageAsset} from '@/lib/meta/connections';
+import {connectedPages,graph,GRAPH,observeMeta,metaBudget,type PageAsset} from '@/lib/meta/connections';
 import type {PublishingAccount,SocialPlatform} from './model';
 export const META_APP_ID='1426024552882115';
 export class MetaPublishingError extends Error {constructor(message:string,readonly definite=false){super(message);}}
@@ -71,6 +71,11 @@ async function resolveGrants(rows:Grant[],only?:SocialPlatform){
 }
 export async function publishingAccounts(){
  const grants=await connectedPages(true);
+ const budget=typeof metaBudget==='function'?await metaBudget():null;
+ if(budget&&budget.permissionUntil>Date.now())return [...new Map(grants.map(p=>[p.id,p])).keys()].map(id=>{
+  const p=grants.find(g=>g.id===id)!;
+  return {pageId:id,name:p.name||id,instagramId:p.instagram_business_account?.id,instagramName:p.instagram_business_account?.username,facebook:false,instagram:false,issue:'Meta temporarily limited permission checks. Try later without reconnecting.'};
+ });
  return Promise.all([...new Set(grants.map(p=>p.id))].map(async id=>(await resolveGrants(grants.filter(p=>p.id===id))).account));
 }
 export async function publishingPage(pageId:string,platform:SocialPlatform,verify=false){
@@ -85,6 +90,7 @@ export async function publishingPage(pageId:string,platform:SocialPlatform,verif
 export async function metaPublishPost(path:string,token:string,params:Record<string,string>){
  let response:Response;try{response=await fetch((path.endsWith('/videos')?GRAPH.replace('graph.facebook.com','graph-video.facebook.com'):GRAPH)+'/'+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{throw new MetaPublishingError('Meta did not confirm the request.');}
  let body:{id?:string;error?:{code?:number;error_subcode?:number}};try{body=await response.json();}catch{throw new MetaPublishingError('Meta returned an unreadable response.');}
+ if(response.headers&&typeof observeMeta==='function')await observeMeta(response,'publishing',body.error?.code);
  if(!response.ok||body.error)throw new MetaPublishingError('Meta rejected this request'+(body.error?.code?' (code '+body.error.code+')':'')+'. Check connection, media format and account restrictions.',response.status>=400&&response.status<500);
  if(!body.id||!/^\d+(?:_\d+)?$/.test(body.id))throw new MetaPublishingError('Meta did not return a post or media ID.');
  return String(body.id);

@@ -1,0 +1,26 @@
+const {DatabaseSync}=require('node:sqlite'),ts=require('typescript'),assert=require('node:assert/strict'),fs=require('node:fs');
+const db=new DatabaseSync(':memory:');
+db.exec("create table meta_settings(key text primary key,encrypted_value text,updated_by text,updated_at text);create table studio_publishing(status text,payload_json text)");
+const DB={prepare(sql){let args=[];const q=db.prepare(sql);return {bind(...v){args=v;return this},all(){return {results:q.all(...args)}},first(){return q.get(...args)},run(){return q.run(...args)}}}};
+const api={};let calls=0;
+new Function('require','exports','fetch',ts.transpile(fs.readFileSync('lib/meta/connections.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(name=>name==='cloudflare:workers'?{env:{DB}}:{},api,async()=>{calls++;return Response.json({error:{code:4}},{status:403})});
+(async()=>{
+ assert.equal(api.metaPressure(new Headers()),null);
+ const headers={'x-app-usage':'{"call_count":20}','x-business-use-case-usage':'{"1":[{"total_cputime":81}]}'};
+ await api.observeMeta(new Response('',{headers}),'analytics');
+ await api.observeMeta(new Response(''),'analytics');
+ let budget=await api.metaBudget();
+ assert.equal(budget.usage,81);assert.equal(budget.counts.analytics,2);assert.ok(budget.paused);
+ db.exec('delete from meta_settings');
+ db.prepare('insert into studio_publishing values(?,?)').run('ready',JSON.stringify({scheduledAt:Date.now()+300000}));
+ await assert.rejects(api.requireAnalytics(),/protect publishing/);
+ db.exec('delete from studio_publishing');await api.requireAnalytics();
+ const read=api.analyticsReader();
+ await Promise.allSettled(Array.from({length:30},()=>read('test','fixture')));
+ assert.equal(calls,3);assert.ok((await api.metaBudget()).until>Date.now());
+ await api.observeMeta(new Response(''),'permissions',4);
+ assert.ok((await api.metaBudget()).permissionUntil>Date.now());
+ db.exec("update meta_settings set encrypted_value=json_set(encrypted_value,'$.until',0)");
+ await api.requireAnalytics();
+ console.log('PASS pressure, per-source totals, publishing reserve, queue backoff and cooldown recovery');
+})().catch(e=>{console.error(e);process.exitCode=1});

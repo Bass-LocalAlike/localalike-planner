@@ -1,3 +1,4 @@
+import {metaBudget} from '@/lib/meta/connections';
 import {cleanupPublishedMedia} from '@/lib/studio/publishing/retention';
 import {env} from 'cloudflare:workers';
 import {OWNER_EMAIL,getRole,canManageRoles} from '@/lib/access';
@@ -9,6 +10,7 @@ const headers={'Cache-Control':'no-store'};
 export async function POST(request:Request){
  if(process.env.PLANNER_META_SCHEDULER_ENABLED!=='true'||!env.DB)return new Response('Unavailable',{status:503,headers});
  const body=await request.text();if(body.length>1024||!await verifyScheduler(request,body,process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
+ if(body==='health:'+'meta-sync'.padEnd(29,'.'))return new Response(null,{status:204,headers:{...headers,'X-Planner-Probe':'meta-sync'}});
  try{
   const input=JSON.parse(body) as {hour:number;project:number;batch:number};
   if(![input.hour,input.project,input.batch].every(Number.isSafeInteger)||Math.abs(input.hour-Math.floor(Date.now()/3600000))>1||input.project<0||input.project>9999||input.batch<0||input.batch>100)return new Response('Invalid request',{status:400,headers});
@@ -18,6 +20,11 @@ export async function POST(request:Request){
   const now=Date.now(),lease=await env.DB.prepare("INSERT INTO portable_scheduler_receipts (id,status,lease_until,result_json) VALUES (?,'running',?,'') ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE status='running' AND lease_until < ? RETURNING id").bind(id,now+90000,now).first();
   if(!lease)return new Response('Previous run still active or awaiting reconciliation',{status:409,headers});
   if(input.project===0&&input.batch===0){try{await cleanupPublishedMedia();}catch{console.error('Studio media cleanup will retry on the next scheduled run.');}}
+  if((await metaBudget()).paused){
+   const skipped=JSON.stringify({next:null,deferred:'publishing reserve'});
+   await env.DB.prepare("UPDATE portable_scheduler_receipts SET status='done',result_json=? WHERE id=?").bind(skipped,id).run();
+   return new Response(skipped,{headers:{...headers,'Content-Type':'application/json'}});
+  }
   const rows=await env.DB.prepare("SELECT key FROM meta_settings WHERE key LIKE 'meta_auto_project:%' ORDER BY key").all<{key:string}>(),projects:string[]=[];
   for(const row of rows.results||[]){const setting=await readMetaState(row.key);if(setting?.enabled&&typeof setting.projectId==='string')projects.push(setting.projectId);}
   const project=projects[input.project];let remaining=0;
