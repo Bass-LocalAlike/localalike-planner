@@ -14,3 +14,7 @@ export function dateWindow(data:Dataset,start:string,end:string,unscheduled=fals
  return {...data,tables:Object.fromEntries(Object.entries(data.tables).map(([source,table])=>[source,{...table,rows:table!.rows.filter(row=>keep.has(`${source}:${row.id}:${row.row}`))}])) as Dataset['tables']};
 }
 export function entryDateLabel(entry:Entry){return entry.start?entry.end&&entry.end!==entry.start?`${entry.start} → ${entry.end}`:entry.start:'Unscheduled';}
+
+export function calendarOccurrences(all:Entry[]){
+ return all.flatMap(item=>item.record.plan?item.record.plan.dates.map((day,i)=>({...item,start:day,end:day,key:i?item.key+'@'+day:item.key})): [item]);
+}

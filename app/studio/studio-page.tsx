@@ -1,4 +1,5 @@
 'use client';
+import {calendarOccurrences} from '@/lib/studio/date-window';
 import {inContentStudio} from '@/lib/studio/content-scope';
 import {useShareView} from '@/app/sharing/view-context';
 import RecordCard from './studio-record-card';
@@ -105,7 +106,7 @@ export default function StudioPage({projectAccess,moduleName,category,initialTyp
  const workKinds=useMemo(()=>new Map((data?.workFeed?.items||[]).map(item=>[item.key,item.kind])),[data]);
  const personalTypes=[...new Map((data?.workFeed?.items||[]).map(item=>[item.kind,item.label+' · '+item.source.system])).entries()];
  const filterData=data?{...data,tables:{...data.tables,Project:indexData?.tables.Project||data.tables.Project}}:data;
- const calendarItems=view==='List'?all:all.flatMap(item=>item.record.plan?item.record.plan.dates.map((day,i)=>({...item,start:day,end:day,key:i?item.key+'@'+day:item.key})): [item]);
+ const calendarItems=view==='List'?all:calendarOccurrences(all);
  const selectedEntries=calendarItems.filter(item=>(!personalKind||!personal||workKinds.get(value(data!.tables[item.source]!,item.record,'Work key'))===personalKind)&&types.includes(item.category)&&passesFilters(filterData!,item,selections,assignment,assigners)&&(!metricFilter||matchesWorkspaceMetric(data!,item,metricFilter.key))&&(!query||[item.title,item.record.id,...item.record.values].join(' ').toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='status'?a.status.localeCompare(b.status):(a.start||'9999').localeCompare(b.start||'9999')||a.title.localeCompare(b.title));
  const visibleDateEntries=selectedEntries.filter(item=>!preferences.hideCompleted||!isArchivedPresentation(recordPresentation(data!,item))).filter(item=>view!=='List'?overlaps(item,windowStart,windowEnd):dateMode==='Entire project'||dateMode==='All records'?true:dateMode==='Unscheduled'?!item.start&&!item.milestones?.length:overlaps(item,windowStart,windowEnd));
  const viewEntries=view==='Timeline'?visibleDateEntries.filter(item=>item.end>item.start||item.milestones?.length):visibleDateEntries;

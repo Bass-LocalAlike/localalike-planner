@@ -46,3 +46,22 @@ assert.equal(recordPresentation(followup,entries(followup)[0]).label,'Done','fol
 assert.equal(content.status,'Ready to Post','filters use the same visible status');
 const {workspaceOverview}=load('lib/studio/workspace-overview.ts');
 assert.equal(workspaceOverview(projected,'Studio').metrics.find(m=>m.key==='ready').value,1,'overview counts projected readiness');
+
+const {calendarOccurrences}=load('lib/studio/date-window.ts');
+const {contentPlan}=load('lib/studio/content-plan.ts');
+const scheduledSource=structuredClone(source);
+const postRow=scheduledSource.tables.Planner.rows[0];
+postRow.plan=contentPlan(['Instagram','Facebook'].map((channel,index)=>({
+ channel,id:channel,plannedAt:Date.UTC(2026,11,13+index,2),caption:'Private creative',
+ format:'Photo',assets:['private-asset'],pageId:'private-page'
+})),[]);
+for(const scope of ['personal','marketing','department']){
+ const items=JSON.parse(JSON.stringify(marketingWork(scheduledSource)));
+ const view=workStudioData({items,sources:[],scope,observedAt:'synthetic'},'person@example.test');
+ const cards=entries(view).filter(e=>e.source==='Planner');
+ assert.equal(cards.length,1);
+ assert.deepEqual(cards[0].record.plan,postRow.plan);
+ assert.deepEqual(calendarOccurrences(cards).map(e=>e.start),['2026-12-13','2026-12-14']);
+ assert.doesNotMatch(JSON.stringify(view),/private-asset|private-page|Private creative/);
+}
+console.log('PASS shared content schedule, separate days, one list row and private creative exclusion');
