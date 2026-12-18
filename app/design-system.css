@@ -1198,3 +1198,21 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 /* The same for the status pill at the end of full-width list rows. */
 .company-shell .wm-list-full>.wm-row [data-slot=badge] {min-width:92px;justify-content:center;text-align:center}
 @media (min-width:761px){.company-shell .member-row>.member-actions {justify-self:stretch;justify-content:flex-start}.company-shell .member-row {grid-template-columns:42px minmax(0,1fr) 190px 156px!important}}
+
+/* Nothing moves sideways: the page keeps room for its scrollbar when a page gets shorter or a menu opens. */
+html:has(.company-shell) {scrollbar-gutter:stable}
+html:has(.company-shell) body[data-scroll-locked][data-scroll-locked] {margin-right:0!important;padding-right:0!important}
+/* A reload or a filter change keeps the current rows, dimmed, until the new ones arrive. */
+.company-shell [data-refreshing] {opacity:.5;pointer-events:none}
+.company-shell :is(.meta-overview,.meta-trend,.meta-content-list,.comments-list) {transition:opacity .16s ease-out}
+/* Lists keep a floor height, so a short result does not pull the page up. */
+.company-shell .meta-content-list {min-height:520px}
+.company-shell .meta-trend {min-height:280px}
+.company-shell .module-table-panel {min-height:480px}
+.company-shell .meta-overview article {align-content:start;min-height:104px}
+/* Numbers keep their width as they change. */
+.company-shell :is(.meta-overview,.sales-performance-metrics,.itin-summary,.sp-dashboard) strong {font-variant-numeric:tabular-nums}
+/* Changing text in the filter and page heads does not resize its neighbours. */
+.company-shell .meta-head-actions>span {min-width:118px;text-align:right;font-variant-numeric:tabular-nums}
+.company-shell .meta-filters label {min-width:0}
+.company-shell .meta-filters button {width:100%;min-width:0}
