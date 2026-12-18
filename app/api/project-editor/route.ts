@@ -11,7 +11,10 @@ async function handle(req:Request,write:boolean){
   const user=await getChatGPTUser(),url=new URL(req.url),project=url.searchParams.get('project');
   if(!user||!project||!editorSections([...await directProjects(user.email),...await ownedProjects(user.email)],project).edit||write&&req.headers.get('origin')!==url.origin)return json({error:'Access denied'},403);
   const data=await callStudio({action:'v4.studio',sheets:['Project','Planner','Tracker'],currentUserEmail:user.email},2,undefined,project) as unknown as Dataset;
-  if(!write)return json({records:editorRecords(data,project)});
+  if(!write){
+   if(data.tables.Planner?.rows.length)await (await import('@/lib/studio/plan-index')).applyPlans(data);
+   return json({records:editorRecords(data,project)});
+  }
   const input=await req.json();
   const change=editorWrite(data,project,input);
   if(change.sheet==="Planner"){

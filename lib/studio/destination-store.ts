@@ -57,7 +57,10 @@ export async function saveDestinations(content: string, revision: number, input:
   if ([item.mediaUrl,item.liveUrl].some(url=>url && !destinationUrl(url))) throw new CreativeError('Use a valid HTTP or HTTPS link.');
   if(item.assets.some(id=>creative.state.assets.some(asset=>asset.id===id&&asset.destinationId&&asset.destinationId!==item.id)))throw new CreativeError('Choose images uploaded for this destination.');
   const prior = versions.find(v=>v.id===item.id);
-  if(prior?.plannedAt)item.plannedAt=prior.plannedAt;
+  if(raw.plannedAt!==undefined){
+   if(!Number.isSafeInteger(raw.plannedAt)||raw.plannedAt<1||raw.plannedAt>253402214399999)throw new CreativeError('Invalid planned time.');
+   item.plannedAt=raw.plannedAt;
+  }
   if (markPosted === item.id && (!item.liveUrl || directDestination(item))) throw new CreativeError('Add the live link for this manual post.');
   item.manualPosted = markPosted === item.id || (!!item.liveUrl && item.liveUrl === prior?.liveUrl && prior.manualPosted !== false);
   item.publishedAt = markPosted === item.id ? (prior?.liveUrl===item.liveUrl?prior?.publishedAt:undefined) || new Date().toISOString() : prior?.publishedAt;

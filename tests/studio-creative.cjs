@@ -21,6 +21,11 @@ const cache=new Map();function load(file){file=path.resolve(file);if(file===path
  const reservation=await uploads.reserveUpload({kind:'studio',recordId:'M130',name:'art.png',size:bytes.length,contentType:'image/png'});objects.set(reservation.key,{bytes,type:'image/png'});
  await uploads.completeUpload(reservation.id);
  actor='other@localalike.com';await assert.rejects(()=>images.prepareCreativeMedia('M130',reservation.id,actor),/Finish/);actor='designer@localalike.com';
+ global.WebSocketPair=class {};
+ try{
+  const worker=await images.prepareCreativeMedia('M130',reservation.id,actor);
+  assert.equal(worker.width,2000);assert.equal(worker.height,1000);assert.equal(worker.preview,worker.original);
+ }finally{delete global.WebSocketPair;}
  const version=await images.prepareCreativeMedia('M130',reservation.id,actor);
  const preview=await sharp(objects.get(version.preview).bytes).metadata(),thumbnail=await sharp(objects.get(version.thumbnail).bytes).metadata();assert.equal(preview.width,1600);assert.equal(thumbnail.width,240);assert.equal(preview.format,'webp');assert.equal(version.digest.length,64);
  await images.prepareCreativeMedia('M130',reservation.id,actor);assert.equal(objects.size,3,'image preparation can safely reconcile existing derived keys');

@@ -4,7 +4,7 @@ import {value,type Dataset} from '../studio/model';
 // Allowlist both directions. New columns never become visible by default.
 const fields:Record<string,string[]>={
  Project:['Project Name','Project Type','Objective','Owner','Target Audience','Platforms','Start Date','End Date','Departure Date','Status','Drive Folder / Brief','Remarks','Booking Deadline','Minimum Pax','Maximum Pax','Confirmed Pax','Booking / CTA Link'],
- Planner:['Topic / Campaign','Platform','Content Type','Publish Date','Caption','Words on Images/Videos','Call to Action','Brief or Raw Assets Link','Final URL','No Ads','Assigned by','Note'],
+ Planner:['Topic / Campaign','Platform','Content Type','Publish Date','Caption','Words on Images/Videos','Call to Action','Brief or Raw Assets Link','Final URL','No Ads','Assigned by'],
  Tracker:['Task Description','Workflow Stage','Start Date','Deadline','Status','Task Brief','Assigned To','Assigned Email','Priority']
 };
 export function editorRecords(data:Dataset,id:string){
@@ -16,7 +16,7 @@ export function editorRecords(data:Dataset,id:string){
   // projectEntries has already checked that these references resolve inside this grant.
   const parent=source==='Tracker'?{type:value(t,record,'Related Record Type').trim(),id:value(t,record,'Content Reference / Planner Row').trim()}:undefined;
   const status=source==='Planner'?value(t,record,'Prior/Status'):undefined;
-  return {source,id:record.id,title,parent,status,fields:t.schema.headers.flatMap((name,i)=>{
+  return {source,id:record.id,title,parent,status,plan:source==='Planner'?record.plan:undefined,fields:t.schema.headers.flatMap((name,i)=>{
    if(!fields[source]?.includes(name))return [];
    const field=t.schema.fields.find(f=>f.name===name);
    return [{name,value:String(record.values[i]||''),editable:!!field?.editable&&!field.formulaControlled&&!field.derived&&!field.id&&name!=='Project Type',options:field?.options||[]}];

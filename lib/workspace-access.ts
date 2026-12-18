@@ -1,7 +1,7 @@
 import type {SiteRole} from './access';
 import type {PermissionMap} from './page-permissions';
 
-export type WorkspaceAccess={editorProjects?:string[];user:{email:string;displayName:string};role:SiteRole;permissions?:PermissionMap};
+export type WorkspaceAccess={ownedProjects?:string[];editorProjects?:string[];user:{email:string;displayName:string};role:SiteRole;permissions?:PermissionMap};
 /** Opening UI must never mistake an error payload for a ready, authorized workspace. */
 export async function readWorkspaceAccess(signal?:AbortSignal):Promise<WorkspaceAccess>{
  const response=await fetch('/api/me',{cache:'no-store',signal});

@@ -1,6 +1,6 @@
 import {entries,relationship,value,validDate,type Dataset,type Entry,type Source} from './model';
 export function monthBounds(month:string){const [year,number]=month.split('-').map(Number);return {start:`${month}-01`,end:`${month}-${new Date(year,number,0).getDate()}`};}
-export function overlaps(entry:Entry,start:string,end:string){return (!!entry.start&&entry.start<=end&&(entry.end||entry.start)>=start)||!!entry.milestones?.some(m=>m.date>=start&&m.date<=end);}
+export function overlaps(entry:Entry,start:string,end:string){if(entry.record.plan)return entry.record.plan.dates.some(d=>d>=start&&d<=end);return (!!entry.start&&entry.start<=end&&(entry.end||entry.start)>=start)||!!entry.milestones?.some(m=>m.date>=start&&m.date<=end);}
 // Context is retained for related-task counts and task-to-parent navigation, but excluded from the visible date-filtered list.
 export function dateWindow(data:Dataset,start:string,end:string,unscheduled=false):Dataset{
  if(!unscheduled&&(!validDate(start)||!validDate(end)||start>end))throw new Error('Choose a valid start and end date');

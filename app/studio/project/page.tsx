@@ -51,6 +51,7 @@ function adapt(rows: Rows): StudioData {
       rows: records.map((r, i) => ({
         id: r.id,
         row: i + 2,
+        plan:r.plan,
         values: [
           ...r.fields.map((f) => f.value),
           ...(source === "Planner"
@@ -66,6 +67,7 @@ function adapt(rows: Rows): StudioData {
   return data;
 }
 export default function ScopedStudio() {
+  const [owned,setOwned]=useState<string[]>([]);
   const [grants, setGrants] = useState<string[]>([]),
     [staff, setStaff] = useState(false);
   const [project, setProject] = useState(""),
@@ -105,6 +107,10 @@ export default function ScopedStudio() {
         const me = (await r.json()) as WorkspaceAccess;
         const projects = me.editorProjects || [],
           selected = id || projects[0];
+        setOwned(me.ownedProjects||[]);
+        if(selected && me.role==='owner'){
+          location.replace('/studio?types=Projects&project='+encodeURIComponent(selected));return;
+        }
         if (!selected || !projects.includes(selected))
           throw Error("This project is unavailable for your account.");
         setStaff(
@@ -200,6 +206,7 @@ export default function ScopedStudio() {
           alt="Local Alike"
         />
         <strong>Studio</strong>
+        {owned.includes(project)&&<a href={"/studio?types=Projects&project="+encodeURIComponent(project)}>Project controls · KPIs & budget</a>}
         {staff && <a href="/">Planner</a>}
         {grants.length > 1 && (
           <select

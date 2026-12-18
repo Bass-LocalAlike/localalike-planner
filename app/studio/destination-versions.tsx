@@ -24,7 +24,7 @@ export function useDestinationDraft(content:string,enabled:boolean) {
  const current=versions.find(item=>item.id===selected) ?? versions[0];
  const dirty=!!snapshot && JSON.stringify(snapshot.versions)!==JSON.stringify(versions);
  useEffect(()=>{
-  if(!enabled)return;
+  if(!enabled||!content)return;
   const abort=new AbortController();
   fetch(endpoint+'?content='+encodeURIComponent(content),{signal:abort.signal}).then(async response=>{
    const body=await response.json() as Snapshot & {error?:string};
@@ -55,6 +55,7 @@ export function useDestinationDraft(content:string,enabled:boolean) {
    const body=await response.json() as Snapshot & {error?:string};
    if(!response.ok)throw Error(body.error||'Unable to load or save destinations.');
    setSnapshot(body);setVersions(body.versions);
+   window.dispatchEvent(new Event('la-work-change'));
    return true;
   } catch(reason){setError(reason instanceof Error?reason.message:'Unable to save destinations.');return false;}
   finally{saving.current=false;setBusy(false);}
@@ -143,6 +144,10 @@ export default function DestinationVersions({content,schedule,connections,draft,
     </select></label>
     <label>Format<select value={current.format} disabled={locked} onChange={e=>changeFormat(e.target.value)}><option value="">Choose format</option>{(auto?autoPublishFormats(current.channel):['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
    </div>
+   <label className="content-field">Planned date & time · Bangkok
+    <input type="datetime-local" disabled={locked||routingLocked||publishingInProgress||!!current.liveUrl} value={current.plannedAt?new Date(current.plannedAt+25200000).toISOString().slice(0,16):''} onChange={event=>edit({plannedAt:event.target.value?Date.parse(event.target.value+'+07:00'):undefined})}/>
+    <small>Save a plan before adding media. Auto-publishing requires approval and scheduling below.</small>
+   </label>
    {schedule?.(current)}
    {actions?.(current,dirty)}
    {auto&&isVideo&&<p className="destination-next-step">Select one MP4 to {current.channel==='Instagram'?'publish as a Reel':'publish on Facebook'}.</p>}
@@ -155,7 +160,7 @@ export default function DestinationVersions({content,schedule,connections,draft,
    {savedCurrent?<CreativeReview key={current.id} content={content} destinationId={current.id} destinationLabel={label} video={isVideo} mp4Only={auto&&isVideo} selectedAssets={current.assets} onSelection={assets=>edit({assets})} selectionLocked={locked||publishingInProgress} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
     setSnapshot(prior=>prior?{...prior,creative}:prior);
     setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
-   }}/>:<p>Save changes to enable uploads for this destination.</p>}
+   }}/>:<Button type="button" disabled={locked} onClick={()=>void save()}>Save destination & enable uploads</Button>}
    {!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&!!current.manualPosted)} onClick={()=>void save(undefined,true)}>{!dirty&&current.manualPosted?'Posted':'Mark Posted'}</Button></div>}
    {postLinkFields?.(current)}
    {auto&&!approved&&!publishingInProgress&&<div className="destination-review">

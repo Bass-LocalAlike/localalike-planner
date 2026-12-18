@@ -13,19 +13,23 @@ import {directDestination,type Destination} from '@/lib/studio/destinations';
 type PublicJob=Omit<PublishingJob,'lease'|'leaseUntil'>;
 type Overview={schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingAccount[];canPublish:boolean;canConnect:boolean};
 async function json<T>(response:Response){const body=await response.json() as T&{error?:string};if(!response.ok)throw Error(body.error||'Publishing could not continue. Refresh before retrying.');return body;}
-export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,draft,canEdit,originalBrief='',postLinkFields,active=true}:{active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
+export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,onSchedule,draft,canEdit,originalBrief='',postLinkFields,active=true}:{onSchedule?:(dates:Record<string,number>)=>void;active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
  const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[confirm,setConfirm]=useState(''),[verifyUrls,setVerifyUrls]=useState<Record<string,string>>({});
  const [footer,setFooter]=useState<Element|null>(null);
  const anchor=useRef<HTMLElement>(null);
  const [chosen,setChosen]=useState<string[]>([]);
  useEffect(()=>{setFooter(anchor.current?.closest('.studio-content-editor')?.querySelector('.content-footer-secondary')??null);if(!active)setConfirm('');},[active]);
+ useEffect(()=>{
+  if(!data)return;
+  onSchedule?.(Object.fromEntries(data.jobs.filter(j=>j.status!=='cancelled'&&j.payload.destinationId&&j.payload.scheduledAt).map(j=>[j.payload.destinationId!,j.payload.scheduledAt!])));
+ },[data,onSchedule]);
  const versionDirty=draft.dirty;
  const canPublish=canEdit&&!!data?.canPublish;
  const creativeRevision=draft.snapshot?.creative.revision;
  const locked=useRef(false),stop=useRef(false),mounted=useRef(true);
  const reload=useCallback(async(signal?:AbortSignal)=>{const next=await json<Overview>(await fetch('/api/studio/publishing?content='+encodeURIComponent(content),{cache:'no-store',signal}));setData(next);return next;},[content]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop.current=true;};},[]);
- useEffect(()=>{if(!active)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active,draft.snapshot?.revision]);
+ useEffect(()=>{if(!active||!content)return;const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load publishing.');});return()=>abort.abort();},[reload,active,draft.snapshot?.revision]);
  useEffect(()=>{onBusyChange(!!busy);},[busy,onBusyChange]);
  useEffect(()=>()=>{onBusyChange(false);},[onBusyChange]);
  // Check around delivery and on return to the editor, without polling idle drafts.
@@ -52,7 +56,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
      replace:job?{id:job.id,revision:job.revision}:undefined});
     if(!result.jobs?.some(j=>j.payload.destinationId===destination.id&&j.status==='ready'&&j.payload.scheduledAt===time))
      throw Error('Schedule unconfirmed. Refresh before retrying.');
-    setData(before=>before?{...before,jobs:result.jobs!}:before);
+    setData(before=>before?{...before,jobs:result.jobs!}:before);window.dispatchEvent(new Event('la-work-change'));
    }catch(e){errors.push(destination.channel+' · '+destination.account+' — '+(e instanceof Error?e.message:'Refresh to check.'));}
   }
   if(errors.length){await reload().catch(()=>{});throw Error(errors.join(' '));}

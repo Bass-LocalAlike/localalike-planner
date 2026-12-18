@@ -30,9 +30,10 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  taskContent:ReactNode;taskNavigation?:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
  onSet:(field:string,value:string)=>void;canEdit:boolean;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;destinationSaveRef:RefObject<{save:()=>Promise<boolean>}|null>;
 }){
- const [destinationVisited,setDestinationVisited]=useState(tab==='Creative');
+ const [destinationVisited,setDestinationVisited]=useState(!!entry.record.id);
  useEffect(()=>{if(tab==='Creative')setDestinationVisited(true);},[tab]);
- const draft=useDestinationDraft(entry.record.id,destinationVisited);
+ const [now,setNow]=useState(Date.now);
+ const draft=useDestinationDraft(entry.record.id,!!entry.record.id);
  useEffect(()=>{
   if(!draft.snapshot)return;
   draft.setVersions(current=>current.map((item,index)=>{
@@ -41,7 +42,17 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
    return first&&field&&!item.liveUrl&&item.manualPosted===undefined&&safeLink(form[field]||'')?{...item,liveUrl:form[field],manualPosted:true}:item;
   }));
  },[draft.snapshot]);
- const platformSummary=draft.snapshot?.versions.map(item=>item.account?item.account+' · '+item.channel:item.channel).join(', ') ?? form.Platform;
+ const [scheduled,setScheduled]=useState<Record<string,number>>({});
+ const planned=draft.versions.map(v=>scheduled[v.id]||v.plannedAt).filter((v):v is number=>!!v).sort((a,b)=>a-b);
+ const firstDay=planned.length?new Date(planned[0]+25200000).toISOString().slice(0,10):'';
+ useEffect(()=>{
+  const next=entry.record.plan?.alerts.map(a=>a.at).filter(at=>at>now).sort((a,b)=>a-b)[0];
+  if(next){const t=setTimeout(()=>setNow(Date.now()),Math.min(2147483000,Math.max(0,next-Date.now()+10)));return()=>clearTimeout(t);}
+ },[entry.record.plan,now]);
+ useEffect(()=>{
+  if(draft.dirty&&canEdit&&fields.some(f=>f.name==='Publish Date'&&f.editable&&!f.formulaControlled)&&firstDay!==(form['Publish Date']||'')&&(firstDay||draft.snapshot?.versions.some(v=>v.plannedAt)))onSet('Publish Date',firstDay);
+ },[firstDay,draft.dirty]);
+ const platformSummary=draft.versions.map(item=>item.account?item.account+' · '+item.channel:item.channel).join(', ')||form.Platform;
  const [expanded,setExpanded]=useState<string[]>([]);
  const [publishingBusy,setPublishingBusy]=useState(false);
  const creativeBusy=publishingBusy||draft.assetBusy||draft.busy;
@@ -83,7 +94,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
   const text=form[field.name]||'';
   const open=expanded.includes(field.name);
   const toggle=()=>setExpanded(current=>open?current.filter(name=>name!==field.name):[...current,field.name]);
-  const label=field.name==='Brief or Raw Assets Link'?'Creative brief':/^notes?$/i.test(field.name)?'Editorial notes':field.name;
+  const label=field.name==='Brief or Raw Assets Link'?'Creative brief':field.name;
   const rich=field.name==='Brief or Raw Assets Link';
   const canEditField=canEdit&&field.editable;
   if(focusable(field))return <section className="content-field content-field-wide content-card content-prose-card" key={field.name}>
@@ -106,13 +117,14 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
   <RecordPopupHeader className="content-workspace-header">
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
    <div className="studio-entity-status"><RecordStatus status={displayStatus}/></div>
-   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{platformSummary&&<span className="content-platform-meta">{Array.from(new Set(platformSummary.split(','))).map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
+   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{firstDay?dateLabel(firstDay):form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{platformSummary&&<span className="content-platform-meta">{Array.from(new Set(platformSummary.split(','))).map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </RecordPopupHeader>
   <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
   {tab==='Tasks'&&taskNavigation}
+  {entry.record.plan?.alerts.filter(a=>a.at<=now).map(a=><p className="studio-error" role="alert" key={a.message+a.at}>{a.message}</p>)}
   {draft.error&&<p className="studio-error" role="alert">{draft.error}</p>}
   <div ref={scroll} className="content-workspace-scroll">
    <form ref={formRef} noValidate onSubmit={event=>{event.preventDefault();onSubmit();}}>
@@ -120,7 +132,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
      <div className="content-overview-grid">
       <section className="content-card">
        <h3>Content details</h3>
-       <div className="content-field-grid">{fields.filter(field=>['Project','Content Type','Assigned by','Publish Date'].includes(field.name)).map(render)}<div className="content-overview-backup">{link('Open backup folder',finalUrl)}</div></div>
+       <div className="content-field-grid">{fields.filter(field=>['Project','Content Type','Assigned by'].includes(field.name)).map(render)}<div className="content-field">Destinations<strong>{platformSummary||'Not selected'}</strong></div><div className="content-field">Schedule{!draft.versions.length&&entry.record.plan?.dates.join(", ")}{draft.versions.map(v=><span key={v.id}>{v.channel} · {(scheduled[v.id]||v.plannedAt)?new Date(scheduled[v.id]||v.plannedAt!).toLocaleString('en-GB',{timeZone:'Asia/Bangkok'}):'Not planned'}</span>)}</div><div className="content-overview-backup">{link('Open backup folder',finalUrl)}</div></div>
       </section>
       <section className="content-card">
        <h3>Publishing readiness</h3>
@@ -136,10 +148,11 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
     </Tabs.Content>
     <Tabs.Content forceMount value="Creative" data-content-tab="Creative" className="content-workspace-panel">
      <section className="content-card" aria-label="Publishing plan">
-      <div className="content-plan-row">{publishSetup.map(render)}{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</div>
+      <div className="content-plan-row">{publishSetup.map(render)}{fields.filter(f=>['Project','Content Type','Assigned by'].includes(f.name)||(!entry.record.id&&f.name==='Platform')).map(render)}</div>
       {otherMediaLinks.map(render)}
      </section>
-     {destinationVisited&&<MetaPublishing active={tab==='Creative'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
+     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:destinationVisited&&<MetaPublishing onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
+     <section className="content-card content-plan-row">{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</section>
      {creative.filter(field=>!['Final URL','Words on Images/Videos','Brief or Raw Assets Link'].includes(field.name)).map(render)}
 
     </Tabs.Content>

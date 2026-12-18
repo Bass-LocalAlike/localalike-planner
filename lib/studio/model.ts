@@ -1,7 +1,7 @@
 export type Source='Planner'|'Tracker'|'Project'|'Exhibition';
 export type Category='Content'|'Tasks'|'Projects'|'Exhibitions'|'Join-Tour';
 export type Field={name:string;column:number;editable:boolean;id?:boolean;derived?:boolean;formulaControlled?:boolean;type?:string;multiple?:boolean;options?:string[]};
-export type RecordRow={presentation?:{label:string;tone:string;quiet:boolean};taskProgress?:{completed:number;total:number};participants?:ReturnType<typeof import('./participants').participantProgress>;workforceRevision?:string;workforceBaseRaw?:string;row:number;id:string;values:string[];rawDates?:Record<string,string>};
+export type RecordRow={plan?:ReturnType<typeof import("./content-plan").contentPlan>;presentation?:{label:string;tone:string;quiet:boolean};taskProgress?:{completed:number;total:number};participants?:ReturnType<typeof import('./participants').participantProgress>;workforceRevision?:string;workforceBaseRaw?:string;row:number;id:string;values:string[];rawDates?:Record<string,string>};
 export type Table={sheet:Source;schema:{headers:string[];fields:Field[]};rows:RecordRow[]};
 export type Dataset={taskLinkStates?:Record<string,import('./task-links').TaskLinkState>;sharedView?:boolean;tables:Partial<Record<Source,Table>>;completedStatuses:string[];syncedAt:string};
 export type Entry={key:string;source:Source;category:Category;record:RecordRow;title:string;status:string;start:string;end:string;dateField?:string;milestones?:{field:string;label:string;date:string}[];milestone?:boolean;dateMarker?:boolean};
@@ -35,7 +35,7 @@ export function entries(data:Dataset):Entry[]{return SOURCES.flatMap(source=>{co
  const category:Category=source==='Planner'?'Content':source==='Tracker'?'Tasks':source==='Exhibition'?'Exhibitions':projectCategory(get('Project Type'))!;
  const title=get(source==='Planner'?'Topic / Campaign':source==='Tracker'?'Task Description':source==='Project'?'Project Name':'Event / Exhibition Name');
  const dateField=source==='Planner'?'Publish Date':source==='Tracker'?'Deadline':get('Start Date')?'Start Date':category==='Join-Tour'?'Departure Date':'Start Date';
- const start=record.rawDates?.[dateField]?.slice(0,10)||isoDate(get(dateField));
+ const start=record.plan?.dates[0]||record.rawDates?.[dateField]?.slice(0,10)||isoDate(get(dateField));
  const end=get('Work key')&&get('End Date')?isoDate(get('End Date'))||start:source==='Project'&&dateField==='Start Date'||source==='Exhibition'?record.rawDates?.['End Date']?.slice(0,10)||isoDate(get('End Date'))||start:start;
  const milestones=(source==='Project'||source==='Exhibition'?['Start Date','End Date',source==='Exhibition'?'Registration Deadline':'Booking Deadline','Departure Date']:[]).flatMap(field=>{const date=record.rawDates?.[field]?.slice(0,10)||isoDate(get(field));return validDate(date)?[{field,label:field==='Start Date'?'Start':field==='End Date'?'End':field==='Departure Date'?'Departure':field==='Registration Deadline'?'Registration closes':'Booking closes',date}]:[];});
  return {milestones,key:source+':'+record.id+':'+record.row,source,category,record,title:title||record.id,status:get(source==='Planner'?'Prior/Status':'Status'),start,end:end>=start?end:start,dateField};

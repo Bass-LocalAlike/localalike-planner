@@ -15,7 +15,7 @@ export default function PostingMode({content,enabled}:{content:string;enabled:bo
    const body=await response.json() as {versions:Destination[];jobs:Receipt[]};
    setMode(body.versions.map(d=>{
     const j=body.jobs.find(item=>item.pageId===d.pageId&&item.platform===d.channel.toLowerCase());
-    return d.channel+' · '+(j?scheduleStatus(j.status,j.scheduledAt,j.publishedAt):d.liveUrl||d.manualPosted?'Posted':directDestination(d)?'Not scheduled':'Manual');
+    return d.channel+' · '+(j?scheduleStatus(j.status,j.scheduledAt,j.publishedAt):d.liveUrl||d.manualPosted?'Posted':d.plannedAt?'Planned · '+new Date(d.plannedAt).toLocaleString('en-GB',{timeZone:'Asia/Bangkok'}):directDestination(d)?'Not scheduled':'Manual');
    }).join(' / ')||'Manual posting');
   }).catch(()=>{if(!abort.signal.aborted)setMode('Schedule unavailable');});
   return()=>abort.abort();

@@ -18,6 +18,12 @@ export async function prepareCreativeMedia(contentId:string,uploadId:string,acto
   return {id:uploadId,original:reservation.object_key,preview:reservation.object_key,thumbnail:reservation.object_key,
    mediaType:'video',name:reservation.name,width:0,height:0,size:original.size,by:actor,at:new Date().toISOString(),digest};
  }
+ if(typeof WebSocketPair!=='undefined'||typeof navigator!=='undefined'&&navigator.userAgent==='Cloudflare-Workers'){
+  const {imageSize}=await import('image-size');
+  const info=imageSize(bytes);
+  if(!['jpg','jpeg','webp','png'].includes(info.type||'')||!info.width||!info.height||info.width*info.height>32000000)throw new CreativeError('Choose a still image up to 32 megapixels.');
+  return {id:uploadId,original:reservation.object_key,preview:reservation.object_key,thumbnail:reservation.object_key,name:reservation.name,width:info.width,height:info.height,size:original.size,by:actor,at:new Date().toISOString(),digest};
+ }
  const image=(await loadSharp())(bytes,{limitInputPixels:32000000,animated:false,failOn:'warning'}),metadata=await image.metadata();
  if(!['jpeg','png','webp'].includes(metadata.format||'')||(metadata.pages||1)>1)throw new CreativeError('Upload a still JPEG, PNG or WebP image.');
  const preview=await image.clone().rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).webp({quality:84}).toBuffer({resolveWithObject:true});
