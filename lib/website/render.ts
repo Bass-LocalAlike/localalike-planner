@@ -1,41 +1,141 @@
-import {communityPhoto} from "./photo";
+import { localize } from "./language";
+import { communityPhoto } from "./photo";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
-import { MAX_GUESTS, bookableOptions, upcomingDepartures, type Block, type Page, type Post, type Settings, type Site, type Trip } from "./model";
+import {
+  MAX_GUESTS,
+  bookableOptions,
+  upcomingDepartures,
+  type Block,
+  type Page,
+  type Post,
+  type Settings,
+  type Site,
+  type Trip,
+} from "./model";
 
-const LOGO = "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
+const LOGO =
+  "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "3";
+export const ASSET_VERSION = "4";
 
-export type RenderContext = { site: Site; base: string; today: string; indexable: boolean; origin: string; payments?: boolean };
+export type RenderContext = {
+  thai?: boolean;
+  switchQuery?: string;
+  site: Site;
+  base: string;
+  today: string;
+  indexable: boolean;
+  origin: string;
+  payments?: boolean;
+};
 export type Rendered = { status: number; html: string };
 
-export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export const esc = (value: unknown) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]!,
+  );
 /** Squarespace images accept a width hint; other hosts are used as given. */
-const image = (src: string, width: number) => communityPhoto(src)!==src ? communityPhoto(src) : (/^https:\/\/images\.squarespace-cdn\.com\//.test(src) ? `${src.split("?")[0]}?format=${width}w` : src);
-const safeImage = (src: string) => (/^https:\/\/[^\s"'<>]+$/.test(src) ? src : "");
+const image = (src: string, width: number) =>
+  communityPhoto(src) !== src
+    ? communityPhoto(src)
+    : /^https:\/\/images\.squarespace-cdn\.com\//.test(src)
+      ? `${src.split("?")[0]}?format=${width}w`
+      : src;
+// Legacy imports returning HTTP 401 or Squarespace placeholder graphics.
+const unavailable = new Set([
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787584755/LA_Suanpa_12_0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787584779/IMG_9822-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787584845/LA-VDO-RY-116_0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787585150/1-87_1__0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787585241/1-182_0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787585278/Copy_of_LA_Hloyo_14_0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787585324/1-46_1__0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787585368/5C8A8972_0-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787589513/1-119_0-2-2.jpg",
+  "https://res.cloudinary.com/rfgiitnx/image/upload/v1787590591/IMG_593.jpg",
+  "https://res.cloudinary.com/yauhpylw/image/upload/v1788283808/LA_Baan_Bat_1.jpg",
+  "https://res.cloudinary.com/yauhpylw/image/upload/v1788284682/IMG_2711.jpg",
+]);
+const safeImage = (src: string) =>
+  !unavailable.has(src) &&
+  !(
+    src.startsWith("https://static1.squarespace.com/static/") &&
+    src.split("?")[0].endsWith("/")
+  ) &&
+  /^https:\/\/[^\s"'<>]+$/.test(src)
+    ? src
+    : "";
 /** Internal paths get the site base; links to the old site's own pages become internal. */
 function link(ctx: RenderContext, href: string) {
-  let url = String(href || "").trim().replace(OLD_ORIGIN, "") || "/";
-  if (/^\/(?!\/)/.test(url)) return esc(ctx.base + (url === "/" && ctx.base ? "" : url) || "/");
+  let url =
+    String(href || "")
+      .trim()
+      .replace(OLD_ORIGIN, "") || "/";
+  if (
+    [
+      "/cherish-privileges-partners",
+      "/services-group-events-retreat-1",
+      "/cherish-for-partners",
+    ].includes(url) &&
+    !ctx.site.pages.some((p) => url === "/" + p.slug)
+  )
+    return "https://www.localalike.com" + esc(url);
+  if (url === "/bcaw/#freetour") url = "/bcaw#freetour";
+  if (/^\/(?!\/)/.test(url))
+    return esc(ctx.base + (url === "/" && ctx.base ? "" : url) || "/");
   return /^(https:\/\/|mailto:|tel:)[^\s"'<>]+$/i.test(url) ? esc(url) : "#";
 }
-const external = (href: string) => (/^https:\/\//i.test(href) && !OLD_ORIGIN.test(href) ? ' target="_blank" rel="noopener"' : "");
-const icon = (name: string, cls = "") => `<svg class="ico${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const price = (value: number) => "฿" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
+const external = (href: string) =>
+  /^https:\/\//i.test(href) && !OLD_ORIGIN.test(href)
+    ? ' target="_blank" rel="noopener"'
+    : "";
+const icon = (name: string, cls = "") =>
+  `<svg class="ico${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const price = (value: number) =>
+  "฿" +
+  new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
 /** "Lite" text: blank line = paragraph, "- " = list item, "## " = heading, **bold**, [label](url). */
 export function lite(ctx: RenderContext, source: string) {
-  const inline = (text: string) => esc(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label: string, url: string) => { const raw = url.replace(/&amp;/g, "&"); return `<a href="${link(ctx, raw)}"${external(raw)}>${label}</a>`; });
-  return source.split(/\n{2,}/).map((chunk) => {
-    const lines = chunk.split("\n").map((line) => line.trim()).filter(Boolean);
-    if (!lines.length) return "";
-    if (lines.every((line) => /^[-•]\s+/.test(line))) return `<ul>${lines.map((line) => `<li>${inline(line.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
-    if (lines.length === 1 && /^##\s+/.test(lines[0])) return `<h3>${inline(lines[0].replace(/^##\s+/, ""))}</h3>`;
-    return `<p>${lines.map(inline).join("<br>")}</p>`;
-  }).join("");
+  const inline = (text: string) =>
+    esc(text)
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(
+        /\[([^\]]+)\]\(([^)\s]+)\)/g,
+        (_all, label: string, url: string) => {
+          const raw = url.replace(/&amp;/g, "&");
+          return `<a href="${link(ctx, raw)}"${external(raw)}>${label}</a>`;
+        },
+      );
+  return source
+    .split(/\n{2,}/)
+    .map((chunk) => {
+      const lines = chunk
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (!lines.length) return "";
+      if (lines.every((line) => /^[-•]\s+/.test(line)))
+        return `<ul>${lines.map((line) => `<li>${inline(line.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
+      if (lines.length === 1 && /^##\s+/.test(lines[0]))
+        return `<h3>${inline(lines[0].replace(/^##\s+/, ""))}</h3>`;
+      return `<p>${lines.map(inline).join("<br>")}</p>`;
+    })
+    .join("");
 }
-const plain = (source: string, max: number) => { const text = source.replace(/\*\*|^##\s+|^[-•]\s+/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\s+/g, " ").trim(); return text.length > max ? text.slice(0, max - 1).trimEnd() + "…" : text; };
+const plain = (source: string, max: number) => {
+  const text = source
+    .replace(/\*\*|^##\s+|^[-•]\s+/gm, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > max ? text.slice(0, max - 1).trimEnd() + "…" : text;
+};
 
 const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
@@ -52,83 +152,197 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
-</defs></svg>`;
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol></defs></svg>`;
 
-const NAV: [key: string, path: string, label: string, icon: string, mobile: boolean][] = [
-  ["home", "/", "หน้าแรก", "home", true], ["trips", "/trips", "ทริป", "compass", true], ["food", "/food", "อาหาร", "bowl", false], ["goods", "/goods", "สินค้า", "bag", false],
-  ["service", "/service", "พัฒนาชุมชน", "users", true], ["impacts", "/impacts", "ผลลัพธ์", "leaf", false], ["our-story", "/our-story", "เรื่องราว", "book", false], ["update", "/update", "อัปเดต", "news", true], ["contact", "/contact", "ติดต่อ", "mail", true],
+const NAV: [
+  key: string,
+  path: string,
+  label: string,
+  icon: string,
+  mobile: boolean,
+][] = [
+  ["home", "/", "หน้าแรก", "home", true],
+  ["trips", "/trips", "ทริป", "compass", true],
+  ["food", "/food", "อาหาร", "bowl", false],
+  ["goods", "/goods", "สินค้า", "bag", false],
+  ["service", "/service", "พัฒนาชุมชน", "users", true],
+  ["impacts", "/impacts", "ผลลัพธ์", "leaf", false],
+  ["our-story", "/our-story", "เรื่องราว", "book", false],
+  ["update", "/update", "อัปเดต", "news", true],
+  ["contact", "/contact", "ติดต่อ", "mail", true],
 ];
-const phoneLabel = (phone: string) => phone.replace(/^\+66/, "0").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
+const phoneLabel = (phone: string) =>
+  phone.replace(/^\+66/, "0").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 
-function layout(ctx: RenderContext, page: { title: string; description: string; active: string; path: string; body: string; image?: string }): string {
-  const { settings, pages } = ctx.site, contact = settings.contact, home = link(ctx, "/"), extra = pages.filter((p) => !NAV.some(([key]) => key === p.slug));
-  const title = page.title ? `${page.title} | Local Alike` : "Local Alike | ท่องเที่ยวโดยชุมชน เที่ยวดี มีผลลัพธ์ที่ยั่งยืน";
-  const canonical = ctx.origin + ctx.base + (page.path === "/" ? (ctx.base ? "" : "/") : page.path);
-  return `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+function layout(
+  ctx: RenderContext,
+  page: {
+    title: string;
+    description: string;
+    active: string;
+    path: string;
+    body: string;
+    image?: string;
+  },
+): string {
+  const { settings, pages } = ctx.site,
+    contact = settings.contact,
+    home = link(ctx, "/"),
+    extra = pages.filter((p) => !NAV.some(([key]) => key === p.slug));
+  const title = page.title
+    ? `${page.title} | Local Alike`
+    : "Local Alike | ท่องเที่ยวโดยชุมชน เที่ยวดี มีผลลัพธ์ที่ยั่งยืน";
+  const canonical =
+    ctx.origin +
+    ctx.base +
+    (page.path === "/" ? (ctx.base ? "" : "/") : page.path);
+  const markup = `<!DOCTYPE html><html lang="${ctx.thai ? "th" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(page.description)}">
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="website">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg"></head><body>${SPRITE}
+<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg"></head><body class="${page.active === "home" ? "landing" : "inner"}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
-<header class="topbar"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="80" height="40">${settings.tagline ? `<span class="brand-tag">${esc(settings.tagline)}</span>` : ""}</a>
-<div class="topbar-actions"><a class="pill" href="${home}#plan">Plan a trip</a><a class="pill" href="/api/site/requests">My trips</a>${contact.phone ? `<a class="pill" href="tel:${esc(contact.phone)}" aria-label="โทร ${esc(phoneLabel(contact.phone))}">${icon("phone")}<span>${esc(phoneLabel(contact.phone))}</span></a>` : ""}<a class="btn btn-brand btn-sm" href="${link(ctx, "/trips")}">จองทริป</a></div></header>
-<nav class="sidebar" aria-label="เมนูหลัก">${NAV.map(([key, path, label, glyph, mobile]) => `${key === "contact" ? '<span class="nav-sep"></span>' : ""}<a class="nav-item${key === page.active ? " is-active" : ""}${mobile ? "" : " nav-desktop"}" href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span></a>`).join("")}</nav>
+<header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
+<nav aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">ค้นหาทริป</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/update")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
+<a class="language" hreflang="${ctx.thai ? "en" : "th"}" href="?${esc(ctx.switchQuery)}" aria-label="${ctx.thai ? "English" : "ภาษาไทย"}">${ctx.thai ? "EN" : "TH"}</a><a class="mine" href="/api/site/requests">${icon("bag")} My trips</a><a class="btn btn-brand" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a>
+<details class="menu"><summary aria-label="เมนู">☰</summary><nav><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav></details></header>
 <main id="content">${page.body}
-<footer class="foot"><div class="foot-links">${extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`).join("")}</div><div class="foot-base"><span>${esc(settings.tagline)}</span><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer></main>
-</body></html>`;
+</main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
+<div class="foot-links">${NAV.map(([, path, label]) => `<a href="${link(ctx, path)}">${label}</a>`).join("")}</div><div class="foot-links">${extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`).join("")}</div><div class="foot-base"><a href="/api/site/requests">My trips</a><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
+<script src="/site-assets/language.js?v=4" defer></script></body></html>`;
+  return localize(markup, !!ctx.thai);
 }
 
-const head = (title: string, more = "") => `<div class="block-head"><h2 class="block-title">${esc(title)}</h2>${more}</div>`;
-const more = (ctx: RenderContext, path: string, label: string) => `<a class="link-more" href="${link(ctx, path)}">${esc(label)} ${icon("arrow")}</a>`;
-const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const head = (title: string, more = "") =>
+  `<div class="block-head"><h2 class="block-title">${esc(title)}</h2>${more}</div>`;
+const more = (ctx: RenderContext, path: string, label: string) =>
+  `<a class="link-more" href="${link(ctx, path)}">${esc(label)} ${icon("arrow")}</a>`;
+const TH_MONTHS = [
+  "ม.ค.",
+  "ก.พ.",
+  "มี.ค.",
+  "เม.ย.",
+  "พ.ค.",
+  "มิ.ย.",
+  "ก.ค.",
+  "ส.ค.",
+  "ก.ย.",
+  "ต.ค.",
+  "พ.ย.",
+  "ธ.ค.",
+];
 const tripPath = (trip: Trip) => `/trips/p/${trip.slug}`;
-const tripWhere = (trip: Trip) => [trip.place, trip.region].filter(Boolean).join(" · ");
+const tripWhere = (trip: Trip) =>
+  [trip.place, trip.region].filter(Boolean).join(" · ");
 
 function tripCard(ctx: RenderContext, trip: Trip) {
-  const cover = safeImage(trip.images[0] || "");
+  const cover = trip.images.map(safeImage).find(Boolean);
   return `<a class="panel trip-card" href="${link(ctx, tripPath(trip))}"><span class="trip-photo">${cover ? `<img loading="lazy" src="${esc(image(cover, 750))}" alt="">` : ""}${trip.kind ? `<span class="tag">${esc(trip.kind)}</span>` : ""}</span>
-<span class="trip-body"><strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span></span></a>`;
+<span class="trip-body"><strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${icon("arrow")}${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span></span></a>`;
 }
 
-function finder(ctx:RenderContext,q=new URLSearchParams(),full=false){
-  const facets=(field:"region"|"kind",label:string)=>`<label>${label}<select name="${field}"><option value="">ทั้งหมด</option>${Array.from(new Set(ctx.site.trips.map(t=>t[field]).filter(Boolean))).map(v=>`<option${q.get(field)===v?" selected":""}>${esc(v)}</option>`).join("")}</select></label>`;
-  return `<form class="finder" action="${link(ctx,"/trips")}"><label>จุดหมาย<input name="q" placeholder="ชุมชน หรือกิจกรรม" value="${esc(q.get("q"))}"></label>${facets("region","ภูมิภาค")}<label>วันเดินทาง<input type="date" min="${ctx.today}" name="date" value="${esc(q.get("date"))}"></label>${full?facets("kind","ประเภท")+`<label>ราคาเริ่มต้นสูงสุด<input type="number" min="1" name="budget" placeholder="฿" value="${esc(q.get("budget"))}"></label>`:""}<button class="btn btn-brand">${icon("compass")}ค้นหาทริป</button></form>`;
+function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
+  const facets = (field: "region" | "kind", label: string) =>
+    `<label>${icon("compass")}${label}<select name="${field}"><option value="">ทั้งหมด</option>${Array.from(
+      new Set(ctx.site.trips.map((t) => t[field]).filter(Boolean)),
+    )
+      .map(
+        (v) =>
+          `<option value="${esc(v)}"${q.get(field) === v ? " selected" : ""}>${esc(v)}</option>`,
+      )
+      .join("")}</select></label>`;
+  return `<form class="finder" action="${link(ctx, "/trips")}">${ctx.thai ? '<input type="hidden" name="lang" value="th">' : ""}<label>${icon("pin")}จุดหมาย<input name="q" placeholder="ชุมชน หรือกิจกรรม" value="${esc(q.get("q"))}"></label>${facets("region", "ภูมิภาค")}<label>${icon("calendar")}วันเดินทาง<input type="date" min="${ctx.today}" name="date" value="${esc(q.get("date"))}"></label>${full ? facets("kind", "ประเภท") + `<label>ราคาเริ่มต้นสูงสุด<input type="number" min="1" name="budget" placeholder="฿" value="${esc(q.get("budget"))}"></label>` : ""}<button class="btn btn-brand">${icon("compass")}ค้นหาทริป</button></form>`;
 }
 
-function brief(ctx:RenderContext,kind:string,trip?:Trip){
-  const corporate=kind==="corporate";
-  return `<details class="panel brief"><summary>${corporate?"Corporate & CSR · ส่งบรีฟ":"Private trip · ขอใบเสนอราคา"}</summary>
+function brief(ctx: RenderContext, kind: string, trip?: Trip) {
+  const corporate = kind === "corporate";
+  return `<details class="panel brief"><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : "Private trip · ขอใบเสนอราคา"}</summary>
   <form class="book-form" method="post" action="/api/site/requests">
   <input type="hidden" name="kind" value="${kind}"><input type="hidden" name="trip" value="${esc(trip?.slug)}">
   <label class="field">ชื่อ / Name<input name="name" required maxlength="120"></label><label class="field">Email<input type="email" name="email" required></label><label class="field">Phone<input name="phone" type="tel" required></label>
   <label class="field">Travel date<input type="date" name="date" min="${ctx.today}" required></label>
   <label class="field">Travellers<input name="guests" type="number" min="1" max="${10000}" value="1" required></label>
-  <label class="field">${corporate?"Organization, goals and budget":"Destination, budget and special requests"}<textarea name="note" maxlength="1000" required></textarea></label>
+  <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" required></textarea></label>
   <button class="btn btn-brand">ส่งคำขอ · Submit</button></form></details>`;
 }
-const briefs=(ctx:RenderContext)=>`<div id="plan" class="briefs">${brief(ctx,"private")}${brief(ctx,"corporate")}</div>`;
+const briefs = (ctx: RenderContext) =>
+  `<div id="plan" class="briefs">${brief(ctx, "private")}${brief(ctx, "corporate")}</div>`;
 
 function home(ctx: RenderContext): Rendered {
-  const s: Settings = ctx.site.settings, departures = upcomingDepartures(ctx.site.trips, ctx.today), regions = new Set(ctx.site.trips.map((t) => t.region));
-  const chips = s.chips.map((chip) => `<a class="chip" href="${link(ctx, regions.has(chip) ? `/trips?region=${encodeURIComponent(chip)}` : "/trips")}">${icon("pin")}${esc(chip)}</a>`).join("");
-  const body = `<div class="lead-grid${departures.length ? "" : " lead-solo"}"><section class="hero"><img class="hero-img" src="${esc(image(s.hero.image, 1500))}" alt="${esc(s.hero.imageAlt)}">
-<div class="hero-body"><h1>${esc(s.hero.title)}${s.hero.accent ? ` <em>${esc(s.hero.accent)}</em>` : ""}</h1><p class="hero-sub">${esc(s.hero.subtitle)}</p>
-<div class="hero-cta"><a class="btn btn-brand" href="${link(ctx, "/trips")}">${icon("compass")}ดูทริปทั้งหมด</a><a class="btn btn-glass" href="${link(ctx, "/service")}">${icon("users")}ทำงานกับเรา</a></div></div>
-${chips ? `<div class="chips" aria-label="จุดหมายยอดนิยม">${chips}</div>` : ""}</section>
-${finder(ctx)}</div>
-${briefs(ctx)}
+  const s: Settings = ctx.site.settings,
+    departures = upcomingDepartures(ctx.site.trips, ctx.today),
+    regions = new Set(ctx.site.trips.map((t) => t.region));
+  const chips = s.chips
+    .map(
+      (chip) =>
+        `<a class="chip" href="${link(ctx, regions.has(chip) ? `/trips?region=${encodeURIComponent(chip)}` : "/trips")}">${icon("pin")}${esc(chip)}</a>`,
+    )
+    .join("");
+  const trips = ctx.site.trips;
+  const cards = (field: "region" | "place") =>
+    Array.from(new Set(trips.map((t) => t[field]).filter(Boolean)))
+      .map((name) => {
+        const t = trips.find(
+          (x) => x[field] === name && x.images.some(safeImage),
+        );
+        if (!t)
+          return field === "place"
+            ? ""
+            : `<a class="destination" href="${link(ctx, "/trips?region=" + encodeURIComponent(name))}"><span>${esc(name)} ${icon("arrow")}</span></a>`;
+        const path =
+          field === "place"
+            ? tripPath(t)
+            : "/trips?region=" + encodeURIComponent(name);
+        return `<a class="destination" href="${link(ctx, path)}"><img loading="lazy" src="${esc(image(t.images.filter(safeImage)[1] || t.images.filter(safeImage)[0], 750))}" alt=""><span>${esc(name)} ${icon("arrow")}</span></a>`;
+      })
+      .join("");
+  const places = cards("region"),
+    hosts = cards("place");
+  const body = `<section class="hero"><img class="hero-img" fetchpriority="high" src="${esc(image(s.hero.image, 1500))}" alt="${esc(s.hero.imageAlt)}">
+<div class="hero-body"><small>${esc(s.tagline)}</small><h1>${esc(s.hero.title)} ${esc(s.hero.accent)}</h1><p>${esc(s.hero.subtitle)}</p></div>
+${finder(ctx)}<div class="chips">${chips}</div></section>
+<section id="places" class="block"><small>Explore Thailand</small>${head("เที่ยวที่ไหนดี", more(ctx, "/trips", "ดูทุกทริป"))}<div class="places">${places || chips}</div></section>
+${
+  trips.length
+    ? `<section class="block"><small>Local Alike</small>${head("ทริปแนะนำ", more(ctx, "/trips", `ทั้งหมด ${trips.length} ทริป`))}<div class="trip-grid">${trips
+        .slice(0, 4)
+        .map((t) => tripCard(ctx, t))
+        .join("")}</div></section>`
+    : ""
+}
 ${departures.length ? `<aside class="panel departures" aria-labelledby="dep-title"><div class="panel-head"><h2 id="dep-title">รอบเดินทางเร็ว ๆ นี้</h2><a class="link-more" href="${link(ctx, "/trips")}">ทั้งหมด</a></div><ol class="dep-list">${departures.map((d) => `<li><a href="${link(ctx, tripPath(d.trip))}"><span class="dep-date"><b>${Number(d.date.slice(8))}</b>${TH_MONTHS[Number(d.date.slice(5, 7)) - 1]}</span><span class="dep-info"><strong>${esc(d.trip.title)}</strong><small>${esc(tripWhere(d.trip) || d.label)}</small></span></a></li>`).join("")}</ol></aside>` : ""}
-${s.banner.title ? `<section class="panel banner"><span class="banner-ico">${icon("users")}</span><div class="banner-text"><h2>${esc(s.banner.title)}</h2><p>${esc(s.banner.text)}</p></div>${s.banner.cta ? `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${esc(s.banner.cta)}</a>` : ""}</section>` : ""}
+${briefs(ctx)}\n${s.banner.title ? `<section class="panel banner"><span class="banner-ico">${icon("users")}</span><div class="banner-text"><h2>${esc(s.banner.title)}</h2><p>${esc(s.banner.text)}</p></div>${s.banner.cta ? `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${esc(s.banner.cta)}</a>` : ""}</section>` : ""}
 ${s.tiles.length ? `<section class="block">${head("เลือกแบบที่ใช่ แล้วไปให้ถึงชุมชน", more(ctx, "/trips", "ดูทริปทั้งหมด"))}<div class="tile-grid">${s.tiles.map((t) => `<a class="tile" href="${link(ctx, t.href)}"><img loading="lazy" src="${esc(image(t.image, 750))}" alt=""><span class="tile-body"><strong>${esc(t.title)}</strong><small>${esc(t.sub)}</small></span>${icon("arrow", "tile-arrow")}</a>`).join("")}</div></section>` : ""}
-${ctx.site.trips.length ? `<section class="block">${head("ทริปแนะนำ", more(ctx, "/trips", `ทั้งหมด ${ctx.site.trips.length} ทริป`))}<div class="trip-grid">${ctx.site.trips.slice(0, 3).map((t) => tripCard(ctx, t)).join("")}</div></section>` : ""}
+${hosts ? `<section class="block"><small>Local encounters</small>${head("เยือนชุมชนกับคนในพื้นที่")}<div class="places hosts">${hosts}</div></section>` : ""}
 ${s.stats.length ? `<section class="block">${head("การท่องเที่ยวที่คืนกลับสู่ผู้คนและพื้นที่", more(ctx, "/impacts", "ดูผลลัพธ์ของเรา"))}<div class="panel stat-grid">${s.stats.map((st) => `<div class="stat"><b>${esc(st.value)}</b><p>${esc(st.label)}</p></div>`).join("")}</div></section>` : ""}
 ${s.beyond.length ? `<section class="block">${head("มากกว่าทริป คือการอยู่ กิน และโตไปด้วยกัน")}<div class="row-list">${s.beyond.map((b, i) => `<a class="panel row-link" href="${link(ctx, b.href)}"><span class="row-ico">${icon(["bag", "bowl", "users", "leaf"][i % 4])}</span><span class="row-text"><strong>${esc(b.name)}${b.tag ? ` <small>${esc(b.tag)}</small>` : ""}</strong><span>${esc(b.text)}</span></span>${icon("arrow", "row-arrow")}</a>`).join("")}</div></section>` : ""}
 ${s.story.heading ? `<section class="panel story">${safeImage(s.story.image) ? `<img loading="lazy" src="${esc(image(s.story.image, 1000))}" alt="${esc(s.story.imageAlt)}">` : ""}<div class="story-text"><h2 class="block-title">${esc(s.story.heading)}</h2>${s.story.quote ? `<blockquote>${esc(s.story.quote)}</blockquote>` : ""}${lite(ctx, s.story.text)}<a class="btn btn-soft" href="${link(ctx, "/our-story")}">อ่านเรื่องราวของเรา ${icon("arrow")}</a></div></section>` : ""}
+${
+  ctx.site.posts.length
+    ? `<section class="block"><small>Travel journal</small>${head("เรื่องเล่าจากชุมชน", more(ctx, "/update", "อ่านทั้งหมด"))}<div class="journal">${ctx.site.posts
+        .slice(0, 3)
+        .map(
+          (p) =>
+            `<a href="${link(ctx, "/update/" + p.slug)}">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}<small>${esc(postDate(p.date, ctx.thai))}</small><h3>${esc(p.title)}</h3></a>`,
+        )
+        .join("")}</div></section>`
+    : ""
+}
 ${s.partners.length ? `<section class="partners" aria-label="พันธมิตร"><h2 class="partners-label">พันธมิตรของเรา</h2><ul>${s.partners.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></section>` : ""}
 ${contactPanel(ctx)}`;
-  return { status: 200, html: layout(ctx, { title: "", description: s.hero.subtitle, active: "home", path: "/", body, image: s.hero.image }) };
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: "",
+      description: s.hero.subtitle,
+      active: "home",
+      path: "/",
+      body,
+      image: s.hero.image,
+    }),
+  };
 }
 
 function contactPanel(ctx: RenderContext) {
@@ -137,15 +351,39 @@ function contactPanel(ctx: RenderContext) {
 }
 
 function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
-  const all = ctx.site.trips, region = query.get("region") || "", kind = query.get("kind") || "";
+  const all = ctx.site.trips,
+    region = query.get("region") || "",
+    kind = query.get("kind") || "";
 
-  const term=(query.get("q")||"").trim().toLowerCase(),date=query.get("date"),budget=Number(query.get("budget"));
-  const shown=all.filter(t=>(!region||t.region===region)&&(!kind||t.kind===kind)&&[t.title,t.place,t.region,t.description].join(" ").toLowerCase().includes(term)&&(!budget||t.priceFrom<=budget)&&(!date||bookableOptions(t,ctx.today).some(o=>!o.date||o.date===date)));
+  const term = (query.get("q") || "").trim().toLowerCase(),
+    date = query.get("date"),
+    budget = Number(query.get("budget"));
+  const shown = all.filter(
+    (t) =>
+      (!region || t.region === region) &&
+      (!kind || t.kind === kind) &&
+      [t.title, t.place, t.region, t.description]
+        .join(" ")
+        .toLowerCase()
+        .includes(term) &&
+      (!budget || t.priceFrom <= budget) &&
+      (!date ||
+        bookableOptions(t, ctx.today).some((o) => !o.date || o.date === date)),
+  );
   const body = `<header class="page-head"><h1>ทริปทั้งหมด</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-${finder(ctx,query,true)}<div class="block-head"><b>${shown.length} ทริป</b>${more(ctx,"/trips","ล้างตัวกรอง")}</div>
+${finder(ctx, query, true)}<div class="block-head"><b>${shown.length} ทริป</b>${more(ctx, "/trips", "ล้างตัวกรอง")}</div>
 ${shown.length ? `<div class="trip-grid">${shown.map((t) => tripCard(ctx, t)).join("")}</div>` : `<div class="panel empty"><p>ยังไม่มีทริปในหมวดนี้</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
 ${briefs(ctx)}${contactPanel(ctx)}`;
-  return { status: 200, html: layout(ctx, { title: "ทริปทั้งหมด", description: "ทริปท่องเที่ยวโดยชุมชนของ Local Alike ทั่วประเทศไทย", active: "trips", path: "/trips", body }) };
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: "ทริปทั้งหมด",
+      description: "ทริปท่องเที่ยวโดยชุมชนของ Local Alike ทั่วประเทศไทย",
+      active: "trips",
+      path: "/trips",
+      body,
+    }),
+  };
 }
 
 const BOOKING_NOTES: Record<string, string> = {
@@ -159,114 +397,283 @@ const BOOKING_NOTES: Record<string, string> = {
 };
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
-  const note = BOOKING_NOTES[query.get("booking") || ""], message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
-  const interest=(trip.minimum??1)>1, request=interest||!ctx.payments;
-  const native=!trip.bookingUrl||OLD_ORIGIN.test(trip.bookingUrl);
-  const choices = trip.booking === "online" && (native||interest||ctx.payments) ? bookableOptions(trip, ctx.today) : [];
+  const note = BOOKING_NOTES[query.get("booking") || ""],
+    message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
+  const interest = (trip.minimum ?? 1) > 1,
+    request = interest || !ctx.payments;
+  const native = !trip.bookingUrl || OLD_ORIGIN.test(trip.bookingUrl);
+  const choices =
+    trip.booking === "online" && (native || interest || ctx.payments)
+      ? bookableOptions(trip, ctx.today)
+      : [];
   if (!choices.length) {
-    const href = trip.booking !== "enquiry" && !OLD_ORIGIN.test(trip.bookingUrl) ? trip.bookingUrl : "";
-    return `${brief(ctx,"private",trip)}<div id="book">${message}${href ? `<a class="btn btn-brand" href="${link(ctx, href)}"${/^https:/i.test(href) ? ' target="_blank" rel="noopener"' : ""}>จองทริปนี้</a>` : ""}</div>`;
+    const href =
+      trip.booking !== "enquiry" && !OLD_ORIGIN.test(trip.bookingUrl)
+        ? trip.bookingUrl
+        : "";
+    return `${brief(ctx, "private", trip)}<div id="book">${message}${href ? `<a class="btn btn-brand" href="${link(ctx, href)}"${/^https:/i.test(href) ? ' target="_blank" rel="noopener"' : ""}>จองทริปนี้</a>` : ""}</div>`;
   }
   const needsDate = choices.some((o) => !o.date);
-  return `<form id="book" class="book-form" method="post" action="/api/site/${request?"requests":"checkout"}">${message}
-<input type="hidden" name="kind" value="${interest?"interest":"individual"}">
+  return `<form id="book" class="book-form" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
+<input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}">
-<label class="field"><span>${esc(trip.optionName || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(o.label || trip.title)}${trip.rates?.length?"":" · "+price(o.price)}</option>`).join("")}</select></label>
+<label class="field"><span>${esc(trip.optionName || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(o.label || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
 ${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(ctx.today)}"></label>` : ""}
-${trip.rates?.length ? trip.rates.map((r,i)=>`<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${i?0:1}"></label>`).join("")+'<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="1" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
+${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="1" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 <label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
 <label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
 <label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" required maxlength="30" autocomplete="tel"></label>
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="2"></textarea></label>
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
-<p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price??choices[0].price)}</b></p>
-<button class="btn btn-brand" type="submit">${interest?"แสดงความสนใจ · Show your interest":request?"ขอจอง · Request booking":"จองและชำระเงิน"}</button>
-<p class="book-fine">${interest?`เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now`:request?"ยังไม่ต้องชำระเงิน · No payment now":"ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
+<p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
+<button class="btn btn-brand" type="submit">${interest ? "แสดงความสนใจ · Show your interest" : request ? "ขอจอง · Request booking" : "จองและชำระเงิน"}</button>
+<p class="book-fine">${interest ? `เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now` : request ? "ยังไม่ต้องชำระเงิน · No payment now" : "ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {
-  const order = query.get("order") || "", id = /^LA-\d{6}-[0-9A-F]{8}$/.test(order) ? order : "", c = ctx.site.settings.contact;
+  const order = query.get("order") || "",
+    id = /^LA-\d{6}-[0-9A-F]{8}$/.test(order) ? order : "",
+    c = ctx.site.settings.contact;
   const body = `<div class="panel empty"><h1>ขอบคุณสำหรับการจอง</h1>${id ? `<p>หมายเลขการจองของคุณคือ <b>${esc(id)}</b></p>` : ""}<p>เมื่อระบบยืนยันการชำระเงินแล้ว Stripe จะส่งใบเสร็จไปที่อีเมลของคุณ และทีมงานจะติดต่อกลับเพื่อยืนยันรายละเอียดการเดินทาง</p><div class="btn-row"><a class="btn btn-brand" href="${link(ctx, "/trips")}">ดูทริปอื่น</a>${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}ติดต่อทาง LINE</a>` : ""}</div></div>`;
-  return { status: 200, html: layout({ ...ctx, indexable: false }, { title: "ขอบคุณสำหรับการจอง", description: "ขอบคุณสำหรับการจอง", active: "trips", path: "/booking/success", body }) };
+  return {
+    status: 200,
+    html: layout(
+      { ...ctx, indexable: false },
+      {
+        title: "ขอบคุณสำหรับการจอง",
+        description: "ขอบคุณสำหรับการจอง",
+        active: "trips",
+        path: "/booking/success",
+        body,
+      },
+    ),
+  };
 }
 
-function tripDetail(ctx: RenderContext, trip: Trip, query: URLSearchParams): Rendered {
-  const c = ctx.site.settings.contact, photos = trip.images.map(safeImage).filter(Boolean), subject = encodeURIComponent(`สอบถามทริป: ${trip.title}`);
-  const gallery = photos.length ? `<div class="gallery"><img class="gallery-main" id="gallery-main" src="${esc(image(photos[0], 1500))}" alt="${esc(trip.title)}">${photos.length > 1 ? `<div class="gallery-thumbs">${photos.map((src, i) => `<button type="button" class="thumb${i ? "" : " is-active"}" data-full="${esc(image(src, 1500))}" aria-label="ดูรูปที่ ${i + 1}"><img loading="lazy" src="${esc(image(src, 300))}" alt=""></button>`).join("")}</div>` : ""}</div>` : "";
-  const rows=trip.rates?.length?trip.rates:trip.options;
-  const options = rows.length ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length?"Travellers":trip.optionName || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(o.label || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>` : "";
+function tripDetail(
+  ctx: RenderContext,
+  trip: Trip,
+  query: URLSearchParams,
+): Rendered {
+  const c = ctx.site.settings.contact,
+    photos = trip.images.map(safeImage).filter(Boolean),
+    subject = encodeURIComponent(`สอบถามทริป: ${trip.title}`);
+  const gallery = photos.length
+    ? `<div class="gallery"><img class="gallery-main" id="gallery-main" src="${esc(image(photos[0], 1500))}" alt="${esc(trip.title)}">${photos.length > 1 ? `<div class="gallery-thumbs">${photos.map((src, i) => `<button type="button" class="thumb${i ? "" : " is-active"}" data-full="${esc(image(src, 1500))}" aria-label="ดูรูปที่ ${i + 1}"><img loading="lazy" src="${esc(image(src, 300))}" alt=""></button>`).join("")}</div>` : ""}</div>`
+    : "";
+  const rows = trip.rates?.length ? trip.rates : trip.options;
+  const options = rows.length
+    ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length ? "Travellers" : trip.optionName || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(o.label || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>`
+    : "";
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/trips")}">ทริป</a><span>/</span><span>${esc(trip.title)}</span></nav>
-<div class="trip-layout"><article class="trip-main">${gallery}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}</p>` : ""}</header>
-<div class="panel prose">${lite(ctx, trip.description) || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div></article>
-<aside class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "<b>สอบถามราคา</b>"}</p>${options}
+<div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}</p>` : ""}</header>
+<a class="jump btn btn-brand" href="#reserve">ดูราคาและวันเดินทาง ${icon("arrow")}</a><div class="panel prose">${lite(ctx, trip.description) || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div></article>
+<aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "<b>สอบถามราคา</b>"}</p>${options}
 ${bookingBox(ctx, trip, query)}
 ${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</aside></div>
+<section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
+    .filter((t) => t.slug !== trip.slug && t.region && t.region === trip.region)
+    .slice(0, 4)
+    .map((t) => tripCard(ctx, t))
+    .join("")}</div></section>
 ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('click',function(){document.getElementById('gallery-main').src=b.dataset.full;document.querySelectorAll('.thumb').forEach(function(x){x.classList.toggle('is-active',x===b)})})})</script>` : ""}`;
-  return { status: 200, html: layout(ctx, { title: trip.title, description: plain(trip.description, 160), active: "trips", path: tripPath(trip), body, image: photos[0] }) };
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: trip.title,
+      description: plain(trip.description, 160),
+      active: "trips",
+      path: tripPath(trip),
+      body,
+      image: photos[0],
+    }),
+  };
 }
 
 /** Renders imported/edited block sections. Repeating photo+heading groups become a card grid. */
 function sectionsHtml(ctx: RenderContext, sections: Block[][]) {
-  const block = (b: Block) => b.type === "heading" ? `<h${b.level}>${esc(b.text)}</h${b.level}>` : b.type === "text" ? lite(ctx, b.text) : b.type === "button" ? `<a class="btn btn-soft" href="${link(ctx, b.href)}"${external(b.href)}>${esc(b.label)}</a>` : safeImage(b.src) ? `<img loading="lazy" src="${esc(image(b.src, 1000))}" alt="${esc(b.alt)}">` : "";
-  return sections.map((section) => {
-    const cards = section.filter((b, i) => b.type === "image" && section[i + 1]?.type === "heading").length;
-    const out: string[] = [];
-    for (let i = 0; i < section.length; ) {
-      const b = section[i];
-      if (cards >= 2 && b.type === "image" && section[i + 1]?.type === "heading") {
-        const items: string[] = [];
-        while (i < section.length && section[i].type === "image" && section[i + 1]?.type === "heading") {
-          const photo = section[i] as Extract<Block, { type: "image" }>; let inner = `<h3>${esc((section[i + 1] as Extract<Block, { type: "heading" }>).text)}</h3>`; i += 2;
-          while (i < section.length && section[i].type !== "image" && section[i].type !== "heading") inner += block(section[i++]);
-          items.push(`<div class="card">${safeImage(photo.src) ? `<img loading="lazy" src="${esc(image(photo.src, 750))}" alt="${esc(photo.alt)}">` : ""}<div class="card-body">${inner}</div></div>`);
+  const block = (b: Block) =>
+    b.type === "heading"
+      ? `<h${b.level}${b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>`
+      : b.type === "text"
+        ? lite(ctx, b.text)
+        : b.type === "button"
+          ? `<a class="btn btn-soft" href="${link(ctx, b.href)}"${external(b.href)}>${esc(b.label)}</a>`
+          : safeImage(b.src)
+            ? `<img loading="lazy" src="${esc(image(b.src, 1000))}" alt="${esc(b.alt)}">`
+            : b.alt
+              ? `<span class="caption">${esc(b.alt)}</span>`
+              : "";
+  return sections
+    .map((section) => {
+      const cards = section.filter(
+        (b, i) => b.type === "image" && section[i + 1]?.type === "heading",
+      ).length;
+      const out: string[] = [];
+      for (let i = 0; i < section.length; ) {
+        const b = section[i];
+        if (
+          cards >= 2 &&
+          b.type === "image" &&
+          section[i + 1]?.type === "heading"
+        ) {
+          const items: string[] = [];
+          while (
+            i < section.length &&
+            section[i].type === "image" &&
+            section[i + 1]?.type === "heading"
+          ) {
+            const photo = section[i] as Extract<Block, { type: "image" }>;
+            let inner = `<h3>${esc((section[i + 1] as Extract<Block, { type: "heading" }>).text)}</h3>`;
+            i += 2;
+            while (
+              i < section.length &&
+              section[i].type !== "image" &&
+              section[i].type !== "heading"
+            )
+              inner += block(section[i++]);
+            items.push(
+              `<div class="card">${safeImage(photo.src) ? `<img loading="lazy" src="${esc(image(photo.src, 750))}" alt="${esc(photo.alt)}">` : ""}<div class="card-body">${inner}</div></div>`,
+            );
+          }
+          out.push(`<div class="card-grid">${items.join("")}</div>`);
+        } else if (b.type === "image") {
+          const group: string[] = [];
+          while (i < section.length && section[i].type === "image")
+            group.push(block(section[i++]));
+          out.push(
+            group.length > 1
+              ? `<div class="photo-grid">${group.join("")}</div>`
+              : `<figure class="photo">${group[0]}</figure>`,
+          );
+        } else if (b.type === "button") {
+          const group: string[] = [];
+          while (i < section.length && section[i].type === "button")
+            group.push(block(section[i++]));
+          out.push(`<div class="btn-row">${group.join("")}</div>`);
+        } else {
+          out.push(block(b));
+          i++;
         }
-        out.push(`<div class="card-grid">${items.join("")}</div>`);
-      } else if (b.type === "image") {
-        const group: string[] = [];
-        while (i < section.length && section[i].type === "image") group.push(block(section[i++]));
-        out.push(group.length > 1 ? `<div class="photo-grid">${group.join("")}</div>` : `<figure class="photo">${group[0]}</figure>`);
-      } else if (b.type === "button") {
-        const group: string[] = [];
-        while (i < section.length && section[i].type === "button") group.push(block(section[i++]));
-        out.push(`<div class="btn-row">${group.join("")}</div>`);
-      } else { out.push(block(b)); i++; }
-    }
-    return `<section class="panel prose page-sec">${out.join("")}</section>`;
-  }).join("");
+      }
+      return `<section class="panel prose page-sec">${out.join("")}</section>`;
+    })
+    .join("");
 }
-const firstImage = (sections: Block[][]) => (sections.flat().find((b) => b.type === "image") as Extract<Block, { type: "image" }> | undefined)?.src || "";
-const firstText = (sections: Block[][]) => plain((sections.flat().find((b) => b.type === "text" && b.text.length > 60) as Extract<Block, { type: "text" }> | undefined)?.text || "", 160);
+const firstImage = (sections: Block[][]) =>
+  (
+    sections.flat().find((b) => b.type === "image") as
+      | Extract<Block, { type: "image" }>
+      | undefined
+  )?.src || "";
+const firstText = (sections: Block[][]) =>
+  plain(
+    (
+      sections.flat().find((b) => b.type === "text" && b.text.length > 60) as
+        | Extract<Block, { type: "text" }>
+        | undefined
+    )?.text || "",
+    160,
+  );
 
 function contentPage(ctx: RenderContext, page: Page): Rendered {
   const body = `<header class="page-head"><h1>${esc(page.title)}</h1></header>${sectionsHtml(ctx, page.sections) || `<div class="panel empty"><p>เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้</p></div>`}${briefs(ctx)}${contactPanel(ctx)}`;
-  return { status: 200, html: layout(ctx, { title: page.title, description: firstText(page.sections) || page.title, active: page.slug, path: "/" + page.slug, body, image: firstImage(page.sections) }) };
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: page.title,
+      description: firstText(page.sections) || page.title,
+      active: page.slug,
+      path: "/" + page.slug,
+      body,
+      image: firstImage(page.sections),
+    }),
+  };
 }
-const postDate = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${Number(date.slice(8))} ${TH_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}` : "");
+const postDate = (date: string, thai = false) =>
+  !thai && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date))
+    ? new Intl.DateTimeFormat("en-GB", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(new Date(date))
+    : /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? `${Number(date.slice(8))} ${TH_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`
+      : "";
 function postsIndex(ctx: RenderContext): Rendered {
   const posts = ctx.site.posts;
   const body = `<header class="page-head"><h1>อัปเดตและเรื่องเล่า</h1><p>ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย</p></header>
-${posts.length ? `<div class="trip-grid">${posts.map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}`;
-  return { status: 200, html: layout(ctx, { title: "อัปเดต", description: "ข่าวและเรื่องราวจาก Local Alike", active: "update", path: "/update", body }) };
+${posts.length ? `<div class="trip-grid">${posts.map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.thai))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}`;
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: "อัปเดต",
+      description: "ข่าวและเรื่องราวจาก Local Alike",
+      active: "update",
+      path: "/update",
+      body,
+    }),
+  };
 }
 function postDetail(ctx: RenderContext, post: Post): Rendered {
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/update")}">อัปเดต</a><span>/</span><span>${esc(post.title)}</span></nav>
-<header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date) ? `<p>${esc(postDate(post.date))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
-  return { status: 200, html: layout(ctx, { title: post.title, description: plain(post.excerpt, 160) || firstText(post.sections) || post.title, active: "update", path: "/update/" + post.slug, body, image: post.image || firstImage(post.sections) }) };
+<header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.thai) ? `<p>${esc(postDate(post.date, ctx.thai))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: post.title,
+      description:
+        plain(post.excerpt, 160) || firstText(post.sections) || post.title,
+      active: "update",
+      path: "/update/" + post.slug,
+      body,
+      image: post.image || firstImage(post.sections),
+    }),
+  };
 }
 function notFound(ctx: RenderContext): Rendered {
   const body = `<div class="panel empty"><h1>ไม่พบหน้านี้</h1><p>หน้าที่คุณเปิดอาจถูกย้ายหรือยังไม่เผยแพร่</p><div class="btn-row"><a class="btn btn-brand" href="${link(ctx, "/")}">กลับหน้าแรก</a><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div></div>`;
-  return { status: 404, html: layout({ ...ctx, indexable: false }, { title: "ไม่พบหน้านี้", description: "ไม่พบหน้านี้", active: "", path: "/", body }) };
+  return {
+    status: 404,
+    html: layout(
+      { ...ctx, indexable: false },
+      {
+        title: "ไม่พบหน้านี้",
+        description: "ไม่พบหน้านี้",
+        active: "",
+        path: "/",
+        body,
+      },
+    ),
+  };
 }
 
 /** `segments` is the path after the site base, e.g. [] for home or ["trips","p","slug"]. */
-export function renderSite(ctx: RenderContext, segments: string[], query: URLSearchParams): Rendered {
+export function renderSite(
+  ctx: RenderContext,
+  segments: string[],
+  query: URLSearchParams,
+): Rendered {
+  const thai = query.get("lang") === "th",
+    toggle = new URLSearchParams(query);
+  toggle.set("lang", thai ? "en" : "th");
+  ctx = { ...ctx, thai, switchQuery: toggle.toString() };
   const [first, second, third] = segments;
   if (!first) return home(ctx);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
-  if (first === "trips" && second === "p" && third && segments.length === 3) { const trip = ctx.site.trips.find((t) => t.slug === third); return trip ? tripDetail(ctx, trip, query) : notFound(ctx); }
-  if (first === "booking" && second === "success" && segments.length === 2) return bookingSuccess(ctx, query);
+  if (first === "trips" && second === "p" && third && segments.length === 3) {
+    const trip = ctx.site.trips.find((t) => t.slug === third);
+    return trip ? tripDetail(ctx, trip, query) : notFound(ctx);
+  }
+  if (first === "booking" && second === "success" && segments.length === 2)
+    return bookingSuccess(ctx, query);
   if (first === "update" && !second) return postsIndex(ctx);
-  if (first === "update" && second && segments.length === 2) { const post = ctx.site.posts.find((p) => p.slug === second); return post ? postDetail(ctx, post) : notFound(ctx); }
-  if (segments.length === 1) { const page = ctx.site.pages.find((p) => p.slug === first); if (page) return contentPage(ctx, page); }
+  if (first === "update" && second && segments.length === 2) {
+    const post = ctx.site.posts.find((p) => p.slug === second);
+    return post ? postDetail(ctx, post) : notFound(ctx);
+  }
+  if (segments.length === 1) {
+    const page = ctx.site.pages.find((p) => p.slug === first);
+    if (page) return contentPage(ctx, page);
+  }
   return notFound(ctx);
 }

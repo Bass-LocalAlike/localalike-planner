@@ -1,0 +1,109 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Poppins:wght@400;600&family=Prompt:wght@400;600&display=swap");
+html {
+  background: #f2f2f2;
+}
+body {
+  font:
+    16px/1.75 Poppins,
+    Prompt,
+    system-ui,
+    sans-serif;
+  color: #1a1a1a;
+  background: #f2f2f2;
+  overflow-wrap: anywhere;
+}
+main,
+article,
+details {
+  background: #fff;
+  border: 1px solid #f2f2f2;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px #1a1a1a0a;
+  padding: clamp(18px, 4vw, 44px);
+  margin-block: 22px;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 60px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+h2 {
+  color: #1a1a1a;
+}
+p,
+li,
+.meta {
+  color: #1a1a1abf;
+}
+a {
+  color: #1a1a1a;
+  text-underline-offset: 4px;
+}
+button {
+  background: #f07b64;
+  color: white;
+  border-radius: 12px;
+  min-height: 46px;
+}
+button:hover {
+  background: #1a1a1a;
+}
+input {
+  border: 1px solid #1a1a1a;
+  background: #fff;
+  width: 100%;
+  box-sizing: border-box;
+}
+@media print {
+  article,
+  main {
+    padding: 0;
+    box-shadow: none;
+    border: none;
+  }
+  body,
+  html {
+    background: white;
+  }
+}
+
+h1,
+h2,
+h3,
+.block-title,
+.trip-body strong,
+.destination span,
+.foot b {
+  font-family: Manrope, Prompt, sans-serif;
+}
+.btn-brand,
+button:not(.thumb) {
+  color: #1a1a1a;
+  background: #f07b64;
+}
+.btn-brand:hover,
+button:not(.thumb):hover {
+  background: #1a1a1a;
+  color: white;
+}
+.language {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  font:
+    700 13px Manrope,
+    sans-serif;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+@media print {
+  .language {
+    display: none;
+  }
+}
