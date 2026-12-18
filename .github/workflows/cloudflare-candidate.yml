@@ -1,0 +1,44 @@
+name: Cloudflare candidate
+# Builds main and uploads it to Cloudflare Workers as a candidate version.
+# It never changes live traffic: someone still promotes the version after testing it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-candidate
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.repository == 'Bass-LocalAlike/localalike-planner'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # The full release gate: every check, the website journey and the OpenNext build.
+      - run: npm run check:cloudflare
+      - name: Upload candidate (live traffic unchanged)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to upload candidates."
+            exit 1
+          fi
+          node_modules/.bin/wrangler versions upload \
+            --config cloudflare/wrangler.web.jsonc \
+            --keep-vars \
+            --upload-source-maps=false \
+            --tag "${GITHUB_SHA::7}" \
+            --message "Planner $GITHUB_SHA"

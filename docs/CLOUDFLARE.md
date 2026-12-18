@@ -21,3 +21,9 @@ Compare bindings with production before promotion. Test with isolated data. Prom
 The planner.localalike.com Pages gateway localalike-planner-gateway serves localalike-planner-web. The go.localalike.com gateway and schedules remain independent. Preserve Supabase, D1, existing Blob uploads, OAuth settings and legacy runtime compatibility flags. Migration baseline c35d886cfd549db8d7fdab67a5fe693244914b22 served by version 1581558f-489b-48fa-859c-63de6517c36a. Always check live state before rollback.
 
 On macOS or Linux, `sh scripts/cloudflare-candidate.sh` runs these steps after npm ci: it checks for a clean, current GitHub main, runs the checks and uploads a candidate without changing live traffic.
+
+## Automatic candidates from GitHub
+
+`.github/workflows/cloudflare-candidate.yml` runs on every push to `main`. It installs with npm ci on Linux, runs `npm run check:cloudflare` and uploads the result as a candidate version tagged with the short commit. It never changes live traffic: promote the version in Cloudflare Workers after testing it, as above.
+
+It needs two repository secrets, added by a repository admin: `CLOUDFLARE_API_TOKEN` (a token limited to editing Workers scripts on this account) and `CLOUDFLARE_ACCOUNT_ID`. Without them the upload step fails with a message naming the missing secrets, and nothing is uploaded.
