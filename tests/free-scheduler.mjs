@@ -23,3 +23,12 @@ await runMetaSchedule(bridge,Date.now(),async(url,options)=>{
  return Response.json({next:null});
 });
 console.log('PASS scoped sync authentication across workers with differing legacy keys, rejects publishing and legacy signatures');
+let saved={result:JSON.stringify({next:null})},sent=0;
+const db={prepare(sql){assert.match(sql,/status='done'/);return {bind(id){assert.equal(id,'499332:0:0');return {first:async()=>saved}}}}};
+const lost=()=>runMetaSchedule({...bridge,DB:db},499332*3600000,async()=>{sent++;throw Error('Response lost')});
+assert.equal((await lost()).complete,true);assert.equal(sent,1);
+saved={result:'{"next":{"project":0,"batch":0}}'};
+await assert.rejects(lost,/Invalid sync continuation/);
+saved=null;await assert.rejects(lost,/Response lost/);
+assert.equal(sent,3);
+console.log('PASS lost response uses only matching completed receipt, no replay or invalid continuation');
