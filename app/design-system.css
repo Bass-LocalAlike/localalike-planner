@@ -345,11 +345,34 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
 .company-shell :is(.search-box,.company-search-field,.company-menu-search,.work-search,.tracker-search,.ideas-search) input {background:transparent!important}
 
 /* Work toolbar on a computer: the search box keeps its room; the repeated page name gives way when the side panel is open. */
-.company-shell .workspace-command-tools {flex-shrink:0}
+@media(min-width:761px) {
+ .company-shell .workspace-command-bar {flex-wrap:wrap;row-gap:8px}
+ .company-shell .workspace-command-tools {flex:1 1 340px;min-width:0}
+ .company-shell .workspace-command-tools>input {flex:1 1 120px;min-width:120px}
+ .company-shell .workspace-command-tools>select {flex:0 1 200px;min-width:0}
+ .company-shell :is(.workspace-command-menus,.workspace-command-primary,.workspace-command-navigation) {flex:none}
+ .company-shell .workspace-command-primary {margin-left:auto}
+ .company-shell .sales-pipeline-head>.master-actions {flex-wrap:nowrap}
+ .company-shell .sales-pipeline-head>.master-actions>input {flex:1 1 120px;min-width:100px;width:auto}
+ .company-shell .sales-pipeline-head>.master-actions>:not(input) {flex:none}
+}
 @media(min-width:761px) and (max-width:1439px) {.company-shell:not(.nav-collapsed) .workspace-command-title {display:none}}
 
 /* Nothing in the link tracker, itinerary or calendar is set below 11px. */
 .company-shell :is(.tracker-folder-name small,.tracker-folder-count,.tracker-link-name small,.tracker-list-head span,.itinerary-page small,.auto-signal b) {font-size:11px}
+
+/* Type: labels in sentence case, nothing heavier than 600. */
+.company-shell :is(.eyebrow,.structure-eyebrow,th,.today-detail span) {text-transform:none;letter-spacing:0}
+.company-shell :is(th,.sales-status,.module-source-tabs button,.pipeline-mode-switch button,.site-native-chevron strong,.sales-pipeline-page td,.today-detail span,.member-avatar) {font-weight:600}
+
+/* Action buttons in page headers share one look. */
+.company-shell :is(.master-actions,.sales-head-buttons)>button {border:1px solid var(--field-border)!important;border-radius:10px;background:var(--card)!important}
+
+/* Computer: one page title, and room under the two-way switch. */
+@media(min-width:761px) {
+ .company-shell .workspace>header.topbar+.company-workspace>header h2 {display:none}
+ .company-shell .module-source-tabs {margin-bottom:16px}
+}
 
 /* Phones: everything you tap is at least 44px tall, and nothing is set smaller than 12px. */
 @media(max-width:760px) {
@@ -399,6 +422,28 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell :is(.sales-attention-bar,.master-workflow,.request-tabs) {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px;scroll-padding-inline:12px}
  .company-shell :is(.sales-attention-bar,.master-workflow,.request-tabs)::-webkit-scrollbar {display:none}
  .company-shell :is(.sales-attention-bar,.master-workflow,.request-tabs)>* {flex:none}
+
+ /* One page title: the top bar already names the page, so the repeated heading goes. */
+ .company-shell .workspace>header.topbar {display:none!important}
+
+ /* Record pages: main action fills its row, search gets a full row, counts sit on a three-column grid. */
+ .company-shell .company-workspace>header>div:last-child {width:100%}
+ .company-shell .company-workspace>header .company-action.primary {flex:1;justify-content:center}
+ .company-shell .company-record-toolbar {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+ .company-shell .company-record-toolbar>label {grid-column:1/-1}
+ .company-shell .company-record-toolbar>label>input {flex:1;width:100%;min-width:0}
+ .company-shell .company-record-toolbar>select {width:100%}
+ .company-shell .company-record-toolbar>span {text-align:right}
+ .company-shell .company-record-toolbar>span:nth-child(2) {grid-column:1/-1;text-align:left}
+ .company-shell .company-work-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .company-shell .company-work-summary>span {display:flex;flex-direction:column;gap:2px;min-width:0}
+
+ /* Sales, operations and finance pages: actions on two equal columns, search across both. */
+ .company-shell .master-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .company-shell .master-actions>:is(input,[data-slot=input]) {grid-column:1/-1}
+ .company-shell .master-actions>* {width:100%;min-width:0}
+ .company-shell .master-actions>:is(button,a) {justify-content:center;text-align:center}
+ .company-shell .master-actions>input:first-child~:last-child:nth-child(even),.company-shell .master-quality .master-actions>:last-child:nth-child(odd) {grid-column:1/-1}
 
  /* Two-way switches fill the row; stacked labels sit above their field. */
  .company-shell .module-source-tabs {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin-bottom:16px}
