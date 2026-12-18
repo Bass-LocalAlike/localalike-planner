@@ -1154,3 +1154,7 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 /* Page change: a loading card in the middle of the page while the next rows are held */
 .company-shell .page-loading {position:fixed;z-index:60;top:50%;left:calc(var(--company-left,0px) + (100vw - var(--company-left,0px))/2);transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px;border:1px solid var(--border);border-radius:12px;background:var(--popover);color:var(--foreground);font-size:14px;font-weight:600;white-space:nowrap}
 .company-shell .page-loading .list-pager-spinner {width:18px;height:18px;margin:0}
+/* Pipeline rows: hover tints the whole row once, not each cell separately */
+.company-shell .unified-sales-table tbody tr>td,.company-shell .unified-sales-table tbody tr:hover>td {background:transparent!important;box-shadow:none!important}
+.company-shell .unified-sales-table tbody tr {transition:background-color .12s ease-out}
+.company-shell .unified-sales-table tbody tr:hover {background:var(--muted)!important}
