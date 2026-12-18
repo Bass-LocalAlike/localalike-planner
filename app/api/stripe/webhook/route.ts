@@ -1,5 +1,6 @@
 import { applyPaymentEvent, validOrderId, type PaymentEvent } from "@/lib/website/orders";
 import { verifyWebhook } from "@/lib/website/stripe";
+import { stripeKeys } from "@/lib/website/payment-keys";
 
 export const dynamic = "force-dynamic";
 const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -7,11 +8,11 @@ const OUTCOMES: Record<string, PaymentEvent["outcome"]> = { "checkout.session.as
 
 /**
  * Stripe calls this when a website booking is paid, fails or expires. Only requests carrying a
- * valid signature for STRIPE_WEBHOOK_SECRET are acted on. A storage failure answers 503 so that
+ * valid signature for the webhook signing secret are acted on. A storage failure answers 503 so that
  * Stripe retries; everything else that is signed answers 200.
  */
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
+  const secret = (await stripeKeys()).webhookSecret;
   if (!secret) return reply(503, { error: "Webhook is not configured." });
   const raw = await request.text();
   if (raw.length > 500_000 || !(await verifyWebhook(raw, request.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000)))) return reply(400, { error: "Invalid signature." });

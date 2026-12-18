@@ -1,9 +1,16 @@
 // Minimal Stripe client for website bookings: create a Checkout Session and verify webhooks.
 // Uses fetch and Web Crypto only, so it runs on both the Vercel and Cloudflare builds.
-// Keys come from managed settings: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.
+// Keys are passed in by the caller; lib/website/payment-keys.ts reads them from Planner or the deployment.
 
 export class StripeError extends Error { constructor(message: string, public status = 502) { super(message); } }
-export const stripeConfigured = () => /^(sk|rk)_(test|live)_/.test(process.env.STRIPE_SECRET_KEY || "");
+const validKey = (key: string) => /^(sk|rk)_(test|live)_/.test(key);
+/** Asks Stripe whether a secret key is real. false only when Stripe rejects it; null when that could not be determined. */
+export async function secretKeyAccepted(key: string): Promise<boolean | null> {
+  try {
+    const response = await fetch("https://api.stripe.com/v1/balance", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+    return response.status === 401 ? false : response.ok ? true : null; // a restricted key may not read the balance
+  } catch { return null; }
+}
 
 export type PaymentSetup = { secretKey: "missing" | "invalid" | "test" | "live"; webhookSecret: "missing" | "invalid" | "set"; ready: boolean };
 /** What staff see about the two settings. Reports only whether each is present and well formed, never its value. */
@@ -31,9 +38,8 @@ export function checkoutParams(input: CheckoutInput) {
   if (input.description) params.set("line_items[0][price_data][product_data][description]", input.description.slice(0, 500));
   return params;
 }
-export async function createCheckoutSession(input: CheckoutInput): Promise<{ id: string; url: string }> {
-  const key = process.env.STRIPE_SECRET_KEY || "";
-  if (!stripeConfigured()) throw new StripeError("Online payment is not set up yet.", 503);
+export async function createCheckoutSession(input: CheckoutInput, key: string): Promise<{ id: string; url: string }> {
+  if (!validKey(key)) throw new StripeError("Online payment is not set up yet.", 503);
   let response: Response;
   try {
     // The order id doubles as the idempotency key: a retried request cannot create a second session.
