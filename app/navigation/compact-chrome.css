@@ -83,7 +83,8 @@
 .company-shell .company-navigation .company-submenu[hidden] {display:none}
 .company-page-title {display:flex;align-items:center;min-height:36px;padding:5px 8px;color:var(--foreground);font-size:14px}
 @media(max-width:760px){.company-page-title{padding-inline:3px;font-size:13px}}
-@media(max-width:760px){.company-shell .company-navigation.direct-menu .company-rail{grid-column:1/-1;width:auto}.company-shell .company-navigation.direct-menu .company-rail>button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-inline:16px;width:100%}.company-shell .company-navigation.direct-menu .company-rail>button>span{display:inline;font-size:13px}}
+/* Phone menu with no page list beside it: one row per section, icon then name. */
+@media(max-width:760px){.company-shell .company-navigation.direct-menu .company-rail{grid-column:1/-1;width:auto;padding:4px 12px 16px}.company-shell .company-navigation.direct-menu .company-rail>button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;height:48px;min-height:48px;margin:0 0 2px;padding-inline:12px;width:100%;border-radius:12px;text-align:left;white-space:nowrap}.company-shell .company-navigation.direct-menu .company-rail>button>:first-child{flex:none}.company-shell .company-navigation.direct-menu .company-rail>button>svg{width:22px;height:22px}.company-shell .company-navigation.direct-menu .company-rail>button>span{display:block;flex:1;min-width:0;max-width:none;width:auto;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:500;line-height:1.3;text-align:left}}
 
 .company-menu-category{min-width:0;padding-top:16px}.company-menu-category:first-child{padding-top:6px}.company-menu-category>h3{margin:0;padding:4px 15px 6px;color:var(--muted-foreground);font-size:11px;line-height:1.5;font-weight:600;letter-spacing:.025em}
 /* A pinned page menu takes its own column, so it never covers the page. Unpinned it floats briefly. */
