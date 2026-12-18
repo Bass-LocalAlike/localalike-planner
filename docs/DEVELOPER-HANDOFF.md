@@ -1,5 +1,15 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Unified shell redesign, paged sales lists and a sales read cache · 19 December 2026
+
+Live. PR #433, source `b2a8d52e5fba8e29149f494bf03f3adec9beee1c`, Worker `localalike-planner-web` version `f604d9c8-15f8-442f-b8cc-081495ca28ba` at 100%. Rollback: version `e8affd80-f257-43d8-8234-828ae89ae62e` (source `b63db46`, PR #431). No schema, binding or secret change.
+
+What changed: one shell and palette across the back office (light and true-black dark), full-page record editors for Website, Bookings and the pipeline record, names shown in full. Sales pipeline and Itinerary draw 20 rows per page and hold a loading card for 3 seconds on a page change (a deliberate pause; the rows are already in the browser). Sales reads share one loaded dataset per Worker instance for 5 seconds: `SALES_READ_CACHE_MS` sets it, `0` turns it off, the contract still filters per request, writes clear it, and the browser that just saved asks for fresh data for 15 seconds with `?fresh=1`.
+
+Checked: `npm run check:cloudflare` passed on a clean checkout of the source (193 PASS lines). At 0% with the version override, `/` and `/site` returned 200 with the new stylesheet and `/api/me` and `/api/sales-pipeline` returned 401 unsigned; the same after promotion. Not checked: anything behind sign-in on production, including saves, the read cache against the real database, AI Office, and most pages on a phone.
+
+Build note: the OpenNext build fails on Windows with `EPERM … symlink` when `node_modules` is a link to another checkout. It completes in a checkout with its own `npm ci`.
+
 ## Project editors without KPI or budget access · 17 December 2026
 
 Release candidate. Roles & access stores explicit operational editor IDs separately from ordinary selected-project grants. Use the editor workspace link in Roles. No KPI provisioning or schema migration. Remove editor grants in Roles before reverting this release. Existing guest links have separate expirations. Test with npm run check and verify the production roster after reload.
