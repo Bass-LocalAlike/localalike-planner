@@ -1024,3 +1024,20 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .unified-sales-table .la-web-source,.company-shell .pipeline-mobile-record .la-web-source {display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--muted-foreground)!important;font-size:12.5px!important;font-weight:500!important;line-height:1;text-decoration:none!important}
 .company-shell .unified-sales-table .la-web-source svg,.company-shell .pipeline-mobile-record .la-web-source svg {width:13px;height:13px;color:var(--accent-foreground);flex:none}
 .company-shell .unified-sales-table a.la-web-source:hover {color:var(--foreground)!important;border-color:var(--input)!important}.company-shell .unified-sales-table .la-web-source,.company-shell .pipeline-mobile-record .la-web-source {color:var(--secondary-foreground)!important}
+
+/* Website requests list: the tag sits in a fixed column; long titles wrap beside it, never under it */
+.company-shell details.web-inbox>details>summary {display:grid!important;grid-template-columns:204px minmax(0,1fr);align-items:start;gap:0 12px!important;padding:10px 0!important}
+.company-shell details.web-inbox>details>summary>.la-web-source {justify-self:start;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--secondary-foreground)!important;font-size:12.5px!important;font-weight:500!important;white-space:nowrap}
+.company-shell details.web-inbox>details>summary>.la-web-source svg {width:13px;height:13px;color:var(--accent-foreground)}
+@media(max-width:760px) {.company-shell details.web-inbox>details>summary {grid-template-columns:minmax(0,1fr);gap:6px!important}}
+/* Website editor repeaters: a tile's four fields sit two-up instead of four full-width rows */
+@media(min-width:761px) {
+ .company-shell .wm-editor .wm-stack {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px!important;flex:1 1 auto;min-width:0}
+ .company-shell .wm-editor .wm-stack>* {width:100%;min-width:0;margin:0!important}
+ .company-shell .wm-editor .wm-stack>textarea,.company-shell .wm-editor .wm-stack>:only-child {grid-column:1/-1}
+ .company-shell .wm-editor .wm-rows>*:has(>.wm-stack) {align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);width:100%}
+ .company-shell .wm-editor .wm-rows>*:has(>.wm-stack):first-of-type {border-top:0;padding-top:0}
+ .company-shell .wm-editor .wm-thumb {width:112px;height:80px;border-radius:10px;border:1px solid var(--border)}
+ .company-shell .wm-editor .wm-rows {gap:8px;width:100%}
+ .company-shell .wm-editor .wm-rows>* {width:100%}
+}
