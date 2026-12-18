@@ -73,8 +73,8 @@
   --muted: #141416;
   --muted-foreground: #a1a1aa;
   --subtle-foreground: #a1a1aa;
-  --accent: #0f1d3d;
-  --accent-foreground: #93c5fd;
+  --accent: #1e293b;
+  --accent-foreground: #60a5fa;
   --destructive: #ff9ca6;
   --destructive-foreground: #351318;
   --border: #222225;
@@ -829,3 +829,9 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .master-queue-row>span:first-child>.la-web-source {min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  .company-shell .master-queue-row>span:nth-child(3) {grid-row:1/3;display:grid;gap:6px;align-self:center;align-items:start}
 }
+/* Tabs: one pill style everywhere. The active tab is a soft filled pill; no underline on any page. */
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs) {display:flex!important;flex-wrap:nowrap;align-items:center;gap:4px!important;border:0!important;box-shadow:none!important;padding:0!important;overflow-x:auto;scrollbar-width:none}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button {flex:none;height:34px!important;min-height:34px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;color:var(--muted-foreground)!important;font-size:13.5px!important;font-weight:550!important;white-space:nowrap}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button::after,.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button::before {display:none!important}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button:hover {background:var(--muted)!important;color:var(--foreground)!important}
+.company-shell :is(.request-tabs,.wm-horizon-links>div,.kpi-main-tabs,.studio-parent-tabs,.sp-navigation nav,.ugc-tabs,.ai-report-tabs)>button:is(.active,.selected,.on,[aria-selected=true],[aria-pressed=true],[aria-current],[data-state=active],[data-active=true]) {background:var(--accent)!important;color:var(--accent-foreground)!important;font-weight:650!important}.company-shell .wm-horizon.wm-horizon-links,.company-shell .sp-navigation,.company-shell .kpi-main-tabs {border-bottom:0!important;box-shadow:none!important}
