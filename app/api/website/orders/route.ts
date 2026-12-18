@@ -1,10 +1,10 @@
 import {acceptOrder,orderLinks} from "@/lib/website/order-links";
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { pageAccess } from "@/lib/access";
+import { canManageRoles, getRole, pageAccess } from "@/lib/access";
 import { ContentError } from "@/lib/website/model";
 import { listOrders, updateHandling } from "@/lib/website/orders";
-import { paymentSetup } from "@/lib/website/stripe";
+import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 
 const headers = { "Cache-Control": "no-store" };
 /** Bookings hold customer contact details and payments, so they have their own permission. */
@@ -26,8 +26,8 @@ export async function GET(req: Request) {
     const pipeline=await pageAccess(user.email,"sales.pipeline");
     const orders=await listOrders(), id=req && new URL(req.url).searchParams.get("order");
     if(id && !orders.some(o=>o.id===id)) orders.unshift(...await listOrders(1,id));
-    const links=pipeline.view?await orderLinks():{}, setup=paymentSetup();
-    return NextResponse.json({ orders:orders.map(o=>({...o,booking:links[o.id]})), canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: setup.ready, payments: setup }, { headers });
+    const links=pipeline.view?await orderLinks():{}, setup=setupOf(await stripeKeys()), canSetKeys=canEdit&&canManageRoles(await getRole(user.email));
+    return NextResponse.json({ orders:orders.map(o=>({...o,booking:links[o.id]})), canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: setup.ready, payments: setup, canSetKeys }, { headers });
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {

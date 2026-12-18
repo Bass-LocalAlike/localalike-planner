@@ -26,11 +26,12 @@ import {
   attachSession,
   orderState,
 } from "@/lib/website/orders";
-import { createCheckoutSession, stripeConfigured } from "@/lib/website/stripe";
+import { createCheckoutSession } from "@/lib/website/stripe";
+import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const cookie = "__Host-la-traveller";
 const profile = (req: NextRequest) =>
   req.cookies.get(cookie)?.value.match(/^[a-f0-9]{32}$/)?.[0] || "";
-const ready = () => stripeConfigured() && !!process.env.STRIPE_WEBHOOK_SECRET;
+
 const back = (p: string) =>
   new Response(null, {
     status: 303,
@@ -62,6 +63,7 @@ export async function GET(req: NextRequest) {
           .all<Lead>()
       ).results
     : [];
+  const on = setupOf(await stripeKeys()).ready, ready = () => on;
   const blocks = await Promise.all(
     list.map(async (l) => {
       const count = await people(l),
@@ -159,7 +161,8 @@ export async function POST(req: NextRequest) {
           .run();
         return back(p);
       }
-      if (!ready() || !l.confirmed || v("action") !== "pay" || l.order_id)
+      const keys = await stripeKeys();
+      if (!setupOf(keys).ready || !l.confirmed || v("action") !== "pay" || l.order_id)
         return error("Payment unavailable.", 409);
       const id = newOrderId(today());
       const lock = await db
@@ -203,7 +206,7 @@ export async function POST(req: NextRequest) {
         email: l.email,
         successUrl: origin + "/api/site/requests",
         cancelUrl: origin + "/api/site/requests",
-      });
+      }, keys.secretKey);
       await attachSession(id, session.id);
       return new Response(null, {
         status: 303,
