@@ -99,6 +99,8 @@ const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","
 export default function Home({initialPage="My Tasks"}:{initialPage?:ActivePage}){
  const [editorProjects,setEditorProjects]=useState<string[]>([]);
  const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(null),[role,setRole]=useState<SiteRole>("custom"),[permissions,setPermissions]=useState<PermissionMap>(permissionsFor("custom")),[accessReady,setAccessReady]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false);
+ // A page chosen from the menu fades in, so the change reads as a page opening rather than a jump.
+ useEffect(()=>{document.querySelector('.company-shell .workspace')?.animate?.([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});},[activePage]);
  const [accessFailed,setAccessFailed]=useState(false);
  const [studioPreset,setStudioPreset]=useState<Category[]|undefined>(undefined);
  const [studioProject,setStudioProject]=useState({kind:null as import("@/lib/studio/project-scope").ProjectKind|null,id:"",all:false});

@@ -1161,3 +1161,40 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 /* My Requests: status pills share one width and centre their label */
 .company-shell .request-list>button>span:nth-child(2)>.request-status {display:inline-flex!important;align-items:center;justify-content:center;width:196px;height:26px;padding:0 10px!important;text-align:center;white-space:nowrap;overflow:hidden;font-size:12.5px;line-height:1}
 @media(max-width:760px) {.company-shell .request-list>button>span:nth-child(2)>.request-status {width:auto;min-width:120px}}
+/* Website editor: repeated groups of fields (businesses, tiles, photos) are labelled cards. */
+.company-shell .wm-editor .wm-rowitem:has(.wm-stack) {align-items:flex-start;gap:12px;padding:14px 14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.company-shell .wm-editor .wm-rows:has(.wm-stack) {gap:12px}
+.company-shell .wm-editor .wm-stack {align-items:start}
+.company-shell .wm-editor .wm-stackfield {display:grid;gap:6px;min-width:0}
+.company-shell .wm-editor .wm-stackfield>span {font-size:12.5px;font-weight:500;line-height:1.3;color:var(--muted-foreground)}
+.company-shell .wm-editor .wm-stackfield>:is(input,textarea) {width:100%}
+.company-shell .wm-editor .wm-stackfield:has(textarea),.company-shell .wm-editor .wm-stackfield:has(textarea)~.wm-stackfield,.company-shell .wm-editor .wm-stack>.wm-stackfield:last-child:nth-child(odd) {grid-column:1/-1}
+.company-shell .wm-editor .wm-rowitem:has(.wm-stack)>.wm-rowtools {margin-top:20px}
+@media (max-width:640px){.company-shell .wm-editor .wm-stack {grid-template-columns:minmax(0,1fr)!important}.company-shell .wm-editor .wm-rowitem:has(.wm-stack)>.wm-rowtools {margin-top:0}}
+/* Connections: every Page row keeps its two buttons in the same right-hand columns. */
+.company-shell .connected-assets>div {display:grid!important;grid-template-columns:auto minmax(0,1fr) 104px 156px;align-items:center;gap:8px 12px}
+.company-shell .connected-assets>div>span {min-width:0;display:grid;gap:2px}
+.company-shell .connected-assets>div>span :is(strong,small) {overflow-wrap:anywhere;white-space:normal}
+.company-shell .connected-assets>div>[data-slot=button] {width:100%;justify-content:center}
+@media (max-width:760px){.company-shell .connected-assets>div {grid-template-columns:auto minmax(0,1fr)}.company-shell .connected-assets>div>[data-slot=button] {grid-column:2;width:auto;justify-self:start}}
+
+/* Week calendar: a day card grows to fit its whole title, and a short timeline bar drops its progress so the title is not covered. */
+.company-shell .studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-days .studio-calendar-item.studio-record-item[class][class] {height:auto!important;min-height:32px!important;max-height:none!important;align-items:flex-start!important;overflow:visible!important}
+.company-shell .studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-days .studio-calendar-item .studio-calendar-title {height:auto!important;max-height:none!important;min-width:0}
+.company-shell .studio-page .studio-calendar-compact.studio-calendar-mode-week .studio-week-days .studio-calendar-item .studio-calendar-title strong {white-space:normal!important;overflow:visible!important;display:block!important;-webkit-line-clamp:unset!important;max-height:none!important;overflow-wrap:anywhere}
+.company-shell .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item {container-type:inline-size;overflow:hidden}
+.company-shell .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item .studio-calendar-title {min-width:0;overflow:hidden}
+@container (max-width:520px){.company-shell .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress {display:none!important}}
+/* Structure pages start at the same point as every other page. */
+.company-shell .structure-workspace[class] {padding:0 0 64px!important}
+@media(max-width:760px) {.company-shell .structure-workspace[class] {padding:0 0 48px!important}}
+
+/* Access & roles: role pills share one width with centred text, and the buttons keep one column. */
+@media (min-width:761px){
+ .company-shell .member-row {grid-template-columns:42px minmax(0,1fr) 190px 168px!important}
+ .company-shell .member-row>.role-badge {grid-column:3;width:100%;justify-content:center;text-align:center;min-height:24px;white-space:normal;line-height:1.25;padding-block:3px}
+ .company-shell .member-row>.member-actions {grid-column:4;justify-self:end}
+}
+/* The same for the status pill at the end of full-width list rows. */
+.company-shell .wm-list-full>.wm-row [data-slot=badge] {min-width:92px;justify-content:center;text-align:center}
+@media (min-width:761px){.company-shell .member-row>.member-actions {justify-self:stretch;justify-content:flex-start}.company-shell .member-row {grid-template-columns:42px minmax(0,1fr) 190px 156px!important}}
