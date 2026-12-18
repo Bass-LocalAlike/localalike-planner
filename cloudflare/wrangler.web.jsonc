@@ -7,6 +7,9 @@
   "main": "../.open-next/worker.js",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // next-themes sends a function to the browser as text. Keeping names would add calls to a
+  // __name helper that browsers do not have, and the theme would not be set before first paint.
+  "keep_names": false,
   "assets": {
     "directory": "../.open-next/assets",
     "binding": "ASSETS"
