@@ -542,3 +542,142 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell .sales-head-buttons>button[data-variant=outline] {order:-1;flex:1 1 0}
  .company-shell .sales-page-search input {font-size:16px}
 }
+/* Sales pipeline table: the project gets the room, dates and money stay on one line */
+.company-shell .unified-sales-table {width:100%!important;min-width:920px!important;table-layout:fixed;font-size:13px}
+.company-shell .unified-sales-table :is(th,td) {padding:10px 12px!important;overflow-wrap:normal;vertical-align:middle;border:0}
+.company-shell .unified-sales-table :is(th,td):first-child {padding-left:16px!important}
+.company-shell .unified-sales-table th:nth-child(1) {width:auto!important}
+.company-shell .unified-sales-table th:nth-child(2) {width:16%!important}
+.company-shell .unified-sales-table th:nth-child(3) {width:11%!important}
+.company-shell .unified-sales-table th:nth-child(4) {width:112px!important}
+.company-shell .unified-sales-table th:nth-child(5) {width:110px!important}
+.company-shell .unified-sales-table th:nth-child(6),.company-shell .unified-sales-table th:nth-child(7) {width:98px!important}
+.company-shell .unified-sales-table th:last-child {width:44px!important;padding:0!important}
+.company-shell .unified-sales-table td:nth-child(n) {width:auto!important}
+.company-shell .unified-sales-table thead tr {border-bottom:1px solid var(--border)}
+.company-shell .unified-sales-table th {height:38px;background:var(--rail);color:var(--muted-foreground);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+.company-shell .unified-sales-table tbody tr {border-bottom:1px solid var(--border)}
+.company-shell .unified-sales-table tbody tr:last-child {border-bottom:0}
+.company-shell .unified-sales-table tbody tr:hover td {background:var(--muted)}
+.company-shell .unified-sales-table td {color:var(--secondary-foreground);line-height:1.4;white-space:normal}
+.company-shell .unified-sales-table td:nth-child(2) {font-weight:500;color:var(--foreground)}
+.company-shell .unified-sales-table td:nth-child(2),.company-shell .unified-sales-table td:nth-child(3) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-shell .unified-sales-table td:nth-child(n+5):not(:last-child) {white-space:nowrap;font-variant-numeric:tabular-nums}
+.company-shell .unified-sales-table td:nth-child(5),.company-shell .unified-sales-table th:nth-child(5) {text-align:right}
+.company-shell .unified-sales-table .sales-money {font-weight:600;color:var(--foreground)}
+.company-shell .unified-sales-table td:last-child {padding:0 8px 0 0!important;text-align:right}
+.company-shell .unified-sales-table td:last-child button {width:32px;height:32px;border-radius:8px;color:var(--muted-foreground)}
+.company-shell .sales-project-cell {display:grid;gap:3px;min-width:0}
+.company-shell .sales-project-cell>strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--foreground)}
+.company-shell .sales-project-cell>.la-web-source {justify-self:start;gap:5px;padding:0;border-radius:0;background:none;color:var(--accent-foreground);font-size:12px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.company-shell .sales-project-cell>.la-web-source svg {width:13px;height:13px;padding:0;background:none;color:currentColor}
+.company-shell .sales-project-cell>.la-web-source[data-muted=true] {display:none}
+.company-shell .unified-sales-table .sales-status {display:inline-block;max-width:100%;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+/* Collapsible section cards: one look everywhere (44px row, same chevron, hairline) */
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews) {margin:0 0 12px;padding:0!important;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--card);box-shadow:none!important;overflow:hidden}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary {display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 16px!important;font-size:14px;font-weight:600;line-height:1.3;color:var(--foreground);cursor:pointer;list-style:none}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary::-webkit-details-marker {display:none}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary::marker {content:""}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary::before {content:"";flex:none;display:block;width:16px;height:16px;margin:0;background:var(--muted-foreground);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 6 6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .15s ease-out}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)[open]>summary::before {transform:rotate(90deg)}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary:hover {background:var(--muted)}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)[open]>summary {border-bottom:1px solid var(--border)}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary>strong {font-weight:600;font-variant-numeric:tabular-nums}
+.company-shell .workspace details:is(.web-inbox,.master-quality,.coordinator-attention,.record-reviews)>summary>span {font-size:13px;font-weight:400;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-shell .workspace details:is(.web-inbox,.master-quality)>:not(summary) {margin:12px 16px}
+.company-shell .sales-attention-bar {margin:0 0 12px}
+/* The pipeline has its own search; the generic content search is redundant there */
+.company-shell .workspace:has(.sales-page-search)>.topbar .top-actions {display:none}
+.company-shell .workspace>.topbar {min-height:36px;margin-bottom:16px;align-items:center}
+/* One control size on desktop: 36px high, 13.5px text, 8px radius, 12px inner padding */
+@media(min-width:761px) {
+ .company-shell .workspace :is([data-slot=button]:not([data-size=icon],[data-size=sm],[data-size=xs],[data-variant=link]),[data-slot=input],[data-slot=select-trigger],select,input:is([type=text],[type=search],[type=date],[type=number],[type=email],[type=url],:not([type]))) {height:36px;min-height:36px;border-radius:8px;font-size:13.5px;line-height:1.2}
+ .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.sales-table-title,.sales-attention-actions,.top-actions,.structure-header,.tracker-library-toolbar) :is(button,[data-slot=button],select,input,[data-slot=select-trigger]) {height:36px!important;min-height:36px!important;border-radius:8px!important;font-size:13.5px!important}
+ .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.structure-header) :is(button,[data-slot=button]) {padding-inline:14px;gap:6px;font-weight:550}
+ .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.structure-header) :is(button,[data-slot=button]) svg {width:15px;height:15px}
+ .company-shell .workspace select:not(.studio-view-select>select) {padding:0 32px 0 12px}
+ .company-shell .workspace :is([data-slot=input],input:is([type=text],[type=search],:not([type]))):not(.sales-page-search input,.search-box input) {padding-inline:12px}
+ .company-shell .sales-attention-bar .sales-attention-strip>button {min-height:32px!important;height:32px!important}
+}
+.company-shell .request-workspace>details {margin:0!important}
+.company-shell .request-list>button>span:nth-child(2) {text-align:right;justify-items:end}
+.company-shell .request-list>button {border-radius:0}
+/* ---- Detail pass: borders, panels, tables, chips, tabs ---- */
+:where(.company-shell) :where(*,::before,::after) {border-color:var(--border)}
+.company-shell .workspace :is(.panel,.wm-horizon,.wm-index,.wm-list,.wm-editor,.master-queue,.module-toolbar,.module-table-panel) {border:1px solid var(--border);border-radius:12px!important;box-shadow:none}
+.company-shell .workspace .module-toolbar {padding:12px 14px;margin-bottom:12px}
+.company-shell .workspace .module-toolbar>span {font-size:12.5px;font-weight:400;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* Tables share one header and one row rule */
+.company-shell .workspace table thead th {height:38px;padding-block:0;background:var(--rail);color:var(--muted-foreground);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;border-bottom:1px solid var(--border)}
+.company-shell .workspace table tbody td {font-size:13px;line-height:1.4;border-color:var(--border)}
+.company-shell .workspace table tbody tr {border-color:var(--border)}
+.company-shell .workspace .module-table-wrap table :is(th,td) {padding-inline:14px}
+/* Website source: a flat chip, no gradient */
+.la-web-source {gap:5px;padding:2px 8px;border-radius:999px;background:var(--accent)!important;color:var(--accent-foreground)!important;font-size:12px;font-weight:500;line-height:1.5;white-space:nowrap}
+.la-web-source svg {width:13px;height:13px;padding:0!important;background:none!important;color:currentColor!important;border-radius:0}
+.la-web-source[data-muted=true] {padding-inline:0;background:none!important;color:var(--muted-foreground)!important;opacity:1;font-weight:400}
+/* Plain text links styled as buttons join the outline style */
+.company-shell .workspace a.border.rounded-lg {display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);font-size:13.5px;font-weight:550;white-space:nowrap}
+.company-shell .workspace a.border.rounded-lg:hover {border-color:var(--input);background:var(--muted)}
+/* Website manager and Bookings */
+.company-shell .wm-bar {gap:10px 12px;margin-bottom:12px}
+.company-shell .wm-tabs {flex-wrap:nowrap;gap:2px;padding:3px;border-radius:10px;overflow-x:auto;scrollbar-width:none;order:-1;margin-right:auto}
+.company-shell .wm-tabs button {flex:none;min-height:32px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:550;white-space:nowrap}
+.company-shell .wm-tabs button.active {background:var(--card)!important;color:var(--foreground)!important;font-weight:600;box-shadow:0 0 0 1px var(--border),var(--shadow-sm)}
+.company-shell .wm-horizon {padding:14px 16px;margin-bottom:12px}
+.company-shell .wm-horizon h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
+.company-shell .wm-horizon p {font-size:12.5px;color:var(--muted-foreground);margin:2px 0 0}
+.company-shell .wm-horizon>div:last-child>button {min-width:76px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;text-align:left}
+.company-shell .wm-horizon-links {display:flex;padding:0!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;background:none!important;margin-bottom:16px}
+.company-shell .wm-horizon-links>div {display:flex;gap:4px}
+.company-shell .wm-horizon-links>div>button {height:38px;min-width:0!important;margin-bottom:-1px;padding:0 12px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:none;color:var(--muted-foreground);font-size:13.5px;font-weight:550}
+.company-shell .wm-horizon-links>div>button:hover {color:var(--foreground);border-bottom-color:var(--input)!important}
+.company-shell .wm-notice {padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:13px;line-height:1.5}
+.company-shell .wm-notice.warn {border-color:color-mix(in srgb,var(--warning,#d97706) 35%,var(--border));background:color-mix(in srgb,var(--warning,#d97706) 6%,var(--card))}
+.company-shell .wm-notice>strong {font-size:13.5px;font-weight:600}
+.company-shell .wm-notice summary {font-size:13px;font-weight:550;cursor:pointer}
+.company-shell .wm-list {gap:2px;padding:12px}
+.company-shell .wm-list>input {margin-bottom:6px}
+.company-shell .wm-filters {gap:6px;margin-bottom:6px}
+.company-shell .wm-filters>button {height:30px!important;min-height:30px!important;padding:0 12px!important;border:1px solid var(--border);border-radius:999px!important;background:var(--card);font-size:12.5px!important;font-weight:500}
+.company-shell .wm-filters>button.active {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
+.company-shell .wm-filters>button[data-slot=button] {border-radius:8px!important;margin-left:auto}
+.company-shell .wm-row {padding:10px 12px}
+.company-shell .wm-row strong {font-size:13.5px;font-weight:600}
+.company-shell .wm-tools,.company-shell .wm-results>div {padding:12px 16px}
+/* Itinerary and other sales-master queues */
+.company-shell .sales-pipeline-head h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child>p {flex:1 1 100%;margin:0}
+.company-shell .master-actions {display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:auto}
+.company-shell .master-actions>input {width:240px}
+.company-shell .master-error {margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--danger,#dc2626) 30%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--danger,#dc2626) 6%,var(--card));font-size:13px;line-height:1.4}
+.company-shell .master-workflow {display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.company-shell .master-workflow>button {flex:none;height:32px!important;min-height:32px!important;padding:0 12px;border:1px solid var(--border);border-radius:999px!important;background:var(--card);color:var(--secondary-foreground);font-size:13px!important;font-weight:500}
+.company-shell .master-workflow>button>small {margin-left:2px;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.company-shell .master-workflow>button:is(.active,[aria-pressed=true]) {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
+.company-shell .master-queue {overflow:hidden}
+.company-shell .master-queue-row {align-items:center;gap:16px;padding:12px 16px;border-radius:0;border-bottom:1px solid var(--border);font-size:13px}
+.company-shell .master-queue-row:last-child {border-bottom:0}
+.company-shell .master-queue-row>span:first-child {display:grid;gap:3px;justify-items:start;min-width:0}
+.company-shell .master-queue-row strong {font-size:13.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.company-shell .master-queue-row small {font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.company-shell .master-queue-row progress {display:block;width:100%;height:4px;margin-top:6px;border:0;border-radius:999px;overflow:hidden;appearance:none;background:var(--muted)}
+.company-shell .master-queue-row progress::-webkit-progress-bar {background:var(--muted)}
+.company-shell .master-queue-row progress::-webkit-progress-value {background:var(--primary);border-radius:999px}
+.company-shell .master-queue-row progress::-moz-progress-bar {background:var(--primary)}
+.company-shell .master-queue-row>span:last-child {color:var(--accent-foreground);font-size:13px;font-weight:550;white-space:nowrap}.company-shell .itinerary-page .sales-pipeline-head {flex-wrap:nowrap;align-items:center}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child {flex:1 1 auto;flex-wrap:nowrap;min-width:0}
+.company-shell .itinerary-page .sales-pipeline-head>div:first-child>p {order:-1;flex:0 1 auto;font-size:13px;color:var(--muted-foreground)}
+.company-shell .wm-notice details>summary {list-style:none;display:inline-flex;align-items:center;gap:6px;margin-top:6px;color:var(--accent-foreground)}
+.company-shell .wm-notice details>summary::-webkit-details-marker {display:none}
+/* AI Office sits beside the sidebar, not under it */
+.company-shell {--company-rail:var(--company-left)}
+@media(max-width:760px) {.company-shell {--company-rail:0px}}
+/* Section headings inside a page are one size below the page title */
+.company-shell .workspace :is(.roles-hero,.connections-hero,.sp-heading,.company-workspace>header) h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;line-height:1.3;margin:0}
+.company-shell .workspace :is(.roles-hero,.connections-hero,.sp-heading,.company-workspace>header) p {margin:2px 0 0;font-size:13px;color:var(--muted-foreground)}
+.company-shell .workspace :is(.roles-hero,.connections-hero,.company-workspace>header) {align-items:center;margin-bottom:16px}
+.company-shell .company-workspace {padding-top:0}
+.company-shell .workspace details.panel:not(.web-inbox)>summary {cursor:pointer;font-size:14px;font-weight:600}
+.company-shell .workspace .roles-page details.panel {padding:12px 16px}
