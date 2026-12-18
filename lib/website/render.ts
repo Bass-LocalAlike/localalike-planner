@@ -1,4 +1,5 @@
 import { localize } from "./language";
+import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
@@ -17,7 +18,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "4";
+export const ASSET_VERSION = "5";
 
 export type RenderContext = {
   thai?: boolean;
@@ -351,6 +352,30 @@ function contactPanel(ctx: RenderContext) {
   return `<section class="panel contact"><div><h2 class="block-title">อยากไปเที่ยว หรืออยากชวนเราไปทำงานด้วย</h2>${c.address ? `<p class="contact-addr">${esc(c.address)}</p>` : ""}</div><div class="contact-actions">${c.email ? `<a class="btn btn-brand" href="mailto:${esc(c.email)}">${icon("mail")}${esc(c.email)}</a>` : ""}${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}LINE</a>` : ""}${c.phone ? `<a class="btn btn-soft" href="tel:${esc(c.phone)}">${icon("phone")}${esc(phoneLabel(c.phone))}</a>` : ""}</div></section>`;
 }
 
+/** Newer and older pages of a public list. Filters and language stay in the address. */
+function pages(
+  ctx: RenderContext,
+  path: string,
+  query: URLSearchParams,
+  view: ReturnType<typeof pageWindow>,
+  total: number,
+) {
+  if (view.pages <= 1) return "";
+  const to = (page: number) => {
+    const next = new URLSearchParams(query);
+    if (page) next.set("page", String(page + 1));
+    else next.delete("page");
+    return `${link(ctx, path + (next.size ? "?" + next : ""))}#list`;
+  };
+  const label = ctx.thai ? "หน้า" : "Page",
+    near = Array.from({ length: view.pages }, (_, i) => i).filter(
+      (i) => !i || i === view.pages - 1 || Math.abs(i - view.page) <= 1,
+    );
+  return `<nav class="pages" aria-label="${label}"><span>${view.from}–${view.to} / ${total}</span>${view.page ? `<a class="btn btn-soft" rel="prev" href="${to(view.page - 1)}">${ctx.thai ? "ก่อนหน้า" : "Previous"}</a>` : ""}${near.map((i, n) => `${n && i - near[n - 1] > 1 ? "<span>…</span>" : ""}${i === view.page ? `<b aria-current="page">${i + 1}</b>` : `<a href="${to(i)}" aria-label="${label} ${i + 1}">${i + 1}</a>`}`).join("")}${view.page < view.pages - 1 ? `<a class="btn btn-soft" rel="next" href="${to(view.page + 1)}">${ctx.thai ? "ถัดไป" : "Next"}</a>` : ""}</nav>`;
+}
+const pageOf = (total: number, query: URLSearchParams) =>
+  pageWindow(total, Number(query.get("page")) - 1);
+
 function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
   const all = ctx.site.trips,
     region = query.get("region") || "",
@@ -372,9 +397,10 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
         (t.group && date>=t.group.start && date<=t.group.end && date>ctx.today) ||
         bookableOptions(t, ctx.today).some((o) => !o.date || o.date === date)),
   );
+  const view = pageOf(shown.length, query);
   const body = `<header class="page-head"><h1>ทริปทั้งหมด</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-${finder(ctx, query, true)}${all.some(t=>t.group)?`<a class="chip" href="${link(ctx,"/trips?kind=Group%20Tour")}">${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<div class="block-head"><b>${shown.length} ทริป</b>${more(ctx, "/trips", "ล้างตัวกรอง")}</div>
-${shown.length ? `<div class="trip-grid">${shown.map((t) => tripCard(ctx, t)).join("")}</div>` : `<div class="panel empty"><p>ยังไม่มีทริปในหมวดนี้</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
+${finder(ctx, query, true)}${all.some(t=>t.group)?`<a class="chip" href="${link(ctx,"/trips?kind=Group%20Tour")}">${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<div id="list" class="block-head"><b>${shown.length} ทริป</b>${more(ctx, "/trips", "ล้างตัวกรอง")}</div>
+${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : `<div class="panel empty"><p>ยังไม่มีทริปในหมวดนี้</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}
 ${briefs(ctx)}${contactPanel(ctx)}`;
   return {
     status: 200,
@@ -382,7 +408,7 @@ ${briefs(ctx)}${contactPanel(ctx)}`;
       title: "ทริปทั้งหมด",
       description: "ทริปท่องเที่ยวโดยชุมชนของ Local Alike ทั่วประเทศไทย",
       active: "trips",
-      path: "/trips",
+      path: view.page ? `/trips?page=${view.page + 1}` : "/trips",
       body,
     }),
   };
@@ -607,17 +633,18 @@ const postDate = (date: string, thai = false) =>
     : /^\d{4}-\d{2}-\d{2}$/.test(date)
       ? `${Number(date.slice(8))} ${TH_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`
       : "";
-function postsIndex(ctx: RenderContext): Rendered {
-  const posts = ctx.site.posts;
+function postsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
+  const posts = ctx.site.posts,
+    view = pageOf(posts.length, query);
   const body = `<header class="page-head"><h1>อัปเดตและเรื่องเล่า</h1><p>ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย</p></header>
-${posts.length ? `<div class="trip-grid">${posts.map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.thai))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}`;
+${posts.length ? `<div id="list" class="trip-grid">${posts.slice(view.start, view.end).map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.thai))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>${pages(ctx, "/update", query, view, posts.length)}` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}`;
   return {
     status: 200,
     html: layout(ctx, {
       title: "อัปเดต",
       description: "ข่าวและเรื่องราวจาก Local Alike",
       active: "update",
-      path: "/update",
+      path: view.page ? `/update?page=${view.page + 1}` : "/update",
       body,
     }),
   };
@@ -674,7 +701,7 @@ export function renderSite(
   }
   if (first === "booking" && second === "success" && segments.length === 2)
     return bookingSuccess(ctx, query);
-  if (first === "update" && !second) return postsIndex(ctx);
+  if (first === "update" && !second) return postsIndex(ctx, query);
   if (first === "update" && second && segments.length === 2) {
     const post = ctx.site.posts.find((p) => p.slug === second);
     return post ? postDetail(ctx, post) : notFound(ctx);

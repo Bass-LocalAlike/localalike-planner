@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,13 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import type { Block, DocData, DocKind, Page, Post, Settings, SiteDoc, Trip } from "@/lib/website/model";
+import type { DocPage, DocSummary } from "@/lib/website/store";
+import { ListPager } from "@/components/list-pager";
+import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
+import { pageWindow } from "@/lib/list-pager";
 import WebsiteRequests from "../pipeline/website-requests";
 import {WebsiteSource} from "./source";
 import WebsiteBookings from "./website-bookings";
 import "./website.css";
 
 type Tab = "settings" | "trip" | "post" | "page";
-type Draft = { id: string; kind: DocKind; revision: number; data: DocData; isNew: boolean };
+type Draft = { id: string; kind: DocKind; revision: number; data: DocData; isNew: boolean; wasPublished: boolean };
 const TABS: { key: Tab; label: string; one: string }[] = [
   { key: "settings", label: "Home & contact", one: "home page" },
   { key: "trip", label: "Trips", one: "trip" },
@@ -30,92 +34,101 @@ function blank(kind: Exclude<DocKind, "settings">): DocData {
   return { slug: "", title: "", group: "main", sections: [[]], published: false, order: 0 } satisfies Page;
 }
 
+type ListReply = DocPage & { canBookings?: boolean; canRequests?: boolean };
+const rowPath = (d: DocSummary) => d.kind === "settings" ? SITE_PREVIEW : d.kind === "trip" ? `${SITE_PREVIEW}/trips/p/${d.slug}` : d.kind === "post" ? `${SITE_PREVIEW}/update/${d.slug}` : `${SITE_PREVIEW}/${d.slug}`;
 const published = (d: Pick<SiteDoc,"kind"|"data">) => d.kind==="settings" || ("published" in d.data && d.data.published);
-function Inventory({docs,select,requests}:{docs:SiteDoc[],select:(doc:SiteDoc)=>void,requests:boolean}) {
-  const [search,query]=useState(""),[status,filter]=useState("All"),[source,choose]=useState("");
-  const items=docs.filter(d=>(!source || (d.revision?"Planner":"Imported")===source) &&
-    (titleOf(d)+" "+previewPath(d.kind,d.data)).toLowerCase().includes(search.trim().toLowerCase()));
-  const live=items.filter(published).length;
-  const visible=items.filter(d=>status==="All" || published(d)===(status==="Published"));
-  return <>
-    <section className="wm-horizon">
-      <div><h2>Website overview</h2><p>Publishing to /site</p></div>
-      <div>{["All","Published","Hidden"].map((s,i)=><button key={s} aria-pressed={s===status} onClick={()=>filter(s)}><b>{[items.length,live,items.length-live][i]}</b>{s}</button>)}</div>
-    </section>
-    {requests && <WebsiteRequests refresh={()=>{}}/>}
-    <section className="wm-index">
-      <div className="wm-tools"><Input type="search" aria-label="Search website" placeholder="Search titles or addresses" value={search} onChange={e=>query(e.target.value)}/>
-        <select aria-label="Last content source" value={source} onChange={e=>choose(e.target.value)}><option value="">All sources</option><option>Planner</option><option>Imported</option></select>
-      </div>
-      <div className="wm-results">{visible.map(d=><div key={d.id}>
-        <button onClick={()=>select(d)}><strong>{titleOf(d)}</strong><small>{TABS.find(t=>t.key===d.kind)?.label} · {previewPath(d.kind,d.data)}</small></button>
-        <span>{d.revision?"Planner edit":"Imported"}<small>{d.updatedAt?.slice(0,10)}</small></span>
-        <WebsiteSource label={published(d)?"Published":"Hidden"}/>
-        {published(d)&&<a aria-label={"View "+titleOf(d)} href={previewPath(d.kind,d.data)} target="_blank" rel="noreferrer"><ExternalLink size={16}/></a>}
-      </div>)}
-      {!visible.length && <p className="wm-empty">No matching content</p>}</div>
-    </section>
-  </>
-}
 export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
-  const [overview,show]=useState(true), [requests,allowRequests]=useState(false);
-  const [docs, setDocs] = useState<SiteDoc[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("trip"), [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
-  const [canBookings, setCanBookings] = useState(false), [bookings, setBookings] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
-    try {
-      const response = await fetch("/api/website", { cache: "no-store" }), body = await response.json() as { docs?: SiteDoc[]; canBookings?: boolean; canRequests?:boolean; error?: string };
-      if (!response.ok || !body.docs) throw new Error(body.error || "Website content could not be loaded.");
-      allowRequests(!!body.canRequests); setDocs(body.docs); setCanBookings(!!body.canBookings);
-    } catch (problem) { setError(problem instanceof Error ? problem.message : "Website content could not be loaded."); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  const [overview,show]=useState(true), [tab, setTab] = useState<Tab>("trip"), [bookings, setBookings] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
+  const [search,query]=useState(""), [status,filter]=useState("All"), [source,choose]=useState(""), q=useSettled(search.trim());
+  // Overview lists everything; a tab lists its own kind. Both read twenty rows at a time.
+  const filters = new URLSearchParams(overview ? { q, status, source } : { kind: tab, q }).toString();
+  const [page, setPage] = useFilteredPage(filters), { body, error, loading, reload } = useServerPage<ListReply>("/api/website?" + filters + "&page=" + page, "Website content could not be loaded.");
+  const [opening, setOpening] = useState(""), openTurn = useRef(0), listTop = useRef<HTMLDivElement & HTMLElement>(null);
+  const canBookings = !!body?.canBookings, requests = !!body?.canRequests;
+  // Rows of the tab just left must not show under the new one while its own page loads.
+  const rows = (body?.items || []).filter((doc) => overview || doc.kind === tab), pager = { ...pageWindow(body?.total || 0, page), total: body?.total || 0, setPage };
   useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => event.preventDefault(); window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
 
-  const list = useMemo(() => docs.filter((doc) => doc.kind === tab).sort((a, b) => tab === "post" ? (b.data as Post).date.localeCompare((a.data as Post).date) : ((a.data as Trip).order ?? 0) - ((b.data as Trip).order ?? 0) || titleOf(a).localeCompare(titleOf(b))), [docs, tab]);
   const leave = () => !dirty || window.confirm("Discard the changes you have not saved?");
-  function open(doc: SiteDoc) { if (draft?.id === doc.id || !leave()) return; setDraft({ id: doc.id, kind: doc.kind, revision: doc.revision, data: structuredClone(doc.data), isNew: false }); setDirty(false); }
-  function create() { if (tab === "settings" || !leave()) return; setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true }); setDirty(false); }
-  function switchTab(next: Tab) { if ((!overview && next === tab && !bookings) || !leave()) return; show(false); setBookings(false); setTab(next); setDraft(null); setDirty(false); }
-  useEffect(() => { if (!overview && !bookings && tab === "settings" && !draft) { const doc = docs.find((item) => item.kind === "settings"); if (doc) setDraft({ id: doc.id, kind: "settings", revision: doc.revision, data: structuredClone(doc.data), isNew: false }); } }, [tab, draft, docs, overview, bookings]);
+  const close = () => { openTurn.current++; setOpening(""); setDraft(null); setDirty(false); };
+  /** Loads the whole document only when someone opens it. */
+  async function fetchDoc(id: string) {
+    const turn = ++openTurn.current;
+    setOpening(id);
+    try {
+      const response = await fetch("/api/website?id=" + encodeURIComponent(id), { cache: "no-store" }), reply = await response.json() as { doc?: SiteDoc; error?: string };
+      if (turn !== openTurn.current) return;
+      if (!response.ok || !reply.doc) throw new Error(reply.error || "This item could not be opened.");
+      const doc = reply.doc;
+      setDraft({ id: doc.id, kind: doc.kind, revision: doc.revision, data: doc.data, isNew: false, wasPublished: published(doc) }); setDirty(false);
+    } catch (problem) { if (turn === openTurn.current) toast.error("Not opened", { description: problem instanceof Error ? problem.message : "Try again." }); }
+    finally { if (turn === openTurn.current) setOpening(""); }
+  }
+  function open(id: string) { if ((opening || draft?.id) === id || !leave()) return; void fetchDoc(id); }
+  function create() { if (tab === "settings" || !leave()) return; close(); setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true, wasPublished: false }); }
+  function switchTab(next: Tab) { if ((!overview && next === tab && !bookings) || !leave()) return; show(false); setBookings(false); query(""); setTab(next); close(); if (next === "settings") void fetchDoc("settings:main"); }
+  function select(doc: DocSummary) { show(false); query(""); setTab(doc.kind); close(); void fetchDoc(doc.id); }
+  function refresh() { if (!leave()) return; close(); reload(); if (!overview && !bookings && tab === "settings") void fetchDoc("settings:main"); }
   const change = (data: DocData) => { setDraft((current) => current && { ...current, data }); setDirty(true); };
+  const toTop = () => listTop.current?.scrollTo({ top: 0 });
 
   async function save() {
     if (!draft || saving) return;
     setSaving(true);
     try {
       const response = await fetch("/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: draft.kind, revision: draft.revision, data: draft.data }) });
-      const body = await response.json() as { doc?: SiteDoc; error?: string };
-      if (!response.ok || !body.doc) throw new Error(body.error || "The change could not be saved.");
-      const saved = body.doc;
-      setDocs((current) => [...current.filter((doc) => doc.id !== saved.id), saved]);
-      setDraft({ id: saved.id, kind: saved.kind, revision: saved.revision, data: structuredClone(saved.data), isNew: false }); setDirty(false);
+      const reply = await response.json() as { doc?: SiteDoc; error?: string };
+      if (!response.ok || !reply.doc) throw new Error(reply.error || "The change could not be saved.");
+      const saved = reply.doc;
+      setDraft({ id: saved.id, kind: saved.kind, revision: saved.revision, data: saved.data, isNew: false, wasPublished: published(saved) }); setDirty(false); reload();
       toast.success("Saved", { description: !published(saved) ? "Hidden from the public website." : "The public website shows the change within about two minutes." });
     } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
     finally { setSaving(false); }
   }
 
+  const searchBox = <Input type="search" aria-label="Search website" placeholder="Search titles or addresses" value={search} onChange={(event) => query(event.target.value)}/>;
+  const failure = error && <p className="wm-notice" role="alert">{error} <Button variant="outline" size="sm" onClick={reload}>Try again</Button></p>;
   return <div className="website-manager">
     <div className="wm-bar"><a className="inline-flex rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank">Tour programs ↗</a>
-      <div className="wm-tabs" role="tablist" aria-label="Website content"><button role="tab" aria-selected={overview} className={overview?"active":""} onClick={()=>{if(leave()){setDraft(null);setDirty(false);show(true);setBookings(false)}}}>Overview</button>{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!overview && !bookings && tab === item.key} className={!overview && !bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{docs.filter((doc) => doc.kind === item.key).length}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { show(false);setBookings(true); setDraft(null); setDirty(false); } }}>Bookings</button>}</div>
-      <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={() => { if (leave()) { setDraft(null); setDirty(false); void load(); } }} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
+      <div className="wm-tabs" role="tablist" aria-label="Website content"><button role="tab" aria-selected={overview} className={overview?"active":""} onClick={()=>{if(!overview&&leave()){close();query("");show(true);setBookings(false)}}}>Overview</button>{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!overview && !bookings && tab === item.key} className={!overview && !bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{body?.counts[item.key] ?? (body ? 0 : "")}</span>}</button>)}{canBookings && <button role="tab" aria-selected={bookings} className={bookings ? "active" : ""} onClick={() => { if (!bookings && leave()) { show(false);setBookings(true); close(); } }}>Bookings</button>}</div>
+      <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
     </div>
-    {bookings ? <WebsiteBookings/> : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : loading && !docs.length ? <div className="wm-empty">Loading website content…</div> :
-    overview ? loading ? <div role="status">Refreshing website…</div> : <Inventory docs={docs} requests={requests} select={d=>{show(false);setTab(d.kind);open(d)}}/> :
+    {bookings ? <WebsiteBookings/> : !body ? error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading website content…</div> :
+    overview ? <>
+      <section className="wm-horizon">
+        <div><h2>Website overview</h2><p>Publishing to /site</p></div>
+        <div>{["All","Published","Hidden"].map((s,i)=><button key={s} aria-pressed={s===status} onClick={()=>filter(s)}><b>{[body.all,body.published,body.all-body.published][i]}</b>{s}</button>)}</div>
+      </section>
+      {requests && <WebsiteRequests refresh={()=>{}}/>}
+      {failure}
+      <section className="wm-index">
+        <div className="wm-tools">{searchBox}
+          <select aria-label="Last content source" value={source} onChange={e=>choose(e.target.value)}><option value="">All sources</option><option>Planner</option><option>Imported</option></select>
+        </div>
+        <div className="wm-results" ref={listTop} aria-busy={loading}>{rows.map(d=><div key={d.id}>
+          <button onClick={()=>select(d)}><strong>{d.title}</strong><small>{TABS.find(t=>t.key===d.kind)?.label} · {rowPath(d)}</small></button>
+          <span>{d.revision?"Planner edit":"Imported"}<small>{d.updatedAt?.slice(0,10)}</small></span>
+          <WebsiteSource label={d.published?"Published":"Hidden"}/>
+          {d.published&&<a aria-label={"View "+d.title} href={rowPath(d)} target="_blank" rel="noreferrer"><ExternalLink size={16}/></a>}
+        </div>)}
+        {!rows.length && !loading && <p className="wm-empty">No matching content</p>}</div>
+        <div className="wm-pager"><ListPager pager={pager} label="items" onChange={toTop}/></div>
+      </section>
+    </> :
     <div className={`wm-grid ${tab === "settings" ? "single" : ""}`}>
-      {tab !== "settings" && <aside className="wm-list" aria-label={TABS.find((item) => item.key === tab)!.label}>
+      {tab !== "settings" && <aside className="wm-list" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
         {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
-        {list.map((doc) => <button key={doc.id} className={`wm-row ${draft?.id === doc.id ? "active" : ""}`} onClick={() => open(doc)}><strong>{titleOf(doc)}</strong><small>{doc.kind === "trip" ? [(doc.data as Trip).kind, (doc.data as Trip).region].filter(Boolean).join(" · ") : doc.kind === "post" ? (doc.data as Post).date : `/${(doc.data as Page).slug}`}{!(doc.data as Trip).published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
-        {!list.length && <p className="wm-hint">Nothing here yet.</p>}
+        {searchBox}{failure}
+        {rows.map((doc) => <button key={doc.id} className={`wm-row ${(opening || draft?.id) === doc.id ? "active" : ""}`} onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
+        {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
+        <ListPager pager={pager} label="items" onChange={toTop}/>
       </aside>}
-      <section className="wm-editor">
-        {!draft ? <div className="wm-empty">Choose an item to edit{canEdit && tab !== "settings" ? ", or add a new one" : ""}.</div> : <>
+      <section className="wm-editor" aria-busy={!!opening}>
+        {!draft ? <div className="wm-empty">{opening ? "Opening…" : tab === "settings" ? <Button variant="outline" size="sm" onClick={() => void fetchDoc("settings:main")}>Open home page settings</Button> : `Choose an item to edit${canEdit ? ", or add a new one" : ""}.`}</div> : <>
           <header className="wm-editor-head"><div><h2>{draft.isNew ? `New ${TABS.find((item) => item.key === draft.kind)!.one}` : titleOf(draft)}</h2><small>{draft.isNew ? "Not on the website until you save it." : dirty ? "Unsaved changes" : "Saved"}</small></div>
-            <div className="wm-bar-actions">{!draft.isNew && !dirty && published(draft) && <Button variant="outline" size="sm" asChild><a href={previewPath(draft.kind, draft.data)} target="_blank" rel="noreferrer"><ExternalLink/> View page</a></Button>}{canEdit && <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : published(draft) ? "Save & publish" : docs.some(d=>d.id===draft.id && published(d))?"Save & hide":"Save hidden"}</Button>}</div></header>
-          <fieldset disabled={!canEdit || saving} className="wm-form">
+            <div className="wm-bar-actions">{!draft.isNew && !dirty && published(draft) && <Button variant="outline" size="sm" asChild><a href={previewPath(draft.kind, draft.data)} target="_blank" rel="noreferrer"><ExternalLink/> View page</a></Button>}{canEdit && <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : published(draft) ? "Save & publish" : draft.wasPublished?"Save & hide":"Save hidden"}</Button>}</div></header>
+          <fieldset disabled={!canEdit || saving || !!opening} className="wm-form">
             {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
             {draft.kind === "trip" && <TripForm value={draft.data as Trip} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "post" && <PostForm value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}

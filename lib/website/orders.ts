@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError, type Quote } from "./model";
 
 // Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
@@ -78,6 +79,15 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
   return next;
 }
 
+const SETTLED = "payment IN ('paid','review')", ORDER_FILTERS: Record<string, string> = { open: `${SETTLED} AND handling IN ('new','contacted')`, paid: SETTLED, all: "1=1" };
+/** One page of bookings, newest first, filtered and counted in the database. */
+export async function pageOrders(query: { filter?: string; q?: string; page?: number }): Promise<{ orders: Order[]; total: number; page: number }> {
+  const db = await database(), search = (query.q || "").trim().toLowerCase().slice(0, 120), filter = Object.hasOwn(ORDER_FILTERS, query.filter || "") ? query.filter! : "all";
+  const where = `${ORDER_FILTERS[filter]} AND (?1='' OR instr(lower(id||' '||trip_title||' '||customer_name||' '||travel_date||' '||customer_email),?1)>0)`;
+  const total = (await db.prepare(`SELECT COUNT(*) AS total FROM website_orders WHERE ${where}`).bind(search).first<{ total: number }>())?.total || 0, view = pageWindow(total, query.page || 0);
+  const rows = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT ?2 OFFSET ?3`).bind(search, LIST_PAGE_SIZE, view.start).all<Row>();
+  return { orders: rows.results.map(toOrder), total, page: view.page };
+}
 export async function listOrders(limit = 300,id?:string): Promise<Order[]> {
   const db = await database(), result = id ? await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(id).all<Row>() : await db.prepare(`SELECT ${COLUMNS} FROM website_orders ORDER BY created_at DESC LIMIT ?`).bind(Math.min(500, Math.max(1, limit))).all<Row>();
   return (result.results || []).map(toOrder);
@@ -95,6 +105,9 @@ export async function updateHandling(actor: string, body: { id?: unknown; revisi
   return toOrder(saved);
 }
 
-export async function orderState(id:string){
- return (await database()).prepare('SELECT payment FROM website_orders WHERE id=?').bind(id).first<string>('payment')
+/** Payment states for a page of orders in one query. */
+export async function orderStates(ids:string[]):Promise<Record<string,string>>{
+ if(!ids.length) return {}
+ const rows=await (await database()).prepare(`SELECT id,payment FROM website_orders WHERE id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all<{id:string,payment:string}>()
+ return Object.fromEntries(rows.results.map(row=>[row.id,row.payment]))
 }

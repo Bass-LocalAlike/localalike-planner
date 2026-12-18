@@ -1,8 +1,8 @@
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess, getRole } from "@/lib/access";
 import { callMaster } from "@/lib/sales-master/server";
-import { readDocs } from "@/lib/website/store";
-import { assembleSite } from "@/lib/website/model";
+import { publicSite } from "@/lib/website/store";
+import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 import {
   Lead,
   fields,
@@ -27,21 +27,21 @@ export async function GET(req: Request) {
   const user = await access();
   if (!user) return reply({}, 403);
   const db = await requests();
-  const page=Math.min(100000,Math.max(0,parseInt(req?new URL(req.url).searchParams.get("page")||"0":"0",10)||0));
   const counts=await db.prepare("SELECT count(*) total,count(CASE WHEN booking='' THEN 1 END) fresh FROM website_requests").first<{total:number,fresh:number}>();
+  const view=pageWindow(counts?.total||0,req?Number(new URL(req.url).searchParams.get("page"))||0:0);
   const leads = await db
     .prepare(
       "SELECT " +
         fields.replace("profile,", "") +
-        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY (booking='') DESC, created DESC,id DESC LIMIT 40 OFFSET ?",
+        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY (booking='') DESC, created DESC,id DESC LIMIT ? OFFSET ?",
     )
-    .bind(page*40).all();
-  const {programs,retail}=await import("@/lib/website/programs");
-  const library = [...assembleSite(await readDocs()).trips,...(await programs().catch(()=>[])).map(retail)].map((t) => ({
+    .bind(LIST_PAGE_SIZE,view.start).all();
+  // The photo picker takes four photos at most from each trip; published content is cached.
+  const library = (await publicSite()).site.trips.map((t) => ({
     name: t.place || t.title,
-    images: t.images,
+    images: t.images.slice(0, 4),
   }));
-  return reply({ items: leads.results, page, total:counts?.total, fresh:counts?.fresh, library, edit: user.edit });
+  return reply({ items: leads.results, page: view.page, total:counts?.total, fresh:counts?.fresh, library, edit: user.edit });
 }
 export async function POST(req: Request) {
   const user = await access();

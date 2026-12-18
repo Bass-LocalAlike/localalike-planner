@@ -24,8 +24,9 @@ import {
   createOrder,
   newOrderId,
   attachSession,
-  orderState,
+  orderStates,
 } from "@/lib/website/orders";
+import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const cookie = "__Host-la-traveller";
@@ -49,25 +50,35 @@ const error = (message: string, status = 400) =>
   new Response(message, { status, headers: privateHeaders });
 export async function GET(req: NextRequest) {
   const p = profile(req);
-  const list = p
-    ? (
-        await (
-          await requests()
+  let list: Lead[] = [],
+    view = pageWindow(0, 0);
+  if (p) {
+    const db = await requests(),
+      total = await db
+        .prepare("SELECT count(*) AS total FROM website_requests WHERE profile=?")
+        .bind(p)
+        .first<number>("total");
+    view = pageWindow(total || 0, Number(new URL(req.url).searchParams.get("page")) - 1);
+    // Group sizes come with the page, so twenty trips do not need twenty more queries.
+    list = (
+      await db
+        .prepare(
+          "SELECT " +
+            fields +
+            ",CASE WHEN kind='interest' THEN (SELECT sum(o.guests) FROM website_requests o WHERE o.kind='interest' AND o.slug=website_requests.slug AND o.day=website_requests.day) ELSE guests END AS people FROM website_requests WHERE profile=? ORDER BY created DESC,id DESC LIMIT ? OFFSET ?",
         )
-          .prepare(
-            "SELECT " +
-              fields +
-              " FROM website_requests WHERE profile=? ORDER BY created DESC LIMIT 30",
-          )
-          .bind(p)
-          .all<Lead>()
-      ).results
-    : [];
-  const on = setupOf(await stripeKeys()).ready, ready = () => on;
-  const blocks = await Promise.all(
-    list.map(async (l) => {
-      const count = await people(l),
-        payment = l.order_id ? await orderState(l.order_id) : null;
+        .bind(p, LIST_PAGE_SIZE, view.start)
+        .all<Lead>()
+    ).results;
+  }
+  const [keys, payments] = await Promise.all([
+    stripeKeys(),
+    orderStates(list.map((l) => l.order_id).filter(Boolean)),
+  ]);
+  const on = setupOf(keys).ready, ready = () => on;
+  const blocks = list.map((l) => {
+      const count = Number(l.people),
+        payment = payments[l.order_id] || null;
       const active = eligible(l, count);
       const step =
         payment === "paid"
@@ -93,11 +104,16 @@ export async function GET(req: NextRequest) {
       return `<article><small>${l.id.slice(0, 8).toUpperCase()} · ${l.day} · ${l.guests} travellers</small><h2>${esc(l.title)}</h2><p>${step}${l.kind === "interest" ? " · " + count + " / " + l.minimum + " interested" : ""}</p>
  ${l.share ? `<a href="/proposal/${l.share}">View itinerary or quotation ↗</a><p>${l.amount ? "฿" + (l.amount / 100).toLocaleString("en-US") + " total" : ""}</p>` : ""}
  ${active && action ? `<form method="post"><input type="hidden" name="id" value="${l.id}"><input type="hidden" name="revision" value="${l.revision}"><button name="action" value="${action}">${action === "confirm" ? "Confirm booking" : "Pay securely"}</button></form>` : active && l.confirmed && !ready() ? "Online payment is currently unavailable." : payment === "pending" ? "Payment pending" : payment === "failed" || payment === "expired" ? "Contact Local Alike to restart payment." : ""}</article>`;
-    }),
-  );
+    });
+  const lang = new URL(req.url).searchParams.get("lang") === "th" ? "&lang=th" : "",
+    turn = (to: number, label: string) =>
+      `<a href="?page=${to + 1}${lang}">${label}</a>`;
   return sheet(
     "<h1>My trips</h1><p>Your travel requests and proposals</p>" +
       (blocks.join("") || "No requests yet.") +
+      (view.pages > 1
+        ? `<nav aria-label="Pages of trips"><p>${view.page ? turn(view.page - 1, "← Newer") + " · " : ""}${view.page + 1} / ${view.pages}${view.page < view.pages - 1 ? " · " + turn(view.page + 1, "Older →") : ""}</p></nav>`
+        : "") +
       (p
         ? '<form method="post"><button name="action" value="transfer">Connect another device</button> <button name="action" value="logout">Sign out</button></form>'
         : '<details><summary>Open an existing profile</summary><form method="post"><input required name="code" autocomplete="off" placeholder="One-time code"><button name="action" value="connect">Connect</button></form></details>') +

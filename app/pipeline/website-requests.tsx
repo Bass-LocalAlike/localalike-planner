@@ -1,7 +1,9 @@
 "use client";
 import ProgramPicker from '@/app/programs/picker';
 import {WebsiteSource} from '@/app/website/source';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { ListPager } from "@/components/list-pager";
+import { pageWindow } from "@/lib/list-pager";
 import { communityPhoto } from "@/lib/website/photo";
 import type { Lead } from "@/lib/website/requests";
 import { Button } from "@/components/ui/button";
@@ -15,13 +17,17 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
     }>(),
     [message, msg] = useState(""),
     [busy, setBusy] = useState(false);
+  const turn = useRef(0);
+  // Only the newest reply is used, and a failed refresh keeps the rows already on screen.
   async function load(page=data?.page||0) {
+    const mine = ++turn.current;
     try {
-      const r = await fetch(path+"?page="+page, { cache: "no-store" });
-      if (r.ok) {set(await r.json());msg("")}
-      else {set(undefined);msg(r.status===403?"Website request access is restricted.":"Unable to load requests.")}
+      const r = await fetch(path+"?page="+page, { cache: "no-store" }), next = r.ok ? await r.json() : undefined;
+      if (mine !== turn.current) return;
+      if (r.ok) {set(next as typeof data);msg("")}
+      else {if(r.status===403)set(undefined);msg(r.status===403?"Website request access is restricted.":"Unable to load requests.")}
     } catch {
-      msg("Website requests unavailable.");
+      if (mine === turn.current) msg("Website requests unavailable.");
     }
   }
   useEffect(() => {
@@ -37,7 +43,6 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
         Website requests · {data.fresh} new
       </summary><a className="inline-flex rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank">Tour programs ↗</a>
       <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button>
-      {data.total>40 && <span> <Button size="sm" disabled={busy||!data.page} onClick={()=>void load(data.page-1)}>Previous</Button> {data.page+1} / {Math.ceil(data.total/40)} <Button size="sm" disabled={busy||(data.page+1)*40>=data.total} onClick={()=>void load(data.page+1)}>Next</Button></span>}
       {!data.items.length && <p>No website requests yet.</p>}
       <p role="status">{message}</p>
       {data.items.map((l) => (
@@ -176,6 +181,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
           )}
         </details>
       ))}
+      <ListPager pager={{ ...pageWindow(data.total, data.page), total: data.total, setPage: (page) => { if (!busy) void load(page); } }} label="requests"/>
     </details>
   );
 }

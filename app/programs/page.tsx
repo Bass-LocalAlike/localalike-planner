@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { programs, retail, dateTH } from "@/lib/website/programs";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { pageWindow } from "@/lib/list-pager";
 export const dynamic = "force-dynamic";
 async function access() {
   const user = await getChatGPTUser();
@@ -112,7 +113,7 @@ async function save(f: FormData) {
         )
         .bind(record.slug, JSON.stringify(record), a.email)
         .run();
-      redirect("/programs?saved=1#" + record.slug);
+      redirect("/programs?saved=1&at=" + record.slug + "#" + record.slug);
     }
   }
   const result = await env
@@ -134,12 +135,12 @@ async function save(f: FormData) {
     )
     .run();
   if (!result.meta.changes) redirect("/programs?conflict=1");
-  redirect("/programs?saved=1#" + t.slug);
+  redirect("/programs?saved=1&at=" + t.slug + "#" + t.slug);
 }
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; saved?: string; conflict?: string }>;
+  searchParams: Promise<{ q?: string; saved?: string; conflict?: string; page?: string; at?: string }>;
 }) {
   const a = await access(),
     params = await searchParams,
@@ -149,6 +150,10 @@ export default async function Library({
   const list = (await programs(true)).filter((t) =>
     (t.title + " " + t.place).toLowerCase().includes(q),
   );
+  // After a save, `at` finds the page that holds the saved program.
+  const at = params.at ? list.findIndex((t) => t.slug === params.at) : -1,
+    view = pageWindow(list.length, at >= 0 ? Math.floor(at / 20) : Number(params.page) - 1),
+    to = (page: number) => "/programs?" + new URLSearchParams({ ...(q ? { q } : {}), page: String(page + 1) });
   const grants = a.owner
     ? (
         await env
@@ -235,7 +240,7 @@ export default async function Library({
         </details>
       )}
       <small>{list.length} programs · THB per person</small>
-      {list.map((t) => (
+      {list.slice(view.start, view.end).map((t) => (
         <details key={t.slug} id={t.slug} className="rounded-xl border p-4">
           <summary className="cursor-pointer">
             <b>{t.title}</b> · {t.place} ·{" "}
@@ -357,6 +362,14 @@ export default async function Library({
           </form>
         </details>
       ))}
+      {view.pages > 1 && (
+        <nav aria-label="Pages of programs" className="flex items-center justify-end gap-3 text-sm">
+          <span className="mr-auto">{view.from}–{view.to} of {list.length}</span>
+          {view.page > 0 && <a className="rounded-lg border px-3 py-2" href={to(view.page - 1)}>Previous</a>}
+          <span>Page {view.page + 1} / {view.pages}</span>
+          {view.page < view.pages - 1 && <a className="rounded-lg border px-3 py-2" href={to(view.page + 1)}>Next</a>}
+        </nav>
+      )}
     </main>
   );
 }

@@ -56,6 +56,19 @@ existing presets (every `marketing.*` key); other roles have none until granted 
 5. Pages built from custom code on the old site (Impacts, Thai Vibes, BCAW, Work, Contact) were
    imported as text, photos and buttons. Their original layouts were not reproduced; review them.
 
+## Long lists
+
+Every website list shows 20 rows at a time (`LIST_PAGE_SIZE` in `lib/list-pager.ts`).
+
+- Public trips and articles use `?page=`; filters and language stay in the page links. Published
+  content is read once and cached for a minute, so paging there costs no extra database reads.
+- The Website page, Bookings and website requests ask the server for one page. Filtering, search and
+  counts run in D1 (`listDocs`, `pageOrders`). A document's full text loads only when it is opened.
+- `components/use-server-page.ts` keeps the current rows on screen until the next page arrives,
+  drops replies that were overtaken, and waits until typing stops before searching.
+- If group programs cannot be read, the public site keeps the last ones it had and tries again in
+  about five seconds instead of hiding them for a minute.
+
 ## Bookings and Stripe
 
 A trip page shows a payment form when the trip's **How people book** is "Pay on the website",

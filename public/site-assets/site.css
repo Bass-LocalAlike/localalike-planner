@@ -1921,3 +1921,38 @@ button:not(.thumb):hover {
     font-size: 11px;
   }
 }
+
+/* Page links under a long list */
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.pages > span:first-child {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 13px;
+}
+.pages > b,
+.pages > a:not(.btn) {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.pages > b {
+  background: #1a1a1a;
+  color: #fff;
+}
+.pages > a:not(.btn):hover {
+  background: #fff;
+}
+#list {
+  scroll-margin-top: 96px;
+}
