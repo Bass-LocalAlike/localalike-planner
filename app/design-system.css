@@ -1055,3 +1055,18 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .studio-calendar-compact :not(.studio-calendar-timeline-bars)>.studio-calendar-item :is(.studio-record-status,.studio-calendar-title>svg) {flex:none;margin-top:1px}
 .company-shell .work-calendar-item span {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
 .company-shell .work-calendar-item {height:auto!important;align-items:flex-start!important}
+/* Operations tables: ID and Overdue on one line, Website tag beneath; IDs and dates never break mid-value */
+.company-shell .master-table td.master-id-cell>div {display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:start;gap:6px 8px;min-width:150px}
+.company-shell .master-table td.master-id-cell :is(.master-booking-link,div>span:first-child) {white-space:nowrap;font-weight:600}
+.company-shell .master-table .master-overdue {display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--destructive) 14%,transparent);color:var(--destructive);font-size:11.5px;font-weight:600;white-space:nowrap}
+.company-shell .master-table td.master-id-cell .la-web-source {grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--secondary-foreground)!important;font-size:12px!important;font-weight:500!important;white-space:nowrap}
+.company-shell .master-table td.master-id-cell .la-web-source svg {width:12px;height:12px;color:var(--accent-foreground);flex:none}
+.company-shell .master-table td.master-id-cell .la-web-source[data-muted=true] {border:0!important;padding:0!important;height:auto;color:var(--muted-foreground)!important}
+.company-shell .master-table td.master-id-cell .la-web-source[data-muted=true] svg {color:var(--muted-foreground)}
+.company-shell .master-table td:is([data-field="Booking ID"],[data-field$="Start"],[data-field$="End"],[data-field$="Date"],[data-field$="Due"],[data-field="Status"]) {white-space:nowrap}
+.company-shell .master-table :is(th,td) {vertical-align:middle;padding-top:12px;padding-bottom:12px}
+.company-shell .master-table th {white-space:nowrap}.company-shell .master-table td.master-id-cell>div {min-width:max-content}
+.company-shell .master-table th {white-space:normal}
+.company-shell .master-table td:is([data-field="Trip Name"],[data-field="Task"]) {min-width:260px}
+.company-shell .master-table td:is([data-field="OP Owner"],[data-field="Owner"]) {overflow-wrap:anywhere;min-width:140px}
+.company-shell .master-table-wrap {overflow-x:auto}.company-shell .master-table td:is([data-field="OP Owner"],[data-field="Owner"]) {overflow-wrap:normal;white-space:nowrap}
