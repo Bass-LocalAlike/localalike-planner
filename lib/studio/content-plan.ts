@@ -2,10 +2,10 @@ import type {Destination} from './destinations';
 export const bangkokDay=(at:number)=>new Date(at+25200000).toISOString().slice(0,10);
 export function missingForPost(v:Destination){
  const missing=[];
- if(!v.caption.trim())missing.push('caption');
+ if(!v.caption?.trim())missing.push('caption');
  if(!v.format)missing.push('format');
  if(!v.account&&!v.pageId)missing.push('account');
- if(!v.assets.length&&!v.mediaUrl||v.format==='Carousel'&&v.assets.length<2)missing.push('media');
+ if(!(v.assets?.length||v.mediaUrl)||v.format==='Carousel'&&(v.assets?.length||0)<2||v.pageId&&!v.assets?.length)missing.push('media');
  return missing;
 }
 export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string}[]){

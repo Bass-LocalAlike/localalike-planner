@@ -13,7 +13,7 @@ import {directDestination,type Destination} from '@/lib/studio/destinations';
 type PublicJob=Omit<PublishingJob,'lease'|'leaseUntil'>;
 type Overview={schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingAccount[];canPublish:boolean;canConnect:boolean};
 async function json<T>(response:Response){const body=await response.json() as T&{error?:string};if(!response.ok)throw Error(body.error||'Publishing could not continue. Refresh before retrying.');return body;}
-export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,onSchedule,draft,canEdit,originalBrief='',postLinkFields,active=true}:{onSchedule?:(dates:Record<string,number>)=>void;active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
+export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,onSchedule,draft,canEdit,originalBrief='',postLinkFields,active=true}:{onSchedule?:(dates:{id:string;at:number;status:string}[])=>void;active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
  const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[confirm,setConfirm]=useState(''),[verifyUrls,setVerifyUrls]=useState<Record<string,string>>({});
  const [footer,setFooter]=useState<Element|null>(null);
  const anchor=useRef<HTMLElement>(null);
@@ -21,7 +21,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
  useEffect(()=>{setFooter(anchor.current?.closest('.studio-content-editor')?.querySelector('.content-footer-secondary')??null);if(!active)setConfirm('');},[active]);
  useEffect(()=>{
   if(!data)return;
-  onSchedule?.(Object.fromEntries(data.jobs.filter(j=>j.status!=='cancelled'&&j.payload.destinationId&&j.payload.scheduledAt).map(j=>[j.payload.destinationId!,j.payload.scheduledAt!])));
+  onSchedule?.(data.jobs.filter(j=>j.status!=='cancelled'&&j.payload.destinationId&&j.payload.scheduledAt).map(j=>({id:j.payload.destinationId!,at:j.payload.scheduledAt!,status:j.status})));
  },[data,onSchedule]);
  const versionDirty=draft.dirty;
  const canPublish=canEdit&&!!data?.canPublish;
