@@ -1,3 +1,13 @@
+## Cloudflare releases must come from GitHub - 18 December 2026
+
+Not deployed. Branch `feat/public-website`. Twice in two days production was released from commits that were not on GitHub (17 December: Studio publishing authentication and Meta recovery; 18 December: `2983a03`, `cd0c7fa`, `084420a`), and the first of those was lost when the next release was built from GitHub. Releases now go through `npm run deploy:cloudflare` (`scripts/deploy-cloudflare.mjs`), which runs `scripts/cloudflare-release-guard.mjs`, deletes old build output, builds, and uploads with the commit in the version tag and message. Add `-- --upload-only` to upload at 0% and test before switching traffic.
+
+The guard refuses a release when: there are uncommitted changes; the commit is not on any `origin` branch; the commit is behind `origin/main`; or the commit production was built from (read from the live deployment or version message) is not an ancestor of the commit being released. It also runs on a direct `wrangler deploy` or `wrangler versions upload`, because `cloudflare/wrangler.web.jsonc` names it as the `build` command; wrangler must be run from the repository root. `wrangler rollback`, `wrangler versions deploy` and `wrangler secret put` are not affected.
+
+When production's commit cannot be found (as now: `084420a` is not on GitHub), the release is refused until that work is pushed and merged. The only other way is `npm run deploy:cloudflare -- --replace-live=<live version id>`, which must name the exact version being replaced and needs the owner's approval.
+
+Limits: this is a check in the repository, not a permission on the Cloudflare account. Someone who edits the config, uses another config file, or uploads from the Cloudflare dashboard is not stopped. A real account-level lock means releasing only from GitHub (Workers Builds or a GitHub Action holding the deploy token) and removing deploy rights from personal accounts; that is an owner decision and has not been made. Checked by `tests/cloudflare-release-guard.mjs`, by running the guard against production (refused, naming `084420a`), and by `wrangler deploy --dry-run` (refused before anything was built or uploaded).
+
 ## Project editors without KPI or budget access · 17 December 2026
 
 Release candidate. Roles & access stores explicit operational editor IDs separately from ordinary selected-project grants. Use the editor workspace link in Roles. No KPI provisioning or schema migration. Remove editor grants in Roles before reverting this release. Existing guest links have separate expirations. Test with npm run check and verify the production roster after reload.
