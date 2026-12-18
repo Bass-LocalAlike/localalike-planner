@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback,useEffect,useId,useImperativeHandle,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {directDestination} from '@/lib/studio/destinations';
 import {contentPlan} from '@/lib/studio/content-plan';
 import {Tabs} from 'radix-ui';
 import {FolderOpen,ExternalLink,Maximize2,Minimize2,RefreshCw} from 'lucide-react';
@@ -25,11 +26,11 @@ const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,renderField,renderTitle,taskContent,taskNavigation,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,onCreativeBusy,contentDirty=false,onPublishingDirty,destinationSaveRef}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,renderField,renderTitle,taskContent,taskNavigation,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,onCreativeBusy,contentDirty=false,onPublishingDirty,onApproval,destinationSaveRef}:{
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
  taskContent:ReactNode;taskNavigation?:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
- onSet:(field:string,value:string)=>void;canEdit:boolean;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;destinationSaveRef:RefObject<{save:()=>Promise<boolean>}|null>;
+ onSet:(field:string,value:string)=>void;canEdit:boolean;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;onApproval:(prompt:string)=>void;destinationSaveRef:RefObject<{save:()=>Promise<boolean>;approve:()=>Promise<boolean>}|null>;
 }){
 
  const [now,setNow]=useState(Date.now);
@@ -42,7 +43,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
    return first&&field&&!item.liveUrl&&item.manualPosted===undefined&&safeLink(form[field]||'')?{...item,liveUrl:form[field],manualPosted:true}:item;
   }));
  },[draft.snapshot]);
- const [jobs,setScheduled]=useState<{id:string;at:number;status:string}[]>();
+ const [jobs,setScheduled]=useState<{id:string;at:number;status:string;approved?:number}[]>();
  const scheduled=Object.fromEntries([...(jobs||[])].reverse().map(j=>[j.id,j.at]));
  const alerts=jobs&&draft.snapshot?contentPlan(draft.snapshot.versions,jobs).alerts:entry.record.plan?.alerts;
  const planned=draft.versions.map(v=>scheduled[v.id]||v.plannedAt).filter((v):v is number=>!!v).sort((a,b)=>a-b);
@@ -60,7 +61,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const creativeBusy=publishingBusy||draft.assetBusy||draft.busy;
  useEffect(()=>{onCreativeBusy?.(creativeBusy);},[creativeBusy,onCreativeBusy]);
  useEffect(()=>{onPublishingDirty?.(draft.dirty);},[draft.dirty,onPublishingDirty]);
- useImperativeHandle(destinationSaveRef,()=>({save:()=>draft.save()}),[draft.save]);
+
  const positions=useRef<Partial<Record<ContentTab,number>>>({});
 
 
@@ -71,7 +72,20 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const progressText=!production.available?'Production tasks unavailable':production.total?`${production.completed}/${production.total} tasks · ${percent}%`:'No production tasks';
  const status=recordPresentation(data,entry);
  const savedStatus=entry.status;
- const displayStatus=status;
+ const [canPublish,setCanPublish]=useState(false);
+ const current=draft.current;
+ const versionChanged=(v:typeof current)=>JSON.stringify(v)!==JSON.stringify(draft.snapshot?.versions.find(s=>s.id===v.id));
+ const preview=draft.snapshot?contentPlan(draft.versions.map(v=>versionChanged(v)?{...v,approvedRevision:undefined}:v),jobs||[],draft.snapshot.creative.revision):null;
+ const displayStatus=preview?recordPresentation(data,{...entry,record:{...entry.record,plan:preview}}):status;
+ const eligible=canPublish&&production.available&&production.ready&&draft.snapshot?.canApprove&&draft.snapshot.writable&&
+  !['cancelled','done'].includes(status.tone)&&current&&directDestination(current)&&current.caption.trim()&&current.assets.length&&
+  !current.manualPosted&&!current.liveUrl&&jobs&&!jobs.some(j=>j.id===current.id)&&
+  (versionChanged(current)||current.approvedRevision!==draft.snapshot.creative.revision||!!current.plannedAt);
+ const prompt=eligible?'Approve shared media and '+current.channel+' · '+current.account+
+  (current.plannedAt?' for automatic posting on '+new Date(current.plannedAt).toLocaleString('en-GB',{timeZone:'Asia/Bangkok'})+' Bangkok time?':' for auto-post? No time selected. This will not schedule a post.'):'';
+ useEffect(()=>onApproval(prompt),[prompt,onApproval]);
+ useImperativeHandle(destinationSaveRef,()=>({save:()=>draft.save(),approve:()=>eligible?draft.save(current.id,false,true):Promise.resolve(false)}));
+
  const linked=linkedTasks(data,entry);
  const overdue=linked.filter(row=>taskLate(data,row)).length;
  const linkedKeys=new Set(linked.map(record=>`Tracker:${record.id}:${record.row}`));
@@ -153,7 +167,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       <div className="content-plan-row">{publishSetup.map(render)}{fields.filter(f=>['Project','Content Type','Assigned by'].includes(f.name)||(!entry.record.id&&f.name==='Platform')).map(render)}</div>
       {otherMediaLinks.map(render)}
      </section>
-     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:<MetaPublishing onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
+     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:<MetaPublishing onPermission={setCanPublish} onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
      <section className="content-card content-plan-row">{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</section>
      {creative.filter(field=>!['Final URL','Words on Images/Videos','Brief or Raw Assets Link'].includes(field.name)).map(render)}
 

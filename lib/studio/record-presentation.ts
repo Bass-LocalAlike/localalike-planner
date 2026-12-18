@@ -15,10 +15,19 @@ export function recordPresentation(data: Dataset, entry: Entry) {
  const workflow = !data.sharedView&&!projected&&entry.source === 'Tracker' ? taskWorkflow(data, entry) : null;
  if (entry.source === 'Tracker' && taskLate(data, entry.record)) return {label: 'Overdue', tone: 'urgent', quiet: false};
  if (workflow?.previous.length) return {label: 'Blocked', tone: 'blocked', quiet: false};
+ if(readiness){
+  const pending=(entry.record.plan?.posts??entry.record.unscheduledPosts??[]).filter(p=>p.auto&&!p.posted);
+  if(readiness.available&&readiness.ready){
+   if(pending.some(p=>!p.approved))return pending.some(p=>p.reason.startsWith('Missing'))?
+    {label:'In production',tone:'normal',quiet:false}:{label:'Needs Approval',tone:'urgent',quiet:false};
+   return {label:'Ready to Post',tone:'publish',quiet:false};
+  }
+  if(/^ready to post$/i.test(entry.status.trim()))return {label:'In production',tone:'normal',quiet:false};
+ }
  if (/^urgent$/i.test(entry.status.trim())) return {label:'Urgent',tone:'priority',quiet:false};
  if (workflow?.label === 'Linked record unavailable'||workflow?.label==='Linked record duplicated') return {label: 'Link Issue', tone: 'urgent', quiet: false};
  if (/^(submitted for review|awaiting approval|pending approval|needs approval|approval required|review required)$/i.test(entry.status.trim())) return {label: 'Needs Approval', tone: 'urgent', quiet: false};
- if (readiness && (readiness.ready || /^ready to post$/i.test(entry.status.trim()))) return {label: 'Ready to Post', tone: 'publish', quiet: false};
+
  if (workflow?.label === 'Ready to proceed') return {label: 'Ready', tone: 'ready', quiet: false};
  const active = /^active$/i.test(entry.status.trim());
  const today = todayInBangkok();

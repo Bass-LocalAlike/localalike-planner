@@ -14,7 +14,8 @@ async function graph(target,token,params){
  if(params.fields==='status_code')return {status_code:'FINISHED'};
  const post=publicPosts.get(target);if(post)return post;throw Error('Unknown Graph read '+target);
 }
-const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>({view,edit:key==='marketing.post_today'?postEdit:edit}),getRole:async()=>role,canManageRoles:r=>r==='owner'||r==='admin'},'@/lib/secure-value':{decryptValue:async()=> 'fixture-secret'},'@/lib/meta/connections':{GRAPH:'https://graph.facebook.com/v26.0',graph,connectedPages:async()=>[page]},'@/lib/studio/server':{callStudio:async body=>{if(body.action==='v4.writeRecord'||body.action==='v4.completeWorkflow'){for(const [field,before]of Object.entries(body.expectedValues))assert.equal(record.values[headers.indexOf(field)],before);for(const [field,value]of Object.entries(body.changes))record.values[headers.indexOf(field)]=value;sentLinks.push(body);return {ok:true};}return {tables:{Planner:table}};}}};
+let productionState='Done';
+const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>({view,edit:key==='marketing.post_today'?postEdit:edit}),getRole:async()=>role,canManageRoles:r=>r==='owner'||r==='admin'},'@/lib/secure-value':{decryptValue:async()=> 'fixture-secret'},'@/lib/meta/connections':{GRAPH:'https://graph.facebook.com/v26.0',graph,connectedPages:async()=>[page]},'@/lib/studio/server':{callStudio:async body=>{if(body.action==='v4.writeRecord'||body.action==='v4.completeWorkflow'){for(const [field,before]of Object.entries(body.expectedValues))assert.equal(record.values[headers.indexOf(field)],before);for(const [field,value]of Object.entries(body.changes))record.values[headers.indexOf(field)]=value;sentLinks.push(body);return {ok:true};}return {completedStatuses:[],tables:{Planner:table,Tracker:{sheet:'Tracker',schema:{headers:['Related Record Type','Content Reference / Planner Row','Status'],fields:['Related Record Type','Content Reference / Planner Row','Status'].map((name,i)=>({name,column:i+1}))},rows:[{id:'fixture',row:2,values:['Content',record.id,productionState]}]}}};}}};
 const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.')){const dest=path.resolve(path.dirname(file),name.endsWith('.mjs')?name:name+'.ts');if(dest===path.resolve('lib/meta/connections.ts'))return mocks['@/lib/meta/connections'];return load(dest);}return require(name)},mod,mod.exports);return mod.exports;}
 const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL(url);assert.equal(u.origin,'https://graph.facebook.com');assert.equal(input.method,'POST');const params=Object.fromEntries(new URLSearchParams(input.body));calls.push({path:u.pathname,params});
  if(u.pathname.endsWith('/feed')||u.pathname.endsWith('/media_publish')){
@@ -25,6 +26,24 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  return Response.json({id:String(++count)});
 };
 (async()=>{
+ const {requireProduction}=load('lib/studio/auto-readiness.ts');
+ productionState='In progress';
+ await assert.rejects(()=>requireProduction(record.id,actor),/Complete all production tasks/);
+ productionState='Done';
+ await requireProduction(record.id,actor);
+ const {contentPlan}=load('lib/studio/content-plan.ts');
+ const {recordPresentation}=load('lib/studio/record-presentation.ts');
+ const dataset=await mocks['@/lib/studio/server'].callStudio({});
+ const sample={channel:'Instagram',format:'Photo',pageId:'page',caption:'Caption',assets:['pic'],approvedRevision:2};
+ const label=(v,rev=2)=>recordPresentation(dataset,{source:'Planner',status:'Ready to Post',record:{...record,plan:contentPlan([v],[],rev)}}).label;
+ assert.equal(label(sample),'Ready to Post');
+ for(const v of [{caption:' '},{assets:[]},{approvedRevision:undefined}])assert.notEqual(label({...sample,...v}),'Ready to Post');
+ assert.notEqual(label(sample,3),'Ready to Post');
+ const manualFixture={channel:'Facebook',assets:[],caption:''};
+ assert.equal(label(manualFixture),'Ready to Post');
+ dataset.tables.Tracker.rows[0].values[2]='Open';
+ for(const v of [manualFixture,sample])assert.notEqual(label(v),'Ready to Post');
+
  process.env.PLANNER_RUNTIME='vercel';process.env.AUTH_URL='https://planner.localalike.com';process.env.AUTH_SECRET='fixture-not-a-real-secret-'.repeat(3);
  const service=load('lib/studio/publishing/service.ts'),database=load('lib/studio/publishing/database.ts'),creative=load('lib/studio/creative-store.ts'),cm=load('lib/studio/creative-model.ts'),engine=load('lib/studio/publishing/engine.ts'),media=load('lib/studio/publishing/media.ts'),model=load('lib/studio/publishing/model.ts'),route=load('app/api/studio/publishing/route.ts'),mediaRoute=load('app/api/studio/publishing/media/route.ts');
  const {plannedDestinations,directDestination,autoPublishSettings}=load('lib/studio/destinations.ts');

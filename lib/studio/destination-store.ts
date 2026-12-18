@@ -1,6 +1,7 @@
 import 'server-only';
 import {finishDelivered} from './publishing/completion';
 import {env} from 'cloudflare:workers';
+import {requireProduction} from '@/lib/studio/auto-readiness';
 import {CreativeError, studioAssetAccess, studioAssetAccessFor} from './creative-access';
 import {loadCreative} from './creative-store';
 import {creativeApproved,currentVersion} from './creative-model';
@@ -32,12 +33,13 @@ export async function destinationOverview(content: string) {
  return {versions,revision,writable:access.writable,canApprove:access.canApprove,creative:await loadCreative(content)};
 }
 
-export async function saveDestinations(content: string, revision: number, input: unknown, approve?: string, markPosted?: string) {
+export async function saveDestinations(content: string, revision: number, input: unknown, approve?: string, markPosted?: string, expectedCreativeRevision?:number) {
  const {access,db,versions,revision:current} = await read(content,true);
  if (revision !== current) throw new CreativeError('Destinations changed. Reload before saving.',409);
  if (!Array.isArray(input) || input.length > 32) throw new CreativeError('Choose up to 32 destinations.');
  if (approve && !access.canApprove) throw new CreativeError('Approval access required.',403);
  const creative = await loadCreative(content);
+ if(approve&&expectedCreativeRevision!==undefined&&expectedCreativeRevision!==creative.revision)throw new CreativeError('Media changed. Refresh and review again.',409);
  const next = input.map((raw): Destination => {
   if (!raw || typeof raw !== 'object') throw new CreativeError('Invalid destination.');
   const field = (key: string, max: number) => {
@@ -67,6 +69,7 @@ export async function saveDestinations(content: string, revision: number, input:
   const fingerprint = ({approvedRevision,liveUrl,manualPosted,...draft}:Destination) => JSON.stringify(draft);
   if (prior && fingerprint(prior) === fingerprint(item) && prior.approvedRevision !== undefined) item.approvedRevision = prior.approvedRevision;
   if (approve === item.id) {
+   if(item.pageId&&(!directDestination(item)||!item.caption.trim()||!item.assets.length))throw new CreativeError('Check format, caption and uploaded media.');
    if(directDestination(item)){
     const video=videoFormat(item.format);
     if(video||item.format==='Photo'){
@@ -81,6 +84,7 @@ export async function saveDestinations(content: string, revision: number, input:
   }
   return item;
  });
+ if(approve&&next.some(v=>v.id===approve&&v.pageId))await requireProduction(content,access.user.email);
  if (new Set(next.map(v=>v.id)).size!==next.length || ([approve,markPosted].some(id=>id&&!next.some(v=>v.id===id)))) throw new CreativeError('Invalid destination selection.');
  const changed=versions.filter(old=>old.pageId&&old.pageId!==next.find(v=>v.id===old.id)?.pageId);
  if(changed.length){

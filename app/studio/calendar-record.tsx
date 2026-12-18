@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {contentReadiness} from '@/lib/studio/workflow';
 import {bangkokTime,bangkokDay,calendarSignal,urgentWindow} from '@/lib/studio/content-plan';
 import {RefreshCw,Check,Globe} from 'lucide-react';
 import PostingMode from './posting-mode';
@@ -26,7 +27,8 @@ export default function CalendarRecord({entry,data,onOpen,onPerformance,onComple
  const alerts=entry.record.plan?.alerts;
  const posts=entry.record.plan?.posts??entry.record.unscheduledPosts;
  const daily=posts?.filter(p=>!p.at||bangkokDay(p.at)===entry.start).sort((a,b)=>a.at-b.at)||[];
- const signal=calendarSignal(daily,now);
+ const tasks=entry.source==='Planner'?contentReadiness(data,entry):null;
+ const signal=calendarSignal(tasks&&(!tasks.available||!tasks.ready)?daily.map(p=>({...p,ready:false,reason:'Production tasks incomplete'})):daily,now);
  const channels=entry.source==='Planner'?[...new Set(daily.length?daily.map(p=>p.channel):value(data.tables.Planner!,entry.record,'Platform').split(',').map(s=>s.split(/[:·]/).pop()!.trim()).filter(Boolean))]:[];
  useEffect(()=>{
   const at=[...(alerts||[]).map(a=>a.at),...(posts||[]).filter(p=>p.auto&&!p.posted).flatMap(p=>[p.at-urgentWindow,p.at])].filter(at=>at>now).sort((a,b)=>a-b)[0];

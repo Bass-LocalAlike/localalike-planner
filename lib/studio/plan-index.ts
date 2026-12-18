@@ -5,13 +5,13 @@ export async function applyPlans(data:Dataset){
  const rows=data.tables.Planner?.rows,db=env.DB;
  if(!rows?.length||!db)return;
  const index=new Map(rows.map(r=>[r.id,r]));
- const records=await db.prepare(`SELECT content_id,versions FROM studio_destinations WHERE json_valid(versions) AND content_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify([...index.keys()])).all<{content_id:string;versions:string}>();
+ const records=await db.prepare(`SELECT d.content_id,d.versions,c.revision FROM studio_destinations d LEFT JOIN studio_creative c ON c.content_id=d.content_id WHERE json_valid(versions) AND d.content_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify([...index.keys()])).all<{content_id:string;versions:string;revision:number}>();
  const checks=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_schedule_checks'").first();
  const state=checks?`CASE WHEN status='ready' AND EXISTS(SELECT 1 FROM studio_schedule_checks c WHERE c.job=studio_publishing.id AND c.phase='check' AND c.code<>200 AND c.due=json_extract(studio_publishing.payload_json,'$.scheduledAt')) THEN 'blocked' ELSE status END`:'status';
  const jobs=await db.prepare(`SELECT content_id,json_extract(payload_json,'$.destinationId') id,json_extract(payload_json,'$.scheduledAt') at, length(json_extract(payload_json,'$.approvedBy')) approved, ${state} AS status FROM studio_publishing WHERE content_id IN (SELECT value FROM json_each(?)) AND status!='cancelled' AND json_extract(payload_json,'$.scheduledAt') IS NOT NULL ORDER BY created_at DESC`).bind(JSON.stringify([...index.keys()])).all<{content_id:string;id:string;at:number;status:string;approved:number}>();
  for(const r of records.results){
   const row=index.get(r.content_id);if(!row)continue;
-  const plan=contentPlan(JSON.parse(r.versions),jobs.results.filter(j=>j.content_id===row.id));
+  const plan=contentPlan(JSON.parse(r.versions),jobs.results.filter(j=>j.content_id===row.id),r.revision||0);
   if(plan.dates.length)row.plan=plan;
   else row.unscheduledPosts=plan.posts;
  }

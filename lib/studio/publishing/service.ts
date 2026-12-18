@@ -27,8 +27,10 @@ async function otherReceipt(content:string,platform:string,url:string,id?:string
  return (await listPublishingJobs(content)).some(j=>j.status==='published'&&j.payload.platform===platform&&
   !!j.payload.destinationId&&j.payload.destinationId!==id&&j.checkpoint.permalink===url);
 }
+import {requireProduction} from '@/lib/studio/auto-readiness';
 export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[],options?:{destinationId:string;scheduledAt?:number;video?:boolean;replace?:{id:string;revision:number}}){
  const access=await publishingAccess(content,true),creative=await loadCreative(content);
+ if(options?.scheduledAt!==undefined)await requireProduction(content,access.user.email);
  if(creative.revision!==revision||!creativeApproved(creative.state))throw new CreativeError('Approve the current graphics before reviewing a publishing draft.',409);
  if(!Array.isArray(drafts)||!drafts.length||drafts.length>8||new Set(drafts.map(d=>d.pageId+':'+d.platform)).size!==drafts.length)throw new CreativeError('Choose distinct publishing destinations.');
  if(options?.scheduledAt!==undefined&&(!schedulingAvailable()||!Number.isSafeInteger(options.scheduledAt)||options.scheduledAt<=Date.now()))throw new CreativeError('Choose a future time when auto-publishing is available.');
@@ -69,6 +71,7 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
 }
 async function validateSnapshot(job:PublishingJob,access:Awaited<ReturnType<typeof publishingAccess>>,actor?:string){
  const content=job.contentId;
+ if(job.payload.scheduledAt)await requireProduction(content,access.user.email);
    const creative=await loadCreative(content);
    if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);
    if(job.payload.destinationId){

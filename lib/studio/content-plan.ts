@@ -9,8 +9,8 @@ export function missingForPost(v:Destination){
  if(!(v.assets?.length||v.mediaUrl)||v.format==='Carousel'&&(v.assets?.length||0)<2||v.pageId&&!v.assets?.length)missing.push('media');
  return missing;
 }
-export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string;approved?:number}[]){
- const posts:{channel:string;at:number;auto:boolean;ready:boolean;error:boolean;posted:boolean;reason:string}[]=[];
+export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string;approved?:number}[],revision?:number){
+ const posts:{channel:string;at:number;auto:boolean;approved?:boolean;ready:boolean;error:boolean;posted:boolean;reason:string}[]=[];
  const dates=new Set<string>(),alerts:{at:number;message:string}[]=[];
  for(const v of versions){
   const job=jobs.find(j=>j.id===v.id),at=job?.at||v.plannedAt||0;
@@ -18,8 +18,9 @@ export function contentPlan(versions:Destination[],jobs:{id:string;at:number;sta
   const posted=Boolean(v.liveUrl||v.manualPosted||job?.status==='published');
   const missing=missingForPost(v);
   const error=['failed','uncertain','blocked'].includes(job?.status||'');
-  const ready=Boolean(at&&job?.approved&&job.status==='ready'&&!missing.length);
-  posts.push({channel:v.channel,at,auto:Boolean(v.pageId||job),posted,ready,error,
+  const approved=Boolean(revision && v.approvedRevision===revision && v.assets?.length && !missing.length);
+  const ready=Boolean((revision===undefined||approved)&&at&&job?.approved&&job.status==='ready'&&!missing.length);
+  posts.push({channel:v.channel,at,auto:Boolean(v.pageId||job),posted,approved,ready,error,
    reason:error?'Check publishing':missing.length?'Missing '+missing.join(', '):ready&&at>0?'Scheduled':'Awaiting scheduling'});
   if(!at||posted)continue;
   if(missing.length||job?.status==='failed'||!job)alerts.push({at,message:v.channel+' · '+(job?.status==='failed'?'Publishing failed':missing.length?'Missing '+missing.join(', '):'Planned time passed. Check publishing')});

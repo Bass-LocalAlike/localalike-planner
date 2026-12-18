@@ -45,17 +45,35 @@ export function useDestinationDraft(content:string,enabled:boolean) {
   }).catch(()=>{});
   return()=>abort.abort();
  },[content,assetBusy]);
- async function save(approve?:string,markPosted=false) {
+ async function save(approve?:string,markPosted=false,autoPost=false) {
   if(!snapshot?.writable||saving.current||assetBusy)return false;
   if(markPosted&&(!current?.liveUrl||!destinationUrl(current.liveUrl))){setError('Add the live post link first.');return false;}
   saving.current=true;
   setBusy(true);setError('');
   try {
-   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,revision:snapshot.revision,versions,approve,markPosted:markPosted?current?.id:undefined})});
+   if(autoPost&&current.plannedAt&&current.plannedAt<=Date.now())throw Error('Choose a future time or clear the schedule before approving.');
+   let creative=snapshot.creative;
+   if(autoPost&&approve&&!creativeApproved(creative.state)){
+    const media=await fetch('/api/studio/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,action:'approve',revision:creative.revision,destinationId:approve})});
+    const next=await media.json() as Snapshot['creative'] & {error?:string};
+    if(!media.ok||!next.revision)throw Error(next.error||'Media approval unconfirmed.');
+    creative=next;
+    setSnapshot({...snapshot,creative});
+   }
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,revision:snapshot.revision,versions,approve,expectedCreativeRevision:approve?creative.revision:undefined,markPosted:markPosted?current?.id:undefined})});
    const body=await response.json() as Snapshot & {error?:string};
    if(!response.ok)throw Error(body.error||'Unable to load or save destinations.');
    setSnapshot(body);setVersions(body.versions);
    window.dispatchEvent(new Event('la-work-change'));
+   if(autoPost&&approve&&current.plannedAt){
+    const scheduledAt=current.plannedAt;
+    if(scheduledAt<=Date.now())throw Error('Saved. Choose a future time before scheduling.');
+    const result=await fetch('/api/studio/publishing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'prepare',content,revision:creative.revision,versionId:approve,scheduledAt})});
+    const receipt=await result.json() as {error?:string;jobs?:{status:string;payload:{destinationId:string;scheduledAt:number}}[]};
+    if(!result.ok||!receipt.jobs?.some((j:{status:string;payload:{destinationId:string;scheduledAt:number}})=>j.status==='ready'&&j.payload.destinationId===approve&&j.payload.scheduledAt===scheduledAt))
+     throw Error(receipt.error||'Approval saved. Schedule unconfirmed. Refresh to check.');
+    window.dispatchEvent(new Event('la-work-change'));
+   }
    return true;
   } catch(reason){setError(reason instanceof Error?reason.message:'Unable to save destinations.');return false;}
   finally{saving.current=false;setBusy(false);}
