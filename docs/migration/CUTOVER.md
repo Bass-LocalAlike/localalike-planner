@@ -1168,3 +1168,7 @@ Cloudflare 1581558f-489b-48fa-859c-63de6517c36a adds the Sales website inbox alo
 ### Shared Studio production cutover
 
 Cloudflare localalike-planner-web version ea366d9c-20ec-4320-9ed1-7d9859ef694d from main 6d421bd reached 100% traffic. All 25 bindings matched prior version ba6e3b37-f087-45de-ae75-c6d68f34a1e0. Signed-out route checks preserved sign-in destinations and private API returned 403. Signed-in flows used isolated fixtures. No grants or schema changed.
+
+### Studio schedules and owner navigation
+
+Cloudflare Worker localalike-planner-web b7930a40-c88e-4cea-9ead-24d4b28e94ef from 3f2504b verified at 100% after clean Node 24 checks. Rollback version ea366d9c-20ec-4320-9ed1-7d9859ef694d. All 25 bindings matched. Live owner redirect, project KPI and budget controls, Creative defaults, upload control and unauthenticated denial verified. Other accounts used live grants in isolated authorization tests. No production records or permissions changed.

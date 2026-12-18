@@ -1167,3 +1167,7 @@ Cloudflare 1581558f-489b-48fa-859c-63de6517c36a adds the Sales website inbox alo
 ### Shared Studio for assigned projects
 
 Release 6d421bd uses /studio/project with the existing Studio page, record dialogs and scoped editor API. Keep /project-editor as a bookmark redirect. Preserve server-side membership, field and version checks. Recheck unrelated-project denial, KPI and finance denial for restricted users, and normal staff Studio after changes.
+
+### Studio schedules and owner controls
+
+Cloudflare main 3f2504b. Site owners entering /studio/project go to full Studio. Project owners have a Project controls link alongside operational Studio. The signed-in project API still checks every grant. Planned time is per destination, separate from a publish job. An approved job takes precedence for calendar display. Studio derives distinct Bangkok dates before date filtering. Preserve the approval gate and private upload checks. Create & continue waits for the save receipt to obtain a permanent record ID. Workers reuse the original private image for previews. Test with tests/studio-plan.cjs and tests/studio-creative.cjs.
