@@ -18,7 +18,7 @@ export default function StructureWorkspace({page,canView,onNavigate,onInbox,acto
    <div className="wm-horizon"><div><p>Sales</p><h2>{page}</h2></div>
      <div style={{flexWrap:'wrap'}}>{['Sales Work Hub','Sales Pipeline','Bookings','Proposals & Quotations','Itinerary'].filter(t=>t!==page&&canView(t)).map(t=><button key={t} onClick={()=>onNavigate(t)}>{t==='Proposals & Quotations'?'Proposals':t}</button>)}</div>
    </div>
-   <WebsiteRequests key={page} expanded={page!=='Bookings'} refresh={()=>{}}/>
+   <WebsiteRequests key={page} expanded={page==='Proposals & Quotations'} refresh={()=>{}}/>
    {page==='Bookings' && <WebsiteBookings sales/>}
 
  </section>;
