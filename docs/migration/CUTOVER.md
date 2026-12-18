@@ -1164,3 +1164,7 @@ Cloudflare Worker 482d2cd0-3db5-4680-8e00-f77c50b193a5 replaced b9250300-b52c-44
 Cloudflare Worker 35f29915-278a-48eb-9d67-8101cd5e7d48 replaced 482d2cd0-3db5-4680-8e00-f77c50b193a5. Keep website_order_links on rollback. Sales staff and heads inherit website booking access up to their pipeline access unless independently restricted. Sales Work Hub and Proposals share the request inbox. Sales Bookings includes website orders. Acceptance creates a pipeline record with a stable request ID. Winning, itinerary and finance actions retain their own approval and evidence requirements. Run node tests/site-journey.cjs and npm run test:sales-database. No live payments or customer mutations tested.
 
 Cloudflare 1581558f-489b-48fa-859c-63de6517c36a adds the Sales website inbox alongside the existing calendar. Rollback is 35f29915-278a-48eb-9d67-8101cd5e7d48. The website journey test now follows one booking through Operations and Finance.
+
+### Shared Studio production cutover
+
+Cloudflare localalike-planner-web version ea366d9c-20ec-4320-9ed1-7d9859ef694d from main 6d421bd reached 100% traffic. All 25 bindings matched prior version ba6e3b37-f087-45de-ae75-c6d68f34a1e0. Signed-out route checks preserved sign-in destinations and private API returned 403. Signed-in flows used isolated fixtures. No grants or schema changed.
