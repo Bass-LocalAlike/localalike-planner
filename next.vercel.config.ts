@@ -10,6 +10,10 @@ const nextConfig:NextConfig={
   config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^cloudflare:workers$/,path.resolve(process.cwd(),bindings)));
   // The Blob client's Node HTTP library compiles WebAssembly at runtime, which Workers forbid; use the platform fetch instead.
   if(cloudflare)config.resolve.alias={...config.resolve.alias,undici$:path.resolve(process.cwd(),'node_modules/@vercel/blob/dist/undici-browser.js')};
+  // Resolve before Next's server aliases redirect the SDK to bundled Node undici.
+  if(cloudflare)config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^undici$/, (resource:{context:string;request:string})=>{
+   if(resource.context.includes('@vercel/blob/'))resource.request=path.resolve(process.cwd(),'node_modules/@vercel/blob/dist/undici-browser.js');
+  }));
   return config;
  },
 };
