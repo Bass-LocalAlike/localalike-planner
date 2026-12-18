@@ -3,7 +3,7 @@
 import {WebsiteSource,origin} from "@/app/website/source";
 import WebsiteRequests from "./website-requests";
 import { useEffect, useMemo, useState, useRef } from "react";
-import { AlertTriangle, ArrowUpDown, CheckCircle2, ExternalLink, Eye, Filter, MessageCircle, Plus, RefreshCw, Search, TrendingUp, Trophy } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowUpDown, CheckCircle2, ExternalLink, Eye, Filter, MessageCircle, Plus, RefreshCw, Search, TrendingUp, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -284,8 +284,8 @@ function PipelineRecordDialog({ onWorkspace, editing, draft, setDraft, options, 
 
   return <>
     <Dialog open={Boolean(editing)} onOpenChange={open => !open && !saving && tryClose()}>
-      <DialogContent className={`merged-sales-dialog ${winning ? "winning-record-dialog" : ""}`}>
-        <DialogHeader><DialogTitle>{canEdit ? "Edit" : "View"} sales opportunity</DialogTitle><DialogDescription>Changes save to the existing row in Sales → Itinerary → Tour delivery.</DialogDescription></DialogHeader>
+      <DialogContent showCloseButton={false} showExpandButton={false} className={`merged-sales-dialog record-page ${winning ? "winning-record-dialog" : ""}`}>
+        <DialogHeader><Button variant="outline" size="sm" className="record-page-back" onClick={tryClose} disabled={saving || requesting || moving}><ArrowLeft/> {winning ? "Winning" : "Pipeline"}</Button><DialogTitle>{draft["Project / Inquiry"] || draft.Project || (canEdit ? "Edit sales opportunity" : "Sales opportunity")}</DialogTitle><DialogDescription>Changes save to the existing row in Sales → Itinerary → Tour delivery.</DialogDescription></DialogHeader>
         <datalist id="merged-sales-emails">{ownerSuggestions.map(email => <option key={email} value={email}/>)}</datalist>
         <div className="merged-sales-scroll">
           <FieldSection title="Overview" fields={OVERVIEW_FIELDS.filter(field => field !== "Rejection Cause" || isRejected(draft.Status))} values={draft} options={options} disabled={!canEdit} onChange={change}/>
