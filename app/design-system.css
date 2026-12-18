@@ -1070,3 +1070,8 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .master-table td:is([data-field="Trip Name"],[data-field="Task"]) {min-width:260px}
 .company-shell .master-table td:is([data-field="OP Owner"],[data-field="Owner"]) {overflow-wrap:anywhere;min-width:140px}
 .company-shell .master-table-wrap {overflow-x:auto}.company-shell .master-table td:is([data-field="OP Owner"],[data-field="Owner"]) {overflow-wrap:normal;white-space:nowrap}
+
+/* Master tables: breathing room above each table heading and between heading and table */
+.company-shell .sales-master-page section:has(>.master-table-wrap) {margin-top:28px!important}
+.company-shell .sales-master-page section:has(>.master-table-wrap)>h3 {margin:0 0 12px!important;font-size:15px;font-weight:650;line-height:1.4}
+.company-shell .sales-master-page>footer {margin-top:20px!important}
