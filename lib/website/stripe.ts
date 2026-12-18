@@ -5,6 +5,13 @@
 export class StripeError extends Error { constructor(message: string, public status = 502) { super(message); } }
 export const stripeConfigured = () => /^(sk|rk)_(test|live)_/.test(process.env.STRIPE_SECRET_KEY || "");
 
+export type PaymentSetup = { secretKey: "missing" | "invalid" | "test" | "live"; webhookSecret: "missing" | "invalid" | "set"; ready: boolean };
+/** What staff see about the two settings. Reports only whether each is present and well formed, never its value. */
+export function paymentSetup(env: Record<string, string | undefined> = process.env): PaymentSetup {
+  const key = env.STRIPE_SECRET_KEY || "", hook = env.STRIPE_WEBHOOK_SECRET || "", mode = /^(?:sk|rk)_(test|live)_/.exec(key)?.[1] as "test" | "live" | undefined;
+  return { secretKey: !key ? "missing" : mode || "invalid", webhookSecret: !hook ? "missing" : hook.startsWith("whsec_") ? "set" : "invalid", ready: !!mode && !!hook };
+}
+
 export type CheckoutInput = { orderId: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email: string; successUrl: string; cancelUrl: string };
 /** Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested. */
 export function checkoutParams(input: CheckoutInput) {

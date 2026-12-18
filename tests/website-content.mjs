@@ -48,7 +48,11 @@ assert.equal(full(['trips']).status,200);assert.equal(full(['update']).status,20
 assert.ok(!full(['contact']).html.includes('href="https://www.localalike.com/service"'));
 // ---------- bookings and Stripe ----------
 const {MAX_GUESTS,bookableOptions,quoteBooking}=await import('../lib/website/model.ts');
-const {checkoutParams,signPayload,verifyWebhook}=await import('../lib/website/stripe.ts');
+const {checkoutParams,signPayload,verifyWebhook,paymentSetup}=await import('../lib/website/stripe.ts');
+assert.deepEqual(paymentSetup({}),{secretKey:'missing',webhookSecret:'missing',ready:false});
+assert.deepEqual(paymentSetup({STRIPE_SECRET_KEY:'sk_test_x',STRIPE_WEBHOOK_SECRET:'whsec_x'}),{secretKey:'test',webhookSecret:'set',ready:true});
+assert.deepEqual(paymentSetup({STRIPE_SECRET_KEY:'rk_live_x'}),{secretKey:'live',webhookSecret:'missing',ready:false});
+assert.deepEqual(paymentSetup({STRIPE_SECRET_KEY:'pk_live_x',STRIPE_WEBHOOK_SECRET:'x'}),{secretKey:'invalid',webhookSecret:'invalid',ready:false},'a publishable key is not accepted');
 const bookTrip=validateTrip({slug:'pay-trip',title:'Pay <Trip>',kind:'Join Tour',optionName:'Dates',options:[{label:'5 January 2026',price:900},{label:'20 March 2027',price:1500.5},{label:'Private group',price:0}],description:'x',images:[],bookingUrl:'https://example.com/old',published:true});
 assert.equal(bookTrip.booking,'online');assert.equal(bookTrip.perPerson,true,'dated options default to per-person pricing');
 assert.equal(validateTrip({...bookTrip,booking:'nonsense'}).booking,'online');assert.equal(validateTrip({...bookTrip,booking:'enquiry'}).booking,'enquiry');

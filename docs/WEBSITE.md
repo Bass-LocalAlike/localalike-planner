@@ -89,10 +89,14 @@ Rules worth knowing:
 1. In Stripe, create the webhook endpoint `https://<site host>/api/stripe/webhook` for the events
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed` and `checkout.session.expired`.
-2. Add two managed settings to the deployment: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
-   Use test-mode keys first. Never commit them.
-3. Redeploy, make a test booking with a Stripe test card, and confirm it appears as Paid in the
-   Bookings tab.
+2. Add two secrets to the Cloudflare Worker `localalike-planner-web` (Settings › Variables and
+   Secrets, or `npx wrangler secret put <NAME> --config cloudflare/wrangler.web.jsonc`):
+   `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Use test-mode keys first. Never commit them
+   and never paste them into chat or Planner.
+3. Open the Bookings tab and press Reload. Its setup panel (`paymentSetup` in
+   `lib/website/stripe.ts`) shows the webhook address to copy and, for each setting, whether it is
+   missing, malformed, test or live. It never shows a value. The panel disappears once both are in.
+4. Make a test booking with a Stripe test card and confirm it appears as Paid in the Bookings tab.
 
 Not built: seat limits per departure, confirmation emails from us (Stripe sends its own receipt
 if enabled in the Stripe account), refunds from Planner, deposits, discount codes.
