@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 
-const PAGE_CHANGE_MS = 2000;
+const PAGE_CHANGE_MS = 3000;
 
 /**
  * Shows a long list one page at a time so only `size` rows are drawn. `resetKey` is any value
@@ -31,6 +31,7 @@ export function ListPager({ pager, label = "records", onChange }: { pager: { tot
   if (pager.pages <= 1) return null;
   const go = (next: number) => { pager.setPage(next); onChange?.(); };
   return <nav className="list-pager" aria-label={`Pages of ${label}`} aria-busy={pager.busy || undefined}>
+    {pager.busy && <div className="page-loading" role="status"><i className="list-pager-spinner" aria-hidden/>Loading {label}…</div>}
     <span aria-live="polite">{pager.busy ? <><i className="list-pager-spinner" aria-hidden/>Loading…</> : <>{pager.from}–{pager.to} of {pager.total} {label}</>}</span>
     <Button variant="outline" size="sm" disabled={pager.busy || pager.page === 0} onClick={() => go(pager.page - 1)}><ChevronLeft/> Previous</Button>
     <span className="list-pager-count">Page {pager.page + 1} / {pager.pages}</span>
