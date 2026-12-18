@@ -1,3 +1,5 @@
+> **Current releases** use [Cloudflare Artifacts and Workers](CLOUDFLARE.md). This supersedes GitHub and Vercel release steps below.
+
 ## Project editors without KPI or budget access · 17 December 2026
 
 Release candidate. Roles & access stores explicit operational editor IDs separately from ordinary selected-project grants. Use the editor workspace link in Roles. No KPI provisioning or schema migration. Remove editor grants in Roles before reverting this release. Existing guest links have separate expirations. Test with npm run check and verify the production roster after reload.

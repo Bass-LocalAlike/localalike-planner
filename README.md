@@ -1,3 +1,5 @@
+> **Current releases** use [Cloudflare Artifacts and Workers](docs/CLOUDFLARE.md). This supersedes GitHub and Vercel release steps below.
+
 # Local Alike Back Office
 
 Private development source for the Local Alike planner and operations application.
