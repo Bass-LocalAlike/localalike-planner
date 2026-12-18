@@ -4,7 +4,7 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
 import { ContentError } from "@/lib/website/model";
 import { listOrders, updateHandling } from "@/lib/website/orders";
-import { stripeConfigured } from "@/lib/website/stripe";
+import { paymentSetup } from "@/lib/website/stripe";
 
 const headers = { "Cache-Control": "no-store" };
 /** Bookings hold customer contact details and payments, so they have their own permission. */
@@ -26,8 +26,8 @@ export async function GET(req: Request) {
     const pipeline=await pageAccess(user.email,"sales.pipeline");
     const orders=await listOrders(), id=req && new URL(req.url).searchParams.get("order");
     if(id && !orders.some(o=>o.id===id)) orders.unshift(...await listOrders(1,id));
-    const links=pipeline.view?await orderLinks():{};
-    return NextResponse.json({ orders:orders.map(o=>({...o,booking:links[o.id]})), canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: stripeConfigured() && !!process.env.STRIPE_WEBHOOK_SECRET }, { headers });
+    const links=pipeline.view?await orderLinks():{}, setup=paymentSetup();
+    return NextResponse.json({ orders:orders.map(o=>({...o,booking:links[o.id]})), canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: setup.ready, payments: setup }, { headers });
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {
