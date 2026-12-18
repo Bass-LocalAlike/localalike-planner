@@ -1,4 +1,5 @@
 "use client";
+import {FeedPost} from '@/app/studio/post-card';
 import {useEffect,useRef,useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 import type {WorkFeed,WorkItem} from '@/lib/work/model';
@@ -7,7 +8,7 @@ import type {SavedRequest} from '@/lib/assignments/request-store';
 import type {PermissionMap,PageKey} from '@/lib/page-permissions';
 import type {CompanyRecord} from '@/lib/company/modules';
 
-type Row={title:string;detail:string;href:string;progress?:number;date?:string};
+type Row={post?:WorkItem;title:string;detail:string;href:string;progress?:number;date?:string};
 type Meta={trend:{date:string;reach:number;interactions:number}[];totals:{reach:number;interactions:number;clicks:number};adSpend:{status:string;amount:number|null;currency:string};warnings?:string[]};
 type Log={rows:{values:string[]}[];headers?:string[];schema?:{headers:string[]};total:number};
 type Data={restricted?:boolean;work?:WorkFeed;requests?:SavedRequest[];issues?:Log;budgets?:CompanyRecord[];expenses?:CompanyRecord[];meta?:Meta;leads?:number};
@@ -20,14 +21,14 @@ const done=(s:string)=>/^(posted|published|done|completed?|closed|resolved|finis
 const review=(s:string)=>/review|pending approval|awaiting approval|submitted/i.test(s);
 function record(w:WorkItem):Row{
  const t=w.taskProgress;
- return {title:w.title,href:w.reviewHref||w.source.href,date:w.end,detail:[w.status,w.owner,w.end].filter(Boolean).join(' · '),progress:t?.total?Math.round(t.completed/t.total*100):w.progress};
+ return {post:w.source.table==='Planner'?w:undefined,title:w.title,href:w.reviewHref||w.source.href,date:w.end,detail:[w.presentation?.label||w.status,w.owner,w.end].filter(Boolean).join(' · '),progress:t?.total?Math.round(t.completed/t.total*100):w.progress};
 }
 function openRecord(href:string){
  if(!/^\/(?!\/)/.test(href)||new URL(href,location.origin).origin!==location.origin)return;
  window.history.pushState({},'',href);window.dispatchEvent(new PopStateEvent('popstate'));
 }
 function List({rows,empty='No items'}:{rows?:Row[];empty?:string}){
- return <div className="mo-list">{!rows?'Unavailable':!rows.length?empty:rows.map((r,i)=><button key={i} onClick={()=>openRecord(r.href)}><span><b>{r.title}</b><small>{r.detail}</small></span>{r.progress!=null&&<span className="mo-progress"><progress value={r.progress} max={100}/>{r.progress}%</span>}<span aria-hidden>›</span></button>)}</div>
+ return <div className="mo-list">{!rows?'Unavailable':!rows.length?empty:rows.map((r,i)=><button key={i} onClick={()=>openRecord(r.href)}>{r.post?<FeedPost item={r.post} detail={r.detail}/>:<span><b>{r.title}</b><small>{r.detail}</small></span>}{r.progress!=null&&<span className="mo-progress"><progress value={r.progress} max={100}/>{r.progress}%</span>}<span aria-hidden>›</span></button>)}</div>
 }
 function chart(points:{date:string;amount:number}[]){
  const max=Math.max(1,...points.map(p=>p.amount));
@@ -181,6 +182,7 @@ const styles=`
 .mo-board .mo-pipe button:last-child progress::-webkit-progress-value{background:#15958a}
 .mo-list{min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column}
 .mo-list button{flex:1;max-height:72px;min-height:44px;border-top:1px solid var(--border);border-radius:0}
+.mo-list button:has(.linked-post-card){max-height:none;flex:none;padding-block:8px}
 .mo-list button>span:first-child{flex:1;min-width:0}
 .mo-list b,.mo-list small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .mo-progress{width:27%;display:flex;gap:8px;align-items:center;font-size:12px}

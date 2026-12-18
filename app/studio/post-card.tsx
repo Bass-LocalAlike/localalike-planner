@@ -1,4 +1,5 @@
 'use client';
+import type {WorkItem} from '@/lib/work/model';
 import {useEffect,useState,type ReactNode} from 'react';
 import {RefreshCw,Check,Globe} from 'lucide-react';
 import {value,type Dataset,type Entry} from '@/lib/studio/model';
@@ -9,13 +10,19 @@ import {RecordStatus,recordPresentation} from './record-status';
 // Keep one source for calendar, list and permission-filtered workspace cards.
 export function usePostCard(data:Dataset,entry:Entry,allDays=false){
  const status=recordPresentation(data,entry);
+ const isPost=entry.source==='Planner';
+ const tasks=isPost?contentReadiness(data,entry):null;
+ return usePostDetails(entry.record,isPost?value(data.tables.Planner!,entry.record,'Platform'):'',status,!!tasks?.available&&tasks.ready,isPost,allDays,entry.start);
+}
+
+type PostInfo=NonNullable<WorkItem['postCard']>;
+function usePostDetails(record:Omit<PostInfo,'platform'>,platform:string,status:ReturnType<typeof recordPresentation>,complete:boolean,isPost:boolean,allDays:boolean,day:string){
  const [now,setNow]=useState(Date.now);
- const alerts=entry.record.plan?.alerts;
- const posts=entry.record.plan?.posts??entry.record.unscheduledPosts;
- const daily=posts?.filter(p=>allDays||!p.at||bangkokDay(p.at)===entry.start).sort((a,b)=>a.at-b.at)||[];
- const tasks=entry.source==='Planner'?contentReadiness(data,entry):null;
- const signal=calendarSignal(tasks&&(!tasks.available||!tasks.ready)?daily.map(p=>({...p,ready:false,reason:'Production tasks incomplete'})):daily,now);
- const channels=entry.source==='Planner'?[...new Set(daily.length?daily.map(p=>p.channel):value(data.tables.Planner!,entry.record,'Platform').split(',').map(s=>s.split(/[:·]/).pop()!.trim()).filter(Boolean))]:[];
+ const alerts=record.plan?.alerts;
+ const posts=record.plan?.posts??record.unscheduledPosts;
+ const daily=posts?.filter(p=>allDays||!p.at||bangkokDay(p.at)===day).sort((a,b)=>a.at-b.at)||[];
+ const signal=calendarSignal(!complete?daily.map(p=>({...p,ready:false,reason:'Production tasks incomplete'})):daily,now);
+ const channels=isPost?[...new Set(daily.length?daily.map(p=>p.channel):platform.split(',').map(s=>s.split(/[:·]/).pop()!.trim()).filter(Boolean))]:[];
  useEffect(()=>{
   const at=[...(alerts||[]).map(a=>a.at),...(posts||[]).filter(p=>p.auto&&!p.posted).flatMap(p=>[p.at-urgentWindow,p.at])].filter(at=>at>now).sort((a,b)=>a-b)[0];
   if(!at)return;
@@ -23,14 +30,33 @@ export function usePostCard(data:Dataset,entry:Entry,allDays=false){
   return()=>clearTimeout(timer);
  },[alerts,posts,now]);
  const times=daily.length?daily:channels.map(channel=>({channel,at:0}));
- const copy=(title:ReactNode)=>entry.source==='Planner'?<span className="post-copy">{title}
+ const copy=(title:ReactNode)=>isPost?<span className="post-copy">{title}
   {times.length>0&&<span className="post-networks">{times.map(({channel,at},index)=>{
    const label=channel+(at?' · '+bangkokTime(at)+' Bangkok':'');
-   return <span key={index} title={label} aria-label={label} role="img"><Network channel={channel}/>{at>0&&<time dateTime={new Date(at).toISOString()}>{allDays&&entry.record.plan&&entry.record.plan.dates.length>1?bangkokDay(at).slice(5).split('-').reverse().join('/')+' ':''}{bangkokTime(at)}</time>}</span>;
+   return <span key={index} title={label} aria-label={label} role="img"><Network channel={channel}/>{at>0&&<time dateTime={new Date(at).toISOString()}>{allDays&&record.plan&&record.plan.dates.length>1?bangkokDay(at).slice(5).split('-').reverse().join('/')+' ':''}{bangkokTime(at)}</time>}</span>;
   })}</span>}
  </span>:title;
  const indicator=signal.tone?<span className={'auto-signal '+signal.tone} role="img" aria-label={'Auto-publish · '+signal.label} title={'Auto-publish · '+signal.label}><RefreshCw size={17}/>{signal.tone==='ready'?<Check size={9} strokeWidth={4}/>:signal.tone!=='pending'?<b>!</b>:null}</span>:<RecordStatus status={status}/>;
  return {indicator,copy,status,now,alerts,signal};
+}
+
+function Summary({title,detail,card}:{title:string;detail:string;card:ReturnType<typeof usePostCard>}){
+ return <span className="linked-post-card">
+  {card.copy(<strong>{title}</strong>)}
+  <span className="post-icons">{card.indicator}</span>
+  <small>{detail}</small>
+ </span>;
+}
+
+export function LinkedPost({entry,data}:{entry:Entry;data:Dataset}){
+ const card=usePostCard(data,entry,true);
+ return <Summary title={entry.title} detail={[card.status.label,entry.start].filter(Boolean).join(' · ')} card={card}/>;
+}
+
+export function FeedPost({item,detail}:{item:WorkItem;detail:string}){
+ const card=usePostDetails(item.postCard||{},item.postCard?.platform||'',item.presentation||{label:item.status,tone:'normal',quiet:false},
+  !!item.taskProgress?.total&&item.taskProgress.completed===item.taskProgress.total,true,true,'');
+ return <Summary title={item.title} detail={detail} card={card}/>;
 }
 
 function Network({channel}:{channel:string}){
