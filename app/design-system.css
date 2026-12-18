@@ -1041,3 +1041,10 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .wm-editor .wm-rows {gap:8px;width:100%}
  .company-shell .wm-editor .wm-rows>* {width:100%}
 }
+/* Changing page: the new rows fade in briefly and the list returns to its top, so the change is visible */
+@keyframes page-fade-in {from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none}}
+.company-shell .page-fade {animation:page-fade-in .14s ease-out}
+.company-shell :is(.sales-pipeline-table-wrap,.master-queue) {scroll-margin-top:calc(var(--company-header) + 16px)}
+@media(prefers-reduced-motion:reduce) {.company-shell .page-fade {animation:none}}
+.company-shell .list-pager {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}
+.company-shell .list-pager>span:first-child {margin-right:auto}
