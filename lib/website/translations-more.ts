@@ -247,7 +247,11 @@ export const MORE: Record<string, Row> = {
   "Check your name, email and phone number.": ["이름, 이메일, 전화번호를 확인해 주세요.", "Kiểm tra tên, email và số điện thoại.", "Semak nama, e-mel dan nombor telefon.", "请检查姓名、邮箱和电话。", "お名前、メール、電話番号をご確認ください。", "अपना नाम, ईमेल और फ़ोन नंबर जाँचें।", "Проверьте имя, почту и телефон."],
   // Live chat and moving My trips to another device
   "Chat with us": ["채팅 문의", "Trò chuyện với chúng tôi", "Sembang dengan kami", "在线咨询", "チャットで相談", "हमसे चैट करें", "Написать в чат"],
-  "Our team replies here. Come back on this device to read it.": ["저희 팀이 여기에서 답변합니다. 이 기기에서 다시 확인하세요.", "Chúng tôi trả lời tại đây. Hãy quay lại trên thiết bị này để đọc.", "Pasukan kami membalas di sini. Kembali pada peranti ini untuk membacanya.", "我们会在这里回复。请用此设备回来查看。", "ここでお返事します。この端末でもう一度ご確認ください。", "हमारी टीम यहीं जवाब देती है। पढ़ने के लिए इसी डिवाइस पर वापस आएँ।", "Мы ответим здесь. Вернитесь с этого же устройства, чтобы прочитать."],
+  "Our team replies in this chat.": ["저희 팀이 이 채팅에서 답변합니다.", "Đội ngũ của chúng tôi trả lời trong khung chat này.", "Pasukan kami membalas dalam sembang ini.", "我们会在此聊天中回复。", "このチャットでお返事します。", "हमारी टीम इसी चैट में जवाब देती है।", "Мы ответим в этом чате."],
+  "We reply within # minute": ["#분 안에 답변합니다", "Chúng tôi trả lời trong vòng # phút", "Kami membalas dalam # minit", "我们会在 # 分钟内回复", "#分以内に返信します", "हम # मिनट के भीतर जवाब देते हैं", "Ответим в течение # мин."],
+  "We reply within # minutes": ["#분 안에 답변합니다", "Chúng tôi trả lời trong vòng # phút", "Kami membalas dalam # minit", "我们会在 # 分钟内回复", "#分以内に返信します", "हम # मिनट के भीतर जवाब देते हैं", "Ответим в течение # мин."],
+  "We reply within # hour": ["#시간 안에 답변합니다", "Chúng tôi trả lời trong vòng # giờ", "Kami membalas dalam # jam", "我们会在 # 小时内回复", "#時間以内に返信します", "हम # घंटे के भीतर जवाब देते हैं", "Ответим в течение # ч."],
+  "We reply within # hours": ["#시간 안에 답변합니다", "Chúng tôi trả lời trong vòng # giờ", "Kami membalas dalam # jam", "我们会在 # 小时内回复", "#時間以内に返信します", "हम # घंटे के भीतर जवाब देते हैं", "Ответим в течение # ч."],
   "Close chat": ["채팅 닫기", "Đóng trò chuyện", "Tutup sembang", "关闭聊天", "チャットを閉じる", "चैट बंद करें", "Закрыть чат"],
   "Messages": ["메시지", "Tin nhắn", "Mesej", "消息", "メッセージ", "संदेश", "Сообщения"],
   "Email or phone (optional)": ["이메일 또는 전화 (선택)", "Email hoặc điện thoại (không bắt buộc)", "E-mel atau telefon (pilihan)", "邮箱或电话（选填）", "メールまたは電話（任意）", "ईमेल या फ़ोन (वैकल्पिक)", "Почта или телефон (необязательно)"],

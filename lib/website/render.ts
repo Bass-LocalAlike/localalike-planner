@@ -25,7 +25,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "11";
+export const ASSET_VERSION = "12";
 
 export type RenderContext = {
   lang?: LanguageCode;
@@ -199,7 +199,6 @@ const phoneLabel = (phone: string) =>
 
 const PARTNER_LOGOS: { match: RegExp; src: string; alt: string }[] = [
   { match: /airasia/i, src: "/site-assets/partners/airasia.webp", alt: "AirAsia" },
-  { match: /agoda/i, src: "/site-assets/partners/agoda.svg", alt: "Agoda" },
   { match: /pernod/i, src: "/site-assets/partners/pernod-ricard.webp", alt: "Pernod Ricard" },
   { match: /ตลาดหลักทรัพย์|stock exchange of thailand|\bset\b/i, src: "/site-assets/partners/set.webp", alt: "ตลาดหลักทรัพย์แห่งประเทศไทย" },
   { match: /\bundp\b/i, src: "/site-assets/partners/undp.webp", alt: "UNDP" },
@@ -210,6 +209,8 @@ function partnerItem(name: string) {
   if (!logo) return `<li class="partner-text">${esc(name)}</li>`;
   return `<li class="partner-item"><img class="partner-logo" src="${logo.src}" alt="${esc(logo.alt)}" height="36"></li>`;
 }
+
+const partnerList = (names: string[]) => `<ul>${names.map(partnerItem).join("")}</ul>`;
 
 function actionButton(ctx: RenderContext, label: string, href: string) {
   if (/contact\s*hr/i.test(label) || /mailto:hr@localalike\.com/i.test(href)) {
@@ -239,9 +240,12 @@ function langHref(ctx: RenderContext, code: LanguageCode) {
   return "?" + esc(q.toString());
 }
 
+/** Asks each browser once. Hidden until site.js runs, because the answer is kept in the browser. */
+const cookieBox = (ctx: RenderContext) => `<section id="cookie-note" class="cookie-note" aria-label="คุกกี้" hidden><div><strong>เว็บไซต์นี้ใช้คุกกี้</strong><p>เราใช้เฉพาะคุกกี้ที่จำเป็นต่อการจอง ทริปของฉัน และภาษาที่เลือก</p><a href="${link(ctx, "/cookie-policy")}">นโยบายคุกกี้</a></div><button type="button" class="btn btn-brand">ยืนยัน</button></section>`;
+
 /** Live chat. Hidden until chat.js runs, so a page without scripts shows no dead button. */
-const chatBox = () => `<div id="chat" class="chat" hidden><button type="button" class="chat-open" aria-expanded="false" aria-controls="chat-panel" aria-label="แชทกับเรา">${icon("chat")}<span>แชทกับเรา</span></button>
-<section id="chat-panel" class="chat-panel" role="dialog" aria-label="แชทกับเรา" hidden><div class="chat-head"><div><strong>แชทกับเรา</strong><p>ทีมงานจะตอบในแชทนี้ กลับมาอ่านได้จากเครื่องนี้</p></div><button type="button" class="chat-close" aria-label="ปิดแชท">${icon("close")}</button></div>
+const chatBox = ({ chatReply }: RenderContext["site"]["settings"]) => `<div id="chat" class="chat" hidden><button type="button" class="chat-open" aria-expanded="false" aria-controls="chat-panel" aria-label="แชทกับเรา">${icon("chat")}<span>แชทกับเรา</span></button>
+<section id="chat-panel" class="chat-panel" role="dialog" aria-label="แชทกับเรา" hidden><div class="chat-head"><div><strong>แชทกับเรา</strong><p>ทีมงานจะตอบในแชทนี้</p>${chatReply ? `<p>จะตอบกลับภายใน ${chatReply.within} ${chatReply.unit === "hours" ? "ชั่วโมง" : "นาที"}</p>` : ""}</div><button type="button" class="chat-close" aria-label="ปิดแชท">${icon("close")}</button></div>
 <ol class="chat-log" aria-live="polite" aria-label="ข้อความ"></ol>
 <form class="chat-form"><div class="chat-intro"><label class="field"><span>ชื่อ-นามสกุล</span><input name="name" maxlength="120" autocomplete="name"></label><label class="field"><span>อีเมลหรือเบอร์โทร (ถ้ามี)</span><input name="contact" maxlength="160"></label></div>
 <p class="chat-failed" role="alert" hidden>ส่งไม่สำเร็จ กรุณาลองใหม่</p><div class="chat-line"><textarea name="text" rows="1" maxlength="1000" required aria-label="พิมพ์ข้อความ" placeholder="พิมพ์ข้อความ"></textarea><button class="btn btn-brand" aria-label="ส่ง">${icon("up")}</button></div></form></section></div>`;
@@ -262,6 +266,7 @@ export function layout(
     contact = settings.contact,
     home = link(ctx, "/"),
     extra = pages.filter((p) => !NAV.some(([key]) => key === p.slug)),
+    pageLink = (p: (typeof pages)[number]) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`,
     foot = (title: string, items: string[]) =>
       items.length ? `<nav class="foot-col" aria-label="${title}"><h2>${title}</h2><ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul></nav>` : "",
     go = (...keys: string[]) =>
@@ -303,8 +308,8 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta nam
 <div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div><nav class="mobile-links" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav><div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a><a class="btn btn-soft" href="/api/site/requests">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
-${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", go("our-story", "impacts", "service", "update", "contact"))}${foot("โครงการ", extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${chatBox()}<script src="/site-assets/language.js?v=6" defer></script><script src="/site-assets/site.js?v=3" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
+${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "impacts", "service", "update", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
+${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=4" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
   return localize(markup, activeLang, settings);
 }
 
@@ -427,7 +432,7 @@ ${
         .join("")}</div></section>`
     : ""
 }
-${s.partners.length ? `<section class="partners" aria-label="พันธมิตรของเรา"><h2 class="partners-label">พันธมิตรของเรา</h2><ul>${s.partners.map((p) => partnerItem(p)).join("")}</ul></section>` : ""}
+${s.partners.length ? `<section class="partners" aria-label="พันธมิตรของเรา"><h2 class="partners-label">พันธมิตรของเรา</h2>${partnerList(s.partners)}</section>` : ""}
 ${contactPanel(ctx)}`;
   return {
     status: 200,
@@ -776,6 +781,9 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
       }
       if (images.length && images.length <= 2 && heads.length === 1 && size && size < 1600)
         return `<section class="story-sec split${side++ % 2 ? " split-flip" : ""}"><div class="split-photo${images.length > 1 ? " split-two" : ""}">${images.map((b) => img(b)).join("")}</div><div class="split-text">${title}${said(rest)}</div></section>`;
+      // The imported picture of old partner logos gives way to the list kept in Planner, as on the home page.
+      if (images.length === 1 && rest.length === 1 && /^our partners$/i.test((rest[0] as Said).text?.trim() || "") && ctx.site.settings.partners.length)
+        return `<section class="story-sec wide"><h2>พันธมิตรของเรา</h2><div class="partners">${partnerList(ctx.site.settings.partners)}</div></section>`;
       if (images.length === 1 && rest.length === 1 && heads.length === 1)
         return `<section class="story-sec wide">${title}<h2>${esc((rest[0] as Said).text)}</h2>${img(images[0], 1500)}</section>`;
       const plain = images.length ? "" : said(rest);

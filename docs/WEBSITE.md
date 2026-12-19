@@ -36,7 +36,7 @@ One row per document in `website_content`: `settings:main`, `trip:<slug>`, `post
 the loaded `revision` for optimistic concurrency; a stale save returns 409. There is no delete:
 hide an item with **Show on the website** instead. Web addresses cannot be changed after saving.
 
-The first read after a release also applies `CORRECTIONS` in `store.ts` (15 years on the home page, the
+The first read after a release also applies `CORRECTIONS` in `store.ts` (13 years on the home page and Our Story, the
 Our Story captions matched to their figures, the DASTA partner). They change imported text only, never a document saved in Planner.
 
 If storage cannot be reached, public pages fall back to the seed and are sent `no-store`, so a
@@ -66,7 +66,7 @@ existing presets (every `marketing.*` key); other roles have none until granted 
 ## Languages
 
 Thai, English, Korean, Vietnamese, Malay, Chinese, Japanese, Hindi and Russian. The order of choice is `?lang=`,
-the visitor's saved choice (cookie `la_site_lang`), the device language (`Accept-Language`), then English.
+the visitor's saved choice (cookie `la_site_lang`, also kept in local storage as `la.site.lang`), the device language (`Accept-Language`), then English.
 The header menu changes it at any time; staff can switch a language off or reword it under Languages in the
 Website editor.
 
@@ -81,7 +81,7 @@ Project, careers, impact and contact pages keep their translations in `translati
 
 ## Live chat
 
-Visitors write through `/api/site/chat` (`public/site-assets/chat.js`); staff read and answer through `/api/website/chats`, which needs `website.bookings`. A chat belongs to the visitor's My trips cookie, so it moves with the one-use device code. The browser asks for new messages every 5 seconds while the chat is open, less often when it is quiet or closed, and not at all before a chat has started or while the tab is hidden. Limits: 1,000 characters a message, 10 messages a minute for each visitor, 60 new chats in 10 minutes for the whole site.
+Visitors write through `/api/site/chat` (`public/site-assets/chat.js`); staff read and answer through `/api/website/chats`, which needs `website.bookings`. A chat belongs to the visitor's My trips cookie, so it moves with the one-use device code. The browser asks for new messages every 5 seconds while the chat is open, less often when it is quiet or closed, and not at all before a chat has started or while the tab is hidden. Limits: 1,000 characters a message, 10 messages a minute for each visitor, 60 new chats in 10 minutes for the whole site. The reply time in the chat heading comes from Website > Home & contact > Live chat; while it is empty, no time is promised.
 
 ## Map
 

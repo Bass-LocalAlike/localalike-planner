@@ -53,7 +53,10 @@ export type Settings = {
   partners: string[];
   contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string; mailing?: string };
   languages?: LanguageSetting[];
+  /** How soon the team answers a chat. Nothing is promised on the website until staff set it. */
+  chatReply?: ChatReply;
 };
+export type ChatReply = { within: number; unit: "minutes" | "hours" };
 export type DocKind = "settings" | "trip" | "post" | "page";
 export type DocData = Settings | Trip | Post | Page;
 export type SiteDoc = { id: string; kind: DocKind; revision: number; data: DocData; updatedBy: string; updatedAt: string };
@@ -68,7 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tagline: "Good Traveling, Lasting Impact.",
   hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
   chips: ["Chiang Mai", "Chiang Rai", "Bangkok"],
-  banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี", cta: "ปรึกษาทีมงาน" },
+  banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี", cta: "ปรึกษาทีมงาน" },
   tiles: [
     { title: "เดินป่า", sub: "Trekking", image: CDN + "d598a2f6-a3a1-4e2d-b3f9-0caf4e120cc0/BBAS7635.jpg", href: "/trips" },
     { title: "งานคราฟต์และเวิร์กช็อป", sub: "Craft & Workshop", image: CDN + "e30bb067-fb22-45e3-9d92-b61ce888238d/Connecting+Local+Craftsmanship.png", href: "/trips" },
@@ -80,7 +83,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stats: [
     { value: "300+", label: "ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์" },
     { value: "50+", label: "ชุมชนที่มีระบบจัดการขยะที่ดีขึ้น" },
-    { value: "15 ปี", label: "ของการทำงานเคียงข้างชุมชนทั่วประเทศ" },
+    { value: "13 ปี", label: "ของการทำงานเคียงข้างชุมชนทั่วประเทศ" },
   ],
   beyond: [
     { name: "Local Alot", tag: "งานคราฟต์จากชุมชน", text: "แบรนด์ไลฟ์สไตล์ที่พางานฝีมือชุมชน ตั้งแต่ผ้าทอมือถึงของขวัญที่มีเรื่องเล่า มาอยู่ในชีวิตประจำวัน", href: "/goods" },
@@ -88,7 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { name: "Local Academy", tag: "เรียนรู้และเติบโตไปด้วยกัน", text: "เวิร์กช็อป เครื่องมือ และหลักสูตรเสริมศักยภาพ สำหรับนักพัฒนาและชุมชนที่อยากเติบโตอย่างยั่งยืน", href: "/service" },
   ],
   story: { heading: "เริ่มจากคำถามเดียว", quote: "ทำไมคนต้องทิ้งบ้านเกิด เพื่อมาทำงานในกรุงเทพฯ?", text: "คำถามนั้นคือจุดเริ่มต้นของ Local Alike กิจการเพื่อสังคมที่ช่วยให้ชุมชนเติบโตจากภายในผ่านการท่องเที่ยวโดยชุมชน เราทำงานเคียงข้างคนในพื้นที่ เปลี่ยนวัฒนธรรม ภูมิปัญญา และวิถีชีวิต ให้เป็นประสบการณ์เดินทางที่มีความหมาย\n\nเมื่อชุมชนอยู่ดีได้ที่บ้าน การเดินทางก็เป็นมากกว่าทริป", image: CDN + "48c780f4-0852-4cd6-aaab-d40ac4eeddd1/PR_Local+Alike_13+%282%29.jpg", imageAlt: "ชายสูงวัยและหญิงสาวนั่งทำร่มกระดาษด้วยกันในเพิงไม้" },
-  partners: ["AirAsia", "Agoda", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP", "DASTA"],
+  partners: ["AirAsia", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP", "DASTA"],
   contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250", mailing: MAILING_ADDRESS },
   languages: DEFAULT_LANGUAGES,
 };
@@ -200,6 +203,14 @@ function validateLanguages(value: unknown): LanguageSetting[] {
   if (!merged.some((l) => l.enabled)) merged.find((l) => l.code === "en")!.enabled = true;
   return merged;
 }
+function validateChatReply(value: unknown): ChatReply | undefined {
+  if (value === undefined || value === null) return undefined;
+  const v = record(value, "Chat reply time"), within = Number(v.within || 0);
+  if (!within) return undefined;
+  if (!Number.isInteger(within) || within < 1 || within > 999) throw new ContentError("Chat reply time must be a whole number from 1 to 999.");
+  if (v.unit !== "minutes" && v.unit !== "hours") throw new ContentError("Chat reply time must be in minutes or hours.");
+  return { within, unit: v.unit };
+}
 export function validateSettings(value: unknown): Settings {
   const v = record(value, "Settings"), hero = record(v.hero, "Hero"), banner = record(v.banner, "Banner"), story = record(v.story, "Story"), contact = record(v.contact, "Contact");
   return {
@@ -214,6 +225,7 @@ export function validateSettings(value: unknown): Settings {
     partners: list(v.partners, "Partners", 40, (p, i) => text(p, `Partner ${i + 1}`, 80, true)),
     contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400), mailing: text(contact.mailing ?? MAILING_ADDRESS, "Mailing address", 400) },
     languages: validateLanguages(v.languages),
+    chatReply: validateChatReply(v.chatReply),
   };
 }
 export function validateDoc(kind: DocKind, value: unknown): DocData {

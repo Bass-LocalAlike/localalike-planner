@@ -170,3 +170,21 @@
   if (booking) fill(booking);
   document.querySelectorAll("details.brief").forEach((d) => d.addEventListener("toggle", () => { const form = d.open && d.querySelector("form"); if (form) fill(form); }));
 })();
+
+/* ---------- Cookie notice: shown until it is confirmed in this browser ---------- */
+(() => {
+  const note = document.getElementById("cookie-note"), KEY = "la.cookies";
+  if (!note) return;
+  try { if (localStorage.getItem(KEY)) return; } catch { /* storage is blocked: ask on each page */ }
+  const root = document.documentElement, size = () => root.style.setProperty("--cookie-h", note.offsetHeight + "px");
+  note.hidden = false;
+  document.body.classList.add("cookie-on");
+  size();
+  addEventListener("resize", size);
+  note.querySelector("button").addEventListener("click", () => {
+    try { localStorage.setItem(KEY, new Date().toISOString()); } catch { /* as above */ }
+    removeEventListener("resize", size);
+    note.hidden = true;
+    document.body.classList.remove("cookie-on");
+  });
+})();

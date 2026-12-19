@@ -27,7 +27,8 @@
 
   let lang = enabled.includes(htmlLang) ? htmlLang : "en";
   try {
-    const saved = (localStorage.getItem("la.site.lang") || "").trim().toLowerCase();
+    // Kept twice: browsers may clear one of the two on their own.
+    const saved = (localStorage.getItem("la.site.lang") || (/(?:^|; )la_site_lang=([a-z]+)/.exec(document.cookie) || [])[1] || "").trim().toLowerCase();
     if (choice && enabled.includes(choice)) {
       lang = choice;
       saveLang(lang);

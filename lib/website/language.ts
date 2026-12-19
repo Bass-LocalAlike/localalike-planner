@@ -107,7 +107,7 @@ const en: Record<string, string> = {
   "สอบถามทาง LINE": "Ask on LINE",
   สอบถามทางอีเมล: "Email us",
   แชทกับเรา: "Chat with us",
-  "ทีมงานจะตอบในแชทนี้ กลับมาอ่านได้จากเครื่องนี้": "Our team replies here. Come back on this device to read it.",
+  "ทีมงานจะตอบในแชทนี้": "Our team replies in this chat.",
   ปิดแชท: "Close chat",
   ข้อความ: "Messages",
   "อีเมลหรือเบอร์โทร (ถ้ามี)": "Email or phone (optional)",
@@ -130,7 +130,7 @@ const en: Record<string, string> = {
   เส้นทาง: "Breadcrumb",
   "Local Alike หน้าแรก": "Local Alike home",
   เมนูหลัก: "Main navigation",
-  "15 ปี": "15 years",
+  "13 ปี": "13 years",
   "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
@@ -141,7 +141,7 @@ const en: Record<string, string> = {
     "Local Alike 79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310",
   ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
-  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี":
+  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี":
     "Plan a retreat, CSR project or workshop with our local partners.",
   ปรึกษาทีมงาน: "Talk to us",
   ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์:
@@ -441,6 +441,7 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
         .replace(/^ทั้งหมด (\d+) ทริป/, "View all $1 trips")
         .replace(/^(\d+) ทริป$/, (_, n) => `${n} trip${n === "1" ? "" : "s"}`)
         .replace(/^ดูรูปที่ (\d+)$/, "View photo $1")
+        .replace(/^จะตอบกลับภายใน (\d+) (นาที|ชั่วโมง)$/, (_, n, unit) => `We reply within ${n} ${unit === "นาที" ? "minute" : "hour"}${n === "1" ? "" : "s"}`)
         .replace(
           /^เริ่มชำระเมื่อครบ (\d+) คน · No payment now$/,
           "Pay only when $1 travellers have joined.",

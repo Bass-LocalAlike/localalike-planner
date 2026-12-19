@@ -4430,3 +4430,98 @@ a.camp-card:hover {
 .chat-log:empty {
   display: none;
 }
+
+/* ---------- Cookie notice ---------- */
+.cookie-note {
+  position: fixed;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: min(540px, calc(100vw - 40px));
+  padding: 18px 20px;
+  border: 1px solid #1a1a1a22;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+}
+.cookie-note[hidden] {
+  display: none;
+}
+.cookie-note > div {
+  flex: 1;
+  min-width: 0;
+}
+.cookie-note strong {
+  font-size: 15px;
+}
+.cookie-note p {
+  text-wrap: pretty;
+}
+.cookie-note a {
+  text-decoration: underline;
+}
+.cookie-note .btn {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .cookie-note {
+    right: 12px;
+    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    gap: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .cookie-note strong {
+    font-size: 14px;
+  }
+  body.cookie-on .chat .chat-open {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--cookie-h, 120px) + 12px);
+  }
+}
+@media (max-width: 1080px) {
+  body.cookie-on .jump {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--cookie-h, 120px) + 12px);
+  }
+  body.cookie-on:has(.jump) .chat .chat-open {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--cookie-h, 120px) + 72px);
+  }
+}
+@media print {
+  .cookie-note {
+    display: none;
+  }
+}
+
+/* Partner logos on a story page: shown whole, level with the heading. */
+.story-sec .partners {
+  margin-top: 20px;
+  padding: 0;
+}
+.story-sec .partners ul {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story-sec .partners li {
+  max-width: none;
+  margin: 0;
+}
+.story-sec .partners img.partner-logo {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+  object-fit: contain;
+}
