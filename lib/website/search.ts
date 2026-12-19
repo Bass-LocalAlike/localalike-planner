@@ -32,7 +32,12 @@ const flat = (value: string) => value.normalize("NFC").toLowerCase().replace(/[\
 const words = (a: Activity) => [...Object.values(a.names), ...a.also.split("|")].map(flat);
 const VOCABULARY = ACTIVITIES.map((a) => ({ a, words: words(a) }));
 const PLACES = PROVINCES.map((p) => ({ id: p.id, words: [flat(p.th), flat(p.en)] }));
-PLACES.find((p) => p.id === "bkk")?.words.push("กรุงเทพ", "กทม");
+// How visitors write the provinces we sell most in the other site languages.
+for (const [id, names] of [
+  ["bkk", "กรุงเทพ|กทม|방콕|曼谷|バンコク|बैंकॉक|Бангкок"],
+  ["cmi", "치앙마이|清迈|清邁|チェンマイ|चियांग माई|Чиангмай|Чианг Май"],
+  ["cri", "치앙라이|清莱|清萊|チェンライ|चियांग राय|Чианграй|Чианг Рай"],
+]) PLACES.find((p) => p.id === id)?.words.push(...names.split("|").map(flat));
 const spoken = (trip: Trip) => [trip.title, trip.place, trip.region, trip.kind, trip.description, ...(trip.group?.variants.map((v) => v.label) || []), ...Object.values(trip.translations || {}).flatMap((t) => [t?.title, t?.place, t?.kind, t?.description])].filter(Boolean).join(" ");
 
 export const activitiesOf = (trip: Trip) => { const text = spoken(trip); return new Set(ACTIVITIES.filter((a) => a.match.test(text)).map((a) => a.id)); };

@@ -71,6 +71,12 @@ for (const [code, trips, book, month] of [["ko","체험 1","체험 예약","2027
   assert.ok(optionText("23-25 January 2027", code).includes("2027") && optionText("23-25 January 2027", code) !== "23-25 January 2027");
 }
 assert.match(render(["trips"]).html, /<b>\d+ experiences<\/b>/);
+for (const code of ["th","en","ko","vi","ms","zh","ja","hi","ru"]) {
+  const page = render(["trips"], "lang=" + code).html, example = /name="q"[^>]*placeholder="([^"]+)"/.exec(page)[1].replace(/^(เช่น|e\.g\.|예:|VD:|cth\.|如：|例：|जैसे|напр\.)\s*/, "");
+  const found = render(["trips"], "lang=" + code + "&q=" + encodeURIComponent(example)).html;
+  assert.ok(found.includes('class="trip-grid"') && !found.includes('class="notice"'), code + " search example: " + example);
+  if (code !== "en") assert.ok(!page.includes("What or where"), code + " search label");
+}
 assert.equal(optionText("23-25 January 2027", true), "23-25 ม.ค. 2570");
 import { MORE, MORE_LANGUAGES } from "../lib/website/translations-more.ts";
 for (const [text, row] of Object.entries(MORE)) {

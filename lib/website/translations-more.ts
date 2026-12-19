@@ -54,7 +54,6 @@ export const MORE: Record<string, Row> = {
   "Main navigation": ["주 메뉴", "Menu chính", "Menu utama", "主导航", "メインメニュー", "मुख्य मेनू", "Основное меню"],
   Breadcrumb: ["현재 위치", "Đường dẫn", "Laluan", "当前位置", "現在地", "आप यहाँ हैं", "Вы здесь"],
   "Travellers and local hosts laughing together under the trees": ["나무 아래에서 함께 웃는 여행자와 현지 주민", "Du khách và người dân cùng cười dưới tán cây", "Pelancong dan penduduk setempat ketawa bersama di bawah pokok", "旅行者与当地人在树下欢笑", "木の下で笑い合う旅行者と地元の人", "पेड़ों के नीचे साथ हँसते यात्री और स्थानीय लोग", "Путешественники и местные жители смеются под деревьями"],
-  "Community or activity": ["커뮤니티 또는 활동", "Cộng đồng hoặc hoạt động", "Komuniti atau aktiviti", "社区或活动", "地域または体験", "समुदाय या गतिविधि", "Община или занятие"],
   "Making paper umbrellas together": ["함께 종이우산 만들기", "Cùng làm ô giấy", "Membuat payung kertas bersama", "一起制作纸伞", "一緒に紙傘をつくる様子", "साथ मिलकर काग़ज़ की छतरियाँ बनाना", "Вместе делают бумажные зонты"],
   "Corporate & CSR": ["기업 & CSR", "Doanh nghiệp & CSR", "Korporat & CSR", "企业 & CSR", "法人 & CSR", "कॉर्पोरेट & CSR", "Компаниям & CSR"],
 

@@ -5407,3 +5407,84 @@ button.traveller-off:not(.thumb):hover {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Filter buttons: one size per group, text centred. Phones start with six activities. */
+.activity-chips,
+.list-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+.list-tools {
+  margin-bottom: 8px;
+}
+.activity-chips .chip.chip-line,
+.list-tools .chip.chip-line {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  align-self: stretch;
+  justify-self: stretch;
+  justify-content: center;
+  padding: 4px 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+#all-activities,
+.chip-more {
+  display: none;
+}
+@media (max-width: 760px) {
+  .activity-chips,
+  .list-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .list-tools .chip:only-child {
+    grid-column: 1 / -1;
+  }
+  .activity-chips .is-more {
+    display: none;
+  }
+  #all-activities:checked ~ .is-more {
+    display: inline-flex;
+  }
+  #all-activities {
+    display: block;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chip-more {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 999px;
+    background: #e7e7e7;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #all-activities:focus-visible ~ .chip-more {
+    outline: 2px solid #1a1a1a;
+    outline-offset: 2px;
+  }
+  .chip-more span + span,
+  #all-activities:checked ~ .chip-more span:first-child {
+    display: none;
+  }
+  #all-activities:checked ~ .chip-more span + span {
+    display: inline;
+  }
+  .hero .chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .hero .chips .chip {
+    justify-content: center;
+  }
+}
