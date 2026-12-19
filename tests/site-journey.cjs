@@ -259,6 +259,22 @@ async function test() {
       assert.equal(done.status,303)
       return {to:done.headers.get("location"),profile:/la-traveller=([a-f0-9]{32})/.exec(done.headers.get("set-cookie"))?.[1]}
     }
+    // On the Planner address the staff return address is shared: only an answer this browser asked for as a customer is taken.
+    {
+      const planner="https://planner.localalike.com", before=process.env.AUTH_URL; process.env.AUTH_URL=planner
+      Object.assign(stubs["@/lib/auth/google"]||={},{googleAuthConfigured:()=>true,handlers:{GET:async()=>new Response("staff"),POST:async()=>new Response("staff")}})
+      const shared=load(path.resolve("app/api/auth/[...nextauth]/route.ts")), Req=require("next/server").NextRequest
+      const begin=await client.POST(new Req(planner+"/api/site/requests",{method:"POST",headers:{origin:planner,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"google",lang:"th"})}))
+      const to=new URL(begin.headers.get("location")), jar=begin.headers.get("set-cookie").split(";")[0], at=planner+"/api/auth/callback/google"
+      assert.equal(to.searchParams.get("redirect_uri"),at)
+      global.fetch=async(url,init)=>{assert.equal(init.body.get("redirect_uri"),at);return Response.json({id_token:"h."+Buffer.from(JSON.stringify({iss:"https://accounts.google.com",aud:"client-fixture",exp:Date.now()/1000+60,nonce:to.searchParams.get("nonce"),sub:"shared1",email:"shared1@example.invalid",email_verified:true,name:"S"})).toString("base64url")+".s"})}
+      const answer=(query,cookie)=>shared.GET(new Req(at+query,{headers:cookie?{cookie}:{}})), state="?code=c&state="+to.searchParams.get("state")
+      for(const [query,cookie] of [["?code=c&state=staff",jar],[state,""],["?code=c",jar]])assert.equal(await (await answer(query,cookie)).text(),"staff","a staff answer stays with the staff sign-in")
+      const done=await answer(state,jar), set=done.headers.get("set-cookie")
+      assert.ok(done.headers.get("location").includes("notice=google&lang=th")&&/la-traveller=[a-f0-9]{32}/.test(set)&&!/authjs|next-auth/.test(set),"a customer gets My trips, never a Planner session")
+      db.exec("DELETE FROM website_accounts WHERE email='shared1@example.invalid'")
+      if(before===undefined)delete process.env.AUTH_URL;else process.env.AUTH_URL=before
+    }
     const count=p=>db.prepare("SELECT count(*) AS n FROM website_requests WHERE profile=?").get(p).n, had=count(token), kept=db.prepare("SELECT * FROM website_profiles WHERE profile=?").get(token)
     for(const bad of [{aud:"other"},{iss:"https://evil.invalid"},{exp:1},{nonce:"x"},{email_verified:false}]){const r=await login("a1",token,bad);assert.ok(r.to.includes("google-failed")&&!r.profile)}
     assert.ok((await login("a1",token,{},"wrong")).to.includes("google-failed")); assert.equal(count(token),had)
