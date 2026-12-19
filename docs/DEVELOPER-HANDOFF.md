@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Website sells experiences: pay first, questions after · 19 December 2026
+
+Live. PR #451 (includes #448 and #450), source `03b1df69b305b8ea2ae1efad5e6f4c7b01a27310`, Worker `localalike-planner-web` version `7b9ed68e-ec4a-4ee0-9f18-3dff145c8f27` at 100%. Rollback: version `fdc747fa-387a-4c02-9373-732af2e07daa` (PR #447). No secret or binding change; one new variable, `SITE_GOOGLE_SIGN_IN`, is `off`. The D1 tables `website_travellers` and `website_accounts` are created on first use. Checked at 0% and again at 100%: fourteen public pages in nine languages, the payment form, the traveller form closed to strangers, refused foreign and forged requests, and 401 for signed-out staff APIs. Not checked: a real Stripe payment, a real Google sign-in, a signed-in Planner on production, and a real iPhone.
+
+- Buying: option, date and people, then Stripe, then the traveller form. Stripe supplies the contact details and the webhook fills blank ones. Version `fdc747fa` does not do this, so after a rollback look up the contact of a booking with a blank name in Stripe.
+- To require Google sign-in before payment, follow [Google sign-in](migration/GOOGLE-SIGN-IN.md), "Customer sign-in on the public website".
+- The office address is 582/27 everywhere. Text corrections in `lib/website/store.ts` apply only to content that staff have not edited, and a rollback does not undo them.
+
 ## Phone layout for Planner, website wording · 19 December 2026
 
 Live. PR #447, source `c19bb96ab7fd67955f4761f9f4730c0906dea02e`, Worker `localalike-planner-web` version `fdc747fa-387a-4c02-9373-732af2e07daa` at 100%. Rollback: version `ca9c9fd1-589a-4b70-b9bf-34c4b3aeed06` (PR #445). No schema, binding or secret change. Checked at 0% and again at 100%: ten public pages in nine languages, the new stylesheet, the Planner phone styles, and that signed-out staff APIs return 401. Not checked: a signed-in Planner on production, and a real iPhone.
