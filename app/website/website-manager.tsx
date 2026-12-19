@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { DEFAULT_LANGUAGES, LANGUAGES, MAILING_ADDRESS, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
+import { DEFAULT_LANGUAGES, LANGUAGES, MAILING_ADDRESS, topicOf, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
 import type { DocPage, DocSummary } from "@/lib/website/store";
 import { ListPager } from "@/components/list-pager";
 import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
@@ -223,6 +223,7 @@ function PostForm({ value, isNew, onChange }: { value: Post; isNew: boolean; onC
   return <>
     <Group title="Article"><Identity value={value} isNew={isNew} prefix="/update/" onChange={onChange}/>
       <Field label="Date"><Input type="date" value={value.date} onChange={(event) => onChange({ ...value, date: event.target.value })}/></Field>
+      <Field label="Shown under" hint="Community stories are the blog; news holds events, awards and projects. Both end with trips to book."><select className="wm-select" value={topicOf(value)} onChange={(event) => onChange({ ...value, topic: event.target.value as Post["topic"] })}><option value="story">Community stories</option><option value="news">News and awards</option></select></Field>
       <Field label="Cover photo address"><Input value={value.image} placeholder="https://" onChange={(event) => onChange({ ...value, image: event.target.value })}/></Field>
       <Field label="Summary" hint="Shown on the list of articles." wide><Textarea rows={3} value={value.excerpt} onChange={(event) => onChange({ ...value, excerpt: event.target.value })}/></Field>
     </Group>

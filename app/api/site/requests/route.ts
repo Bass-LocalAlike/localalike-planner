@@ -31,6 +31,8 @@ import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trip
 import { resolveLanguage } from "@/lib/website/language";
 import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerId, travellerTrips } from "@/lib/website/traveller";
 import { createCheckoutSession } from "@/lib/website/stripe";
+import { withExtras } from "@/lib/website/extras";
+import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
 
@@ -172,7 +174,7 @@ export async function POST(req: NextRequest) {
         quantity: 1,
         currency: "thb",
         email: l.email,
-        successUrl: origin + "/api/site/requests",
+        successUrl: origin + TRAVELLERS + "?order=" + id,
         cancelUrl: origin + "/api/site/requests",
       }, keys.secretKey);
       await attachSession(id, session.id);
@@ -193,6 +195,7 @@ export async function POST(req: NextRequest) {
       phone: v("phone"),
       note: v("note"),
     });
+    customer.note = withExtras(form, customer.note);
     const {programs,retail,groupQuote}=await import("@/lib/website/programs");
     const trip = /^group-(?:\d{2}|[a-f0-9]{32})$/.test(slug) ? (await programs()).map(retail).find(t=>t.slug===slug) : slug
       ? assembleSite(await readDocs()).trips.find((t) => t.slug === slug)

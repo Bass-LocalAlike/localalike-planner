@@ -63,7 +63,8 @@ const en: Record<string, string> = {
   ดูผลลัพธ์ของเรา: "See our impact",
   "มากกว่าทริป คือการอยู่ กิน และโตไปด้วยกัน": "Local life beyond the journey",
   อ่านเรื่องราวของเรา: "Read our story",
-  เรื่องเล่าจากชุมชน: "Stories from the road",
+  เรื่องเล่าจากชุมชน: "Community stories",
+  ข่าวและรางวัล: "News and awards",
   อ่านทั้งหมด: "Read more",
   พันธมิตรของเรา: "Our partners",
   ตลาดหลักทรัพย์แห่งประเทศไทย: "Stock Exchange of Thailand",
@@ -423,9 +424,14 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       return value.replace(key, () => overrides[key]);
     if (thai) {
       if (Object.hasOwn(th, key)) return value.replace(key, () => th[key]);
-      return key.includes(" · ")
-        ? value.split(" · ").map((part) => (Object.hasOwn(th, part) ? th[part] : part)).join(" · ")
-        : value;
+      const inThai = (part: string) => {
+        if (Object.hasOwn(th, part)) return th[part];
+        const numbers = part.match(/\d[\d,]*/g), shape = part.replace(/\d[\d,]*/g, "#");
+        if (!numbers || !Object.hasOwn(th, shape)) return part;
+        let at = 0;
+        return th[shape].replace(/#/g, () => numbers[at++] ?? "");
+      };
+      return value.replace(key, () => key.split(" · ").map(inThai).join(" · "));
     }
     // Step 1: Thai source -> English canonical
     let enText = key;
@@ -466,4 +472,24 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       );
     },
   );
+}
+
+// Phones split these borrowed words in the middle of a syllable ("ทริ|ป"), because their dictionaries do not know them.
+const WHOLE_WORDS = /ทีมบิลดิ้ง|ทริป|ทัวร์|ไกด์|เวิร์ก?ค?ช็?้?อป|คราฟต์|คราฟท์|ไลฟ์สไตล์|สไตล์|แบรนด์|โฮมสเตย์|อัปเดต|คุกกี้|บรีฟ|โปรไฟล์|โปรเจกต์|โปรแกรม|ออนไลน์|อีเมล|แพลตฟอร์ม|มัคคุเทศก์|ไฮไลต์|พาสปอร์ต|โลเคิล|อไลค์|เว็บไซต์|สตรีตฟู้ด|วินเทจ|เทรคกิ้ง|ท่องเที่ยว|สร้างงาน|ทั่วประเทศ|ตุ๊กตุ๊ก/g;
+const LETTER = /[\u0e01-\u0e2e\u0e40-\u0e44]/;
+/** Keeps those words on one line. Only visible text changes; attributes, scripts and plain-text elements stay as they are. */
+export function keepThaiWords(html: string) {
+  let inside = "";
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>|<[^>]+>|[^<]+/gi, (part) => {
+    if (part.startsWith("<script")) return part;
+    if (part.startsWith("<")) {
+      const tag = /^<(\/?)(title|option|textarea|text|style)\b/i.exec(part);
+      if (tag) inside = tag[1] ? "" : tag[2];
+      return part;
+    }
+    if (inside) return part;
+    const kept = part.replace(WHOLE_WORDS, (word, at: number) => `<la-w>${word}</la-w>${LETTER.test(part[at + word.length] || "") ? "<wbr>" : ""}`);
+    // Own element names: no span rule applies, and the outer one keeps a button label a single flex item.
+    return kept === part ? part : `<la-t>${kept}</la-t>`;
+  });
 }

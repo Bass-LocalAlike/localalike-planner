@@ -5,6 +5,7 @@ import { canManageRoles, getRole, pageAccess } from "@/lib/access";
 import { ContentError } from "@/lib/website/model";
 import { listOrders, pageOrders, updateHandling, type Order } from "@/lib/website/orders";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
+import { readTravellers } from "@/lib/website/travellers";
 
 const headers = { "Cache-Control": "no-store" };
 /** Bookings hold customer contact details and payments, so they have their own permission. */
@@ -25,6 +26,8 @@ export async function GET(req: Request) {
     const { user,canEdit } = await access(false);
     const pipeline=await pageAccess(user.email,"sales.pipeline");
     const query=new URL(req.url).searchParams, id=query.get("order");
+    // Names, food and health notes are read one booking at a time, never with the list.
+    if(query.has("travellers")) return NextResponse.json({travellers:await readTravellers(query.get("travellers")||"")},{headers});
     const linked=async(orders:Order[])=>{const links=pipeline.view?await orderLinks(orders.map(o=>o.id)):{};return orders.map(o=>({...o,booking:links[o.id]}))};
     if(id){
       const [order]=await linked(await listOrders(1,id));

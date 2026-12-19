@@ -1,6 +1,7 @@
 // Project and careers pages. The text is whatever is stored for the page; this only decides the layout:
 // title beside its text, numbered points and programmes as cards, label/value lines as facts, links as buttons.
 import type { Block, Page } from "./model";
+import { impactHtml } from "./sections";
 import { esc, icon, image, link, lite, safeImage, type RenderContext } from "./render";
 
 export const CAMPAIGN_PAGES = new Set(["work", "cherish-andaman", "thaivibes", "bcaw", "impacts", "contact"]);
@@ -190,5 +191,5 @@ export function campaignHtml(ctx: RenderContext, page: Page) {
     const head = details || reach ? `<div class="camp-top camp-even"><div>${heading}<div class="camp-text">${text}${actions}</div></div>${details || reach}</div>` : paragraphs.length ? row(heading, paragraphs, actions) : heading + actions;
     return `<section class="story-sec camp"${id}>${head}${second}${grid}${numbers}${quote}</section>`;
   });
-  return sections.join("") + (page.slug === "impacts" ? goalsHtml(!!ctx.thai) : "");
+  return sections.join("") + (page.slug === "impacts" ? impactHtml(ctx) + goalsHtml(!!ctx.thai) : "");
 }

@@ -1,6 +1,7 @@
 // Rough translations of the project, careers, impact and contact pages.
 // One row per English text: [th, ko, vi, ms, zh, ja, hi, ru]. An empty Thai entry means language.ts already has it.
 // Names of projects, people and companies, and postal addresses, stay as they are.
+import { JOURNEY } from "./translations-journey";
 type Row = [th: string, ko: string, vi: string, ms: string, zh: string, ja: string, hi: string, ru: string];
 
 /** Pages written in Thai first: the Thai text and its English. The other languages start from the English. */
@@ -189,3 +190,4 @@ export const PAGES: Record<string, Row> = {
   "Create meaningful experiences together.": ["", "의미 있는 경험을 함께 만들어요.", "Cùng tạo nên trải nghiệm ý nghĩa.", "Cipta pengalaman bermakna bersama.", "一起创造有意义的体验。", "意味ある体験を一緒に。", "मिलकर सार्थक अनुभव बनाएँ।", "Создавать значимые впечатления вместе."],
   "We work with people, organizations and partners who believe in creating positive change through responsible and meaningful travel experiences.": ["", "책임 있고 의미 있는 여행으로 긍정적인 변화를 만들 수 있다고 믿는 사람, 단체, 파트너와 함께합니다.", "Chúng tôi hợp tác với những người, tổ chức và đối tác tin vào thay đổi tích cực qua du lịch có trách nhiệm và ý nghĩa.", "Kami bekerjasama dengan individu, organisasi dan rakan kongsi yang percaya pada perubahan positif melalui perjalanan yang bertanggungjawab dan bermakna.", "我们与相信负责任且有意义的旅行能带来积极改变的个人、机构和伙伴合作。", "責任ある意味深い旅で前向きな変化を起こせると信じる人、団体、パートナーと協働しています。", "हम उन लोगों, संगठनों और साझेदारों के साथ काम करते हैं जो ज़िम्मेदार और सार्थक यात्रा से अच्छे बदलाव में विश्वास रखते हैं।", "Мы работаем с людьми, организациями и партнёрами, которые верят в перемены к лучшему через ответственные и осмысленные путешествия."],
 };
+Object.assign(PAGES, JOURNEY);

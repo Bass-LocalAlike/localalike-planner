@@ -37,7 +37,12 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
 }
 
 export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
-export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+/** story = about a community; news = events, awards and projects. Articles saved before this field have none. */
+export type Topic = "story" | "news";
+export type Post = { topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+// Imported articles that are news; they were written before the topic existed.
+const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title-three-gjz6p"]);
+export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 /** Used until staff save their own; settings stored before this field existed do not have it. */
 export const MAILING_ADDRESS = "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310";
@@ -174,7 +179,7 @@ export function validateTrip(value: unknown): Trip {
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
-  return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+  return { ...(v.topic === "story" || v.topic === "news" ? { topic: v.topic } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
 }
 export function validatePage(value: unknown): Page {
   const v = record(value, "Page");
@@ -256,8 +261,12 @@ export function optionDate(label: string) {
   if (!match || month < 0) return "";
   return `${match[3]}-${String(month + 1).padStart(2, "0")}-${match[1].padStart(2, "0")}`;
 }
+/** The next departure of each trip, with how many later dates it has, so one trip never fills the list. */
 export function upcomingDepartures(trips: Trip[], today: string, limit = 4) {
-  return trips.flatMap((trip) => trip.options.map((option) => ({ trip, label: option.label, date: optionDate(option.label) }))).filter((entry) => entry.date && entry.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.trip.order - b.trip.order).slice(0, limit);
+  return trips.flatMap((trip) => {
+    const dates = trip.options.map((option) => ({ trip, label: option.label, date: optionDate(option.label) })).filter((entry) => entry.date && entry.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    return dates.length ? [{ ...dates[0], more: new Set(dates.map((entry) => entry.date)).size - 1 }] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.trip.order - b.trip.order).slice(0, limit);
 }
 
 // ---------- booking ----------

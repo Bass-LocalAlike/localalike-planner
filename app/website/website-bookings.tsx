@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
+import type { TravellerForm } from "@/lib/website/travellers";
 
 const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
@@ -24,6 +25,25 @@ const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", {
 /** 2027-01-20 becomes 20 Jan 2027; anything else is shown as it is. */
 export const shortDate = (value?: string) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : value || "";
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+/** Sent by the customer after paying. Loaded only when a booking is opened, because it holds health notes. */
+function Travellers({ order }: { order: string }) {
+  const [state, setState] = useState<{ data?: (TravellerForm & { updated: number }) | null; error?: boolean }>({});
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/website/orders?travellers=" + encodeURIComponent(order), { cache: "no-store", signal: controller.signal })
+      .then(async (response) => { if (!response.ok) throw new Error(); setState({ data: (await response.json() as { travellers: (TravellerForm & { updated: number }) | null }).travellers }); })
+      .catch(() => { if (!controller.signal.aborted) setState({ error: true }); });
+    return () => controller.abort();
+  }, [order]);
+  const { data, error } = state;
+  return <section className="wm-travellers"><h3>Traveller details</h3>
+    {error ? <p className="wm-hint" role="alert">Traveller details could not be loaded. Reopen the booking to try again.</p> : data === undefined ? <p className="wm-hint">Loading…</p> : !data ? <p className="wm-hint">Not sent yet. The customer fills these in after paying, or later from My trips.</p> : <>
+      <ol>{data.people.map((person, index) => <li key={index}><strong>{person.first} {person.last}</strong><span>Food: {person.diet || "none given"}</span><span>Health: {person.health || "none given"}</span></li>)}</ol>
+      <dl className="wm-facts"><div><dt>Email</dt><dd><a href={`mailto:${data.email}`}>{data.email}</a></dd></div><div><dt>WhatsApp or phone</dt><dd><a href={`tel:${data.phone.replace(/[^+\d]/g, "")}`}>{data.phone}</a></dd></div>{data.remarks && <div className="wide"><dt>Remarks</dt><dd>{data.remarks}</dd></div>}</dl>
+      <p className="wm-hint">Sent {when(new Date(data.updated).toISOString())}. Share with the guide and insurer for this trip only.</p></>}
+  </section>;
+}
 
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
 type Order=RawOrder & {booking?:string}
@@ -158,6 +178,7 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
             {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
             {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
           </dl>
+          {(current.payment === "paid" || current.payment === "review") && <Travellers key={current.id} order={current.id}/>}
           <fieldset disabled={!canEdit || saving} className="wm-form">
             <label className="wm-field"><span>Follow-up</span><select value={handling} onChange={(event) => setHandling(event.target.value as HandlingState)}>{HANDLING.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
             <label className="wm-field wide"><span>Team note</span><Textarea value={note} maxLength={2000} rows={3} onChange={(event) => setNote(event.target.value)}/></label>

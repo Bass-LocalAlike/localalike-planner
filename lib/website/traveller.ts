@@ -26,11 +26,14 @@ async function database() {
       "CREATE TABLE IF NOT EXISTS website_profiles(profile TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,phone TEXT NOT NULL,updated INTEGER NOT NULL)",
       "CREATE TABLE IF NOT EXISTS website_claims(email TEXT NOT NULL,at INTEGER NOT NULL)",
       "CREATE INDEX IF NOT EXISTS web_claims ON website_claims(email,at)",
+      "CREATE TABLE IF NOT EXISTS website_travellers(order_id TEXT PRIMARY KEY,data TEXT NOT NULL,updated INTEGER NOT NULL)",
     ].map((sql) => db.prepare(sql)));
   })().catch((error) => { ready = undefined; throw error; });
   await ready;
   return db;
 }
+
+export const travellerDatabase = database;
 
 /** Remembers which device started a paid booking, so it appears in My trips. */
 export async function linkOrder(profile: string, orderId: string, claimed = false) {
@@ -100,8 +103,8 @@ export async function moveProfile(code: string, current: string) {
 }
 
 export type TravellerTrip =
-  | { source: "request"; lead: Lead; people: number; payment: string }
-  | { source: "order"; order: Pick<Order, "id" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling"> };
+  | { source: "request"; lead: Lead; people: number; payment: string; sent: boolean }
+  | { source: "order"; order: Pick<Order, "id" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling"> & { sent?: number } };
 const MINE = `WITH mine AS (
   SELECT 'request' AS source,id,day,created,CASE WHEN day>=?2 THEN 1 ELSE 0 END AS ahead FROM website_requests WHERE profile=?1
   UNION ALL
@@ -121,12 +124,13 @@ export async function travellerTrips(profile: string, past: boolean, page: numbe
   // Group size and payment come with the rows, so twenty trips do not need twenty more queries.
   const leads = asked.length ? (await db.prepare(`SELECT r.id,r.kind,r.slug,r.day,r.guests,r.minimum,r.title,r.images,r.amount,r.share,r.confirmed,r.revision,r.order_id,
     CASE WHEN r.kind='interest' THEN (SELECT sum(o.guests) FROM website_requests o WHERE o.kind='interest' AND o.slug=r.slug AND o.day=r.day) ELSE r.guests END AS people,
-    coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead>()).results : [];
-  const orders = paid.length ? (await db.prepare(`SELECT id,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling FROM website_orders WHERE id IN (${marks(paid)})`).bind(...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
+    coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment,
+    EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=r.order_id) AS sent FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead & { sent: number }>()).results : [];
+  const orders = paid.length ? (await db.prepare(`SELECT id,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent FROM website_orders WHERE id IN (${marks(paid)})`).bind(...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
   const trips = rows.flatMap((row): TravellerTrip[] => {
     if (row.source === "order") { const order = orders.find((o) => o.id === row.id); return order ? [{ source: "order", order }] : []; }
     const lead = leads.find((l) => l.id === row.id);
-    return lead ? [{ source: "request", lead, people: Number(lead.people), payment: lead.payment || "" }] : [];
+    return lead ? [{ source: "request", lead, people: Number(lead.people), payment: lead.payment || "", sent: !!lead.sent }] : [];
   });
   return { trips, upcoming, history, view };
 }

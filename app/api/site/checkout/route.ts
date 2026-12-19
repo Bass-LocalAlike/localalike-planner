@@ -6,6 +6,8 @@ import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { publicSite } from "@/lib/website/store";
 import { linkOrder, travellerCookie, travellerOf } from "@/lib/website/traveller";
 import { key } from "@/lib/website/requests";
+import { withExtras } from "@/lib/website/extras";
+import { TRAVELLERS } from "@/lib/website/traveller-form";
 
 export const dynamic = "force-dynamic";
 const redirect = (location: string, cookie = "") => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
@@ -37,10 +39,11 @@ export async function POST(request: Request) {
     const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
     const quote = quoteBooking(trip, Number(value("option")), Number(value("guests") || 1), value("date"), today, form.getAll("count").map(Number));
     const customer = validateCustomer({ name: value("name"), email: value("email"), phone: value("phone"), note: value("note") });
+    customer.note = withExtras(form, customer.note);
     const id = newOrderId(today);
     await createOrder(id, trip, quote, customer);
     try {
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${base}/booking/success?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` }, keys.secretKey);
+      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       // My trips is a convenience: if it cannot be updated, the visitor still goes on to pay.
       const traveller = travellerOf(request) || key();

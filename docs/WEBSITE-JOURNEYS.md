@@ -13,3 +13,11 @@ My trips uses an opaque device cookie and optional one-time device transfer. Cus
 Run node tests/site-journey.cjs for a synthetic SQLite test with stubbed identity and Sales master. Run node tests/run-typescript-test.cjs tests/website-content.mjs for catalog and checkout validation. Rebuild the imported asset library using node scripts/website/prepare-media.cjs and review the manifest before releasing. Newly pasted photo URLs still depend on their source.
 
 Verify go.localalike.com routing independently. Do not switch the main domain until testing real Sales permissions, inventory, payment recovery and webhooks, and reviewing translated content and redirects.
+
+## Traveller details, extra services, stories and news
+
+After payment Stripe returns to `/api/site/travellers?order=…`: names as on the passport, food allergies, health conditions, contact and remarks, for the guide and the insurer. Rows are in `website_travellers`, one per booking. Only the device that paid sees what it sent; a device that added the booking with its number and email can send the form but not read it. The form stays open from My trips until the day before the trip, and the customer can delete the details there. Staff see them in a paid booking under Website → Bookings (`website.bookings`), loaded one booking at a time. There is no automatic deletion after the trip: decide the retention period. No email reminds a customer who skips the form.
+
+Extra services (food, car, accommodation, third-language guide, other) are written at the start of the booking note. They never change the price; staff quote them separately.
+
+`/stories` and `/news` split the articles of `/update`. Set "Shown under" on an article to move it. Every article ends with trips to the communities it names, otherwise the first four trips; the names are listed in `lib/website/sections.ts`. Trip pages build the timeline and folds from the headings and times in the description (`lib/website/trip-program.ts`); text without them is shown as written.

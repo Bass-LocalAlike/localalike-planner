@@ -4,6 +4,8 @@ import { eligible, today, validDay } from "./requests";
 import { dayLabel, esc, icon, image, layout, link, optionText, pages, price, safeImage, type RenderContext } from "./render";
 import type { pageWindow } from "../list-pager";
 import type { Details, TravellerTrip } from "./traveller";
+import { TRAVELLERS } from "./traveller-form";
+import { travellersOpen } from "./travellers";
 
 export const MY_TRIPS = "/api/site/requests";
 export type MyTripsView = "upcoming" | "history" | "details";
@@ -59,6 +61,9 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
     try { own = JSON.parse(images || "[]") as string[]; } catch { /* keep the trip's own photo */ }
     return [...own, ...(ctx.site.trips.find((trip) => trip.slug === slug)?.images || [])].map(safeImage).find((src) => src && communityPhoto(src)) || "";
   };
+  /** Paid and not yet travelled: the customer can send or change who is travelling. */
+  const travellers = (order: { id: string; payment: string; handling?: string; day: string }, sent: boolean) =>
+    order.payment !== "pending" && travellersOpen(order) ? `<a class="btn ${sent ? "btn-soft" : "btn-brand"}" href="${TRAVELLERS}?order=${esc(order.id)}${lang.replace("&", "&amp;")}">${icon("users")}${sent ? "Edit traveller details" : "Fill in traveller details"}</a>` : "";
   function row(item: TravellerTrip) {
     const past = data.tab === "history";
     if (item.source === "order") {
@@ -71,7 +76,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
         : gone ? [["Travelled", "เดินทางแล้ว"], "good", "", 3]
         : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]
         : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2];
-      return card({ slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: "", past });
+      return card({ slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent), past });
     }
     const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
     const [status, tone, done]: [Step, Tone, number] =
@@ -89,7 +94,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
       : paid === "failed" || paid === "expired" ? t("Contact Local Alike to restart payment.", "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง")
       : !l.share && validDay(l.day) && !short ? t("Our team is preparing your itinerary and price.", "ทีมงานกำลังเตรียมแผนการเดินทางและราคาให้คุณ") : "";
     const action = !active ? "" : !l.confirmed ? "confirm" : data.payments && !paid ? "pay" : "";
-    const actions = (action ? `<form method="post" action="${MY_TRIPS}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
+    const actions = travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent) + (action ? `<form method="post" action="${MY_TRIPS}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
       + (l.share ? `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View itinerary or quotation", "ดูแผนการเดินทางหรือใบเสนอราคา")}</a>` : "");
     return card({ slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"]], done, actions, past });
   }
