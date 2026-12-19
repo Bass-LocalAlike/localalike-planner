@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Google sign-in required for My trips and buying · 20 December 2026
+
+Live. PR #459, source `47067dc68525fe60bc5185e9891b748de6b378af`, Worker `localalike-planner-web` version `1414fd61-cb41-41b9-bdc7-3f310ba8109d` at 100%. Rollback: version `2f74acfa-d1bd-4aca-b16c-22393fbf92f3` (PR #457). No schema, binding, variable or secret change. Checked at 0% and again at 100%: My trips and its actions are locked without an account, and a trip page shows the Google button instead of the buy button. Not checked: a real sign-in followed by a real payment on production.
+
 ## Customer Google sign-in is on · 20 December 2026
 
 Live. PR #457, source `3df0bba9d287b7806ca4bd0d2384060aad96638b`, Worker `localalike-planner-web` version `2f74acfa-d1bd-4aca-b16c-22393fbf92f3` at 100%. Rollback: version `4974c593-985c-4ab8-8570-d6831620c842` (PR #455), where customers pay without signing in. One variable changed: `SITE_GOOGLE_SIGN_IN` is `on`. No secret, binding or schema change.

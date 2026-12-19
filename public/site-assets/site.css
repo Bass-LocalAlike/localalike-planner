@@ -5481,3 +5481,14 @@ button.traveller-off:not(.thumb):hover {
     justify-content: center;
   }
 }
+
+/* Home tiles: leave the words printed along the bottom of some photos outside the frame. */
+.tile .tile-crop {
+  object-position: center 28%;
+}
+@media (max-width: 760px) {
+  .tile .tile-crop {
+    height: 148%;
+    object-position: center top;
+  }
+}
