@@ -4,9 +4,11 @@ import { attachSession, createOrder, markCheckoutFailed, newOrderId, validateCus
 import { StripeError, createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { publicSite } from "@/lib/website/store";
+import { linkOrder, travellerCookie, travellerOf } from "@/lib/website/traveller";
+import { key } from "@/lib/website/requests";
 
 export const dynamic = "force-dynamic";
-const redirect = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+const redirect = (location: string, cookie = "") => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
 
 /**
  * Public: a visitor submits the booking form on a trip page. The price is computed here from
@@ -40,7 +42,10 @@ export async function POST(request: Request) {
     try {
       const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${base}/booking/success?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
-      return redirect(session.url);
+      // My trips is a convenience: if it cannot be updated, the visitor still goes on to pay.
+      const traveller = travellerOf(request) || key();
+      const linked = await linkOrder(traveller, id).then(() => true, () => false);
+      return redirect(session.url, linked ? travellerCookie(traveller) : "");
     } catch (error) {
       await markCheckoutFailed(id).catch(() => undefined);
       throw error;

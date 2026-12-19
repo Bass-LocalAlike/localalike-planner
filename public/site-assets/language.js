@@ -70,7 +70,9 @@
     const code = document.querySelector("input[name=code]");
     if (code) code.placeholder = "รหัสใช้ครั้งเดียว";
   }
-  if (lang === "th")
+  // Also used by site.js after it replaces part of a page.
+  const keep = (window.laKeepLanguage = () => {
+    if (lang !== "th") return;
     for (const a of document.links) {
       if (
         a === toggle ||
@@ -84,4 +86,6 @@
       u.searchParams.set("lang", "th");
       a.href = u.href;
     }
+  });
+  keep();
 })();

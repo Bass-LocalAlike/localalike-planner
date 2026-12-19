@@ -1,8 +1,24 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Public website: province map, My trips, booking form · 19 December 2026
+
+Not deployed. Branch `feat/site-trips-map`. Adds `/map`, a full My trips page (upcoming, history, saved details), a shorter booking form, a date picker in the site's language, story layouts for content pages, and list filters that do not move the page. Three D1 tables are created on first use: `website_order_profiles`, `website_profiles` and `website_claims`; existing tables are not changed. No binding or secret change. Reverting the Worker version is safe: older versions ignore these tables. See [WEBSITE.md](WEBSITE.md) and [WEBSITE-JOURNEYS.md](WEBSITE-JOURNEYS.md).
+
+## Steady pages while reloading, KPI combined view · 19 December 2026
+
+Live. PR #437, source `d361769931d5016a4948a4472b64249cc7d31e8e`, Worker `localalike-planner-web` version `198dbe19-bb4f-46c8-bdff-e2b5c31405c5` at 100%. Rollback: version `9db45c51-3364-412f-93bb-596f85ab5f35` (PR #436). No schema, binding or secret change.
+
+Pages keep their rows on screen while new ones load, and the scrollbar space is always reserved, so boxes no longer jump. The KPI combined view honours the project grants a person already has; it grants nobody new access.
+
+Checked: at 0% with the version override and again at 100%, `/`, `/site` and `/site/trips` returned 200 with the new stylesheet, and `/api/me` and `/api/sales-pipeline` returned 401 unsigned. Not checked: anything behind sign-in on production.
+
+## Operations and milestone paging · 19 December 2026
+
+Superseded by PR #437. PR #436, source `9cdc564`, version `9db45c51-3364-412f-93bb-596f85ab5f35`. Rollback at the time: `f604d9c8-15f8-442f-b8cc-081495ca28ba` (PR #433).
+
 ## Unified shell redesign, paged sales lists and a sales read cache · 19 December 2026
 
-Live. PR #433, source `b2a8d52e5fba8e29149f494bf03f3adec9beee1c`, Worker `localalike-planner-web` version `f604d9c8-15f8-442f-b8cc-081495ca28ba` at 100%. Rollback: version `e8affd80-f257-43d8-8234-828ae89ae62e` (source `b63db46`, PR #431). No schema, binding or secret change.
+Superseded by PR #436. PR #433, source `b2a8d52e5fba8e29149f494bf03f3adec9beee1c`, Worker `localalike-planner-web` version `f604d9c8-15f8-442f-b8cc-081495ca28ba` at 100%. Rollback: version `e8affd80-f257-43d8-8234-828ae89ae62e` (source `b63db46`, PR #431). No schema, binding or secret change.
 
 What changed: one shell and palette across the back office (light and true-black dark), full-page record editors for Website, Bookings and the pipeline record, names shown in full. Sales pipeline and Itinerary draw 20 rows per page and hold a loading card for 3 seconds on a page change (a deliberate pause; the rows are already in the browser). Sales reads share one loaded dataset per Worker instance for 5 seconds: `SALES_READ_CACHE_MS` sets it, `0` turns it off, the contract still filters per request, writes clear it, and the browser that just saved asks for fresh data for 15 seconds with `?fresh=1`.
 

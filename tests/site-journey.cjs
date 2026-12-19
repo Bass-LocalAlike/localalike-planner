@@ -61,7 +61,27 @@ function load(file) {
   );
   return out;
 }
+// Placeholder values in the shape Stripe uses; the test never reaches Stripe.
+process.env.STRIPE_SECRET_KEY="sk_test_"+"x".repeat(30);process.env.STRIPE_WEBHOOK_SECRET="whsec_"+"x".repeat(30)
 async function test() {
+  // An older database gets the corrected wording once; text edited in Planner is left alone.
+  {
+    const {seedSite}=load(path.resolve("lib/website/model.ts")), fresh=()=>{cache.delete(path.resolve("lib/website/store.ts"));return load(path.resolve("lib/website/store.ts"))}
+    const A="Have access to community tourism funds.", B="Community funding received from credit and sponsorships.", row=id=>db.prepare("SELECT data_json FROM website_content WHERE id=?").get(id).data_json
+    const put=(id,text,by)=>db.prepare("UPDATE website_content SET data_json=?,updated_by=? WHERE id=?").run(text,by,id)
+    assert.ok(!JSON.stringify(seedSite()).includes("13 ปี"))
+    await fresh().readDocs()
+    const story=row("page:our-story"), home=row("settings:main")
+    assert.ok(story.indexOf(B)<story.indexOf(A)&&story.indexOf("20 million")<story.indexOf(B)&&story.indexOf("1,500 people")<story.indexOf(A))
+    const oldStory=story.replace(A,"@@").replace(B,A).replace("@@",B), oldHome=home.replaceAll("15 ปี","13 ปี")
+    put("page:our-story",oldStory,"");put("settings:main",oldHome,"")
+    await fresh().readDocs();await fresh().readDocs()
+    assert.equal(row("page:our-story"),story);assert.equal(row("settings:main"),home)
+    put("page:our-story",oldStory,"staff");put("settings:main",oldHome,"staff")
+    await fresh().readDocs()
+    assert.equal(row("page:our-story"),oldStory);assert.equal(row("settings:main"),oldHome)
+    put("page:our-story",story,"");put("settings:main",home,"");cache.clear()
+  }
   const client = load("app/api/site/requests/route.ts"),
     sales = load("app/api/website/requests/route.ts"),
     proposal = load("app/proposal/[key]/route.ts");
@@ -281,12 +301,63 @@ async function test() {
   const visitor="b".repeat(32), ask=db.prepare("INSERT INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,created,order_id) VALUES(?,?,?,?,?,2,3,'n',?,'p','','Mine',?,?)")
   for(let i=0;i<25;i++)ask.run("mine"+i,visitor,i?"private":"interest","shared","2099-02-02","m"+i,i,i===1?order:"")
   ask.run("other","c".repeat(32),"interest","shared","2099-02-02","o",99,"")
+  db.exec("UPDATE website_requests SET minimum=5 WHERE id='mine0'")
   const mine=async page=>{const r=new Request(origin+"/?page="+page);r.cookies={get:()=>({value:visitor})};return (await client.GET(r)).text()}
   const one=await mine(1),two=await mine(2)
-  assert.equal(one.split("<article>").length-1,20);assert.equal(two.split("<article>").length-1,5)
-  assert.ok(one.includes("Older")&&!one.includes("Newer")&&two.includes("Newer")&&!two.includes("Older"))
-  assert.ok(two.includes("4 / 3 interested")&&two.includes("Payment received"))
+  const cards=html=>html.split('<li class="booking">').length-1
+  assert.equal(cards(one),20);assert.equal(cards(two),5)
+  assert.ok(one.includes("page=2")&&!one.includes('rel="prev"')&&two.includes('rel="prev"')&&!two.includes('rel="next"'))
+  assert.ok(two.includes("4 / 5 interested")&&two.includes("Payment received"))
   db.exec("DELETE FROM website_requests WHERE profile IN ('"+visitor+"','"+"c".repeat(32)+"')")
+  // Paid bookings, history and saved details belong to one device cookie.
+  const own="d".repeat(32), open=async(p,q="")=>{const r=new Request(origin+"/"+q);r.cookies={get:()=>({value:p})};return client.GET(r)}
+  const traveller=load(path.resolve("lib/website/traveller.ts"))
+  assert.equal(cards(await (await open(own)).text()),0)
+  const claim=(number,email,p=own)=>post({action:"claim",order:number,email},p)
+  assert.match((await claim(order,"wrong@example.invalid")).headers.get("location"),/notice=missing/)
+  assert.equal(cards(await (await open(own)).text()),0,"a wrong email never opens a booking")
+  assert.match((await claim(order.toLowerCase()," Order@Example.invalid ")).headers.get("location"),/notice=added/)
+  const claimed=await (await open(own)).text()
+  assert.ok(cards(claimed)===1&&claimed.includes(order)&&claimed.includes("Payment received"))
+  assert.equal(await traveller.travellerDetails(own),null,"a claimed booking does not reveal its phone or email")
+  assert.ok(!claimed.includes("order@example.invalid")&&!claimed.includes("0812345678"))
+  for(let i=0;i<8;i++)await claim("LA-990101-0000000"+i,"guess@example.invalid")
+  assert.match((await claim("LA-990101-00000009","guess@example.invalid")).headers.get("location"),/notice=busy/)
+  const old=orders.newOrderId("2000-01-01")
+  await orders.createOrder(old,trip,{quantity:1,unitAmount:10000,amount:10000,currency:"thb",travelDate:"2000-01-02",optionLabel:"2 January 2000"},{name:"Owner",email:"own@example.invalid",phone:"0899999999",note:""})
+  await traveller.linkOrder(own,old)
+  assert.ok(!(await (await open(own)).text()).includes(old))
+  assert.ok((await (await open(own,"?view=history")).text()).includes(old))
+  assert.ok((await (await open(own,"?view=history&lang=th")).text()).includes("2 ม.ค. 2543"))
+  assert.equal((await (await open(own,"?contact=1")).json()).email,"own@example.invalid")
+  assert.deepEqual(await (await open("","?contact=1")).json(),{})
+  assert.match((await open(own,"?contact=1")).headers.get("cache-control"),/no-store/)
+  assert.match((await post({action:"details",name:"",email:"x",phone:"1"},own)).headers.get("location"),/notice=invalid/)
+  assert.match((await post({action:"details",name:"<b>New</b>",email:"new@example.invalid",phone:"0800000000"},own)).headers.get("location"),/notice=saved/)
+  const kept=await (await open(own,"?view=details")).text()
+  assert.ok(kept.includes("new@example.invalid")&&kept.includes("&lt;b&gt;New")&&!kept.includes("<b>New"))
+  assert.equal((await (await open("e".repeat(32),"?contact=1")).json()).email,undefined,"another device sees nothing")
+  await post({action:"forget"},own)
+  assert.equal((await (await open(own,"?contact=1")).json()).email,"own@example.invalid")
+  db.exec("DELETE FROM website_order_profiles");db.prepare("DELETE FROM website_orders WHERE id=?").run(old)
+  // Starting a payment remembers the booking on that device, and a failure there never blocks paying.
+  const checkout=load("app/api/site/checkout/route.ts"),payable={...product,slug:trip.slug,minimum:1,rates:[],bookingUrl:""}
+  const held=(await store.readDoc("trip:"+trip.slug)).revision
+  await store.saveDoc("fixture",{kind:"trip",revision:held,data:{...payable,published:true}})
+  const realFetch=globalThis.fetch
+  globalThis.fetch=async()=>Response.json({id:"cs_test_fixture",url:"https://checkout.stripe.com/c/pay/cs_test_fixture"})
+  try{
+    const pay=()=>checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day,name:"Payer",email:"payer@example.invalid",phone:"0811111111"})}))
+    const paying=await pay()
+    assert.match(paying.headers.get("location"),/^https:\/\/checkout\.stripe\.com/,paying.headers.get("location"))
+    const device=traveller.travellerId(paying.headers.get("set-cookie").split(";")[0].split("=")[1])
+    assert.ok((await (await open(device)).text()).includes("Waiting for payment"))
+    const prepared=stubs["cloudflare:workers"].env.DB.prepare
+    stubs["cloudflare:workers"].env.DB.prepare=sql=>{if(sql.includes("INTO website_order_profiles"))throw Error("down");return prepared(sql)}
+    const still=await pay();stubs["cloudflare:workers"].env.DB.prepare=prepared
+    assert.match(still.headers.get("location"),/^https:\/\/checkout\.stripe\.com/);assert.equal(still.headers.get("set-cookie"),null)
+  }finally{globalThis.fetch=realFetch}
+  db.exec("DELETE FROM website_order_profiles;DELETE FROM website_orders WHERE customer_email='payer@example.invalid'")
   const handled=await orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"contacted",staffNote:"follow up"})
   assert.equal(handled.handling,"contacted")
   await assert.rejects(()=>orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"cancelled"}))

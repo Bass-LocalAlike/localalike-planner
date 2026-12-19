@@ -25,6 +25,7 @@ async function database() {
   return db;
 }
 
+export const orderTable = async () => void (await database());
 export type Customer = { name: string; email: string; phone: string; note: string };
 const field = (value: unknown, label: string, max: number, required: boolean) => {
   const text = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim() : "";

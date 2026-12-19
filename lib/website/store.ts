@@ -4,6 +4,13 @@ import { ContentError, DOC_KINDS, assembleSite, docId, seedDocs, seedSite, valid
 
 type Row = { id: string; kind: string; revision: number; data_json: string; updated_by: string; updated_at: string };
 let ready: Promise<void> | null = null;
+const ACCESS = "Have access to community tourism funds.", FUNDING = "Community funding received from credit and sponsorships.";
+/** Wording corrected after the import. Touches only text nobody has edited in Planner, and does nothing once applied. */
+const CORRECTIONS: [sql: string, ...values: string[]][] = [
+  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "13 ปี", "15 ปี"],
+  // The two captions were under each other's figure; "access" belongs to 1,500 people, which comes second.
+  ["UPDATE website_content SET data_json=replace(replace(replace(data_json,?1,'@@swap@@'),?2,?1),'@@swap@@',?2) WHERE id='page:our-story' AND updated_by='' AND instr(data_json,?1)>0 AND instr(data_json,?1)<instr(data_json,?2)", ACCESS, FUNDING],
+];
 
 /** Creates the table once per server instance and fills it from the imported seed when empty. */
 async function database() {
@@ -13,6 +20,7 @@ async function database() {
     await db.prepare("CREATE TABLE IF NOT EXISTS website_content (id TEXT PRIMARY KEY,kind TEXT NOT NULL,revision INTEGER NOT NULL,data_json TEXT NOT NULL,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL)").run();
     const count = await db.prepare("SELECT COUNT(*) AS total FROM website_content").first<{ total: number }>();
     if (!count?.total) await db.batch(seedDocs().map((doc) => db.prepare("INSERT OR IGNORE INTO website_content (id,kind,revision,data_json,updated_by,updated_at) VALUES (?,?,0,?,'','')").bind(doc.id, doc.kind, JSON.stringify(doc.data))));
+    else await db.batch(CORRECTIONS.map(([sql, ...values]) => db.prepare(sql).bind(...values)));
   })().catch((error) => { ready = null; throw error; });
   await ready;
   return db;
