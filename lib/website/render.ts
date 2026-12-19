@@ -27,7 +27,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "15";
+export const ASSET_VERSION = "16";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -504,7 +504,7 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
   const view = pageOf(shown.length, query),
     filtered = !!(region || kind || term || date || budget);
   const body = `<header class="page-head"><h1>All experiences</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-<div id="live" class="live">${finder(ctx, query, true)}<div class="list-tools">${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,kind === "Group Tour" ? "/trips" : "/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ทัวร์แบบกลุ่ม":"Group tours"}</a>`:""}<a class="chip chip-line" href="${link(ctx,"/map")}">${icon("pin")}${ctx.thai?"เลือกจากแผนที่":"Choose on the map"}</a></div>${activityChips(ctx, term)}<div id="list" aria-live="polite" class="block-head"><b>${shown.length} ${shown.length === 1 ? "experience" : "experiences"}</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
+<div id="live" class="live">${finder(ctx, query, true)}<div class="list-tools">${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,kind === "Group Tour" ? "/trips" : "/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ไปเป็นกลุ่ม":"Group tours"}</a>`:""}<a class="chip chip-line" href="${link(ctx,"/map")}">${icon("pin")}${ctx.thai?"เลือกจากแผนที่":"Choose on the map"}</a></div>${activityChips(ctx, term)}<div id="list" aria-live="polite" class="block-head"><b>${shown.length} ${shown.length === 1 ? "experience" : "experiences"}</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
 ${shown.length && found.near ? `<p class="notice">No single trip has everything you typed. These come closest.</p>` : ""}${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : `<div class="panel empty"><p>${filtered ? "ไม่พบประสบการณ์ที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง" : "ยังไม่มีทริปในหมวดนี้"}</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}</div>
 ${briefs(ctx)}${contactPanel(ctx)}`;
   return {

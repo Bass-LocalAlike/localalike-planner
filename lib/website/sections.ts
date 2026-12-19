@@ -28,10 +28,11 @@ export const extrasField = (picked: string[] = [], detail = "") => `<details cla
 
 const nameIn = (lang: LanguageCode | undefined, names: Record<LanguageCode, string>) => names[lang || "en"];
 export const activityWords = (ctx: RenderContext) => `<datalist id="finder-words">${offered(ctx.site.trips).map((a) => `<option class="word" value="${esc(nameIn(ctx.lang, a.names))}"></option>`).join("")}</datalist>`;
-export const activityChips = (ctx: RenderContext, term: string) => `<nav class="activity-chips" aria-label="Suggested activities">${offered(ctx.site.trips).map((a) => {
-  const name = nameIn(ctx.lang, a.names);
-  return `<a class="chip chip-line" href="${link(ctx, "/trips?q=" + encodeURIComponent(name))}"${term === name.toLowerCase() ? ' aria-current="true"' : ""}>${esc(name)}</a>`;
-}).join("")}</nav>`;
+const FIRST_ACTIVITIES = 6; // what a phone shows before "All activities"
+export const activityChips = (ctx: RenderContext, term: string) => {
+  const list = offered(ctx.site.trips).map((a) => a.names[ctx.lang || "en"]), picked = list.findIndex((name) => name.toLowerCase() === term);
+  return `<nav class="activity-chips" aria-label="Suggested activities">${list.length > FIRST_ACTIVITIES ? `<input type="checkbox" id="all-activities"${picked >= FIRST_ACTIVITIES ? " checked" : ""}>` : ""}${list.map((name, i) => `<a class="chip chip-line${i < FIRST_ACTIVITIES ? "" : " is-more"}" href="${link(ctx, "/trips?q=" + encodeURIComponent(name))}"${i === picked ? ' aria-current="true"' : ""}>${esc(name)}</a>`).join("")}${list.length > FIRST_ACTIVITIES ? '<label class="chip-more" for="all-activities"><span>All activities</span><span>Fewer activities</span></label>' : ""}</nav>`;
+};
 /** Home tiles named after an activity open the trips that have it, not the whole list. */
 export function tileHref(tile: { title: string; href: string }) {
   if (tile.href !== "/trips") return tile.href;

@@ -5,6 +5,8 @@ type Row = [th: string, ko: string, vi: string, ms: string, zh: string, ja: stri
 
 export const JOURNEY: Record<string, Row> = {
   // Selling the experience
+  "All activities": ["ดูกิจกรรมทั้งหมด", "모든 활동 보기", "Xem tất cả hoạt động", "Semua aktiviti", "查看全部活动", "すべてのアクティビティ", "सभी गतिविधियाँ", "Все занятия"],
+  "Fewer activities": ["ย่อรายการ", "간단히 보기", "Thu gọn", "Ringkaskan", "收起", "閉じる", "कम दिखाएँ", "Свернуть"],
   "What or where": ["อยากทำอะไร ที่ไหน", "무엇을, 어디서", "Làm gì, ở đâu", "Apa atau di mana", "想体验什么、去哪里", "何を、どこで", "क्या या कहाँ", "Что или где"],
   "e.g. trekking, Chiang Mai": ["เช่น เดินป่า เชียงใหม่", "예: 트레킹 치앙마이", "VD: trekking Chiang Mai", "cth. trekking Chiang Mai", "如：徒步 清迈", "例：トレッキング チェンマイ", "जैसे ट्रेकिंग चियांग माई", "напр. треккинг Чиангмай"],
   "Find experiences": ["ค้นหา", "체험 찾기", "Tìm trải nghiệm", "Cari pengalaman", "查找体验", "体験を探す", "अनुभव खोजें", "Найти впечатления"],
