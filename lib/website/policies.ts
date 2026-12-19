@@ -31,7 +31,7 @@ export type PolicyDoc = {
 
 export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Settings["contact"]): PolicyDoc {
   const email = contact.email || "booking@localalike.com";
-  const address = contact.address || "582/27 Soi Pho Pan, Yaek 21, Din Daeng, Bangkok 10400, Thailand";
+  const address = contact.address || "Local Alike Co., Ltd. 22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250, Thailand";
   const isThai = lang === "th";
 
   if (slug === "privacy-policy") {
@@ -41,12 +41,12 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
         eyebrow: "นโยบายและกฎหมาย",
         title: "นโยบายความเป็นส่วนตัว (PDPA)",
         updated: "อัปเดตล่าสุด: ธันวาคม 2569",
-        summary: "บริษัท โลคอล อไลค์ จำกัด ให้ความสำคัญกับการคุ้มครองข้อมูลส่วนบุคคลของคุณตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) และมาตรฐานสากล",
+        summary: "บริษัท โลเคิล อไลค์ จำกัด ให้ความสำคัญกับการคุ้มครองข้อมูลส่วนบุคคลของคุณตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) และมาตรฐานสากล",
         sections: [
           {
             heading: "1. ผู้ควบคุมข้อมูลส่วนบุคคล",
             paragraphs: [
-              `บริษัท โลคอล อไลค์ จำกัด (Local Alike Co., Ltd.) ที่อยู่ ${address} อีเมลติดต่อ ${email} ทำหน้าที่เป็นผู้ควบคุมข้อมูลส่วนบุคคลสำหรับการจองทริป การขอใบเสนอราคา และการให้บริการผ่านเว็บไซต์นี้`,
+              `บริษัท โลเคิล อไลค์ จำกัด (Local Alike Co., Ltd.) ที่อยู่ ${address} อีเมลติดต่อ ${email} ทำหน้าที่เป็นผู้ควบคุมข้อมูลส่วนบุคคลสำหรับการจองทริป การขอใบเสนอราคา และการให้บริการผ่านเว็บไซต์นี้`,
             ],
           },
           {
@@ -55,6 +55,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
             bullets: [
               "ข้อมูลระบุตัวตนและข้อมูลติดต่อ: ชื่อ-นามสกุล อีเมล หมายเลขโทรศัพท์ และข้อกำหนดพิเศษด้านอาหารหรือสุขภาพที่คุณแจ้ง",
               "ข้อมูลการจองและการเดินทาง: รายละเอียดทริป วันเดินทาง จำนวนผู้เดินทาง หมายเลขการจอง และประวัติคำขอในหน้าทริปของฉัน",
+              "ข้อความแชท: ชื่อ ช่องทางติดต่อที่คุณให้ไว้ และข้อความที่คุณส่งถึงทีมงานผ่านแชทบนเว็บไซต์",
               "ข้อมูลการชำระเงิน: ประมวลผลผ่านผู้ให้บริการชำระเงินที่ได้รับมาตรฐานความปลอดภัย (Stripe) โดยเว็บไซต์ของเราไม่จัดเก็บหมายเลขบัตรเครดิตหรือรหัส CVV ของคุณ",
               "ข้อมูลทางเทคนิค: ค่าภาษาที่เลือก คุกกี้ที่จำเป็นต่อการใช้งาน และบันทึกความปลอดภัยของระบบ",
             ],
@@ -121,6 +122,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
           bullets: [
             "Identity & Contact Data: full name, email address, phone number, and any dietary or accessibility notes you choose to share.",
             "Booking & Trip Data: selected itineraries, travel dates, traveller counts, booking references, and requests stored under My Trips.",
+            "Chat messages: your name, any contact details you give, and the messages you send our team in the website chat.",
             "Payment Processing: online payments are processed securely by Stripe. Local Alike never stores your full card number or CVV.",
             "Technical Data: language preferences, strictly necessary session cookies, and security logs.",
           ],
@@ -268,7 +270,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
         {
           heading: "1. คำมั่นสัญญา: เราไม่ขายข้อมูลส่วนบุคคลของคุณ",
           paragraphs: [
-            "บริษัท โลคอล อไลค์ จำกัด (Local Alike) ไม่ขาย (Do Not Sell) และไม่แบ่งปัน (Do Not Share) ข้อมูลส่วนบุคคลของคุณเพื่อการโฆษณาแบบติดตามข้ามบริบท (Cross-Context Behavioral Advertising) หรือเพื่อแลกกับค่าตอบแทนทางการเงินใด ๆ",
+            "บริษัท โลเคิล อไลค์ จำกัด (Local Alike) ไม่ขาย (Do Not Sell) และไม่แบ่งปัน (Do Not Share) ข้อมูลส่วนบุคคลของคุณเพื่อการโฆษณาแบบติดตามข้ามบริบท (Cross-Context Behavioral Advertising) หรือเพื่อแลกกับค่าตอบแทนทางการเงินใด ๆ",
           ],
         },
         {

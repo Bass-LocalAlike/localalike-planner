@@ -39,6 +39,8 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
 export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
+/** Used until staff save their own; settings stored before this field existed do not have it. */
+export const MAILING_ADDRESS = "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310";
 export type Settings = {
   tagline: string;
   hero: { title: string; accent: string; subtitle: string; image: string; imageAlt: string };
@@ -49,7 +51,7 @@ export type Settings = {
   beyond: { name: string; tag: string; text: string; href: string }[];
   story: { heading: string; quote: string; text: string; image: string; imageAlt: string };
   partners: string[];
-  contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string };
+  contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string; mailing?: string };
   languages?: LanguageSetting[];
 };
 export type DocKind = "settings" | "trip" | "post" | "page";
@@ -87,7 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   story: { heading: "เริ่มจากคำถามเดียว", quote: "ทำไมคนต้องทิ้งบ้านเกิด เพื่อมาทำงานในกรุงเทพฯ?", text: "คำถามนั้นคือจุดเริ่มต้นของ Local Alike กิจการเพื่อสังคมที่ช่วยให้ชุมชนเติบโตจากภายในผ่านการท่องเที่ยวโดยชุมชน เราทำงานเคียงข้างคนในพื้นที่ เปลี่ยนวัฒนธรรม ภูมิปัญญา และวิถีชีวิต ให้เป็นประสบการณ์เดินทางที่มีความหมาย\n\nเมื่อชุมชนอยู่ดีได้ที่บ้าน การเดินทางก็เป็นมากกว่าทริป", image: CDN + "48c780f4-0852-4cd6-aaab-d40ac4eeddd1/PR_Local+Alike_13+%282%29.jpg", imageAlt: "ชายสูงวัยและหญิงสาวนั่งทำร่มกระดาษด้วยกันในเพิงไม้" },
   partners: ["AirAsia", "Agoda", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP", "DASTA"],
-  contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400" },
+  contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250", mailing: MAILING_ADDRESS },
   languages: DEFAULT_LANGUAGES,
 };
 
@@ -210,7 +212,7 @@ export function validateSettings(value: unknown): Settings {
     beyond: list(v.beyond, "Other businesses", 8, (raw, i) => { const b = record(raw, "Business"); return { name: text(b.name, `Business ${i + 1} name`, 60, true), tag: text(b.tag, `Business ${i + 1} tagline`, 80), text: text(b.text, `Business ${i + 1} text`, 400), href: safeUrl(b.href, `Business ${i + 1} link`, "link", true) }; }),
     story: { heading: text(story.heading, "Story heading", 120), quote: text(story.quote, "Story quote", 240), text: text(story.text, "Story text", 3000), image: safeUrl(story.image, "Story photo", "image"), imageAlt: text(story.imageAlt, "Story photo description", 300) },
     partners: list(v.partners, "Partners", 40, (p, i) => text(p, `Partner ${i + 1}`, 80, true)),
-    contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400) },
+    contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400), mailing: text(contact.mailing ?? MAILING_ADDRESS, "Mailing address", 400) },
     languages: validateLanguages(v.languages),
   };
 }

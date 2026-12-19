@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError } from "./model";
 import { orderTable, validOrderId, validateCustomer, type Order } from "./orders";
-import { requests, today, type Lead } from "./requests";
+import { key, requests, today, type Lead } from "./requests";
+import { moveChat } from "./chat";
 
 // A visitor's own bookings and saved contact details. There are no accounts: an opaque device
 // cookie names the profile, and only that cookie (or a one-time code from it) opens it.
@@ -72,6 +73,30 @@ export async function saveDetails(profile: string, input: { name: string; email:
 }
 export async function forgetDetails(profile: string) {
   await (await database()).prepare("DELETE FROM website_profiles WHERE profile=?").bind(profile).run();
+}
+
+// Eight characters without look-alikes: 32^8 possibilities, each code good for ten minutes and one use.
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const codeOf = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
+export async function transferCode(profile: string) {
+  const db = await database(), code = [...crypto.getRandomValues(new Uint8Array(8))].map((n) => CODE_LETTERS[n % 32]).join("");
+  await db.prepare("INSERT OR REPLACE INTO website_transfer(code,profile,expires) VALUES(?,?,?)").bind(code, profile, Date.now() + 600_000).run();
+  return code;
+}
+export async function hasNothing(profile: string) {
+  if (!profile) return true;
+  return !(await (await database()).prepare("SELECT 1 AS one FROM website_requests WHERE profile=?1 UNION ALL SELECT 1 FROM website_order_profiles WHERE profile=?1 UNION ALL SELECT 1 FROM website_profiles WHERE profile=?1 LIMIT 1").bind(profile).first());
+}
+/** My trips opens on one device at a time: using a code gives it a new name, which the old device does not know. */
+export async function moveProfile(code: string, current: string) {
+  const db = await database(), from = await db.prepare("DELETE FROM website_transfer WHERE code=? AND expires>? RETURNING profile").bind(codeOf(code), Date.now()).first<string>("profile");
+  if (!from) return "";
+  const to = key();
+  await db.batch(["website_requests", "website_order_profiles", "website_profiles"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(to, from)));
+  await moveChat(from, to);
+  // A chat started here before the move is kept when the other device had none.
+  if (current) await moveChat(current, to);
+  return to;
 }
 
 export type TravellerTrip =

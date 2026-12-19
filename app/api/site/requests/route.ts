@@ -29,7 +29,7 @@ import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
 import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trips";
 import { resolveLanguage } from "@/lib/website/language";
-import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, travellerCookie, travellerDetails, travellerId, travellerTrips } from "@/lib/website/traveller";
+import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerId, travellerTrips } from "@/lib/website/traveller";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
@@ -51,11 +51,11 @@ const error = (message: string, status = 400) =>
 async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   const url = new URL(req.url), query = url.searchParams, past = tab === "history";
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });
-  const [{ site }, mine, details, keys] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys()]);
+  const [{ site }, mine, details, keys, empty] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys(), hasNothing(p)]);
   const lang = resolveLanguage(query.get("lang"), req.cookies.get("la_site_lang")?.value, req.headers.get("accept-language"), site.settings);
   const html = renderMyTrips(
     { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
-    { known: !!p, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code },
+    { known: !!p, empty, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code },
   );
   return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
 }
@@ -101,24 +101,13 @@ export async function POST(req: NextRequest) {
       return back(result === "added" ? p : profile(req), result, thai, result === "added" ? "" : "details");
     }
     if (v("action") === "transfer" && profile(req)) {
-      const code = key();
-      await db
-        .prepare(
-          "INSERT OR REPLACE INTO website_transfer(code,profile,expires) VALUES(?,?,?)",
-        )
-        .bind(code, p, Date.now() + 600000)
-        .run();
+      const code = await transferCode(p);
       const next = new NextRequest(req.url.split("?")[0] + "?view=details" + (thai && thai !== "en" ? `&lang=${encodeURIComponent(thai)}` : ""), { headers: req.headers });
       return page(next, p, "details", code);
     }
-    if (v("action") === "connect" && !profile(req)) {
-      const linked = await db
-        .prepare(
-          "DELETE FROM website_transfer WHERE code=? AND expires>? RETURNING profile",
-        )
-        .bind(v("code"), Date.now())
-        .first<string>("profile");
-      return linked ? back(linked, "", thai) : error("Invalid or expired code.", 403);
+    if (v("action") === "connect" && (await hasNothing(profile(req)))) {
+      const moved = await moveProfile(v("code"), profile(req));
+      return moved ? back(moved, "moved", thai) : back(profile(req), "code", thai, "details");
     }
     if (v("action")) {
       const l = await db

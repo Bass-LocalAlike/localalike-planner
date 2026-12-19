@@ -1,6 +1,7 @@
 'use client';
 import WebsiteRequests from '../pipeline/website-requests';
 import WebsiteBookings from '../website/website-bookings';
+import WebsiteChats from '../website/website-chats';
 import '../website/website.css';
 import {useState} from 'react';
 import RequestWorkspace from '../assignments/request-workspace';
@@ -9,7 +10,7 @@ import {ArrowUpRight,Check,Clock3,Inbox,ClipboardList} from 'lucide-react';
 import {DEPARTMENTS,STRUCTURE_PAGES} from './company-structure';
 import './structure-workspace.css';
 export default function StructureWorkspace({page,canView,onNavigate,onInbox,actorEmail}:{actorEmail:string;page:string;canView:(page:string)=>boolean;onNavigate:(page:string)=>void;onInbox:()=>void}){
- const [selected,setSelected]=useState<string>('');
+ const [selected,setSelected]=useState<string>(''),[chats,setChats]=useState(false);
  const department=DEPARTMENTS.find(d=>d.hub===page||page.startsWith(d.id==='executive'?'Executive':d.id==='central'?'Central':d.id==='operations'?'Operations':d.id==='projects'?'Project':d.name));
  const salesPages=['Customers & Contacts','Proposals & Quotations','Bookings'];const context=department||(salesPages.includes(page)?DEPARTMENTS.find(d=>d.id==='sales'):page==='Company Support'?DEPARTMENTS.find(d=>d.id==='central'):page==='Tour Calendar'?DEPARTMENTS.find(d=>d.id==='operations'):undefined);
  const choice=DEPARTMENTS.find(d=>d.id===selected),description=STRUCTURE_PAGES.find(([name])=>name===page)?.[3];
@@ -19,7 +20,7 @@ export default function StructureWorkspace({page,canView,onNavigate,onInbox,acto
      <div style={{flexWrap:'wrap'}}>{['Sales Work Hub','Sales Pipeline','Bookings','Proposals & Quotations','Itinerary'].filter(t=>t!==page&&canView(t)).map(t=><button key={t} onClick={()=>onNavigate(t)}>{t==='Proposals & Quotations'?'Proposals':t}</button>)}</div>
    </div>
    <WebsiteRequests key={page} expanded={page==='Proposals & Quotations'} refresh={()=>{}}/>
-   {page==='Bookings' && <WebsiteBookings sales/>}
+   {page==='Bookings' && <div className="website-manager"><div className="wm-tabs" role="tablist" aria-label="Website bookings and chats">{[false,true].map(on=><button key={String(on)} role="tab" aria-selected={chats===on} className={chats===on?'active':''} onClick={()=>setChats(on)}>{on?'Website chats':'Website bookings'}</button>)}</div>{chats?<WebsiteChats/>:<WebsiteBookings sales/>}</div>}
 
  </section>;
  return <div className="structure-workspace"><header><p>{description}</p><span className="structure-state"><Clock3 size={14}/>{page==='Assign Work'?'Human acceptance required':'Updating · structure prepared'}</span></header>

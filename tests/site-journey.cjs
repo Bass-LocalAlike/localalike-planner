@@ -230,8 +230,41 @@ async function test() {
   assert.equal((await sales.GET()).status, 200);
   assert.equal((await post({action:"transfer"},token)).status,200);
   const code=db.prepare("SELECT code FROM website_transfer").get().code
-  assert.equal((await post({action:"connect",code})).status,303)
-  assert.equal((await post({action:"connect",code})).status,403)
+  // My trips opens on one device at a time: the code works once, moves everything and signs the first device out.
+  {
+    const owned=(p)=>db.prepare("SELECT count(*) AS n FROM website_requests WHERE profile=?").get(p).n, old=token
+    const had=owned(old); assert.ok(had>0); assert.match(code,/^[A-Z2-9]{8}$/)
+    const bad=await post({action:"connect",code:"AAAA-AAAA"}); assert.ok(bad.headers.get("location").includes("notice=code"))
+    const moved=await post({action:"connect",code:(code.slice(0,4)+"-"+code.slice(4)).toLowerCase()}), next=/la-traveller=([a-f0-9]{32})/.exec(moved.headers.get("set-cookie"))[1]
+    assert.equal(moved.status,303); assert.notEqual(next,old); assert.equal(owned(next),had); assert.equal(owned(old),0)
+    assert.ok((await post({action:"connect",code})).headers.get("location").includes("notice=code"))
+    db.prepare("UPDATE website_requests SET profile=? WHERE profile=?").run(old,next) // the rest of this test goes on as the first device
+  }
+  // Live chat: a visitor sees only their own chat, staff answer it, and a repeated send is stored once.
+  {
+    const site=load(path.resolve("app/api/site/chat/route.ts")), staff=load(path.resolve("app/api/website/chats/route.ts"))
+    const json=(route,url,body,cookie="",from=origin)=>route.POST(new Request(origin+url,{method:"POST",headers:{origin:from,"content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)}))
+    const read=(cookie)=>site.GET(new Request(origin+"/api/site/chat",{headers:cookie?{cookie}:{}})).then(r=>r.json())
+    const hello={text:"Hello <b>there</b>",nonce:"nonce-0001",name:"Visitor",contact:"v@example.invalid",lang:"en",page:"/site"}
+    assert.equal((await json(site,"/api/site/chat",hello,"","https://elsewhere.invalid")).status,403)
+    assert.equal((await json(site,"/api/site/chat",{...hello,name:""})).status,400)
+    assert.equal((await json(site,"/api/site/chat",{...hello,text:"x".repeat(1001)})).status,400)
+    const first=await json(site,"/api/site/chat",hello), mine=first.headers.get("set-cookie").split(";")[0]
+    assert.equal(first.status,200); assert.equal((await first.json()).messages.length,1)
+    assert.equal((await (await json(site,"/api/site/chat",hello,mine)).json()).messages.length,1)
+    assert.deepEqual(await read(""),{started:false,messages:[]}); assert.deepEqual(await read("__Host-la-traveller="+"b".repeat(32)),{started:false,messages:[]})
+    const list=async f=>(await staff.GET(new Request(origin+"/api/website/chats?filter="+f))).json()
+    const waiting=await list("waiting"); assert.equal(waiting.waiting,1); assert.equal(waiting.chats[0].name,"Visitor"); assert.ok(!("profile" in waiting.chats[0]))
+    const id=waiting.chats[0].id
+    assert.equal((await json(staff,"/api/website/chats",{id,text:"Hi!",nonce:"nonce-0002"})).status,200)
+    assert.equal((await list("waiting")).waiting,0)
+    const seen=await read(mine); assert.equal(seen.messages.length,2); assert.equal(seen.messages[1].text,"Hi!"); assert.ok(!JSON.stringify(seen).includes("test@example.invalid"))
+    assert.equal((await json(staff,"/api/website/chats",{action:"status",id,status:"closed"})).status,200); assert.equal((await list("closed")).total,1)
+    await json(site,"/api/site/chat",{...hello,text:"One more thing",nonce:"nonce-0003"},mine); assert.equal((await list("waiting")).waiting,1)
+    let last; for(let i=0;i<12;i++) last=await json(site,"/api/site/chat",{...hello,nonce:"nonce-1"+String(i).padStart(3,"0")},mine)
+    assert.equal(last.status,429)
+    assert.equal((await staff.GET(new Request(origin+"/api/website/chats?id=missing"))).status,404)
+  }
   const render=load(path.resolve('lib/website/render.ts'))
   const site=model.assembleSite(await store.readDocs())
   const ctx={site,base:'/site',today:'2026-12-18',indexable:false,origin}
@@ -338,6 +371,8 @@ async function test() {
   assert.match((await open(own,"?contact=1")).headers.get("cache-control"),/no-store/)
   assert.match((await post({action:"details",name:"",email:"x",phone:"1"},own)).headers.get("location"),/notice=invalid/)
   assert.match((await post({action:"details",name:"<b>New</b>",email:"new@example.invalid",phone:"0800000000"},own)).headers.get("location"),/notice=saved/)
+  // "no-referrer" makes browsers send Origin: null with a form, which this page then refuses.
+  assert.equal((await open(own,"?view=details")).headers.get("referrer-policy"),"same-origin")
   const kept=await (await open(own,"?view=details")).text()
   assert.ok(kept.includes("new@example.invalid")&&kept.includes("&lt;b&gt;New")&&!kept.includes("<b>New"))
   assert.equal((await (await open("e".repeat(32),"?contact=1")).json()).email,undefined,"another device sees nothing")

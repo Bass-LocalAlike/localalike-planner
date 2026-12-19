@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
 import { ContentError } from "@/lib/website/model";
+import { waitingChats } from "@/lib/website/chat";
 import { listDocs, readDoc, saveDoc } from "@/lib/website/store";
 
 const headers = { "Cache-Control": "no-store" };
@@ -29,11 +30,12 @@ export async function GET(request: Request) {
       if (!doc) throw new ContentError("This item no longer exists. Reload the list.", 404);
       return NextResponse.json({ doc }, { headers });
     }
-    const [list, pipeline] = await Promise.all([
+    const [list, pipeline, chatsWaiting] = await Promise.all([
       listDocs({ kind: query.get("kind") || "", q: query.get("q") || "", source: query.get("source") || "", status: query.get("status") || "", page: Number(query.get("page")) || 0 }),
       pageAccess(user.email, "sales.pipeline"),
+      canBookings ? waitingChats().catch(() => 0) : 0,
     ]);
-    return NextResponse.json({ ...list, canEdit, canBookings, canRequests: canBookings && pipeline.view }, { headers });
+    return NextResponse.json({ ...list, canEdit, canBookings, canRequests: canBookings && pipeline.view, chatsWaiting }, { headers });
   } catch (error) { return failure(error); }
 }
 
