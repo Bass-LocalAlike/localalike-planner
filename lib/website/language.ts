@@ -24,7 +24,7 @@ const en: Record<string, string> = {
   แผนที่: "Map",
   เที่ยวกับเรา: "Travel with us",
   "เกี่ยวกับ Local Alike": "About Local Alike",
-  โครงการของเรา: "Our projects",
+  โครงการ: "Projects",
   นโยบายและกฎหมาย: "Legal & Privacy",
   "นโยบายความเป็นส่วนตัว (PDPA)": "Privacy Policy (PDPA)",
   นโยบายคุกกี้: "Cookie Policy",
