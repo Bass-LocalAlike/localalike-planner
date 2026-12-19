@@ -1,12 +1,11 @@
 // The new home page: one story told by scrolling. The page is complete without scripts;
 // home.js adds the movement, and only for visitors who have not asked for less of it.
-import { HERO_PHOTOS, IMPACTS, SAMPLE_REVIEWS, SERVICES, type Review } from "./home-content";
+import { HERO_PHOTOS, IMPACTS, SERVICES, type Review } from "./home-content";
 import { attractionCover, attractionRow, placeCount, provincePicker, tripRow } from "./attraction-pages";
 import { PROVINCES, placesByProvince, provinceOf, type Place } from "./map";
 import { optionDate, topicOf, type Post, type Trip } from "./model";
-import { localizeTrip } from "./language";
 import { activitiesOf, offered } from "./search";
-import { ASSET_VERSION, MAP_CREDIT, briefs, dayLabel, esc, icon, image, link, partnerLogo, phoneLabel, postDate, price, provinceArt, safeImage, tripCard, tripPath, finder, type RenderContext } from "./render";
+import { ASSET_VERSION, MAP_CREDIT, briefs, dayLabel, esc, icon, image, link, partnerLogo, phoneLabel, postDate, provinceArt, safeImage, tripCard, finder, type RenderContext } from "./render";
 
 const cover = (trip: Trip) => trip.images.map(safeImage).find(Boolean) || "";
 const photo = (src: string, width = 750, cls = "") => `<img loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ""} src="${esc(image(src, width))}" alt="">`;
@@ -57,20 +56,19 @@ function services(ctx: RenderContext) {
 
 // Photos in each column of the arch, from left to right.
 const ARCH = [2, 3, 1, 1, 1, 1, 3, 2], KEY = 3;
-function feels(ctx: RenderContext, samples: boolean) {
+function feels(ctx: RenderContext) {
   const { posts, trips, settings } = ctx.site;
-  const real: Review[] = posts.filter((p) => topicOf(p) === "review" && p.excerpt).slice(0, 12).map((p) => ({ name: p.title, role: p.role || "", text: p.excerpt, rating: p.rating || 0, image: safeImage(p.image), href: link(ctx, "/update/" + p.slug) }));
-  const made = !real.length && samples, list = made ? SAMPLE_REVIEWS : real;
+  const list: Review[] = posts.filter((p) => topicOf(p) === "review" && p.excerpt).slice(0, 12).map((p) => ({ name: p.title, role: p.role || "", text: p.excerpt, rating: p.rating || 0, image: safeImage(p.image), href: link(ctx, "/update/" + p.slug) }));
   const pool = [...new Set([...trips.map(cover), ...(settings.impacts?.length ? settings.impacts : IMPACTS).map((x) => x.image), ...HERO_PHOTOS])].filter(safeImage);
   let next = 0;
   const arch = ARCH.map((n, col) => `<div>${Array.from({ length: n }, () => `<img loading="lazy" decoding="async"${col === KEY ? ' class="is-key"' : ""} src="${esc(image(pool[next++ % pool.length], 750))}" alt="">`).join("")}</div>`).join("");
   const face = (r: Review) => (r.image ? `<img class="hp-face" loading="lazy" src="${esc(image(r.image, 300))}" alt="">` : `<span class="hp-face" aria-hidden="true">${esc(r.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2))}</span>`);
   const say = (r: Review, copy: boolean) => {
-    const inner = `${r.rating ? `<span class="hp-stars" role="img" aria-label="${r.rating} / 5">${"★".repeat(r.rating)}<i>${"★".repeat(5 - r.rating)}</i></span>` : ""}<q${made ? ' lang="en"' : ""}>${esc(r.text)}</q><span class="hp-who">${face(r)}<span><b>${esc(r.name)}</b><small>${esc(r.role)}</small></span></span>`;
+    const inner = `${r.rating ? `<span class="hp-stars" role="img" aria-label="${r.rating} / 5">${"★".repeat(r.rating)}<i>${"★".repeat(5 - r.rating)}</i></span>` : ""}<q>${esc(r.text)}</q><span class="hp-who">${face(r)}<span><b>${esc(r.name)}</b><small>${esc(r.role)}</small></span></span>`;
     return `<li${copy ? ' aria-hidden="true"' : ""}>${r.href ? `<a href="${r.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;
   };
   const times = list.length ? Math.max(2, 2 * Math.ceil(6 / list.length)) : 0;
-  return `<div class="hp-layer hp-feel"><div class="hp-arch" aria-hidden="true">${arch}</div><div class="hp-feel-head"><span class="hp-pill">Traveller reviews</span><h2>“FEELS the LOCAL”<span>in our travellers&#39; own words</span></h2></div>${list.length ? `<ul class="hp-says" data-way="1" data-speed="0.026" data-times="${times}" tabindex="0" aria-label="Traveller reviews">${Array.from({ length: times }, (_, n) => list.map((r) => say(r, n > 0)).join("")).join("")}</ul>` : ""}${made ? '<p class="hp-sample">Sample reviews for this preview</p>' : ""}</div>`;
+  return `<div class="hp-layer hp-feel"><div class="hp-arch" aria-hidden="true">${arch}</div><div class="hp-feel-head">${list.length ? '<span class="hp-pill">Traveller reviews</span>' : ""}<h2>“FEELS the LOCAL”${list.length ? "<span>in our travellers&#39; own words</span>" : ""}</h2></div>${list.length ? `<ul class="hp-says" data-way="1" data-speed="0.026" data-times="${times}" tabindex="0" aria-label="Traveller reviews">${Array.from({ length: times }, (_, n) => list.map((r) => say(r, n > 0)).join("")).join("")}</ul>` : ""}</div>`;
 }
 
 function impacts(ctx: RenderContext) {
@@ -106,8 +104,7 @@ function contact(ctx: RenderContext) {
 const dock = (ctx: RenderContext) => `<div class="hp-dock"><a class="hp-dock-bar" href="${link(ctx, "/trips")}" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hp-search"><span class="hp-dock-part">${icon("pin")}What or where</span><span class="hp-dock-part is-wide">${icon("compass")}Region</span><span class="hp-dock-part is-wide">${icon("calendar")}Travel date</span><span class="hp-dock-go">${icon("search")}<span>Find experiences</span></span></a></div>
 <div id="hp-search" class="hp-search" role="dialog" aria-modal="true" aria-label="Find experiences" hidden><button type="button" class="hp-search-close" aria-label="Close">${icon("close")}</button><div class="hp-search-in"><h2>Where do you want to go?</h2>${finder(ctx)}<p>Suggested activities</p><div class="hp-search-acts">${offered(ctx.site.trips).slice(0, 10).map((a) => `<a href="${link(ctx, "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))}">${esc(a.names[ctx.lang || "en"])}</a>`).join("")}</div></div></div>`;
 
-/** `samples` fills the review section with made-up reviews until there are real ones; only the preview asks for it. */
-export const homeBody = (ctx: RenderContext, samples = false) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}"><div class="hp">${hero(ctx)}
+export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}"><div class="hp">${hero(ctx)}
 <section class="hp-ab" data-stage="ab"><div class="hp-pin">${experiences(ctx)}${destinations(ctx)}<canvas class="hp-morph" aria-hidden="true"></canvas></div></section>
-<section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx, samples)}</div></section>
+<section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx)}</div></section>
 ${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}" defer></script>`;

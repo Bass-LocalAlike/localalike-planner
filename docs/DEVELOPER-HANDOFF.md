@@ -1,8 +1,19 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
-## New home page, as a preview · 20 December 2026
+## New home page · 20 December 2026
 
-In review, not released. The page is at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. The current home page does not change until the owner asks for it; to switch, return `homeBody` from `home` in `lib/website/render.ts`.
+In review, not released. `home` in `lib/website/render.ts` now returns `homeBody` from `lib/website/home-page.ts`. `/home-preview` still opens the same page, marked noindex, because the link was shared.
+
+- The old home page markup, its experience tiles, story block, banner, destination shortcuts and other-business list are gone, and so are their fields in Website > Home & contact. The saved values stay in the settings record, so a rollback to the version before this one shows the old page as it was.
+- The headline is in `hero()` in `home-page.ts`, not in settings. The former "Text under the headline" is now the description for search engines.
+- There are no sample reviews. Until an article is saved under Customer reviews, that section shows photos and its title only.
+- No schema, binding, variable or secret change.
+
+## New home page preview, attractions and map menu · 20 December 2026
+
+Live. PR #462, source `a84019857677cdc6359c659e45e0ebcf456483b9`, Worker `localalike-planner-web` version `1d555b2d-aab4-4b86-9190-7f0ae9e9c794` at 100%. Rollback: version `a5ef454f-ebb0-4574-b333-22c856eba6a7` (PR #461). Live checks passed at 0% and again at 100%.
+
+The new home page is only a preview, at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. It became the home page in the release above.
 
 - `lib/website/home-page.ts` is the markup, `public/site-assets/home.js` the movement and `home.css` the look. Without scripts, with reduced motion or on a very short screen every section is an ordinary block.
 - The province name beside the map is a menu with a search (`.prov-pick`, `provincePicker` in `lib/website/attraction-pages.ts`), shared with `/map`. It lists provinces that have trips or attractions, matches Thai and English names, and stays in step with the map. No names are printed on the maps: `site.js` shows the name of the province under the mouse or reached by keyboard.
@@ -10,7 +21,7 @@ In review, not released. The page is at `/home-preview` (`/site/home-preview` on
 - On first read, `lib/website/store.ts` adds `lib/website/attraction-seed.ts` (Red Lotus Lake) with `INSERT OR IGNORE`, so a later edit or hide by staff is kept. Its photo is served from Wikimedia Commons under CC BY-SA 4.0: keep the credit, or replace it with our own photo. After a rollback the old version ignores the new row.
 - Search engines: every public page has a canonical address and `hreflang` per language, attraction pages carry structured data (`lib/website/seo.ts`), and `/sitemap.xml` and `/robots.txt` answer on the localalike.com hosts only (404 elsewhere).
 - Website admin has new groups: Services, Impact cards and Moving photos. Until they are saved the page shows `lib/website/home-content.ts`.
-- Articles can be shown under Customer reviews, Awards or Partners (`/reviews`, `/awards`, `/partners`). They stay out of the journal. A review can carry a short line about the traveller and one to five stars. While there are no reviews, `/home-preview` shows ten made-up ones (`SAMPLE_REVIEWS`) under a visible "Sample reviews" note. `homeBody(ctx)` leaves them out unless its second argument is true, so never pass it for the real home page.
+- Articles can be shown under Customer reviews, Awards or Partners (`/reviews`, `/awards`, `/partners`). They stay out of the journal. A review can carry a short line about the traveller and one to five stars.
 - This release also changes every website page: the header is frosted, leaves while scrolling down and returns on the first move up (end of `site.css` and `site.js`), it carries a log in icon that opens My trips, and all buttons are fully rounded.
 - No schema, binding, variable or secret change.
 

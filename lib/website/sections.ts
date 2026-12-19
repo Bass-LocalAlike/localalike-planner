@@ -1,6 +1,6 @@
 // Parts of public pages: the trip timeline, extra services, story opener, articles and their trips.
 import { localizeAttraction, provinceById } from "./attractions";
-import { ACTIVITIES, offered } from "./search";
+import { offered } from "./search";
 import { EXTRAS } from "./extras";
 import { topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
 export { topicOf, type Topic };
@@ -34,22 +34,6 @@ export const activityChips = (ctx: RenderContext, term: string) => {
   const list = offered(ctx.site.trips).map((a) => a.names[ctx.lang || "en"]), picked = list.findIndex((name) => name.toLowerCase() === term);
   return `<nav class="activity-chips" aria-label="Suggested activities">${list.length > FIRST_ACTIVITIES ? `<input type="checkbox" id="all-activities"${picked >= FIRST_ACTIVITIES ? " checked" : ""}>` : ""}${list.map((name, i) => `<a class="chip chip-line${i < FIRST_ACTIVITIES ? "" : " is-more"}" href="${link(ctx, "/trips?q=" + encodeURIComponent(name))}"${i === picked ? ' aria-current="true"' : ""}>${esc(name)}</a>`).join("")}${list.length > FIRST_ACTIVITIES ? '<label class="chip-more" for="all-activities"><span>All activities</span><span>Fewer activities</span></label>' : ""}</nav>`;
 };
-/** Home tiles named after an activity open the trips that have it, not the whole list. */
-export function tileHref(tile: { title: string; href: string }) {
-  if (tile.href !== "/trips") return tile.href;
-  const found = ACTIVITIES.find((a) => [a.names.th, a.names.en, ...a.also.split("|")].some((word) => word.length > 3 && tile.title.toLowerCase().includes(word.toLowerCase())));
-  return found ? "/trips?q=" + encodeURIComponent(found.names.en) : tile.href;
-}
-
-/** What makes Local Alike itself: the question it began with, where the money goes, and what came of it. */
-export function originHtml(ctx: RenderContext) {
-  const { story, stats } = ctx.site.settings;
-  if (!story.heading) return "";
-  return `<section class="origin" aria-labelledby="origin-title">${safeImage(story.image) ? `<img loading="lazy" src="${esc(image(story.image, 1000))}" alt="${esc(story.imageAlt)}">` : ""}<div class="origin-text"><h2 id="origin-title" class="origin-eyebrow">${esc(story.heading)}</h2>${story.quote ? `<blockquote>${esc(story.quote)}</blockquote>` : ""}${lite(ctx, story.text)}<a class="btn btn-soft" href="${link(ctx, "/our-story")}">อ่านเรื่องราวของเรา ${icon("arrow")}</a></div>
-<div class="origin-money"><h3>From a trip income of 100</h3><div class="money-bar"><p><b>70</b><span>goes back to the community</span></p><p><b>30</b><span>covers Local Alike&#39;s management costs</span></p></div></div>
-${stats.length ? `<div class="origin-stats">${stats.map((st) => `<div class="stat"><b>${esc(st.value)}</b><p>${esc(st.label)}</p></div>`).join("")}</div>` : ""}<a class="link-more origin-more" href="${link(ctx, "/impacts")}">ดูผลลัพธ์ของเรา ${icon("arrow")}</a></section>`;
-}
-
 // ---------- articles ----------
 
 // One community, as articles and trips spell it.

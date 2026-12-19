@@ -24,8 +24,8 @@ for (const path of paths) {
   const contracts = html => html.match(/(?:action|data-rate|data-price|data-dated)="[^"]*"|<option value="[^"]*"/g);
   assert.deepEqual(contracts(th.html),contracts(en.html));
 }
-assert.ok(render([]).html.includes("Travel beyond the ordinary."));
-assert.ok(render([],"lang=th").html.includes(site.settings.hero.title));
+assert.ok(render([]).html.includes("community-based tourism</h1>"));
+assert.ok(!render([],"lang=th").html.includes("community-based tourism</h1>"));
 assert.ok(render(["trips"],"region=Bangkok&lang=th").html.includes('value="Bangkok" selected'));
 assert.ok(render(["trips"],"budget=1").html.includes("No trips match"));
 assert.equal(render(["missing"],"lang=th").status,404);
@@ -184,16 +184,12 @@ console.log("Public language and form checks passed",paths.length,"pages per lan
   assert.equal(withExtras(form, "Hello"), "Extra services: Private car or transfer (two vans please) · Hello");
   assert.equal(withExtras(new FormData(), "Hello"), "Hello");
   assert.equal(withExtras(form, "x".repeat(2000)).length, 1000);
-  // Home opens with the story; stories and news are separate pages and every article leads to trips.
-  const home = render([]).html;
-  assert.ok(home.includes('class="origin"') && home.indexOf('class="origin"') < home.indexOf('id="places"'));
+  // Stories and news are separate pages and every article leads to trips.
   const stories = render(["stories"]), news = render(["news"]), award = "/update/blog-post-title-three-gjz6p";
   assert.ok(stories.status === 200 && !stories.html.includes(award) && stories.html.includes("article-cta"));
   assert.ok(news.status === 200 && news.html.includes(award) && news.html.includes("/site/cherish-andaman"));
   for (const post of site.posts) assert.ok(render(["update", post.slug]).html.includes("article-cta"), post.slug);
   for (const lang of ["en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) {
-    const part = render([], "lang=" + lang).html.split('class="origin-money"')[1].split('class="origin-stats"')[0].replace(/<[^>]*>/g, "");
-    assert.ok(!/[\u0E00-\u0E7F]/.test(part), "story " + lang);
     if (lang !== "en") for (const text of ["What the community gets", "How communities change"]) assert.ok(!render(["impacts"], "lang=" + lang).html.includes(">" + text + "<"), lang + " " + text);
   }
   for (const [text, row] of Object.entries(JOURNEY)) for (const cell of row) assert.equal(cell.split("#").length, text.split("#").length, text + ": " + cell);

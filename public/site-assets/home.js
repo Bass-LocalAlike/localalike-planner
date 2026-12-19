@@ -225,7 +225,7 @@
   }
 
   /* 4 to 5. The photo behind the services clears, then becomes one of the photos in the arch while the others open out around it */
-  const sv = $(".hp-sv"), svBox = $(".hp-sv-bg"), svParts = [$(".hp-sv h2"), ...svTabs, $(".hp-sv-panels")], feel = $(".hp-feel"), key = $(".hp-arch .is-key"), tiles = $$(".hp-arch img:not(.is-key)"), after = [$(".hp-feel-head"), $(".hp-says"), $(".hp-sample")].filter(Boolean);
+  const sv = $(".hp-sv"), svBox = $(".hp-sv-bg"), svParts = [$(".hp-sv h2"), ...svTabs, $(".hp-sv-panels")], feel = $(".hp-feel"), key = $(".hp-arch .is-key"), tiles = $$(".hp-arch img:not(.is-key)"), after = [$(".hp-feel-head"), $(".hp-says")].filter(Boolean);
   const px = (n) => n + "px";
   function runC() {
     const at = screens(C) - 0.5; // the first half screen passes under the map, before the map leaves

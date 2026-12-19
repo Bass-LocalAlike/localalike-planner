@@ -590,12 +590,6 @@ html:lang(ja) .hp :is(h1, h2) {
   color: var(--muted);
   font-size: 13.5px;
 }
-.hp-sample {
-  margin-top: 14px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-}
 
 /* ---------- 6. Impacts ---------- */
 .hp-imp-row {
@@ -1470,9 +1464,6 @@ body.hp-searching .chat .chat-open {
   .hp-says {
     margin-top: 14px;
   }
-  .hp-sample {
-    margin-top: 6px;
-  }
 }
 /* A tablet held upright has height to fill. */
 @media (min-width: 761px) and (max-width: 1100px) and (min-height: 900px) {
@@ -1497,4 +1488,23 @@ body.hp-searching .chat .chat-open {
 .logo-grid .trip-photo img {
   object-fit: contain;
   padding: 24px;
+}
+
+/* Until there are real reviews the photos take their place. */
+.hp-feel:not(:has(.hp-says)) {
+  --arch: clamp(280px, min(62svh, 42vw), 680px);
+}
+@media (max-width: 760px) {
+  .hp-feel:not(:has(.hp-says)) {
+    --arch: 50svh;
+  }
+}
+/* The menu's group travel link shows the heading above the forms too. */
+.hp-contact #plan {
+  scroll-margin-top: 220px;
+}
+@media (max-width: 760px) {
+  .hp-contact #plan {
+    scroll-margin-top: 250px;
+  }
 }

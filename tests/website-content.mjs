@@ -123,25 +123,26 @@ assert.equal(thanks.status,200);assert.ok(thanks.html.includes('LA-261217-0A1B2C
 assert.ok(!renderSite(payCtx,['booking','success'],new URLSearchParams('order="><img src=x>')).html.includes('<img src=x>'));
 console.log('website content checks passed');
 
-// The new home page: out of search until it replaces the current one, and fed by the same content.
+// The home page, and the address it had as a preview, which search engines skip.
 {
-  const live={site,base:'',today:'2026-12-20',indexable:true,origin:'https://www.localalike.com'},home=renderSite(live,['home-preview'],none);
-  assert.equal(home.status,200);assert.match(home.html,/noindex/);
-  assert.ok(!renderSite(live,[],none).html.includes('home-preview'),'the preview is not linked');
+  const live={site,base:'',today:'2026-12-20',indexable:true,origin:'https://www.localalike.com'},home=renderSite(live,[],none),old=renderSite(live,['home-preview'],none);
+  assert.equal(home.status,200);assert.ok(!home.html.includes('noindex'));assert.equal(old.status,200);assert.match(old.html,/noindex/);
+  assert.ok(!home.html.includes('home-preview'),'the preview is not linked');
   for(const part of ['data-stage="hero"','id="experiences"','id="places"','id="services"','hp-feel','hp-imp-row','hp-strips','hp-reads','id="contact"','id="hp-search"'])assert.ok(home.html.includes(part),part);
   // Every province that can be pressed on the map can also be picked by name.
   {const ids=re=>[...new Set([...home.html.matchAll(re)].map(m=>m[1]))].sort();assert.deepEqual(ids(/data-pick="(\w+)"/g),ids(/data-list="(\w+)"/g));assert.ok(ids(/data-pick="(\w+)"/g).length>1);}
-  // Made-up reviews are labelled, and step aside for the first real one.
-  assert.ok(home.html.includes('Sample reviews')||home.html.includes('รีวิวตัวอย่าง'));
+  // No review is invented: without real ones the page does not say it shows any.
+  for(const html of [home.html,old.html])assert.ok(!/hp-says|hp-sample|Emma L\.|Traveller reviews/.test(html));
+  for(const id of ['places','plan'])assert.ok(home.html.includes('id="'+id+'"'),'the menu link to '+id);
   assert.match(home.html,/class="mine" href="\/api\/site\/requests"/);
   // Awards, partners and reviews are articles with their own list, and stay out of the journal.
   const made=['award','partner','review'].map((topic,i)=>validateDoc('post',{slug:'sample-'+topic,title:'Sample '+topic,topic,date:'2026-01-0'+(i+1),excerpt:'Short text',image:'https://a.example/photo.webp',sections:[]}));
   const more={...live,site:assembleSite([...docs,...made.map(data=>({kind:'post',data}))])},page=path=>renderSite(more,path,none).html;
-  assert.ok(!/hp-sample|Emma L\./.test(page(['home-preview'])),'no sample beside a real review');
+  assert.ok(page([]).includes('hp-says'),'a real review is shown');
   assert.equal(validateDoc('post',{...made[2],role:'Family trip',rating:5}).rating,5);assert.equal(validateDoc('post',{...made[2],rating:9}).rating,undefined);
   for(const post of made){
     assert.equal(post.topic,post.slug.slice(7));
-    assert.ok(page(['home-preview']).includes('/update/'+post.slug),post.slug+' on the home page');
+    assert.ok(page([]).includes('/update/'+post.slug),post.slug+' on the home page');
     assert.ok(page([post.topic+'s']).includes('/update/'+post.slug),post.slug+' in its list');
     assert.ok(!page(['update']).includes('/update/'+post.slug),post.slug+' not in the journal');
     assert.equal(renderSite(more,['update',post.slug],none).status,200);
