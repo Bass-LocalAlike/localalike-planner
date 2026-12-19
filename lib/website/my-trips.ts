@@ -34,9 +34,10 @@ type Step = [en: string, th: string];
 
 export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
   const t = (en: string, th: string) => (ctx.thai ? th : en),
-    lang = ctx.thai ? "&lang=th" : "",
+    activeLang = ctx.lang || (ctx.thai ? "th" : "en"),
+    lang = activeLang !== "en" ? `&lang=${activeLang}` : "",
     tabUrl = (tab: string) => `${MY_TRIPS}?view=${tab}${lang}`,
-    hidden = ctx.thai ? '<input type="hidden" name="lang" value="th">' : "",
+    hidden = `<input type="hidden" name="lang" value="${esc(activeLang)}">`,
     contact = ctx.site.settings.contact;
   const form = (action: string, inner: string, cls = "") => `<form method="post" action="${MY_TRIPS}"${cls ? ` class="${cls}"` : ""}>${hidden}<input type="hidden" name="action" value="${action}">${inner}</form>`;
 
@@ -90,8 +91,8 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   }
 
   const field = (label: string, input: string) => `<label class="field"><span>${label}</span>${input}</label>`;
-  const find = `<section class="panel my-box"><h2>${t("Add a booking", "เพิ่มการจองที่มีอยู่")}</h2><p>${t("Booked on another device? Enter the booking number and the email you used.", "จองจากเครื่องอื่นใช่ไหม ใส่หมายเลขการจองและอีเมลที่ใช้จอง")}</p>${form("claim", `${field(t("Booking number", "หมายเลขการจอง"), '<input name="order" required maxlength="20" placeholder="LA-261219-XXXXXXXX" autocomplete="off" autocapitalize="characters">')}${field(t("Email used to book", "อีเมลที่ใช้จอง"), '<input type="email" name="email" required maxlength="160" autocomplete="email">')}<button class="btn btn-brand">${t("Find booking", "ค้นหาการจอง")}</button>`, "book-form")}</section>`;
-  const connect = `<section class="panel my-box"><h2>${t("Use a code from another device", "ใช้รหัสจากอีกเครื่อง")}</h2><p>${t("Open My trips on the first device, then My details, to get a one-time code.", "เปิดทริปของฉันในเครื่องแรก ไปที่ข้อมูลของฉัน แล้วขอรหัสใช้ครั้งเดียว")}</p>${form("connect", `${field(t("One-time code", "รหัสใช้ครั้งเดียว"), '<input name="code" required autocomplete="off">')}<button class="btn btn-brand">${t("Connect", "เชื่อมต่อ")}</button>`, "book-form")}</section>`;
+  const find = `<section class="panel my-box my-card"><div class="my-card-head"><span class="my-card-ico">${icon("bag")}</span><div><h2>${t("Add a booking", "เพิ่มการจองที่มีอยู่")}</h2><p>${t("Booked on another device? Enter the booking number and the email you used.", "จองจากเครื่องอื่นใช่ไหม ใส่หมายเลขการจองและอีเมลที่ใช้จอง")}</p></div></div>${form("claim", `${field(t("Booking number", "หมายเลขการจอง"), '<input name="order" required maxlength="20" placeholder="LA-261219-XXXXXXXX" autocomplete="off" autocapitalize="characters">')}${field(t("Email used to book", "อีเมลที่ใช้จอง"), '<input type="email" name="email" required maxlength="160" autocomplete="email">')}<button class="btn btn-brand">${t("Find booking", "ค้นหาการจอง")}</button>`, "book-form my-inline-form")}</section>`;
+  const connect = `<section class="panel my-box my-card my-connect-card"><div class="my-card-head"><span class="my-card-ico">${icon("users")}</span><div><h2>${t("Open an existing profile", "เปิดโปรไฟล์เดิม")}</h2><p>${t("Open My trips on the first device, then My details, to get a one-time code.", "เปิดทริปของฉันในเครื่องแรก ไปที่ข้อมูลของฉัน แล้วขอรหัสใช้ครั้งเดียว")}</p></div></div>${form("connect", `${field(t("One-time code", "รหัสใช้ครั้งเดียว"), '<input name="code" required autocomplete="off" placeholder="XXXX-XXXX">')}<button class="btn btn-brand">${t("Connect", "เชื่อมต่อ")}</button>`, "book-form my-connect-form")}</section>`;
   const d = data.details;
   const details = `<div class="my-grid"><section class="panel my-box my-wide"><h2>${t("Contact details", "ข้อมูลติดต่อ")}</h2><p>${d && !d.saved ? t("These come from your latest booking. Save them to keep or change them.", "ข้อมูลนี้มาจากการจองล่าสุดของคุณ กดบันทึกเพื่อเก็บไว้หรือแก้ไข") : t("We fill these in for you the next time you book on this device.", "ครั้งต่อไปที่จองจากเครื่องนี้ เราจะกรอกข้อมูลนี้ให้อัตโนมัติ")}</p>
 ${form("details", `${field(t("Full name", "ชื่อ-นามสกุล"), `<input name="name" required maxlength="120" autocomplete="name" value="${esc(d?.name)}">`)}<div class="field-pair">${field(t("Email", "อีเมล"), `<input type="email" name="email" required maxlength="160" autocomplete="email" value="${esc(d?.email)}">`)}${field(t("Phone", "เบอร์โทร"), `<input type="tel" name="phone" required maxlength="30" autocomplete="tel" value="${esc(d?.phone)}">`)}</div><button class="btn btn-brand">${t("Save details", "บันทึกข้อมูล")}</button>`, "book-form")}

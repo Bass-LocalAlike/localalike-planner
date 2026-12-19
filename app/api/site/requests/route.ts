@@ -28,13 +28,15 @@ import {
 import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
 import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trips";
+import { resolveLanguage } from "@/lib/website/language";
 import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, travellerCookie, travellerDetails, travellerId, travellerTrips } from "@/lib/website/traveller";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
 
-const back = (p: string, notice = "", thai = false, view = "") => {
-  const query = new URLSearchParams({ ...(view ? { view } : {}), ...(notice ? { notice } : {}), ...(thai ? { lang: "th" } : {}) });
+const back = (p: string, notice = "", lang: string | boolean = "", view = "") => {
+  const langCode = typeof lang === "boolean" ? (lang ? "th" : "") : lang;
+  const query = new URLSearchParams({ ...(view ? { view } : {}), ...(notice ? { notice } : {}), ...(langCode && langCode !== "en" ? { lang: langCode } : {}) });
   return new Response(null, {
     status: 303,
     headers: {
@@ -78,7 +80,7 @@ export async function POST(req: NextRequest) {
       v = (k: string) => String(form.get(k) || "").trim(),
       db = await requests(),
       p = profile(req) || key(),
-      thai = v("lang") === "th";
+      thai = v("lang") || "";
     if (v("action") === "logout") return back("", "", thai);
     if (v("action") === "details") {
       try {
@@ -105,7 +107,7 @@ export async function POST(req: NextRequest) {
         )
         .bind(code, p, Date.now() + 600000)
         .run();
-      const next = new NextRequest(req.url.split("?")[0] + "?view=details" + (thai ? "&lang=th" : ""), { headers: req.headers });
+      const next = new NextRequest(req.url.split("?")[0] + "?view=details" + (thai && thai !== "en" ? `&lang=${encodeURIComponent(thai)}` : ""), { headers: req.headers });
       return page(next, p, "details", code);
     }
     if (v("action") === "connect" && !profile(req)) {

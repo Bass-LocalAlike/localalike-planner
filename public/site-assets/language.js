@@ -1,90 +1,117 @@
-// Preserve the selected language on public navigation without changing checkout or request payloads.
+// Multilingual state (9 languages), device locale auto-detection, language picker, and mobile 3-bar hamburger drawer.
 (() => {
-  const url = new URL(location.href),
-    choice = url.searchParams.get("lang");
-  const toggle = document.querySelector(".language");
-  let lang = choice === "th" ? "th" : "en";
+  const url = new URL(location.href);
+  const enabledAttr = document.body?.dataset?.enabledLangs || "th,en,ko,vi,ms,zh,ja,hi,ru";
+  const enabled = enabledAttr.split(",").map((s) => s.trim()).filter(Boolean);
+  const choice = (url.searchParams.get("lang") || "").trim().toLowerCase();
+  const htmlLang = (document.documentElement.lang || "en").trim().toLowerCase();
+
+  const detectDeviceLang = () => {
+    const prefs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || "en"];
+    for (const raw of prefs) {
+      const primary = String(raw || "").toLowerCase().split("-")[0];
+      const mapped = primary === "id" ? "ms" : primary;
+      if (enabled.includes(mapped)) return mapped;
+    }
+    return enabled.includes("en") ? "en" : enabled[0] || "en";
+  };
+
+  const saveLang = (code) => {
+    try {
+      localStorage.setItem("la.site.lang", code);
+    } catch {}
+    document.cookie = "la_site_lang=" + encodeURIComponent(code) + "; path=/; max-age=31536000; SameSite=Lax";
+  };
+
+  let lang = enabled.includes(htmlLang) ? htmlLang : "en";
   try {
-    if (choice) localStorage.setItem("la.site.lang", lang);
-    else if (localStorage.getItem("la.site.lang") === "th") lang = "th";
+    const saved = (localStorage.getItem("la.site.lang") || "").trim().toLowerCase();
+    if (choice && enabled.includes(choice)) {
+      lang = choice;
+      saveLang(lang);
+    } else if (saved && enabled.includes(saved)) {
+      lang = saved;
+    } else {
+      lang = detectDeviceLang();
+      saveLang(lang);
+    }
   } catch {}
+
   if (document.querySelector(".mast")) {
-    if (lang === "th" && document.documentElement.lang !== "th" && !choice) {
-      url.searchParams.set("lang", "th");
+    if (lang !== htmlLang && !choice && enabled.includes(lang)) {
+      url.searchParams.set("lang", lang);
       location.replace(url);
       return;
     }
-    const menu = document.querySelector(".menu");
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && menu.open) {
-        menu.open = false;
-        menu.querySelector("summary").focus();
-      }
+
+    // Save preference immediately when user clicks any language link
+    document.querySelectorAll("[data-lang-choice]").forEach((a) => {
+      a.addEventListener("click", () => {
+        const picked = a.getAttribute("data-lang-choice");
+        if (picked && enabled.includes(picked)) saveLang(picked);
+      });
     });
-    document.addEventListener("click", (e) => {
-      if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false;
-    });
-  } else if (lang === "th") {
-    document.documentElement.lang = "th";
-    toggle.href = "?lang=en";
-    toggle.hreflang = "en";
-    toggle.textContent = "EN";
-    const labels = {
-      "My trips": "ทริปของฉัน",
-      "Your travel requests and proposals": "คำขอเดินทางและข้อเสนอของคุณ",
-      "No requests yet.": "ยังไม่มีคำขอ",
-      "Open an existing profile": "เปิดโปรไฟล์เดิม",
-      Connect: "เชื่อมต่อ",
-      "Connect another device": "เชื่อมต่ออุปกรณ์อื่น",
-      "Sign out": "ออกจากระบบ",
-      "Explore trips": "ดูทริปทั้งหมด",
-      "Payment received": "ชำระเงินแล้ว",
-      "Payment under review": "กำลังตรวจสอบการชำระเงิน",
-      "Departure closed": "รอบเดินทางนี้ปิดแล้ว",
-      "Waiting for more travellers": "รอผู้ร่วมเดินทาง",
-      "Awaiting a proposal": "รอข้อเสนอ",
-      "Awaiting a quotation": "รอใบเสนอราคา",
-      "Booking confirmed": "ยืนยันการจองแล้ว",
-      "Review your proposal": "ตรวจสอบข้อเสนอ",
-      "View itinerary or quotation ↗": "ดูแผนการเดินทางหรือใบเสนอราคา ↗",
-      "Confirm booking": "ยืนยันการจอง",
-      "Pay securely": "ชำระเงิน",
-      "Payment pending": "รอการชำระเงิน",
-      "Online payment is currently unavailable.":
-        "ยังไม่เปิดรับชำระเงินออนไลน์",
-      "Contact Local Alike to restart payment.":
-        "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง",
-      "Download uploaded PDF": "ดาวน์โหลด PDF",
-      "Print / Save as PDF": "พิมพ์ / บันทึก PDF",
-    };
-    const walker = document.createTreeWalker(
-      document.body,
-      NodeFilter.SHOW_TEXT,
-    );
-    while (walker.nextNode()) {
-      const node = walker.currentNode,
-        key = node.data.trim();
-      if (Object.hasOwn(labels, key))
-        node.data = node.data.replace(key, labels[key]);
+
+    // Close language picker dropdown on outside click or Escape
+    const picker = document.querySelector(".lang-picker");
+    if (picker) {
+      document.addEventListener("click", (e) => {
+        if (picker.open && !picker.contains(e.target)) picker.open = false;
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && picker.open) {
+          picker.open = false;
+          picker.querySelector("summary")?.focus();
+        }
+      });
     }
-    const code = document.querySelector("input[name=code]");
-    if (code) code.placeholder = "รหัสใช้ครั้งเดียว";
+
+    // Mobile 3-line hamburger drawer
+    const toggleBtn = document.querySelector(".menu-toggle");
+    const drawer = document.getElementById("mobile-nav");
+    const closeBtn = drawer?.querySelector(".mobile-close");
+    if (toggleBtn && drawer) {
+      const setOpen = (open) => {
+        toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        drawer.hidden = !open;
+        document.body.classList.toggle("nav-open", open);
+        if (!open) toggleBtn.focus();
+      };
+      toggleBtn.addEventListener("click", () => setOpen(drawer.hidden));
+      closeBtn?.addEventListener("click", () => setOpen(false));
+      drawer.addEventListener("click", (e) => {
+        if (e.target.closest("a")) setOpen(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !drawer.hidden) setOpen(false);
+      });
+      document.addEventListener("click", (e) => {
+        if (!drawer.hidden && !drawer.contains(e.target) && !toggleBtn.contains(e.target)) {
+          setOpen(false);
+        }
+      });
+    }
   }
-  // Also used by site.js after it replaces part of a page.
+
+  // Keep active language across internal links (also called by site.js after partial swaps)
   const keep = (window.laKeepLanguage = () => {
-    if (lang !== "th") return;
+    if (!lang || lang === "en") return;
     for (const a of document.links) {
       if (
-        a === toggle ||
+        a.hasAttribute("data-lang-choice") ||
         a.origin !== location.origin ||
         a.hasAttribute("target") ||
-        a.getAttribute("href").startsWith("#") ||
+        (a.getAttribute("href") || "").startsWith("#") ||
         a.search.includes("pdf")
       )
         continue;
       const u = new URL(a.href);
-      u.searchParams.set("lang", "th");
-      a.href = u.href;
+      if (!u.searchParams.has("lang")) {
+        u.searchParams.set("lang", lang);
+        a.href = u.href;
+      }
     }
   });
   keep();

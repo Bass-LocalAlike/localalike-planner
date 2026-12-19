@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import type { Block, DocData, DocKind, Page, Post, Settings, SiteDoc, Trip } from "@/lib/website/model";
+import { DEFAULT_LANGUAGES, LANGUAGES, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
 import type { DocPage, DocSummary } from "@/lib/website/store";
 import { ListPager } from "@/components/list-pager";
 import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
@@ -236,6 +236,19 @@ function PageForm({ value, isNew, onChange }: { value: Page; isNew: boolean; onC
   </>;
 }
 
+const formatOverrides = (map?: Record<string, string>) =>
+  map ? Object.entries(map).map(([k, v]) => `${k} = ${v}`).join("\n") : "";
+const parseOverrides = (text: string): Record<string, string> | undefined => {
+  const out: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const idx = line.indexOf("=");
+    if (idx <= 0) continue;
+    const k = line.slice(0, idx).trim(), v = line.slice(idx + 1).trim();
+    if (k && v) out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+
 function SettingsForm({ value, onChange }: { value: Settings; onChange: (next: Settings) => void }) {
   const part = <K extends "hero" | "banner" | "story" | "contact">(key: K, field: keyof Settings[K], next: string) => onChange({ ...value, [key]: { ...value[key], [field]: next } });
   return <>
@@ -271,6 +284,34 @@ function SettingsForm({ value, onChange }: { value: Settings; onChange: (next: S
       <Field label="Facebook link"><Input value={value.contact.facebook} placeholder="https://" onChange={(event) => part("contact", "facebook", event.target.value)}/></Field>
       <Field label="Instagram link"><Input value={value.contact.instagram} placeholder="https://" onChange={(event) => part("contact", "instagram", event.target.value)}/></Field>
       <Field label="Address" wide><Textarea rows={2} value={value.contact.address} onChange={(event) => part("contact", "address", event.target.value)}/></Field>
+    </Group>
+    <Group title="Languages (9 languages)" hint="Enable or disable each language shown in the website switcher, customize its label, or add custom text overrides (Original = Translated, one per line). Untranslated trips automatically fall back to English.">
+      {LANGUAGES.map((meta) => {
+        const list = value.languages?.length ? value.languages : DEFAULT_LANGUAGES;
+        const current = list.find((l) => l.code === meta.code) || { code: meta.code, enabled: true };
+        const updateLang = (patch: Partial<LanguageSetting>) => {
+          const next = LANGUAGES.map((m) => {
+            const existing = list.find((l) => l.code === m.code) || { code: m.code, enabled: true };
+            return m.code === meta.code ? { ...existing, ...patch } : existing;
+          });
+          if (!next.some((l) => l.enabled)) next.find((l) => l.code === "en")!.enabled = true;
+          onChange({ ...value, languages: next });
+        };
+        return <div key={meta.code} className="wm-rowitem wide">
+          <div className="wm-rowfields">
+            <label className="wm-check">
+              <input type="checkbox" checked={current.enabled} onChange={(event) => updateLang({ enabled: event.target.checked })}/>
+              <span>{meta.englishName} ({meta.nativeName} · {meta.short})</span>
+            </label>
+            <Field label="Display label (optional)">
+              <Input value={current.label || ""} placeholder={meta.nativeName} onChange={(event) => updateLang({ label: event.target.value || undefined })}/>
+            </Field>
+            <Field label="Custom wording overrides (optional)" hint="One per line: Original = Translation" wide>
+              <Textarea rows={2} value={formatOverrides(current.overrides)} placeholder="Book a trip = ..." onChange={(event) => updateLang({ overrides: parseOverrides(event.target.value) })}/>
+            </Field>
+          </div>
+        </div>;
+      })}
     </Group>
   </>;
 }
