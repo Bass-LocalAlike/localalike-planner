@@ -2,7 +2,9 @@
 
 ## New home page · 20 December 2026
 
-In review, not released. `home` in `lib/website/render.ts` now returns `homeBody` from `lib/website/home-page.ts`. `/home-preview` still opens the same page, marked noindex, because the link was shared.
+Live. PR #463, source `cd3af91166e81d45d638fbbd728135b21f7b993d`, Worker `localalike-planner-web` version `290d09f6-b2f2-43be-b62c-ebd92a187c24` at 100%. Rollback: version `1d555b2d-aab4-4b86-9190-7f0ae9e9c794` (PR #462). Live checks passed at 0% and again at 100%.
+
+`home` in `lib/website/render.ts` now returns `homeBody` from `lib/website/home-page.ts`. `/home-preview` still opens the same page, marked noindex, because the link was shared.
 
 - The old home page markup, its experience tiles, story block, banner, destination shortcuts and other-business list are gone, and so are their fields in Website > Home & contact. The saved values stay in the settings record, so a rollback to the version before this one shows the old page as it was.
 - The headline is in `hero()` in `home-page.ts`, not in settings. The former "Text under the headline" is now the description for search engines.
