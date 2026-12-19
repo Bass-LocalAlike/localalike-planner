@@ -4533,3 +4533,61 @@ a.camp-card:hover {
 .trip-head .tag-soft {
   background: #fff;
 }
+
+/* My trips: Google sign-in */
+.my-google {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 24px;
+}
+.my-google h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.my-google p {
+  margin: 0;
+}
+.my-google form {
+  flex: none;
+}
+.panel .google-button.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border: 1px solid #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+.panel .google-button.google-button:hover {
+  background: #f5f5f5;
+}
+.google-mark {
+  flex: none;
+}
+.my-head .my-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .my-google {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+  .panel .google-button.google-button {
+    width: 100%;
+  }
+  .my-head + .tabs a {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+    font-size: 13px;
+    overflow-wrap: normal;
+  }
+}

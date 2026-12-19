@@ -4,9 +4,10 @@ import { ContentError } from "./model";
 import { orderTable, validOrderId, validateCustomer, type Order } from "./orders";
 import { key, requests, today, type Lead } from "./requests";
 import { moveChat } from "./chat";
+import type { GooglePerson } from "./google-login";
 
-// A visitor's own bookings and saved contact details. There are no accounts: an opaque device
-// cookie names the profile, and only that cookie (or a one-time code from it) opens it.
+// A visitor's own bookings and saved contact details. An opaque device cookie names the profile. Only that
+// cookie, a one-time code from it, or the Google account it was linked to opens it.
 export const TRAVELLER_COOKIE = "__Host-la-traveller";
 const LIFETIME = 90 * 86400;
 export const travellerId = (value?: string) => value?.match(/^[a-f0-9]{32}$/)?.[0] || "";
@@ -26,6 +27,8 @@ async function database() {
       "CREATE TABLE IF NOT EXISTS website_profiles(profile TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,phone TEXT NOT NULL,updated INTEGER NOT NULL)",
       "CREATE TABLE IF NOT EXISTS website_claims(email TEXT NOT NULL,at INTEGER NOT NULL)",
       "CREATE INDEX IF NOT EXISTS web_claims ON website_claims(email,at)",
+      "CREATE TABLE IF NOT EXISTS website_accounts(sub TEXT PRIMARY KEY,profile TEXT NOT NULL,email TEXT NOT NULL,name TEXT NOT NULL,updated INTEGER NOT NULL)",
+      "CREATE INDEX IF NOT EXISTS web_account_profile ON website_accounts(profile)",
     ].map((sql) => db.prepare(sql)));
   })().catch((error) => { ready = undefined; throw error; });
   await ready;
@@ -54,7 +57,7 @@ export async function claimOrder(profile: string, orderId: string, email: string
   return "added" as const;
 }
 
-export type Details = { name: string; email: string; phone: string; saved: boolean };
+export type Details = { name: string; email: string; phone: string; saved: boolean; google?: boolean };
 /** Saved details, or the ones used in this device's latest own booking. Claimed bookings never supply details. */
 export async function travellerDetails(profile: string): Promise<Details | null> {
   if (!profile) return null;
@@ -65,7 +68,9 @@ export async function travellerDetails(profile: string): Promise<Details | null>
     SELECT name,email,phone,created FROM website_requests WHERE profile=?1
     UNION ALL SELECT o.customer_name,o.customer_email,o.customer_phone,p.created FROM website_order_profiles p JOIN website_orders o ON o.id=p.order_id WHERE p.profile=?1 AND p.claimed=0
   ) ORDER BY created DESC LIMIT 1`).bind(profile).first<Omit<Details, "saved">>();
-  return used ? { ...used, saved: false } : null;
+  if (used) return { ...used, saved: false };
+  const account = await travellerAccount(profile);
+  return account ? { ...account, phone: "", saved: false, google: true } : null;
 }
 export async function saveDetails(profile: string, input: { name: string; email: string; phone: string }) {
   const { name, email, phone } = validateCustomer(input), db = await database();
@@ -94,9 +99,36 @@ export async function moveProfile(code: string, current: string) {
   const to = key();
   await db.batch(["website_requests", "website_order_profiles", "website_profiles"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(to, from)));
   await moveChat(from, to);
+  // A Google account linked on either side keeps opening the same trips.
+  await db.prepare("UPDATE website_accounts SET profile=?1 WHERE profile=?2 OR profile=?3").bind(to, from, current || from).run();
   // A chat started here before the move is kept when the other device had none.
   if (current) await moveChat(current, to);
   return to;
+}
+
+/* ---------- Google account ---------- */
+export async function travellerAccount(profile: string) {
+  if (!profile) return null;
+  return (await (await database()).prepare("SELECT name,email FROM website_accounts WHERE profile=? ORDER BY updated DESC LIMIT 1").bind(profile).first<{ name: string; email: string }>()) || null;
+}
+/** Opens the account's trips and brings along what this device already had, unless that belongs to another account. */
+export async function signInTraveller(person: GooglePerson, current: string) {
+  const db = await database();
+  // A new account gets a new name, so the one this device used before no longer opens anything.
+  await db.prepare("INSERT INTO website_accounts(sub,profile,email,name,updated) VALUES(?,?,?,?,?) ON CONFLICT(sub) DO UPDATE SET email=excluded.email,name=excluded.name,updated=excluded.updated").bind(person.sub, key(), person.email, person.name, Date.now()).run();
+  const own = (await db.prepare("SELECT profile FROM website_accounts WHERE sub=?").bind(person.sub).first<string>("profile"))!;
+  if (current && current !== own && !(await travellerAccount(current))) {
+    await db.batch([
+      ...["website_requests", "website_order_profiles", "website_profiles"].map((table) => db.prepare(`UPDATE OR IGNORE ${table} SET profile=? WHERE profile=?`).bind(own, current)),
+      // What could not move is already in the account: the same booking, or saved details it keeps.
+      ...["website_order_profiles", "website_profiles", "website_transfer"].map((table) => db.prepare(`DELETE FROM ${table} WHERE profile=?`).bind(current)),
+    ]);
+    await moveChat(current, own);
+  }
+  return own;
+}
+export async function unlinkGoogle(profile: string) {
+  await (await database()).prepare("DELETE FROM website_accounts WHERE profile=?").bind(profile).run();
 }
 
 export type TravellerTrip =

@@ -29,7 +29,8 @@ import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
 import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trips";
 import { resolveLanguage } from "@/lib/website/language";
-import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerId, travellerTrips } from "@/lib/website/traveller";
+import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrips, unlinkGoogle } from "@/lib/website/traveller";
+import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
@@ -51,11 +52,11 @@ const error = (message: string, status = 400) =>
 async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   const url = new URL(req.url), query = url.searchParams, past = tab === "history";
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });
-  const [{ site }, mine, details, keys, empty] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys(), hasNothing(p)]);
+  const [{ site }, mine, details, keys, empty, account] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys(), hasNothing(p), travellerAccount(p)]);
   const lang = resolveLanguage(query.get("lang"), req.cookies.get("la_site_lang")?.value, req.headers.get("accept-language"), site.settings);
   const html = renderMyTrips(
     { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
-    { known: !!p, empty, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code },
+    { known: !!p, empty, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
   );
   return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
 }
@@ -83,6 +84,15 @@ export async function POST(req: NextRequest) {
       p = profile(req) || key(),
       thai = v("lang") || "";
     if (v("action") === "logout") return back("", "", thai);
+    if (v("action") === "google") {
+      const start = await startGoogle(new URL(req.url).origin, /^[a-z]{2}$/.test(thai) ? thai : "");
+      if (!start) return back(profile(req), "google-failed", thai);
+      return new Response(null, { status: 303, headers: { ...privateHeaders, Location: start.url, "Set-Cookie": start.cookie } });
+    }
+    if (v("action") === "unlink") {
+      await unlinkGoogle(profile(req));
+      return back(profile(req), "google-removed", thai, "details");
+    }
     if (v("action") === "details") {
       try {
         await saveDetails(p, { name: v("name"), email: v("email"), phone: v("phone") });

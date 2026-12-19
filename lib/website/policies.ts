@@ -55,6 +55,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
             bullets: [
               "ข้อมูลระบุตัวตนและข้อมูลติดต่อ: ชื่อ-นามสกุล อีเมล หมายเลขโทรศัพท์ และข้อกำหนดพิเศษด้านอาหารหรือสุขภาพที่คุณแจ้ง",
               "ข้อมูลการจองและการเดินทาง: รายละเอียดทริป วันเดินทาง จำนวนผู้เดินทาง หมายเลขการจอง และประวัติคำขอในหน้าทริปของฉัน",
+              "การเข้าสู่ระบบด้วย Google (ถ้าคุณเลือกใช้): ชื่อ อีเมล และรหัสบัญชี Google เพื่อเปิดทริปของคุณได้ทุกเครื่อง เราไม่ได้รับรหัสผ่าน และยกเลิกการเชื่อมบัญชีได้ในหน้าทริปของฉัน",
               "ข้อความแชท: ชื่อ ช่องทางติดต่อที่คุณให้ไว้ และข้อความที่คุณส่งถึงทีมงานผ่านแชทบนเว็บไซต์",
               "ข้อมูลการชำระเงิน: ประมวลผลผ่านผู้ให้บริการชำระเงินที่ได้รับมาตรฐานความปลอดภัย (Stripe) โดยเว็บไซต์ของเราไม่จัดเก็บหมายเลขบัตรเครดิตหรือรหัส CVV ของคุณ",
               "ข้อมูลทางเทคนิค: ค่าภาษาที่เลือก คุกกี้ที่จำเป็นต่อการใช้งาน และบันทึกความปลอดภัยของระบบ",
@@ -122,6 +123,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
           bullets: [
             "Identity & Contact Data: full name, email address, phone number, and any dietary or accessibility notes you choose to share.",
             "Booking & Trip Data: selected itineraries, travel dates, traveller counts, booking references, and requests stored under My Trips.",
+            "Google sign-in (if you choose it): your name, email and Google account ID, used to open your trips on any device. We never receive your password, and you can remove the link in My Trips.",
             "Chat messages: your name, any contact details you give, and the messages you send our team in the website chat.",
             "Payment Processing: online payments are processed securely by Stripe. Local Alike never stores your full card number or CVV.",
             "Technical Data: language preferences, strictly necessary session cookies, and security logs.",
