@@ -27,11 +27,13 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "17";
+export const ASSET_VERSION = "18";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
   signIn?: boolean;
+  /** This visitor is signed in, so the trip can be bought. */
+  signedIn?: boolean;
   lang?: LanguageCode;
   thai?: boolean;
   switchQuery?: string;
@@ -519,7 +521,9 @@ ${briefs(ctx)}${contactPanel(ctx)}`;
   };
 }
 
+export const GOOGLE_MARK = `<svg class="google-mark" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 const BOOKING_NOTES: Record<string, string> = {
+  ready: "Signed in. Check your choice, then pay.",
   cancelled: "ยังไม่ได้ชำระเงิน คุณสามารถจองใหม่ได้ทุกเมื่อ",
   details: "กรุณาตรวจสอบข้อมูลที่กรอก จำนวนคน และวันเดินทางอีกครั้ง",
   gone: "รอบหรือตัวเลือกนี้ปิดรับจองแล้ว กรุณาเลือกใหม่",
@@ -554,12 +558,16 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
     return `${brief(ctx, "private", trip)}<div id="book">${message}${href ? `<a class="btn btn-brand" href="${link(ctx, href)}"${/^https:/i.test(href) ? ' target="_blank" rel="noopener"' : ""}>จองทริปนี้</a>` : ""}</div>`;
   }
   const needsDate = choices.some((o) => !o.date);
+  // Nobody buys without signing in: until then the form only leads to Google, and the choice comes back with the visitor.
+  const locked = !request && !!ctx.signIn && !ctx.signedIn;
+  const chosen = { option: query.get("option"), guests: Number(query.get("guests")), date: query.get("date") || "", counts: query.getAll("count").map(Number) };
+  const whole = (n: number, low: number, high: number) => Number.isInteger(n) && n >= low && n <= high;
   return `<form id="book" class="book-form" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
 <input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="lang" value="${esc(ctx.lang || "en")}">
-<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
-${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"></label>` : ""}
-${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="1" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
+<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
+${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"${/^\d{4}-\d\d-\d\d$/.test(chosen.date) ? ` value="${chosen.date}"` : ""}></label>` : ""}
+${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${chosen.counts.length === trip.rates!.length && whole(chosen.counts[i], 0, 20) ? chosen.counts[i] : i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="${whole(chosen.guests, 1, MAX_GUESTS) ? chosen.guests : 1}" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
 <label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
 <label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" required maxlength="30" autocomplete="tel"></label>
@@ -567,9 +575,10 @@ ${extrasField()}
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>` : ""}
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
 <p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
-${request ? "" : `<ol class="book-steps">${[ctx.signIn ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
-<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
-<p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : request ? "No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
+${request ? "" : `<ol class="book-steps">${[locked ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
+${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>Sign in with Google</span></button>
+<p class="book-fine">Sign in first, then you can book and pay.</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
+<p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : request ? "No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>`}
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {

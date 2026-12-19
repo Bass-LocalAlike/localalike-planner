@@ -55,11 +55,13 @@ const error = (message: string, status = 400) =>
 async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   const url = new URL(req.url), query = url.searchParams, past = tab === "history";
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });
-  const [{ site }, mine, details, keys, empty, account] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys(), hasNothing(p), travellerAccount(p)]);
+  // Without a Google sign-in nothing of the visitor's is read, so the page can only offer to sign in.
+  const account = await travellerAccount(p), own = account || !googleLoginReady() ? p : "";
+  const [{ site }, mine, details, keys, empty] = await Promise.all([publicSite(), travellerTrips(own, past, Number(query.get("page")) - 1), travellerDetails(own), stripeKeys(), hasNothing(own)]);
   const lang = resolveLanguage(query.get("lang"), req.cookies.get("la_site_lang")?.value, req.headers.get("accept-language"), site.settings);
   const html = renderMyTrips(
     { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
-    { known: !!p, empty, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
+    { known: !!own, empty, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
   );
   return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
 }
@@ -95,6 +97,8 @@ export async function POST(req: NextRequest) {
       for (const cookie of [start.cookie, clearBuyCookie]) headers.append("Set-Cookie", cookie);
       return new Response(null, { status: 303, headers });
     }
+    // Every other My trips action needs the account too, not only the page that shows the button.
+    if (v("action") && googleLoginReady() && !(await travellerAccount(profile(req)))) return back(profile(req), "sign-in", thai);
     if (v("action") === "unlink") {
       await unlinkGoogle(profile(req));
       return back(profile(req), "google-removed", thai, "details");

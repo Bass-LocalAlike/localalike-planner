@@ -10,8 +10,8 @@ const redirect = (location: string, cookies: string[] = []) => {
 
 /**
  * Public: a visitor submits the payment form on a trip page. The price is computed from stored trip
- * content, never from the form. The visitor signs in with Google first when that is switched on, then
- * pays at Stripe. Names, food and health are asked for after the payment.
+ * content, never from the form. Without a Google sign-in, when that is switched on, this only leads to
+ * Google and back to the trip; a signed-in visitor goes on to pay at Stripe. Names, food and health are asked for after the payment.
  */
 export async function POST(request: Request) {
   const sent = request.headers.get("origin");

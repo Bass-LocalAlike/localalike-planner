@@ -3405,25 +3405,22 @@ body.nav-open {
   font-size: 14.5px;
   line-height: 1.55;
 }
-.my-connect-form,
-.my-inline-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 12px;
+/* Both cards hold one row of fields and one button, so neither is stretched over an empty gap. */
+.my-card .book-form {
   max-width: none;
 }
-.my-inline-form {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+.my-card .my-inline-form > label {
+  grid-column: auto;
 }
-.my-inline-form .btn {
-  grid-column: 1 / -1;
-  justify-self: start;
+@media (max-width: 1000px) {
+  .my-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.my-connect-form .btn {
-  height: 46px;
-  padding-inline: 22px;
-  white-space: nowrap;
+@media (max-width: 560px) {
+  .my-card .my-inline-form > label {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 720px) {
   .my-grid {
@@ -3431,10 +3428,6 @@ body.nav-open {
   }
   .my-card {
     padding: 22px 20px;
-  }
-  .my-connect-form,
-  .my-inline-form {
-    grid-template-columns: 1fr;
   }
   .my-connect-form .btn,
   .my-inline-form .btn {
