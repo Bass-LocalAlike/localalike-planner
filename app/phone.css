@@ -832,3 +832,50 @@
     height: 44px !important;
   }
 }
+
+/* Phones: booking workspace, website booking editor and filter menus. */
+@media (max-width: 760px) {
+  .booking-workspace .booking-workspace-body > .master-actions {
+    margin: 12px 0 0 !important;
+  }
+  .booking-workspace .booking-workspace-body > .master-actions > a {
+    text-decoration: none;
+  }
+  .booking-workspace .booking-workspace-body > button {
+    display: flex;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 44px !important;
+    margin: 8px 0 0 !important;
+  }
+  .booking-workspace .booking-workspace-body > .booking-records {
+    margin-top: 20px;
+  }
+  .company-shell .wm-editor > button {
+    width: calc(100% - 32px);
+  }
+  .company-shell .wm-editor-head .wm-bar-actions {
+    width: 100%;
+  }
+  .company-shell .wm-editor > button,
+  .company-shell .wm-editor-head .wm-bar-actions > button:only-child {
+    min-height: 44px;
+    grid-column: 1 / -1;
+  }
+  .company-shell .unified-filter-select > button {
+    width: 100% !important;
+  }
+  .company-shell .unified-filter-select > button > span {
+    flex: 1;
+    text-align: left;
+  }
+  .workspace-disclosure > .studio-status-filter {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+  }
+  .workspace-disclosure > .studio-status-filter > select {
+    width: 100%;
+    max-width: none;
+  }
+}
