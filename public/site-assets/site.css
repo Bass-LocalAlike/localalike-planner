@@ -4538,3 +4538,10 @@ a.camp-card:hover {
 .foot-base {
   margin-bottom: 44px;
 }
+
+/* The Local Alot logo is white on transparent: give it the dark panel it was drawn for. */
+img[src*="52fe7521-da12-47ef-b29c-0df354fd232f"] {
+  background: #1a1a1a;
+  object-fit: contain;
+  padding: 8%;
+}
