@@ -91,9 +91,16 @@ assert.ok(render(["do-not-sell"], "lang=en").html.includes("CCPA") && render(["d
 
 // Partner logos, Contact HR emoji, 120/1500 icon stats, mobile 3-bar menu
 const homeTh = render([], "lang=th").html;
-for (const svg of ["airasia.webp", "agoda.svg", "pernod-ricard.webp", "set.webp", "undp.webp", "dasta.webp"]) {
+for (const svg of ["airasia.webp", "pernod-ricard.webp", "set.webp", "undp.webp", "dasta.webp"]) {
   assert.ok(homeTh.includes("/site-assets/partners/" + svg), "partner logo " + svg);
 }
+assert.ok(!/agoda/i.test(homeTh));
+// Work with Us sits under the company, not the projects; the cookie notice is on every page in its language.
+const columns = [...homeTh.matchAll(/<nav class="foot-col" aria-label="([^"]+)">([\s\S]*?)<\/nav>/g)].map((m) => [m[1], m[2].includes('/work"')]);
+assert.deepEqual(columns.filter(([, has]) => has).map(([name]) => name), ["เกี่ยวกับ Local Alike"]);
+assert.ok(homeTh.includes('id="cookie-note"') && homeTh.includes(">ยืนยัน</button>"));
+assert.ok(render(["contact"], "lang=en").html.includes(">Confirm</button>") && render(["contact"], "lang=ja").html.includes(">確認</button>"));
+assert.ok(render(["impacts"], "lang=th").html.includes("พ.ศ. 2556") && render(["impacts"], "lang=en").html.includes("The year Local Alike was founded"));
 assert.ok(homeTh.includes('class="menu-toggle"') && homeTh.includes('class="hamburger"'));
 const workHtml = render(["work"], "lang=th").html;
 assert.ok(workHtml.includes("mailto:HR@localalike.com") && workHtml.includes("ติดต่อฝ่ายบุคคล") && !workHtml.includes("res.cloudinary.com"));

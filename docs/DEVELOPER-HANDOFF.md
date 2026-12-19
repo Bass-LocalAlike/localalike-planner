@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Public website: cookie notice, partners, footer
+
+Not deployed. Branch `feat/site-cookie-confirm`. Each browser is asked once to confirm the cookie notice; the answer stays in its local storage (`la.cookies`). The site sets only necessary cookies, so there is nothing to decline: adding analytics or advertising cookies needs a real accept/decline choice first. Agoda is removed from the partner logos, Work with Us moves to the "About Local Alike" footer column, and Impacts shows the founding year 2013 (B.E. 2556).
+
 ## Public website: live chat, project pages, new office address · 19 December 2026
 
 Live. PR #443, source `809ed7d7ae634150cf564ddfedaca9533e92d454`, Worker `localalike-planner-web` version `d444bb51-613b-49ff-be59-119ce7dcfef0` at 100%. Rollback: version `ced3a00f-f16a-4aba-8149-f02b2406a72b` (PR #442), which brings back the My trips form fault below. Checked at 0% and again at 100%: ten public pages in nine languages, the SDG icons, the new address, My trips, and that signed-out staff APIs return 401. Not checked live: sending a chat and answering it in a signed-in Planner.

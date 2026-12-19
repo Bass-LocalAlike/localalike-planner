@@ -18,11 +18,20 @@ export const FROM_THAI: Record<string, string> = {
   "การท่องเที่ยวที่รับผิดชอบต่อสิ่งแวดล้อมานการลงมือทำกิจกรรมเพื่อฟื้นฟูธรรมชาติ เช่น การปลูกป่าชายเลน การเก็บขยะริมหาด หรือการปล่อยสัตว์น้ำคืนสู่ระบบนิเวศ": "Travel responsibly and help nature recover, by planting mangroves, cleaning beaches or releasing sea life back into its habitat.",
   "เพราะการเดินทางที่ดีที่สุด คือการที่ทั้งเรา ชุมชน และธรรมชาติ ได้เติบโตไปพร้อมกัน": "Because the best journeys are those where we, the community and nature all grow together",
   "รายชื่อผู้ประกอบการ ที่เข้าร่วมโครงการ": "Participating businesses",
+  คุกกี้: "Cookies",
+  เว็บไซต์นี้ใช้คุกกี้: "This website uses cookies",
+  "เราใช้เฉพาะคุกกี้ที่จำเป็นต่อการจอง ทริปของฉัน และภาษาที่เลือก": "We only use cookies needed for booking, My trips and your chosen language.",
+  ยืนยัน: "Confirm",
 };
 
 export const PAGE_LANGUAGES: string[] = ["th", "ko", "vi", "ms", "zh", "ja", "hi", "ru"];
 export const PAGES: Record<string, Row> = {
   // Shared
+  Cookies: ["คุกกี้", "쿠키", "Cookie", "Kuki", "Cookie", "クッキー", "कुकी", "Файлы cookie"],
+  "This website uses cookies": ["เว็บไซต์นี้ใช้คุกกี้", "이 웹사이트는 쿠키를 사용합니다", "Trang web này sử dụng cookie", "Laman web ini menggunakan kuki", "本网站使用 Cookie", "このサイトはクッキーを使用します", "यह वेबसाइट कुकी का उपयोग करती है", "Этот сайт использует файлы cookie"],
+  "We only use cookies needed for booking, My trips and your chosen language.": ["เราใช้เฉพาะคุกกี้ที่จำเป็นต่อการจอง ทริปของฉัน และภาษาที่เลือก", "예약, 내 여행, 선택한 언어에 필요한 쿠키만 사용합니다.", "Chúng tôi chỉ dùng cookie cần cho việc đặt chỗ, Chuyến đi của tôi và ngôn ngữ bạn chọn.", "Kami hanya menggunakan kuki yang diperlukan untuk tempahan, Perjalanan saya dan bahasa pilihan anda.", "我们只使用预订、我的行程和所选语言所需的 Cookie。", "予約、マイトリップ、選択した言語に必要なクッキーのみを使用します。", "हम केवल बुकिंग, मेरी यात्राएँ और आपकी चुनी भाषा के लिए ज़रूरी कुकी का उपयोग करते हैं।", "Мы используем только файлы cookie, нужные для бронирования, раздела «Мои поездки» и выбранного языка."],
+  Confirm: ["ยืนยัน", "확인", "Xác nhận", "Sahkan", "确认", "確認", "पुष्टि करें", "Подтвердить"],
+  "The year Local Alike was founded": ["ปีที่ก่อตั้ง Local Alike", "Local Alike 설립 연도", "Năm thành lập Local Alike", "Tahun Local Alike ditubuhkan", "Local Alike 成立年份", "Local Alikeの設立年", "Local Alike की स्थापना का वर्ष", "Год основания Local Alike"],
   "View details": ["ดูรายละเอียด", "자세히 보기", "Xem chi tiết", "Lihat butiran", "查看详情", "詳しく見る", "विवरण देखें", "Подробнее"],
   "Open map": ["เปิดแผนที่", "지도 열기", "Mở bản đồ", "Buka peta", "打开地图", "地図を開く", "नक्शा खोलें", "Открыть карту"],
   "Mailing address": ["ที่อยู่ส่งเอกสาร", "우편 주소", "Địa chỉ nhận thư", "Alamat surat-menyurat", "邮寄地址", "郵送先住所", "डाक पता", "Почтовый адрес"],

@@ -205,6 +205,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
             heading: "4. วิธีจัดการหรือปิดการใช้งานคุกกี้",
             paragraphs: [
               "คุณสามารถลบหรือบล็อกคุกกี้ได้ทุกเมื่อผ่านการตั้งค่าความเป็นส่วนตัวของเบราว์เซอร์ที่คุณใช้งาน (Chrome, Safari, Firefox, Edge) อย่างไรก็ตาม การปิดคุกกี้ที่จำเป็นอาจทำให้ไม่สามารถจดจำโปรไฟล์ในหน้า \"ทริปของฉัน\" หรือภาษาที่เลือกไว้ได้",
+              "เมื่อเข้าเว็บไซต์ครั้งแรก เราจะขอให้คุณกดยืนยันว่ารับทราบการใช้คุกกี้ คำตอบนี้เก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น หากล้างข้อมูลเบราว์เซอร์ เราจะถามอีกครั้ง",
             ],
           },
           {
@@ -248,6 +249,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
           heading: "4. Managing Your Cookie Preferences",
           paragraphs: [
             "You can clear or block cookies at any time through your browser settings (Chrome, Safari, Firefox, Edge). Disabling strictly necessary cookies may prevent My Trips or language preferences from persisting between visits.",
+            "On your first visit we ask you to confirm that you know we use cookies. Your answer is kept only in your browser; if you clear your browser data, we ask again.",
           ],
         },
         {
