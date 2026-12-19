@@ -25,7 +25,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "13";
+export const ASSET_VERSION = "14";
 
 export type RenderContext = {
   lang?: LanguageCode;
@@ -738,6 +738,20 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
       }
       return out.join("");
     };
+  /** Photos without words: a tidy grid. The number of photos picks the columns, so no row is left half empty. */
+  const photos = (list: Img[]) => `<div class="photos photos-${list.length}">${list.map((b) => img(b)).join("")}</div>`;
+  /** Photo + heading groups. A photo without a name fills its card; a heading without a photo takes a full row. */
+  const cardsHtml = (section: Block[]) => {
+    const first = section.findIndex((b) => b.type === "image"), cards: { photo?: Img; head?: Said; more: Block[] }[] = [];
+    for (const b of section.slice(first)) {
+      const last = cards.at(-1);
+      if (b.type === "image") cards.push({ photo: b, more: [] });
+      else if (b.type === "heading") { if (last && !last.head && !last.more.length) last.head = b; else cards.push({ head: b, more: [] }); }
+      else last!.more.push(b);
+    }
+    const tiles = cards.filter((c) => c.photo).length, long = Math.max(...cards.map((c) => c.more.reduce((n, b) => n + (b.type === "text" ? b.text.length : 0), 0)));
+    return `${said(section.slice(0, first))}<div class="tiles tiles-${tiles}${long <= 140 && !cards.some((c) => c.more.some((b) => b.type === "button")) ? " tiles-short" : long > 200 ? " tiles-long" : ""}">${cards.map((c) => `<div class="card${c.photo ? "" : " card-wide"}${c.head ? "" : " card-photo"}">${c.photo ? img(c.photo, 750) : ""}${c.head ? `<div class="card-body"><h3>${esc(c.head.text)}</h3>${said(c.more)}</div>` : ""}</div>`).join("")}</div>`;
+  };
   let side = 0;
   return sections
     .map((all) => {
@@ -779,7 +793,7 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
         const fold = (name: string, body: Block[]) => `<details><summary>${esc(name)}</summary><div>${said(body)}</div></details>`;
         return `<section class="story-sec folds">${title}${said(intro.slice(0, from + 1))}${intro.length > from + 1 ? fold(ctx.thai ? "อ่านหลักการทั้งหมด" : "Read the full principles", intro.slice(from + 1)) : ""}${parts.map((part) => fold(part.name, part.body)).join("")}</section>`;
       }
-      if (images.length && images.length <= 2 && heads.length === 1 && size && size < 1600)
+      if (images.length && images.length <= 2 && heads.length === 1 && size && size < 2000)
         return `<section class="story-sec split${side++ % 2 ? " split-flip" : ""}"><div class="split-photo${images.length > 1 ? " split-two" : ""}">${images.map((b) => img(b)).join("")}</div><div class="split-text">${title}${said(rest)}</div></section>`;
       // The imported picture of old partner logos gives way to the list kept in Planner, as on the home page.
       if (images.length === 1 && rest.length === 1 && /^our partners$/i.test((rest[0] as Said).text?.trim() || "") && ctx.site.settings.partners.length)
@@ -788,7 +802,20 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
         return `<section class="story-sec wide">${title}<h2>${esc((rest[0] as Said).text)}</h2>${img(images[0], 1500)}</section>`;
       const plain = images.length ? "" : said(rest);
       if (plain.includes('class="figures"')) return `<section class="story-sec stack">${title}${plain}</section>`;
-      return sectionsHtml(ctx, [all]).replace('class="panel prose page-sec"', 'class="story-sec prose page-sec"');
+      if (!images.length) return sectionsHtml(ctx, [all]).replace('class="panel prose page-sec"', 'class="story-sec prose page-sec"');
+      if (section.filter((b, i) => b.type === "image" && section[i + 1]?.type === "heading").length >= 2) return `<section class="story-sec">${title}${cardsHtml(section)}</section>`;
+      if (!rest.length) return `<section class="story-sec">${title}${photos(images)}</section>`;
+      // Text, then its photos, then more text: one row each, photo beside text.
+      const rows: { text: Block[]; photos: Img[] }[] = [{ text: [], photos: [] }];
+      for (const b of section) {
+        if (b.type !== "image" && b.type !== "button" && rows.at(-1)!.photos.length) rows.push({ text: [], photos: [] });
+        if (b.type === "image") rows.at(-1)!.photos.push(b); else rows.at(-1)!.text.push(b);
+      }
+      return `<section class="story-sec rows">${title}${rows.map((row) =>
+        !row.photos.length ? `<div>${said(row.text)}</div>`
+        : !row.text.length ? photos(row.photos)
+        : row.photos.length > 2 ? `<div>${said(row.text)}${photos(row.photos)}</div>`
+        : `<div class="split${side++ % 2 ? " split-flip" : ""}"><div class="split-photo${row.photos.length > 1 ? " split-two" : ""}">${row.photos.map((b) => img(b)).join("")}</div><div class="split-text">${said(row.text)}</div></div>`).join("")}</section>`;
     })
     .join("");
 }

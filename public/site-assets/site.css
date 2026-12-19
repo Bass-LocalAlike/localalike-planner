@@ -4545,3 +4545,129 @@ img[src*="52fe7521-da12-47ef-b29c-0df354fd232f"] {
   object-fit: contain;
   padding: 8%;
 }
+
+/* Content pages: photo grids, product cards and rows of photo beside text */
+.photo {
+  margin-inline: 0;
+}
+.photos,
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.story-sec > * + :is(.photos, .tiles),
+.rows .photos {
+  margin-top: 24px;
+}
+.photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.photos-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.photos-2 img {
+  aspect-ratio: 3 / 2;
+}
+.photos-7 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.photos:is(.photos-3, .photos-6, .photos-9),
+.tiles:is(.tiles-3, .tiles-6, .tiles-9) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.photos:is(.photos-5, .photos-7) img:first-child {
+  grid-area: span 2 / span 2;
+}
+.tiles-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tiles-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.tiles .card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+/* Project photos carry logos and titles: crop them less. */
+.tiles-long .card img {
+  aspect-ratio: 16 / 9;
+}
+.tiles .card-body .btn {
+  background: #fff;
+}
+.tiles .card-body {
+  padding: 16px 18px 20px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.tiles .card-body h3 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.tiles .card-body > * + * {
+  margin-top: 8px;
+}
+.tiles .card-photo img {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.tiles .card-photo {
+  position: relative;
+}
+.tiles .card-photo img {
+  position: absolute;
+  inset: 0;
+}
+.tiles .card-wide {
+  grid-column: 1 / -1;
+}
+.rows > * + * {
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.rows .split-text h3 {
+  font-size: 22px;
+  line-height: 1.35;
+}
+@media (max-width: 1080px) {
+  .tiles:is(.tiles-4, .tiles-5) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tiles-5 .card:last-child {
+    grid-column: 1 / -1;
+  }
+  .tiles-5 .card:last-child img {
+    aspect-ratio: 5 / 2;
+  }
+}
+@media (max-width: 760px) {
+  .photos.photos,
+  .tiles-short.tiles-short {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .photos img:first-child:nth-last-child(odd) {
+    grid-area: auto / span 2;
+    aspect-ratio: 3 / 2;
+  }
+  .tiles:not(.tiles-short) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tiles:not(.tiles-short) .card img {
+    aspect-ratio: 16 / 9;
+  }
+  .tiles-short .card-body {
+    padding: 12px 12px 14px;
+    font-size: 14px;
+  }
+  .tiles-short .card-body h3 {
+    font-size: 15px;
+  }
+  .tiles-short .card-photo {
+    min-height: 180px;
+  }
+}

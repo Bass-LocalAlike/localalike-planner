@@ -144,3 +144,11 @@ assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("ล้
 assert.ok(storyHtmlOut.includes("page-editorial"));
 
 console.log("Public language and form checks passed",paths.length,"pages per language");
+
+// Content pages: photos form grids and cards, never one long column, and every photo and word is kept.
+for (const slug of ["goods", "food", "service"]) {
+  const html = render([slug]).html, page = site.pages.find((p) => p.slug === slug);
+  assert.ok(!html.includes("photo-grid") && !html.includes('<figure class="photo">'), slug + " layout");
+  assert.equal((html.split("<main")[1].split("</main>")[0].match(/<img /g) || []).length, page.sections.flat().filter((b) => b.type === "image").length, slug + " photos");
+}
+assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.includes("tiles-6 tiles-short"));
