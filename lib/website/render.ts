@@ -27,7 +27,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "18";
+export const ASSET_VERSION = "19";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -416,7 +416,7 @@ function home(ctx: RenderContext): Rendered {
 <div class="hero-body"><small>${esc(s.tagline)}</small><h1>${esc(s.hero.title)} ${esc(s.hero.accent)}</h1><p>${esc(s.hero.subtitle)}</p></div>
 ${finder(ctx)}<div class="chips">${chips}</div></section>
 ${originHtml(ctx)}
-${s.tiles.length ? `<section class="block">${head("What would you like to experience?", more(ctx, "/trips", "All experiences"))}<div class="tile-grid">${s.tiles.map((t) => `<a class="tile" href="${link(ctx, tileHref(t))}"><img loading="lazy" src="${esc(image(t.image, 750))}" alt=""><span class="tile-body"><strong>${esc(t.title)}</strong><small>${esc(t.sub)}</small></span>${icon("arrow", "tile-arrow")}</a>`).join("")}</div></section>` : ""}
+${s.tiles.length ? `<section class="block">${head("What would you like to experience?", more(ctx, "/trips", "All experiences"))}<div class="tile-grid">${s.tiles.map((t) => `<a class="tile" href="${link(ctx, tileHref(t))}"><img loading="lazy"${PRINTED_PHOTO.test(t.image) ? ' class="tile-crop"' : ""} src="${esc(image(t.image, 750))}" alt=""><span class="tile-body"><strong>${esc(t.title)}</strong>${t.sub && !SAME_NAME.has(t.sub) ? `<small>${esc(t.sub)}</small>` : ""}</span>${icon("arrow", "tile-arrow")}</a>`).join("")}</div></section>` : ""}
 <section id="places" class="block"><small>Explore Thailand</small>${head("เที่ยวที่ไหนดี", more(ctx, "/trips", "All experiences"))}<div class="places">${places || chips}</div></section>
 ${
   trips.length
@@ -522,6 +522,10 @@ ${briefs(ctx)}${contactPanel(ctx)}`;
 }
 
 export const GOOGLE_MARK = `<svg class="google-mark" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+// The second lines first saved with the home tiles only repeat the title in English. One that staff write themselves is shown.
+const SAME_NAME = new Set(["Trekking", "Craft & Workshop", "Food & Culinary", "Eco & Nature", "Adventure", "Join Tour"]);
+/** These photos have a logo and words printed along the bottom, which would sit under the tile's own name. */
+const PRINTED_PHOTO = /\/Connecting\+Local\+Craftsmanship/;
 const BOOKING_NOTES: Record<string, string> = {
   ready: "Signed in. Check your choice, then pay.",
   cancelled: "ยังไม่ได้ชำระเงิน คุณสามารถจองใหม่ได้ทุกเมื่อ",
