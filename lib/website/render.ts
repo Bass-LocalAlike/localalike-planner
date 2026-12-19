@@ -23,7 +23,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "9";
+export const ASSET_VERSION = "10";
 
 export type RenderContext = {
   lang?: LanguageCode;
@@ -165,7 +165,8 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
 <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
 <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="10" r="6"/><path d="M15 9.2a6 6 0 1 1-4.8 9.6"/><path d="M9 7v6M7.5 10h3"/></symbol>
-<symbol id="i-fund" viewBox="0 0 24 24"><path d="M12 21c-4.5-3.2-8-6.4-8-10.3A4.7 4.7 0 0 1 12 7.5a4.7 4.7 0 0 1 8 3.2c0 3.9-3.5 7.1-8 10.3Z"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.7"/><path d="M6 9.5v5M18 9.5v5"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M18 7V5a1 1 0 0 0-1-1H5.5a2.5 2.5 0 0 0 0 5H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 20H5.5A2.5 2.5 0 0 1 3 17.5v-11"/><path d="M20.5 12.5H17a2 2 0 0 0 0 4h3.5"/></symbol>
 <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 10 12 5l10 5-10 5Z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></symbol>
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
 <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.5L17 21l-1.5-7.5"/></symbol>
@@ -195,11 +196,12 @@ const phoneLabel = (phone: string) =>
   phone.replace(/^\+66/, "0").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 
 const PARTNER_LOGOS: { match: RegExp; src: string; alt: string }[] = [
-  { match: /airasia/i, src: "/site-assets/partners/airasia.svg", alt: "AirAsia" },
+  { match: /airasia/i, src: "/site-assets/partners/airasia.webp", alt: "AirAsia" },
   { match: /agoda/i, src: "/site-assets/partners/agoda.svg", alt: "Agoda" },
-  { match: /pernod/i, src: "/site-assets/partners/pernod-ricard.svg", alt: "Pernod Ricard" },
-  { match: /ตลาดหลักทรัพย์|stock exchange of thailand|\bset\b/i, src: "/site-assets/partners/set.svg", alt: "ตลาดหลักทรัพย์แห่งประเทศไทย" },
-  { match: /\bundp\b/i, src: "/site-assets/partners/undp.svg", alt: "UNDP" },
+  { match: /pernod/i, src: "/site-assets/partners/pernod-ricard.webp", alt: "Pernod Ricard" },
+  { match: /ตลาดหลักทรัพย์|stock exchange of thailand|\bset\b/i, src: "/site-assets/partners/set.webp", alt: "ตลาดหลักทรัพย์แห่งประเทศไทย" },
+  { match: /\bundp\b/i, src: "/site-assets/partners/undp.webp", alt: "UNDP" },
+  { match: /\bdasta\b|อพท/i, src: "/site-assets/partners/dasta.webp", alt: "OWN DASTA" },
 ];
 function partnerItem(name: string) {
   const logo = PARTNER_LOGOS.find((p) => p.match.test(name));
@@ -214,14 +216,16 @@ function actionButton(ctx: RenderContext, label: string, href: string) {
   return `<a class="btn btn-soft" href="${link(ctx, href)}"${external(href)}>${esc(label)}</a>`;
 }
 
+// In the order they are shown. The figure comes from the imported picture; the caption is page text.
 const IMPACT_STAT_MATCHERS: { match: RegExp; value: string; unit: string; icon: string }[] = [
-  { match: /120\.png|120\s*million/i, value: "120M", unit: "THB", icon: "coins" },
-  { match: /20\s*million|70\+%284%29/i, value: "20M", unit: "THB", icon: "fund" },
-  { match: /250\+|70\+%286%29/i, value: "250+", unit: "Communities", icon: "cap" },
-  { match: /1,?500\s*people|70\+%285%29/i, value: "1,500", unit: "People", icon: "users" },
-  { match: /50\+\s*communities|70\+%281%29/i, value: "50+", unit: "Communities", icon: "spark" },
-  { match: /300\s*communities|over 300|70\+%282%29/i, value: "300+", unit: "Communities", icon: "award" },
+  { match: /120\.png|120\s*million/i, value: "120", unit: "million THB", icon: "coins" },
+  { match: /\b50\+\s*communities|70\+%281%29/i, value: "50+", unit: "communities", icon: "wallet" },
+  { match: /300\s*communities|over 300|70\+%282%29/i, value: "300+", unit: "communities", icon: "cap" },
+  { match: /\b20\s*million|70\+%284%29/i, value: "20", unit: "million THB", icon: "note" },
+  { match: /250\+|70\+%286%29/i, value: "250+", unit: "communities", icon: "bag" },
+  { match: /1,?500\s*people|70\+%285%29/i, value: "1,500", unit: "people", icon: "users" },
 ];
+const statOrder = (photo: { src: string; alt: string }) => { const stat = matchImpactStat(photo.src, photo.alt); return stat ? IMPACT_STAT_MATCHERS.indexOf(stat) : IMPACT_STAT_MATCHERS.length; };
 function matchImpactStat(src: string, alt: string) {
   const hay = `${src} ${alt}`;
   return IMPACT_STAT_MATCHERS.find((m) => m.match.test(hay)) || null;
@@ -281,7 +285,7 @@ export function layout(
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="website">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : ""}&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg"></head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
@@ -291,7 +295,7 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta nam
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", go("our-story", "impacts", "service", "update", "contact"))}${foot("โครงการ", extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-<script src="/site-assets/language.js?v=6" defer></script><script src="/site-assets/site.js?v=2" defer></script></body></html>`;
+<script src="/site-assets/language.js?v=6" defer></script><script src="/site-assets/site.js?v=3" defer></script></body></html>`;
   return localize(markup, activeLang, settings);
 }
 
@@ -319,7 +323,8 @@ const tripPath = (trip: Trip) => `/trips/p/${trip.slug}`;
 const tripWhere = (trip: Trip) =>
   [trip.place, trip.region].filter(Boolean).join(" · ");
 
-function tripCard(ctx: RenderContext, trip: Trip) {
+function tripCard(ctx: RenderContext, rawTrip: Trip) {
+  const trip = localizeTrip(rawTrip, ctx.lang || "en");
   const cover = trip.images.map(safeImage).find(Boolean);
   return `<a class="panel trip-card" href="${link(ctx, tripPath(trip))}"><span class="trip-photo">${cover ? `<img loading="lazy" src="${esc(image(cover, 750))}" alt="">` : ""}${trip.kind ? `<span class="tag">${esc(trip.kind)}</span>` : ""}</span>
 <span class="trip-body"><strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${icon("arrow")}${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span></span></a>`;
@@ -335,7 +340,7 @@ function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
           `<option value="${esc(v)}"${q.get(field) === v ? " selected" : ""}>${esc(v)}</option>`,
       )
       .join("")}</select></label>`;
-  return `<form class="finder" action="${link(ctx, "/trips")}">${ctx.thai ? '<input type="hidden" name="lang" value="th">' : ""}<label>${icon("pin")}จุดหมาย<input name="q" placeholder="ชุมชน หรือกิจกรรม" value="${esc(q.get("q"))}"></label>${facets("region", "ภูมิภาค")}<label>${icon("calendar")}วันเดินทาง<input type="date" min="${ctx.today}" name="date" value="${esc(q.get("date"))}"></label>${full ? facets("kind", "ประเภท") + `<label>ราคาเริ่มต้นสูงสุด<input type="number" min="1" name="budget" placeholder="฿" value="${esc(q.get("budget"))}"></label>` : ""}<button class="btn btn-brand">${icon("compass")}ค้นหาทริป</button></form>`;
+  return `<form class="finder" action="${link(ctx, "/trips")}">${ctx.lang && ctx.lang !== "en" ? `<input type="hidden" name="lang" value="${ctx.lang}">` : ""}<label>${icon("pin")}จุดหมาย<input name="q" placeholder="ชุมชน หรือกิจกรรม" value="${esc(q.get("q"))}"></label>${facets("region", "ภูมิภาค")}<label>${icon("calendar")}วันเดินทาง<input type="date" min="${ctx.today}" name="date" value="${esc(q.get("date"))}"></label>${full ? facets("kind", "ประเภท") + `<label>ราคาเริ่มต้นสูงสุด<input type="number" min="1" name="budget" placeholder="฿" value="${esc(q.get("budget"))}"></label>` : ""}<button class="btn btn-brand">${icon("compass")}ค้นหาทริป</button></form>`;
 }
 
 function brief(ctx: RenderContext, kind: string, trip?: Trip) {
@@ -395,7 +400,7 @@ ${
         .join("")}</div></section>`
     : ""
 }
-${departures.length ? `<aside class="panel departures" aria-labelledby="dep-title"><div class="panel-head"><h2 id="dep-title">รอบเดินทางเร็ว ๆ นี้</h2><a class="link-more" href="${link(ctx, "/trips")}">ทั้งหมด</a></div><ol class="dep-list">${departures.map((d) => `<li><a href="${link(ctx, tripPath(d.trip))}"><span class="dep-date"><b>${Number(d.date.slice(8))}</b>${TH_MONTHS[Number(d.date.slice(5, 7)) - 1]}</span><span class="dep-info"><strong>${esc(d.trip.title)}</strong><small>${esc(tripWhere(d.trip) || d.label)}</small></span></a></li>`).join("")}</ol></aside>` : ""}
+${departures.length ? `<aside class="panel departures" aria-labelledby="dep-title"><div class="panel-head"><h2 id="dep-title">รอบเดินทางเร็ว ๆ นี้</h2><a class="link-more" href="${link(ctx, "/trips")}">ทั้งหมด</a></div><ol class="dep-list">${departures.map((d) => `<li><a href="${link(ctx, tripPath(d.trip))}"><span class="dep-date"><b>${Number(d.date.slice(8))}</b>${monthLabel(d.date, ctx.lang)}</span><span class="dep-info"><strong>${esc(localizeTrip(d.trip, ctx.lang || "en").title)}</strong><small>${esc(tripWhere(d.trip) || d.label)}</small></span></a></li>`).join("")}</ol></aside>` : ""}
 ${briefs(ctx)}\n${s.banner.title ? `<section class="panel banner"><span class="banner-ico">${icon("users")}</span><div class="banner-text"><h2>${esc(s.banner.title)}</h2><p>${esc(s.banner.text)}</p></div>${s.banner.cta ? `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${esc(s.banner.cta)}</a>` : ""}</section>` : ""}
 ${s.tiles.length ? `<section class="block">${head("เลือกแบบที่ใช่ แล้วไปให้ถึงชุมชน", more(ctx, "/trips", "ดูทริปทั้งหมด"))}<div class="tile-grid">${s.tiles.map((t) => `<a class="tile" href="${link(ctx, t.href)}"><img loading="lazy" src="${esc(image(t.image, 750))}" alt=""><span class="tile-body"><strong>${esc(t.title)}</strong><small>${esc(t.sub)}</small></span>${icon("arrow", "tile-arrow")}</a>`).join("")}</div></section>` : ""}
 ${hosts ? `<section class="block"><small>Local encounters</small>${head("เยือนชุมชนกับคนในพื้นที่")}<div class="places hosts">${hosts}</div></section>` : ""}
@@ -408,12 +413,12 @@ ${
         .slice(0, 3)
         .map(
           (p) =>
-            `<a href="${link(ctx, "/update/" + p.slug)}">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}<small>${esc(postDate(p.date, ctx.thai))}</small><h3>${esc(p.title)}</h3></a>`,
+            `<a href="${link(ctx, "/update/" + p.slug)}">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}<small>${esc(postDate(p.date, ctx.lang))}</small><h3>${esc(p.title)}</h3></a>`,
         )
         .join("")}</div></section>`
     : ""
 }
-${s.partners.length ? `<section class="partners" aria-label="พันธมิตร"><h2 class="partners-label">พันธมิตรของเรา</h2><ul>${s.partners.map((p) => partnerItem(p)).join("")}</ul></section>` : ""}
+${s.partners.length ? `<section class="partners" aria-label="พันธมิตรของเรา"><h2 class="partners-label">พันธมิตรของเรา</h2><ul>${s.partners.map((p) => partnerItem(p)).join("")}</ul></section>` : ""}
 ${contactPanel(ctx)}`;
   return {
     status: 200,
@@ -509,7 +514,7 @@ const BOOKING_NOTES: Record<string, string> = {
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group){
     const {variants,start,end}=trip.group;
-    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Per person · Subject to availability"} · ${dayLabel(start, ctx.thai)} – ${dayLabel(end, ctx.thai)}</p>
+    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Per person · Subject to availability"} · ${dayLabel(start, ctx.lang)} – ${dayLabel(end, ctx.lang)}</p>
     ${variants.map((v,i)=>`<details ${i===0?"open":""}><summary>${i+1}. ${esc(v.label)}</summary><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${ctx.thai?"คน":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table></details>`).join("")}
     <small>${ctx.thai?"นับผู้เดินทางอายุ 2 ปีขึ้นไป กรุณาแจ้งจำนวนทารกในหมายเหตุ":"Count guests aged 2+. Infants travel free. Include them in your notes."}</small>${brief(ctx,"private",trip)}`;
   }
@@ -533,7 +538,7 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   return `<form id="book" class="book-form" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
 <input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}">
-<label class="field"><span>${esc(optionText(trip.optionName, ctx.thai) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(optionText(o.label, ctx.thai) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
+<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}">${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
 ${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"></label>` : ""}
 ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="1" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 <label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
@@ -580,14 +585,14 @@ function tripDetail(
     : "";
   const rows = trip.rates?.length ? trip.rates : trip.options;
   const options = rows.length
-    ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length ? (ctx.thai ? "ผู้เดินทาง" : "Travellers") : optionText(trip.optionName, ctx.thai) || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(optionText(o.label, ctx.thai) || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>`
+    ? `<table class="options"><thead><tr><th>${esc(trip.rates?.length ? (ctx.thai ? "ผู้เดินทาง" : "Travellers") : optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</th><th>ราคา</th></tr></thead><tbody>${rows.map((o) => `<tr><td>${esc(optionText(o.label, ctx.lang) || "-")}</td><td>${o.price ? price(o.price) : "สอบถาม"}</td></tr>`).join("")}</tbody></table>`
     : "";
   // The booking form's own list already shows each option with its price.
   const box = bookingBox(ctx, trip, query),
     listed = !trip.group && !trip.rates?.length && box.includes('name="option"');
   const basis = !trip.priceFrom || trip.group ? "" : trip.perPerson || trip.rates?.length ? "ต่อคน" : "ต่อการจอง";
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/trips")}">ทริป</a><span>/</span><span>${esc(trip.title)}</span></nav>
-<div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}${provinceOf(trip) ? ` <a href="${link(ctx, "/map?province=" + provinceOf(trip)!.id)}">${ctx.thai ? "ดูบนแผนที่" : "See on the map"}</a>` : ""}</p>` : ""}</header>
+<div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${trip.kind ? `<span class="tag tag-soft">${esc(trip.kind)}</span>` : ""}<h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}${provinceOf(rawTrip) ? ` <a href="${link(ctx, "/map?province=" + provinceOf(rawTrip)!.id)}">${ctx.thai ? "ดูบนแผนที่" : "See on the map"}</a>` : ""}</p>` : ""}</header>
 <div class="panel prose">${lite(ctx, trip.description).replace(/<(\/?)h3>/g, "<$1h2>") || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div><a class="jump btn btn-brand" href="#reserve">ดูราคาและวันเดินทาง ${icon("arrow")}</a></article>
 <aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>${basis ? ` <span>${basis}</span>` : ""}` : "<b>สอบถามราคา</b>"}</p>${listed ? "" : options}
 ${box}
@@ -745,7 +750,7 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
       if (even && groups.every((g) => !g.more.length)) {
         const hasImpactStats = groups.some((g) => matchImpactStat(g.photo.src, g.photo.alt));
         if (hasImpactStats) {
-          return `<section class="story-sec">${title}<ul class="facts impact-stats">${groups.map((g) => {
+          return `<section class="story-sec">${title}<ul class="facts impact-stats">${[...groups].sort((a, b) => statOrder(a.photo) - statOrder(b.photo)).map((g) => {
             const stat = matchImpactStat(g.photo.src, g.photo.alt);
             if (!stat) return `<li>${img(g.photo, 500)}<p>${esc(g.head.text)}</p></li>`;
             return `<li class="impact-stat"><span class="impact-stat-ico">${icon(stat.icon)}</span><div class="impact-stat-num"><strong>${esc(stat.value)}</strong><span>${esc(stat.unit)}</span></div><p>${esc(g.head.text)}</p></li>`;
@@ -773,7 +778,7 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
 
 /** Thailand by province. Each province with trips is a link, so it works without scripts and by keyboard. */
 function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
-  const groups = tripsByProvince(ctx.site.trips), lang = ctx.thai ? "&lang=th" : "",
+  const groups = tripsByProvince(ctx.site.trips), lang = ctx.lang && ctx.lang !== "en" ? "&lang=" + ctx.lang : "",
     name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en),
     open = PROVINCES.filter((p) => groups.has(p.id)),
     chosen = open.find((p) => p.id === query.get("province")),
@@ -790,7 +795,7 @@ function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
     };
   const shape = (p: (typeof PROVINCES)[number]) => {
     const trips = groups.get(p.id), path = `<path d="${p.d}"/>`;
-    return trips ? `<a class="prov${p === chosen ? " is-on" : ""}" href="${to(p.id)}" data-keep aria-label="${esc(name(p))}, ${count(trips.length)}"${p === chosen ? ' aria-current="true"' : ""}><title>${esc(name(p))} · ${count(trips.length)}</title>${path}</a>` : path;
+    return trips ? `<a class="prov${p === chosen ? " is-on" : ""}" href="${to(p.id)}" data-keep aria-label="${esc(name(p))} · ${count(trips.length)}"${p === chosen ? ' aria-current="true"' : ""}><title>${esc(name(p))} · ${count(trips.length)}</title>${path}</a>` : path;
   };
   const label = (p: (typeof PROVINCES)[number]) => {
     const place = places[p.id];
@@ -798,9 +803,10 @@ function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
   };
   const ordered = [...PROVINCES.filter((p) => !groups.has(p.id)), ...open.filter((p) => p !== chosen), ...(chosen ? [chosen] : [])],
     inset = ordered.filter((p) => p.x > 120 && p.x < 300 && p.y > 400 && p.y < 560);
-  const row = (trip: Trip) => {
+  const row = (rawTrip: Trip) => {
+    const trip = localizeTrip(rawTrip, ctx.lang || "en");
     const cover = trip.images.map(safeImage).find(Boolean), href = link(ctx, tripPath(trip));
-    return `<li><a class="map-trip" href="${href}">${cover ? `<img loading="lazy" src="${esc(image(cover, 300))}" alt="">` : `<span class="map-blank">${icon("compass")}</span>`}<span><strong>${esc(trip.title)}</strong><small>${trip.priceFrom ? `${ctx.thai ? "เริ่มต้น" : "From"} ${price(trip.priceFrom)}` : ctx.thai ? "สอบถามราคา" : "Request a price"}</small></span></a><a class="btn btn-brand" href="${href}#reserve" aria-label="${ctx.thai ? "จอง" : "Book"} ${esc(trip.title)}">${ctx.thai ? "จอง" : "Book"}</a></li>`;
+    return `<li><a class="map-trip" href="${href}">${cover ? `<img loading="lazy" src="${esc(image(cover, 300))}" alt="">` : `<span class="map-blank">${icon("compass")}</span>`}<span><strong>${esc(trip.title)}</strong><small>${trip.priceFrom ? `${ctx.thai ? "เริ่มต้น" : "From"} ${price(trip.priceFrom)}` : ctx.thai ? "สอบถามราคา" : "Request a price"}</small></span></a><a class="btn btn-brand" href="${href}#reserve" aria-label="${ctx.thai ? "จอง" : "Book"} · ${esc(trip.title)}">${ctx.thai ? "จอง" : "Book"}</a></li>`;
   };
   const list = chosen ? groups.get(chosen.id)! : [], view = pageOf(list.length, query);
   const body = `<header class="page-head my-head"><h1>${ctx.thai ? "เลือกทริปจากแผนที่" : "Choose a trip on the map"}</h1><p>${ctx.thai ? "กดจังหวัดสีส้มเพื่อดูทริปและจองได้เลย" : "Press a coral province to see its trips and book."}</p></header>
@@ -827,19 +833,25 @@ function contentPage(ctx: RenderContext, page: Page): Rendered {
     }),
   };
 }
-/** "25 Dec 2026", or "25 ธ.ค. 2569" in Thai. */
-export const dayLabel = (date: string, thai = false) => postDate(date, thai);
+type Tongue = LanguageCode | boolean;
+/** "25 Dec 2026", "25 ธ.ค. 2569" in Thai, and each other language's own short form. */
+export const dayLabel = (date: string, lang: Tongue = "en") => postDate(date, lang);
+const localeOf = (lang: Tongue) => (lang === "en" || typeof lang === "boolean" ? "en-GB" : LANGUAGES.find((l) => l.code === lang)!.locale);
+const monthLabel = (date: string, lang: Tongue = "en") =>
+  lang === "th" ? TH_MONTHS[Number(date.slice(5, 7)) - 1] : new Intl.DateTimeFormat(localeOf(lang), { month: "short", timeZone: "UTC" }).format(new Date(date));
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const OPTION_NAMES: Record<string, string> = { Dates: "วันที่", Date: "วันที่", "Group Size": "ขนาดกลุ่ม", Options: "ตัวเลือก", Type: "ประเภท" };
 /** Option names and the dates inside option labels, in the language being read. Stored values stay as they are. */
-export const optionText = (text: string, thai = false) =>
-  !thai ? text : OPTION_NAMES[text.trim()] || text.replace(/\b(\d{1,2}) ([A-Z][a-z]+) (\d{4})\b/g, (found, day: string, month: string, year: string) => {
-    const at = MONTHS.indexOf(month);
-    return at < 0 ? found : dayLabel(`${year}-${String(at + 1).padStart(2, "0")}-${day.padStart(2, "0")}`, true);
+export const optionText = (text: string, lang: Tongue = "en") =>
+  !lang || lang === "en" ? text : ((lang === "th" || lang === true) && OPTION_NAMES[text.trim()]) || text.replace(/\b(?:(\d{1,2})-)?(\d{1,2}) ([A-Z][a-z]+) (\d{4})\b/g, (found, from: string | undefined, day: string, month: string, year: string) => {
+    const at = MONTHS.indexOf(month), on = (d: string) => new Date(Date.UTC(Number(year), at, Number(d)));
+    if (at < 0) return found;
+    if (from && lang !== "th" && lang !== true) return new Intl.DateTimeFormat(localeOf(lang), { dateStyle: "medium", timeZone: "UTC" }).formatRange(on(from), on(day));
+    return (from ? from + "-" : "") + dayLabel(`${year}-${String(at + 1).padStart(2, "0")}-${day.padStart(2, "0")}`, lang);
   });
-const postDate = (date: string, thai = false) =>
-  !thai && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date))
-    ? new Intl.DateTimeFormat("en-GB", {
+const postDate = (date: string, lang: Tongue = "en") =>
+  lang !== "th" && lang !== true && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date))
+    ? new Intl.DateTimeFormat(localeOf(lang), {
         dateStyle: "medium",
         timeZone: "UTC",
       }).format(new Date(date))
@@ -850,7 +862,7 @@ function postsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
   const posts = ctx.site.posts,
     view = pageOf(posts.length, query);
   const body = `<header class="page-head"><h1>อัปเดตและเรื่องเล่า</h1><p>ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย</p></header>
-${posts.length ? `<div id="list" class="trip-grid">${posts.slice(view.start, view.end).map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.thai))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>${pages(ctx, "/update", query, view, posts.length)}` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}`;
+${posts.length ? `<div id="list" class="trip-grid">${posts.slice(view.start, view.end).map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.lang))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>${pages(ctx, "/update", query, view, posts.length)}` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}`;
   return {
     status: 200,
     html: layout(ctx, {
@@ -864,7 +876,7 @@ ${posts.length ? `<div id="list" class="trip-grid">${posts.slice(view.start, vie
 }
 function postDetail(ctx: RenderContext, post: Post): Rendered {
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/update")}">อัปเดต</a><span>/</span><span>${esc(post.title)}</span></nav>
-<header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.thai) ? `<p>${esc(postDate(post.date, ctx.thai))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
+<header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
   return {
     status: 200,
     html: layout(ctx, {

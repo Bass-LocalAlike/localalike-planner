@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Public website: nine languages, partner logos, impact figures
+
+Not deployed. Builds on PR #440, which is merged but also not deployed. Finishes the nine languages (booking form, map, My trips, calendar, counts), replaces the partner logos with the supplied artwork and adds DASTA, and matches the six Our Story figures to the captions Local Alike supplied. No schema, binding or secret change. The first read after release corrects `settings:main` and `page:our-story` if nobody has edited them; a rollback keeps the corrected text.
+
 ## Public website: province map, My trips, booking form · 19 December 2026
 
 Live. PR #438, source `c4af856b46883ff24b6d989bce6b2d3150ea6674`, Worker `localalike-planner-web` version `19261b19-0e19-4e38-a70c-51554bb5bd04` at 100%. Rollback: version `198dbe19-bb4f-46c8-bdff-e2b5c31405c5` (PR #437). Adds `/map`, a full My trips page (upcoming, history, saved details), a shorter booking form, a date picker in the site's language, story layouts for content pages, and list filters that do not move the page. Three D1 tables are created on first use: `website_order_profiles`, `website_profiles` and `website_claims`; existing tables are not changed. No binding or secret change. Reverting the Worker version is safe: older versions ignore these tables. The first read also corrected two stored documents (15 years on the home page, two swapped Our Story captions); a rollback keeps the corrected text.

@@ -1,6 +1,7 @@
 import { PROVINCES } from "./map";
 import { enabledLanguages, isLanguageCode, type LanguageCode, type Settings, type Trip } from "./model";
 import { TRANSLATIONS } from "./translations";
+import { MORE, MORE_LANGUAGES } from "./translations-more";
 
 
 // Exact interface labels. Untranslated CMS content retains the original wording.
@@ -191,6 +192,15 @@ const en: Record<string, string> = {
   "ธ.ค.": "Dec",
 };
 const th: Record<string, string> = {
+  "million THB": "ล้านบาท",
+  communities: "ชุมชน",
+  people: "คน",
+  "Revenue distributed to communities from products and services.": "รายได้ที่กระจายสู่ชุมชนจากสินค้าและบริการ",
+  "Have access to community tourism funds.": "เข้าถึงกองทุนท่องเที่ยวชุมชน",
+  "Have acquired knowledge in tourism management across Thailand.": "ได้รับความรู้ด้านการจัดการท่องเที่ยวทั่วประเทศไทย",
+  "Community funding received from credit and sponsorships.": "เงินทุนที่ชุมชนได้รับจากสินเชื่อและผู้สนับสนุน",
+  "Have introduced cultural products.": "มีสินค้าทางวัฒนธรรมออกสู่ตลาด",
+  "Have improved service skills.": "มีทักษะการบริการที่ดีขึ้น",
   ...Object.fromEntries(PROVINCES.map((p) => [p.en, p.th])),
   Central: "ภาคกลาง",
   North: "ภาคเหนือ",
@@ -322,6 +332,25 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
   const thai = lang === "th";
   const overrides = settings?.languages?.find((l) => l.code === lang)?.overrides;
   const dict = lang === "th" || lang === "en" ? null : TRANSLATIONS[lang];
+  const more = lang === "th" || lang === "en" ? -1 : MORE_LANGUAGES.indexOf(lang);
+  const known = (text: string) =>
+    dict && Object.hasOwn(dict, text) ? dict[text] : more >= 0 && Object.hasOwn(MORE, text) ? MORE[text][more] : undefined;
+  /** English to the chosen language: the whole text, then the same text with other numbers, then each " · " part. */
+  const lookup = (text: string): string | undefined => {
+    if (!dict) return undefined;
+    const plain = text.replaceAll("&amp;", "&").replaceAll("&#39;", "'");
+    const safe = (found: string) => found.replace(/&(?!amp;)/g, "&amp;");
+    const whole = known(plain);
+    if (whole !== undefined) return safe(whole);
+    const numbers = plain.match(/\d[\d,]*/g);
+    if (numbers) {
+      const pattern = known(plain.replace(/\d[\d,]*/g, "#"));
+      if (pattern !== undefined) { let at = 0; return safe(pattern.replace(/#/g, () => numbers[at++] ?? "")); }
+    }
+    if (!plain.includes(" · ")) return undefined;
+    const parts = text.split(" · "), found = parts.map((part) => lookup(part));
+    return found.some((part) => part !== undefined) ? parts.map((part, i) => found[i] ?? part).join(" · ") : undefined;
+  };
 
   const translate = (value: string): string => {
     const key = value.trim();
@@ -345,19 +374,19 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       return value.replace(key, () => prefix + " | Local Alike");
     } else {
       enText = key
-        .replace(/^ทั้งหมด (d+) ทริป/, "View all $1 trips")
-        .replace(/^(d+) ทริป$/, "$1 trips")
-        .replace(/^ดูรูปที่ (d+)$/, "View photo $1")
+        .replace(/^ทั้งหมด (\d+) ทริป/, "View all $1 trips")
+        .replace(/^(\d+) ทริป$/, (_, n) => `${n} trip${n === "1" ? "" : "s"}`)
+        .replace(/^ดูรูปที่ (\d+)$/, "View photo $1")
         .replace(
-          /^เริ่มชำระเมื่อครบ (d+) คน · No payment now$/,
+          /^เริ่มชำระเมื่อครบ (\d+) คน · No payment now$/,
           "Pay only when $1 travellers have joined.",
         );
     }
     // Step 2: English canonical -> target language (or overrides), fallback to English
     if (overrides && Object.hasOwn(overrides, enText))
       return value.replace(key, () => overrides[enText]);
-    if (dict && Object.hasOwn(dict, enText))
-      return value.replace(key, () => dict[enText]);
+    const found = lookup(enText);
+    if (found !== undefined) return value.replace(key, () => found);
     return enText === key ? value : value.replace(key, () => enText);
   };
 

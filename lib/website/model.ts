@@ -86,7 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { name: "Local Academy", tag: "เรียนรู้และเติบโตไปด้วยกัน", text: "เวิร์กช็อป เครื่องมือ และหลักสูตรเสริมศักยภาพ สำหรับนักพัฒนาและชุมชนที่อยากเติบโตอย่างยั่งยืน", href: "/service" },
   ],
   story: { heading: "เริ่มจากคำถามเดียว", quote: "ทำไมคนต้องทิ้งบ้านเกิด เพื่อมาทำงานในกรุงเทพฯ?", text: "คำถามนั้นคือจุดเริ่มต้นของ Local Alike กิจการเพื่อสังคมที่ช่วยให้ชุมชนเติบโตจากภายในผ่านการท่องเที่ยวโดยชุมชน เราทำงานเคียงข้างคนในพื้นที่ เปลี่ยนวัฒนธรรม ภูมิปัญญา และวิถีชีวิต ให้เป็นประสบการณ์เดินทางที่มีความหมาย\n\nเมื่อชุมชนอยู่ดีได้ที่บ้าน การเดินทางก็เป็นมากกว่าทริป", image: CDN + "48c780f4-0852-4cd6-aaab-d40ac4eeddd1/PR_Local+Alike_13+%282%29.jpg", imageAlt: "ชายสูงวัยและหญิงสาวนั่งทำร่มกระดาษด้วยกันในเพิงไม้" },
-  partners: ["AirAsia", "Agoda", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP"],
+  partners: ["AirAsia", "Agoda", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP", "DASTA"],
   contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400" },
   languages: DEFAULT_LANGUAGES,
 };

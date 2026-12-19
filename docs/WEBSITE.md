@@ -36,11 +36,12 @@ One row per document in `website_content`: `settings:main`, `trip:<slug>`, `post
 the loaded `revision` for optimistic concurrency; a stale save returns 409. There is no delete:
 hide an item with **Show on the website** instead. Web addresses cannot be changed after saving.
 
-The first read after a release also applies `CORRECTIONS` in `store.ts` (15 years on the home page; two swapped
-Our Story captions). They change imported text only, never a document saved in Planner.
+The first read after a release also applies `CORRECTIONS` in `store.ts` (15 years on the home page, the
+Our Story captions matched to their figures, the DASTA partner). They change imported text only, never a document saved in Planner.
 
 If storage cannot be reached, public pages fall back to the seed and are sent `no-store`, so a
-visitor never sees an error page for a read. Otherwise pages are cached for two minutes.
+visitor never sees an error page for a read. A page whose address names the language (`?lang=`) is
+cached for two minutes; any other page depends on the visitor and is not shared.
 
 Text fields use a small plain format: blank line between paragraphs, `- ` for a bullet, `## ` for
 a heading, `**bold**`, `[label](https://link)`. Raw HTML is never stored or rendered.
@@ -55,12 +56,26 @@ existing presets (every `marketing.*` key); other roles have none until granted 
    copied to storage we control first; the editor currently accepts photo addresses only (no upload).
 2. **Online payment is built but switched off until Stripe keys are added** (see Bookings and
    Stripe below). Until then each trip's Book button still goes to its old Squarespace product page.
-3. **Imported text is the English text of the old site**; the home page is Thai. There is no
-   language switch.
+3. **Articles, long page text and trip descriptions are not translated.** They stay in Thai or English as
+   imported, in every language. Policy pages are in Thai and English only.
 4. The old site's contact and newsletter forms were not imported. The contact page lists the
    channels instead.
 5. Pages built from custom code on the old site (Impacts, Thai Vibes, BCAW, Work, Contact) were
    imported as text, photos and buttons. Their original layouts were not reproduced; review them.
+
+## Languages
+
+Thai, English, Korean, Vietnamese, Malay, Chinese, Japanese, Hindi and Russian. The order of choice is `?lang=`,
+the visitor's saved choice (cookie `la_site_lang`), the device language (`Accept-Language`), then English.
+The header menu changes it at any time; staff can switch a language off or reword it under Languages in the
+Website editor.
+
+- `language.ts` turns Thai labels into English. `translations.ts` and `translations-more.ts` turn English
+  into the other seven. In `translations-more.ts` a `#` stands for any number.
+- These are rough translations that no native speaker has checked.
+- A trip's own title and text in another language go in its `translations` field; without one the
+  original shows.
+- Text with no translation shows in English. Form values, prices and links are never translated.
 
 ## Map
 

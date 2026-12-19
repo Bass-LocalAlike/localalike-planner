@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 56" role="img" aria-label="The Stock Exchange of Thailand">
-  <rect x="6" y="10" width="48" height="36" rx="8" fill="#F5A623"/>
-  <text x="30" y="34" text-anchor="middle" fill="#1A1A1A" font-family="Manrope,Poppins,system-ui,sans-serif" font-weight="800" font-size="17" letter-spacing="0.4">SET</text>
-  <text x="64" y="25" fill="#1A1A1A" font-family="Prompt,Manrope,system-ui,sans-serif" font-weight="700" font-size="12">ตลาดหลักทรัพย์แห่งประเทศไทย</text>
-  <text x="64" y="41" fill="#555555" font-family="Manrope,Poppins,system-ui,sans-serif" font-weight="600" font-size="10.5" letter-spacing="0.2">The Stock Exchange of Thailand</text>
-</svg>

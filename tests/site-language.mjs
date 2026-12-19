@@ -57,6 +57,30 @@ const sampleTrip = { ...site.trips[0], translations: { ja: { title: "日本語�
 assert.equal(localizeTrip(sampleTrip, "ja").title, "日本語タイトル");
 assert.equal(localizeTrip(sampleTrip, "ko").title, site.trips[0].title, "untranslated trip falls back to English");
 
+// Every language: counts, trip names, booking form, dates and the map are translated, and form values are not.
+for (const [code, trips, book, month] of [["ko","트립 ","트립 예약","2027"],["vi"," chuyến đi","Đặt chuyến đi","2027"],["ms"," percutian","Tempah sekarang","2027"],["zh"," 个行程","预订行程","2027年"],["ja","件のツアー","ツアーを予約","2027"],["hi"," यात्राएं","यात्रा बुक करें","2027"],["ru","Туров: ","Забронировать","2027"]]) {
+  const list = render(["trips"], "lang=" + code).html, map = render(["map"], "province=cri&lang=" + code).html;
+  assert.ok(list.includes(trips) && list.includes(book) && !/<b>\d+ ทริป/.test(list), code + " list");
+  assert.ok(!list.includes("Chiang Mai Tea Picking"), code + " trip names");
+  assert.ok(map.includes("lang=" + code) && !map.includes("Provinces with trips") && !map.includes("Other provinces"), code + " map");
+  assert.ok(list.includes(`name="lang" value="${code}"`) && list.includes('<option value="Bangkok"') === render(["trips"]).html.includes('<option value="Bangkok"'));
+  const contracts = html => html.match(/(?:action|data-rate|data-price|data-dated)="[^"]*"|<option value="[^"]*"/g);
+  for (const trip of site.trips) assert.deepEqual(contracts(render(["trips","p",trip.slug],"lang="+code).html), contracts(render(["trips","p",trip.slug]).html));
+  assert.ok(optionText("23-25 January 2027", code).includes("2027") && optionText("23-25 January 2027", code) !== "23-25 January 2027");
+}
+assert.match(render(["trips"]).html, /<b>\d+ trips<\/b>/);
+assert.equal(optionText("23-25 January 2027", true), "23-25 ม.ค. 2570");
+import { MORE, MORE_LANGUAGES } from "../lib/website/translations-more.ts";
+for (const [text, row] of Object.entries(MORE)) {
+  assert.ok(row.length === MORE_LANGUAGES.length && row.every(Boolean), text);
+  for (const cell of row) assert.equal(cell.split("#").length, text.split("#").length, "numbers in " + text + ": " + cell);
+}
+// The device decides the first visit; the address and then the saved choice win over it.
+const first = (query, more) => renderSite({ ...ctx, ...more }, [], new URLSearchParams(query)).html.match(/<html lang="(\w+)"/)[1];
+assert.equal(first("", { acceptLanguage: "ja-JP,en;q=0.8" }), "ja");
+assert.equal(first("", { acceptLanguage: "ja-JP", cookieLang: "th" }), "th");
+assert.equal(first("lang=ru", { acceptLanguage: "ja-JP", cookieLang: "th" }), "ru");
+
 // Policy pages
 for (const p of ["privacy-policy", "cookie-policy", "do-not-sell"]) {
   assert.equal(render([p], "lang=th").status, 200, p + " th");
@@ -67,14 +91,14 @@ assert.ok(render(["do-not-sell"], "lang=en").html.includes("CCPA") && render(["d
 
 // Partner logos, Contact HR emoji, 120/1500 icon stats, mobile 3-bar menu
 const homeTh = render([], "lang=th").html;
-for (const svg of ["airasia.svg", "agoda.svg", "pernod-ricard.svg", "set.svg", "undp.svg"]) {
+for (const svg of ["airasia.webp", "agoda.svg", "pernod-ricard.webp", "set.webp", "undp.webp", "dasta.webp"]) {
   assert.ok(homeTh.includes("/site-assets/partners/" + svg), "partner logo " + svg);
 }
 assert.ok(homeTh.includes('class="menu-toggle"') && homeTh.includes('class="hamburger"'));
 const workHtml = render(["work"], "lang=th").html;
 assert.ok(workHtml.includes("✉️") && workHtml.includes('aria-label="Contact HR"'));
 const storyHtmlOut = render(["our-story"], "lang=th").html;
-assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("120M") && storyHtmlOut.includes("1,500"));
+assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("ล้านบาท") && storyHtmlOut.includes("1,500"));
 assert.ok(storyHtmlOut.includes("page-editorial"));
 
 console.log("Public language and form checks passed",paths.length,"pages per language");

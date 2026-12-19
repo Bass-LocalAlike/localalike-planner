@@ -1,14 +1,24 @@
 // Public site behaviour: filters that keep the page still, a date picker in the site's language,
 // and saved contact details filled into booking forms. Every page also works without this file.
 (() => {
-  const thai = document.documentElement.lang === "th";
-  const say = (en, th) => (thai ? th : en);
+  const lang = document.documentElement.lang || "en", thai = lang === "th";
+  const WORDS = {
+    ko: ["예: ", "날짜 선택", "이전 달", "다음 달", "날짜 지우기"],
+    vi: ["vd: ", "Chọn ngày", "Tháng trước", "Tháng sau", "Xóa ngày"],
+    ms: ["cth. ", "Pilih tarikh", "Bulan sebelumnya", "Bulan seterusnya", "Padam tarikh"],
+    zh: ["例如 ", "选择日期", "上个月", "下个月", "清除日期"],
+    ja: ["例: ", "日付を選ぶ", "前の月", "次の月", "日付を消す"],
+    hi: ["जैसे ", "तारीख चुनें", "पिछला महीना", "अगला महीना", "तारीख हटाएँ"],
+    ru: ["напр. ", "Выберите дату", "Предыдущий месяц", "Следующий месяц", "Очистить дату"],
+  };
+  const ENGLISH = ["e.g. ", "Choose a date", "Previous month", "Next month", "Clear date"];
+  const say = (en, th) => (thai ? th : WORDS[lang]?.[ENGLISH.indexOf(en)] ?? en);
 
   /* ---------- Dates in the language chosen on the site, not the browser's ---------- */
-  const locale = thai ? "th-TH-u-ca-buddhist" : "en-GB";
+  const locale = thai ? "th-TH-u-ca-buddhist" : WORDS[lang] ? lang : "en-GB";
   const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
   const asDate = (iso) => new Date(iso + "T00:00:00Z"), asIso = (date) => date.toISOString().slice(0, 10);
-  const short = (iso) => `${format({ day: "numeric" }).format(asDate(iso))} ${format({ month: "short" }).format(asDate(iso))} ${year(asDate(iso))}`;
+  const short = (iso) => WORDS[lang] ? format({ dateStyle: "medium" }).format(asDate(iso)) : `${format({ day: "numeric" }).format(asDate(iso))} ${format({ month: "short" }).format(asDate(iso))} ${year(asDate(iso))}`;
   const year = (date) => date.getUTCFullYear() + (thai ? 543 : 0);
   const shift = (iso, days) => { const d = asDate(iso); d.setUTCDate(d.getUTCDate() + days); return asIso(d); };
   let close = () => {};
@@ -44,9 +54,9 @@
           const iso = month + "-" + String(i + 1).padStart(2, "0"), off = iso < min || iso > max;
           return `<button type="button" data-day="${iso}"${off ? " disabled" : ""}${iso === native.value ? ' aria-pressed="true"' : ""}${iso === today ? ' aria-current="date"' : ""} tabindex="${iso === at ? 0 : -1}" aria-label="${format({ dateStyle: "full" }).format(asDate(iso))}">${i + 1}</button>`;
         }).join("");
-        const week = Array.from({ length: 7 }, (_, i) => `<span aria-hidden="true">${format({ weekday: thai ? "narrow" : "short" }).format(new Date(Date.UTC(2023, 0, 1 + i))).slice(0, thai ? 2 : 2)}</span>`).join("");
+        const week = Array.from({ length: 7 }, (_, i) => `<span aria-hidden="true">${WORDS[lang] ? format({ weekday: "narrow" }).format(new Date(Date.UTC(2023, 0, 1 + i))) : format({ weekday: thai ? "narrow" : "short" }).format(new Date(Date.UTC(2023, 0, 1 + i))).slice(0, 2)}</span>`).join("");
         const arrow = (d) => `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-        box.innerHTML = `<div class="cal-head"><button type="button" data-step="-1"${month <= min.slice(0, 7) ? " disabled" : ""} aria-label="${say("Previous month", "เดือนก่อนหน้า")}">${arrow("m15 5-7 7 7 7")}</button><b aria-live="polite">${format({ month: "long" }).format(start)} ${year(start)}</b><button type="button" data-step="1"${month >= max.slice(0, 7) ? " disabled" : ""} aria-label="${say("Next month", "เดือนถัดไป")}">${arrow("m9 5 7 7-7 7")}</button></div><div class="cal-week">${week}</div><div class="cal-days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ""}${cells}</div>${native.value && !shown.required ? `<button type="button" class="cal-clear" data-clear>${say("Clear date", "ล้างวันที่")}</button>` : ""}`;
+        box.innerHTML = `<div class="cal-head"><button type="button" data-step="-1"${month <= min.slice(0, 7) ? " disabled" : ""} aria-label="${say("Previous month", "เดือนก่อนหน้า")}">${arrow("m15 5-7 7 7 7")}</button><b aria-live="polite">${WORDS[lang] ? format({ month: "long", year: "numeric" }).format(start) : `${format({ month: "long" }).format(start)} ${year(start)}`}</b><button type="button" data-step="1"${month >= max.slice(0, 7) ? " disabled" : ""} aria-label="${say("Next month", "เดือนถัดไป")}">${arrow("m9 5 7 7-7 7")}</button></div><div class="cal-week">${week}</div><div class="cal-days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ""}${cells}</div>${native.value && !shown.required ? `<button type="button" class="cal-clear" data-clear>${say("Clear date", "ล้างวันที่")}</button>` : ""}`;
         place();
         if (focus) box.querySelector(`[data-day="${at}"]`)?.focus({ preventScroll: true });
       };
@@ -105,8 +115,10 @@
       close();
       live.innerHTML = fresh.innerHTML;
       if (push) history.pushState({ live: true }, "", url);
-      const toggle = document.querySelector(".language"), other = next.querySelector(".language");
-      if (toggle && other) toggle.setAttribute("href", other.getAttribute("href"));
+      document.querySelectorAll("a[data-lang-choice]").forEach((a) => {
+        const other = next.querySelector(`a[data-lang-choice="${a.dataset.langChoice}"]`);
+        if (other) a.setAttribute("href", other.getAttribute("href"));
+      });
       window.laKeepLanguage?.();
       dates(live);
       scrollTo({ top: y, behavior: "instant" });
