@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Full website translations, popup layer and floating Ari chat · 19 December 2026
+
+Live. PR #455, source `129f460488c4037fd0684c0fd5786a358ab09a8c`, Worker `localalike-planner-web` version `4974c593-985c-4ab8-8570-d6831620c842` at 100%. Rollback: version `a65646cd-fb31-4095-a699-95fb990ac88f` (PR #453). No schema, binding, variable or secret change. On start, stored website text nobody has edited is corrected to 15 years; the previous version changes it back to 13. Checked at 0% and again at 100%. Not checked: the signed-in Planner on production and a real iPhone. Translations have not been checked by native speakers.
+
 ## Website search wording and filter buttons · 19 December 2026
 
 Live. PR #453, source `e9331751707a2c1acbd0ef35ecb3fc3cb73f62bf`, Worker `localalike-planner-web` version `a65646cd-fb31-4095-a699-95fb990ac88f` at 100%. Rollback: version `7b9ed68e-ec4a-4ee0-9f18-3dff145c8f27` (PR #451). No schema, binding, variable or secret change. Checked at 0% and again at 100%, and viewed at phone size on production. Not checked: a real iPhone.
