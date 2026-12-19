@@ -122,3 +122,26 @@ const thanks=renderSite(payCtx,['booking','success'],new URLSearchParams('order=
 assert.equal(thanks.status,200);assert.ok(thanks.html.includes('LA-261217-0A1B2C3D')&&thanks.html.includes('noindex'));
 assert.ok(!renderSite(payCtx,['booking','success'],new URLSearchParams('order="><img src=x>')).html.includes('<img src=x>'));
 console.log('website content checks passed');
+
+// The new home page: out of search until it replaces the current one, and fed by the same content.
+{
+  const live={site,base:'',today:'2026-12-20',indexable:true,origin:'https://www.localalike.com'},home=renderSite(live,['home-preview'],none);
+  assert.equal(home.status,200);assert.match(home.html,/noindex/);
+  assert.ok(!renderSite(live,[],none).html.includes('home-preview'),'the preview is not linked');
+  for(const part of ['data-stage="hero"','id="experiences"','id="places"','id="services"','hp-feel','hp-imp-row','hp-strips','hp-reads','id="contact"','id="hp-search"'])assert.ok(home.html.includes(part),part);
+  // Awards, partners and reviews are articles with their own list, and stay out of the journal.
+  const made=['award','partner','review'].map((topic,i)=>validateDoc('post',{slug:'sample-'+topic,title:'Sample '+topic,topic,date:'2026-01-0'+(i+1),excerpt:'Short text',image:'https://a.example/photo.webp',sections:[]}));
+  const more={...live,site:assembleSite([...docs,...made.map(data=>({kind:'post',data}))])},page=path=>renderSite(more,path,none).html;
+  for(const post of made){
+    assert.equal(post.topic,post.slug.slice(7));
+    assert.ok(page(['home-preview']).includes('/update/'+post.slug),post.slug+' on the home page');
+    assert.ok(page([post.topic+'s']).includes('/update/'+post.slug),post.slug+' in its list');
+    assert.ok(!page(['update']).includes('/update/'+post.slug),post.slug+' not in the journal');
+    assert.equal(renderSite(more,['update',post.slug],none).status,200);
+  }
+  const bad=extra=>()=>validateDoc('settings',{...site.settings,...extra});
+  assert.throws(bad({heroPhotos:['javascript:alert(1)']}),ContentError);
+  assert.throws(bad({impacts:[{value:'',label:'x',image:'https://a.example/x.jpg'}]}),ContentError);
+  assert.throws(bad({services:[{name:'A',image:'https://a.example/x.jpg',options:[{title:'T',text:'',href:'http://a.example'}]}]}),ContentError);
+  console.log('home page checks passed');
+}

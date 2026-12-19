@@ -5,6 +5,7 @@ import { getPolicyDoc, POLICY_ALIASES, type PolicySlug } from "./policies";
 import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
 import { PROVINCES, provinceOf, tripsByProvince } from "./map";
+import { homeBody } from "./home-page";
 import { CAMPAIGN_PAGES, campaignHtml } from "./campaign";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
@@ -12,6 +13,7 @@ import {
   LANGUAGES,
   MAILING_ADDRESS,
   MAX_GUESTS,
+  TOPICS,
   bookableOptions,
   enabledLanguages,
   upcomingDepartures,
@@ -201,7 +203,7 @@ const NAV: [
   ["news", "/news", "ข่าวและรางวัล", "award", true],
   ["contact", "/contact", "ติดต่อ", "mail", true],
 ];
-const phoneLabel = (phone: string) =>
+export const phoneLabel = (phone: string) =>
   phone.replace(/^\+66/, "0").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 
 const PARTNER_LOGOS: { match: RegExp; src: string; alt: string }[] = [
@@ -211,8 +213,9 @@ const PARTNER_LOGOS: { match: RegExp; src: string; alt: string }[] = [
   { match: /\bundp\b/i, src: "/site-assets/partners/undp.webp", alt: "UNDP" },
   { match: /\bdasta\b|อพท/i, src: "/site-assets/partners/dasta.webp", alt: "OWN DASTA" },
 ];
+export const partnerLogo = (name: string) => PARTNER_LOGOS.find((p) => p.match.test(name));
 function partnerItem(name: string) {
-  const logo = PARTNER_LOGOS.find((p) => p.match.test(name));
+  const logo = partnerLogo(name);
   if (!logo) return `<li class="partner-text">${esc(name)}</li>`;
   return `<li class="partner-item"><img class="partner-logo" src="${logo.src}" alt="${esc(logo.alt)}" height="36"></li>`;
 }
@@ -341,7 +344,7 @@ const TH_MONTHS = [
 ];
 // Bookings need at least a day, so the earliest date offered is tomorrow.
 const dayAfter = (day: string) => new Date(Date.parse(day) + 86400_000).toISOString().slice(0, 10);
-const tripPath = (trip: Trip) => `/trips/p/${trip.slug}`;
+export const tripPath = (trip: Trip) => `/trips/p/${trip.slug}`;
 const tripWhere = (trip: Trip) =>
   [trip.place, trip.region].filter(Boolean).join(" · ");
 
@@ -354,7 +357,7 @@ export function tripCard(ctx: RenderContext, rawTrip: Trip) {
 <span class="trip-body"><strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${icon("arrow")}${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span></span></a>`;
 }
 
-function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
+export function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
   const facets = (field: "region" | "kind", label: string) =>
     `<label>${icon("compass")}${label}<select name="${field}"><option value="">ทั้งหมด</option>${Array.from(
       new Set(ctx.site.trips.map((t) => t[field]).filter(Boolean)),
@@ -379,7 +382,8 @@ function brief(ctx: RenderContext, kind: string, trip?: Trip) {
   <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}></textarea></label>${extrasField()}
   <button class="btn btn-brand">Submit request</button></form></details>`;
 }
-const briefs = (ctx: RenderContext) =>
+export const MAP_CREDIT = `<p class="map-credit">Map by <a href="https://github.com/VictorCazanave/svg-maps" title="Simplified from svg-maps" target="_blank" rel="noopener">svg-maps</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
+export const briefs = (ctx: RenderContext) =>
   `<div id="plan" class="briefs">${brief(ctx, "private")}${brief(ctx, "corporate")}</div>`;
 
 function home(ctx: RenderContext): Rendered {
@@ -433,6 +437,7 @@ ${s.beyond.length ? `<section class="block">${head("มากกว่าทร�
 ${
   ctx.site.posts.length
     ? `<section class="block"><small>Travel journal</small>${head("เรื่องเล่าจากชุมชน", more(ctx, "/stories", "อ่านทั้งหมด"))}<div class="journal">${ctx.site.posts
+        .filter((p) => ["story", "news"].includes(topicOf(p)))
         .slice(0, 3)
         .map(
           (p) =>
@@ -840,13 +845,9 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
     .join("");
 }
 
-/** Thailand by province. Each province with trips is a link, so it works without scripts and by keyboard. */
-function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
-  const groups = tripsByProvince(ctx.site.trips), lang = ctx.lang && ctx.lang !== "en" ? "&lang=" + ctx.lang : "",
-    name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en),
-    open = PROVINCES.filter((p) => groups.has(p.id)),
-    chosen = open.find((p) => p.id === query.get("province")),
-    to = (id: string) => `${link(ctx, "/map?province=" + id)}${lang.replace("&", "&amp;")}`,
+/** The provinces as links, with names beside the land. `alone` also names Bangkok, which the map page shows in its own enlarged part. */
+export function provinceArt(ctx: RenderContext, groups: Map<string, Trip[]>, chosen: (typeof PROVINCES)[number] | undefined, to: (id: string) => string, alone = false) {
+  const name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en), open = PROVINCES.filter((p) => groups.has(p.id)),
     count = (n: number) => (ctx.thai ? `${n} ประสบการณ์` : `${n} trip${n === 1 ? "" : "s"}`);
   const near = new Set(["bkk", "nbi", "spk", "skm", "pte", "npt", "skn"]),
     // Names stay off the land: text position, then a line to a point inside the province.
@@ -865,7 +866,21 @@ function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
     const place = places[p.id];
     return place ? `<path class="map-line" d="${place[3]}"/><text x="${place[0]}" y="${place[1]}" text-anchor="${place[2]}">${esc(name(p))}</text>` : "";
   };
-  const ordered = [...PROVINCES.filter((p) => !groups.has(p.id)), ...open.filter((p) => p !== chosen), ...(chosen ? [chosen] : [])],
+  const ordered = [...PROVINCES.filter((p) => !groups.has(p.id)), ...open.filter((p) => p !== chosen), ...(chosen ? [chosen] : [])];
+  if (alone) { near.delete("bkk"); places.bkk = [226, 612, "start", "M240 588 226 478"]; }
+  const main = `<svg class="map-main" viewBox="-95 -14 715 1074" role="group" aria-label="${ctx.thai ? "แผนที่ประเทศไทย" : "Map of Thailand"}">${ordered.map(shape).join("")}<g class="map-names" aria-hidden="true">${open.filter((p) => !near.has(p.id)).map(label).join("")}</g></svg>`;
+  return { shape, label, near, ordered, main };
+}
+
+/** Thailand by province. Each province with trips is a link, so it works without scripts and by keyboard. */
+function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
+  const groups = tripsByProvince(ctx.site.trips), lang = ctx.lang && ctx.lang !== "en" ? "&lang=" + ctx.lang : "",
+    name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en),
+    open = PROVINCES.filter((p) => groups.has(p.id)),
+    chosen = open.find((p) => p.id === query.get("province")),
+    to = (id: string) => `${link(ctx, "/map?province=" + id)}${lang.replace("&", "&amp;")}`,
+    count = (n: number) => (ctx.thai ? `${n} ประสบการณ์` : `${n} trip${n === 1 ? "" : "s"}`);
+  const { shape, label, near, ordered, main } = provinceArt(ctx, groups, chosen, (id) => to(id)),
     inset = ordered.filter((p) => p.x > 120 && p.x < 300 && p.y > 400 && p.y < 560);
   const row = (rawTrip: Trip) => {
     const trip = localizeTrip(rawTrip, ctx.lang || "en");
@@ -874,11 +889,11 @@ function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
   };
   const list = chosen ? groups.get(chosen.id)! : [], view = pageOf(list.length, query);
   const body = `<header class="page-head my-head"><h1>${ctx.thai ? "เลือกประสบการณ์จากแผนที่" : "Choose a trip on the map"}</h1><p>${ctx.thai ? "กดจังหวัดสีส้มเพื่อดูประสบการณ์และจองได้เลย" : "Press a coral province to see its trips and book."}</p></header>
-<div id="live" class="live map-layout"><div class="map-art"><svg class="map-main" viewBox="-95 -14 715 1074" role="group" aria-label="${ctx.thai ? "แผนที่ประเทศไทย" : "Map of Thailand"}">${ordered.map(shape).join("")}<g class="map-names" aria-hidden="true">${open.filter((p) => !near.has(p.id)).map(label).join("")}</g></svg>
+<div id="live" class="live map-layout"><div class="map-art">${main}
 <figure class="map-inset"><svg viewBox="146 418 108 112" role="group" aria-label="${ctx.thai ? "กรุงเทพฯ และใกล้เคียง" : "Bangkok and nearby"}"><svg x="146" y="430" width="108" height="88" viewBox="146 430 108 88">${inset.map(shape).join("")}</svg><g class="map-names" aria-hidden="true">${open.filter((p) => near.has(p.id)).map(label).join("")}</g></svg><figcaption>${ctx.thai ? "กรุงเทพฯ และใกล้เคียง" : "Bangkok and nearby"}</figcaption></figure></div>
 <div class="map-side" aria-live="polite">${chosen ? `<div id="list" class="map-chosen"><div class="block-head"><h2>${esc(name(chosen))}</h2><b>${count(list.length)}</b></div><ul class="map-trips">${list.slice(view.start, view.end).map(row).join("")}</ul>${pages(ctx, "/map", query, view, list.length)}</div>` : ""}
 <h2 class="map-pick">${chosen ? (ctx.thai ? "จังหวัดอื่น" : "Other provinces") : ctx.thai ? "จังหวัดที่เปิดให้จอง" : "Provinces with trips"}</h2><div class="map-chips">${open.filter((p) => p !== chosen).sort((a, b) => a.y - b.y).map((p) => `<a href="${to(p.id)}" data-keep>${esc(name(p))} <span>${groups.get(p.id)!.length}</span></a>`).join("")}</div></div></div>
-<p class="map-credit">Map by <a href="https://github.com/VictorCazanave/svg-maps" title="Simplified from svg-maps" target="_blank" rel="noopener">svg-maps</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
+${MAP_CREDIT}`;
   return { status: 200, html: layout(ctx, { title: ctx.thai ? "แผนที่" : "Map", description: ctx.thai ? "เลือกประสบการณ์ในชุมชนทั่วประเทศไทยจากแผนที่" : "Choose community trips across Thailand on a map", active: "map", path: "/map", body }) };
 }
 
@@ -913,7 +928,7 @@ export const optionText = (text: string, lang: Tongue = "en") =>
     if (from && lang !== "th" && lang !== true) return new Intl.DateTimeFormat(localeOf(lang), { dateStyle: "medium", timeZone: "UTC" }).formatRange(on(from), on(day));
     return (from ? from + "-" : "") + dayLabel(`${year}-${String(at + 1).padStart(2, "0")}-${day.padStart(2, "0")}`, lang);
   });
-const postDate = (date: string, lang: Tongue = "en") =>
+export const postDate = (date: string, lang: Tongue = "en") =>
   lang !== "th" && lang !== true && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date))
     ? new Intl.DateTimeFormat(localeOf(lang), {
         dateStyle: "medium",
@@ -922,14 +937,21 @@ const postDate = (date: string, lang: Tongue = "en") =>
     : /^\d{4}-\d{2}-\d{2}$/.test(date)
       ? `${Number(date.slice(8))} ${TH_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`
       : "";
+/** Where each kind of article is listed. Awards, partners and reviews read like any other article. */
+export const TOPIC_PAGES: Record<Topic, { path: string; title: string; about: string }> = {
+  story: { path: "/stories", title: "เรื่องเล่าจากชุมชน", about: "Get to know the people and places, then go and meet them." },
+  news: { path: "/news", title: "ข่าวและรางวัล", about: "Events, awards and the projects we are building with partners." },
+  review: { path: "/reviews", title: "Traveller reviews", about: "What people say after travelling with us." },
+  award: { path: "/awards", title: "Our awards", about: "Recognition for the work we do with communities." },
+  partner: { path: "/partners", title: "Our partners", about: "The organizations that work with us and the communities." },
+};
 function postsIndex(ctx: RenderContext, query: URLSearchParams, topic: Topic | "" = ""): Rendered {
-  const path = topic === "story" ? "/stories" : topic === "news" ? "/news" : "/update",
-    title = topic === "story" ? "เรื่องเล่าจากชุมชน" : topic === "news" ? "ข่าวและรางวัล" : "อัปเดตและเรื่องเล่า",
-    about = topic === "story" ? "Get to know the people and places, then go and meet them." : topic === "news" ? "Events, awards and the projects we are building with partners." : "ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย",
-    posts = ctx.site.posts.filter((p) => !topic || topicOf(p) === topic),
+  const { path, title, about } = topic ? TOPIC_PAGES[topic] : { path: "/update", title: "อัปเดตและเรื่องเล่า", about: "ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย" },
+    logos = topic === "award" || topic === "partner",
+    posts = ctx.site.posts.filter((p) => (topic ? topicOf(p) === topic : ["story", "news"].includes(topicOf(p)))),
     view = pageOf(posts.length, query);
   const body = `<header class="page-head"><h1>${title}</h1><p>${about}</p></header>${topicTabs(ctx, topic)}
-${posts.length ? `<div id="list" class="trip-grid">${posts.slice(view.start, view.end).map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.lang))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>${pages(ctx, path, query, view, posts.length)}` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}${topic === "news" ? partnerProjects(ctx) : ""}${topic === "story" ? `<section class="article-trips"><div class="article-cta"><div><h2>Go and meet them</h2><p>Trips led by people in the communities we work with.</p></div><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book a trip to a community ${icon("arrow")}</a></div></section>` : ""}`;
+${posts.length ? `<div id="list" class="trip-grid${logos ? " logo-grid" : ""}">${posts.slice(view.start, view.end).map((p) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.lang))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`).join("")}</div>${pages(ctx, path, query, view, posts.length)}` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}${topic === "news" ? partnerProjects(ctx) : ""}${topic === "story" ? `<section class="article-trips"><div class="article-cta"><div><h2>Go and meet them</h2><p>Trips led by people in the communities we work with.</p></div><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book a trip to a community ${icon("arrow")}</a></div></section>` : ""}`;
   return {
     status: 200,
     html: layout(ctx, {
@@ -942,7 +964,7 @@ ${posts.length ? `<div id="list" class="trip-grid">${posts.slice(view.start, vie
   };
 }
 function postDetail(ctx: RenderContext, post: Post): Rendered {
-  const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, topicOf(post) === "news" ? "/news" : "/stories")}">${topicOf(post) === "news" ? "ข่าวและรางวัล" : "เรื่องเล่าจากชุมชน"}</a><span>/</span><span>${esc(post.title)}</span></nav>
+  const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, TOPIC_PAGES[topicOf(post)].path)}">${TOPIC_PAGES[topicOf(post)].title}</a><span>/</span><span>${esc(post.title)}</span></nav>
 <header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>${articleTrips(ctx, post)}`;
   return {
     status: 200,
@@ -1013,6 +1035,8 @@ export function renderSite(
     return policyPage(ctx, POLICY_ALIASES[first]);
   }
   if (!first) return home(ctx);
+  // The new home page, to look at before it replaces the current one. Not linked and not for search engines.
+  if (first === "home-preview" && !second) return { status: 200, html: layout({ ...ctx, indexable: false }, { title: "", description: ctx.site.settings.hero.subtitle, active: "home", path: "/", body: homeBody(ctx), image: ctx.site.settings.hero.image }) };
   if (first === "trips" && !second) return tripsIndex(ctx, query);
   if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "trips" && second === "p" && third && segments.length === 3) {
@@ -1022,8 +1046,8 @@ export function renderSite(
   if (first === "booking" && second === "success" && segments.length === 2)
     return bookingSuccess(ctx, query);
   if (first === "update" && !second) return postsIndex(ctx, query);
-  if (first === "stories" && !second) return postsIndex(ctx, query, "story");
-  if (first === "news" && !second) return postsIndex(ctx, query, "news");
+  const topic = TOPICS.find((t) => TOPIC_PAGES[t].path === "/" + first);
+  if (topic && !second) return postsIndex(ctx, query, topic);
   if (first === "update" && second && segments.length === 2) {
     const post = ctx.site.posts.find((p) => p.slug === second);
     return post ? postDetail(ctx, post) : notFound(ctx);

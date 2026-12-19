@@ -1,5 +1,18 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## New home page, as a preview · 20 December 2026
+
+In review, not released. The page is at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. The current home page does not change until the owner asks for it; to switch, return `homeBody` from `home` in `lib/website/render.ts`.
+
+- `lib/website/home-page.ts` is the markup, `public/site-assets/home.js` the movement and `home.css` the look. Without scripts, with reduced motion or on a very short screen every section is an ordinary block.
+- Website admin has new groups: Services, Impact cards and Moving photos. Until they are saved the page shows `lib/website/home-content.ts`.
+- Articles can be shown under Customer reviews, Awards or Partners (`/reviews`, `/awards`, `/partners`). They stay out of the journal. Until there are reviews, trip photos fill that section; no quote is invented.
+- No schema, binding, variable or secret change.
+
+## Floating buttons no longer cover the menu · 20 December 2026
+
+Live. PR #461, source `a8a2bf7efacf9d946df0bc169fc958906658d77f`, Worker `localalike-planner-web` version `a5ef454f-ebb0-4574-b333-22c856eba6a7` at 100%. Rollback: version `704497f0-2dcc-48ba-84c7-16db54515218` (PR #460). No schema, binding, variable or secret change. Live checks passed at 0% and again at 100%.
+
 ## Home tile names shown once · 20 December 2026
 
 Live. PR #460, source `914c7575c6c1efd235accd19a671c1f3aac80d77`, Worker `localalike-planner-web` version `704497f0-2dcc-48ba-84c7-16db54515218` at 100%. Rollback: version `1414fd61-cb41-41b9-bdc7-3f310ba8109d` (PR #459). No schema, binding, variable or secret change. Live checks passed at 0% and again at 100%.

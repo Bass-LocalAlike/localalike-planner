@@ -1,9 +1,11 @@
 // Rough translations of the trip timeline, extra services, traveller form, community stories, news and impact wording.
 // One row per English text, in the same order as translations-pages.ts: [th, ko, vi, ms, zh, ja, hi, ru].
 // "#" stands for any number in the text.
+import { HOME } from "./translations-home";
 type Row = [th: string, ko: string, vi: string, ms: string, zh: string, ja: string, hi: string, ru: string];
 
 export const JOURNEY: Record<string, Row> = {
+  ...HOME, // anything below already had its own wording
   // Selling the experience
   "All activities": ["ดูกิจกรรมทั้งหมด", "모든 활동 보기", "Xem tất cả hoạt động", "Semua aktiviti", "查看全部活动", "すべてのアクティビティ", "सभी गतिविधियाँ", "Все занятия"],
   "Fewer activities": ["ย่อรายการ", "간단히 보기", "Thu gọn", "Ringkaskan", "收起", "閉じる", "कम दिखाएँ", "Свернуть"],

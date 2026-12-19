@@ -1,0 +1,101 @@
+// The new home page: one story told by scrolling. The page is complete without scripts;
+// home.js adds the movement, and only for visitors who have not asked for less of it.
+import { HERO_PHOTOS, IMPACTS, SERVICES } from "./home-content";
+import { PROVINCES, provinceOf, tripsByProvince } from "./map";
+import { optionDate, topicOf, type Post, type Trip } from "./model";
+import { localizeTrip } from "./language";
+import { activitiesOf, offered } from "./search";
+import { ASSET_VERSION, MAP_CREDIT, briefs, dayLabel, esc, icon, image, link, partnerLogo, phoneLabel, postDate, price, provinceArt, safeImage, tripCard, tripPath, finder, type RenderContext } from "./render";
+
+const cover = (trip: Trip) => trip.images.map(safeImage).find(Boolean) || "";
+const photo = (src: string, width = 750, cls = "") => `<img loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ""} src="${esc(image(src, width))}" alt="">`;
+const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
+const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
+
+function hero(ctx: RenderContext) {
+  const s = ctx.site.settings, saved = (s.heroPhotos?.length ? s.heroPhotos : HERO_PHOTOS).filter(safeImage);
+  // The circle needs about ten photos to look whole; a shorter list goes round again.
+  const photos = saved.length ? Array.from({ length: Math.ceil(10 / saved.length) }, () => saved).flat() : [];
+  return `<section class="hp-hero" data-stage="hero"><div class="hp-pin"><img class="hp-hero-bg" fetchpriority="high" src="${esc(image(s.hero.image, 1500))}" alt=""><div class="hp-hero-out"></div>
+<div class="hp-hero-text"><h1>Thailand&#39;s best community-based tourism</h1><p>Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.</p><div class="hp-cta"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience</a><a class="hp-round" href="#experiences" aria-label="See the experiences">${icon("arrow")}</a></div></div>
+<div class="hp-ring" aria-hidden="true">${photos.map((src) => `<img decoding="async" src="${esc(image(src, 750))}" alt="" draggable="false">`).join("")}</div></div></section>`;
+}
+
+function experiences(ctx: RenderContext) {
+  const trips = ctx.site.trips, soon = trips.map((trip) => ({ trip, date: nextDate(trip, ctx.today) })).filter((t) => t.date).sort((a, b) => a.date.localeCompare(b.date));
+  const count = (id: string) => trips.filter((t) => activitiesOf(t).has(id)).length;
+  const acts = offered(trips).map((a) => ({ a, n: count(a.id) })).sort((x, y) => y.n - x.n).slice(0, 8);
+  const tab = (key: string, label: string, href: string, on = false) => `<a class="hp-tab" role="button" data-tab="${key}" href="${link(ctx, href)}" aria-pressed="${on}">${label}</a>`;
+  const order = [...soon.map((s) => s.trip), ...trips.filter((t) => !soon.some((s) => s.trip === t))];
+  return `<div class="hp-layer hp-exp"><span id="experiences" class="hp-mark"></span><div class="hp-wrap hp-head"><h2>What would you like to experience?</h2>${viewAll(ctx, "/trips")}</div>
+<nav class="hp-row hp-tabs" aria-label="Suggested activities">${tab("", "All", "/trips", true)}${soon.length ? tab("soon", "Departing soon", "/trips") : ""}${acts.map(({ a }) => tab(a.id, esc(a.names[ctx.lang || "en"]), "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))).join("")}</nav>
+<ul class="hp-row hp-cards">${order.map((trip) => { const date = nextDate(trip, ctx.today); return `<li data-acts="${[...activitiesOf(trip)].join(" ")}${date ? " soon" : ""}" data-province="${provinceOf(trip)?.id || ""}">${tripCard(ctx, trip)}${date ? `<span class="hp-when">${icon("calendar")}${esc(dayLabel(date, ctx.lang))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+}
+
+const SHOWN = 4;
+function destinations(ctx: RenderContext) {
+  const groups = tripsByProvince(ctx.site.trips), open = PROVINCES.filter((p) => groups.has(p.id));
+  if (!open.length) return "";
+  const first = [...open].sort((a, b) => groups.get(b.id)!.length - groups.get(a.id)!.length)[0], fallback = HERO_PHOTOS;
+  const name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en);
+  const row = (raw: Trip) => {
+    const trip = localizeTrip(raw, ctx.lang || "en"), href = link(ctx, tripPath(trip));
+    return `<li><a class="map-trip" href="${href}">${cover(trip) ? photo(cover(trip), 300) : `<span class="map-blank">${icon("compass")}</span>`}<span><strong>${esc(trip.title)}</strong><small>${trip.priceFrom ? `${ctx.thai ? "เริ่มต้น" : "From"} ${price(trip.priceFrom)}` : ctx.thai ? "สอบถามราคา" : "Request a price"}</small></span></a><a class="btn btn-brand" href="${href}#reserve" aria-label="${ctx.thai ? "จอง" : "Book"} · ${esc(trip.title)}">${ctx.thai ? "จอง" : "Book"}</a></li>`;
+  };
+  return `<div class="hp-layer hp-map"><span id="places" class="hp-mark"></span><div class="hp-wrap hp-map-grid"><div class="map-art">${provinceArt(ctx, groups, first, (id) => link(ctx, "/map?province=" + id), true).main}</div>
+<div class="hp-map-side"><h2>Explore by destination</h2>${open.map((p, i) => { const list = groups.get(p.id)!, src = list.map(cover).find(Boolean) || fallback[i % fallback.length]; return `<div class="hp-prov" data-list="${p.id}" data-photo="${esc(image(src, 750))}"${p === first ? "" : " hidden"}><div class="hp-prov-head"><h3>${esc(name(p))}</h3><a href="${link(ctx, "/map?province=" + p.id)}">${ctx.thai ? `${list.length} ประสบการณ์` : `${list.length} trip${list.length === 1 ? "" : "s"}`} ${icon("arrow")}</a></div><ul class="map-trips">${list.slice(0, SHOWN).map(row).join("")}</ul></div>`; }).join("")}${MAP_CREDIT}</div></div></div>`;
+}
+
+function services(ctx: RenderContext) {
+  const list = ctx.site.settings.services?.length ? ctx.site.settings.services : SERVICES;
+  return `<div class="hp-layer hp-sv"><span id="services" class="hp-mark"></span><div class="hp-sv-bg" aria-hidden="true">${list.map((s, i) => `<img decoding="async" loading="lazy" data-bg="${i}"${i ? "" : ' class="is-on"'} src="${esc(image(s.image, 1500))}" alt="">`).join("")}</div>
+<div class="hp-wrap hp-sv-in"><h2>Services</h2><div class="hp-sv-grid"><div class="hp-sv-tabs" role="tablist" aria-label="Services" aria-orientation="vertical">${list.map((s, i) => `<button type="button" role="tab" id="sv-tab-${i}" aria-controls="sv-${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${photo(s.image, 500)}<span>${esc(s.name)}</span></button>`).join("")}</div>
+<div class="hp-sv-panels">${list.map((s, i) => `<div role="tabpanel" id="sv-${i}" aria-labelledby="sv-tab-${i}"${i ? " hidden" : ""}>${s.options.map((o) => `<a href="${link(ctx, o.href)}"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p><span>View ${icon("arrow")}</span></a>`).join("")}</div>`).join("")}</div></div></div></div>`;
+}
+
+const FLOATING = 7;
+/** Traveller reviews first. Until there are enough, the places themselves fill the circle, named and never quoted. */
+function feels(ctx: RenderContext) {
+  const reviews = ctx.site.posts.filter((p) => topicOf(p) === "review" && safeImage(p.image)).slice(0, FLOATING);
+  const trips = ctx.site.trips.filter((t) => cover(t)), spare = [...new Map(trips.map((t) => [cover(t), t])).values()].slice(0, FLOATING - reviews.length);
+  const more = HERO_PHOTOS.slice(0, Math.max(0, FLOATING - reviews.length - spare.length));
+  const card = (src: string, href: string, inner: string) => (href ? `<a class="hp-say" href="${href}">${photo(src)}${inner}</a>` : `<div class="hp-say">${photo(src)}</div>`);
+  return `<div class="hp-layer hp-feel"><h2 class="hp-feel-title">“FEELS the LOCAL”</h2><div class="hp-orbit">${reviews.map((p) => card(p.image, link(ctx, "/update/" + p.slug), `<span class="hp-say-text"><q>${esc(p.excerpt)}</q><b>${esc(p.title)}</b></span>`)).join("")}${spare.map((raw) => { const t = localizeTrip(raw, ctx.lang || "en"); return card(cover(t), link(ctx, tripPath(t)), `<span class="hp-say-text"><b>${esc(t.place || t.title)}</b></span>`); }).join("")}${more.map((src) => card(src, "", "")).join("")}</div></div>`;
+}
+
+function impacts(ctx: RenderContext) {
+  const list = ctx.site.settings.impacts?.length ? ctx.site.settings.impacts : IMPACTS, half = Math.ceil(list.length / 2);
+  const row = (items: typeof list, on: number) => `<ul class="hp-imp-row">${items.map((x, i) => `<li${i === on ? ' class="is-on"' : ""} tabindex="0">${photo(x.image, 1000)}<div><b>${esc(x.value)}</b><p>${esc(x.label)}</p></div></li>`).join("")}</ul>`;
+  return `<section class="hp-wrap hp-sec" data-reveal><div class="hp-head"><h2>Impacts we&#39;ve made</h2>${viewAll(ctx, "/impacts")}</div>${row(list.slice(0, half), 1)}${list.length > half ? row(list.slice(half), 2) : ""}</section>`;
+}
+
+function strips(ctx: RenderContext) {
+  const { posts, settings } = ctx.site, of = (topic: string) => posts.filter((p) => topicOf(p) === topic);
+  const written = (p: Post) => ({ href: link(ctx, "/update/" + p.slug), logo: safeImage(p.image) ? image(p.image, 500) : "", title: p.title });
+  const own = of("partner").map(written), partners = [...own, ...settings.partners.filter((n) => !own.some((o) => o.title === n)).map((n) => ({ href: "", logo: partnerLogo(n)?.src || "", title: partnerLogo(n)?.alt || n }))];
+  const story = posts.find((p) => p.slug === "blog-post-title-three-gjz6p"), to = story ? link(ctx, "/update/" + story.slug) : link(ctx, "/impacts");
+  const awards = of("award").length ? of("award").map(written) : [{ href: to, logo: "", title: "SE Award 2025" }, { href: to, logo: "", title: "TAT STAR, 5 stars" }];
+  const item = (x: (typeof partners)[number], copy: boolean) => { const inner = x.logo ? `<img loading="lazy" src="${esc(x.logo)}" alt="${copy ? "" : esc(x.title)}"><span aria-hidden="true">${esc(x.title)}</span>` : `${icon("award")}<b>${esc(x.title)}</b>`; return `<li${copy ? ' aria-hidden="true"' : ""} class="${x.logo ? "has-logo" : ""}">${x.href ? `<a href="${x.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`; };
+  // Enough copies to pass the widest screen twice, so the row never shows its end.
+  const strip = (title: string, list: typeof partners, way: number) => { const times = Math.max(2, 2 * Math.ceil(9 / list.length)); return list.length ? `<div class="hp-strip"><h2>${title}</h2><ul data-way="${way}" data-times="${times}" tabindex="0" aria-label="${title}">${Array.from({ length: times }, (_, n) => list.map((x) => item(x, n > 0)).join("")).join("")}</ul></div>` : ""; };
+  return `<section class="hp-strips hp-sec" data-reveal>${strip("Our partners", partners, 1)}${strip("Our awards", awards, -1)}</section>`;
+}
+
+function worth(ctx: RenderContext) {
+  const list = ctx.site.posts.filter((p) => ["story", "news"].includes(topicOf(p)) && safeImage(p.image)).slice(0, 8);
+  return list.length ? `<section class="hp-sec" data-reveal><div class="hp-wrap hp-head"><h2>Worth to know</h2>${viewAll(ctx, "/update")}</div><ul class="hp-row hp-reads">${list.map((p) => `<li><a href="${link(ctx, "/update/" + p.slug)}">${photo(p.image)}<span><small>${esc(postDate(p.date, ctx.lang))}</small><strong>${esc(p.title)}</strong><em>Read more ${icon("arrow")}</em></span></a></li>`).join("")}</ul></section>` : "";
+}
+
+function contact(ctx: RenderContext) {
+  const c = ctx.site.settings.contact, way = (href: string, name: string, label: string, value: string, out = false) => href ? `<a class="hp-way" href="${href}"${out ? ' target="_blank" rel="noopener"' : ""}>${icon(name)}<span><small>${label}</small><b>${esc(value)}</b></span>${icon("arrow")}</a>` : "";
+  return `<section id="contact" class="hp-wrap hp-sec hp-contact" data-reveal><h2>Contact us</h2><div class="hp-contact-grid">${briefs(ctx).replace("<details class=\"panel brief\">", "<details class=\"panel brief\" open>")}<div class="hp-ways">${way(c.email && "mailto:" + esc(c.email), "mail", "Email", c.email)}${way(c.phone && "tel:" + esc(c.phone), "phone", "Phone", phoneLabel(c.phone))}${way(c.line && link(ctx, c.line), "chat", "LINE", "Local Alike", true)}${way(c.facebook && link(ctx, c.facebook), "users", "Facebook", "Local Alike", true)}</div></div></section>`;
+}
+
+/** Always at the bottom of the screen; opens into a full-screen search. */
+const dock = (ctx: RenderContext) => `<div class="hp-dock"><a class="hp-dock-bar" href="${link(ctx, "/trips")}" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hp-search"><span class="hp-dock-part">${icon("pin")}What or where</span><span class="hp-dock-part is-wide">${icon("compass")}Region</span><span class="hp-dock-part is-wide">${icon("calendar")}Travel date</span><span class="hp-dock-go">${icon("compass")}<span>Find experiences</span></span></a></div>
+<div id="hp-search" class="hp-search" role="dialog" aria-modal="true" aria-label="Find experiences" hidden><button type="button" class="hp-search-close" aria-label="Close">${icon("close")}</button><div class="hp-search-in"><h2>Where do you want to go?</h2>${finder(ctx)}<p>Suggested activities</p><div class="hp-search-acts">${offered(ctx.site.trips).slice(0, 10).map((a) => `<a href="${link(ctx, "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))}">${esc(a.names[ctx.lang || "en"])}</a>`).join("")}</div></div></div>`;
+
+export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}"><div class="hp">${hero(ctx)}
+<section class="hp-ab" data-stage="ab"><div class="hp-pin">${experiences(ctx)}${destinations(ctx)}<canvas class="hp-morph" aria-hidden="true"></canvas></div></section>
+<section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx)}</div></section>
+${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}" defer></script>`;
