@@ -31,7 +31,7 @@ export type PolicyDoc = {
 
 export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Settings["contact"]): PolicyDoc {
   const email = contact.email || "booking@localalike.com";
-  const address = contact.address || "Local Alike Co., Ltd. 22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250, Thailand";
+  const address = contact.address || "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400, Thailand";
   const isThai = lang === "th";
 
   if (slug === "privacy-policy") {
@@ -54,7 +54,9 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
             paragraphs: ["เราเก็บเฉพาะข้อมูลที่จำเป็นต่อการออกแบบและให้บริการการเดินทางอย่างปลอดภัยและราบรื่น ได้แก่:"],
             bullets: [
               "ข้อมูลระบุตัวตนและข้อมูลติดต่อ: ชื่อ-นามสกุล อีเมล หมายเลขโทรศัพท์ และข้อกำหนดพิเศษด้านอาหารหรือสุขภาพที่คุณแจ้ง",
+              "ข้อมูลผู้เดินทางหลังชำระเงิน: ชื่อ-นามสกุลตามพาสปอร์ตของผู้เดินทางทุกคน อาหารที่แพ้ และข้อมูลสุขภาพ (ถ้ามี) ใช้กับไกด์และประกันการเดินทางของทริปนั้นเท่านั้น ลบได้เองจนถึงวันก่อนเดินทาง หรือแจ้งทีมงานให้ลบได้ทุกเมื่อ",
               "ข้อมูลการจองและการเดินทาง: รายละเอียดทริป วันเดินทาง จำนวนผู้เดินทาง หมายเลขการจอง และประวัติคำขอในหน้าทริปของฉัน",
+              "การเข้าสู่ระบบด้วย Google (ถ้าคุณเลือกใช้): ชื่อ อีเมล และรหัสบัญชี Google เพื่อเปิดทริปของคุณได้ทุกเครื่อง เราไม่ได้รับรหัสผ่าน และยกเลิกการเชื่อมบัญชีได้ในหน้าทริปของฉัน",
               "ข้อความแชท: ชื่อ ช่องทางติดต่อที่คุณให้ไว้ และข้อความที่คุณส่งถึงทีมงานผ่านแชทบนเว็บไซต์",
               "ข้อมูลการชำระเงิน: ประมวลผลผ่านผู้ให้บริการชำระเงินที่ได้รับมาตรฐานความปลอดภัย (Stripe) โดยเว็บไซต์ของเราไม่จัดเก็บหมายเลขบัตรเครดิตหรือรหัส CVV ของคุณ",
               "ข้อมูลทางเทคนิค: ค่าภาษาที่เลือก คุกกี้ที่จำเป็นต่อการใช้งาน และบันทึกความปลอดภัยของระบบ",
@@ -67,7 +69,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
               "ฐานสัญญา (Contract): เพื่อดำเนินการจองทริป ยืนยันรอบเดินทาง ประสานงานกับชุมชนและมัคคุเทศก์ท้องถิ่น และส่งใบเสนอราคา",
               "ฐานการปฏิบัติตามกฎหมาย (Legal Obligation): เพื่อออกเอกสารทางบัญชี ภาษีอากร และปฏิบัติตามข้อกำหนดของกฎหมายการท่องเที่ยว",
               "ฐานประโยชน์อันชอบด้วยกฎหมาย (Legitimate Interest): เพื่อป้องกันการทุจริต รักษาความปลอดภัยของระบบ และปรับปรุงประสบการณ์ผู้ใช้",
-              "ฐานความยินยอม (Consent): สำหรับคุกกี้วิเคราะห์หรือข่าวสารทางการตลาด ซึ่งคุณสามารถถอนความยินยอมได้ทุกเมื่อ",
+              "ฐานความยินยอม (Consent): สำหรับข้อมูลสุขภาพและอาหารของผู้เดินทาง คุกกี้วิเคราะห์หรือข่าวสารทางการตลาด ซึ่งคุณสามารถถอนความยินยอมได้ทุกเมื่อ",
             ],
           },
           {
@@ -121,7 +123,9 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
           paragraphs: ["We collect only the information necessary to plan, confirm, and deliver your travel experiences safely:"],
           bullets: [
             "Identity & Contact Data: full name, email address, phone number, and any dietary or accessibility notes you choose to share.",
+            "Traveller details after payment: the passport names of everyone travelling, and any food allergies or health conditions you give. Used only for that trip's guide and travel insurance. You can delete them yourself until the day before the trip, or ask us to delete them at any time.",
             "Booking & Trip Data: selected itineraries, travel dates, traveller counts, booking references, and requests stored under My Trips.",
+            "Google sign-in (if you choose it): your name, email and Google account ID, used to open your trips on any device. We never receive your password, and you can remove the link in My Trips.",
             "Chat messages: your name, any contact details you give, and the messages you send our team in the website chat.",
             "Payment Processing: online payments are processed securely by Stripe. Local Alike never stores your full card number or CVV.",
             "Technical Data: language preferences, strictly necessary session cookies, and security logs.",
@@ -134,7 +138,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
             "Contractual Necessity: to process bookings, coordinate with community hosts and local guides, and deliver proposals.",
             "Legal Obligation: to comply with Thai tax, accounting, and tourism licensing laws.",
             "Legitimate Interest: to prevent fraud, secure our platform, and improve site usability.",
-            "Consent: for optional analytics or marketing communications, which you may withdraw at any time.",
+            "Consent: for travellers' health and food information, and for optional analytics or marketing communications, which you may withdraw at any time.",
           ],
         },
         {

@@ -1,6 +1,7 @@
 // Project and careers pages. The text is whatever is stored for the page; this only decides the layout:
 // title beside its text, numbered points and programmes as cards, label/value lines as facts, links as buttons.
 import type { Block, Page } from "./model";
+import { impactHtml } from "./sections";
 import { esc, icon, image, link, lite, safeImage, type RenderContext } from "./render";
 
 export const CAMPAIGN_PAGES = new Set(["work", "cherish-andaman", "thaivibes", "bcaw", "impacts", "contact"]);
@@ -71,7 +72,16 @@ export function campaignHtml(ctx: RenderContext, page: Page) {
   const photo = (src: string, alt: string, width = 1000) => `<img loading="lazy" src="${esc(image(src, width))}" alt="${esc(alt)}">`;
   let storyAt = 0, opened = false, spare: { src: string; alt: string } | null = null;
 
-  const stored = page.slug === "contact" && page.sections[1]?.filter((b) => b.type === "button").length >= 3 ? [page.sections[0], ...page.sections.slice(2)] : page.sections;
+  let stored = page.slug === "contact" && page.sections[1]?.filter((b) => b.type === "button").length >= 3 ? [page.sections[0], ...page.sections.slice(2)] : page.sections;
+  // The office comes from the site settings, so it is the same here, beside every page and in the policies.
+  const office = ctx.site.settings.contact.address;
+  if (page.slug === "contact" && office) stored = stored.map((blocks) => {
+    const at = blocks.findIndex((b) => b.type === "heading" && b.text === "Our Offices");
+    if (at < 0) return blocks;
+    // The imported page listed a tax invoice and a mailing address (label, name, address). Both are the office now.
+    const former = new Set(blocks.flatMap((b, i) => (b.type === "text" && /^(22\/204 Perfect|79\/1 Soi)/.test(b.text) ? [i - 2, i - 1, i] : [])));
+    return [...blocks.slice(0, at + 1), { type: "text", text: "Local Alike Co.,Ltd. (Head Office)" }, { type: "text", text: office }, { type: "button", label: ctx.thai ? "เปิดแผนที่" : "Open map", href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(office) }, ...blocks.filter((_, i) => i > at && !former.has(i))];
+  });
   const ways = stored === page.sections ? [] : page.sections[1].flatMap((b) => (b.type === "button" ? [b] : []));
   const sections = stored.map((raw, index) => {
     const list = items(raw);
@@ -190,5 +200,5 @@ export function campaignHtml(ctx: RenderContext, page: Page) {
     const head = details || reach ? `<div class="camp-top camp-even"><div>${heading}<div class="camp-text">${text}${actions}</div></div>${details || reach}</div>` : paragraphs.length ? row(heading, paragraphs, actions) : heading + actions;
     return `<section class="story-sec camp"${id}>${head}${second}${grid}${numbers}${quote}</section>`;
   });
-  return sections.join("") + (page.slug === "impacts" ? goalsHtml(!!ctx.thai) : "");
+  return sections.join("") + (page.slug === "impacts" ? impactHtml(ctx) + goalsHtml(!!ctx.thai) : "");
 }

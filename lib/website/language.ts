@@ -24,7 +24,7 @@ const en: Record<string, string> = {
   หน้าแรก: "Home",
   ทริป: "Trips",
   แผนที่: "Map",
-  ทริปและสินค้า: "Travel with us",
+  ประสบการณ์และสินค้า: "Travel with us",
   "เกี่ยวกับ Local Alike": "About Local Alike",
   โครงการ: "Projects",
   นโยบายและกฎหมาย: "Legal & Privacy",
@@ -63,7 +63,8 @@ const en: Record<string, string> = {
   ดูผลลัพธ์ของเรา: "See our impact",
   "มากกว่าทริป คือการอยู่ กิน และโตไปด้วยกัน": "Local life beyond the journey",
   อ่านเรื่องราวของเรา: "Read our story",
-  เรื่องเล่าจากชุมชน: "Stories from the road",
+  เรื่องเล่าจากชุมชน: "Community stories",
+  ข่าวและรางวัล: "News and awards",
   อ่านทั้งหมด: "Read more",
   พันธมิตรของเรา: "Our partners",
   ตลาดหลักทรัพย์แห่งประเทศไทย: "Stock Exchange of Thailand",
@@ -76,7 +77,7 @@ const en: Record<string, string> = {
   ราคาเริ่มต้นสูงสุด: "Max starting price",
   ล้างตัวกรอง: "Clear filters",
   ยังไม่มีทริปในหมวดนี้: "No trips here yet.",
-  "ไม่พบทริปที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง":
+  "ไม่พบประสบการณ์ที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง":
     "No trips match your search. Try another word or remove a filter.",
   ต่อคน: "per person",
   ต่อการจอง: "per booking",
@@ -131,14 +132,12 @@ const en: Record<string, string> = {
   "Local Alike หน้าแรก": "Local Alike home",
   เมนูหลัก: "Main navigation",
   "13 ปี": "13 years",
-  "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
+  "ประสบการณ์ที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
     "Travellers and local hosts laughing together under the trees",
-  "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250":
-    "Local Alike Co., Ltd. 22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250",
-  "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310":
-    "Local Alike 79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310",
+  "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400":
+    "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400",
   ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
   "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี":
@@ -156,6 +155,7 @@ const en: Record<string, string> = {
   ธรรมชาติและนิเวศ: "Nature escapes",
   ผจญภัย: "Adventure",
   จอยทัวร์: "Join a group",
+  เที่ยวร่วมกลุ่ม: "Join a group",
   งานคราฟต์จากชุมชน: "Local crafts",
   "แบรนด์ไลฟ์สไตล์ที่พางานฝีมือชุมชน ตั้งแต่ผ้าทอมือถึงของขวัญที่มีเรื่องเล่า มาอยู่ในชีวิตประจำวัน":
     "Discover textiles and gifts made by community artisans.",
@@ -176,7 +176,7 @@ const en: Record<string, string> = {
     "Tourism can help people earn a living close to home.",
   "ยังไม่ได้ชำระเงิน คุณสามารถจองใหม่ได้ทุกเมื่อ":
     "Payment was cancelled. You can book again.",
-  "กรุณาตรวจสอบชื่อ อีเมล เบอร์โทร จำนวนคน และวันเดินทางอีกครั้ง":
+  "กรุณาตรวจสอบข้อมูลที่กรอก จำนวนคน และวันเดินทางอีกครั้ง":
     "Check your contact details, group size and travel date.",
   "รอบหรือตัวเลือกนี้ปิดรับจองแล้ว กรุณาเลือกใหม่":
     "This departure is closed. Choose another option.",
@@ -256,7 +256,7 @@ const th: Record<string, string> = {
   Goods: "สินค้า",
   "Work with Us": "ร่วมงานกับเรา",
   "Contact Us": "ติดต่อเรา",
-  "Join Tour": "จอยทัวร์",
+  "Join Tour": "ร่วมกลุ่มกับคนอื่น",
   "Private Tour": "ทริปส่วนตัว",
   "Chiang Mai": "เชียงใหม่",
   "Chiang Rai": "เชียงราย",
@@ -273,7 +273,7 @@ const th: Record<string, string> = {
   "Organization, goals and budget": "องค์กร เป้าหมายและงบประมาณ",
   "Destination, budget and special requests": "จุดหมาย งบประมาณและคำขอพิเศษ",
   "Explore Thailand": "เที่ยวไทย",
-  "Featured experiences": "ทริปชุมชน",
+  "Featured experiences": "ประสบการณ์แนะนำ",
   "Local encounters": "พบคนท้องถิ่น",
   "Travel journal": "บันทึกการเดินทาง",
   "Legal & Privacy": "นโยบายและกฎหมาย",
@@ -293,8 +293,6 @@ const th: Record<string, string> = {
   "Tax Invoice Address": "ที่อยู่ออกใบกำกับภาษี",
   "Mailing Address": "ที่อยู่ส่งเอกสาร",
   "Local Alike Co.,Ltd. (Head Office)": "บริษัท โลเคิล อไลค์ จำกัด (สำนักงานใหญ่)",
-  "22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250": "22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250",
-  "79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310": "79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310",
   "Follow the journey": "ติดตามการเดินทาง",
   "Discover stories, people, places and experiences from the Local Alike community.": "พบเรื่องราว ผู้คน สถานที่ และประสบการณ์จากชุมชนของ Local Alike",
   "Collaborate with Us": "ร่วมมือกับเรา",
@@ -423,9 +421,14 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       return value.replace(key, () => overrides[key]);
     if (thai) {
       if (Object.hasOwn(th, key)) return value.replace(key, () => th[key]);
-      return key.includes(" · ")
-        ? value.split(" · ").map((part) => (Object.hasOwn(th, part) ? th[part] : part)).join(" · ")
-        : value;
+      const inThai = (part: string) => {
+        if (Object.hasOwn(th, part)) return th[part];
+        const numbers = part.match(/\d[\d,]*/g), shape = part.replace(/\d[\d,]*/g, "#");
+        if (!numbers || !Object.hasOwn(th, shape)) return part;
+        let at = 0;
+        return th[shape].replace(/#/g, () => numbers[at++] ?? "");
+      };
+      return value.replace(key, () => key.split(" · ").map(inThai).join(" · "));
     }
     // Step 1: Thai source -> English canonical
     let enText = key;
@@ -466,4 +469,24 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       );
     },
   );
+}
+
+// Phones split these borrowed words in the middle of a syllable ("ทริ|ป"), because their dictionaries do not know them.
+const WHOLE_WORDS = /ทีมบิลดิ้ง|ทริป|ทัวร์|ไกด์|เวิร์ก?ค?ช็?้?อป|คราฟต์|คราฟท์|ไลฟ์สไตล์|สไตล์|แบรนด์|โฮมสเตย์|อัปเดต|คุกกี้|บรีฟ|โปรไฟล์|โปรเจกต์|โปรแกรม|ออนไลน์|อีเมล|แพลตฟอร์ม|มัคคุเทศก์|ไฮไลต์|พาสปอร์ต|หมู่บ้านม้ง|หมู่บ้าน|โลเคิล|อไลค์|เว็บไซต์|สตรีตฟู้ด|วินเทจ|เทรคกิ้ง|ท่องเที่ยว|สร้างงาน|ทั่วประเทศ|ตุ๊กตุ๊ก/g;
+const LETTER = /[\u0e01-\u0e2e\u0e40-\u0e44]/;
+/** Keeps those words on one line. Only visible text changes; attributes, scripts and plain-text elements stay as they are. */
+export function keepThaiWords(html: string) {
+  let inside = "";
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>|<[^>]+>|[^<]+/gi, (part) => {
+    if (part.startsWith("<script")) return part;
+    if (part.startsWith("<")) {
+      const tag = /^<(\/?)(title|option|textarea|text|style)\b/i.exec(part);
+      if (tag) inside = tag[1] ? "" : tag[2];
+      return part;
+    }
+    if (inside) return part;
+    const kept = part.replace(/ ๆ/g, "\u00a0ๆ").replace(WHOLE_WORDS, (word, at: number) => `<la-w>${word}</la-w>${LETTER.test(part[at + word.length] || "") ? "<wbr>" : ""}`);
+    // Own element names: no span rule applies, and the outer one keeps a button label a single flex item.
+    return kept === part ? part : `<la-t>${kept}</la-t>`;
+  });
 }

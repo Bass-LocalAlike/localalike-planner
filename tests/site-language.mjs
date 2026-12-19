@@ -11,7 +11,9 @@ const paths = [
   ...site.posts.map(p=>["update",p.slug]),
   ...site.trips.map(t=>["trips","p",t.slug])
 ];
-const render = (path, search="") => renderSite(ctx,path,new URLSearchParams(search));
+// Thai pages wrap borrowed words so phones cannot split them; the wording itself is checked without the wrappers.
+const raw = (path, search="") => renderSite(ctx,path,new URLSearchParams(search));
+const render = (path, search="") => { const page = raw(path, search); return { ...page, html: page.html.replace(/<\/?la-[tw]>|<wbr>/g, "") }; };
 for (const path of paths) {
   const en = render(path), th = render(path,"lang=th");
   assert.equal(en.status,200);
@@ -58,9 +60,9 @@ assert.equal(localizeTrip(sampleTrip, "ja").title, "日本語タイトル");
 assert.equal(localizeTrip(sampleTrip, "ko").title, site.trips[0].title, "untranslated trip falls back to English");
 
 // Every language: counts, trip names, booking form, dates and the map are translated, and form values are not.
-for (const [code, trips, book, month] of [["ko","트립 ","트립 예약","2027"],["vi"," chuyến đi","Đặt chuyến đi","2027"],["ms"," percutian","Tempah sekarang","2027"],["zh"," 个行程","预订行程","2027年"],["ja","件のツアー","ツアーを予約","2027"],["hi"," यात्राएं","यात्रा बुक करें","2027"],["ru","Туров: ","Забронировать","2027"]]) {
+for (const [code, trips, book, month] of [["ko","체험 1","체험 예약","2027"],["vi"," trải nghiệm","Đặt trải nghiệm","2027"],["ms"," pengalaman","Tempah pengalaman","2027"],["zh"," 项体验","预订体验","2027年"],["ja","体験 1","体験を予約","2027"],["hi"," अनुभव","अनुभव बुक करें","2027"],["ru","Впечатлений: ","Забронировать","2027"]]) {
   const list = render(["trips"], "lang=" + code).html, map = render(["map"], "province=cri&lang=" + code).html;
-  assert.ok(list.includes(trips) && list.includes(book) && !/<b>\d+ ทริป/.test(list), code + " list");
+  assert.ok(list.includes(trips) && list.includes(book) && !/<b>\d+ (ทริป|experience)/.test(list) && !list.includes("Find experiences"), code + " list");
   assert.ok(!list.includes("Chiang Mai Tea Picking"), code + " trip names");
   assert.ok(map.includes("lang=" + code) && !map.includes("Provinces with trips") && !map.includes("Other provinces"), code + " map");
   assert.ok(list.includes(`name="lang" value="${code}"`) && list.includes('<option value="Bangkok"') === render(["trips"]).html.includes('<option value="Bangkok"'));
@@ -68,7 +70,7 @@ for (const [code, trips, book, month] of [["ko","트립 ","트립 예약","2027"
   for (const trip of site.trips) assert.deepEqual(contracts(render(["trips","p",trip.slug],"lang="+code).html), contracts(render(["trips","p",trip.slug]).html));
   assert.ok(optionText("23-25 January 2027", code).includes("2027") && optionText("23-25 January 2027", code) !== "23-25 January 2027");
 }
-assert.match(render(["trips"]).html, /<b>\d+ trips<\/b>/);
+assert.match(render(["trips"]).html, /<b>\d+ experiences<\/b>/);
 assert.equal(optionText("23-25 January 2027", true), "23-25 ม.ค. 2570");
 import { MORE, MORE_LANGUAGES } from "../lib/website/translations-more.ts";
 for (const [text, row] of Object.entries(MORE)) {
@@ -138,9 +140,63 @@ for (const lang of ["en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const 
 const impact = render(["impacts"], "lang=th").html;
 assert.equal(impact.match(/\/site-assets\/sdg\//g).length, 7);
 assert.ok(impact.includes("has not been approved by the United Nations"));
-assert.ok(impact.includes("22/204 ถนนมอเตอร์เวย์") && impact.includes("79/1 ซอยสุนทรศิริ") && !impact.includes("582/27"));
+assert.ok(impact.includes("582/27 ซอยโพธิ์ปั้น") && !/79\/1 |22\/204/.test(impact));
+for (const lang of ["th", "en", "ja"]) {
+  const contact = render(["contact"], "lang=" + lang).html;
+  assert.ok(contact.includes(lang === "th" ? "582/27 ซอยโพธิ์ปั้น" : "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400") && !/79\/1 |22\/204/.test(contact), "offices " + lang);
+}
 const storyHtmlOut = render(["our-story"], "lang=th").html;
 assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("ล้านบาท") && storyHtmlOut.includes("1,500"));
 assert.ok(storyHtmlOut.includes("page-editorial"));
 
 console.log("Public language and form checks passed",paths.length,"pages per language");
+
+// ---------- Team feedback: search, timeline, story, articles, impact, extras ----------
+{
+  const { searchTrips } = await import("../lib/website/search.ts"), { parseProgram } = await import("../lib/website/trip-program.ts");
+  const { upcomingDepartures } = await import("../lib/website/model.ts"), { withExtras } = await import("../lib/website/extras.ts"), { JOURNEY } = await import("../lib/website/translations-journey.ts");
+  const count = (q) => searchTrips(site.trips, q).trips.length;
+  // Activities are understood in every language although the descriptions are English; several at once still answer.
+  for (const q of ["เดินป่า", "ทำอาหาร", "ทอผ้า", "trekking", "เดินป่า ทำอาหาร", "เดินป่า, ทอผ้า, ดูดาว"]) assert.ok(count(q) > 0, "search " + q);
+  assert.equal(count("zzzzqq"), 0);
+  // Borrowed words stay whole on Thai pages only, and never inside plain-text elements.
+  assert.ok(raw(["trips"], "lang=th").html.includes("<la-w>ทริป</la-w>") && !raw(["trips"], "lang=en").html.includes("<la-"));
+  assert.ok(!/<(title|option|textarea)[^>]*>[^<]*<la-/.test(raw(["trips"], "lang=th").html));
+  // Every imported trip has a timeline, folded details and the extra services.
+  for (const trip of site.trips) {
+    assert.ok(parseProgram(trip.description), "program " + trip.slug);
+    const html = render(["trips", "p", trip.slug]).html;
+    assert.ok(html.includes('class="timeline"'), "timeline " + trip.slug);
+    assert.ok(html.includes('name="extra"'), "extras " + trip.slug);
+  }
+  assert.equal(parseProgram("Just a short note."), null);
+  // Each trip is listed once among the next departures.
+  const next = upcomingDepartures(site.trips, "2026-12-18", 9);
+  assert.equal(new Set(next.map((d) => d.trip.slug)).size, next.length);
+  // Extra services become one note line; unknown values are dropped and the length is bounded.
+  const form = new FormData(); form.append("extra", "car"); form.append("extra", "<b>"); form.append("extra_detail", "two vans\nplease");
+  assert.equal(withExtras(form, "Hello"), "Extra services: Private car or transfer (two vans please) · Hello");
+  assert.equal(withExtras(new FormData(), "Hello"), "Hello");
+  assert.equal(withExtras(form, "x".repeat(2000)).length, 1000);
+  // Home opens with the story; stories and news are separate pages and every article leads to trips.
+  const home = render([]).html;
+  assert.ok(home.includes('class="origin"') && home.indexOf('class="origin"') < home.indexOf('id="places"'));
+  const stories = render(["stories"]), news = render(["news"]), award = "/update/blog-post-title-three-gjz6p";
+  assert.ok(stories.status === 200 && !stories.html.includes(award) && stories.html.includes("article-cta"));
+  assert.ok(news.status === 200 && news.html.includes(award) && news.html.includes("/site/cherish-andaman"));
+  for (const post of site.posts) assert.ok(render(["update", post.slug]).html.includes("article-cta"), post.slug);
+  for (const lang of ["en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) {
+    const part = render([], "lang=" + lang).html.split('class="origin-money"')[1].split('class="origin-stats"')[0].replace(/<[^>]*>/g, "");
+    assert.ok(!/[\u0E00-\u0E7F]/.test(part), "story " + lang);
+    if (lang !== "en") for (const text of ["What the community gets", "How communities change"]) assert.ok(!render(["impacts"], "lang=" + lang).html.includes(">" + text + "<"), lang + " " + text);
+  }
+  for (const [text, row] of Object.entries(JOURNEY)) for (const cell of row) assert.equal(cell.split("#").length, text.split("#").length, text + ": " + cell);
+}
+
+// Content pages: photos form grids and cards, never one long column, and every photo and word is kept.
+for (const slug of ["goods", "food", "service"]) {
+  const html = render([slug]).html, page = site.pages.find((p) => p.slug === slug);
+  assert.ok(!html.includes("photo-grid") && !html.includes('<figure class="photo">'), slug + " layout");
+  assert.equal((html.split("<main")[1].split("</main>")[0].match(/<img /g) || []).length, page.sections.flat().filter((b) => b.type === "image").length, slug + " photos");
+}
+assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.includes("tiles-6 tiles-short"));

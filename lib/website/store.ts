@@ -18,8 +18,11 @@ const CORRECTIONS: [sql: string, ...values: string[]][] = [
   ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP"]', '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP","DASTA"]'],
   // Agoda is not a partner.
   ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", '"AirAsia","Agoda",', '"AirAsia",'],
-  // The office moved.
-  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400", "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250"],
+  // The office visitors go to. It is the only address: tax invoices and post use it too.
+  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250", "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400"],
+  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310", ""],
+  // The site sells experiences.
+  ["UPDATE website_content SET data_json=replace(replace(data_json,?1,?2),?3,?4) WHERE id='settings:main' AND updated_by='' AND (instr(data_json,?1)>0 OR instr(data_json,?3)>0)", "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทาง", "ประสบการณ์ที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทาง", '"title":"จอยทัวร์"', '"title":"เที่ยวร่วมกลุ่ม"'],
 ];
 
 /** Creates the table once per server instance and fills it from the imported seed when empty. */

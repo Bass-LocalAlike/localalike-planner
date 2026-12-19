@@ -1,6 +1,7 @@
 import { renderSite } from "@/lib/website/render";
 import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
+import { googleLoginReady } from "@/lib/website/google-login";
 import { paymentsReady } from "@/lib/website/payment-keys";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       indexable: main,
       origin: main ? `https://${host}` : url.origin,
       payments: live && await paymentsReady(),
+      signIn: googleLoginReady(),
       cookieLang,
       acceptLanguage,
     },

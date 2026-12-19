@@ -25,7 +25,7 @@ export async function acceptOrder(actor:string,id:string){
   if(!row || row.payment!=='paid' || row.handling==='cancelled') throw new ContentError("Check the payment and booking status first.",409)
   const clean=(s:string)=>s.replace(/^[=+@-]/,"'$&")
   const result=await callMaster({action:'booking.save',module:'pipeline',actor,role:await getRole(actor),requestId:'website-order-'+id,changes:{
-    'Project / Inquiry':clean(row.tripTitle),Client:clean(row.customerName),Status:'Pipeline: New',
+    'Project / Inquiry':clean(row.tripTitle),Client:clean(row.customerName||row.customerEmail||'Website customer'),Status:'Pipeline: New',
     'Travel Start':row.travelDate,Notes:['Website order '+id,row.optionLabel,row.quantity+' travellers',row.customerEmail,row.customerPhone,row.customerNote].join(' · ')
   }})
   const booking=(result.item as {id?:string})?.id

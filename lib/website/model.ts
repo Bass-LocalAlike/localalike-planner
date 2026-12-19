@@ -37,10 +37,16 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
 }
 
 export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
-export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+/** story = about a community; news = events, awards and projects. Articles saved before this field have none. */
+export type Topic = "story" | "news";
+export type Post = { topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+// Imported articles that are news; they were written before the topic existed.
+const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title-three-gjz6p"]);
+export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 /** Used until staff save their own; settings stored before this field existed do not have it. */
-export const MAILING_ADDRESS = "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310";
+/** Empty: post goes to the office. Staff can set a separate mailing address in Planner. */
+export const MAILING_ADDRESS = "";
 export type Settings = {
   tagline: string;
   hero: { title: string; accent: string; subtitle: string; image: string; imageAlt: string };
@@ -69,7 +75,7 @@ export const docId = (kind: DocKind, slug: string) => (kind === "settings" ? "se
 const CDN = "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/";
 export const DEFAULT_SETTINGS: Settings = {
   tagline: "Good Traveling, Lasting Impact.",
-  hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
+  hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ประสบการณ์ที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
   chips: ["Chiang Mai", "Chiang Rai", "Bangkok"],
   banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี", cta: "ปรึกษาทีมงาน" },
   tiles: [
@@ -78,7 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { title: "อาหารท้องถิ่น", sub: "Food & Culinary", image: CDN + "1235bad3-0613-4946-98d4-4fd36959d56d/Connecting+Local+Craftsmanship+%281%29.png", href: "/food" },
     { title: "ธรรมชาติและนิเวศ", sub: "Eco & Nature", image: CDN + "30a5a9af-9490-476d-80c7-54fa684e7d44/Connecting+Local+Craftsmanship+%283%29.png", href: "/trips" },
     { title: "ผจญภัย", sub: "Adventure", image: CDN + "0a8b293f-50d5-4925-ad02-1d9780e00596/PR_Local+Alike_15.jpg", href: "/trips" },
-    { title: "จอยทัวร์", sub: "Join Tour", image: CDN + "4524efe9-eec9-4e56-9f58-b4e47434fcc5/9.43.jpg", href: "/trips?kind=Join+Tour" },
+    { title: "เที่ยวร่วมกลุ่ม", sub: "Join Tour", image: CDN + "4524efe9-eec9-4e56-9f58-b4e47434fcc5/9.43.jpg", href: "/trips?kind=Join+Tour" },
   ],
   stats: [
     { value: "300+", label: "ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์" },
@@ -92,7 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   story: { heading: "เริ่มจากคำถามเดียว", quote: "ทำไมคนต้องทิ้งบ้านเกิด เพื่อมาทำงานในกรุงเทพฯ?", text: "คำถามนั้นคือจุดเริ่มต้นของ Local Alike กิจการเพื่อสังคมที่ช่วยให้ชุมชนเติบโตจากภายในผ่านการท่องเที่ยวโดยชุมชน เราทำงานเคียงข้างคนในพื้นที่ เปลี่ยนวัฒนธรรม ภูมิปัญญา และวิถีชีวิต ให้เป็นประสบการณ์เดินทางที่มีความหมาย\n\nเมื่อชุมชนอยู่ดีได้ที่บ้าน การเดินทางก็เป็นมากกว่าทริป", image: CDN + "48c780f4-0852-4cd6-aaab-d40ac4eeddd1/PR_Local+Alike_13+%282%29.jpg", imageAlt: "ชายสูงวัยและหญิงสาวนั่งทำร่มกระดาษด้วยกันในเพิงไม้" },
   partners: ["AirAsia", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP", "DASTA"],
-  contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250", mailing: MAILING_ADDRESS },
+  contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400", mailing: MAILING_ADDRESS },
   languages: DEFAULT_LANGUAGES,
 };
 
@@ -174,7 +180,7 @@ export function validateTrip(value: unknown): Trip {
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
-  return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+  return { ...(v.topic === "story" || v.topic === "news" ? { topic: v.topic } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
 }
 export function validatePage(value: unknown): Page {
   const v = record(value, "Page");
@@ -256,8 +262,12 @@ export function optionDate(label: string) {
   if (!match || month < 0) return "";
   return `${match[3]}-${String(month + 1).padStart(2, "0")}-${match[1].padStart(2, "0")}`;
 }
+/** The next departure of each trip, with how many later dates it has, so one trip never fills the list. */
 export function upcomingDepartures(trips: Trip[], today: string, limit = 4) {
-  return trips.flatMap((trip) => trip.options.map((option) => ({ trip, label: option.label, date: optionDate(option.label) }))).filter((entry) => entry.date && entry.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.trip.order - b.trip.order).slice(0, limit);
+  return trips.flatMap((trip) => {
+    const dates = trip.options.map((option) => ({ trip, label: option.label, date: optionDate(option.label) })).filter((entry) => entry.date && entry.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    return dates.length ? [{ ...dates[0], more: new Set(dates.map((entry) => entry.date)).size - 1 }] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.trip.order - b.trip.order).slice(0, limit);
 }
 
 // ---------- booking ----------

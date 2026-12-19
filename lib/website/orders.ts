@@ -59,7 +59,7 @@ export async function markCheckoutFailed(id: string) {
   await db.prepare("UPDATE website_orders SET payment='failed',updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(new Date().toISOString(), id).run();
 }
 
-export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string };
+export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string } };
 /**
  * Applies a verified Stripe event. Safe to receive more than once. A payment whose amount or
  * session does not match the stored order is parked as "review" instead of being marked paid.
@@ -77,7 +77,17 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
   const matches = event.amount === row.amount && event.currency.toLowerCase() === row.currency.toLowerCase() && (!row.stripe_session || row.stripe_session === event.session);
   const next: PaymentState = matches ? "paid" : "review";
   await db.prepare("UPDATE website_orders SET payment=?,paid_at=?,stripe_session=?,stripe_payment_intent=?,updated_at=? WHERE id=? AND payment IN ('pending','failed','expired')").bind(next, at, event.session, event.paymentIntent, at, row.id).run();
+  if (event.customer) await fillCustomer(row.id, event.customer);
   return next;
+}
+/** Adds contact details to a booking that was paid before they were known. Never replaces any that are there. */
+export async function fillCustomer(id: string, customer: { name: string; email: string; phone: string }) {
+  const tidy = (value: string, max: number) => value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
+  await (await database()).prepare("UPDATE website_orders SET customer_name=CASE customer_name WHEN '' THEN ? ELSE customer_name END,customer_email=CASE customer_email WHEN '' THEN ? ELSE customer_email END,customer_phone=CASE customer_phone WHEN '' THEN ? ELSE customer_phone END WHERE id=?").bind(tidy(customer.name, 120), tidy(customer.email, 160).toLowerCase(), tidy(customer.phone, 30), id).run();
+}
+/** Extra services asked for after payment, kept in the note so Sales receives them. A note written by anyone else stays. */
+export async function setExtrasNote(id: string, note: string) {
+  await (await database()).prepare("UPDATE website_orders SET customer_note=? WHERE id=? AND (customer_note='' OR customer_note LIKE 'Extra services: %')").bind(note, id).run();
 }
 
 const SETTLED = "payment IN ('paid','review')", ORDER_FILTERS: Record<string, string> = { open: `${SETTLED} AND handling IN ('new','contacted')`, paid: SETTLED, all: "1=1" };

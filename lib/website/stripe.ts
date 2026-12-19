@@ -39,7 +39,7 @@ export async function paymentMethods(key: string): Promise<string[] | null> {
   } catch { return null; }
 }
 
-export type CheckoutInput = { orderId: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email: string; successUrl: string; cancelUrl: string };
+export type CheckoutInput = { orderId: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string };
 /**
  * Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested.
  * payment_method_types is left out on purpose: Stripe then offers the methods that are switched on
@@ -52,7 +52,9 @@ export function checkoutParams(input: CheckoutInput) {
   params.set("success_url", input.successUrl);
   params.set("cancel_url", input.cancelUrl);
   params.set("client_reference_id", input.orderId);
-  params.set("customer_email", input.email);
+  // Without a known customer, Stripe asks for the email itself; the phone number lets the team follow up.
+  if (input.email) params.set("customer_email", input.email);
+  if (input.askPhone) params.set("phone_number_collection[enabled]", "true");
   params.set("metadata[order_id]", input.orderId);
   params.set("payment_intent_data[metadata][order_id]", input.orderId);
   params.set("payment_intent_data[description]", `${input.orderId} ${input.name}`.slice(0, 500));
