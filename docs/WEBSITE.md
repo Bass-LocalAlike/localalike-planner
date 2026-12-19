@@ -77,6 +77,12 @@ Website editor.
   original shows.
 - Text with no translation shows in English. Form values, prices and links are never translated.
 
+Project, careers, impact and contact pages keep their translations in `translations-pages.ts`, one row per English text in the order `th, ko, vi, ms, zh, ja, hi, ru`. Editing one of these texts in Planner removes its translation until the row is changed too.
+
+## Live chat
+
+Visitors write through `/api/site/chat` (`public/site-assets/chat.js`); staff read and answer through `/api/website/chats`, which needs `website.bookings`. A chat belongs to the visitor's My trips cookie, so it moves with the one-use device code. The browser asks for new messages every 5 seconds while the chat is open, less often when it is quiet or closed, and not at all before a chat has started or while the tab is hidden. Limits: 1,000 characters a message, 10 messages a minute for each visitor, 60 new chats in 10 minutes for the whole site.
+
 ## Map
 
 `/map` draws the 77 provinces; those with published trips are links, and `?province=<id>` lists that

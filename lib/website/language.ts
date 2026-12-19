@@ -2,6 +2,7 @@ import { PROVINCES } from "./map";
 import { enabledLanguages, isLanguageCode, type LanguageCode, type Settings, type Trip } from "./model";
 import { TRANSLATIONS } from "./translations";
 import { MORE, MORE_LANGUAGES } from "./translations-more";
+import { FROM_THAI, PAGES, PAGE_LANGUAGES } from "./translations-pages";
 
 
 // Exact interface labels. Untranslated CMS content retains the original wording.
@@ -105,6 +106,14 @@ const en: Record<string, string> = {
   "ติดต่อทาง LINE": "Contact us on LINE",
   "สอบถามทาง LINE": "Ask on LINE",
   สอบถามทางอีเมล: "Email us",
+  แชทกับเรา: "Chat with us",
+  "ทีมงานจะตอบในแชทนี้ กลับมาอ่านได้จากเครื่องนี้": "Our team replies here. Come back on this device to read it.",
+  ปิดแชท: "Close chat",
+  ข้อความ: "Messages",
+  "อีเมลหรือเบอร์โทร (ถ้ามี)": "Email or phone (optional)",
+  พิมพ์ข้อความ: "Write a message",
+  ส่ง: "Send",
+  "ส่งไม่สำเร็จ กรุณาลองใหม่": "Not sent. Please try again.",
   เที่ยวต่อในพื้นที่เดียวกัน: "More trips nearby",
   "รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้": "Trip details are coming soon.",
   "เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้": "Coming soon",
@@ -126,8 +135,11 @@ const en: Record<string, string> = {
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
     "Travellers and local hosts laughing together under the trees",
-  "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400":
-    "582/27 Soi Pho Pan, Lane 21, Din Daeng, Bangkok 10400",
+  "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250":
+    "Local Alike Co., Ltd. 22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250",
+  "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310":
+    "Local Alike 79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310",
+  ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
   "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี":
     "Plan a retreat, CSR project or workshop with our local partners.",
@@ -270,9 +282,61 @@ const th: Record<string, string> = {
   "Do Not Sell / Privacy Rights": "ไม่ขายข้อมูล / สิทธิความเป็นส่วนตัว",
   "Open an existing profile": "เปิดโปรไฟล์เดิม",
   Connect: "เชื่อมต่อ",
+  "Contact HR": "ติดต่อฝ่ายบุคคล",
+  Regenerative: "เชิงฟื้นฟู",
+  "Contact Local Alike · Get in touch": "ติดต่อ Local Alike · พูดคุยกับเรา",
+  "Let’s connect.": "มาคุยกัน",
+  "Whether you’re planning a journey, looking to Collaborate with Us, or simply want to learn more about Local Alike, we’d love to hear from you.": "ไม่ว่าจะกำลังวางแผนเดินทาง อยากร่วมงานกับเรา หรือแค่อยากรู้จัก Local Alike ให้มากขึ้น เรายินดีรับฟังคุณเสมอ",
+  "Email Booking@localalike.com": "อีเมล Booking@localalike.com",
+  "Office Mobile 064 559 8636": "โทร 064 559 8636",
+  "Our Offices": "สำนักงานของเรา",
+  "Tax Invoice Address": "ที่อยู่ออกใบกำกับภาษี",
+  "Mailing Address": "ที่อยู่ส่งเอกสาร",
+  "Local Alike Co.,Ltd. (Head Office)": "บริษัท โลเคิล อไลค์ จำกัด (สำนักงานใหญ่)",
+  "22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250": "22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250",
+  "79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310": "79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310",
+  "Follow the journey": "ติดตามการเดินทาง",
+  "Discover stories, people, places and experiences from the Local Alike community.": "พบเรื่องราว ผู้คน สถานที่ และประสบการณ์จากชุมชนของ Local Alike",
+  "Collaborate with Us": "ร่วมมือกับเรา",
+  "Create meaningful experiences together.": "มาสร้างประสบการณ์ที่มีความหมายด้วยกัน",
+  "We work with people, organizations and partners who believe in creating positive change through responsible and meaningful travel experiences.": "เราทำงานกับผู้คน องค์กร และพาร์ตเนอร์ที่เชื่อในการสร้างการเปลี่ยนแปลงที่ดี ผ่านการเดินทางที่รับผิดชอบและมีความหมาย",
+  "Local Alike with Climate Actions": "Local Alike กับการลงมือเพื่อสภาพภูมิอากาศ",
+  "Tourism that gives back to people and place.": "การท่องเที่ยวที่คืนกลับสู่ผู้คนและพื้นที่",
+  "Local Alike works with communities to strengthen local livelihoods, improve destinations, and develop regenerative tourism that creates measurable benefits for culture, community, and the environment.": "Local Alike ทำงานร่วมกับชุมชนเพื่อเสริมความเข้มแข็งของอาชีพในท้องถิ่น ปรับปรุงพื้นที่ท่องเที่ยว และพัฒนาการท่องเที่ยวเชิงฟื้นฟูที่สร้างประโยชน์ซึ่งวัดผลได้ต่อวัฒนธรรม ชุมชน และสิ่งแวดล้อม",
+  "Communities have undergone landscape development and improvements.": "ชุมชนได้รับการพัฒนาและปรับปรุงภูมิทัศน์",
+  "Communities have implemented better waste-management systems.": "ชุมชนมีระบบจัดการขยะที่ดีขึ้น",
+  "Tourism designed to leave communities and destinations stronger than before.": "การท่องเที่ยวที่ออกแบบให้ชุมชนและพื้นที่เข้มแข็งกว่าเดิม",
+  "Behind the journeys": "เบื้องหลังการเดินทาง",
+  "Curious what else we&#39;ve created?": "อยากรู้ไหมว่าเราสร้างอะไรไว้อีกบ้าง",
+  "Meet the people behind Local Alike — the curious minds creating meaningful journeys with communities across Thailand and beyond.": "พบกับคนเบื้องหลัง Local Alike กลุ่มคนช่างสงสัยที่ร่วมสร้างการเดินทางที่มีความหมายกับชุมชนทั่วไทยและที่อื่น ๆ",
+  "Life at Local Alike": "ชีวิตการทำงานที่ Local Alike",
+  "Work that goes somewhere.": "งานที่พาเราไปได้ไกล",
+  "At Local Alike, we believe work should be more than a job. It should be an opportunity to create something meaningful.": "ที่ Local Alike เราเชื่อว่างานควรเป็นมากกว่าอาชีพ และควรเป็นโอกาสให้ได้สร้างสิ่งที่มีความหมาย",
+  "We bring together people who care about travel, communities, creativity and positive change. Together, we create experiences that connect travellers with local communities while helping destinations thrive.": "เรารวมคนที่ใส่ใจเรื่องการเดินทาง ชุมชน ความคิดสร้างสรรค์ และการเปลี่ยนแปลงที่ดี มาร่วมกันสร้างประสบการณ์ที่เชื่อมนักเดินทางกับชุมชน และช่วยให้พื้นที่นั้นเติบโต",
+  "You don&#39;t need to have all the answers. You just need curiosity, courage and a willingness to learn.": "คุณไม่จำเป็นต้องมีคำตอบทุกอย่าง ขอแค่มีความสงสัย ความกล้า และพร้อมจะเรียนรู้",
+  "What we believe": "สิ่งที่เราเชื่อ",
+  "Bring your whole self. Leave a positive impact.": "เป็นตัวเองให้เต็มที่ แล้วฝากผลลัพธ์ดี ๆ ไว้",
+  "Stay Curious": "ช่างสงสัยอยู่เสมอ",
+  "Ask questions, explore new perspectives and keep learning from the people and places around us.": "ตั้งคำถาม เปิดมุมมองใหม่ และเรียนรู้จากผู้คนและสถานที่รอบตัว",
+  "People First": "คนมาก่อน",
+  "Communities are at the heart of everything we do. We listen first and design with people, not just for them.": "ชุมชนคือหัวใจของทุกสิ่งที่เราทำ เราฟังก่อน และออกแบบร่วมกับผู้คน ไม่ใช่แค่ออกแบบให้",
+  "Make It Matter": "ทำให้มีความหมาย",
+  "We focus on meaningful outcomes and believe business can be a force for positive change.": "เรามุ่งที่ผลลัพธ์ที่มีความหมาย และเชื่อว่าธุรกิจเป็นแรงสร้างการเปลี่ยนแปลงที่ดีได้",
+  "Think Boldly": "กล้าคิด",
+  "Challenge assumptions, experiment with ideas and don&#39;t be afraid to try a different path.": "ท้าทายความเชื่อเดิม ทดลองไอเดีย และไม่กลัวที่จะลองเส้นทางที่ต่างออกไป",
+  "Grow Together": "เติบโตไปด้วยกัน",
+  "Share knowledge, support one another and celebrate progress as a team.": "แบ่งปันความรู้ ช่วยเหลือกัน และฉลองความก้าวหน้าเป็นทีม",
+  "Keep It Human": "ใส่ใจความเป็นมนุษย์",
+  "Empathy, honesty and kindness matter just as much as strategy, technology and results.": "ความเข้าใจ ความซื่อสัตย์ และความใจดี สำคัญไม่แพ้กลยุทธ์ เทคโนโลยี และผลลัพธ์",
+  "Your next journey": "การเดินทางครั้งต่อไปของคุณ",
+  "Ready to create something meaningful?": "พร้อมสร้างสิ่งที่มีความหมายหรือยัง",
+  "Whether you simply want to introduce yourself, we&#39;d love to hear from you. HR@localalike.com": "แค่อยากแนะนำตัวก็ได้ เรายินดีรับฟังคุณเสมอ HR@localalike.com",
   Language: "ภาษา",
   Menu: "เมนู",
 };
+// The project, careers, impact and contact pages keep their wording in one table for every language.
+Object.assign(en, FROM_THAI);
+for (const [text, row] of Object.entries(PAGES)) if (row[0]) th[text.replaceAll("'", "&#39;")] ??= row[0];
 /** Parse Accept-Language header and match against enabled languages (fallback: "en"). */
 export function detectLanguage(acceptLanguage: string | null | undefined, settings?: Settings): LanguageCode {
   const allowed = new Set(enabledLanguages(settings).map((l) => l.code));
@@ -334,7 +398,7 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
   const dict = lang === "th" || lang === "en" ? null : TRANSLATIONS[lang];
   const more = lang === "th" || lang === "en" ? -1 : MORE_LANGUAGES.indexOf(lang);
   const known = (text: string) =>
-    dict && Object.hasOwn(dict, text) ? dict[text] : more >= 0 && Object.hasOwn(MORE, text) ? MORE[text][more] : undefined;
+    dict && Object.hasOwn(dict, text) ? dict[text] : more >= 0 && Object.hasOwn(MORE, text) ? MORE[text][more] : Object.hasOwn(PAGES, text) ? PAGES[text][PAGE_LANGUAGES.indexOf(lang)] : undefined;
   /** English to the chosen language: the whole text, then the same text with other numbers, then each " · " part. */
   const lookup = (text: string): string | undefined => {
     if (!dict) return undefined;

@@ -96,7 +96,26 @@ for (const svg of ["airasia.webp", "agoda.svg", "pernod-ricard.webp", "set.webp"
 }
 assert.ok(homeTh.includes('class="menu-toggle"') && homeTh.includes('class="hamburger"'));
 const workHtml = render(["work"], "lang=th").html;
-assert.ok(workHtml.includes("✉️") && workHtml.includes('aria-label="Contact HR"'));
+assert.ok(workHtml.includes("mailto:HR@localalike.com") && workHtml.includes("ติดต่อฝ่ายบุคคล") && !workHtml.includes("res.cloudinary.com"));
+assert.equal(workHtml.match(/class="camp-card"/g).length, 6);
+// Project pages keep every fact and link that the stored page has.
+const bcaw = render(["bcaw"], "lang=en").html, vibes = render(["thaivibes"], "lang=en").html, andaman = render(["cherish-andaman"], "lang=th").html;
+for (const text of ["THB 3,999", "THB 4,999", "Ban Bat × Kudeejeen, Bangkok", "300+", "Regenerative", "forms.gle/rs9ENKwKnRZc5HTv7", 'id="freetour"', "catalog/bangkok/ban-bat-kudeejeen", "instagram.com/localalike"]) assert.ok(bcaw.includes(text), "bcaw " + text);
+assert.ok(!bcaw.includes("](https://"));
+for (const path of ["heritage-vibes", "deal-vibes", "heritage-route-vibes", "heritage-vibes/handcrafts", "heritage-vibes/river-life", "heritage-vibes/taste-of-the-town", "heritage-vibes/thailand-culture"]) assert.ok(vibes.includes(`/site/${path}"`), path);
+for (const text of ["มีความหมายต่อโลก", "cherish-for-partners", "ch-phang-nga", "12 ชุมชนเป้าหมาย"]) assert.ok(andaman.includes(text), "andaman " + text);
+// These pages are translated in every language: no Thai left over, and every row is complete.
+const { PAGES, PAGE_LANGUAGES } = await import("../lib/website/translations-pages.ts");
+for (const [text, row] of Object.entries(PAGES)) assert.ok(row.length === PAGE_LANGUAGES.length && row.slice(1).every(Boolean), "row " + text);
+for (const lang of ["en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const slug of ["work", "cherish-andaman", "thaivibes", "bcaw", "impacts", "contact"]) {
+  const html = render([slug], "lang=" + lang).html, main = html.slice(html.indexOf("<main"), html.indexOf("</main>")).replace(/<[^>]*>/g, "");
+  assert.ok(!/[\u0E00-\u0E7F]/.test(main), slug + " " + lang + ": " + main.match(/.{0,40}[\u0E00-\u0E7F]+.{0,40}/)?.[0]);
+  if (lang !== "en") assert.ok(!/community-led|living heritage|More than sightseeing|What we believe|How we work|Our Offices/.test(main), slug + " " + lang);
+}
+const impact = render(["impacts"], "lang=th").html;
+assert.equal(impact.match(/\/site-assets\/sdg\//g).length, 7);
+assert.ok(impact.includes("has not been approved by the United Nations"));
+assert.ok(impact.includes("22/204 ถนนมอเตอร์เวย์") && impact.includes("79/1 ซอยสุนทรศิริ") && !impact.includes("582/27"));
 const storyHtmlOut = render(["our-story"], "lang=th").html;
 assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("ล้านบาท") && storyHtmlOut.includes("1,500"));
 assert.ok(storyHtmlOut.includes("page-editorial"));

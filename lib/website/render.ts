@@ -3,10 +3,12 @@ import { getPolicyDoc, POLICY_ALIASES, type PolicySlug } from "./policies";
 import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
 import { PROVINCES, provinceOf, tripsByProvince } from "./map";
+import { CAMPAIGN_PAGES, campaignHtml } from "./campaign";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
 import {
   LANGUAGES,
+  MAILING_ADDRESS,
   MAX_GUESTS,
   bookableOptions,
   enabledLanguages,
@@ -23,7 +25,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "10";
+export const ASSET_VERSION = "11";
 
 export type RenderContext = {
   lang?: LanguageCode;
@@ -211,7 +213,7 @@ function partnerItem(name: string) {
 
 function actionButton(ctx: RenderContext, label: string, href: string) {
   if (/contact\s*hr/i.test(label) || /mailto:hr@localalike\.com/i.test(href)) {
-    return `<a class="btn btn-soft hr-mail" href="${link(ctx, href)}" aria-label="Contact HR" title="Contact HR">✉️</a>`;
+    return `<a class="btn btn-soft" href="${link(ctx, href)}">${icon("mail")}Contact HR</a>`;
   }
   return `<a class="btn btn-soft" href="${link(ctx, href)}"${external(href)}>${esc(label)}</a>`;
 }
@@ -236,6 +238,13 @@ function langHref(ctx: RenderContext, code: LanguageCode) {
   q.set("lang", code);
   return "?" + esc(q.toString());
 }
+
+/** Live chat. Hidden until chat.js runs, so a page without scripts shows no dead button. */
+const chatBox = () => `<div id="chat" class="chat" hidden><button type="button" class="chat-open" aria-expanded="false" aria-controls="chat-panel" aria-label="แชทกับเรา">${icon("chat")}<span>แชทกับเรา</span></button>
+<section id="chat-panel" class="chat-panel" role="dialog" aria-label="แชทกับเรา" hidden><div class="chat-head"><div><strong>แชทกับเรา</strong><p>ทีมงานจะตอบในแชทนี้ กลับมาอ่านได้จากเครื่องนี้</p></div><button type="button" class="chat-close" aria-label="ปิดแชท">${icon("close")}</button></div>
+<ol class="chat-log" aria-live="polite" aria-label="ข้อความ"></ol>
+<form class="chat-form"><div class="chat-intro"><label class="field"><span>ชื่อ-นามสกุล</span><input name="name" maxlength="120" autocomplete="name"></label><label class="field"><span>อีเมลหรือเบอร์โทร (ถ้ามี)</span><input name="contact" maxlength="160"></label></div>
+<p class="chat-failed" role="alert" hidden>ส่งไม่สำเร็จ กรุณาลองใหม่</p><div class="chat-line"><textarea name="text" rows="1" maxlength="1000" required aria-label="พิมพ์ข้อความ" placeholder="พิมพ์ข้อความ"></textarea><button class="btn btn-brand" aria-label="ส่ง">${icon("up")}</button></div></form></section></div>`;
 
 export function layout(
   ctx: RenderContext,
@@ -295,7 +304,7 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta nam
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", go("our-story", "impacts", "service", "update", "contact"))}${foot("โครงการ", extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-<script src="/site-assets/language.js?v=6" defer></script><script src="/site-assets/site.js?v=3" defer></script></body></html>`;
+${chatBox()}<script src="/site-assets/language.js?v=6" defer></script><script src="/site-assets/site.js?v=3" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
   return localize(markup, activeLang, settings);
 }
 
@@ -434,8 +443,8 @@ ${contactPanel(ctx)}`;
 }
 
 function contactPanel(ctx: RenderContext) {
-  const c = ctx.site.settings.contact;
-  return `<section class="panel contact"><div><h2 class="block-title">อยากไปเที่ยว หรืออยากชวนเราไปทำงานด้วย</h2>${c.address ? `<p class="contact-addr">${esc(c.address)}</p>` : ""}</div><div class="contact-actions">${c.email ? `<a class="btn btn-brand" href="mailto:${esc(c.email)}">${icon("mail")}${esc(c.email)}</a>` : ""}${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}LINE</a>` : ""}${c.phone ? `<a class="btn btn-soft" href="tel:${esc(c.phone)}">${icon("phone")}${esc(phoneLabel(c.phone))}</a>` : ""}</div></section>`;
+  const c = ctx.site.settings.contact, mailing = c.mailing ?? MAILING_ADDRESS;
+  return `<section class="panel contact"><div><h2 class="block-title">อยากไปเที่ยว หรืออยากชวนเราไปทำงานด้วย</h2>${c.address ? `<p class="contact-addr"><a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${esc(c.address)}</a></p>` : ""}${mailing ? `<p class="contact-addr"><span>ที่อยู่ส่งเอกสาร</span> <span>${esc(mailing)}</span></p>` : ""}</div><div class="contact-actions">${c.email ? `<a class="btn btn-brand" href="mailto:${esc(c.email)}">${icon("mail")}${esc(c.email)}</a>` : ""}${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}LINE</a>` : ""}${c.phone ? `<a class="btn btn-soft" href="tel:${esc(c.phone)}">${icon("phone")}${esc(phoneLabel(c.phone))}</a>` : ""}</div></section>`;
 }
 
 /** Newer and older pages of a public list. Filters and language stay in the address. */
@@ -688,7 +697,7 @@ function sectionsHtml(ctx: RenderContext, sections: Block[][]) {
 }
 const firstImage = (sections: Block[][]) =>
   (
-    sections.flat().find((b) => b.type === "image") as
+    sections.flat().find((b) => b.type === "image" && !!safeImage(b.src)) as
       | Extract<Block, { type: "image" }>
       | undefined
   )?.src || "";
@@ -814,12 +823,12 @@ function mapPage(ctx: RenderContext, query: URLSearchParams): Rendered {
 <figure class="map-inset"><svg viewBox="146 418 108 112" role="group" aria-label="${ctx.thai ? "กรุงเทพฯ และใกล้เคียง" : "Bangkok and nearby"}"><svg x="146" y="430" width="108" height="88" viewBox="146 430 108 88">${inset.map(shape).join("")}</svg><g class="map-names" aria-hidden="true">${open.filter((p) => near.has(p.id)).map(label).join("")}</g></svg><figcaption>${ctx.thai ? "กรุงเทพฯ และใกล้เคียง" : "Bangkok and nearby"}</figcaption></figure></div>
 <div class="map-side" aria-live="polite">${chosen ? `<div id="list" class="map-chosen"><div class="block-head"><h2>${esc(name(chosen))}</h2><b>${count(list.length)}</b></div><ul class="map-trips">${list.slice(view.start, view.end).map(row).join("")}</ul>${pages(ctx, "/map", query, view, list.length)}</div>` : ""}
 <h2 class="map-pick">${chosen ? (ctx.thai ? "จังหวัดอื่น" : "Other provinces") : ctx.thai ? "จังหวัดที่มีทริป" : "Provinces with trips"}</h2><div class="map-chips">${open.filter((p) => p !== chosen).sort((a, b) => a.y - b.y).map((p) => `<a href="${to(p.id)}" data-keep>${esc(name(p))} <span>${groups.get(p.id)!.length}</span></a>`).join("")}</div></div></div>
-<p class="map-credit">${ctx.thai ? "แผนที่ดัดแปลงจาก" : "Map adapted from"} <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">svg-maps</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)</p>`;
+<p class="map-credit">Map by <a href="https://github.com/VictorCazanave/svg-maps" title="Simplified from svg-maps" target="_blank" rel="noopener">svg-maps</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
   return { status: 200, html: layout(ctx, { title: ctx.thai ? "แผนที่" : "Map", description: ctx.thai ? "เลือกทริปชุมชนทั่วประเทศไทยจากแผนที่" : "Choose community trips across Thailand on a map", active: "map", path: "/map", body }) };
 }
 
 function contentPage(ctx: RenderContext, page: Page): Rendered {
-  const body = `<header class="page-head"><h1>${esc(page.title)}</h1></header>${storyHtml(ctx, page.sections) || `<div class="panel empty"><p>เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้</p></div>`}${briefs(ctx)}${contactPanel(ctx)}`;
+  const body = `<header class="page-head"><h1>${esc(page.title)}</h1></header>${(CAMPAIGN_PAGES.has(page.slug) ? campaignHtml(ctx, page) : storyHtml(ctx, page.sections)) || `<div class="panel empty"><p>เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้</p></div>`}${briefs(ctx)}${page.slug === "contact" ? "" : contactPanel(ctx)}`;
   return {
     status: 200,
     html: layout(ctx, {

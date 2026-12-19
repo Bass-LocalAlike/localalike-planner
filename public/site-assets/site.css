@@ -3843,3 +3843,590 @@ body.page-editorial .contact {
 :lang(ja) .map-inset .map-names {
   font-size: 4.1px;
 }
+/* A closed request box is as tall as its title, in the booking column too. */
+.book > .brief {
+  flex: none;
+}
+.map-credit {
+  font-size: 12px;
+}
+
+/* ---------- Live chat ---------- */
+.chat .chat-open {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1px solid #1a1a1a;
+  border-radius: 26px;
+  background: #1a1a1a;
+  color: #fff;
+  font: 600 15px var(--font);
+  cursor: pointer;
+}
+.chat .chat-open:hover {
+  background: #333;
+}
+.chat-open.has-new::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.chat-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  width: 372px;
+  height: min(560px, calc(100dvh - 104px));
+  overflow: hidden;
+  border: 1px solid #1a1a1a22;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+}
+.chat-panel[hidden],
+.chat-intro[hidden] {
+  display: none;
+}
+.chat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 14px 18px;
+  border-bottom: 1px solid #1a1a1a1a;
+}
+.chat-head strong {
+  font-size: 17px;
+}
+.chat-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.chat-head .chat-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  cursor: pointer;
+}
+.chat-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.chat-log li {
+  max-width: 82%;
+}
+.chat-log p {
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-log time {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chat-staff {
+  align-self: flex-start;
+}
+.chat-staff p {
+  background: var(--field);
+}
+.chat-visitor {
+  align-self: flex-end;
+  text-align: right;
+}
+.chat-visitor p {
+  background: #fbe4de;
+  text-align: left;
+}
+.chat-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid #1a1a1a1a;
+}
+.chat-intro {
+  display: grid;
+  gap: 8px;
+}
+.chat-failed {
+  margin: 0;
+  font-size: 13px;
+  color: #74210f;
+}
+.chat-failed[hidden] {
+  display: none;
+}
+.chat-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.chat-line textarea {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  max-height: 120px;
+  padding: 10px 13px;
+  border: 1px solid #1a1a1a33;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font);
+  resize: none;
+}
+.chat-line .btn {
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  height: 46px;
+  padding: 0;
+  justify-content: center;
+}
+@media (max-width: 1080px) {
+  /* Trip pages keep their own button at the bottom of the screen. */
+  body:has(.jump) .chat .chat-open {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+  }
+}
+@media (max-width: 760px) {
+  .chat .chat-open {
+    right: 16px;
+    width: 52px;
+    padding: 0;
+  }
+  .chat-open span {
+    display: none;
+  }
+  .chat-panel {
+    inset: 0;
+    width: auto;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  body.chat-on {
+    overflow: hidden;
+  }
+}
+@media print {
+  .chat {
+    display: none;
+  }
+}
+
+/* The menu button stands out on both headers: dark on the light pages, white over the home photo. */
+.mast .menu-toggle {
+  border-color: #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+}
+.mast .menu-toggle:hover {
+  background: #333;
+}
+.landing .mast .menu-toggle {
+  border-color: #fff;
+  background: #fff;
+  color: #1a1a1a;
+}
+.hamburger span {
+  height: 2.5px;
+}
+/* ---------- Project and careers pages ---------- */
+.camp-lead {
+  max-width: 40ch;
+  margin: 22px auto 0;
+  font-size: clamp(19px, 2vw, 24px);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.camp-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 24px 0 0;
+  border-radius: 16px;
+}
+.camp-eyebrow {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #b5452e;
+}
+.camp-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px clamp(28px, 6vw, 80px);
+}
+.camp-text > * + *,
+.camp .split-text .btn-row {
+  margin-top: 16px;
+}
+.camp-text .btn-row {
+  margin-top: 24px;
+}
+.camp-text h2 {
+  margin-top: 40px;
+}
+.camp.split > :is(.camp-cards, .figures, .camp-facts, .camp-quote) {
+  grid-column: 1 / -1;
+}
+.story-sec ul.camp-cards,
+.story-sec ul.camp-posters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: none;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.story-sec ul.camp-cards-3,
+.story-sec ul.camp-posters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.camp-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 24px;
+  border: 1px solid #e8e5de;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+a.camp-card:hover {
+  border-color: var(--ink);
+}
+.camp-card img {
+  width: calc(100% + 48px);
+  max-width: none;
+  margin: -24px -24px 20px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 15px 15px 0 0;
+}
+.camp-card small {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #b5452e;
+}
+.camp-card h3 {
+  font-size: 20px;
+  line-height: 1.35;
+}
+.camp-card p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.camp-card .camp-price b {
+  font-size: 18px;
+}
+.camp-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.camp .figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 40px;
+  margin: 40px 0 0;
+}
+.camp .figures dt {
+  font-size: clamp(26px, 3vw, 38px);
+}
+.camp-facts {
+  display: grid;
+  gap: 0;
+  margin: 24px 0 0;
+}
+.camp-facts > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e8e5de;
+}
+.camp-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.camp-quote {
+  max-width: 30em;
+  margin: 48px auto 0;
+  font-size: clamp(20px, 2.3vw, 28px);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.camp-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 56px);
+  padding: 36px 0;
+  border-bottom: 1px solid #eeebe4;
+}
+.camp-links > img {
+  width: clamp(72px, 12vw, 140px);
+  height: auto;
+}
+.camp-links .btn-row {
+  justify-content: center;
+}
+.camp-posters a {
+  display: block;
+  border-radius: 16px;
+}
+.camp-posters a:hover {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.camp-posters img,
+.camp-pair img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+.camp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 18px;
+  margin-top: 36px;
+}
+.camp-pair img {
+  max-height: 420px;
+  object-fit: contain;
+}
+.camp-cta {
+  margin: 40px 0;
+  padding: clamp(32px, 5vw, 64px) 24px;
+  border-radius: 20px;
+  background: #fbe4de;
+  text-align: center;
+}
+.camp-cta h2 {
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.camp-cta p:not(.camp-eyebrow) {
+  max-width: 56ch;
+  margin: 14px auto 0;
+  line-height: 1.7;
+}
+.camp-cta .btn-row {
+  justify-content: center;
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .camp-top,
+  .story-sec ul.camp-cards,
+  .story-sec ul.camp-cards-3,
+  .camp .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .story-sec ul.camp-posters {
+    gap: 10px;
+  }
+  .camp-links {
+    flex-wrap: wrap;
+  }
+  .camp-links .btn-row {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .camp-facts > div {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+}
+.camp-card h3 {
+  margin: 0;
+}
+.camp .figures-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.camp .camp-goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px 24px;
+  max-width: none;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.camp-goals li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.camp-goals img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+.contact-addr + .contact-addr {
+  margin-top: 6px;
+}
+.contact-addr a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .camp .figures-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.camp-second {
+  margin-top: 56px;
+}
+.camp-text ul {
+  padding-left: 1.2em;
+}
+.camp-wide > h2 {
+  max-width: 24em;
+}
+.camp-columns {
+  columns: 2;
+  column-gap: clamp(28px, 5vw, 64px);
+  margin-top: 20px;
+}
+.camp-columns > * {
+  max-width: none;
+  margin: 0 0 16px;
+  break-inside: avoid;
+}
+.camp-wide .btn-row {
+  margin-top: 12px;
+}
+.camp-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+.camp-even .camp-text {
+  margin-top: 16px;
+}
+.camp-even .camp-facts {
+  margin: 0;
+  padding: 8px 24px;
+  border: 1px solid #e8e5de;
+  border-radius: 16px;
+  background: #fff;
+}
+.camp-even .camp-facts > div {
+  padding: 16px 0;
+}
+.camp-even .camp-facts > div:first-child {
+  border-top: 0;
+}
+.camp-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.camp-ways a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.camp .split-text h2 + .btn-row {
+  margin-top: 24px;
+}
+@media (min-width: 1000px) {
+  .camp .camp-goals {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .camp-goals li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .camp-goals img {
+    width: 100%;
+    height: auto;
+  }
+}
+@media (max-width: 760px) {
+  .camp-columns {
+    columns: 1;
+  }
+  .camp-even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.camp-note {
+  margin: 28px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted, #5c5c5c);
+}
+.story-sec .camp-note {
+  max-width: none;
+}
+.camp-note a {
+  color: inherit;
+}
+@media (max-width: 760px) {
+  .camp-facts > div,
+  .camp-even .camp-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+.chat-log:empty {
+  display: none;
+}

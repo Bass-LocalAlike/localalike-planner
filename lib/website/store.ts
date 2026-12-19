@@ -14,6 +14,8 @@ const CORRECTIONS: [sql: string, ...values: string[]][] = [
   // Figures as Local Alike states them: 250+ products, 1,500 people skills, 50+ funds, 300+ knowledge.
   ["UPDATE website_content SET data_json=replace(replace(replace(replace(replace(data_json,?1,'@@skill@@'),?2,?1),?3,?2),?4,?3),'@@skill@@',?4) WHERE id='page:our-story' AND updated_by='' AND instr(data_json,?4)>0 AND instr(data_json,?4)<instr(data_json,?2) AND instr(data_json,?2)<instr(data_json,?3) AND instr(data_json,?3)<instr(data_json,?1)", SKILLS, ACCESS, PRODUCTS, KNOWLEDGE],
   ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP"]', '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP","DASTA"]'],
+  // The office moved.
+  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400", "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250"],
 ];
 
 /** Creates the table once per server instance and fills it from the imported seed when empty. */

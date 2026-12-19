@@ -107,3 +107,16 @@
 .wm-more>.wm-fields{margin-top:2px}
 @media(max-width:640px){.wm-tabs button{min-height:44px}.wm-results a{min-width:44px;min-height:44px;display:grid;place-items:center}.website-manager .wm-filters>button:not([data-slot]){min-height:40px;padding-inline:14px}.wm-rowtools button{width:40px;height:40px}}
 .wm-rowfields>:not(.wm-narrow):not(select):not(img):not(.wm-thumb){flex:1 1 160px}
+
+/* chats */
+.website-manager .wm-chat-last{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.wm-chat-log{display:flex;flex-direction:column;gap:12px;height:min(52vh,520px);margin:0;padding:18px;overflow-y:auto;list-style:none}
+.wm-chat-log li{align-self:flex-start;max-width:min(78%,560px)}
+.wm-chat-log p{margin:0;padding:9px 13px;border-radius:12px;background:var(--muted);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.wm-chat-log small{display:block;margin-top:3px;font-size:12px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.wm-chat-log .staff{align-self:flex-end}
+.wm-chat-log .staff p{background:var(--accent);color:var(--accent-foreground)}
+.wm-chat-form{display:flex;align-items:flex-end;gap:10px;padding:14px 18px;border-top:1px solid var(--border)}
+.wm-chat-form textarea{flex:1;min-width:0}
+.website-manager .wm-editor-head .wm-back + div{flex:1;min-width:0}
+.website-manager .wm-chat-form button[type=submit]{background:var(--primary);color:var(--primary-foreground)}

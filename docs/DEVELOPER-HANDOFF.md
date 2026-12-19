@@ -1,8 +1,19 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
-## Public website: nine languages, partner logos, impact figures
+## Public website: live chat, project pages, new office address
 
-Not deployed. Builds on PR #440, which is merged but also not deployed. Finishes the nine languages (booking form, map, My trips, calendar, counts), replaces the partner logos with the supplied artwork and adds DASTA, and matches the six Our Story figures to the captions Local Alike supplied. No schema, binding or secret change. The first read after release corrects `settings:main` and `page:our-story` if nobody has edited them; a rollback keeps the corrected text.
+Not deployed. Branch `feat/site-live-chat`.
+
+- Live chat on every public page, answered in Planner under Website > Chats or Sales > Bookings > Website chats. It uses the existing `website.bookings` permission. Tables `website_chats` and `website_chat_messages` are created on first use. Staff see waiting chats only inside Planner; no separate notification is sent.
+- My trips opens on one device at a time: a one-use code (10 minutes) moves it and signs the old device out.
+- My trips forms work in browsers again. The page was served with `Referrer-Policy: no-referrer`, so browsers sent `Origin: null` and every form was refused with 403 (details, add a booking, code, sign out). It is now `same-origin`. Versions up to `ced3a00f` have this fault.
+- Work with Us, Cherish Andaman, Thai Vibes, Banbat, Impacts and Contact use one layout (`lib/website/campaign.ts`) and are translated in all nine languages (`lib/website/translations-pages.ts`).
+- The office address changes to 22/204 Motorway Road, Prawet, with a separate mailing address. A correction in `store.ts` updates the stored settings only if nobody has edited them.
+- Impacts shows the UN's SDG icons with the link and statement the UN asks for. UN rules do not allow these icons in advertising or fundraising without written permission.
+
+## Public website: nine languages, partner logos, impact figures · 19 December 2026
+
+Live. PR #442, source `aae63abb9c06aafd43b4a0c98b9c9aa17494c15f`, Worker `localalike-planner-web` version `ced3a00f-f16a-4aba-8149-f02b2406a72b` at 100%. This release also put PR #440 live. Rollback: version `19261b19-0e19-4e38-a70c-51554bb5bd04` (PR #438). Finishes the nine languages (booking form, map, My trips, calendar, counts), replaces the partner logos with the supplied artwork and adds DASTA, and matches the six Our Story figures to the captions Local Alike supplied. No schema, binding or secret change. The first read after release corrects `settings:main` and `page:our-story` if nobody has edited them; a rollback keeps the corrected text.
 
 ## Public website: province map, My trips, booking form · 19 December 2026
 
