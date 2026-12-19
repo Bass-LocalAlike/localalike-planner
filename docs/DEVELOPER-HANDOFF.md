@@ -1,8 +1,10 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
-## New home page, as a preview · 20 December 2026
+## New home page preview, attractions and map menu · 20 December 2026
 
-In review, not released. The page is at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. The current home page does not change until the owner asks for it; to switch, return `homeBody` from `home` in `lib/website/render.ts`.
+Live. PR #462, source `a84019857677cdc6359c659e45e0ebcf456483b9`, Worker `localalike-planner-web` version `1d555b2d-aab4-4b86-9190-7f0ae9e9c794` at 100%. Rollback: version `a5ef454f-ebb0-4574-b333-22c856eba6a7` (PR #461). Live checks passed at 0% and again at 100%.
+
+The new home page is only a preview, at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. The current home page does not change until the owner asks for it; to switch, return `homeBody` from `home` in `lib/website/render.ts`.
 
 - `lib/website/home-page.ts` is the markup, `public/site-assets/home.js` the movement and `home.css` the look. Without scripts, with reduced motion or on a very short screen every section is an ordinary block.
 - The province name beside the map is a menu with a search (`.prov-pick`, `provincePicker` in `lib/website/attraction-pages.ts`), shared with `/map`. It lists provinces that have trips or attractions, matches Thai and English names, and stays in step with the map. No names are printed on the maps: `site.js` shows the name of the province under the mouse or reached by keyboard.
