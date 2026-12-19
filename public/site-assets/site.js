@@ -188,3 +188,20 @@
     document.body.classList.remove("cookie-on");
   });
 })();
+
+// The header leaves while the page is read downwards and is back on the first move up.
+(() => {
+  const root = document.documentElement, mast = document.querySelector(".mast");
+  if (!mast) return;
+  let last = Math.max(0, scrollY);
+  const read = () => {
+    const y = Math.max(0, scrollY), busy = document.body.classList.contains("nav-open") || mast.querySelector(".lang-picker[open]");
+    root.classList.toggle("scrolled", y > 24);
+    if (y < last || y < mast.offsetHeight || busy) root.classList.remove("mast-away");
+    else if (y > last + 2) root.classList.add("mast-away");
+    last = y;
+  };
+  addEventListener("scroll", read, { passive: true });
+  mast.addEventListener("focusin", () => root.classList.remove("mast-away"));
+  read();
+})();

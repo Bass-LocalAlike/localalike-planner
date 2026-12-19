@@ -212,7 +212,7 @@ assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.i
   const { CONTENT, CONTENT_ENGLISH, CONTENT_FROM_THAI } = await import("../lib/website/translations-content.ts"), { keepThaiWords } = await import("../lib/website/language.ts");
   for (const [lang, lines] of Object.entries(CONTENT)) assert.ok(lines.length === CONTENT_ENGLISH.length && lines.every((line) => line.trim()), lang + " has a line for every text");
   assert.ok(Object.values(CONTENT_FROM_THAI).every((text) => CONTENT_ENGLISH.includes(text)));
-  const THAI = /[\u0E00-\u0E7F]/, words = (html) => html.split("<main")[1].split("</main>")[0].replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").split(/<[^>]*>/).map((text) => text.trim()).filter(Boolean);
+  const THAI = /[\u0E00-\u0E7F]/, words = (html) => html.split("<main")[1].split("</main>")[0].replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").replace(/<q lang="en">.*?<\/q>/g, "").split(/<[^>]*>/).map((text) => text.trim()).filter(Boolean);
   for (const path of paths) {
     const english = new Set(words(render(path, "lang=en").html));
     for (const text of english) assert.ok(!THAI.test(text.replace(/฿/g, "")) || text.startsWith("#"), path.join("/") + " Thai on the English page: " + text);

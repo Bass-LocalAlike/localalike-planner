@@ -42,6 +42,7 @@
     if (i === was) return;
     svTabs.forEach((t, n) => { t.setAttribute("aria-selected", String(n === i)); t.tabIndex = n === i ? 0 : -1; $("#" + t.getAttribute("aria-controls")).hidden = n !== i; });
     if (focus) svTabs[i].focus({ preventScroll: true });
+    const row = svTabs[i].parentNode; row.scrollTo({ left: svTabs[i].offsetLeft - (row.clientWidth - svTabs[i].offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
     svBg.forEach((img, n) => { img.classList.toggle("was-on", n === was); img.classList.toggle("is-on", n === i); });
     const box = svBg[i].parentNode.getBoundingClientRect(), r = svTabs[i].getBoundingClientRect(), at = `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px`;
     if (!calm.matches) {
@@ -65,8 +66,8 @@
   });
 
   /* ---------- Partners and awards: always moving, and free to swipe ---------- */
-  const strips = $$(".hp-strip ul").map((ul) => {
-    const s = { ul, way: Number(ul.dataset.way), at: 0, rest: 0, seen: false, over: false, loop: 0 };
+  const strips = $$(".hp [data-way]").map((ul) => {
+    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, over: false, loop: 0 };
     s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? ul.children[each].offsetLeft - ul.children[0].offsetLeft : ul.scrollWidth + gap; };
     s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
     const hold = (ms) => { s.rest = performance.now() + ms; };
@@ -86,7 +87,7 @@
   const runStrips = (now, dt) => strips.forEach((s) => {
     if (!s.seen || calm.matches) return;
     if (s.over || now < s.rest) { s.at = s.ul.scrollLeft; return; }
-    s.at += s.way * dt * 0.045;
+    s.at += s.way * dt * s.speed;
     if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
     s.ul.scrollLeft = s.at;
   });
@@ -99,8 +100,10 @@
   /* ---------- Stages ---------- */
   const stage = (name) => { const el = $(`[data-stage="${name}"]`); return el && { el, pin: $(".hp-pin", el) }; };
   const A = stage("hero"), B = stage("ab"), C = stage("cd");
-  let vw = 0, vh = 0;
-  const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; strips.forEach((s) => s.size()); shapes = null; };
+  let vw = 0, vh = 0, arch = null;
+  const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; strips.forEach((s) => s.size()); shapes = null; arch = null; };
+  // A link to a section lands where its stage shows it whole.
+  if (moving()) for (const [id, s] of [["experiences", B], ["places", B], ["services", C]]) { const mark = document.getElementById(id); if (mark && s) s.el.append(mark); }
   /** How far the stage has been scrolled, counted in screens. */
   const screens = (s) => -s.el.getBoundingClientRect().top / vh;
 
@@ -110,14 +113,16 @@
   const wrap = (n, size) => ((((n + size / 2) % size) + size) % size) - size / 2;
   function runRing(now, dt) {
     const at = screens(A);
-    if (at > 1.75 + 1) return false;
-    const flat = part(at, 0.1, 0.85), intro = ease(clamp((now - born) / 1500)), small = vw < 760;
+    if (at > 1.3) return false; // the next section has covered it
+    const flat = part(at, 0.03, 0.45), edge = vh * (1.2 - at), intro = ease(clamp((now - born) / 1500)), small = vw < 760;
     turn += dt * 0.00022 * (1 - flat * 0.5);
     const textBottom = text.offsetTop + text.offsetHeight, room = vh - textBottom - (small ? 118 : 108);
     const w = Math.max(96, Math.min(small ? 150 : 250, vw * 0.17 + (small ? 70 : 0), room / 1.25 / 1.24)), h = w * 1.25, gap = 16;
-    const wide = small ? vw * 0.62 : Math.min(vw * 0.24, (vh * 0.62) / 1.25), grow = mix(1, wide / w, flat);
+    const wide = small ? vw * 0.62 : Math.min(vw * 0.24, (vh * 0.52) / 1.25), grow = mix(1, wide / w, flat);
     const radius = small ? w * 2.1 : Math.max(w * 2.7, vw * 0.5), step = (2 * Math.atan(w / 2 / radius) * 1.1 + (small ? 0.03 : 0.02)) * mix(0.2, 1, intro);
-    const p = turn + Math.max(0, at - 0.5) * 2.2, cy = mix(textBottom + 14 + room / 2, vh / 2, flat);
+    const p = turn + Math.max(0, at - 0.2) * 2.4;
+    // The next section comes up from below and pushes the row off the top.
+    const cy = Math.min(mix(textBottom + 14 + room / 2, vh / 2, flat), edge - (h * grow) / 2 - 20);
     ring.forEach((img, i) => {
       const u = wrap(i - p, ring.length), a = u * step, shown = Math.min(1, Math.max(0, (1.35 - Math.abs(a)) * 4));
       const x = mix(Math.sin(a) * radius * grow, u * (w * grow + gap), flat), z = mix(radius * (1 - Math.cos(a)) * 0.9, 0, flat), y = mix(60 * (1 - intro), 0, flat);
@@ -125,9 +130,9 @@
       img.style.transform = `translate3d(${vw / 2 + x - w / 2}px,${cy - h / 2 + y}px,${z}px) rotateY(${(-a * (1 - flat) * 180) / Math.PI}deg) scale(${grow})`;
       img.style.opacity = mix(shown * intro, 1, flat);
     });
-    const gone = part(at, 0.08, 0.5);
+    const gone = part(at, 0.02, 0.26);
     text.style.opacity = 1 - gone; text.style.transform = `translateY(${-gone * 90}px)`; text.style.pointerEvents = gone > 0.6 ? "none" : "";
-    out.style.opacity = part(at, 0.55, 1.25);
+    out.style.opacity = part(at, 0.1, 0.5);
     return true;
   }
 
@@ -195,9 +200,9 @@
   let lastMorph = -1;
   function runB() {
     const at = screens(B);
-    if (at < -1 || at > 4.1) return;
+    if (at < -1.1 || at > 4) return;
     if (at > -1) load();
-    const m = clamp((at - 0.4) / 1.75);
+    const m = clamp((at - 0.3) / 1.6);
     if (m !== lastMorph) {
       if (m > 0.002 !== lastMorph > 0.002) shapes = null;
       runMorph(m);
@@ -207,52 +212,37 @@
       const ground = part(m, 0.5, 0.86); land.forEach((x) => { x.style.opacity = ground; });
       names.style.opacity = part(m, 0.92, 1);
       const list = part(m, 0.7, 0.96); side.style.opacity = list; side.style.transform = `translateY(${(1 - list) * 50}px)`;
-      map.classList.toggle("is-off", m < 0.9);
       lastMorph = m;
     }
-    // The land and the list stay while the ground under them turns into the next section's blurred photo.
-    const under = part(at, 2.5, 2.98), shade = Math.round(mix(26, 255, under));
-    B.pin.style.setProperty("--bg", 1 - under); map.style.color = `rgb(${shade} ${shade} ${shade})`;
+    // The map leaves and the next section's photo arrives in the same movement.
+    const leave = part(at, 2.25, 2.85);
+    B.pin.style.setProperty("--bg", 1 - leave); map.style.opacity = 1 - part(at, 2.3, 2.75); map.style.transform = leave ? `translateY(${-leave * vh * 0.45}px)` : "";
+    map.classList.toggle("is-off", m < 0.9 || leave > 0.5); B.el.style.pointerEvents = leave > 0.5 ? "none" : "";
   }
 
-  /* 4 to 5. The photo behind the services clears, then closes to the centre as the cards circle out */
-  const sv = $(".hp-sv"), svBox = $(".hp-sv-bg"), svHead = $(".hp-sv h2"), svParts = [...svTabs, $(".hp-sv-panels")], feel = $(".hp-feel"), feelTitle = $(".hp-feel-title"), says = $$(".hp-say");
-  let spin = 0;
-  /** The angle after `share` of the way round an ellipse, so the cards keep an even distance from each other. */
-  function around(share, rx, ry) {
-    const steps = 72, lengths = [0];
-    for (let i = 1; i <= steps; i++) { const a = ((i - 0.5) / steps) * Math.PI * 2; lengths.push(lengths[i - 1] + Math.hypot(Math.sin(a) * rx, Math.cos(a) * ry)); }
-    const whole = Math.floor(share), want = (share - whole) * lengths[steps];
-    let i = 1; while (lengths[i] < want) i++;
-    return (whole + (i - 1 + (want - lengths[i - 1]) / (lengths[i] - lengths[i - 1])) / steps) * Math.PI * 2;
-  }
-  function runC(now, dt) {
+  /* 4 to 5. The photo behind the services clears, then becomes one of the photos in the arch while the others open out around it */
+  const sv = $(".hp-sv"), svBox = $(".hp-sv-bg"), svParts = [$(".hp-sv h2"), ...svTabs, $(".hp-sv-panels")], feel = $(".hp-feel"), key = $(".hp-arch .is-key"), tiles = $$(".hp-arch img:not(.is-key)"), after = [$(".hp-feel-head"), $(".hp-says"), $(".hp-sample")].filter(Boolean);
+  const px = (n) => n + "px";
+  function runC() {
     const at = screens(C) - 0.5; // the first half screen passes under the map, before the map leaves
-    if (at < -1.6 || at > 5.4) return false;
-    const clear = part(at, 0.35, 1.1), shut = part(at, 2, 2.7);
+    if (at < -1.6 || at > 4.2) return;
+    if (!arch) { tiles.forEach((el) => { el.style.transform = ""; }); const k = key.getBoundingClientRect(); arch = tiles.map((el) => { const r = el.getBoundingClientRect(); return [k.left + k.width / 2 - r.left - r.width / 2, k.top + k.height / 2 - r.top - r.height / 2]; }); }
+    const clear = part(at, 0.15, 0.8), shut = part(at, 1.6, 2.2), inn = part(at, 1.8, 2.4);
     svBox.style.filter = clear < 1 ? `blur(${(1 - clear) * 26}px)` : "";
     svBox.style.transform = clear < 1 ? `scale(${1 + (1 - clear) * 0.12})` : "";
-    [svHead, ...svParts].forEach((el, i) => { const t = part(at, 0.82 + i * 0.05, 1.08 + i * 0.05) * (1 - part(at, 1.85, 2.12)); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
-    sv.style.clipPath = shut > 0 ? `inset(${shut * 50}% ${shut * 50}% round ${Math.min(1, shut * 4) * 40}px)` : "";
-    sv.classList.toggle("is-off", shut > 0.1 || clear < 0.3); sv.style.visibility = shut >= 1 ? "hidden" : "";
-    const inn = part(at, 2.1, 2.95), gone = part(at, 3.75, 4.7), small = vw < 760, n = small ? Math.min(6, says.length) : says.length;
-    feel.classList.toggle("is-off", inn < 0.5);
-    feelTitle.style.opacity = part(at, 2.5, 2.95) * (1 - part(at, 3.85, 4.3)); feelTitle.style.transform = `scale(${mix(0.8, 1, part(at, 2.5, 2.95))})`;
-    if (!says.some((s) => s.matches(":hover, :focus-visible"))) spin += dt * 0.00007;
-    const first = says[0], w = first.offsetWidth, h = first.offsetHeight;
-    // Wide enough that a passing card always clears the title, whatever its length.
-    const rx = Math.max(vw / 2 - w / 2 - 12, feelTitle.offsetWidth / 2 + w / 2 + 14), ry = Math.max((vh - 70) * 0.34, feelTitle.offsetHeight / 2 + h / 2 + 14), far = inn * (1 + gone * 1.7);
-    says.forEach((el, i) => {
-      el.hidden = i >= n; if (i >= n) return;
-      const a = around(i / n + spin / (Math.PI * 2), rx, ry) + (1 - inn) * -2.4 + gone * 1.6, c = Math.cos(a), s = Math.sin(a);
-      el.style.transform = `translate3d(${c * rx * far}px,${s * ry * far}px,0) scale(${mix(0.2, 1, inn)})`;
-      el.style.opacity = clamp(inn * 3) * (1 - part(gone, 0.6, 1));
-    });
-    return inn > 0 && gone < 1;
+    svParts.forEach((el, i) => { const t = part(at, 0.5 + i * 0.04, 0.78 + i * 0.04) * (1 - part(at, 1.45, 1.7)); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
+    if (shut > 0) {
+      const k = key.getBoundingClientRect(), p = C.pin.getBoundingClientRect();
+      Object.assign(svBox.style, { inset: "auto", left: px((k.left - p.left) * shut), top: px((k.top - p.top) * shut), width: px(mix(vw, k.width, shut)), height: px(mix(vh, k.height, shut)), borderRadius: px(20 * Math.min(1, shut * 3)) });
+    } else Object.assign(svBox.style, { inset: "", left: "", top: "", width: "", height: "", borderRadius: "" });
+    svBox.style.setProperty("--shade", 1 - shut);
+    sv.classList.toggle("is-off", shut > 0.1 || clear < 0.3); feel.classList.toggle("is-off", inn < 0.5);
+    tiles.forEach((el, i) => { el.style.transform = inn < 1 ? `translate(${arch[i][0] * (1 - inn)}px,${arch[i][1] * (1 - inn)}px) scale(${mix(0.4, 1, inn)})` : ""; el.style.opacity = clamp(inn * 2); });
+    after.forEach((el, i) => { const t = part(at, 2.1 + i * 0.1, 2.4 + i * 0.1); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
   }
 
   /* Keyboard focus inside a layer that is not on screen brings that layer up. */
-  const reach = [[exp, B, 0.1], [map, B, 2.3], [sv, C, 1.95], [feel, C, 3.8]];
+  const reach = [[exp, B, 0.1], [map, B, 2.1], [sv, C, 1.7], [feel, C, 3.3]];
   document.addEventListener("focusin", (e) => { if (!moving() || !e.target.matches(":focus-visible")) return; for (const [layer, s, at] of reach) if (layer?.contains(e.target) && layer.classList.contains("is-off")) scrollTo({ top: scrollY + s.el.getBoundingClientRect().top + at * vh, behavior: "instant" }); });
   // Scrolling inside the pinned layers must never shift them.
   [B, C].forEach((s) => s?.pin.addEventListener("scroll", () => { s.pin.scrollTop = 0; s.pin.scrollLeft = 0; }));
@@ -264,11 +254,11 @@
     const dt = Math.min(50, now - (last || now)); last = now;
     let alive = strips.some((s) => s.seen) && !calm.matches;
     runStrips(now, dt);
-    if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) alive = runC(now, dt) || alive; }
+    if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
   }
   function wake() { if (!frame) frame = requestAnimationFrame(tick); }
-  const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); says.forEach((el) => { el.hidden = false; }); };
+  const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
   const redo = () => { setMotion(); measure(); lastMorph = -1; if (!moving()) plain(); still = 2; wake(); };
   measure();
   addEventListener("scroll", () => { still = 2; wake(); }, { passive: true });

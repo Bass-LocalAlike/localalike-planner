@@ -29,7 +29,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "20";
+export const ASSET_VERSION = "21";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -163,6 +163,8 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 20h8M9 7c0-1.5 1.5-1.5 1.5-3M13.5 7c0-1.5 1.5-1.5 1.5-3"/></symbol>
 <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/></symbol>
 <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19c2-5 5-8 9-10"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2z"/></symbol>
 <symbol id="i-news" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h10M7 17h10"/></symbol>
@@ -314,12 +316,12 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta nam
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
 <nav class="mast-nav" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">Experiences</a><a href="${link(ctx, "/map")}">แผนที่</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/stories")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
-<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="mine" href="/api/site/requests"${page.active === "my-trips" ? ' aria-current="page"' : ""}>${icon("bag")} My trips</a><button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
+<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="mine" href="/api/site/requests" title="Log in"${page.active === "my-trips" ? ' aria-current="page"' : ""}><span class="mine-ico">${icon("user")}</span><span class="mine-text">My trips</span></a><button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
 <div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div><nav class="mobile-links" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav><div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/api/site/requests">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=4" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
+${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=5" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
   const localized = localize(markup, activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
@@ -1036,7 +1038,7 @@ export function renderSite(
   }
   if (!first) return home(ctx);
   // The new home page, to look at before it replaces the current one. Not linked and not for search engines.
-  if (first === "home-preview" && !second) return { status: 200, html: layout({ ...ctx, indexable: false }, { title: "", description: ctx.site.settings.hero.subtitle, active: "home", path: "/", body: homeBody(ctx), image: ctx.site.settings.hero.image }) };
+  if (first === "home-preview" && !second) return { status: 200, html: layout({ ...ctx, indexable: false }, { title: "", description: ctx.site.settings.hero.subtitle, active: "home", path: "/", body: homeBody(ctx, true), image: ctx.site.settings.hero.image }) };
   if (first === "trips" && !second) return tripsIndex(ctx, query);
   if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "trips" && second === "p" && third && segments.length === 3) {

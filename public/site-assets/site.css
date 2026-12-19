@@ -5503,3 +5503,106 @@ body.nav-open .mast {
 .mobile-drawer {
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
+
+/* ---------- Header: frosted, steps aside while reading down and returns on the first move up (site.js) ---------- */
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 34;
+  width: 100%;
+  padding-inline: max(4.5%, calc((100% - 1360px) / 2));
+  transition:
+    top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.25s;
+}
+.mast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(242 242 242 / 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition: background 0.25s;
+}
+/* At the very top of a plain page there is nothing to blur. */
+html:not(.scrolled) body:not(.landing) .mast::before {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.landing .mast::before {
+  background: rgb(26 26 26 / 0.2);
+}
+.scrolled .landing .mast {
+  color: var(--ink);
+}
+.scrolled .landing .mast::before {
+  background: rgb(255 255 255 / 0.72);
+}
+.scrolled .landing .brand img {
+  filter: none;
+}
+.scrolled .landing .mast .menu-toggle {
+  border-color: #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+}
+.mast-away .mast {
+  top: calc(-1 * var(--topbar) - 2px);
+}
+.mine-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+.mine:hover .mine-ico {
+  background: var(--ink);
+  color: #fff;
+}
+.mast .mine-ico .ico {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 760px) {
+  .mine-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mast .mine-ico,
+  .mast .menu-toggle {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mast {
+    transition: none;
+  }
+}
+
+/* ---------- Every button is fully rounded ---------- */
+.btn,
+.skip,
+.tabs,
+.tabs a,
+.pages > b,
+.pages > a:not(.btn),
+.cal button:not(.thumb),
+.menu-toggle,
+.mobile-close,
+.mobile-links a,
+.mobile-langs-grid a,
+.lang-menu a,
+.chat .chat-open,
+.chat-head .chat-close {
+  border-radius: 999px;
+}

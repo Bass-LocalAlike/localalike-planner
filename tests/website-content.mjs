@@ -129,9 +129,14 @@ console.log('website content checks passed');
   assert.equal(home.status,200);assert.match(home.html,/noindex/);
   assert.ok(!renderSite(live,[],none).html.includes('home-preview'),'the preview is not linked');
   for(const part of ['data-stage="hero"','id="experiences"','id="places"','id="services"','hp-feel','hp-imp-row','hp-strips','hp-reads','id="contact"','id="hp-search"'])assert.ok(home.html.includes(part),part);
+  // Made-up reviews are labelled, and step aside for the first real one.
+  assert.ok(home.html.includes('Sample reviews')||home.html.includes('รีวิวตัวอย่าง'));
+  assert.match(home.html,/class="mine" href="\/api\/site\/requests"/);
   // Awards, partners and reviews are articles with their own list, and stay out of the journal.
   const made=['award','partner','review'].map((topic,i)=>validateDoc('post',{slug:'sample-'+topic,title:'Sample '+topic,topic,date:'2026-01-0'+(i+1),excerpt:'Short text',image:'https://a.example/photo.webp',sections:[]}));
   const more={...live,site:assembleSite([...docs,...made.map(data=>({kind:'post',data}))])},page=path=>renderSite(more,path,none).html;
+  assert.ok(!/hp-sample|Emma L\./.test(page(['home-preview'])),'no sample beside a real review');
+  assert.equal(validateDoc('post',{...made[2],role:'Family trip',rating:5}).rating,5);assert.equal(validateDoc('post',{...made[2],rating:9}).rating,undefined);
   for(const post of made){
     assert.equal(post.topic,post.slug.slice(7));
     assert.ok(page(['home-preview']).includes('/update/'+post.slug),post.slug+' on the home page');

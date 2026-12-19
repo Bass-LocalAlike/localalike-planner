@@ -55,3 +55,18 @@ export const HERO_PHOTOS = [
   CDN + "56c77243-9975-47fb-ae76-fa7e78a7bb98/20241203_110049.jpg",
   CDN + "a3f4bfb4-1cce-4e60-89e3-9aac02469b7c/PR_Local+Alike_15.jpg",
 ];
+
+export type Review = { name: string; role: string; text: string; rating: number; image?: string; href?: string };
+/** Made-up reviews that show the layout on the preview page only. They are never shown on the real home page. */
+export const SAMPLE_REVIEWS: Review[] = [
+  { name: "Emma L.", role: "Solo traveller", rating: 5, text: "I came for the mountains and left with a second family. Our host taught me to cook with whatever was growing that morning." },
+  { name: "Daniel K.", role: "Family trip", rating: 5, text: "The kids still talk about feeding the fish and pounding the chilli paste. Nothing felt staged." },
+  { name: "Mei T.", role: "Weekend trip", rating: 5, text: "Small group, slow pace and a guide who grew up there. The stories made every stop matter." },
+  { name: "Oliver P.", role: "Company outing", rating: 5, text: "Our team cooked, planted and laughed together. It was the best day out we have planned in years." },
+  { name: "Sofia R.", role: "Couple trip", rating: 4, text: "Simple rooms, wonderful food and a sky full of stars. Bring a warm jacket in the cool season." },
+  { name: "Arthit S.", role: "Photographer", rating: 5, text: "I could take my time. People invited me in, and I learned their names before I took a single photo." },
+  { name: "Hana Y.", role: "Craft lover", rating: 5, text: "I dyed and wove a scarf of my own. Now I know how many hours are in each one." },
+  { name: "James W.", role: "School group", rating: 5, text: "Students asked better questions in two days here than in a whole term. Clear and well organized." },
+  { name: "Priya N.", role: "First visit to Thailand", rating: 5, text: "Booking was easy and everyone knew we were vegetarian. We felt looked after from start to finish." },
+  { name: "Lucas B.", role: "Trekking trip", rating: 4, text: "A real walk through the forest with someone who knows every tree. Lunch by the stream was the highlight." },
+];

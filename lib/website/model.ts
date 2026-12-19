@@ -42,7 +42,8 @@ export type Trip = { group?: { variants: import("./programs").Variant[]; start:s
 /** review = what a traveller says; award and partner = one award or partner, read in full like an article. */
 export const TOPICS = ["story", "news", "review", "award", "partner"] as const;
 export type Topic = (typeof TOPICS)[number];
-export type Post = { topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+/** role and rating belong to a traveller review: who they are and one to five stars. */
+export type Post = { role?: string; rating?: number; topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 // Imported articles that are news; they were written before the topic existed.
 const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title-three-gjz6p"]);
 export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
@@ -187,7 +188,7 @@ export function validateTrip(value: unknown): Trip {
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
-  return { ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+  return { ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), ...(v.role ? { role: text(v.role, "About the traveller", 60) } : {}), ...(Number.isInteger(v.rating) && Number(v.rating) >= 1 && Number(v.rating) <= 5 ? { rating: Number(v.rating) } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
 }
 export function validatePage(value: unknown): Page {
   const v = record(value, "Page");
