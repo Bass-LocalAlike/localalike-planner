@@ -152,3 +152,44 @@ console.log('website content checks passed');
   assert.throws(bad({services:[{name:'A',image:'https://a.example/x.jpg',options:[{title:'T',text:'',href:'http://a.example'}]}]}),ContentError);
   console.log('home page checks passed');
 }
+
+// Attractions: places without a programme of their own, taken as a custom tour.
+{
+  const {sitemap}=await import('../lib/website/seo.ts'),{searchAttractions}=await import('../lib/website/search.ts');
+  const post=site.posts[0],lotus=site.attractions.find(a=>a.province==='udn');
+  assert.ok(lotus.categories.length>1,'one place, several categories');
+  assert.throws(()=>validateDoc('attraction',{...lotus,province:'zzz'}),ContentError);
+  assert.throws(()=>validateDoc('attraction',{...lotus,categories:[]}),ContentError);
+  for(const q of ['red lotus','ทะเลบัวแดง','Udon Thani','อุดรธานี'])assert.equal(searchAttractions(site.attractions,q).attractions[0]?.slug,lotus.slug,q);
+  const linked=validateDoc('attraction',{...lotus,title:'Lake </script><b>',posts:[post.slug,post.slug,'gone-article']});
+  assert.deepEqual(linked.posts,[post.slug,'gone-article']);
+  const at=attractions=>({site:{...site,attractions},base:'',today:'2026-12-17',indexable:true,lang:'en',origin:'https://www.localalike.com'});
+  const page=(path,query='',list=site.attractions)=>renderSite(at(list),path,new URLSearchParams(query)),own=['attractions',lotus.slug];
+  // Featured articles show only when they are linked, on both pages.
+  assert.ok(!page(own).html.includes('Featured stories'));
+  const read=page(own,'',[linked]).html;
+  assert.ok(read.includes('Featured stories')&&read.includes('/update/'+post.slug)&&!read.includes('gone-article'));
+  assert.ok(page(['update',post.slug],'',[linked]).html.includes('/attractions/'+lotus.slug));
+  assert.ok(!page(['update',post.slug]).html.includes('Places in this story'));
+  // Structured data stays valid and cannot close its script.
+  const data=[...read.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
+  assert.deepEqual(data.map(d=>d['@type']).sort(),['BreadcrumbList','TouristAttraction']);
+  const address='https://www.localalike.com/attractions/'+lotus.slug;
+  assert.ok(page(own,'lang=th').html.includes('rel="canonical" href="'+address+'?lang=th"'));
+  assert.ok(page(own).html.includes('hreflang="x-default"'));
+  // A province with only an attraction is open on the map, by shape and by name.
+  const map=page(['map'],'province=udn').html;
+  assert.ok(/class="prov is-on"[^>]*province=udn/.test(map)&&map.includes('data-pick="udn"')&&map.includes('/attractions/'+lotus.slug));
+  assert.ok(!map.includes('map-names'),'no names printed on the land');
+  assert.equal(page(['attractions','none']).status,404);
+  assert.ok(sitemap(site,'https://www.localalike.com').includes('<loc>'+address+'</loc>'));
+  // Region, province and category work together, and an address never keeps a region beside its province.
+  const far={...lotus,slug:'far-beach',title:'Far beach',province:'kbi',categories:['sea','nature']},two=[lotus,far],slugs=query=>[...page(['attractions'],query,two).html.matchAll(/place-card" href="\/attractions\/([\w-]+)/g)].map(m=>m[1]);
+  assert.deepEqual(slugs(''),[lotus.slug,'far-beach']);
+  assert.deepEqual(slugs('region=northeast'),[lotus.slug]);assert.deepEqual(slugs('region=south&category=nature'),['far-beach']);
+  assert.deepEqual(slugs('province=kbi'),['far-beach']);assert.deepEqual(slugs('region=northeast&category=sea'),[]);assert.deepEqual(slugs('region=nowhere'),[lotus.slug,'far-beach']);
+  assert.ok(page(['attractions'],'region=north&province=kbi',two).html.includes('rel="canonical" href="https://www.localalike.com/attractions?province=kbi"'));
+  const {REGIONS}=await import('../lib/website/regions.ts'),{PROVINCES}=await import('../lib/website/map.ts');
+  assert.deepEqual(REGIONS.flatMap(r=>r.provinces).sort(),PROVINCES.map(p=>p.id).sort(),'every province is in one region');
+  console.log('attraction checks passed');
+}

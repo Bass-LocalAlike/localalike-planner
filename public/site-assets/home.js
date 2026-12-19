@@ -27,41 +27,18 @@
   });
   number();
   const provinces = new Map($$(".hp-map a.prov").map((a) => [new URL(a.getAttribute("href"), location.href).searchParams.get("province"), a]));
-  const lists = $$("[data-list]"), pick = $(".hp-pick"), picks = $$("[data-pick]");
+  const lists = $$("[data-list]"), pick = $(".prov-pick"), picks = $$("[data-pick]");
   const show = (id) => {
     if (!provinces.has(id)) return;
-    for (const [key, a] of provinces) { a.classList.toggle("is-on", key === id); if (key === id) { a.setAttribute("aria-current", "true"); a.parentNode.insertBefore(a, $(".map-names", a.parentNode)); } else a.removeAttribute("aria-current"); }
+    for (const [key, a] of provinces) { a.classList.toggle("is-on", key === id); if (key === id) { a.setAttribute("aria-current", "true"); a.parentNode.append(a); } else a.removeAttribute("aria-current"); }
     lists.forEach((l) => { l.hidden = l.dataset.list !== id; });
     $$("[data-all]").forEach((a) => { a.hidden = a.dataset.all !== id; });
-    picks.forEach((a) => { if (a.dataset.pick === id) { a.setAttribute("aria-current", "true"); $(".hp-pick-name").textContent = $("span", a).textContent; } else a.removeAttribute("aria-current"); });
+    picks.forEach((a) => { if (a.dataset.pick === id) { a.setAttribute("aria-current", "true"); $(".prov-pick-name").textContent = $("span", a).textContent; } else a.removeAttribute("aria-current"); });
   };
   for (const [id, a] of provinces) a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); chosen = true; const had = document.activeElement === a; show(id); if (had) a.focus({ preventScroll: true }); });
 
-  // The province name opens a menu with a search; it and the map always show the same province.
-  if (pick) {
-    const head = $("summary", pick), field = $("input", pick), none = $("p", pick), shown = () => picks.filter((a) => !a.parentNode.hidden);
-    const filter = () => {
-      const q = field.value.trim().toLowerCase();
-      picks.forEach((a) => { a.parentNode.hidden = !!q && !a.dataset.words.includes(q) && !$("span", a).textContent.toLowerCase().includes(q); });
-      none.hidden = shown().length > 0;
-    };
-    const choose = (a) => { chosen = true; show(a.dataset.pick); pick.open = false; head.focus({ preventScroll: true }); };
-    field.addEventListener("input", filter);
-    pick.addEventListener("toggle", () => {
-      if (!pick.open) { field.value = ""; filter(); return; }
-      $("ul", pick).scrollTop = 0;
-      // On a phone the list comes first; the keyboard waits until the field is tapped.
-      if (matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
-    });
-    picks.forEach((a) => a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); choose(a); }));
-    pick.addEventListener("keydown", (e) => {
-      const list = shown(), at = list.indexOf(document.activeElement);
-      if (e.key === "Escape" && pick.open) { e.preventDefault(); pick.open = false; head.focus({ preventScroll: true }); }
-      else if (e.key === "Enter" && e.target === field) { e.preventDefault(); if (list[0]) choose(list[0]); }
-      else if (pick.open && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); (e.key === "ArrowDown" ? list[Math.min(at + 1, list.length - 1)] : at > 0 ? list[at - 1] : field)?.focus(); }
-    });
-    document.addEventListener("pointerdown", (e) => { if (!pick.contains(e.target)) pick.open = false; });
-  }
+  // The province name opens the menu that site.js looks after; here a choice changes the map and the list in place.
+  picks.forEach((a) => a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); chosen = true; show(a.dataset.pick); pick.open = false; $("summary", pick).focus({ preventScroll: true }); }));
 
   /* ---------- Services: the photo opens from the tab that was pressed ---------- */
   const svTabs = $$(".hp-sv-tabs button"), svBg = $$(".hp-sv-bg img");
@@ -224,7 +201,7 @@
       ink.restore();
     }
   }
-  const side = $(".hp-map-side"), land = svg ? $$(":scope > path", svg) : [], names = $(".hp-map .map-names");
+  const side = $(".hp-map-side"), land = svg ? $$(":scope > path", svg) : [];
   let lastMorph = -1;
   function runB() {
     const at = screens(B);
@@ -238,7 +215,6 @@
       const whole = part(m, 0.86, 0.97);
       for (const a of provinces.values()) a.style.opacity = whole;
       const ground = part(m, 0.5, 0.86); land.forEach((x) => { x.style.opacity = ground; });
-      names.style.opacity = part(m, 0.92, 1);
       const list = part(m, 0.7, 0.96); side.style.opacity = list; side.style.transform = `translateY(${(1 - list) * 50}px)`;
       lastMorph = m;
     }

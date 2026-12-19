@@ -1,7 +1,8 @@
 // Trip search that understands activities in every site language. Trip text is mostly English,
 // so a word such as "เดินป่า" is matched through the activity it names, not letter by letter.
+import { CATEGORIES } from "./attractions";
 import { PROVINCES, provinceOf } from "./map";
-import { LANGUAGE_CODES, type LanguageCode, type Trip } from "./model";
+import { LANGUAGE_CODES, type Attraction, type LanguageCode, type Trip } from "./model";
 
 type Activity = { id: string; names: Record<LanguageCode, string>; also: string; match: RegExp };
 const act = (id: string, names: string, also: string, match: RegExp): Activity => {
@@ -69,13 +70,26 @@ function wishes(query: string): Wish[] {
   return out;
 }
 
-/** Trips that fit everything typed; when none does, those that fit the most of it (`near`). */
-export function searchTrips(trips: Trip[], query: string): { trips: Trip[]; near: boolean } {
+/** Items that fit everything typed; when none does, those that fit the most of it (`near`). */
+function search<T>(items: T[], query: string, read: (item: T) => { text: string; acts: Set<string>; province: string }): { found: T[]; near: boolean } {
   const text = flat(query);
-  if (!text) return { trips, near: false };
-  const wanted = wishes(query), rows = trips.map((trip) => ({ trip, text: flat(spoken(trip)), acts: activitiesOf(trip), province: provinceOf(trip)?.id || "" }));
+  if (!text) return { found: items, near: false };
+  const wanted = wishes(query), rows = items.map((item) => ({ item, ...read(item) }));
   const exact = rows.filter((row) => row.text.includes(text) || (wanted.length > 0 && wanted.every((wish) => wish(row))));
-  if (exact.length || wanted.length < 2) return { trips: exact.map((row) => row.trip), near: false };
-  const scored = rows.map((row) => ({ trip: row.trip, score: wanted.filter((wish) => wish(row)).length })).filter((row) => row.score);
-  return { trips: scored.sort((a, b) => b.score - a.score).map((row) => row.trip), near: scored.length > 0 };
+  if (exact.length || wanted.length < 2) return { found: exact.map((row) => row.item), near: false };
+  const scored = rows.map((row) => ({ item: row.item, score: wanted.filter((wish) => wish(row)).length })).filter((row) => row.score);
+  return { found: scored.sort((a, b) => b.score - a.score).map((row) => row.item), near: scored.length > 0 };
+}
+export function searchTrips(trips: Trip[], query: string): { trips: Trip[]; near: boolean } {
+  const { found, near } = search(trips, query, (trip) => ({ text: flat(spoken(trip)), acts: activitiesOf(trip), province: provinceOf(trip)?.id || "" }));
+  return { trips: found, near };
+}
+/** Attractions answer to their text in every language, their categories and their province. */
+export function searchAttractions(attractions: Attraction[], query: string): { attractions: Attraction[]; near: boolean } {
+  const { found, near } = search(attractions, query, (a) => {
+    const own = CATEGORIES.filter((c) => a.categories.includes(c.id)), province = PROVINCES.find((p) => p.id === a.province);
+    const text = [a.title, a.excerpt, a.bestTime, ...a.sections.flat().map((b) => (b.type === "text" || b.type === "heading" ? b.text : "")), ...Object.values(a.translations || {}).flatMap((t) => [t?.title, t?.excerpt, t?.body]), ...own.flatMap((c) => [...Object.values(c.names), ...c.also.split("|")]), province?.en, province?.th].filter(Boolean).join(" ");
+    return { text: flat(text), acts: new Set(ACTIVITIES.filter((x) => x.match.test(text)).map((x) => x.id)), province: a.province };
+  });
+  return { attractions: found, near };
 }

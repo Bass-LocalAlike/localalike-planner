@@ -1,7 +1,8 @@
 // The new home page: one story told by scrolling. The page is complete without scripts;
 // home.js adds the movement, and only for visitors who have not asked for less of it.
 import { HERO_PHOTOS, IMPACTS, SAMPLE_REVIEWS, SERVICES, type Review } from "./home-content";
-import { PROVINCES, provinceOf, tripsByProvince } from "./map";
+import { attractionCover, attractionRow, placeCount, provincePicker, tripRow } from "./attraction-pages";
+import { PROVINCES, placesByProvince, provinceOf, type Place } from "./map";
 import { optionDate, topicOf, type Post, type Trip } from "./model";
 import { localizeTrip } from "./language";
 import { activitiesOf, offered } from "./search";
@@ -34,20 +35,17 @@ function experiences(ctx: RenderContext) {
 
 const SHOWN = 4;
 function destinations(ctx: RenderContext) {
-  const groups = tripsByProvince(ctx.site.trips), open = PROVINCES.filter((p) => groups.has(p.id));
+  const groups = placesByProvince(ctx.site), open = PROVINCES.filter((p) => groups.has(p.id));
   if (!open.length) return "";
-  const first = [...open].sort((a, b) => groups.get(b.id)!.length - groups.get(a.id)!.length)[0], fallback = HERO_PHOTOS;
-  const name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en);
-  const row = (raw: Trip) => {
-    const trip = localizeTrip(raw, ctx.lang || "en"), href = link(ctx, tripPath(trip));
-    return `<li><a class="map-trip" href="${href}">${cover(trip) ? photo(cover(trip), 300) : `<span class="map-blank">${icon("compass")}</span>`}<span><strong>${esc(trip.title)}</strong><small>${trip.priceFrom ? `${ctx.thai ? "เริ่มต้น" : "From"} ${price(trip.priceFrom)}` : ctx.thai ? "สอบถามราคา" : "Request a price"}</small></span></a><a class="btn btn-brand" href="${href}#reserve" aria-label="${ctx.thai ? "จอง" : "Book"} · ${esc(trip.title)}">${ctx.thai ? "จอง" : "Book"}</a></li>`;
-  };
-  const tripCount = (p: (typeof PROVINCES)[number]) => { const n = groups.get(p.id)!.length; return ctx.thai ? `${n} ประสบการณ์` : `${n} trip${n === 1 ? "" : "s"}`; };
-  const to = (p: (typeof PROVINCES)[number]) => link(ctx, "/map?province=" + p.id);
+  const first = [...open].sort((a, b) => groups.get(b.id)!.trips.length - groups.get(a.id)!.trips.length)[0], fallback = HERO_PHOTOS;
+  const name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en), to = (id: string) => link(ctx, "/map?province=" + id);
+  // An attraction always has a place in the short list, also where there are many trips.
+  const rows = ({ trips, attractions }: Place) => [...trips.slice(0, SHOWN - Math.min(attractions.length, 1)).map((t) => tripRow(ctx, t)), ...attractions.map((a) => attractionRow(ctx, a))].slice(0, SHOWN).join("");
+  const photoOf = ({ trips, attractions }: Place) => trips.map(cover).find(Boolean) || attractions.map(attractionCover).find(Boolean);
   // The province name is also a menu. Without scripts each choice opens that province on the map page.
-  const picker = `<div class="hp-prov-head"><details class="hp-pick"><summary><span class="hp-pick-name">${esc(name(first))}</span>${icon("arrow")}</summary><div class="hp-pick-menu"><input type="search" autocomplete="off" placeholder="Search provinces" aria-label="Search provinces"><ul>${[...open].sort((a, b) => name(a).localeCompare(name(b), ctx.thai ? "th" : "en")).map((p) => `<li><a href="${to(p)}" data-pick="${p.id}" data-words="${esc(`${p.en} ${p.th}`.toLowerCase())}"${p === first ? ' aria-current="true"' : ""}><span>${esc(name(p))}</span><small>${tripCount(p)}</small></a></li>`).join("")}</ul><p hidden role="status">No province found</p></div></details>${open.map((p) => `<a class="hp-prov-all" data-all="${p.id}" href="${to(p)}"${p === first ? "" : " hidden"}>${tripCount(p)} ${icon("arrow")}</a>`).join("")}</div>`;
-  return `<div class="hp-layer hp-map"><span id="places" class="hp-mark"></span><div class="hp-wrap hp-map-grid"><div class="map-art">${provinceArt(ctx, groups, first, (id) => link(ctx, "/map?province=" + id), true).main}</div>
-<div class="hp-map-side"><h2>Explore by destination</h2>${picker}<div class="hp-provs">${open.map((p, i) => { const list = groups.get(p.id)!, src = list.map(cover).find(Boolean) || fallback[i % fallback.length]; return `<div class="hp-prov" role="group" aria-label="${esc(name(p))}" data-list="${p.id}" data-photo="${esc(image(src, 750))}"${p === first ? "" : " hidden"}><ul class="map-trips">${list.slice(0, SHOWN).map(row).join("")}</ul></div>`; }).join("")}</div>${MAP_CREDIT}</div></div></div>`;
+  const picker = provincePicker(ctx, groups, first, to, open.map((p) => `<a class="hp-prov-all" data-all="${p.id}" href="${to(p.id)}"${p === first ? "" : " hidden"}>${placeCount(ctx, groups.get(p.id)!)} ${icon("arrow")}</a>`).join(""));
+  return `<div class="hp-layer hp-map"><span id="places" class="hp-mark"></span><div class="hp-wrap hp-map-grid"><div class="map-art">${provinceArt(ctx, groups, first, to).main}</div>
+<div class="hp-map-side"><h2>Explore by destination</h2>${picker}<div class="hp-provs">${open.map((p, i) => `<div class="hp-prov" role="group" aria-label="${esc(name(p))}" data-list="${p.id}" data-photo="${esc(image(photoOf(groups.get(p.id)!) || fallback[i % fallback.length], 750))}"${p === first ? "" : " hidden"}><ul class="map-trips">${rows(groups.get(p.id)!)}</ul></div>`).join("")}</div>${MAP_CREDIT}</div></div></div>`;
 }
 
 function services(ctx: RenderContext) {

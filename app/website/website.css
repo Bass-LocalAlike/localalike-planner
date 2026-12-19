@@ -125,3 +125,13 @@
 .website-manager .wm-travellers ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:0 0 16px;padding:0;list-style:none}
 .website-manager .wm-travellers li{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;overflow-wrap:anywhere}
 .website-manager .wm-travellers li span{color:var(--muted-foreground)}
+
+.wm-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px}
+.wm-cats label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px;font-weight:400}
+.wm-cats input{flex:none;width:16px;height:16px;accent-color:var(--primary)}
+.wm-found{display:grid;gap:4px;margin-top:8px}
+.wm-found button{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 12px;border-radius:10px;text-align:left;font-size:14px}
+.wm-found button:hover{background:var(--muted)}
+.wm-found svg{flex:none}
+/* Phones: the title gets its own line, and a content row puts its tools above a full-width field. */
+@media(max-width:640px){.website-manager .wm-editor-head .wm-back + div{order:-1;flex:1 0 100%}.website-manager .wm-editor-head h2{overflow-wrap:anywhere}.wm-rows:not(:has(.wm-found)) .wm-rowitem{flex-direction:column-reverse;flex-wrap:nowrap}.wm-rows:not(:has(.wm-found)) .wm-rowfields{width:100%;flex:none}.wm-rows:not(:has(.wm-found)) .wm-rowtools{align-self:flex-end}}

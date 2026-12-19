@@ -1,4 +1,5 @@
 // Parts of public pages: the trip timeline, extra services, story opener, articles and their trips.
+import { localizeAttraction, provinceById } from "./attractions";
 import { ACTIVITIES, offered } from "./search";
 import { EXTRAS } from "./extras";
 import { topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
@@ -27,7 +28,7 @@ ${extras.length ? `<section class="panel program">${[...extras].sort((a, b) => o
 export const extrasField = (picked: string[] = [], detail = "") => `<details class="extras"${picked.length || detail ? " open" : ""}><summary>Extra services (optional)</summary><div class="extras-list">${EXTRAS.map(([key, name]) => `<label><input type="checkbox" name="extra" value="${key}"${picked.includes(key) ? " checked" : ""}><span>${name}</span></label>`).join("")}</div><label class="field"><span>Tell us what you need</span><input name="extra_detail" maxlength="300" value="${esc(detail)}" placeholder="e.g. a Japanese-speaking guide, vegetarian meals"></label><p class="book-fine">Not in the price shown. Our team tells you the extra cost before adding anything.</p></details>`;
 
 const nameIn = (lang: LanguageCode | undefined, names: Record<LanguageCode, string>) => names[lang || "en"];
-export const activityWords = (ctx: RenderContext) => `<datalist id="finder-words">${offered(ctx.site.trips).map((a) => `<option class="word" value="${esc(nameIn(ctx.lang, a.names))}"></option>`).join("")}</datalist>`;
+export const activityWords = (ctx: RenderContext) => `<datalist id="finder-words">${[...new Set([...offered(ctx.site.trips).map((a) => nameIn(ctx.lang, a.names)), ...ctx.site.attractions.flatMap((a) => [localizeAttraction(a, ctx.lang || "en").title, provinceById(a.province)![ctx.thai ? "th" : "en"]])])].map((word) => `<option class="word" value="${esc(word)}"></option>`).join("")}</datalist>`;
 const FIRST_ACTIVITIES = 6; // what a phone shows before "All activities"
 export const activityChips = (ctx: RenderContext, term: string) => {
   const list = offered(ctx.site.trips).map((a) => a.names[ctx.lang || "en"]), picked = list.findIndex((name) => name.toLowerCase() === term);

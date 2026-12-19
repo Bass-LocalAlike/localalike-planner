@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { DEFAULT_LANGUAGES, LANGUAGES, MAILING_ADDRESS, topicOf, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
+import { DEFAULT_LANGUAGES, LANGUAGES, MAILING_ADDRESS, topicOf, type Attraction, type AttractionTranslation, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
+import { CATEGORIES, provinceById } from "@/lib/website/attractions";
+import { PROVINCES } from "@/lib/website/map";
 import { HERO_PHOTOS, IMPACTS, SERVICES } from "@/lib/website/home-content";
 import type { DocPage, DocSummary } from "@/lib/website/store";
 import { ListPager } from "@/components/list-pager";
@@ -18,26 +20,28 @@ import WebsiteBookings, { shortDate } from "./website-bookings";
 import WebsiteChats from "./website-chats";
 import "./website.css";
 
-type Tab = "settings" | "trip" | "post" | "page";
+type Tab = DocKind;
 type Draft = { id: string; kind: DocKind; revision: number; data: DocData; isNew: boolean; wasPublished: boolean };
 const TABS: { key: Tab; label: string; one: string }[] = [
   { key: "settings", label: "Home & contact", one: "home page" },
   { key: "trip", label: "Trips", one: "trip" },
+  { key: "attraction", label: "Attractions", one: "attraction" },
   { key: "post", label: "Articles", one: "article" },
   { key: "page", label: "Pages", one: "page" },
 ];
 const SITE_PREVIEW = "/site";
 const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
-const previewPath = (kind: DocKind, data: DocData) => kind === "settings" ? SITE_PREVIEW : kind === "trip" ? `${SITE_PREVIEW}/trips/p/${(data as Trip).slug}` : kind === "post" ? `${SITE_PREVIEW}/update/${(data as Post).slug}` : `${SITE_PREVIEW}/${(data as Page).slug}`;
-const titleOf = (doc: { kind: DocKind; data: DocData }) => doc.kind === "settings" ? "Home page, contact details" : (doc.data as Trip | Post | Page).title || "Untitled";
+const previewPath = (kind: DocKind, data: DocData) => kind === "settings" ? SITE_PREVIEW : kind === "trip" ? `${SITE_PREVIEW}/trips/p/${(data as Trip).slug}` : kind === "attraction" ? `${SITE_PREVIEW}/attractions/${(data as Attraction).slug}` : kind === "post" ? `${SITE_PREVIEW}/update/${(data as Post).slug}` : `${SITE_PREVIEW}/${(data as Page).slug}`;
+const titleOf = (doc: { kind: DocKind; data: DocData }) => doc.kind === "settings" ? "Home page, contact details" : (doc.data as Trip | Attraction | Post | Page).title || "Untitled";
 function blank(kind: Exclude<DocKind, "settings">): DocData {
   if (kind === "trip") return { slug: "", title: "", kind: "Join Tour", region: "", place: "", optionName: "Dates", options: [], priceFrom: 0, currency: "THB", description: "", images: [], bookingUrl: "", booking: "online", perPerson: true, published: false, order: 0 } satisfies Trip;
+  if (kind === "attraction") return { slug: "", title: "", province: "", categories: [], bestTime: "", excerpt: "", image: "", sections: [[]], published: false, order: 0 } satisfies Attraction;
   if (kind === "post") return { slug: "", title: "", date: new Date().toISOString().slice(0, 10), excerpt: "", image: "", sections: [[]], published: false, order: 0 } satisfies Post;
   return { slug: "", title: "", group: "main", sections: [[]], published: false, order: 0 } satisfies Page;
 }
 
 type ListReply = DocPage & { canBookings?: boolean; canRequests?: boolean; chatsWaiting?: number };
-const rowPath = (d: DocSummary) => d.kind === "settings" ? SITE_PREVIEW : d.kind === "trip" ? `${SITE_PREVIEW}/trips/p/${d.slug}` : d.kind === "post" ? `${SITE_PREVIEW}/update/${d.slug}` : `${SITE_PREVIEW}/${d.slug}`;
+const rowPath = (d: DocSummary) => d.kind === "settings" ? SITE_PREVIEW : d.kind === "trip" ? `${SITE_PREVIEW}/trips/p/${d.slug}` : d.kind === "attraction" ? `${SITE_PREVIEW}/attractions/${d.slug}` : d.kind === "post" ? `${SITE_PREVIEW}/update/${d.slug}` : `${SITE_PREVIEW}/${d.slug}`;
 const published = (d: Pick<SiteDoc,"kind"|"data">) => d.kind==="settings" || ("published" in d.data && d.data.published);
 export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   const [overview,show]=useState(true), [tab, setTab] = useState<Tab>("trip"), [bookings, setBookings] = useState<false | "bookings" | "chats">(false), [waiting, setWaiting] = useState<number | null>(null);
@@ -123,7 +127,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
       {tab !== "settings" && !draft && !opening && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
         {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
         {searchBox}{failure}
-        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
+        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
         {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
         <ListPager pager={pager} label="items" onChange={toTop}/>
       </aside>}
@@ -134,6 +138,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
           <fieldset disabled={!canEdit || saving || !!opening} className="wm-form">
             {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
             {draft.kind === "trip" && <TripForm value={draft.data as Trip} isNew={draft.isNew} onChange={change}/>}
+            {draft.kind === "attraction" && <AttractionForm value={draft.data as Attraction} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "post" && <PostForm value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "page" && <PageForm value={draft.data as Page} isNew={draft.isNew} onChange={change}/>}
           </fieldset>
@@ -220,6 +225,44 @@ function SectionsEditor({ value, onChange }: { value: Block[][]; onChange: (next
   </div>;
 }
 
+/** Finds articles by title; the chosen ones are kept by web address. */
+function ArticlePicker({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const [search, setSearch] = useState(""), q = useSettled(search.trim()), [titles, remember] = useState<Record<string, string>>({});
+  const { body, error, loading } = useServerPage<ListReply>("/api/website?" + new URLSearchParams({ kind: "post", q }) + "&page=0", "Articles could not be loaded.");
+  const found = (body?.items || []).filter((doc) => doc.kind === "post"), name = (slug: string) => titles[slug] || found.find((doc) => doc.slug === slug)?.title || slug;
+  return <div className="wm-rows wide">
+    {value.map((slug) => <div className="wm-rowitem" key={slug}><div className="wm-rowfields"><span>{name(slug)}</span></div><div className="wm-rowtools"><button type="button" aria-label={"Remove " + name(slug)} onClick={() => onChange(value.filter((item) => item !== slug))}><Trash2/></button></div></div>)}
+    <Input type="search" aria-label="Search articles" placeholder="Search articles by title" value={search} onChange={(event) => setSearch(event.target.value)}/>
+    <div className="wm-found" aria-busy={loading}>{error ? <p className="wm-hint" role="alert">{error}</p> : found.filter((doc) => !value.includes(doc.slug)).slice(0, 6).map((doc) => <button type="button" key={doc.id} disabled={value.length >= 8} onClick={() => { remember({ ...titles, [doc.slug]: doc.title }); onChange([...value, doc.slug]); }}><Plus size={16} aria-hidden/><span>{doc.title}</span>{!doc.published && <Badge variant="secondary">Hidden</Badge>}</button>)}</div>
+  </div>;
+}
+const BY_NAME = [...PROVINCES].sort((a, b) => a.en.localeCompare(b.en));
+function AttractionForm({ value, isNew, onChange }: { value: Attraction; isNew: boolean; onChange: (next: Attraction) => void }) {
+  const set = <K extends keyof Attraction>(key: K, next: Attraction[K]) => onChange({ ...value, [key]: next });
+  const say = (code: LanguageCode, key: keyof AttractionTranslation, next: string) => set("translations", { ...value.translations, [code]: { ...value.translations?.[code], [key]: next } });
+  return <>
+    <Group title="Attraction" hint="A place we can take people to, even without a set programme there. It appears on the map, in search and on its own page."><Identity value={value} isNew={isNew} prefix="/attractions/" onChange={onChange}/>
+      <Field label="Province"><select className="wm-select" value={value.province} onChange={(event) => set("province", event.target.value)}><option value="">Choose a province</option>{BY_NAME.map((p) => <option key={p.id} value={p.id}>{p.en} · {p.th}</option>)}</select></Field>
+      <Field label="Position in the list" hint="Lower numbers come first."><Input type="number" min={0} value={value.order} onChange={(event) => set("order", Math.max(0, Math.round(Number(event.target.value) || 0)))}/></Field>
+      <div className="wm-field wide" role="group" aria-label="Categories"><span>Categories</span><div className="wm-cats">{CATEGORIES.map((c) => <label key={c.id}><input type="checkbox" checked={value.categories.includes(c.id)} onChange={(event) => set("categories", event.target.checked ? [...value.categories, c.id] : value.categories.filter((id) => id !== c.id))}/> {c.names.en}</label>)}</div><small>Choose every one that fits.</small></div>
+      <Field label="Best time to visit" hint="For example: December to February, early morning."><Input value={value.bestTime} maxLength={120} onChange={(event) => set("bestTime", event.target.value)}/></Field>
+      <Field label="Cover photo address" hint="Use a photo we took or have permission to use."><Input value={value.image} placeholder="https://" onChange={(event) => set("image", event.target.value)}/></Field>
+      <Field label="Photo credit" hint="Only for a photo that is not ours: the photographer and the licence."><Input value={value.imageCredit ?? ""} maxLength={160} onChange={(event) => set("imageCredit", event.target.value)}/></Field>
+      <Field label="Photo source link"><Input value={value.imageLink ?? ""} placeholder="https://" onChange={(event) => set("imageLink", event.target.value)}/></Field>
+      <Field label="Summary" hint="One or two sentences. Search engines show this under the title." wide><Textarea rows={3} value={value.excerpt} onChange={(event) => set("excerpt", event.target.value)}/></Field>
+    </Group>
+    <Group title="Content"><SectionsEditor value={value.sections} onChange={(next) => set("sections", next)}/></Group>
+    <Group title="Featured articles" hint="Articles about this place. They appear on its page, and this place appears under each article. Nothing shows when the list is empty."><ArticlePicker value={value.posts ?? []} onChange={(next) => set("posts", next)}/></Group>
+    <Group title="Other languages" hint="A language left empty shows the text above.">
+      {LANGUAGES.map(({ code, englishName }) => { const said = value.translations?.[code]; return <details className="wm-more wide" key={code}><summary>{englishName}{said?.title ? " · " + said.title : ""}</summary><div className="wm-fields">
+        <Field label="Title"><Input value={said?.title ?? ""} onChange={(event) => say(code, "title", event.target.value)}/></Field>
+        <Field label="Best time to visit"><Input value={said?.bestTime ?? ""} maxLength={120} onChange={(event) => say(code, "bestTime", event.target.value)}/></Field>
+        <Field label="Summary" wide><Textarea rows={3} value={said?.excerpt ?? ""} onChange={(event) => say(code, "excerpt", event.target.value)}/></Field>
+        <Field label="Text" hint={FORMAT_HINT} wide><Textarea rows={10} value={said?.body ?? ""} onChange={(event) => say(code, "body", event.target.value)}/></Field>
+      </div></details>; })}
+    </Group>
+  </>;
+}
 function PostForm({ value, isNew, onChange }: { value: Post; isNew: boolean; onChange: (next: Post) => void }) {
   return <>
     <Group title="Article"><Identity value={value} isNew={isNew} prefix="/update/" onChange={onChange}/>

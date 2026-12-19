@@ -6,7 +6,7 @@ import { PROVINCES, provinceOf, tripsByProvince } from "../lib/website/map.ts";
 const site = seedSite();
 const ctx = { site, today: "2026-12-18", base: "/site", origin: "https://example.invalid", indexable: false };
 const paths = [
-  [], ["home-preview"], ["reviews"], ["awards"], ["partners"], ["trips"], ["map"], ["booking","success"], ["update"],
+  [], ["home-preview"], ["reviews"], ["awards"], ["partners"], ["trips"], ["map"], ["attractions"], ["attractions","red-lotus-lake-udon-thani"], ["booking","success"], ["update"],
   ...site.pages.map(p=>[p.slug]),
   ...site.posts.map(p=>["update",p.slug]),
   ...site.trips.map(t=>["trips","p",t.slug])

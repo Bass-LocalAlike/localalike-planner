@@ -1,6 +1,6 @@
 // Which province a trip belongs to, for the Thailand map.
 import provinces from "./thailand.json";
-import type { Trip } from "./model";
+import type { Attraction, Site, Trip } from "./model";
 
 export type Province = { id: string; en: string; th: string; x: number; y: number; d: string };
 export const PROVINCES = provinces as Province[];
@@ -21,4 +21,11 @@ export function tripsByProvince(trips: Trip[]) {
   const groups = new Map<string, Trip[]>();
   for (const trip of trips) { const id = provinceOf(trip)?.id; if (id) groups.set(id, [...(groups.get(id) || []), trip]); }
   return groups;
+}
+/** What a province has: trips that can be booked, and places the team can take people to. */
+export type Place = { trips: Trip[]; attractions: Attraction[] };
+export function placesByProvince(site: Pick<Site, "trips" | "attractions">) {
+  const places = new Map<string, Place>([...tripsByProvince(site.trips)].map(([id, trips]) => [id, { trips, attractions: [] }]));
+  for (const a of site.attractions) { const place = places.get(a.province) || { trips: [], attractions: [] }; place.attractions.push(a); places.set(a.province, place); }
+  return places;
 }
