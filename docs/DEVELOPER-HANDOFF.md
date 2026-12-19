@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Phone layout for Planner, website wording · 19 December 2026
+
+Live. PR #447, source `c19bb96ab7fd67955f4761f9f4730c0906dea02e`, Worker `localalike-planner-web` version `fdc747fa-387a-4c02-9373-732af2e07daa` at 100%. Rollback: version `ca9c9fd1-589a-4b70-b9bf-34c4b3aeed06` (PR #445). No schema, binding or secret change. Checked at 0% and again at 100%: ten public pages in nine languages, the new stylesheet, the Planner phone styles, and that signed-out staff APIs return 401. Not checked: a signed-in Planner on production, and a real iPhone.
+
+- Phone rules for Planner live in `app/phone.css` (760px and narrower, loaded last). Tables with the `stack-table` class become labelled cards; give each new cell a `data-label`.
+- Website: the breadcrumb shows in full, the footer heading over trips and goods is "ทริปและสินค้า", and the white Local Alot logo has a dark panel.
+
 ## Public website: cookie notice, partners, footer · 19 December 2026
 
 Live. PR #445, source `6f4a15baf41bd4e9b64e88271f7546eed8049666`, Worker `localalike-planner-web` version `ca9c9fd1-589a-4b70-b9bf-34c4b3aeed06` at 100%. Rollback: version `d444bb51-613b-49ff-be59-119ce7dcfef0` (PR #443); its own correction puts "15 years" back on the home page. Checked at 0% and again at 100%. Not checked: the new reply time fields in a signed-in Planner. Each browser is asked once to confirm the cookie notice; the answer stays in its local storage (`la.cookies`). The site sets only necessary cookies, so there is nothing to decline: adding analytics or advertising cookies needs a real accept/decline choice first. Agoda is removed from the partner logos, Our Story shows the same partner logos as the home page instead of the old combined picture, Work with Us moves to the "About Local Alike" footer column, and Impacts shows the founding year 2013 (B.E. 2556); the home page and Our Story now say 13 years instead of 15. The chat heading shows a reply time that staff set under Website > Home & contact > Live chat; it is empty until they do.
