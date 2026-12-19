@@ -1,4 +1,5 @@
 // Parts of public pages: the trip timeline, extra services, story opener, articles and their trips.
+import { localizeAttraction, provinceById } from "./attractions";
 import { ACTIVITIES, offered } from "./search";
 import { EXTRAS } from "./extras";
 import { topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
@@ -27,7 +28,7 @@ ${extras.length ? `<section class="panel program">${[...extras].sort((a, b) => o
 export const extrasField = (picked: string[] = [], detail = "") => `<details class="extras"${picked.length || detail ? " open" : ""}><summary>Extra services (optional)</summary><div class="extras-list">${EXTRAS.map(([key, name]) => `<label><input type="checkbox" name="extra" value="${key}"${picked.includes(key) ? " checked" : ""}><span>${name}</span></label>`).join("")}</div><label class="field"><span>Tell us what you need</span><input name="extra_detail" maxlength="300" value="${esc(detail)}" placeholder="e.g. a Japanese-speaking guide, vegetarian meals"></label><p class="book-fine">Not in the price shown. Our team tells you the extra cost before adding anything.</p></details>`;
 
 const nameIn = (lang: LanguageCode | undefined, names: Record<LanguageCode, string>) => names[lang || "en"];
-export const activityWords = (ctx: RenderContext) => `<datalist id="finder-words">${offered(ctx.site.trips).map((a) => `<option class="word" value="${esc(nameIn(ctx.lang, a.names))}"></option>`).join("")}</datalist>`;
+export const activityWords = (ctx: RenderContext) => `<datalist id="finder-words">${[...new Set([...offered(ctx.site.trips).map((a) => nameIn(ctx.lang, a.names)), ...ctx.site.attractions.flatMap((a) => [localizeAttraction(a, ctx.lang || "en").title, provinceById(a.province)![ctx.thai ? "th" : "en"]])])].map((word) => `<option class="word" value="${esc(word)}"></option>`).join("")}</datalist>`;
 const FIRST_ACTIVITIES = 6; // what a phone shows before "All activities"
 export const activityChips = (ctx: RenderContext, term: string) => {
   const list = offered(ctx.site.trips).map((a) => a.names[ctx.lang || "en"]), picked = list.findIndex((name) => name.toLowerCase() === term);
@@ -61,7 +62,7 @@ export function articleTrips(ctx: RenderContext, post: Post) {
   if (!shown.length) return "";
   return `<section class="article-trips"><div class="article-cta"><div><h2>Go and meet them</h2><p>${about.length ? "Trips to the communities in this story, led by local people." : "Trips led by people in the communities we work with."}</p></div><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a></div><div class="trip-grid">${shown.map((t) => tripCard(ctx, t)).join("")}</div></section>`;
 }
-export const topicTabs = (ctx: RenderContext, topic: Topic | "") => `<nav class="tabs topic-tabs" aria-label="เรื่องเล่า">${([["", "/update", "All articles"], ["story", "/stories", "Community stories"], ["news", "/news", "News and awards"]] as const).map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === topic ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
+export const topicTabs = (ctx: RenderContext, topic: Topic | "") => `<nav class="tabs topic-tabs" aria-label="เรื่องเล่า">${([["", "/update", "All articles"], ["story", "/stories", "Community stories"], ["news", "/news", "News and awards"], ["review", "/reviews", "Traveller reviews"], ["award", "/awards", "Our awards"], ["partner", "/partners", "Our partners"]] as const).filter(([key]) => !["review", "award", "partner"].includes(key) || ctx.site.posts.some((p) => topicOf(p) === key)).map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === topic ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
 
 const PROJECTS = ["cherish-andaman", "thaivibes", "bcaw"];
 const firstPhoto = (page: Page) => (page.sections.flat().find((b) => b.type === "image" && !!safeImage(b.src)) as { src: string } | undefined)?.src || "";

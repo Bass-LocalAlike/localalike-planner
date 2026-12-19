@@ -1,6 +1,10 @@
 // Content model for the public Local Alike website. Pure functions only (no storage, no env)
 // so the public renderer, the Planner editor and tests can all share it.
 import seedJson from "./seed.json";
+import { ATTRACTION_SEED } from "./attraction-seed";
+import { CATEGORIES } from "./attractions";
+import type { Impact, Service } from "./home-content";
+import { PROVINCES } from "./map";
 
 export type Block =
   | { type: "heading"; level: 2 | 3 | 4; text: string }
@@ -38,12 +42,18 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
 
 export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 /** story = about a community; news = events, awards and projects. Articles saved before this field have none. */
-export type Topic = "story" | "news";
-export type Post = { topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+/** review = what a traveller says; award and partner = one award or partner, read in full like an article. */
+export const TOPICS = ["story", "news", "review", "award", "partner"] as const;
+export type Topic = (typeof TOPICS)[number];
+/** role and rating belong to a traveller review: who they are and one to five stars. */
+export type Post = { role?: string; rating?: number; topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 // Imported articles that are news; they were written before the topic existed.
 const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title-three-gjz6p"]);
 export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
+export type AttractionTranslation = { title?: string; excerpt?: string; bestTime?: string; body?: string };
+/** A place the team can take people to. `province` is an id from thailand.json; `categories` are ids from attractions.ts. */
+export type Attraction = { slug: string; title: string; province: string; categories: string[]; bestTime: string; excerpt: string; image: string; imageCredit?: string; imageLink?: string; sections: Block[][]; /** Addresses of articles shown on its page. */ posts?: string[]; translations?: Partial<Record<LanguageCode, AttractionTranslation>>; published: boolean; order: number };
 /** Used until staff save their own; settings stored before this field existed do not have it. */
 /** Empty: post goes to the office. Staff can set a separate mailing address in Planner. */
 export const MAILING_ADDRESS = "";
@@ -57,19 +67,23 @@ export type Settings = {
   beyond: { name: string; tag: string; text: string; href: string }[];
   story: { heading: string; quote: string; text: string; image: string; imageAlt: string };
   partners: string[];
+  /** Not saved yet means the starting content in home-content.ts. */
+  services?: Service[];
+  impacts?: Impact[];
+  heroPhotos?: string[];
   contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string; mailing?: string };
   languages?: LanguageSetting[];
   /** How soon the team answers a chat. Nothing is promised on the website until staff set it. */
   chatReply?: ChatReply;
 };
 export type ChatReply = { within: number; unit: "minutes" | "hours" };
-export type DocKind = "settings" | "trip" | "post" | "page";
-export type DocData = Settings | Trip | Post | Page;
+export type DocKind = "settings" | "trip" | "attraction" | "post" | "page";
+export type DocData = Settings | Trip | Attraction | Post | Page;
 export type SiteDoc = { id: string; kind: DocKind; revision: number; data: DocData; updatedBy: string; updatedAt: string };
-export type Site = { settings: Settings; trips: Trip[]; posts: Post[]; pages: Page[] };
+export type Site = { settings: Settings; trips: Trip[]; attractions: Attraction[]; posts: Post[]; pages: Page[] };
 
 export class ContentError extends Error { constructor(message: string, public status = 400) { super(message); } }
-export const DOC_KINDS: DocKind[] = ["settings", "trip", "post", "page"];
+export const DOC_KINDS: DocKind[] = ["settings", "trip", "attraction", "post", "page"];
 export const docId = (kind: DocKind, slug: string) => (kind === "settings" ? "settings:main" : `${kind}:${slug}`);
 
 const CDN = "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/";
@@ -180,7 +194,21 @@ export function validateTrip(value: unknown): Trip {
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
-  return { ...(v.topic === "story" || v.topic === "news" ? { topic: v.topic } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+  return { ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), ...(v.role ? { role: text(v.role, "About the traveller", 60) } : {}), ...(Number.isInteger(v.rating) && Number(v.rating) >= 1 && Number(v.rating) <= 5 ? { rating: Number(v.rating) } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+}
+export function validateAttraction(value: unknown): Attraction {
+  const v = record(value, "Attraction"), province = text(v.province, "Province", 10);
+  if (!PROVINCES.some((p) => p.id === province)) throw new ContentError("Choose the province.");
+  const chosen = list(v.categories, "Categories", 30, (id) => text(id, "Category", 30)), categories = CATEGORIES.map((c) => c.id).filter((id) => chosen.includes(id));
+  if (!categories.length) throw new ContentError("Choose at least one category.");
+  const translations: Partial<Record<LanguageCode, AttractionTranslation>> = {};
+  if (isRecord(v.translations)) for (const code of LANGUAGE_CODES) {
+    const raw = v.translations[code];
+    if (!isRecord(raw)) continue;
+    const entry = Object.fromEntries(Object.entries({ title: text(raw.title, `${code} title`, 200), excerpt: text(raw.excerpt, `${code} summary`, 1200), bestTime: text(raw.bestTime, `${code} best time`, 120), body: text(raw.body, `${code} text`, 20000) }).filter(([, said]) => said));
+    if (Object.keys(entry).length) translations[code] = entry;
+  }
+  return { ...(Object.keys(translations).length ? { translations } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), province, categories, bestTime: text(v.bestTime, "Best time to visit", 120), excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), ...(text(v.imageCredit, "Photo credit", 160) ? { imageCredit: text(v.imageCredit, "Photo credit", 160) } : {}), ...(v.imageLink ? { imageLink: safeUrl(v.imageLink, "Photo source", "link") } : {}), posts: [...new Set(list(v.posts, "Featured articles", 8, validSlug))], sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
 }
 export function validatePage(value: unknown): Page {
   const v = record(value, "Page");
@@ -230,12 +258,15 @@ export function validateSettings(value: unknown): Settings {
     story: { heading: text(story.heading, "Story heading", 120), quote: text(story.quote, "Story quote", 240), text: text(story.text, "Story text", 3000), image: safeUrl(story.image, "Story photo", "image"), imageAlt: text(story.imageAlt, "Story photo description", 300) },
     partners: list(v.partners, "Partners", 40, (p, i) => text(p, `Partner ${i + 1}`, 80, true)),
     contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400), mailing: text(contact.mailing ?? MAILING_ADDRESS, "Mailing address", 400) },
+    ...(v.services === undefined ? {} : { services: list(v.services, "Services", 8, (raw, i) => { const s = record(raw, "Service"), name = `Service ${i + 1}`; return { name: text(s.name, `${name} name`, 40, true), image: safeUrl(s.image, `${name} photo`, "image", true), options: list(s.options, `${name} options`, 3, (item, n) => { const o = record(item, "Option"); return { title: text(o.title, `${name} option ${n + 1}`, 40, true), text: text(o.text, `${name} option ${n + 1} text`, 120), href: safeUrl(o.href, `${name} option ${n + 1} link`, "link", true) }; }) }; }) }),
+    ...(v.impacts === undefined ? {} : { impacts: list(v.impacts, "Impact cards", 6, (raw, i) => { const s = record(raw, "Impact card"); return { value: text(s.value, `Impact card ${i + 1}`, 12, true), label: text(s.label, `Impact card ${i + 1} text`, 100, true), image: safeUrl(s.image, `Impact card ${i + 1} photo`, "image", true) }; }) }),
+    ...(v.heroPhotos === undefined ? {} : { heroPhotos: list(v.heroPhotos, "Moving photos", 16, (src, i) => safeUrl(src, `Moving photo ${i + 1}`, "image", true)) }),
     languages: validateLanguages(v.languages),
     chatReply: validateChatReply(v.chatReply),
   };
 }
 export function validateDoc(kind: DocKind, value: unknown): DocData {
-  return kind === "settings" ? validateSettings(value) : kind === "trip" ? validateTrip(value) : kind === "post" ? validatePost(value) : validatePage(value);
+  return kind === "settings" ? validateSettings(value) : kind === "trip" ? validateTrip(value) : kind === "attraction" ? validateAttraction(value) : kind === "post" ? validatePost(value) : validatePage(value);
 }
 
 // ---------- seed + assembly ----------
@@ -243,14 +274,14 @@ type Seed = { trips: unknown[]; posts: unknown[]; pages: unknown[] };
 /** Starting documents: imported from the previous website, plus the home page defaults. */
 export function seedDocs(): { id: string; kind: DocKind; data: DocData }[] {
   const seed = seedJson as unknown as Seed, docs: { id: string; kind: DocKind; data: DocData }[] = [{ id: docId("settings", "main"), kind: "settings", data: validateSettings(DEFAULT_SETTINGS) }];
-  const add = (kind: DocKind, items: unknown[]) => { for (const item of items) { const data = validateDoc(kind, item) as Trip | Post | Page; if (!docs.some((doc) => doc.id === docId(kind, data.slug))) docs.push({ id: docId(kind, data.slug), kind, data }); } };
-  add("trip", seed.trips); add("post", seed.posts); add("page", seed.pages);
+  const add = (kind: DocKind, items: unknown[]) => { for (const item of items) { const data = validateDoc(kind, item) as Trip | Attraction | Post | Page; if (!docs.some((doc) => doc.id === docId(kind, data.slug))) docs.push({ id: docId(kind, data.slug), kind, data }); } };
+  add("trip", seed.trips); add("attraction", ATTRACTION_SEED); add("post", seed.posts); add("page", seed.pages);
   return docs;
 }
 const sorted = <T extends { order: number; title: string }>(items: T[]) => [...items].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 export function assembleSite(docs: { kind: DocKind; data: DocData }[], includeDrafts = false): Site {
   const pick = <T extends { published: boolean; order: number; title: string }>(kind: DocKind) => sorted(docs.filter((doc) => doc.kind === kind).map((doc) => doc.data as unknown as T).filter((item) => includeDrafts || item.published));
-  return { settings: (docs.find((doc) => doc.kind === "settings")?.data as Settings) || DEFAULT_SETTINGS, trips: pick<Trip>("trip"), posts: [...pick<Post>("post")].sort((a, b) => b.date.localeCompare(a.date)), pages: pick<Page>("page") };
+  return { settings: (docs.find((doc) => doc.kind === "settings")?.data as Settings) || DEFAULT_SETTINGS, trips: pick<Trip>("trip"), attractions: pick<Attraction>("attraction"), posts: [...pick<Post>("post")].sort((a, b) => b.date.localeCompare(a.date)), pages: pick<Page>("page") };
 }
 export const seedSite = () => assembleSite(seedDocs());
 

@@ -1,5 +1,23 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## New home page, as a preview · 20 December 2026
+
+In review, not released. The page is at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. The current home page does not change until the owner asks for it; to switch, return `homeBody` from `home` in `lib/website/render.ts`.
+
+- `lib/website/home-page.ts` is the markup, `public/site-assets/home.js` the movement and `home.css` the look. Without scripts, with reduced motion or on a very short screen every section is an ordinary block.
+- The province name beside the map is a menu with a search (`.prov-pick`, `provincePicker` in `lib/website/attraction-pages.ts`), shared with `/map`. It lists provinces that have trips or attractions, matches Thai and English names, and stays in step with the map. No names are printed on the maps: `site.js` shows the name of the province under the mouse or reached by keyboard.
+- **Attractions** are a new content type (`attraction` in `lib/website/model.ts`) for places without a trip of their own, sold as a custom tour. Each has one province, one or more categories (`lib/website/attractions.ts`), a cover photo with an optional credit, article sections, translations and optional featured articles (`posts`, article addresses; the link shows on both pages and is hidden when empty). Staff edit them under Website > Attractions. They appear on both maps, in search, at `/attractions` (filtered by region, province and category together; regions are in `lib/website/regions.ts`) and `/attractions/<slug>`.
+- On first read, `lib/website/store.ts` adds `lib/website/attraction-seed.ts` (Red Lotus Lake) with `INSERT OR IGNORE`, so a later edit or hide by staff is kept. Its photo is served from Wikimedia Commons under CC BY-SA 4.0: keep the credit, or replace it with our own photo. After a rollback the old version ignores the new row.
+- Search engines: every public page has a canonical address and `hreflang` per language, attraction pages carry structured data (`lib/website/seo.ts`), and `/sitemap.xml` and `/robots.txt` answer on the localalike.com hosts only (404 elsewhere).
+- Website admin has new groups: Services, Impact cards and Moving photos. Until they are saved the page shows `lib/website/home-content.ts`.
+- Articles can be shown under Customer reviews, Awards or Partners (`/reviews`, `/awards`, `/partners`). They stay out of the journal. A review can carry a short line about the traveller and one to five stars. While there are no reviews, `/home-preview` shows ten made-up ones (`SAMPLE_REVIEWS`) under a visible "Sample reviews" note. `homeBody(ctx)` leaves them out unless its second argument is true, so never pass it for the real home page.
+- This release also changes every website page: the header is frosted, leaves while scrolling down and returns on the first move up (end of `site.css` and `site.js`), it carries a log in icon that opens My trips, and all buttons are fully rounded.
+- No schema, binding, variable or secret change.
+
+## Floating buttons no longer cover the menu · 20 December 2026
+
+Live. PR #461, source `a8a2bf7efacf9d946df0bc169fc958906658d77f`, Worker `localalike-planner-web` version `a5ef454f-ebb0-4574-b333-22c856eba6a7` at 100%. Rollback: version `704497f0-2dcc-48ba-84c7-16db54515218` (PR #460). No schema, binding, variable or secret change. Live checks passed at 0% and again at 100%.
+
 ## Home tile names shown once · 20 December 2026
 
 Live. PR #460, source `914c7575c6c1efd235accd19a671c1f3aac80d77`, Worker `localalike-planner-web` version `704497f0-2dcc-48ba-84c7-16db54515218` at 100%. Rollback: version `1414fd61-cb41-41b9-bdc7-3f310ba8109d` (PR #459). No schema, binding, variable or secret change. Live checks passed at 0% and again at 100%.

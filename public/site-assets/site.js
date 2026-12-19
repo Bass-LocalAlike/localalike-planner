@@ -111,7 +111,7 @@
     try {
       const response = await fetch(url, { signal: mine.signal }), next = new DOMParser().parseFromString(await response.text(), "text/html"), fresh = next.getElementById("live");
       if (!response.ok || !fresh) throw new Error("unexpected page");
-      const focused = document.activeElement?.getAttribute?.("href"), y = scrollY;
+      const picked = [...live.querySelectorAll(".prov-pick")].indexOf(menuOf(document.activeElement)), focused = document.activeElement?.getAttribute?.("href"), y = scrollY;
       close();
       live.innerHTML = fresh.innerHTML;
       if (push) history.pushState({ live: true }, "", url);
@@ -124,7 +124,8 @@
       scrollTo({ top: y, behavior: "instant" });
       const list = document.getElementById("list");
       if (toList && list) list.scrollIntoView({ behavior: "instant", block: "start" });
-      if (focused) [...live.querySelectorAll("a[href]")].find((a) => a.getAttribute("href") === focused)?.focus({ preventScroll: true });
+      if (picked >= 0) live.querySelectorAll(".prov-pick > summary")[picked]?.focus({ preventScroll: true });
+      else if (focused) [...live.querySelectorAll("a[href]")].find((a) => a.getAttribute("href") === focused)?.focus({ preventScroll: true });
     } catch (error) {
       if (error.name === "AbortError") return;
       location.assign(url); // fall back to an ordinary page load
@@ -157,6 +158,50 @@
     addEventListener("popstate", () => { if (location.pathname === here) visit(location.href, { push: false }); });
   }
 
+  /* ---------- Province menu: type to find one, arrow keys, closes outside ---------- */
+  const menuOf = (el) => el?.closest?.(".prov-pick"), provinceLinks = (menu) => [...menu.querySelectorAll("[data-pick]")], listed = (menu) => provinceLinks(menu).filter((a) => !a.parentNode.hidden);
+  const narrow = (menu) => {
+    if (!menu.querySelector("input")) return; // a short list has no search
+    const q = menu.querySelector("input").value.trim().toLowerCase();
+    provinceLinks(menu).forEach((a) => { a.parentNode.hidden = !!q && !a.dataset.words.includes(q) && !a.querySelector("span").textContent.toLowerCase().includes(q); });
+    menu.querySelector("p").hidden = listed(menu).length > 0;
+  };
+  document.addEventListener("input", (e) => { const menu = menuOf(e.target); if (menu) narrow(menu); });
+  document.addEventListener("toggle", (e) => {
+    const menu = e.target;
+    if (!menu.matches?.(".prov-pick")) return;
+    const field = menu.querySelector("input");
+    if (!menu.open) { if (field) field.value = ""; narrow(menu); return; }
+    menu.querySelector("ul").scrollTop = 0;
+    // On a phone the list comes first; the keyboard waits until the field is tapped.
+    if (matchMedia("(pointer: fine)").matches) field?.focus({ preventScroll: true });
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const menu = menuOf(e.target);
+    if (!menu?.open) return;
+    const list = listed(menu), at = list.indexOf(document.activeElement), field = menu.querySelector("input");
+    if (e.key === "Escape") { e.preventDefault(); menu.open = false; menu.querySelector("summary").focus({ preventScroll: true }); }
+    else if (e.key === "Enter" && field && e.target === field) { e.preventDefault(); list[0]?.click(); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (e.key === "ArrowDown" ? list[Math.min(at + 1, list.length - 1)] : at > 0 ? list[at - 1] : field || menu.querySelector("summary"))?.focus(); }
+  });
+  document.addEventListener("pointerdown", (e) => document.querySelectorAll(".prov-pick[open]").forEach((menu) => { if (!menu.contains(e.target)) menu.open = false; }));
+
+  /* ---------- Map: the name of the province under the pointer, or reached with the keyboard ---------- */
+  const nameProvince = (a) => {
+    const art = a.closest(".map-art"), tip = art.querySelector(".map-tip") || art.appendChild(Object.assign(document.createElement("div"), { className: "map-tip" }));
+    const [name, ...rest] = a.getAttribute("aria-label").split(" · "), count = document.createElement("span");
+    count.textContent = rest.join(" · "); tip.replaceChildren(name, count); tip.hidden = false;
+    const box = art.getBoundingClientRect(), land = a.getBoundingClientRect(), half = tip.offsetWidth / 2, above = land.top - tip.offsetHeight - 8 > Math.max(72, box.top - 4);
+    const middle = Math.min(Math.max(land.left + land.width / 2, half + 8), document.documentElement.clientWidth - half - 8);
+    tip.style.left = middle - half - box.left + "px";
+    tip.style.top = (above ? land.top - tip.offsetHeight - 8 : land.bottom + 8) - box.top + "px";
+  };
+  const unname = () => document.querySelectorAll(".map-tip").forEach((tip) => { tip.hidden = true; });
+  const provinceAt = (e) => e.target.closest?.(".map-art a.prov");
+  document.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const a = provinceAt(e); if (a) nameProvince(a); else unname(); });
+  document.addEventListener("focusin", (e) => { const a = provinceAt(e); if (a?.matches(":focus-visible")) nameProvince(a); else unname(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") unname(); });
+
   /* ---------- Fill in saved contact details ---------- */
   let details;
   const fill = async (form) => {
@@ -187,4 +232,21 @@
     note.hidden = true;
     document.body.classList.remove("cookie-on");
   });
+})();
+
+// The header leaves while the page is read downwards and is back on the first move up.
+(() => {
+  const root = document.documentElement, mast = document.querySelector(".mast");
+  if (!mast) return;
+  let last = Math.max(0, scrollY);
+  const read = () => {
+    const y = Math.max(0, scrollY), busy = document.body.classList.contains("nav-open") || mast.querySelector(".lang-picker[open]");
+    root.classList.toggle("scrolled", y > 24);
+    if (y < last || y < mast.offsetHeight || busy) root.classList.remove("mast-away");
+    else if (y > last + 2) root.classList.add("mast-away");
+    last = y;
+  };
+  addEventListener("scroll", read, { passive: true });
+  mast.addEventListener("focusin", () => root.classList.remove("mast-away"));
+  read();
 })();

@@ -2589,14 +2589,6 @@ button.text-button:not(.thumb):hover {
   stroke: #1a1a1a;
   stroke-width: 3;
 }
-.map-names {
-  font: 600 19px var(--font);
-  fill: #1a1a1a;
-  pointer-events: none;
-}
-.map-names .on {
-  font-size: 17px;
-}
 .map-inset {
   position: absolute;
   right: 0;
@@ -2917,12 +2909,6 @@ main:has(> .story-sec) .page-head {
   .split-flip .split-photo {
     order: 0;
   }
-  .map-names {
-    font-size: 23px;
-  }
-  .map-names .on {
-    font-size: 22px;
-  }
   .booking-photo {
     min-height: 170px;
   }
@@ -2976,9 +2962,6 @@ main:has(> .story-sec) .page-head {
   width: 62%;
   margin: 12px auto 0;
 }
-.map-inset .map-names {
-  font-size: 5.2px;
-}
 /* The number graphics carry empty space on their left. */
 .facts img {
   transform: translateX(-6.5%);
@@ -3006,9 +2989,6 @@ main:has(> .story-sec) .page-head {
 @media (max-width: 760px) {
   .map-inset {
     width: 80%;
-  }
-  .map-inset .map-names {
-    font-size: 4.8px;
   }
   .booking-facts > :last-child {
     grid-column: 1 / -1;
@@ -3045,11 +3025,6 @@ main:has(> .story-sec) .page-head {
 /* Phones hide the other header icons; the menu button is only an icon. */
 .mast .menu summary .ico {
   display: block;
-}
-.map-art .map-line {
-  fill: none;
-  stroke: #1a1a1a;
-  stroke-width: 1.2;
 }
 /* Province buttons: one size, text centred. */
 .map-chips {
@@ -3823,21 +3798,9 @@ body.page-editorial .contact {
   display: none;
 }
 /* Japanese province names are the longest; keep them apart and on the screen. */
-:lang(ja) .map-names {
-  font-size: 16px;
-}
-:lang(ja) .map-inset .map-names {
-  font-size: 4.1px;
-}
 @media (max-width: 760px) {
-  :lang(ja) .map-names {
-    font-size: 20px;
-  }
 }
 /* after the rule above, which is as specific */
-:lang(ja) .map-inset .map-names {
-  font-size: 4.1px;
-}
 /* A closed request box is as tall as its title, in the booking column too. */
 .book > .brief {
   flex: none;
@@ -5502,4 +5465,534 @@ body.nav-open .mast {
 }
 .mobile-drawer {
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+
+/* ---------- Header: frosted, steps aside while reading down and returns on the first move up (site.js) ---------- */
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 34;
+  width: 100%;
+  padding-inline: max(4.5%, calc((100% - 1360px) / 2));
+  transition:
+    top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.25s;
+}
+.mast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(242 242 242 / 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition: background 0.25s;
+}
+/* At the very top of a plain page there is nothing to blur. */
+html:not(.scrolled) body:not(.landing) .mast::before {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.landing .mast::before {
+  background: rgb(26 26 26 / 0.2);
+}
+.scrolled .landing .mast {
+  color: var(--ink);
+}
+.scrolled .landing .mast::before {
+  background: rgb(255 255 255 / 0.72);
+}
+.scrolled .landing .brand img {
+  filter: none;
+}
+.scrolled .landing .mast .menu-toggle {
+  border-color: #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+}
+.mast-away .mast {
+  top: calc(-1 * var(--topbar) - 2px);
+}
+.mine-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+.mine:hover .mine-ico {
+  background: var(--ink);
+  color: #fff;
+}
+.mast .mine-ico .ico {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 760px) {
+  .mine-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mast .mine-ico,
+  .mast .menu-toggle {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mast {
+    transition: none;
+  }
+}
+
+/* ---------- Every button is fully rounded ---------- */
+.btn,
+.skip,
+.tabs,
+.tabs a,
+.pages > b,
+.pages > a:not(.btn),
+.cal button:not(.thumb),
+.menu-toggle,
+.mobile-close,
+.mobile-links a,
+.mobile-langs-grid a,
+.lang-menu a,
+.chat .chat-open,
+.chat-head .chat-close {
+  border-radius: 999px;
+}
+
+/* ---------- Province menu: on the map page and the home page ---------- */
+.prov-head {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+/* The province name opens the list of provinces. */
+.prov-pick {
+  min-width: 0;
+}
+.prov-pick > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px 0 20px;
+  border: 1px solid #1a1a1a2e;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.prov-pick > summary::-webkit-details-marker {
+  display: none;
+}
+.prov-pick > summary:hover,
+.prov-pick[open] > summary {
+  border-color: var(--ink);
+}
+.prov-pick > summary .ico {
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+.prov-pick[open] > summary .ico {
+  transform: rotate(-90deg);
+}
+.prov-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, 100%);
+  padding: 10px;
+  border: 1px solid #1a1a1a59;
+  border-radius: 24px;
+  background: #fff;
+}
+.prov-menu input:focus-visible {
+  outline: 0;
+  border-color: var(--ink);
+}
+.prov-menu input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid #1a1a1a2e;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 16px var(--font);
+}
+.prov-menu ul {
+  display: grid;
+  gap: 2px;
+  max-height: min(270px, 38svh);
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.prov-menu li[hidden] {
+  display: none;
+}
+.prov-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.prov-menu a small {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.prov-menu a:hover {
+  background: var(--canvas);
+}
+.prov-menu a[aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+.prov-menu a[aria-current] small {
+  color: #ffffffcc;
+}
+.prov-menu p {
+  padding: 12px 16px;
+  font-size: 15px;
+}
+.map-side .prov-head {
+  margin: 0 0 20px;
+}
+.map-side .prov-head > b {
+  flex: none;
+  font-size: 15px;
+  text-align: right;
+}
+/* Trips and attractions in one list: the buttons share one width. */
+.map-trips .btn {
+  flex: none;
+  min-width: 84px;
+  justify-content: center;
+}
+.map-side .map-trips {
+  margin-top: 0;
+}
+.map-chosen > .map-pick {
+  margin-top: 28px;
+}
+
+/* ---------- Attractions ---------- */
+.spots {
+  display: grid;
+  gap: 12px;
+  margin-top: 40px;
+}
+.spots > p {
+  margin: 0 0 8px;
+}
+.briefs.is-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.place {
+  display: grid;
+  gap: 28px;
+  width: min(100%, 960px);
+  margin-inline: auto;
+}
+.place-head h1 {
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.place-lead {
+  margin-top: 16px;
+  max-width: 62ch;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.6;
+}
+.place-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.place-tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.place-tags a:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.place-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 24px;
+  object-fit: cover;
+}
+.place-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px 32px;
+  margin: 0;
+  padding: 22px 0;
+  border-block: 1px solid #1a1a1a26;
+}
+.place-facts dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+.place-facts dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.place-facts a {
+  display: inline-block;
+  margin-left: 6px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.place-plan {
+  width: min(100%, 960px);
+  margin-inline: auto;
+  scroll-margin-top: 90px;
+}
+/* The text reads as one article, not as boxes. */
+.place-read {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 56px;
+  align-items: start;
+}
+.place .article {
+  width: auto;
+  gap: 36px;
+  margin: 0;
+}
+.place .page-sec {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.place-ask {
+  position: sticky;
+  top: 96px;
+  padding: 24px;
+  border-radius: 24px;
+  background: #f7c9be;
+}
+.place-ask h2 {
+  font-size: 22px;
+  line-height: 1.35;
+}
+.place-ask p {
+  margin: 8px 0 18px;
+  line-height: 1.6;
+}
+.place-ask .btn {
+  width: 100%;
+  justify-content: center;
+  background: var(--ink);
+  color: #fff;
+}
+.place-ask .btn:hover {
+  background: #3a3a3a;
+}
+@media (min-width: 761px) {
+  .place-plan .book-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
+  .place-plan .book-form > .field {
+    grid-column: auto;
+  }
+  .place-plan .book-form > :is(.extras, .btn, .field:has(textarea), .field:has([name="name"])) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  /* The menu comes before the map, so it is on the first screen. */
+  .map-layout .map-side {
+    display: contents;
+  }
+  .map-layout .prov-head {
+    order: -1;
+    margin: 0;
+  }
+  .map-layout .map-chosen {
+    margin: 0;
+  }
+  .map-layout > .map-side > h2.map-pick {
+    margin-bottom: -14px;
+  }
+  .place {
+    gap: 22px;
+  }
+  .place-read {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .place-ask {
+    position: static;
+  }
+  .place-facts {
+    gap: 16px;
+    padding: 18px 0;
+  }
+}
+.map-chosen > .map-pick:first-child {
+  margin-top: 0;
+}
+.trip-card .trip-photo:not(:has(img)) {
+  background: var(--ink);
+}
+.map-layout .map-main {
+  max-width: 400px;
+  margin-inline: auto;
+}
+.map-tip {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.map-tip[hidden] {
+  display: none;
+}
+.map-tip span {
+  font-weight: 400;
+  opacity: 0.8;
+}
+/* Who took a photo that is not ours. */
+.place-cover + .photo-credit {
+  margin: -16px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.photo-credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .map-layout .map-main {
+    max-width: 290px;
+  }
+}
+/* The path above and the lists below keep to the article's column. */
+.crumbs:has(+ .place),
+.place ~ .block {
+  width: min(100%, 960px);
+  margin-inline: auto;
+}
+.place ~ .block {
+  margin-top: 32px;
+}
+@media (min-width: 900px) {
+  .place ~ .block .trip-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Attractions: region, province and category. */
+.spot-filters {
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.spot-filters .prov-pick > summary {
+  min-height: 44px;
+  font-size: 15px;
+}
+.spot-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+.spot-map:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.spot-count {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.spot-count a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 761px) {
+  .spot-filters .prov-pick {
+    position: relative;
+  }
+  .spot-filters .prov-menu {
+    width: 320px;
+  }
+}
+@media (max-width: 760px) {
+  .spot-filters {
+    flex-wrap: wrap;
+  }
+  .spot-filters .prov-pick {
+    flex: 1 1 calc(50% - 4px);
+  }
+  .spot-filters .prov-pick > summary {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 16px;
+    line-height: 1.3;
+  }
+  .spot-filters .prov-menu {
+    top: 52px;
+  }
+  .spot-map {
+    margin: 0;
+  }
 }

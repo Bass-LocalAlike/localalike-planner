@@ -33,7 +33,11 @@ async function database() {
     await db.prepare("CREATE TABLE IF NOT EXISTS website_content (id TEXT PRIMARY KEY,kind TEXT NOT NULL,revision INTEGER NOT NULL,data_json TEXT NOT NULL,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL)").run();
     const count = await db.prepare("SELECT COUNT(*) AS total FROM website_content").first<{ total: number }>();
     if (!count?.total) await db.batch(seedDocs().map((doc) => db.prepare("INSERT OR IGNORE INTO website_content (id,kind,revision,data_json,updated_by,updated_at) VALUES (?,?,0,?,'','')").bind(doc.id, doc.kind, JSON.stringify(doc.data))));
-    else await db.batch(CORRECTIONS.map(([sql, ...values]) => db.prepare(sql).bind(...values)));
+    else await db.batch([
+      ...CORRECTIONS.map(([sql, ...values]) => db.prepare(sql).bind(...values)),
+      // Attractions came after the import. Each starting page is added once; one that staff saved or hid is left alone.
+      ...seedDocs().filter((doc) => doc.kind === "attraction").map((doc) => db.prepare("INSERT OR IGNORE INTO website_content (id,kind,revision,data_json,updated_by,updated_at) VALUES (?,?,0,?,'','')").bind(doc.id, doc.kind, JSON.stringify(doc.data))),
+    ]);
   })().catch((error) => { ready = null; throw error; });
   await ready;
   return db;
@@ -57,11 +61,11 @@ const LISTED = `WITH d AS (SELECT id,kind,revision,updated_at,CASE WHEN json_val
   coalesce(json_extract(j,'$.slug'),'') AS slug,
   CASE WHEN kind='settings' OR json_extract(j,'$.published')=1 THEN 1 ELSE 0 END AS live,
   coalesce(json_extract(j,'$.order'),0) AS ord,coalesce(json_extract(j,'$.date'),'') AS day,
-  coalesce(json_extract(j,'$.kind'),'') AS trip_kind,coalesce(json_extract(j,'$.region'),'') AS region FROM d)`;
+  coalesce(json_extract(j,'$.kind'),'') AS trip_kind,coalesce(json_extract(j,'$.region'),json_extract(j,'$.province'),'') AS region FROM d)`;
 /** One page of documents, filtered and counted in the database. */
 export async function listDocs(query: { kind?: string; q?: string; source?: string; status?: string; page?: number }): Promise<DocPage> {
   const db = await database(), kind = (DOC_KINDS as string[]).includes(query.kind || "") ? query.kind! : "", search = (query.q || "").trim().toLowerCase().slice(0, 120);
-  const where = `(?1='' OR kind=?1) AND (?2='' OR instr(lower(title||' /site'||CASE kind WHEN 'trip' THEN '/trips/p/' WHEN 'post' THEN '/update/' WHEN 'page' THEN '/' ELSE '' END||slug),?2)>0) AND (?3='' OR (revision>0)=(?3='Planner'))`;
+  const where = `(?1='' OR kind=?1) AND (?2='' OR instr(lower(title||' /site'||CASE kind WHEN 'trip' THEN '/trips/p/' WHEN 'attraction' THEN '/attractions/' WHEN 'post' THEN '/update/' WHEN 'page' THEN '/' ELSE '' END||slug),?2)>0) AND (?3='' OR (revision>0)=(?3='Planner'))`;
   const source = query.source === "Planner" || query.source === "Imported" ? query.source : "", status = query.status === "Published" ? 1 : query.status === "Hidden" ? 0 : -1;
   const [kinds, sums] = await Promise.all([
     db.prepare("SELECT kind,COUNT(*) AS total FROM website_content GROUP BY kind").all<{ kind: string; total: number }>(),
