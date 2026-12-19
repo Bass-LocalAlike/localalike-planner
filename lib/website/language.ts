@@ -2,6 +2,8 @@ import { PROVINCES } from "./map";
 import { enabledLanguages, isLanguageCode, type LanguageCode, type Settings, type Trip } from "./model";
 import { TRANSLATIONS } from "./translations";
 import { MORE, MORE_LANGUAGES } from "./translations-more";
+import { WHOLE_WORDS } from "./thai-words";
+import { contentText } from "./translations-content";
 import { FROM_THAI, PAGES, PAGE_LANGUAGES } from "./translations-pages";
 
 
@@ -130,7 +132,7 @@ const en: Record<string, string> = {
   เส้นทาง: "Breadcrumb",
   "Local Alike หน้าแรก": "Local Alike home",
   เมนูหลัก: "Main navigation",
-  "13 ปี": "13 years",
+  "15 ปี": "15 years",
   "ประสบการณ์ที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
@@ -139,7 +141,7 @@ const en: Record<string, string> = {
     "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400",
   ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
-  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี":
+  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี":
     "Plan a retreat, CSR project or workshop with our local partners.",
   ปรึกษาทีมงาน: "Talk to us",
   ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์:
@@ -218,7 +220,12 @@ const th: Record<string, string> = {
   Northeast: "ภาคอีสาน",
   East: "ภาคตะวันออก",
   South: "ภาคใต้",
-  "Group Tour": "ทัวร์แบบกลุ่ม",
+  "Group Tour": "ไปเป็นกลุ่ม",
+  "Show your interest": "แสดงความสนใจ",
+  "Submit request": "ส่งคำขอ",
+  "Pay only when # travellers have joined.": "เริ่มชำระเมื่อครบ # คน ตอนนี้ยังไม่ต้องจ่าย",
+  "Request booking": "ส่งคำขอจอง",
+  "No payment now": "ยังไม่ต้องชำระเงิน",
   "Doi Tung Stargazing: A Night Under the Stars": "ดูดาวบนดอยตุง",
   "Chulabhorn Phatthana 9 Community-Based Tourism: Nature, Mist and Forest Adventure":
     "เที่ยวชุมชนจุฬาภรณ์พัฒนา 9 สัมผัสสายหมอกและผืนป่า",
@@ -408,6 +415,8 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       const pattern = known(plain.replace(/\d[\d,]*/g, "#"));
       if (pattern !== undefined) { let at = 0; return safe(pattern.replace(/#/g, () => numbers[at++] ?? "")); }
     }
+    const copy = contentText(text, lang);
+    if (copy !== undefined) return copy;
     if (!plain.includes(" · ")) return undefined;
     const parts = text.split(" · "), found = parts.map((part) => lookup(part));
     return found.some((part) => part !== undefined) ? parts.map((part, i) => found[i] ?? part).join(" · ") : undefined;
@@ -423,10 +432,13 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       const inThai = (part: string) => {
         if (Object.hasOwn(th, part)) return th[part];
         const numbers = part.match(/\d[\d,]*/g), shape = part.replace(/\d[\d,]*/g, "#");
-        if (!numbers || !Object.hasOwn(th, shape)) return part;
+        if (!numbers || !Object.hasOwn(th, shape)) return contentText(part, "th") ?? part;
         let at = 0;
         return th[shape].replace(/#/g, () => numbers[at++] ?? "");
       };
+      const copy = contentText(key, "th");
+      if (copy !== undefined) return value.replace(key, () => copy);
+      if (key.endsWith(" | Local Alike")) return value.replace(key, () => translate(key.slice(0, -14)) + " | Local Alike");
       return value.replace(key, () => key.split(" · ").map(inThai).join(" · "));
     }
     // Step 1: Thai source -> English canonical
@@ -435,6 +447,8 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       enText = en[key];
     } else if (key.startsWith("Local Alike | ท่องเที่ยว")) {
       enText = "Local Alike | Community-based travel in Thailand";
+    } else if (contentText(key, "en") !== undefined) {
+      enText = contentText(key, "en")!;
     } else if (key.endsWith(" | Local Alike")) {
       const prefix = translate(key.slice(0, -14));
       return value.replace(key, () => prefix + " | Local Alike");
@@ -470,8 +484,6 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
   );
 }
 
-// Phones split these borrowed words in the middle of a syllable ("ทริ|ป"), because their dictionaries do not know them.
-const WHOLE_WORDS = /ทีมบิลดิ้ง|ทริป|ทัวร์|ไกด์|เวิร์ก?ค?ช็?้?อป|คราฟต์|คราฟท์|ไลฟ์สไตล์|สไตล์|แบรนด์|โฮมสเตย์|อัปเดต|คุกกี้|บรีฟ|โปรไฟล์|โปรเจกต์|โปรแกรม|ออนไลน์|อีเมล|แพลตฟอร์ม|มัคคุเทศก์|ไฮไลต์|พาสปอร์ต|หมู่บ้านม้ง|หมู่บ้าน|โลเคิล|อไลค์|เว็บไซต์|สตรีตฟู้ด|วินเทจ|เทรคกิ้ง|ท่องเที่ยว|สร้างงาน|ทั่วประเทศ|ตุ๊กตุ๊ก/g;
 const LETTER = /[\u0e01-\u0e2e\u0e40-\u0e44]/;
 /** Keeps those words on one line. Only visible text changes; attributes, scripts and plain-text elements stay as they are. */
 export function keepThaiWords(html: string) {

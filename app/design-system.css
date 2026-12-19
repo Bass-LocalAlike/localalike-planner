@@ -719,7 +719,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
 /* Desktop: the top bar is the only place the page name appears. The in-page title stays for
    screen readers, and the page's content search moves up into the top bar. */
 @media(min-width:761px) {
- .company-shell .workspace>.topbar {position:fixed;top:0;right:156px;z-index:51;height:var(--company-header);min-height:0;margin:0!important;padding:0;gap:0;align-items:center;pointer-events:none;background:none;border:0}
+ .company-shell .workspace>.topbar {position:fixed;top:0;right:156px;z-index:48;height:var(--company-header);min-height:0;margin:0!important;padding:0;gap:0;align-items:center;pointer-events:none;background:none;border:0}
  .company-shell .workspace>.topbar>div:first-child {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .company-shell .workspace>.topbar .top-actions {pointer-events:auto}
  .company-shell .workspace>.topbar .search-box {width:240px}

@@ -69,13 +69,13 @@ async function test() {
     const {seedSite}=load(path.resolve("lib/website/model.ts")), fresh=()=>{cache.delete(path.resolve("lib/website/store.ts"));return load(path.resolve("lib/website/store.ts"))}
     const A="Have access to community tourism funds.", B="Community funding received from credit and sponsorships.", row=id=>db.prepare("SELECT data_json FROM website_content WHERE id=?").get(id).data_json
     const put=(id,text,by)=>db.prepare("UPDATE website_content SET data_json=?,updated_by=? WHERE id=?").run(text,by,id)
-    assert.ok(!/15 ปี|15 years/i.test(JSON.stringify(seedSite())))
+    assert.ok(!/13 ปี|13 years/i.test(JSON.stringify(seedSite())))
     await fresh().readDocs()
     const story=row("page:our-story"), home=row("settings:main")
     const K="Have acquired knowledge in tourism management across Thailand.", P="Have introduced cultural products.", S="Have improved service skills."
     for(const [figure,caption] of [["of 20 million",B],["'250+'",P],["1,500 people",S],["50+ communities",A],["over 300",K]]) assert.ok(story.indexOf(figure)>0&&JSON.stringify(JSON.parse(story).sections.flat()).split(figure)[1].split('"heading"')[1].includes(caption),figure)
     const arrange=list=>{let i=0;return story.replace(new RegExp([B,P,S,A,K].map(t=>t.replace(/\./g,"\\.")).join("|"),"g"),()=>list[i++])}
-    const oldStory=arrange([A,K,B,P,S]).replace("For over 13 years","For over 15 years").replace("13 years ago","15 years ago").replace("13 Years later","15 Years later"), lastStory=arrange([B,K,A,P,S]), oldHome=home.replaceAll("13 ปี","15 ปี").replace('"AirAsia",','"AirAsia","Agoda",').replace(',"DASTA"]',"]")
+    const oldStory=arrange([A,K,B,P,S]).replace("For over 15 years","For over 13 years").replace("15 years ago","13 years ago").replace("15 Years later","13 Years later"), lastStory=arrange([B,K,A,P,S]), oldHome=home.replaceAll("15 ปี","13 ปี").replace('"AirAsia",','"AirAsia","Agoda",').replace(',"DASTA"]',"]")
     assert.ok(home.includes('"UNDP","DASTA"]'))
     put("page:our-story",oldStory,"");put("settings:main",oldHome,"")
     await fresh().readDocs();await fresh().readDocs()

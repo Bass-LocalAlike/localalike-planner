@@ -145,7 +145,7 @@ for (const lang of ["en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const 
 }
 const impact = render(["impacts"], "lang=th").html;
 assert.equal(impact.match(/\/site-assets\/sdg\//g).length, 7);
-assert.ok(impact.includes("has not been approved by the United Nations"));
+assert.ok(impact.includes("ไม่ได้รับการอนุมัติจากสหประชาชาติ") && render(["impacts"], "lang=en").html.includes("has not been approved by the United Nations"));
 assert.ok(impact.includes("582/27 ซอยโพธิ์ปั้น") && !/79\/1 |22\/204/.test(impact));
 for (const lang of ["th", "en", "ja"]) {
   const contact = render(["contact"], "lang=" + lang).html;
@@ -206,3 +206,21 @@ for (const slug of ["goods", "food", "service"]) {
   assert.equal((html.split("<main")[1].split("</main>")[0].match(/<img /g) || []).length, page.sections.flat().filter((b) => b.type === "image").length, slug + " photos");
 }
 assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.includes("tiles-6 tiles-short"));
+
+// ---------- Page copy in every language ----------
+{
+  const { CONTENT, CONTENT_ENGLISH, CONTENT_FROM_THAI } = await import("../lib/website/translations-content.ts"), { keepThaiWords } = await import("../lib/website/language.ts");
+  for (const [lang, lines] of Object.entries(CONTENT)) assert.ok(lines.length === CONTENT_ENGLISH.length && lines.every((line) => line.trim()), lang + " has a line for every text");
+  assert.ok(Object.values(CONTENT_FROM_THAI).every((text) => CONTENT_ENGLISH.includes(text)));
+  const THAI = /[\u0E00-\u0E7F]/, words = (html) => html.split("<main")[1].split("</main>")[0].replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").split(/<[^>]*>/).map((text) => text.trim()).filter(Boolean);
+  for (const path of paths) {
+    const english = new Set(words(render(path, "lang=en").html));
+    for (const text of english) assert.ok(!THAI.test(text.replace(/฿/g, "")) || text.startsWith("#"), path.join("/") + " Thai on the English page: " + text);
+    for (const lang of ["th", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const text of words(render(path, "lang=" + lang).html)) {
+      if (lang !== "th") assert.ok(!THAI.test(text.replace(/฿/g, "")) || text.startsWith("#"), path.join("/") + " " + lang + " Thai left: " + text);
+      // Names may stay the same; a sentence may not.
+      if (english.has(text) && text.split(" ").length > 6 && !text.startsWith("#")) assert.ok(/^582\/27|^Ban Mae Klang Luang, /.test(text), path.join("/") + " " + lang + " English left: " + text);
+    }
+  }
+  assert.equal(keepThaiWords("<p>ร่วมกิจกรรมกับหมู่บ้านม้ง</p>"), "<p><la-t>ร่วม<la-w>กิจกรรม</la-w><wbr>กับ<la-w>หมู่บ้าน</la-w><wbr>ม้ง</la-t></p>");
+}

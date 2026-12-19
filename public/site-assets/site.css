@@ -1046,7 +1046,7 @@ html {
   --radius: 18px;
 }
 body {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 main,
 .mast {
