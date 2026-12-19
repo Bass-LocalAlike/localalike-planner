@@ -4591,3 +4591,8 @@ a.camp-card:hover {
     overflow-wrap: normal;
   }
 }
+
+/* Keep the last footer line above the chat button. */
+.foot-base {
+  margin-bottom: 44px;
+}
