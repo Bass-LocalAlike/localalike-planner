@@ -27,7 +27,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "16";
+export const ASSET_VERSION = "17";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -375,7 +375,7 @@ function brief(ctx: RenderContext, kind: string, trip?: Trip) {
   <label class="field">Travel date<input type="date" name="date" min="${trip?.group && trip.group.start>ctx.today?trip.group.start:dayAfter(ctx.today)}" max="${trip?.group?.end||'2099-12-31'}" required></label>
   <label class="field">Travellers<input name="guests" type="number" min="1" max="${trip?.group?.variants[0].bands.at(-1)?.split("-").pop()||10000}" value="1" required></label>
   <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}></textarea></label>${extrasField()}
-  <button class="btn btn-brand">ส่งคำขอ · Submit</button></form></details>`;
+  <button class="btn btn-brand">Submit request</button></form></details>`;
 }
 const briefs = (ctx: RenderContext) =>
   `<div id="plan" class="briefs">${brief(ctx, "private")}${brief(ctx, "corporate")}</div>`;
@@ -568,8 +568,8 @@ ${extrasField()}
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
 <p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
 ${request ? "" : `<ol class="book-steps">${[ctx.signIn ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
-<button class="btn btn-brand" type="submit">${interest ? "แสดงความสนใจ · Show your interest" : request ? "ขอจอง · Request booking" : "จองและชำระเงิน"}</button>
-<p class="book-fine">${interest ? `เริ่มชำระเมื่อครบ ${trip.minimum} คน · No payment now` : request ? "ยังไม่ต้องชำระเงิน · No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
+<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
+<p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : request ? "No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {

@@ -23,8 +23,8 @@ const crumb=full.all.find(n=>n.props?.className==='company-breadcrumb');assert.e
 const page='Studio',restricted=render(page,p=>p===page,true);assert.equal(links(restricted).length,1);assert.equal(restricted.all.filter(n=>n.props?.className==='company-nav-toggle').length,1);assert.ok(restricted.all.some(n=>String(n.props?.className||'').includes('mobile-open')));
 // Icon-only sidebar: a section icon expands the sidebar instead of navigating.
 const icons=render('My Tasks',()=>true,false,true);assert.ok(icons.all.some(n=>String(n.props?.className||'').includes('company-navigation collapsed')));icons.all.find(n=>n.props?.className==='company-nav-toggle').props.onClick();assert.equal(icons.toggled,1);
-// The assistant lives in the sidebar footer and the phone top bar, not in a floating button.
-const ask=full.all.filter(n=>n.type==='button'&&['company-ask-ari','company-ai-command'].includes(n.props.className));assert.equal(ask.length,2);ask[0].props.onClick();assert.equal(opened,1);
+// The assistant is the floating button alone: no second entry in the sidebar or the phone top bar.
+const ask=full.all.filter(n=>n.type==='button'&&['company-ask-ari','company-ai-command'].includes(n.props.className));assert.equal(ask.length,0);
 console.log('PASS single sidebar, section defaults, permission-filtered pages, icon-only mode, mobile drawer and assistant entry');
 const marketing=menuModule.exports.COMPANY_MENU.find(g=>g.id==='marketing');assert.ok(marketing);
 const sections=menuModule.exports.menuSections('marketing',menuModule.exports.MENU_ITEMS),categorized=sections.flatMap(s=>s.items.map(i=>i.page));

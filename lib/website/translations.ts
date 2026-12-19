@@ -474,7 +474,7 @@ export const TRANSLATIONS: Record<Exclude<LanguageCode, "th" | "en">, Record<str
     "Explore more trips": "他のツアーを見る",
     "Contact us on LINE": "LINEでお問い合わせ",
     "Ask on LINE": "LINEで質問する",
-    "Email us": "メールで問い合わせ",
+    "Email us": "メールで質問",
     "More trips nearby": "近くの他のツアー",
     "Travel journal": "トラベルジャーナル",
     "Upcoming": "予定のツアー",

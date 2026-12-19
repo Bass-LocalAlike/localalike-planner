@@ -1,19 +1,17 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {LogOut,Mail,Menu,PanelLeftClose,PanelLeftOpen,Search,ShieldCheck,Sparkles,Star,X} from 'lucide-react';
+import {LogOut,Mail,Menu,PanelLeftClose,PanelLeftOpen,Search,ShieldCheck,Star,X} from 'lucide-react';
 import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
 import './compact-chrome.css';
-import {useCoordinatorChat} from '../workforce/coordinator-chat-provider';
 import {AppearanceControl} from '../appearance';
 import {MENU_ITEMS,sidebarSectionFor,sidebarSections} from './company-menu';
 
 type Props={editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
 type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
 
-/** One sidebar for the whole back office: sections of pages, page search, and the assistant in the footer. */
+/** One sidebar for the whole back office: sections of pages, and page search. The assistant floats on its own. */
 export default function CompanyNavigation({editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
- const coordinatorChat=useCoordinatorChat();
  const activeSection=sidebarSectionFor(activePage);
  const [openSections,setOpenSections]=useState<Record<string,boolean>>({});
  const [search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
@@ -46,7 +44,6 @@ export default function CompanyNavigation({editorProjects=[],activePage,pageTitl
  function go(page:string){closeDrawer();onNavigate(page);setSearch('');setSearchOpen(false);}
  function toggleFavourite(page:string){setFavourites(rows=>rows.includes(page)?rows.filter(value=>value!==page):[...rows,page].slice(-12));}
  function toggleSection(id:string){if(iconOnly){setOpenSections(current=>({...current,[id]:true}));onCollapse();return;}setOpenSections(current=>({...current,[id]:!isOpen(id)}));}
- function askAssistant(){closeDrawer();coordinatorChat.openChat?.();}
  function trapFocus(event:React.KeyboardEvent<HTMLElement>){if(event.key!=='Tab'||!mobileOpen)return;const nodes=Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button,a[href]')||[]).filter(node=>node.offsetParent!==null),first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
 
  function row(item:Item,context=false){
@@ -70,7 +67,6 @@ export default function CompanyNavigation({editorProjects=[],activePage,pageTitl
    <nav className="company-breadcrumb" aria-label="Breadcrumb"><span>{activeSection.label}</span><ChevronRight aria-hidden="true"/><strong aria-current="page">{pageTitle}</strong></nav>
    <div className="company-header-actions">
     <button ref={searchTriggerRef} type="button" className="company-search-trigger" aria-label="Search pages" title="Search pages (Ctrl K)" onClick={()=>setSearchOpen(true)}><Search aria-hidden="true"/></button>
-    {coordinatorChat.available&&<button type="button" className="company-ai-command" aria-label="Ask Ari" title="Ask Ari" onClick={askAssistant}><Sparkles aria-hidden="true"/></button>}
     <AppearanceControl/>
     {utilities}
     <details className="company-account" ref={accountRef} onToggle={event=>{if(event.currentTarget.open)announce('account');}}><summary aria-label="Account menu" title={userEmail||'Account'}>{initials}</summary><div><strong>{userName||'Your account'}</strong><small>{userEmail}</small>{editorProjects.map((id,i)=><a key={id} href={'/studio/project?project='+encodeURIComponent(id)}>Project Studio{editorProjects.length>1?' '+(i+1):''}</a>)}<a href="/signout-with-chatgpt?return_to=%2F" onClick={event=>{event.preventDefault();void signOut({callbackUrl:'/sign-in'}).catch(()=>{location.href='/signout-with-chatgpt?return_to=%2F';});}}><LogOut aria-hidden="true"/>Sign out</a></div></details>
@@ -95,7 +91,6 @@ export default function CompanyNavigation({editorProjects=[],activePage,pageTitl
     })}
    </nav>
    <footer className="company-sidebar-foot">
-    {coordinatorChat.available&&<button type="button" className="company-ask-ari" onClick={askAssistant} title={iconOnly?'Ask Ari':undefined} aria-label={iconOnly?'Ask Ari':undefined}><Sparkles aria-hidden="true"/><span>Ask Ari<small>Your work assistant</small></span></button>}
     <div className="company-sidebar-links"><a href="/privacy"><ShieldCheck aria-hidden="true"/>Privacy</a><a href="mailto:bass@localalike.com?subject=Dashboard%3A%20Issue%20Report"><Mail aria-hidden="true"/>Report issue</a></div>
    </footer>
   </aside>
