@@ -1,0 +1,8 @@
+<svg width="156" height="56" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 56" role="img" aria-label="Agoda">
+  <text x="78" y="31" text-anchor="middle" fill="#1A1A1A" font-family="Manrope,Poppins,system-ui,sans-serif" font-weight="800" font-size="27" letter-spacing="-0.8">agoda</text>
+  <circle cx="42" cy="44" r="4.5" fill="#E63B2E"/>
+  <circle cx="60" cy="44" r="4.5" fill="#F5A623"/>
+  <circle cx="78" cy="44" r="4.5" fill="#38B249"/>
+  <circle cx="96" cy="44" r="4.5" fill="#7B5EA7"/>
+  <circle cx="114" cy="44" r="4.5" fill="#2E8BC0"/>
+</svg>

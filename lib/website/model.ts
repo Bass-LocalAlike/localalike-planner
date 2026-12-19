@@ -10,7 +10,33 @@ export type Block =
 export type TripOption = { label: string; price: number };
 /** online = pay on this site (Stripe); link = send to bookingUrl; enquiry = contact buttons only. */
 export type BookingMode = "online" | "link" | "enquiry";
-export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
+export const LANGUAGE_CODES = ["th", "en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"] as const;
+export type LanguageCode = (typeof LANGUAGE_CODES)[number];
+export type LanguageMeta = { code: LanguageCode; short: string; nativeName: string; englishName: string; locale: string };
+export const LANGUAGES: LanguageMeta[] = [
+  { code: "th", short: "TH", nativeName: "ไทย", englishName: "Thai", locale: "th-TH" },
+  { code: "en", short: "EN", nativeName: "English", englishName: "English", locale: "en-US" },
+  { code: "ko", short: "KO", nativeName: "한국어", englishName: "Korean", locale: "ko-KR" },
+  { code: "vi", short: "VI", nativeName: "Tiếng Việt", englishName: "Vietnamese", locale: "vi-VN" },
+  { code: "ms", short: "MS", nativeName: "Bahasa Melayu", englishName: "Malay", locale: "ms-MY" },
+  { code: "zh", short: "ZH", nativeName: "中文", englishName: "Chinese", locale: "zh-CN" },
+  { code: "ja", short: "JA", nativeName: "日本語", englishName: "Japanese", locale: "ja-JP" },
+  { code: "hi", short: "HI", nativeName: "हिन्दी", englishName: "Hindi", locale: "hi-IN" },
+  { code: "ru", short: "RU", nativeName: "Русский", englishName: "Russian", locale: "ru-RU" },
+];
+export type LanguageSetting = { code: LanguageCode; enabled: boolean; label?: string; overrides?: Record<string, string> };
+export const DEFAULT_LANGUAGES: LanguageSetting[] = LANGUAGES.map((l) => ({ code: l.code, enabled: true }));
+export type TripTranslation = { title?: string; description?: string; place?: string; kind?: string };
+export const isLanguageCode = (value: unknown): value is LanguageCode => typeof value === "string" && (LANGUAGE_CODES as readonly string[]).includes(value);
+export function enabledLanguages(settings?: Settings): LanguageSetting[] {
+  const configured = settings?.languages?.length ? settings.languages : DEFAULT_LANGUAGES;
+  const byCode = new Map(configured.map((l) => [l.code, l]));
+  const merged = LANGUAGES.map((meta) => byCode.get(meta.code) || { code: meta.code, enabled: true });
+  const active = merged.filter((l) => l.enabled);
+  return active.length ? active : [{ code: "en", enabled: true }];
+}
+
+export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 export type Post = { slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 export type Settings = {
@@ -24,6 +50,7 @@ export type Settings = {
   story: { heading: string; quote: string; text: string; image: string; imageAlt: string };
   partners: string[];
   contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string };
+  languages?: LanguageSetting[];
 };
 export type DocKind = "settings" | "trip" | "post" | "page";
 export type DocData = Settings | Trip | Post | Page;
@@ -61,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
   story: { heading: "เริ่มจากคำถามเดียว", quote: "ทำไมคนต้องทิ้งบ้านเกิด เพื่อมาทำงานในกรุงเทพฯ?", text: "คำถามนั้นคือจุดเริ่มต้นของ Local Alike กิจการเพื่อสังคมที่ช่วยให้ชุมชนเติบโตจากภายในผ่านการท่องเที่ยวโดยชุมชน เราทำงานเคียงข้างคนในพื้นที่ เปลี่ยนวัฒนธรรม ภูมิปัญญา และวิถีชีวิต ให้เป็นประสบการณ์เดินทางที่มีความหมาย\n\nเมื่อชุมชนอยู่ดีได้ที่บ้าน การเดินทางก็เป็นมากกว่าทริป", image: CDN + "48c780f4-0852-4cd6-aaab-d40ac4eeddd1/PR_Local+Alike_13+%282%29.jpg", imageAlt: "ชายสูงวัยและหญิงสาวนั่งทำร่มกระดาษด้วยกันในเพิงไม้" },
   partners: ["AirAsia", "Agoda", "Pernod Ricard", "ตลาดหลักทรัพย์แห่งประเทศไทย", "UNDP"],
   contact: { email: "booking@localalike.com", phone: "+66645598636", line: "https://lin.ee/zF0VAOe", facebook: "https://www.facebook.com/LocalAlike/", instagram: "https://www.instagram.com/localalike/", address: "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400" },
+  languages: DEFAULT_LANGUAGES,
 };
 
 // ---------- validation ----------
@@ -117,7 +145,26 @@ export function validateTrip(value: unknown): Trip {
   });
   const options = list(v.options, "Dates and prices", 40, (raw, i) => { const o = record(raw, "Option"); const price = Number(o.price); if (!Number.isFinite(price) || price < 0 || price > 10000000) throw new ContentError(`Price ${i + 1} must be a number.`); return { label: text(o.label, `Option ${i + 1}`, 120), price: Math.round(price * 100) / 100 }; }).filter((o) => o.label || o.price);
   const prices = (rates.length?rates:options).map((o) => o.price).filter((p) => p > 0);
-  return { minimum, rates, slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
+  let translations: Partial<Record<LanguageCode, TripTranslation>> | undefined;
+  if (isRecord(v.translations)) {
+    const clean: Partial<Record<LanguageCode, TripTranslation>> = {};
+    for (const code of LANGUAGE_CODES) {
+      const raw = v.translations[code];
+      if (!isRecord(raw)) continue;
+      const entry: TripTranslation = {};
+      const tTitle = text(raw.title, `${code} title`, 200);
+      const tDesc = text(raw.description, `${code} description`, 20000);
+      const tPlace = text(raw.place, `${code} community`, 80);
+      const tKind = text(raw.kind, `${code} type`, 40);
+      if (tTitle) entry.title = tTitle;
+      if (tDesc) entry.description = tDesc;
+      if (tPlace) entry.place = tPlace;
+      if (tKind) entry.kind = tKind;
+      if (Object.keys(entry).length) clean[code] = entry;
+    }
+    if (Object.keys(clean).length) translations = clean;
+  }
+  return { ...(translations ? { translations } : {}), minimum, rates, slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
 }
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
@@ -127,6 +174,29 @@ export function validatePost(value: unknown): Post {
 export function validatePage(value: unknown): Page {
   const v = record(value, "Page");
   return { slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), group: text(v.group, "Group", 30) || "main", sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+}
+function validateLanguages(value: unknown): LanguageSetting[] {
+  if (value === undefined || value === null) return DEFAULT_LANGUAGES;
+  if (!Array.isArray(value)) throw new ContentError("Languages must be a list.");
+  const byCode = new Map<LanguageCode, LanguageSetting>();
+  for (const raw of value) {
+    if (!isRecord(raw) || !isLanguageCode(raw.code)) continue;
+    const label = text(raw.label, `${raw.code} label`, 40);
+    let overrides: Record<string, string> | undefined;
+    if (isRecord(raw.overrides)) {
+      const clean: Record<string, string> = {};
+      for (const [k, val] of Object.entries(raw.overrides)) {
+        const key = text(k, "Override key", 200);
+        const mapped = text(val, "Override value", 600);
+        if (key && mapped) clean[key] = mapped;
+      }
+      if (Object.keys(clean).length) overrides = clean;
+    }
+    byCode.set(raw.code, { code: raw.code, enabled: raw.enabled !== false, ...(label ? { label } : {}), ...(overrides ? { overrides } : {}) });
+  }
+  const merged = LANGUAGES.map((m) => byCode.get(m.code) || { code: m.code, enabled: true });
+  if (!merged.some((l) => l.enabled)) merged.find((l) => l.code === "en")!.enabled = true;
+  return merged;
 }
 export function validateSettings(value: unknown): Settings {
   const v = record(value, "Settings"), hero = record(v.hero, "Hero"), banner = record(v.banner, "Banner"), story = record(v.story, "Story"), contact = record(v.contact, "Contact");
@@ -141,6 +211,7 @@ export function validateSettings(value: unknown): Settings {
     story: { heading: text(story.heading, "Story heading", 120), quote: text(story.quote, "Story quote", 240), text: text(story.text, "Story text", 3000), image: safeUrl(story.image, "Story photo", "image"), imageAlt: text(story.imageAlt, "Story photo description", 300) },
     partners: list(v.partners, "Partners", 40, (p, i) => text(p, `Partner ${i + 1}`, 80, true)),
     contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400) },
+    languages: validateLanguages(v.languages),
   };
 }
 export function validateDoc(kind: DocKind, value: unknown): DocData {

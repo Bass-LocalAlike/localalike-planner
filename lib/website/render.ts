@@ -1,14 +1,18 @@
-import { localize } from "./language";
+import { localize, localizeTrip, resolveLanguage } from "./language";
+import { getPolicyDoc, POLICY_ALIASES, type PolicySlug } from "./policies";
 import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
 import { PROVINCES, provinceOf, tripsByProvince } from "./map";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
 import {
+  LANGUAGES,
   MAX_GUESTS,
   bookableOptions,
+  enabledLanguages,
   upcomingDepartures,
   type Block,
+  type LanguageCode,
   type Page,
   type Post,
   type Settings,
@@ -19,11 +23,15 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "8";
+export const ASSET_VERSION = "9";
 
 export type RenderContext = {
+  lang?: LanguageCode;
   thai?: boolean;
   switchQuery?: string;
+  queryBase?: string;
+  acceptLanguage?: string | null;
+  cookieLang?: string | null;
   site: Site;
   base: string;
   today: string;
@@ -155,7 +163,15 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
-<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol></defs></svg>`;
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
+<symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="10" r="6"/><path d="M15 9.2a6 6 0 1 1-4.8 9.6"/><path d="M9 7v6M7.5 10h3"/></symbol>
+<symbol id="i-fund" viewBox="0 0 24 24"><path d="M12 21c-4.5-3.2-8-6.4-8-10.3A4.7 4.7 0 0 1 12 7.5a4.7 4.7 0 0 1 8 3.2c0 3.9-3.5 7.1-8 10.3Z"/></symbol>
+<symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 10 12 5l10 5-10 5Z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+<symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.5L17 21l-1.5-7.5"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></symbol></defs></svg>`;
 
 const NAV: [
   key: string,
@@ -178,6 +194,45 @@ const NAV: [
 const phoneLabel = (phone: string) =>
   phone.replace(/^\+66/, "0").replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 
+const PARTNER_LOGOS: { match: RegExp; src: string; alt: string }[] = [
+  { match: /airasia/i, src: "/site-assets/partners/airasia.svg", alt: "AirAsia" },
+  { match: /agoda/i, src: "/site-assets/partners/agoda.svg", alt: "Agoda" },
+  { match: /pernod/i, src: "/site-assets/partners/pernod-ricard.svg", alt: "Pernod Ricard" },
+  { match: /ตลาดหลักทรัพย์|stock exchange of thailand|\bset\b/i, src: "/site-assets/partners/set.svg", alt: "ตลาดหลักทรัพย์แห่งประเทศไทย" },
+  { match: /\bundp\b/i, src: "/site-assets/partners/undp.svg", alt: "UNDP" },
+];
+function partnerItem(name: string) {
+  const logo = PARTNER_LOGOS.find((p) => p.match.test(name));
+  if (!logo) return `<li class="partner-text">${esc(name)}</li>`;
+  return `<li class="partner-item"><img class="partner-logo" src="${logo.src}" alt="${esc(logo.alt)}" height="36"></li>`;
+}
+
+function actionButton(ctx: RenderContext, label: string, href: string) {
+  if (/contact\s*hr/i.test(label) || /mailto:hr@localalike\.com/i.test(href)) {
+    return `<a class="btn btn-soft hr-mail" href="${link(ctx, href)}" aria-label="Contact HR" title="Contact HR">✉️</a>`;
+  }
+  return `<a class="btn btn-soft" href="${link(ctx, href)}"${external(href)}>${esc(label)}</a>`;
+}
+
+const IMPACT_STAT_MATCHERS: { match: RegExp; value: string; unit: string; icon: string }[] = [
+  { match: /120\.png|120\s*million/i, value: "120M", unit: "THB", icon: "coins" },
+  { match: /20\s*million|70\+%284%29/i, value: "20M", unit: "THB", icon: "fund" },
+  { match: /250\+|70\+%286%29/i, value: "250+", unit: "Communities", icon: "cap" },
+  { match: /1,?500\s*people|70\+%285%29/i, value: "1,500", unit: "People", icon: "users" },
+  { match: /50\+\s*communities|70\+%281%29/i, value: "50+", unit: "Communities", icon: "spark" },
+  { match: /300\s*communities|over 300|70\+%282%29/i, value: "300+", unit: "Communities", icon: "award" },
+];
+function matchImpactStat(src: string, alt: string) {
+  const hay = `${src} ${alt}`;
+  return IMPACT_STAT_MATCHERS.find((m) => m.match.test(hay)) || null;
+}
+
+function langHref(ctx: RenderContext, code: LanguageCode) {
+  const q = new URLSearchParams(ctx.queryBase || "");
+  q.set("lang", code);
+  return "?" + esc(q.toString());
+}
+
 export function layout(
   ctx: RenderContext,
   page: {
@@ -187,6 +242,7 @@ export function layout(
     path: string;
     body: string;
     image?: string;
+    editorial?: boolean;
   },
 ): string {
   const { settings, pages } = ctx.site,
@@ -204,23 +260,39 @@ export function layout(
     ctx.origin +
     ctx.base +
     (page.path === "/" ? (ctx.base ? "" : "/") : page.path);
-  const markup = `<!DOCTYPE html><html lang="${ctx.thai ? "th" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const activeLang: LanguageCode = ctx.lang || (ctx.thai ? "th" : "en");
+  const enabled = enabledLanguages(settings);
+  const currentMeta = LANGUAGES.find((l) => l.code === activeLang) || LANGUAGES[1];
+  const currentLabel = enabled.find((l) => l.code === activeLang)?.label || currentMeta.short;
+  const langLinks = enabled.map((item) => {
+    const meta = LANGUAGES.find((l) => l.code === item.code)!;
+    const textLabel = item.label || meta.nativeName;
+    const isCurrent = item.code === activeLang;
+    return `<a href="${langHref(ctx, item.code)}" hreflang="${item.code}" data-lang-choice="${item.code}"${isCurrent ? ' aria-current="true"' : ""}><span>${esc(textLabel)}</span><small>${meta.short}</small></a>`;
+  }).join("");
+  const bodyClass = page.active === "home" ? "landing" : page.editorial ? "inner page-editorial" : "inner";
+  const legalLinks = [
+    `<a href="${link(ctx, "/privacy-policy")}">นโยบายความเป็นส่วนตัว (PDPA)</a>`,
+    `<a href="${link(ctx, "/cookie-policy")}">นโยบายคุกกี้</a>`,
+    `<a href="${link(ctx, "/do-not-sell")}">ไม่ขายข้อมูล / สิทธิความเป็นส่วนตัว</a>`,
+  ];
+  const markup = `<!DOCTYPE html><html lang="${activeLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(page.description)}">
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="website">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg"></head><body class="${page.active === "home" ? "landing" : "inner"}">${SPRITE}
+<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg"></head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
-<nav aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">ค้นหาทริป</a><a href="${link(ctx, "/map")}">แผนที่</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/update")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
-<a class="language" hreflang="${ctx.thai ? "en" : "th"}" href="?${esc(ctx.switchQuery)}" aria-label="${ctx.thai ? "English" : "ภาษาไทย"}">${ctx.thai ? "EN" : "TH"}</a><a class="mine" href="/api/site/requests"${page.active === "my-trips" ? ' aria-current="page"' : ""}>${icon("bag")} My trips</a><a class="btn btn-brand" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a>
-<details class="menu"><summary aria-label="เมนู">${icon("menu")}</summary><nav><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav></details></header>
+<nav class="mast-nav" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">ค้นหาทริป</a><a href="${link(ctx, "/map")}">แผนที่</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/update")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
+<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a><a class="mine" href="/api/site/requests"${page.active === "my-trips" ? ' aria-current="page"' : ""}>${icon("bag")} My trips</a><button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
+<div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div><nav class="mobile-links" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav><div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">จองทริป ${icon("arrow")}</a><a class="btn btn-soft" href="/api/site/requests">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
-${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", go("our-story", "impacts", "service", "update", "contact"))}${foot("โครงการของเรา", extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`))}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-<script src="/site-assets/language.js?v=5" defer></script><script src="/site-assets/site.js?v=1" defer></script></body></html>`;
-  return localize(markup, !!ctx.thai);
+${foot("เที่ยวกับเรา", [...go("trips", "map", "food", "goods"), '<a href="/api/site/requests">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", go("our-story", "impacts", "service", "update", "contact"))}${foot("โครงการ", extra.map((p) => `<a href="${link(ctx, "/" + p.slug)}">${esc(p.title)}</a>`))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
+<script src="/site-assets/language.js?v=6" defer></script><script src="/site-assets/site.js?v=2" defer></script></body></html>`;
+  return localize(markup, activeLang, settings);
 }
 
 const head = (title: string, more = "") =>
@@ -341,7 +413,7 @@ ${
         .join("")}</div></section>`
     : ""
 }
-${s.partners.length ? `<section class="partners" aria-label="พันธมิตร"><h2 class="partners-label">พันธมิตรของเรา</h2><ul>${s.partners.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></section>` : ""}
+${s.partners.length ? `<section class="partners" aria-label="พันธมิตร"><h2 class="partners-label">พันธมิตรของเรา</h2><ul>${s.partners.map((p) => partnerItem(p)).join("")}</ul></section>` : ""}
 ${contactPanel(ctx)}`;
   return {
     status: 200,
@@ -496,9 +568,10 @@ function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {
 
 function tripDetail(
   ctx: RenderContext,
-  trip: Trip,
+  rawTrip: Trip,
   query: URLSearchParams,
 ): Rendered {
+  const trip = localizeTrip(rawTrip, ctx.lang || (ctx.thai ? "th" : "en"));
   const c = ctx.site.settings.contact,
     photos = trip.images.map(safeImage).filter(Boolean),
     subject = encodeURIComponent(`สอบถามทริป: ${trip.title}`);
@@ -546,7 +619,7 @@ function sectionsHtml(ctx: RenderContext, sections: Block[][]) {
       : b.type === "text"
         ? lite(ctx, b.text)
         : b.type === "button"
-          ? `<a class="btn btn-soft" href="${link(ctx, b.href)}"${external(b.href)}>${esc(b.label)}</a>`
+          ? actionButton(ctx, b.label, b.href)
           : safeImage(b.src)
             ? `<img loading="lazy" src="${esc(image(b.src, 1000))}" alt="${esc(b.alt)}">`
             : b.alt
@@ -642,7 +715,7 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
         while (end < list.length && list[end].type === "text" && (list[end] as Said).text.length < 170 && !(list[end] as Said).text.includes("\n")) end++;
         if (end - i >= 3) { out.push(`<ul>${list.slice(i, end).map((b) => `<li>${lite(ctx, (b as Said).text).replace(/^<p>|<\/p>$/g, "")}</li>`).join("")}</ul>`); i = end; continue; }
         const b = list[i++];
-        out.push(b.type === "heading" ? `<h${b.level}${b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>` : b.type === "text" ? lite(ctx, b.text) : b.type === "button" ? `<a class="btn btn-soft" href="${link(ctx, b.href)}"${external(b.href)}>${esc(b.label)}</a>` : img(b));
+        out.push(b.type === "heading" ? `<h${b.level}${b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>` : b.type === "text" ? lite(ctx, b.text) : b.type === "button" ? actionButton(ctx, b.label, b.href) : img(b));
       }
       return out.join("");
     };
@@ -669,8 +742,17 @@ function storyHtml(ctx: RenderContext, sections: Block[][]) {
       }
       if (even && groups.every((g) => g.head.text.length <= 40 && g.more.length === 1 && brief1(g.more[0])))
         return `<section class="story-sec">${title}<ul class="people">${groups.map((g) => `<li>${img(g.photo, 500)}<h3>${esc(g.head.text)}</h3><p>${esc((g.more[0] as Said).text)}</p></li>`).join("")}</ul></section>`;
-      if (even && groups.every((g) => !g.more.length))
+      if (even && groups.every((g) => !g.more.length)) {
+        const hasImpactStats = groups.some((g) => matchImpactStat(g.photo.src, g.photo.alt));
+        if (hasImpactStats) {
+          return `<section class="story-sec">${title}<ul class="facts impact-stats">${groups.map((g) => {
+            const stat = matchImpactStat(g.photo.src, g.photo.alt);
+            if (!stat) return `<li>${img(g.photo, 500)}<p>${esc(g.head.text)}</p></li>`;
+            return `<li class="impact-stat"><span class="impact-stat-ico">${icon(stat.icon)}</span><div class="impact-stat-num"><strong>${esc(stat.value)}</strong><span>${esc(stat.unit)}</span></div><p>${esc(g.head.text)}</p></li>`;
+          }).join("")}</ul></section>`;
+        }
         return `<section class="story-sec">${title}<ul class="facts">${groups.map((g) => `<li>${img(g.photo, 500)}<p>${esc(g.head.text)}</p></li>`).join("")}</ul></section>`;
+      }
       const folds = rest.findIndex((b) => b.type === "heading" && b.level === 4);
       if (!images.length && size > 3000 && heads.length >= 4 && folds > 0) {
         const intro = rest.slice(0, folds), from = intro.findIndex((b) => b.type === "text"), parts: { name: string; body: Block[] }[] = [];
@@ -741,6 +823,7 @@ function contentPage(ctx: RenderContext, page: Page): Rendered {
       path: "/" + page.slug,
       body,
       image: firstImage(page.sections),
+      editorial: true,
     }),
   };
 }
@@ -813,16 +896,43 @@ function notFound(ctx: RenderContext): Rendered {
 }
 
 /** `segments` is the path after the site base, e.g. [] for home or ["trips","p","slug"]. */
+function policyPage(ctx: RenderContext, slug: PolicySlug): Rendered {
+  const lang: LanguageCode = ctx.lang || (ctx.thai ? "th" : "en");
+  const doc = getPolicyDoc(slug, lang, ctx.site.settings.contact);
+  const policyNav = `<nav class="policy-nav" aria-label="นโยบายและกฎหมาย"><a href="${link(ctx, "/privacy-policy")}"${slug === "privacy-policy" ? ' aria-current="page"' : ""}>นโยบายความเป็นส่วนตัว (PDPA)</a><a href="${link(ctx, "/cookie-policy")}"${slug === "cookie-policy" ? ' aria-current="page"' : ""}>นโยบายคุกกี้</a><a href="${link(ctx, "/do-not-sell")}"${slug === "do-not-sell" ? ' aria-current="page"' : ""}>ไม่ขายข้อมูล / สิทธิความเป็นส่วนตัว</a></nav>`;
+  const sections = doc.sections.map((s) =>
+    `<section class="story-sec policy-sec"><h2>${esc(s.heading)}</h2>${s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${s.bullets?.length ? `<ul>${s.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}</section>`
+  ).join("");
+  const body = `<header class="page-head policy-head"><span class="eyebrow">${icon("shield")} ${esc(doc.eyebrow)}</span><h1>${esc(doc.title)}</h1><p class="policy-meta">${esc(doc.updated)}</p><p class="policy-lead">${esc(doc.summary)}</p>${policyNav}</header>${sections}${contactPanel(ctx)}`;
+  return {
+    status: 200,
+    html: layout(ctx, {
+      title: doc.title,
+      description: doc.summary,
+      active: slug,
+      path: "/" + slug,
+      body,
+      editorial: true,
+    }),
+  };
+}
+
 export function renderSite(
   ctx: RenderContext,
   segments: string[],
   query: URLSearchParams,
 ): Rendered {
-  const thai = query.get("lang") === "th",
-    toggle = new URLSearchParams(query);
+  const lang = resolveLanguage(query.get("lang"), ctx.cookieLang, ctx.acceptLanguage, ctx.site.settings);
+  const thai = lang === "th";
+  const baseQuery = new URLSearchParams(query);
+  baseQuery.delete("lang");
+  const toggle = new URLSearchParams(baseQuery);
   toggle.set("lang", thai ? "en" : "th");
-  ctx = { ...ctx, thai, switchQuery: toggle.toString() };
+  ctx = { ...ctx, lang, thai, switchQuery: toggle.toString(), queryBase: baseQuery.toString() };
   const [first, second, third] = segments;
+  if (segments.length === 1 && Object.hasOwn(POLICY_ALIASES, first)) {
+    return policyPage(ctx, POLICY_ALIASES[first]);
+  }
   if (!first) return home(ctx);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
   if (first === "map" && !second) return mapPage(ctx, query);

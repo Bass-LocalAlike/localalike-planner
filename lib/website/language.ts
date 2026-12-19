@@ -1,4 +1,7 @@
 import { PROVINCES } from "./map";
+import { enabledLanguages, isLanguageCode, type LanguageCode, type Settings, type Trip } from "./model";
+import { TRANSLATIONS } from "./translations";
+
 
 // Exact interface labels. Untranslated CMS content retains the original wording.
 const en: Record<string, string> = {
@@ -21,7 +24,16 @@ const en: Record<string, string> = {
   แผนที่: "Map",
   เที่ยวกับเรา: "Travel with us",
   "เกี่ยวกับ Local Alike": "About Local Alike",
-  โครงการของเรา: "Our projects",
+  โครงการ: "Projects",
+  นโยบายและกฎหมาย: "Legal & Privacy",
+  "นโยบายความเป็นส่วนตัว (PDPA)": "Privacy Policy (PDPA)",
+  นโยบายคุกกี้: "Cookie Policy",
+  "ไม่ขายข้อมูล / สิทธิความเป็นส่วนตัว": "Do Not Sell / Privacy Rights",
+  ภาษา: "Language",
+  ก่อนหน้า: "Previous",
+  ถัดไป: "Next",
+  "Open an existing profile": "Open an existing profile",
+
   อาหาร: "Food",
   สินค้า: "Local goods",
   พัฒนาชุมชน: "Community development",
@@ -242,35 +254,120 @@ const th: Record<string, string> = {
   "Featured experiences": "ทริปชุมชน",
   "Local encounters": "พบคนท้องถิ่น",
   "Travel journal": "บันทึกการเดินทาง",
+  "Legal & Privacy": "นโยบายและกฎหมาย",
+  "Privacy Policy (PDPA)": "นโยบายความเป็นส่วนตัว (PDPA)",
+  "Cookie Policy": "นโยบายคุกกี้",
+  "Do Not Sell / Privacy Rights": "ไม่ขายข้อมูล / สิทธิความเป็นส่วนตัว",
+  "Open an existing profile": "เปิดโปรไฟล์เดิม",
+  Connect: "เชื่อมต่อ",
+  Language: "ภาษา",
+  Menu: "เมนู",
 };
-export function localize(html: string, thai: boolean) {
-  const labels = thai ? th : en;
+/** Parse Accept-Language header and match against enabled languages (fallback: "en"). */
+export function detectLanguage(acceptLanguage: string | null | undefined, settings?: Settings): LanguageCode {
+  const allowed = new Set(enabledLanguages(settings).map((l) => l.code));
+  if (acceptLanguage) {
+    const prefs = acceptLanguage
+      .split(",")
+      .map((part) => {
+        const [rawTag, ...params] = part.trim().split(";");
+        const qParam = params.find((p) => p.trim().startsWith("q="));
+        const q = qParam ? parseFloat(qParam.trim().slice(2)) : 1;
+        return { tag: rawTag.trim().toLowerCase(), q: Number.isFinite(q) ? q : 0 };
+      })
+      .filter((p) => p.tag)
+      .sort((a, b) => b.q - a.q);
+    for (const { tag } of prefs) {
+      const primary = tag.split("-")[0];
+      const mapped = primary === "id" ? "ms" : primary;
+      if (isLanguageCode(mapped) && allowed.has(mapped)) return mapped;
+    }
+  }
+  return allowed.has("en") ? "en" : enabledLanguages(settings)[0].code;
+}
+
+/** Resolve active language: explicit ?lang= query -> saved cookie -> Accept-Language -> fallback ("en"). */
+export function resolveLanguage(
+  queryLang: string | null | undefined,
+  cookieLang: string | null | undefined,
+  acceptLanguage: string | null | undefined,
+  settings?: Settings,
+): LanguageCode {
+  const allowed = new Set(enabledLanguages(settings).map((l) => l.code));
+  const pick = (candidate: string | null | undefined) => {
+    const clean = (candidate || "").trim().toLowerCase();
+    return isLanguageCode(clean) && allowed.has(clean) ? clean : null;
+  };
+  return pick(queryLang) || pick(cookieLang) || detectLanguage(acceptLanguage, settings);
+}
+
+/** Return trip copy in the requested language, falling back to English when no translation exists. */
+export function localizeTrip(trip: Trip, lang: LanguageCode): Trip {
+  const direct = trip.translations?.[lang];
+  const fallbackEn = trip.translations?.en;
+  if (!direct && !fallbackEn) return trip;
+  const pick = (field: "title" | "description" | "place" | "kind") =>
+    (direct?.[field]?.trim() || fallbackEn?.[field]?.trim() || trip[field]);
+  return {
+    ...trip,
+    title: pick("title"),
+    description: pick("description"),
+    place: pick("place"),
+    kind: pick("kind"),
+  };
+}
+
+export function localize(html: string, langOrThai: LanguageCode | boolean, settings?: Settings) {
+  const lang: LanguageCode = typeof langOrThai === "boolean" ? (langOrThai ? "th" : "en") : langOrThai;
+  const thai = lang === "th";
+  const overrides = settings?.languages?.find((l) => l.code === lang)?.overrides;
+  const dict = lang === "th" || lang === "en" ? null : TRANSLATIONS[lang];
+
   const translate = (value: string): string => {
     const key = value.trim();
-    if (Object.hasOwn(labels, key))
-      return value.replace(key, () => labels[key]);
-    // "Place · Region" lines: each part that has a Thai name shows it.
-    if (thai) return key.includes(" · ") ? value.split(" · ").map((part) => (Object.hasOwn(labels, part) ? labels[part] : part)).join(" · ") : value;
-    if (key.startsWith("Local Alike | ท่องเที่ยว"))
-      return "Local Alike | Community-based travel in Thailand";
-    if (key.endsWith(" | Local Alike"))
-      return translate(key.slice(0, -14)) + " | Local Alike";
-    return value
-      .replace(/^ทั้งหมด (\d+) ทริป/, "View all $1 trips")
-      .replace(/^(\d+) ทริป$/, "$1 trips")
-      .replace(/^ดูรูปที่ (\d+)$/, "View photo $1")
-      .replace(
-        /^เริ่มชำระเมื่อครบ (\d+) คน · No payment now$/,
-        "Pay only when $1 travellers have joined.",
-      );
+    if (!key) return value;
+    if (overrides && Object.hasOwn(overrides, key))
+      return value.replace(key, () => overrides[key]);
+    if (thai) {
+      if (Object.hasOwn(th, key)) return value.replace(key, () => th[key]);
+      return key.includes(" · ")
+        ? value.split(" · ").map((part) => (Object.hasOwn(th, part) ? th[part] : part)).join(" · ")
+        : value;
+    }
+    // Step 1: Thai source -> English canonical
+    let enText = key;
+    if (Object.hasOwn(en, key)) {
+      enText = en[key];
+    } else if (key.startsWith("Local Alike | ท่องเที่ยว")) {
+      enText = "Local Alike | Community-based travel in Thailand";
+    } else if (key.endsWith(" | Local Alike")) {
+      const prefix = translate(key.slice(0, -14));
+      return value.replace(key, () => prefix + " | Local Alike");
+    } else {
+      enText = key
+        .replace(/^ทั้งหมด (d+) ทริป/, "View all $1 trips")
+        .replace(/^(d+) ทริป$/, "$1 trips")
+        .replace(/^ดูรูปที่ (d+)$/, "View photo $1")
+        .replace(
+          /^เริ่มชำระเมื่อครบ (d+) คน · No payment now$/,
+          "Pay only when $1 travellers have joined.",
+        );
+    }
+    // Step 2: English canonical -> target language (or overrides), fallback to English
+    if (overrides && Object.hasOwn(overrides, enText))
+      return value.replace(key, () => overrides[enText]);
+    if (dict && Object.hasOwn(dict, enText))
+      return value.replace(key, () => dict[enText]);
+    return enText === key ? value : value.replace(key, () => enText);
   };
+
   return html.replace(
     /<script\b[^>]*>[\s\S]*?<\/script>|<[^>]+>|[^<]+/gi,
     (part) => {
       if (part.startsWith("<script")) return part;
       if (!part.startsWith("<")) return translate(part);
       return part.replace(
-        /(aria-label|placeholder|alt)="([^"]*)"/g,
+        /(aria-label|placeholder|alt|title)="([^"]*)"/g,
         (_, name, value) => `${name}="${translate(value)}"`,
       );
     },

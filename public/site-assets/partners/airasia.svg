@@ -1,0 +1,5 @@
+<svg width="180" height="56" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 56" role="img" aria-label="AirAsia">
+  <circle cx="28" cy="28" r="22" fill="#FF0000"/>
+  <text x="28" y="34" text-anchor="middle" fill="#FFFFFF" font-family="Poppins,Manrope,system-ui,sans-serif" font-weight="800" font-size="14" font-style="italic" letter-spacing="-0.5">Air</text>
+  <text x="58" y="36" fill="#FF0000" font-family="Poppins,Manrope,system-ui,sans-serif" font-weight="800" font-size="24" font-style="italic" letter-spacing="-0.6">AirAsia</text>
+</svg>

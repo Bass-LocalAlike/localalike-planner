@@ -37,4 +37,44 @@ assert.equal(render(["map"],"province=%3Cscript%3E").status,200);
 assert.ok(!render(["map"],"province=%3Cscript%3E").html.includes("map-chosen"));
 assert.equal(optionText("25 December 2026",true),"25 ธ.ค. 2569");
 assert.equal(optionText("25 December 2026"),"25 December 2026");
+
+// 9-language support, auto-detect, trip EN fallback, policies, partner logos, HR emoji, icon stats
+import { detectLanguage, localizeTrip } from "../lib/website/language.ts";
+for (const code of ["th", "en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) {
+  const res = render([], "lang=" + code);
+  assert.equal(res.status, 200, "home in " + code);
+  assert.match(res.html, new RegExp(`<html lang="${code}">`));
+}
+assert.equal(detectLanguage("ko-KR,ko;q=0.9,en;q=0.8", site.settings), "ko");
+assert.equal(detectLanguage("ja-JP,ja;q=0.9", site.settings), "ja");
+assert.equal(detectLanguage("zh-CN,zh;q=0.9", site.settings), "zh");
+assert.equal(detectLanguage("vi-VN,vi;q=0.9", site.settings), "vi");
+assert.equal(detectLanguage("ms-MY,ms;q=0.9", site.settings), "ms");
+assert.equal(detectLanguage("hi-IN,hi;q=0.9", site.settings), "hi");
+assert.equal(detectLanguage("ru-RU,ru;q=0.9", site.settings), "ru");
+assert.equal(detectLanguage("fr-FR,fr;q=0.9", site.settings), "en");
+const sampleTrip = { ...site.trips[0], translations: { ja: { title: "日本語タイトル" } } };
+assert.equal(localizeTrip(sampleTrip, "ja").title, "日本語タイトル");
+assert.equal(localizeTrip(sampleTrip, "ko").title, site.trips[0].title, "untranslated trip falls back to English");
+
+// Policy pages
+for (const p of ["privacy-policy", "cookie-policy", "do-not-sell"]) {
+  assert.equal(render([p], "lang=th").status, 200, p + " th");
+  assert.equal(render([p], "lang=en").status, 200, p + " en");
+}
+assert.ok(render(["privacy-policy"], "lang=th").html.includes("PDPA"));
+assert.ok(render(["do-not-sell"], "lang=en").html.includes("CCPA") && render(["do-not-sell"], "lang=en").html.includes("GDPR"));
+
+// Partner logos, Contact HR emoji, 120/1500 icon stats, mobile 3-bar menu
+const homeTh = render([], "lang=th").html;
+for (const svg of ["airasia.svg", "agoda.svg", "pernod-ricard.svg", "set.svg", "undp.svg"]) {
+  assert.ok(homeTh.includes("/site-assets/partners/" + svg), "partner logo " + svg);
+}
+assert.ok(homeTh.includes('class="menu-toggle"') && homeTh.includes('class="hamburger"'));
+const workHtml = render(["work"], "lang=th").html;
+assert.ok(workHtml.includes("✉️") && workHtml.includes('aria-label="Contact HR"'));
+const storyHtmlOut = render(["our-story"], "lang=th").html;
+assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("120M") && storyHtmlOut.includes("1,500"));
+assert.ok(storyHtmlOut.includes("page-editorial"));
+
 console.log("Public language and form checks passed",paths.length,"pages per language");
