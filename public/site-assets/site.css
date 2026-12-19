@@ -4533,3 +4533,8 @@ a.camp-card:hover {
 .trip-head .tag-soft {
   background: #fff;
 }
+
+/* Keep the last footer line above the chat button. */
+.foot-base {
+  margin-bottom: 44px;
+}
