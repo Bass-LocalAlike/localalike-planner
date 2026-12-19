@@ -5,6 +5,7 @@
 In review, not released. The page is at `/home-preview` (`/site/home-preview` on the Planner address), is not linked and is marked noindex. The current home page does not change until the owner asks for it; to switch, return `homeBody` from `home` in `lib/website/render.ts`.
 
 - `lib/website/home-page.ts` is the markup, `public/site-assets/home.js` the movement and `home.css` the look. Without scripts, with reduced motion or on a very short screen every section is an ordinary block.
+- The province name beside the map is a menu with a search (`.hp-pick`). It lists only provinces that have trips, matches Thai and English names, and stays in step with the map.
 - Website admin has new groups: Services, Impact cards and Moving photos. Until they are saved the page shows `lib/website/home-content.ts`.
 - Articles can be shown under Customer reviews, Awards or Partners (`/reviews`, `/awards`, `/partners`). They stay out of the journal. A review can carry a short line about the traveller and one to five stars. While there are no reviews, `/home-preview` shows ten made-up ones (`SAMPLE_REVIEWS`) under a visible "Sample reviews" note. `homeBody(ctx)` leaves them out unless its second argument is true, so never pass it for the real home page.
 - This release also changes every website page: the header is frosted, leaves while scrolling down and returns on the first move up (end of `site.css` and `site.js`), it carries a log in icon that opens My trips, and all buttons are fully rounded.

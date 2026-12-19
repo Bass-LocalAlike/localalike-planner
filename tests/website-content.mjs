@@ -129,6 +129,8 @@ console.log('website content checks passed');
   assert.equal(home.status,200);assert.match(home.html,/noindex/);
   assert.ok(!renderSite(live,[],none).html.includes('home-preview'),'the preview is not linked');
   for(const part of ['data-stage="hero"','id="experiences"','id="places"','id="services"','hp-feel','hp-imp-row','hp-strips','hp-reads','id="contact"','id="hp-search"'])assert.ok(home.html.includes(part),part);
+  // Every province that can be pressed on the map can also be picked by name.
+  {const ids=re=>[...new Set([...home.html.matchAll(re)].map(m=>m[1]))].sort();assert.deepEqual(ids(/data-pick="(\w+)"/g),ids(/data-list="(\w+)"/g));assert.ok(ids(/data-pick="(\w+)"/g).length>1);}
   // Made-up reviews are labelled, and step aside for the first real one.
   assert.ok(home.html.includes('Sample reviews')||home.html.includes('รีวิวตัวอย่าง'));
   assert.match(home.html,/class="mine" href="\/api\/site\/requests"/);

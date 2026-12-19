@@ -290,22 +290,30 @@ html:lang(ja) .hp :is(h1, h2) {
 .hp-map .map-names {
   font-size: 23px;
 }
+/* Every list keeps its place, so nothing moves when the province changes. */
+.hp-provs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.hp-prov {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
 .hp-prov[hidden] {
-  display: none;
+  display: block;
+  visibility: hidden;
 }
 .hp-prov-head {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 22px;
+  margin-top: 20px;
 }
-.hp-prov-head h3 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-}
-.hp-prov-head a {
+.hp-prov-all {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -313,9 +321,111 @@ html:lang(ja) .hp :is(h1, h2) {
   font-size: 15px;
   font-weight: 600;
 }
-.hp-prov-head a:hover {
+.hp-prov-all[hidden] {
+  display: none;
+}
+.hp-prov-all:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+/* The province name opens the list of provinces. */
+.hp-pick {
+  min-width: 0;
+}
+.hp-pick > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px 0 20px;
+  border: 1px solid #1a1a1a2e;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.hp-pick > summary::-webkit-details-marker {
+  display: none;
+}
+.hp-pick > summary:hover,
+.hp-pick[open] > summary {
+  border-color: var(--ink);
+}
+.hp-pick > summary .ico {
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+.hp-pick[open] > summary .ico {
+  transform: rotate(-90deg);
+}
+.hp-pick-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, 100%);
+  padding: 10px;
+  border: 1px solid #1a1a1a59;
+  border-radius: 24px;
+  background: #fff;
+}
+.hp .hp-pick-menu input:focus-visible {
+  outline: 0;
+  border-color: var(--ink);
+}
+.hp-pick-menu input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid #1a1a1a2e;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 16px var(--font);
+}
+.hp-pick-menu ul {
+  display: grid;
+  gap: 2px;
+  max-height: min(270px, 38svh);
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hp-pick-menu li[hidden] {
+  display: none;
+}
+.hp-pick-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.hp-pick-menu a small {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hp-pick-menu a:hover {
+  background: var(--canvas);
+}
+.hp-pick-menu a[aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+.hp-pick-menu a[aria-current] small {
+  color: #ffffffcc;
+}
+.hp-pick-menu p {
+  padding: 12px 16px;
+  font-size: 15px;
 }
 .hp-map .map-trips {
   display: grid;
@@ -1247,7 +1357,20 @@ body.hp-searching .chat .chat-open {
     font-size: 34px;
   }
   .hp-prov-head {
-    margin-top: 4px;
+    margin-top: 6px;
+  }
+  .hp-pick > summary {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  /* Opens upwards, clear of the search bar. */
+  .hp-pick-menu {
+    top: auto;
+    bottom: calc(100% + 8px);
+    width: 100%;
+  }
+  .hp-pick-menu ul {
+    max-height: min(240px, 32svh);
   }
   .hp-map .map-trips {
     display: flex;
