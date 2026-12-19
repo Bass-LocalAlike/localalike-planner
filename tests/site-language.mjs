@@ -60,7 +60,7 @@ assert.equal(localizeTrip(sampleTrip, "ja").title, "日本語タイトル");
 assert.equal(localizeTrip(sampleTrip, "ko").title, site.trips[0].title, "untranslated trip falls back to English");
 
 // Every language: counts, trip names, booking form, dates and the map are translated, and form values are not.
-for (const [code, trips, book, month] of [["ko","트립 ","트립 예약","2027"],["vi"," chuyến đi","Đặt chuyến đi","2027"],["ms"," percutian","Tempah sekarang","2027"],["zh"," 个行程","预订行程","2027年"],["ja","件のツアー","ツアーを予約","2027"],["hi"," यात्राएं","यात्रा बुक करें","2027"],["ru","Туров: ","Забронировать","2027"]]) {
+for (const [code, trips, book, month] of [["ko","트립 ","체험 예약","2027"],["vi"," chuyến đi","Đặt trải nghiệm","2027"],["ms"," percutian","Tempah pengalaman","2027"],["zh"," 个行程","预订体验","2027年"],["ja","件のツアー","体験を予約","2027"],["hi"," यात्राएं","अनुभव बुक करें","2027"],["ru","Туров: ","Забронировать","2027"]]) {
   const list = render(["trips"], "lang=" + code).html, map = render(["map"], "province=cri&lang=" + code).html;
   assert.ok(list.includes(trips) && list.includes(book) && !/<b>\d+ ทริป/.test(list), code + " list");
   assert.ok(!list.includes("Chiang Mai Tea Picking"), code + " trip names");

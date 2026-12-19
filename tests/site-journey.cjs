@@ -386,19 +386,24 @@ async function test() {
   const realFetch=globalThis.fetch
   globalThis.fetch=async()=>Response.json({id:"cs_test_fixture",url:"https://checkout.stripe.com/c/pay/cs_test_fixture"})
   try{
-    const pay=()=>checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day,name:"Payer",email:"payer@example.invalid",phone:"0811111111"})}))
+    const pay=()=>checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day})}))
     const paying=await pay()
     assert.match(paying.headers.get("location"),/^https:\/\/checkout\.stripe\.com/,paying.headers.get("location"))
     const device=traveller.travellerId(paying.headers.get("set-cookie").split(";")[0].split("=")[1])
     assert.ok((await (await open(device)).text()).includes("Waiting for payment"))
     // After paying, only this device reaches the traveller form; what it sends is stored once and can be deleted.
-    const travellers=load("app/api/site/travellers/route.ts"), paid=db.prepare("SELECT id FROM website_orders WHERE customer_email='payer@example.invalid'").get().id
+    const travellers=load("app/api/site/travellers/route.ts"), paid=db.prepare("SELECT id FROM website_orders WHERE customer_email=''").get().id
     const as=(request,p)=>{request.headers.set("cookie",traveller.travellerCookie(p).split(";")[0]);return request}
     const form=p=>travellers.GET(as(new Request(origin+"/api/site/travellers?order="+paid),p))
     const send=(p,fields,from=origin)=>travellers.POST(as(new Request(origin+"/api/site/travellers",{method:"POST",headers:{origin:from,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams([["order",paid],...fields])}),p))
     const people=[["first","Ann"],["last","Lee"],["diet","No <nuts>"],["health",""],["first","Bo"],["last","Lee"],["diet",""],["health","Asthma"],["email","payer@example.invalid"],["phone","+66811111111"],["remarks",""]]
     assert.ok((await (await form(device)).text()).includes("We are confirming your payment"))
-    db.prepare("UPDATE website_orders SET payment='paid' WHERE id=?").run(paid)
+    // Stripe supplies the contact details with the payment, and never replaces known ones.
+    const row=()=>db.prepare("SELECT * FROM website_orders WHERE id=?").get(paid), due=row()
+    const settle=customer=>orders.applyPaymentEvent({orderId:paid,session:due.stripe_session,outcome:"paid",amount:due.amount,currency:due.currency,paymentIntent:"pi_x",customer})
+    assert.equal(await settle({name:"Payer",email:"Payer@Example.invalid",phone:"+66811111111"}),"paid")
+    assert.deepEqual([row().customer_name,row().customer_email,row().customer_phone],["Payer","payer@example.invalid","+66811111111"])
+    await orders.fillCustomer(paid,{name:"Other",email:"other@example.invalid",phone:"1"});assert.equal(row().customer_name,"Payer")
     const blank=await form(device);assert.equal(blank.status,200);assert.match(blank.headers.get("cache-control"),/no-store/);assert.ok((await blank.text()).includes("Payment received. One more step"))
     const stranger="f".repeat(32)
     assert.match((await form(stranger)).headers.get("location"),/booking.success\?order=LA-/)
@@ -407,7 +412,8 @@ async function test() {
     const refused=await send(device,people);assert.equal(refused.status,400);assert.ok((await refused.text()).includes("No &lt;nuts&gt;"),"typed answers stay after a mistake")
     const stored=()=>db.prepare("SELECT data FROM website_travellers WHERE order_id=?").get(paid)
     assert.equal(stored(),undefined)
-    assert.match((await send(device,[...people,["agree","yes"]])).headers.get("location"),/notice=saved/)
+    assert.match((await send(device,[...people,["extra","car"],["extra","nope"],["agree","yes"]])).headers.get("location"),/notice=saved/)
+    assert.equal(row().customer_note,"Extra services: Private car or transfer")
     assert.deepEqual(JSON.parse(stored().data).people[1],{first:"Bo",last:"Lee",diet:"",health:"Asthma"})
     assert.ok((await (await open(device)).text()).includes("Edit traveller details"))
     // Someone who added the booking with its number and email may send the form but never reads what was sent.
@@ -415,13 +421,14 @@ async function test() {
     const seen=await (await form(stranger)).text();assert.ok(seen.includes("Details were already sent")&&!seen.includes("Asthma")&&!seen.includes("payer@example.invalid"))
     assert.match((await send(device,[["action","delete"]])).headers.get("location"),/notice=deleted/);assert.equal(stored(),undefined)
     db.prepare("UPDATE website_orders SET handling='cancelled' WHERE id=?").run(paid);assert.equal((await form(device)).status,303)
+    assert.equal(row().customer_note,"")
     db.prepare("DELETE FROM website_orders WHERE id=?").run(paid);db.exec("DELETE FROM website_order_profiles")
     const prepared=stubs["cloudflare:workers"].env.DB.prepare
     stubs["cloudflare:workers"].env.DB.prepare=sql=>{if(sql.includes("INTO website_order_profiles"))throw Error("down");return prepared(sql)}
     const still=await pay();stubs["cloudflare:workers"].env.DB.prepare=prepared
     assert.match(still.headers.get("location"),/^https:\/\/checkout\.stripe\.com/);assert.equal(still.headers.get("set-cookie"),null)
   }finally{globalThis.fetch=realFetch}
-  db.exec("DELETE FROM website_order_profiles;DELETE FROM website_orders WHERE customer_email='payer@example.invalid'")
+  db.exec("DELETE FROM website_order_profiles;DELETE FROM website_orders WHERE customer_email=''")
   const handled=await orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"contacted",staffNote:"follow up"})
   assert.equal(handled.handling,"contacted")
   await assert.rejects(()=>orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"cancelled"}))

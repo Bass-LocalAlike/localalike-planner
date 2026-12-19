@@ -175,7 +175,7 @@ const en: Record<string, string> = {
     "Tourism can help people earn a living close to home.",
   "ยังไม่ได้ชำระเงิน คุณสามารถจองใหม่ได้ทุกเมื่อ":
     "Payment was cancelled. You can book again.",
-  "กรุณาตรวจสอบชื่อ อีเมล เบอร์โทร จำนวนคน และวันเดินทางอีกครั้ง":
+  "กรุณาตรวจสอบข้อมูลที่กรอก จำนวนคน และวันเดินทางอีกครั้ง":
     "Check your contact details, group size and travel date.",
   "รอบหรือตัวเลือกนี้ปิดรับจองแล้ว กรุณาเลือกใหม่":
     "This departure is closed. Choose another option.",
@@ -255,7 +255,7 @@ const th: Record<string, string> = {
   Goods: "สินค้า",
   "Work with Us": "ร่วมงานกับเรา",
   "Contact Us": "ติดต่อเรา",
-  "Join Tour": "จอยทัวร์",
+  "Join Tour": "ร่วมกลุ่มกับคนอื่น",
   "Private Tour": "ทริปส่วนตัว",
   "Chiang Mai": "เชียงใหม่",
   "Chiang Rai": "เชียงราย",

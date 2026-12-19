@@ -5311,3 +5311,15 @@ button.traveller-off:not(.thumb):hover {
 .projects .destination:not(:has(img)) {
   background: #b8432b;
 }
+.trip-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.trip-tags .tag {
+  margin: 0;
+}
+.travellers-form .extras {
+  background: #fff;
+}

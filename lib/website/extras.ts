@@ -13,4 +13,6 @@ export function extrasNote(form: FormData) {
   const raw = form.get("extra_detail"), detail = typeof raw === "string" ? raw.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 300) : "";
   return names.length || detail ? `Extra services: ${names.join(", ") || "see details"}${detail ? ` (${detail})` : ""}` : "";
 }
+/** The choices of a submitted form, to show them again. */
+export const askedExtras = (form: FormData) => ({ extra: EXTRAS.map(([key]) => key).filter((key) => form.getAll("extra").includes(key)), extraDetail: String(form.get("extra_detail") || "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 300) });
 export const withExtras = (form: FormData, note: string) => [extrasNote(form), note].filter(Boolean).join(" · ").slice(0, 1000);

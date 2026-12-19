@@ -4,9 +4,16 @@
 type Row = [th: string, ko: string, vi: string, ms: string, zh: string, ja: string, hi: string, ru: string];
 
 export const JOURNEY: Record<string, Row> = {
+  // Selling the experience
+  Experiences: ["ประสบการณ์", "체험", "Trải nghiệm", "Pengalaman", "体验", "体験", "अनुभव", "Впечатления"],
+  "Book an experience": ["จองประสบการณ์", "체험 예약", "Đặt trải nghiệm", "Tempah pengalaman", "预订体验", "体験を予約", "अनुभव बुक करें", "Забронировать впечатление"],
+  "Featured experiences": ["ประสบการณ์แนะนำ", "추천 체험", "Trải nghiệm nổi bật", "Pengalaman pilihan", "精选体验", "おすすめの体験", "चुनिंदा अनुभव", "Рекомендуемые впечатления"],
+  "All experiences": ["ประสบการณ์ทั้งหมด", "모든 체험", "Tất cả trải nghiệm", "Semua pengalaman", "全部体验", "すべての体験", "सभी अनुभव", "Все впечатления"],
+  "What would you like to experience?": ["อยากลองสัมผัสอะไร", "어떤 체험을 해 보고 싶으세요?", "Bạn muốn trải nghiệm điều gì?", "Apa yang anda mahu alami?", "你想体验什么？", "どんな体験をしたいですか？", "आप क्या अनुभव करना चाहेंगे?", "Что вы хотите испытать?"],
+  "What you will experience": ["สิ่งที่คุณจะได้สัมผัส", "이런 체험을 합니다", "Bạn sẽ trải nghiệm", "Apa yang anda akan alami", "你将体验", "体験できること", "आप क्या अनुभव करेंगे", "Что вас ждёт"],
+  "The story of this place": ["เรื่องราวของที่นี่", "이곳의 이야기", "Câu chuyện nơi này", "Kisah tempat ini", "这里的故事", "この場所の物語", "इस जगह की कहानी", "История этого места"],
+  "Pay first. Right after, we ask for traveller names, food needs and any extra services.": ["ชำระเงินก่อน แล้วค่อยกรอกชื่อผู้เดินทาง เรื่องอาหาร และบริการเสริมในหน้าถัดไป", "먼저 결제하세요. 바로 이어서 여행자 이름, 식사 요청, 추가 서비스를 여쭙니다.", "Thanh toán trước. Ngay sau đó, chúng tôi sẽ hỏi tên người đi, yêu cầu ăn uống và dịch vụ thêm.", "Bayar dahulu. Selepas itu, kami akan bertanya nama pengembara, keperluan makanan dan perkhidmatan tambahan.", "先付款，随后再填写旅客姓名、饮食需求和附加服务。", "先にお支払いください。その後すぐに、旅行者のお名前、食事のご希望、追加サービスを伺います。", "पहले भुगतान करें। उसके तुरंत बाद हम यात्रियों के नाम, भोजन की ज़रूरतें और अतिरिक्त सेवाएँ पूछेंगे।", "Сначала оплата. Сразу после неё мы спросим имена, пожелания по питанию и дополнительные услуги."],
   // Trip page
-  "About this trip": ["เกี่ยวกับทริปนี้", "이 여행 소개", "Về chuyến đi này", "Tentang perjalanan ini", "关于本行程", "このツアーについて", "इस यात्रा के बारे में", "Об этой поездке"],
-  Highlights: ["ไฮไลต์", "하이라이트", "Điểm nổi bật", "Tarikan utama", "行程亮点", "見どころ", "मुख्य आकर्षण", "Главное"],
   Itinerary: ["กำหนดการ", "일정", "Lịch trình", "Jadual perjalanan", "行程安排", "スケジュール", "कार्यक्रम", "Программа"],
   "What's included": ["สิ่งที่รวมในราคา", "포함 사항", "Bao gồm", "Termasuk", "费用包含", "料金に含まれるもの", "क्या शामिल है", "Что включено"],
   "What's not included": ["สิ่งที่ไม่รวมในราคา", "불포함 사항", "Không bao gồm", "Tidak termasuk", "费用不含", "料金に含まれないもの", "क्या शामिल नहीं है", "Что не включено"],
@@ -71,7 +78,6 @@ export const JOURNEY: Record<string, Row> = {
   "Go and meet them": ["ไปเยือนชุมชนด้วยกัน", "직접 만나러 가기", "Hãy đến gặp họ", "Pergi bertemu mereka", "去与他们相遇", "会いに行こう", "उनसे मिलने चलें", "Поезжайте к ним"],
   "Trips to the communities in this story, led by local people.": ["ทริปไปยังชุมชนในเรื่องนี้ นำเที่ยวโดยคนในพื้นที่", "이 이야기 속 마을로 떠나는, 주민이 안내하는 여행입니다.", "Chuyến đi đến các cộng đồng trong câu chuyện, do người địa phương dẫn dắt.", "Perjalanan ke komuniti dalam kisah ini, dipandu penduduk setempat.", "由当地人带领，前往故事中的社区。", "この物語の地域を、地元の人が案内するツアーです。", "इस कहानी के समुदायों की यात्राएँ, स्थानीय लोगों के साथ।", "Поездки в общины из этой истории с местными проводниками."],
   "Trips led by people in the communities we work with.": ["ทริปที่นำเที่ยวโดยคนในชุมชนที่เราทำงานด้วย", "함께 일하는 마을 주민이 안내하는 여행입니다.", "Chuyến đi do người dân các cộng đồng đối tác dẫn dắt.", "Perjalanan yang dipandu oleh komuniti rakan kami.", "由合作社区的居民带领的行程。", "私たちと活動する地域の人が案内するツアーです。", "हमारे साथ काम करने वाले समुदायों के लोगों की यात्राएँ।", "Поездки, которые ведут жители общин, с которыми мы работаем."],
-  "Book a trip to a community": ["จองทริปไปเยือนชุมชน", "마을 여행 예약하기", "Đặt chuyến đi đến cộng đồng", "Tempah perjalanan ke komuniti", "预订社区行程", "地域を訪ねるツアーを予約", "समुदाय की यात्रा बुक करें", "Забронировать поездку в общину"],
   // Impact
   "Travel with us": ["เที่ยวกับเรา", "함께 여행하면", "Du lịch cùng chúng tôi", "Mengembara bersama kami", "与我们同行", "一緒に旅をすると", "हमारे साथ यात्रा", "Путешествуйте с нами"],
   "What the community gets": ["ชุมชนได้อะไรบ้าง", "마을이 얻는 것", "Cộng đồng nhận được gì", "Apa yang diperoleh komuniti", "社区能得到什么", "地域が得るもの", "समुदाय को क्या मिलता है", "Что получает община"],

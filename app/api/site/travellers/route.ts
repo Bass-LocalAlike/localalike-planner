@@ -1,4 +1,5 @@
 import { isSiteHost } from "@/lib/website/hosts";
+import { extrasNote } from "@/lib/website/extras";
 import { resolveLanguage } from "@/lib/website/language";
 import { ContentError } from "@/lib/website/model";
 import { privateHeaders, today } from "@/lib/website/requests";
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
       if (error instanceof ContentError) return await show(request, order, lang, "invalid", typedTravellers(form));
       throw error;
     }
-    await saveTravellers(order.id, data);
+    await saveTravellers(order.id, data, extrasNote(form));
     return back("saved");
   } catch { return new Response("Traveller details could not be saved. Go back and try again.", { status: 503, headers: privateHeaders }); }
 }

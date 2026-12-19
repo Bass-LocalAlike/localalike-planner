@@ -24,8 +24,9 @@ export async function POST(request: Request) {
   const outcome = type === "checkout.session.completed" ? (session.payment_status === "paid" ? "paid" : null) : OUTCOMES[type] || null;
   const metadata = session.metadata as Record<string, unknown> | null | undefined, orderId = validOrderId(session.client_reference_id) ? session.client_reference_id : metadata?.order_id;
   if (!outcome || !validOrderId(orderId) || typeof session.id !== "string") return reply(200, { received: true, ignored: true });
+  const details = (session.customer_details || {}) as Record<string, unknown>, known = (name: string) => (typeof details[name] === "string" ? (details[name] as string) : "");
   try {
-    const state = await applyPaymentEvent({ orderId, session: session.id, outcome, amount: Number(session.amount_total), currency: String(session.currency || ""), paymentIntent: typeof session.payment_intent === "string" ? session.payment_intent : "" });
+    const state = await applyPaymentEvent({ customer: { name: known("name"), email: known("email") || (typeof session.customer_email === "string" ? session.customer_email : ""), phone: known("phone") }, orderId, session: session.id, outcome, amount: Number(session.amount_total), currency: String(session.currency || ""), paymentIntent: typeof session.payment_intent === "string" ? session.payment_intent : "" });
     return reply(200, { received: true, state });
   } catch { return reply(503, { error: "Booking storage is unavailable." }); }
 }

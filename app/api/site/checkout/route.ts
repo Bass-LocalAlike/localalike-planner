@@ -1,12 +1,11 @@
 import { ContentError, quoteBooking } from "@/lib/website/model";
 import { isSiteHost } from "@/lib/website/hosts";
-import { attachSession, createOrder, markCheckoutFailed, newOrderId, validateCustomer } from "@/lib/website/orders";
+import { attachSession, createOrder, markCheckoutFailed, newOrderId } from "@/lib/website/orders";
 import { StripeError, createCheckoutSession } from "@/lib/website/stripe";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { publicSite } from "@/lib/website/store";
 import { linkOrder, travellerCookie, travellerOf } from "@/lib/website/traveller";
 import { key } from "@/lib/website/requests";
-import { withExtras } from "@/lib/website/extras";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +14,8 @@ const redirect = (location: string, cookie = "") => new Response(null, { status:
 /**
  * Public: a visitor submits the booking form on a trip page. The price is computed here from
  * stored trip content, a pending order is saved, and the visitor is sent to Stripe Checkout.
+ * Contact details are not asked for here: Stripe collects them with the payment, and the traveller
+ * form that follows asks for the rest.
  * No sign-in; nothing from the form is trusted for the amount.
  */
 export async function POST(request: Request) {
@@ -38,12 +39,10 @@ export async function POST(request: Request) {
     if (!trip || (trip.minimum??1)>1) return back("invalid");
     const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
     const quote = quoteBooking(trip, Number(value("option")), Number(value("guests") || 1), value("date"), today, form.getAll("count").map(Number));
-    const customer = validateCustomer({ name: value("name"), email: value("email"), phone: value("phone"), note: value("note") });
-    customer.note = withExtras(form, customer.note);
     const id = newOrderId(today);
-    await createOrder(id, trip, quote, customer);
+    await createOrder(id, trip, quote, { name: "", email: "", phone: "", note: "" });
     try {
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: customer.email, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` }, keys.secretKey);
+      const session = await createCheckoutSession({ orderId: id, name: trip.title, description: [quote.optionLabel, quote.travelDate, `Booking ${id}`].filter(Boolean).join(" · "), unitAmount: quote.unitAmount, quantity: trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${slug}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       // My trips is a convenience: if it cannot be updated, the visitor still goes on to pay.
       const traveller = travellerOf(request) || key();

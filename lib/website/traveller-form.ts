@@ -1,5 +1,6 @@
 // The page a customer sees straight after paying: who is travelling. Pure rendering.
 import { dayLabel, esc, icon, layout, optionText, type RenderContext } from "./render";
+import { extrasField } from "./sections";
 import { MAX_TRAVELLERS, travellerCount, type Person, type TravellerForm, type TravellerOrder } from "./travellers";
 
 export const TRAVELLERS = "/api/site/travellers";
@@ -26,6 +27,7 @@ ${data.stored && !form ? `<p class="notice">Details were already sent for this b
 <button type="button" id="add-person" class="btn btn-soft" hidden>${icon("users")}Add a traveller</button>
 <fieldset class="panel traveller"><legend>Contact during the trip</legend><div class="field-pair">${field("อีเมล", `<input type="email" name="email" required maxlength="160" autocomplete="email" value="${esc(form?.email ?? (order.claimed ? "" : order.email))}">`)}${field("WhatsApp or phone, with country code", `<input type="tel" name="phone" required maxlength="30" autocomplete="tel" placeholder="+66 81 234 5678" value="${esc(form?.phone ?? (order.claimed ? "" : order.phone))}">`)}</div>
 ${field("Remarks (if any)", `<textarea name="remarks" maxlength="1000" rows="3">${esc(form?.remarks)}</textarea>`)}</fieldset>
+${extrasField(form?.extra, form?.extraDetail)}
 <label class="agree"><input type="checkbox" name="agree" value="yes" required><span>I agree that Local Alike keeps these details, including food and health information, and shares them with the guide and the insurer for this trip only. Everyone listed has agreed too.</span></label>
 <div class="btn-row"><button class="btn btn-brand" name="action" value="save">Send traveller details</button><a class="btn btn-soft" href="${later}">${data.stored ? "My trips" : "Later, from My trips"}</a></div></form></div>
 ${data.stored ? `<form method="post" action="${TRAVELLERS}" class="travellers-delete">${hidden}<button class="text-button" name="action" value="delete">Delete these details</button></form>` : ""}

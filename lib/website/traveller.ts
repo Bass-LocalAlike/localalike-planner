@@ -66,7 +66,7 @@ export async function travellerDetails(profile: string): Promise<Details | null>
   if (saved) return { ...saved, saved: true };
   const used = await db.prepare(`SELECT name,email,phone FROM (
     SELECT name,email,phone,created FROM website_requests WHERE profile=?1
-    UNION ALL SELECT o.customer_name,o.customer_email,o.customer_phone,p.created FROM website_order_profiles p JOIN website_orders o ON o.id=p.order_id WHERE p.profile=?1 AND p.claimed=0
+    UNION ALL SELECT o.customer_name,o.customer_email,o.customer_phone,p.created FROM website_order_profiles p JOIN website_orders o ON o.id=p.order_id WHERE p.profile=?1 AND p.claimed=0 AND o.customer_email<>''
   ) ORDER BY created DESC LIMIT 1`).bind(profile).first<Omit<Details, "saved">>();
   return used ? { ...used, saved: false } : null;
 }

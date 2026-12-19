@@ -16,6 +16,8 @@ Verify go.localalike.com routing independently. Do not switch the main domain un
 
 ## Traveller details, extra services, stories and news
 
+Pay first: the payment form asks only for the option, date and number of people. Stripe collects the email, phone and name with the payment; the webhook copies them to the booking. Extra services and names follow in the traveller form. Interest lists and requests without payment still ask for contact details, because there is no payment to collect them.
+
 After payment Stripe returns to `/api/site/travellers?order=…`: names as on the passport, food allergies, health conditions, contact and remarks, for the guide and the insurer. Rows are in `website_travellers`, one per booking. Only the device that paid sees what it sent; a device that added the booking with its number and email can send the form but not read it. The form stays open from My trips until the day before the trip, and the customer can delete the details there. Staff see them in a paid booking under Website → Bookings (`website.bookings`), loaded one booking at a time. There is no automatic deletion after the trip: decide the retention period. No email reminds a customer who skips the form.
 
 Extra services (food, car, accommodation, third-language guide, other) are written at the start of the booking note. They never change the price; staff quote them separately.

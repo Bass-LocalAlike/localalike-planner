@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
 import type { TravellerForm } from "@/lib/website/travellers";
+import { EXTRAS } from "@/lib/website/extras";
 
 const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
@@ -40,7 +41,7 @@ function Travellers({ order }: { order: string }) {
   return <section className="wm-travellers"><h3>Traveller details</h3>
     {error ? <p className="wm-hint" role="alert">Traveller details could not be loaded. Reopen the booking to try again.</p> : data === undefined ? <p className="wm-hint">Loading…</p> : !data ? <p className="wm-hint">Not sent yet. The customer fills these in after paying, or later from My trips.</p> : <>
       <ol>{data.people.map((person, index) => <li key={index}><strong>{person.first} {person.last}</strong><span>Food: {person.diet || "none given"}</span><span>Health: {person.health || "none given"}</span></li>)}</ol>
-      <dl className="wm-facts"><div><dt>Email</dt><dd><a href={`mailto:${data.email}`}>{data.email}</a></dd></div><div><dt>WhatsApp or phone</dt><dd><a href={`tel:${data.phone.replace(/[^+\d]/g, "")}`}>{data.phone}</a></dd></div>{data.remarks && <div className="wide"><dt>Remarks</dt><dd>{data.remarks}</dd></div>}</dl>
+      <dl className="wm-facts"><div><dt>Email</dt><dd><a href={`mailto:${data.email}`}>{data.email}</a></dd></div><div><dt>WhatsApp or phone</dt><dd><a href={`tel:${data.phone.replace(/[^+\d]/g, "")}`}>{data.phone}</a></dd></div>{(!!data.extra?.length || !!data.extraDetail) && <div className="wide"><dt>Extra services to quote</dt><dd>{[EXTRAS.filter(([key]) => data.extra?.includes(key)).map(([, name]) => name).join(", "), data.extraDetail].filter(Boolean).join(" · ")}</dd></div>}{data.remarks && <div className="wide"><dt>Remarks</dt><dd>{data.remarks}</dd></div>}</dl>
       <p className="wm-hint">Sent {when(new Date(data.updated).toISOString())}. Share with the guide and insurer for this trip only.</p></>}
   </section>;
 }
@@ -156,13 +157,13 @@ export default function WebsiteBookings({sales=false}:{sales?:boolean}) {
       {!current && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label="Bookings">
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
         <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
-        {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName}</strong><small>{order.tripTitle}</small><small>{shortDate(order.travelDate) || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
+        {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName || "Name not given yet"}</strong><small>{order.tripTitle}</small><small>{shortDate(order.travelDate) || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
         {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
         <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
       </aside>}
       {current && <section className="wm-editor">
         {<>
-          <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={() => { if (!dirty || window.confirm("Discard the changes you have not saved?")) setPicked(null); }}><ArrowLeft/> All bookings</Button><div><h2>{current.customerName}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
+          <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={() => { if (!dirty || window.confirm("Discard the changes you have not saved?")) setPicked(null); }}><ArrowLeft/> All bookings</Button><div><h2>{current.customerName || "Name not given yet"}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
           {current.booking?<a className="la-web-source" href={"/pipeline?booking="+encodeURIComponent(current.booking)}>Open Sales booking · {current.booking}</a>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Add paid order to pipeline</Button>}
