@@ -36,7 +36,7 @@ One row per document in `website_content`: `settings:main`, `trip:<slug>`, `post
 the loaded `revision` for optimistic concurrency; a stale save returns 409. There is no delete:
 hide an item with **Show on the website** instead. Web addresses cannot be changed after saving.
 
-The first read after a release also applies `CORRECTIONS` in `store.ts` (15 years on the home page, the
+The first read after a release also applies `CORRECTIONS` in `store.ts` (13 years on the home page and Our Story, the
 Our Story captions matched to their figures, the DASTA partner). They change imported text only, never a document saved in Planner.
 
 If storage cannot be reached, public pages fall back to the seed and are sent `no-store`, so a

@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tagline: "Good Traveling, Lasting Impact.",
   hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
   chips: ["Chiang Mai", "Chiang Rai", "Bangkok"],
-  banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี", cta: "ปรึกษาทีมงาน" },
+  banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี", cta: "ปรึกษาทีมงาน" },
   tiles: [
     { title: "เดินป่า", sub: "Trekking", image: CDN + "d598a2f6-a3a1-4e2d-b3f9-0caf4e120cc0/BBAS7635.jpg", href: "/trips" },
     { title: "งานคราฟต์และเวิร์กช็อป", sub: "Craft & Workshop", image: CDN + "e30bb067-fb22-45e3-9d92-b61ce888238d/Connecting+Local+Craftsmanship.png", href: "/trips" },
@@ -83,7 +83,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stats: [
     { value: "300+", label: "ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์" },
     { value: "50+", label: "ชุมชนที่มีระบบจัดการขยะที่ดีขึ้น" },
-    { value: "15 ปี", label: "ของการทำงานเคียงข้างชุมชนทั่วประเทศ" },
+    { value: "13 ปี", label: "ของการทำงานเคียงข้างชุมชนทั่วประเทศ" },
   ],
   beyond: [
     { name: "Local Alot", tag: "งานคราฟต์จากชุมชน", text: "แบรนด์ไลฟ์สไตล์ที่พางานฝีมือชุมชน ตั้งแต่ผ้าทอมือถึงของขวัญที่มีเรื่องเล่า มาอยู่ในชีวิตประจำวัน", href: "/goods" },

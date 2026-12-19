@@ -2,7 +2,7 @@
 
 ## Public website: cookie notice, partners, footer
 
-Not deployed. Branch `feat/site-cookie-confirm`. Each browser is asked once to confirm the cookie notice; the answer stays in its local storage (`la.cookies`). The site sets only necessary cookies, so there is nothing to decline: adding analytics or advertising cookies needs a real accept/decline choice first. Agoda is removed from the partner logos, Our Story shows the same partner logos as the home page instead of the old combined picture, Work with Us moves to the "About Local Alike" footer column, and Impacts shows the founding year 2013 (B.E. 2556). The chat heading shows a reply time that staff set under Website > Home & contact > Live chat; it is empty until they do.
+Not deployed. Branch `feat/site-cookie-confirm`. Each browser is asked once to confirm the cookie notice; the answer stays in its local storage (`la.cookies`). The site sets only necessary cookies, so there is nothing to decline: adding analytics or advertising cookies needs a real accept/decline choice first. Agoda is removed from the partner logos, Our Story shows the same partner logos as the home page instead of the old combined picture, Work with Us moves to the "About Local Alike" footer column, and Impacts shows the founding year 2013 (B.E. 2556); the home page and Our Story now say 13 years instead of 15. The chat heading shows a reply time that staff set under Website > Home & contact > Live chat; it is empty until they do.
 
 ## Public website: live chat, project pages, new office address · 19 December 2026
 

@@ -130,7 +130,7 @@ const en: Record<string, string> = {
   เส้นทาง: "Breadcrumb",
   "Local Alike หน้าแรก": "Local Alike home",
   เมนูหลัก: "Main navigation",
-  "15 ปี": "15 years",
+  "13 ปี": "13 years",
   "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
@@ -141,7 +141,7 @@ const en: Record<string, string> = {
     "Local Alike 79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310",
   ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
-  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี":
+  "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี":
     "Plan a retreat, CSR project or workshop with our local partners.",
   ปรึกษาทีมงาน: "Talk to us",
   ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์:
