@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Customer Google sign-in is on · 20 December 2026
+
+Live. PR #457, source `3df0bba9d287b7806ca4bd0d2384060aad96638b`, Worker `localalike-planner-web` version `2f74acfa-d1bd-4aca-b16c-22393fbf92f3` at 100%. Rollback: version `4974c593-985c-4ab8-8570-d6831620c842` (PR #455), where customers pay without signing in. One variable changed: `SITE_GOOGLE_SIGN_IN` is `on`. No secret, binding or schema change.
+
+Customers sign in through the Planner's Google client and its registered return address, see `docs/migration/GOOGLE-SIGN-IN.md`. Checked at 0% and again at 100%: the sign-in starts, Google accepts it, cancelled and invented answers are refused, and staff sign-in still starts. The owner reported that signing in works. Not checked: a complete customer sign-in on production followed by a payment, and the exact Google audience setting.
+
 ## Full website translations, popup layer and floating Ari chat · 19 December 2026
 
 Live. PR #455, source `129f460488c4037fd0684c0fd5786a358ab09a8c`, Worker `localalike-planner-web` version `4974c593-985c-4ab8-8570-d6831620c842` at 100%. Rollback: version `a65646cd-fb31-4095-a699-95fb990ac88f` (PR #453). No schema, binding, variable or secret change. On start, stored website text nobody has edited is corrected to 15 years; the previous version changes it back to 13. Checked at 0% and again at 100%. Not checked: the signed-in Planner on production and a real iPhone. Translations have not been checked by native speakers.
