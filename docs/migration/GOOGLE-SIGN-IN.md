@@ -42,11 +42,11 @@ Official references: https://authjs.dev/getting-started/providers/google , https
 
 ## Customer sign-in on the public website (My trips)
 
-While this is on, customers must sign in before paying for a booking (`lib/website/checkout.ts`). Separate from the staff sign-in: `lib/website/google-login.ts` and `/api/site/google`. It uses the same Google client, requests only `openid email profile`, and gives no Planner access. Account links are kept in the D1 table `website_accounts`, created on first use. `SITE_GOOGLE_SIGN_IN` in `cloudflare/wrangler.web.jsonc` is `off`, which hides the button.
+While this is on, customers must sign in before paying for a booking (`lib/website/checkout.ts`). Separate from the staff sign-in: `lib/website/google-login.ts` and `/api/site/google`. On the Planner address it returns through `/api/auth/callback/google`, the address already registered for staff; that route hands the answer to the website only when its state matches the customer sign-in this browser started. It uses the same Google client, requests only `openid email profile`, and gives no Planner access. Account links are kept in the D1 table `website_accounts`, created on first use. `SITE_GOOGLE_SIGN_IN` in `cloudflare/wrangler.web.jsonc` is the switch; `off` hides the button and lets customers pay without signing in.
 
-Before switching it on:
+Before releasing it, or moving the website to its own domain:
 
-1. Add these authorized redirect URIs to the Google client: `https://planner.localalike.com/api/site/google` now, and `https://www.localalike.com/api/site/google` and `https://localalike.com/api/site/google` for the domain move. On 2026-12-19 the first two answered `redirect_uri_mismatch`.
+1. Nothing to register while the website is on `planner.localalike.com`. Before the domain move, add `https://www.localalike.com/api/site/google` and `https://localalike.com/api/site/google` as authorized redirect URIs; on 2026-12-19 both answered `redirect_uri_mismatch`.
 2. Check that the audience is External and published. Internal lets only Workspace members sign in. Staff access is still decided by the members table.
 3. Set `SITE_GOOGLE_SIGN_IN` to `on`, deploy a candidate, and sign in with a Gmail account outside the company.
 

@@ -25,9 +25,9 @@
   "vars": {
     // Selects the Google sign-in, Blob file and Supabase code paths (the post-migration stack).
     "PLANNER_RUNTIME": "vercel",
-    // Customer Google sign-in on the website. Set to "on" only after <site origin>/api/site/google is a
-    // registered redirect URI of the Google client and its audience is External.
-    "SITE_GOOGLE_SIGN_IN": "off"
+    // Customer Google sign-in on the website. It uses the Planner's Google client and, on the Planner
+    // address, its registered return address. The client's audience must be External and published.
+    "SITE_GOOGLE_SIGN_IN": "on"
   },
   "d1_databases": [
     {
