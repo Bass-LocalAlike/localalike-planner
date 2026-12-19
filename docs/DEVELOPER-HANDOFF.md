@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Website search wording and filter buttons · 19 December 2026
+
+Live. PR #453, source `e9331751707a2c1acbd0ef35ecb3fc3cb73f62bf`, Worker `localalike-planner-web` version `a65646cd-fb31-4095-a699-95fb990ac88f` at 100%. Rollback: version `7b9ed68e-ec4a-4ee0-9f18-3dff145c8f27` (PR #451). No schema, binding, variable or secret change. Checked at 0% and again at 100%, and viewed at phone size on production. Not checked: a real iPhone.
+
 ## Website sells experiences: pay first, questions after · 19 December 2026
 
 Live. PR #451 (includes #448 and #450), source `03b1df69b305b8ea2ae1efad5e6f4c7b01a27310`, Worker `localalike-planner-web` version `7b9ed68e-ec4a-4ee0-9f18-3dff145c8f27` at 100%. Rollback: version `fdc747fa-387a-4c02-9373-732af2e07daa` (PR #447). No secret or binding change; one new variable, `SITE_GOOGLE_SIGN_IN`, is `off`. The D1 tables `website_travellers` and `website_accounts` are created on first use. Checked at 0% and again at 100%: fourteen public pages in nine languages, the payment form, the traveller form closed to strangers, refused foreign and forged requests, and 401 for signed-out staff APIs. Not checked: a real Stripe payment, a real Google sign-in, a signed-in Planner on production, and a real iPhone.
