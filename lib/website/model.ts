@@ -75,7 +75,7 @@ export const docId = (kind: DocKind, slug: string) => (kind === "settings" ? "se
 const CDN = "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/";
 export const DEFAULT_SETTINGS: Settings = {
   tagline: "Good Traveling, Lasting Impact.",
-  hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
+  hero: { title: "เที่ยวดี", accent: "ชุมชนยั่งยืน", subtitle: "ประสบการณ์ที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น", image: CDN + "dbad4405-ba76-4bb8-b6d3-79acc8b0cfef/Local+Alike", imageAlt: "นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้" },
   chips: ["Chiang Mai", "Chiang Rai", "Bangkok"],
   banner: { title: "ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา", text: "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี", cta: "ปรึกษาทีมงาน" },
   tiles: [
@@ -84,7 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { title: "อาหารท้องถิ่น", sub: "Food & Culinary", image: CDN + "1235bad3-0613-4946-98d4-4fd36959d56d/Connecting+Local+Craftsmanship+%281%29.png", href: "/food" },
     { title: "ธรรมชาติและนิเวศ", sub: "Eco & Nature", image: CDN + "30a5a9af-9490-476d-80c7-54fa684e7d44/Connecting+Local+Craftsmanship+%283%29.png", href: "/trips" },
     { title: "ผจญภัย", sub: "Adventure", image: CDN + "0a8b293f-50d5-4925-ad02-1d9780e00596/PR_Local+Alike_15.jpg", href: "/trips" },
-    { title: "จอยทัวร์", sub: "Join Tour", image: CDN + "4524efe9-eec9-4e56-9f58-b4e47434fcc5/9.43.jpg", href: "/trips?kind=Join+Tour" },
+    { title: "เที่ยวร่วมกลุ่ม", sub: "Join Tour", image: CDN + "4524efe9-eec9-4e56-9f58-b4e47434fcc5/9.43.jpg", href: "/trips?kind=Join+Tour" },
   ],
   stats: [
     { value: "300+", label: "ชุมชนที่ได้รับการพัฒนาและปรับปรุงภูมิทัศน์" },

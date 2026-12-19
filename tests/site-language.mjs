@@ -60,9 +60,9 @@ assert.equal(localizeTrip(sampleTrip, "ja").title, "日本語タイトル");
 assert.equal(localizeTrip(sampleTrip, "ko").title, site.trips[0].title, "untranslated trip falls back to English");
 
 // Every language: counts, trip names, booking form, dates and the map are translated, and form values are not.
-for (const [code, trips, book, month] of [["ko","트립 ","체험 예약","2027"],["vi"," chuyến đi","Đặt trải nghiệm","2027"],["ms"," percutian","Tempah pengalaman","2027"],["zh"," 个行程","预订体验","2027年"],["ja","件のツアー","体験を予約","2027"],["hi"," यात्राएं","अनुभव बुक करें","2027"],["ru","Туров: ","Забронировать","2027"]]) {
+for (const [code, trips, book, month] of [["ko","체험 1","체험 예약","2027"],["vi"," trải nghiệm","Đặt trải nghiệm","2027"],["ms"," pengalaman","Tempah pengalaman","2027"],["zh"," 项体验","预订体验","2027年"],["ja","体験 1","体験を予約","2027"],["hi"," अनुभव","अनुभव बुक करें","2027"],["ru","Впечатлений: ","Забронировать","2027"]]) {
   const list = render(["trips"], "lang=" + code).html, map = render(["map"], "province=cri&lang=" + code).html;
-  assert.ok(list.includes(trips) && list.includes(book) && !/<b>\d+ ทริป/.test(list), code + " list");
+  assert.ok(list.includes(trips) && list.includes(book) && !/<b>\d+ (ทริป|experience)/.test(list) && !list.includes("Find experiences"), code + " list");
   assert.ok(!list.includes("Chiang Mai Tea Picking"), code + " trip names");
   assert.ok(map.includes("lang=" + code) && !map.includes("Provinces with trips") && !map.includes("Other provinces"), code + " map");
   assert.ok(list.includes(`name="lang" value="${code}"`) && list.includes('<option value="Bangkok"') === render(["trips"]).html.includes('<option value="Bangkok"'));
@@ -70,7 +70,7 @@ for (const [code, trips, book, month] of [["ko","트립 ","체험 예약","2027"
   for (const trip of site.trips) assert.deepEqual(contracts(render(["trips","p",trip.slug],"lang="+code).html), contracts(render(["trips","p",trip.slug]).html));
   assert.ok(optionText("23-25 January 2027", code).includes("2027") && optionText("23-25 January 2027", code) !== "23-25 January 2027");
 }
-assert.match(render(["trips"]).html, /<b>\d+ trips<\/b>/);
+assert.match(render(["trips"]).html, /<b>\d+ experiences<\/b>/);
 assert.equal(optionText("23-25 January 2027", true), "23-25 ม.ค. 2570");
 import { MORE, MORE_LANGUAGES } from "../lib/website/translations-more.ts";
 for (const [text, row] of Object.entries(MORE)) {

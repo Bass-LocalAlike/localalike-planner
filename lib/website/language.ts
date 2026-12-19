@@ -24,7 +24,7 @@ const en: Record<string, string> = {
   หน้าแรก: "Home",
   ทริป: "Trips",
   แผนที่: "Map",
-  ทริปและสินค้า: "Travel with us",
+  ประสบการณ์และสินค้า: "Travel with us",
   "เกี่ยวกับ Local Alike": "About Local Alike",
   โครงการ: "Projects",
   นโยบายและกฎหมาย: "Legal & Privacy",
@@ -77,7 +77,7 @@ const en: Record<string, string> = {
   ราคาเริ่มต้นสูงสุด: "Max starting price",
   ล้างตัวกรอง: "Clear filters",
   ยังไม่มีทริปในหมวดนี้: "No trips here yet.",
-  "ไม่พบทริปที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง":
+  "ไม่พบประสบการณ์ที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง":
     "No trips match your search. Try another word or remove a filter.",
   ต่อคน: "per person",
   ต่อการจอง: "per booking",
@@ -132,7 +132,7 @@ const en: Record<string, string> = {
   "Local Alike หน้าแรก": "Local Alike home",
   เมนูหลัก: "Main navigation",
   "13 ปี": "13 years",
-  "ทริปที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
+  "ประสบการณ์ที่ออกแบบร่วมกับคนในชุมชน ทุกการเดินทางสร้างงาน รักษาวัฒนธรรม และพาคุณไปเจอเรื่องจริงของท้องถิ่น":
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
     "Travellers and local hosts laughing together under the trees",
@@ -155,6 +155,7 @@ const en: Record<string, string> = {
   ธรรมชาติและนิเวศ: "Nature escapes",
   ผจญภัย: "Adventure",
   จอยทัวร์: "Join a group",
+  เที่ยวร่วมกลุ่ม: "Join a group",
   งานคราฟต์จากชุมชน: "Local crafts",
   "แบรนด์ไลฟ์สไตล์ที่พางานฝีมือชุมชน ตั้งแต่ผ้าทอมือถึงของขวัญที่มีเรื่องเล่า มาอยู่ในชีวิตประจำวัน":
     "Discover textiles and gifts made by community artisans.",
@@ -272,7 +273,7 @@ const th: Record<string, string> = {
   "Organization, goals and budget": "องค์กร เป้าหมายและงบประมาณ",
   "Destination, budget and special requests": "จุดหมาย งบประมาณและคำขอพิเศษ",
   "Explore Thailand": "เที่ยวไทย",
-  "Featured experiences": "ทริปชุมชน",
+  "Featured experiences": "ประสบการณ์แนะนำ",
   "Local encounters": "พบคนท้องถิ่น",
   "Travel journal": "บันทึกการเดินทาง",
   "Legal & Privacy": "นโยบายและกฎหมาย",
@@ -471,7 +472,7 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
 }
 
 // Phones split these borrowed words in the middle of a syllable ("ทริ|ป"), because their dictionaries do not know them.
-const WHOLE_WORDS = /ทีมบิลดิ้ง|ทริป|ทัวร์|ไกด์|เวิร์ก?ค?ช็?้?อป|คราฟต์|คราฟท์|ไลฟ์สไตล์|สไตล์|แบรนด์|โฮมสเตย์|อัปเดต|คุกกี้|บรีฟ|โปรไฟล์|โปรเจกต์|โปรแกรม|ออนไลน์|อีเมล|แพลตฟอร์ม|มัคคุเทศก์|ไฮไลต์|พาสปอร์ต|โลเคิล|อไลค์|เว็บไซต์|สตรีตฟู้ด|วินเทจ|เทรคกิ้ง|ท่องเที่ยว|สร้างงาน|ทั่วประเทศ|ตุ๊กตุ๊ก/g;
+const WHOLE_WORDS = /ทีมบิลดิ้ง|ทริป|ทัวร์|ไกด์|เวิร์ก?ค?ช็?้?อป|คราฟต์|คราฟท์|ไลฟ์สไตล์|สไตล์|แบรนด์|โฮมสเตย์|อัปเดต|คุกกี้|บรีฟ|โปรไฟล์|โปรเจกต์|โปรแกรม|ออนไลน์|อีเมล|แพลตฟอร์ม|มัคคุเทศก์|ไฮไลต์|พาสปอร์ต|หมู่บ้านม้ง|หมู่บ้าน|โลเคิล|อไลค์|เว็บไซต์|สตรีตฟู้ด|วินเทจ|เทรคกิ้ง|ท่องเที่ยว|สร้างงาน|ทั่วประเทศ|ตุ๊กตุ๊ก/g;
 const LETTER = /[\u0e01-\u0e2e\u0e40-\u0e44]/;
 /** Keeps those words on one line. Only visible text changes; attributes, scripts and plain-text elements stay as they are. */
 export function keepThaiWords(html: string) {
@@ -484,7 +485,7 @@ export function keepThaiWords(html: string) {
       return part;
     }
     if (inside) return part;
-    const kept = part.replace(WHOLE_WORDS, (word, at: number) => `<la-w>${word}</la-w>${LETTER.test(part[at + word.length] || "") ? "<wbr>" : ""}`);
+    const kept = part.replace(/ ๆ/g, "\u00a0ๆ").replace(WHOLE_WORDS, (word, at: number) => `<la-w>${word}</la-w>${LETTER.test(part[at + word.length] || "") ? "<wbr>" : ""}`);
     // Own element names: no span rule applies, and the outer one keeps a button label a single flex item.
     return kept === part ? part : `<la-t>${kept}</la-t>`;
   });

@@ -84,7 +84,7 @@ assert.equal(quoteBooking(flat,0,7,'2027-01-10','2026-12-17').amount,200000);
 for(const date of ['','2026-12-17','2020-01-01','10/01/2027','2027-13-45'])assert.throws(()=>quoteBooking(flat,0,1,date,'2026-12-17'),ContentError,date);
 // Checkout request: amount and reference come from the quote, never from the visitor.
 const params=checkoutParams({orderId:'LA-261217-0A1B2C3D',name:bookTrip.title,description:'20 March 2027',unitAmount:quote.unitAmount,quantity:quote.quantity,currency:'thb',email:'a@example.com',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no'});
-assert.equal(params.get('customer_email'),'a@example.com');assert.equal(checkoutParams({orderId:'LA-261217-0A1B2C3D',name:'x',description:'',unitAmount:1,quantity:1,currency:'thb',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no'}).get('phone_number_collection[enabled]'),'true');
+assert.equal(params.get('customer_email'),'a@example.com');assert.equal(checkoutParams({orderId:'LA-261217-0A1B2C3D',name:'x',description:'',unitAmount:1,quantity:1,currency:'thb',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no',askPhone:true}).get('phone_number_collection[enabled]'),'true');
 assert.equal(params.get('mode'),'payment');assert.equal(params.get('line_items[0][price_data][unit_amount]'),'150050');assert.equal(params.get('line_items[0][quantity]'),'3');
 assert.equal(params.get('client_reference_id'),'LA-261217-0A1B2C3D');assert.equal(params.get('metadata[order_id]'),'LA-261217-0A1B2C3D');assert.equal(params.get('line_items[0][price_data][currency]'),'thb');
 // Stripe picks the methods (cards, PromptPay, wallets); these settings would hide PromptPay.
@@ -106,6 +106,7 @@ assert.equal(await verifyWebhook(payload,`t=${at},v1=${sig}`,'',at),false);
 const paySite={...site,trips:[bookTrip,validateTrip({...bookTrip,slug:'enquiry-trip',booking:'enquiry'})]},payCtx={site:paySite,base:'',today:'2026-12-17',indexable:true,origin:'https://www.localalike.com'};
 const withPay=renderSite({...payCtx,payments:true},['trips','p','pay-trip'],new URLSearchParams()).html,withoutPay=renderSite(payCtx,['trips','p','pay-trip'],new URLSearchParams()).html;
 const payForm=withPay.split('id="book"')[1].split('</form>')[0];assert.ok(!/name="(name|email|phone|note|extra)"/.test(payForm),'contact details are asked after payment');
+assert.ok(!payForm.includes('Sign in with Google')&&renderSite({...payCtx,payments:true,signIn:true},['trips','p','pay-trip'],new URLSearchParams()).html.includes('Sign in with Google'));
 assert.ok(withPay.includes('action="/api/site/checkout"')&&withPay.includes('name="guests"')&&withPay.includes('value="1" data-price="1500.5"'));
 assert.ok(!withPay.includes('5 January 2026 ·'),'past departure is not offered');assert.ok(!withPay.includes('https://example.com/old'));
 assert.ok(!withoutPay.includes('/api/site/checkout')&&withoutPay.includes('href="https://example.com/old"'));

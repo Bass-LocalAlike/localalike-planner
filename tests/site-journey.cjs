@@ -240,6 +240,43 @@ async function test() {
     assert.ok((await post({action:"connect",code})).headers.get("location").includes("notice=code"))
     db.prepare("UPDATE website_requests SET profile=? WHERE profile=?").run(old,next) // the rest of this test goes on as the first device
   }
+  // Google sign-in: one account opens the same trips on every device, and forged answers open nothing.
+  {
+    const back=load(path.resolve("app/api/site/google/route.ts")), realFetch=global.fetch, site="https://www.localalike.com"
+    const api=async(values,p="")=>client.POST(new (require("next/server").NextRequest)(site+"/api/site/requests",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(p?{cookie:"__Host-la-traveller="+p}:{})},body:new URLSearchParams(values)}))
+    assert.ok((await api({action:"google"})).headers.get("location").includes("google-failed"),"off until the owner switches it on")
+    Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
+    const login=async(sub,p="",change={},state)=>{
+      const start=await api({action:"google",lang:"th"},p), to=new URL(start.headers.get("location")), jar=start.headers.get("set-cookie").split(";")[0]
+      assert.equal(to.origin+to.pathname,"https://accounts.google.com/o/oauth2/v2/auth"); assert.equal(to.searchParams.get("redirect_uri"),site+"/api/site/google"); assert.equal(to.searchParams.get("scope"),"openid email profile")
+      global.fetch=async(url,init)=>{
+        assert.equal(url,"https://oauth2.googleapis.com/token")
+        assert.equal(require("node:crypto").createHash("sha256").update(init.body.get("code_verifier")).digest("base64url"),to.searchParams.get("code_challenge"))
+        const claims={iss:"https://accounts.google.com",aud:"client-fixture",exp:Date.now()/1000+60,nonce:to.searchParams.get("nonce"),sub,email:sub+"@example.invalid",email_verified:true,name:"สมชาย",...change}
+        return Response.json({id_token:"h."+Buffer.from(JSON.stringify(claims)).toString("base64url")+".s"})
+      }
+      const done=await back.GET(new Request(site+"/api/site/google?code=c&state="+(state||to.searchParams.get("state")),{headers:{cookie:jar+(p?"; __Host-la-traveller="+p:"")}}))
+      assert.equal(done.status,303)
+      return {to:done.headers.get("location"),profile:/la-traveller=([a-f0-9]{32})/.exec(done.headers.get("set-cookie"))?.[1]}
+    }
+    const count=p=>db.prepare("SELECT count(*) AS n FROM website_requests WHERE profile=?").get(p).n, had=count(token), kept=db.prepare("SELECT * FROM website_profiles WHERE profile=?").get(token)
+    for(const bad of [{aud:"other"},{iss:"https://evil.invalid"},{exp:1},{nonce:"x"},{email_verified:false}]){const r=await login("a1",token,bad);assert.ok(r.to.includes("google-failed")&&!r.profile)}
+    assert.ok((await login("a1",token,{},"wrong")).to.includes("google-failed")); assert.equal(count(token),had)
+    const phone=await login("a1",token); assert.ok(phone.to.includes("notice=google&lang=th")); assert.notEqual(phone.profile,token); assert.equal(count(phone.profile),had); assert.equal(count(token),0)
+    assert.equal((await login("a1")).profile,phone.profile,"a second device opens the same trips")
+    const other=await login("b2",phone.profile); assert.notEqual(other.profile,phone.profile); assert.equal(count(phone.profile),had,"another account never takes these trips")
+    const extra="c".repeat(32); db.prepare("UPDATE website_requests SET profile=? WHERE id=(SELECT id FROM website_requests WHERE profile=? LIMIT 1)").run(extra,phone.profile)
+    assert.equal((await login("a1",extra)).profile,phone.profile); assert.equal(count(phone.profile),had,"trips made before signing in join the account")
+    const view=await (await client.GET(new (require("next/server").NextRequest)(site+"/api/site/requests?view=details&lang=ko",{headers:{cookie:"__Host-la-traveller="+other.profile}}))).text()
+    assert.ok(view.includes("b2@example.invalid")&&view.includes("Google로 로그인됨")&&!view.includes("google-button"))
+    // A one-time code still moves everything, and the account follows it.
+    await api({action:"transfer"},phone.profile); const move=db.prepare("SELECT code FROM website_transfer WHERE profile=?").get(phone.profile).code
+    const moved=/la-traveller=([a-f0-9]{32})/.exec((await api({action:"connect",code:move})).headers.get("set-cookie"))[1]; assert.equal((await login("a1")).profile,moved); assert.equal(count(moved),had)
+    await api({action:"unlink"},moved); assert.notEqual((await login("a1")).profile,moved); assert.equal(count(moved),had)
+    db.prepare("UPDATE website_requests SET profile=? WHERE profile=?").run(token,moved);db.prepare("UPDATE website_order_profiles SET profile=? WHERE profile=?").run(token,moved);db.prepare("UPDATE website_profiles SET profile=? WHERE profile=?").run(token,moved)
+    assert.deepEqual(db.prepare("SELECT * FROM website_profiles WHERE profile=?").get(token),kept)
+    global.fetch=realFetch; delete process.env.SITE_GOOGLE_SIGN_IN; delete process.env.AUTH_GOOGLE_ID; delete process.env.AUTH_GOOGLE_SECRET
+  }
   // Live chat: a visitor sees only their own chat, staff answer it, and a repeated send is stored once.
   {
     const site=load(path.resolve("app/api/site/chat/route.ts")), staff=load(path.resolve("app/api/website/chats/route.ts"))
@@ -391,6 +428,34 @@ async function test() {
     assert.match(paying.headers.get("location"),/^https:\/\/checkout\.stripe\.com/,paying.headers.get("location"))
     const device=traveller.travellerId(paying.headers.get("set-cookie").split(";")[0].split("=")[1])
     assert.ok((await (await open(device)).text()).includes("Waiting for payment"))
+    // With Google sign-in on, buying goes to Google first, then straight on to pay with the same choice.
+    {
+      const site="https://www.localalike.com", google=load("app/api/site/google/route.ts"), stripeFetch=globalThis.fetch
+      Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
+      const orderCount=()=>db.prepare("SELECT count(*) AS n FROM website_orders").get().n, before=orderCount()
+      const jarOf=r=>r.headers.getSetCookie().map(x=>x.split(";")[0]).filter(x=>!x.endsWith("=")).join("; ")
+      const start=(cookie="",change={})=>checkout.POST(new Request(site+"/api/site/checkout",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(cookie?{cookie}:{})},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"2",date:day,lang:"th",...change})}))
+      const first=await start(), to=new URL(first.headers.get("location")), jar=jarOf(first)
+      assert.equal(to.origin,"https://accounts.google.com");assert.equal(orderCount(),before,"nothing is booked before signing in")
+      assert.match((await start("",{date:"2020-01-01"})).headers.get("location"),/booking=details/,"a wrong choice is caught before Google")
+      let sentToStripe
+      globalThis.fetch=async(url,init)=>{
+        if(!String(url).includes("googleapis")){sentToStripe=init.body;return Response.json({id:"cs_google_fixture",url:"https://checkout.stripe.com/c/pay/cs_google_fixture"})}
+        const claims={iss:"https://accounts.google.com",aud:"client-fixture",exp:Date.now()/1000+60,nonce:to.searchParams.get("nonce"),sub:"buyer1",email:"buyer@example.invalid",email_verified:true,name:"Buyer One"}
+        return Response.json({id_token:"h."+Buffer.from(JSON.stringify(claims)).toString("base64url")+".s"})
+      }
+      const no=await google.GET(new Request(site+"/api/site/google?error=access_denied&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
+      assert.match(no.headers.get("location"),/trips\/p\/.*booking=login&lang=th#book$/);assert.equal(orderCount(),before)
+      const done=await google.GET(new Request(site+"/api/site/google?code=c&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
+      assert.match(done.headers.get("location"),/^https:\/\/checkout\.stripe\.com/);assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
+      const made=db.prepare("SELECT * FROM website_orders WHERE stripe_session='cs_google_fixture'").get()
+      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,day]);assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
+      const signedIn=jarOf(done);assert.match(signedIn,/la-traveller=/)
+      assert.match((await start(signedIn)).headers.get("location"),/^https:\/\/checkout\.stripe\.com/,"a signed-in customer goes straight to payment")
+      db.exec("DELETE FROM website_order_profiles WHERE order_id IN (SELECT id FROM website_orders WHERE customer_email='buyer@example.invalid');DELETE FROM website_orders WHERE customer_email='buyer@example.invalid';DELETE FROM website_accounts")
+      for(const name of ["SITE_GOOGLE_SIGN_IN","AUTH_GOOGLE_ID","AUTH_GOOGLE_SECRET"])delete process.env[name]
+      globalThis.fetch=stripeFetch
+    }
     // After paying, only this device reaches the traveller form; what it sends is stored once and can be deleted.
     const travellers=load("app/api/site/travellers/route.ts"), paid=db.prepare("SELECT id FROM website_orders WHERE customer_email=''").get().id
     const as=(request,p)=>{request.headers.set("cookie",traveller.travellerCookie(p).split(";")[0]);return request}

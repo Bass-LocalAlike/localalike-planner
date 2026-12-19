@@ -5,6 +5,9 @@ type Row = [th: string, ko: string, vi: string, ms: string, zh: string, ja: stri
 
 export const JOURNEY: Record<string, Row> = {
   // Selling the experience
+  "Find experiences": ["ค้นหา", "체험 찾기", "Tìm trải nghiệm", "Cari pengalaman", "查找体验", "体験を探す", "अनुभव खोजें", "Найти впечатления"],
+  "# experiences": ["# ประสบการณ์", "체험 #개", "# trải nghiệm", "# pengalaman", "# 项体验", "体験 #件", "# अनुभव", "Впечатлений: #"],
+  "# experience": ["# ประสบการณ์", "체험 #개", "# trải nghiệm", "# pengalaman", "# 项体验", "体験 #件", "# अनुभव", "Впечатлений: #"],
   Experiences: ["ประสบการณ์", "체험", "Trải nghiệm", "Pengalaman", "体验", "体験", "अनुभव", "Впечатления"],
   "Book an experience": ["จองประสบการณ์", "체험 예약", "Đặt trải nghiệm", "Tempah pengalaman", "预订体验", "体験を予約", "अनुभव बुक करें", "Забронировать впечатление"],
   "Featured experiences": ["ประสบการณ์แนะนำ", "추천 체험", "Trải nghiệm nổi bật", "Pengalaman pilihan", "精选体验", "おすすめの体験", "चुनिंदा अनुभव", "Рекомендуемые впечатления"],
@@ -12,7 +15,10 @@ export const JOURNEY: Record<string, Row> = {
   "What would you like to experience?": ["อยากลองสัมผัสอะไร", "어떤 체험을 해 보고 싶으세요?", "Bạn muốn trải nghiệm điều gì?", "Apa yang anda mahu alami?", "你想体验什么？", "どんな体験をしたいですか？", "आप क्या अनुभव करना चाहेंगे?", "Что вы хотите испытать?"],
   "What you will experience": ["สิ่งที่คุณจะได้สัมผัส", "이런 체험을 합니다", "Bạn sẽ trải nghiệm", "Apa yang anda akan alami", "你将体验", "体験できること", "आप क्या अनुभव करेंगे", "Что вас ждёт"],
   "The story of this place": ["เรื่องราวของที่นี่", "이곳의 이야기", "Câu chuyện nơi này", "Kisah tempat ini", "这里的故事", "この場所の物語", "इस जगह की कहानी", "История этого места"],
-  "Pay first. Right after, we ask for traveller names, food needs and any extra services.": ["ชำระเงินก่อน แล้วค่อยกรอกชื่อผู้เดินทาง เรื่องอาหาร และบริการเสริมในหน้าถัดไป", "먼저 결제하세요. 바로 이어서 여행자 이름, 식사 요청, 추가 서비스를 여쭙니다.", "Thanh toán trước. Ngay sau đó, chúng tôi sẽ hỏi tên người đi, yêu cầu ăn uống và dịch vụ thêm.", "Bayar dahulu. Selepas itu, kami akan bertanya nama pengembara, keperluan makanan dan perkhidmatan tambahan.", "先付款，随后再填写旅客姓名、饮食需求和附加服务。", "先にお支払いください。その後すぐに、旅行者のお名前、食事のご希望、追加サービスを伺います。", "पहले भुगतान करें। उसके तुरंत बाद हम यात्रियों के नाम, भोजन की ज़रूरतें और अतिरिक्त सेवाएँ पूछेंगे।", "Сначала оплата. Сразу после неё мы спросим имена, пожелания по питанию и дополнительные услуги."],
+  "Sign in with Google": ["เข้าสู่ระบบด้วย Google", "Google로 로그인", "Đăng nhập bằng Google", "Log masuk dengan Google", "使用 Google 登录", "Googleでログイン", "Google से साइन इन करें", "Войти через Google"],
+  "Pay securely": ["ชำระเงินอย่างปลอดภัย", "안전하게 결제", "Thanh toán an toàn", "Bayar dengan selamat", "安全付款", "安全にお支払い", "सुरक्षित भुगतान करें", "Безопасно оплатить"],
+  "Tell us about the travellers": ["กรอกข้อมูลผู้เดินทางและบริการเสริม", "여행자 정보 입력", "Điền thông tin người đi", "Isi maklumat pengembara", "填写旅客信息", "旅行者情報を入力", "यात्रियों की जानकारी दें", "Указать данные путешественников"],
+  "Sign in with Google to book. Nothing has been charged.": ["กรุณาเข้าสู่ระบบด้วย Google ก่อนจอง ยังไม่มีการตัดเงิน", "예약하려면 Google로 로그인해 주세요. 아직 결제되지 않았습니다.", "Hãy đăng nhập bằng Google để đặt. Chưa có khoản phí nào.", "Log masuk dengan Google untuk menempah. Tiada caj dikenakan.", "请先使用 Google 登录再预订，尚未扣款。", "予約するにはGoogleでログインしてください。まだ請求は発生していません。", "बुक करने के लिए Google से साइन इन करें। अभी कोई शुल्क नहीं लिया गया है।", "Войдите через Google, чтобы забронировать. Деньги не списаны."],
   // Trip page
   Itinerary: ["กำหนดการ", "일정", "Lịch trình", "Jadual perjalanan", "行程安排", "スケジュール", "कार्यक्रम", "Программа"],
   "What's included": ["สิ่งที่รวมในราคา", "포함 사항", "Bao gồm", "Termasuk", "费用包含", "料金に含まれるもの", "क्या शामिल है", "Что включено"],
