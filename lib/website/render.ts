@@ -3,7 +3,7 @@ import { attractionCard, attractionDetail, attractionRow, attractionsIndex, plac
 import { provinceById } from "./attractions";
 import { ACTIVITIES, activitiesOf, searchAttractions, searchTrips } from "./search";
 import { pageUrl, schemaHtml } from "./seo";
-import { activityChips, activityWords, articleTrips, extrasField, originHtml, partnerProjects, tileHref, topicOf, topicTabs, tripProgram, type Topic } from "./sections";
+import { activityChips, activityWords, articleTrips, extrasField, partnerProjects, topicOf, topicTabs, tripProgram, type Topic } from "./sections";
 import { getPolicyDoc, POLICY_ALIASES, type PolicySlug } from "./policies";
 import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
@@ -19,12 +19,10 @@ import {
   TOPICS,
   bookableOptions,
   enabledLanguages,
-  upcomingDepartures,
   type Block,
   type LanguageCode,
   type Page,
   type Post,
-  type Settings,
   type Site,
   type Trip,
 } from "./model";
@@ -32,7 +30,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "21";
+export const ASSET_VERSION = "22";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -395,78 +393,8 @@ export const briefs = (ctx: RenderContext) =>
   `<div id="plan" class="briefs">${brief(ctx, "private")}${brief(ctx, "corporate")}</div>`;
 
 function home(ctx: RenderContext): Rendered {
-  const s: Settings = ctx.site.settings,
-    departures = upcomingDepartures(ctx.site.trips, ctx.today),
-    regions = new Set(ctx.site.trips.map((t) => t.region));
-  const chips = s.chips
-    .map(
-      (chip) =>
-        `<a class="chip" href="${link(ctx, regions.has(chip) ? `/trips?region=${encodeURIComponent(chip)}` : "/trips")}">${icon("pin")}${esc(chip)}</a>`,
-    )
-    .join("");
-  const trips = ctx.site.trips;
-  const cards = (field: "region" | "place") =>
-    Array.from(new Set(trips.map((t) => t[field]).filter(Boolean)))
-      .map((name) => {
-        const t = trips.find(
-          (x) => x[field] === name && x.images.some(safeImage),
-        );
-        if (!t)
-          return field === "place"
-            ? ""
-            : `<a class="destination" href="${link(ctx, "/trips?region=" + encodeURIComponent(name))}"><span>${esc(name)} ${icon("arrow")}</span></a>`;
-        const path =
-          field === "place"
-            ? tripPath(t)
-            : "/trips?region=" + encodeURIComponent(name);
-        return `<a class="destination" href="${link(ctx, path)}"><img loading="lazy" src="${esc(image(t.images.filter(safeImage)[1] || t.images.filter(safeImage)[0], 750))}" alt=""><span>${esc(name)} ${icon("arrow")}</span></a>`;
-      })
-      .join("");
-  const places = cards("region"),
-    hosts = cards("place");
-  const body = `<section class="hero"><img class="hero-img" fetchpriority="high" src="${esc(image(s.hero.image, 1500))}" alt="${esc(s.hero.imageAlt)}">
-<div class="hero-body"><small>${esc(s.tagline)}</small><h1>${esc(s.hero.title)} ${esc(s.hero.accent)}</h1><p>${esc(s.hero.subtitle)}</p></div>
-${finder(ctx)}<div class="chips">${chips}</div></section>
-${originHtml(ctx)}
-${s.tiles.length ? `<section class="block">${head("What would you like to experience?", more(ctx, "/trips", "All experiences"))}<div class="tile-grid">${s.tiles.map((t) => `<a class="tile" href="${link(ctx, tileHref(t))}"><img loading="lazy"${PRINTED_PHOTO.test(t.image) ? ' class="tile-crop"' : ""} src="${esc(image(t.image, 750))}" alt=""><span class="tile-body"><strong>${esc(t.title)}</strong>${t.sub && !SAME_NAME.has(t.sub) ? `<small>${esc(t.sub)}</small>` : ""}</span>${icon("arrow", "tile-arrow")}</a>`).join("")}</div></section>` : ""}
-<section id="places" class="block"><small>Explore Thailand</small>${head("เที่ยวที่ไหนดี", more(ctx, "/trips", "All experiences"))}<div class="places">${places || chips}</div></section>
-${
-  trips.length
-    ? `<section class="block"><small>Local Alike</small>${head("Featured experiences", more(ctx, "/trips", "All experiences"))}<div class="trip-grid">${trips
-        .slice(0, 4)
-        .map((t) => tripCard(ctx, t))
-        .join("")}</div></section>`
-    : ""
-}
-${departures.length ? `<aside class="panel departures" aria-labelledby="dep-title"><div class="panel-head"><h2 id="dep-title">รอบเดินทางเร็ว ๆ นี้</h2><a class="link-more" href="${link(ctx, "/trips")}">ทั้งหมด</a></div><ol class="dep-list">${departures.map((d) => `<li><a href="${link(ctx, tripPath(d.trip))}"><span class="dep-date"><b>${Number(d.date.slice(8))}</b>${monthLabel(d.date, ctx.lang)}</span><span class="dep-info"><strong>${esc(localizeTrip(d.trip, ctx.lang || "en").title)}</strong><small>${[esc(tripWhere(d.trip)), d.more ? `+${d.more} more dates` : ""].filter(Boolean).join(" · ") || esc(optionText(d.label, ctx.lang))}</small></span></a></li>`).join("")}</ol></aside>` : ""}
-${briefs(ctx)}\n${s.banner.title ? `<section class="panel banner"><span class="banner-ico">${icon("users")}</span><div class="banner-text"><h2>${esc(s.banner.title)}</h2><p>${esc(s.banner.text)}</p></div>${s.banner.cta ? `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${esc(s.banner.cta)}</a>` : ""}</section>` : ""}
-${hosts ? `<section class="block"><small>Local encounters</small>${head("เยือนชุมชนกับคนในพื้นที่")}<div class="places hosts">${hosts}</div></section>` : ""}
-${s.beyond.length ? `<section class="block">${head("มากกว่าทริป คือการอยู่ กิน และโตไปด้วยกัน")}<div class="row-list">${s.beyond.map((b, i) => `<a class="panel row-link" href="${link(ctx, b.href)}"><span class="row-ico">${icon(["bag", "bowl", "users", "leaf"][i % 4])}</span><span class="row-text"><strong>${esc(b.name)}${b.tag ? ` <small>${esc(b.tag)}</small>` : ""}</strong><span>${esc(b.text)}</span></span>${icon("arrow", "row-arrow")}</a>`).join("")}</div></section>` : ""}
-${
-  ctx.site.posts.length
-    ? `<section class="block"><small>Travel journal</small>${head("เรื่องเล่าจากชุมชน", more(ctx, "/stories", "อ่านทั้งหมด"))}<div class="journal">${ctx.site.posts
-        .filter((p) => ["story", "news"].includes(topicOf(p)))
-        .slice(0, 3)
-        .map(
-          (p) =>
-            `<a href="${link(ctx, "/update/" + p.slug)}">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}<small>${esc(postDate(p.date, ctx.lang))}</small><h3>${esc(p.title)}</h3></a>`,
-        )
-        .join("")}</div></section>`
-    : ""
-}
-${s.partners.length ? `<section class="partners" aria-label="พันธมิตรของเรา"><h2 class="partners-label">พันธมิตรของเรา</h2>${partnerList(s.partners)}</section>` : ""}
-${contactPanel(ctx)}`;
-  return {
-    status: 200,
-    html: layout(ctx, {
-      title: "",
-      description: s.hero.subtitle,
-      active: "home",
-      path: "/",
-      body,
-      image: s.hero.image,
-    }),
-  };
+  const { hero } = ctx.site.settings;
+  return { status: 200, html: layout(ctx, { title: "", description: hero.subtitle, active: "home", path: "/", body: homeBody(ctx), image: hero.image }) };
 }
 
 function contactPanel(ctx: RenderContext) {
@@ -541,9 +469,7 @@ ${briefs(ctx)}${contactPanel(ctx)}`;
 
 export const GOOGLE_MARK = `<svg class="google-mark" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 // The second lines first saved with the home tiles only repeat the title in English. One that staff write themselves is shown.
-const SAME_NAME = new Set(["Trekking", "Craft & Workshop", "Food & Culinary", "Eco & Nature", "Adventure", "Join Tour"]);
 /** These photos have a logo and words printed along the bottom, which would sit under the tile's own name. */
-const PRINTED_PHOTO = /\/Connecting\+Local\+Craftsmanship/;
 const BOOKING_NOTES: Record<string, string> = {
   ready: "Signed in. Check your choice, then pay.",
   cancelled: "ยังไม่ได้ชำระเงิน คุณสามารถจองใหม่ได้ทุกเมื่อ",
@@ -1029,8 +955,8 @@ export function renderSite(
     return policyPage(ctx, POLICY_ALIASES[first]);
   }
   if (!first) return home(ctx);
-  // The new home page, to look at before it replaces the current one. Not linked and not for search engines.
-  if (first === "home-preview" && !second) return { status: 200, html: layout({ ...ctx, indexable: false }, { title: "", description: ctx.site.settings.hero.subtitle, active: "home", path: "/", body: homeBody(ctx, true), image: ctx.site.settings.hero.image }) };
+  // The address the new home page had while it was a preview; links to it were shared.
+  if (first === "home-preview" && !second) return home({ ...ctx, indexable: false });
   if (first === "trips" && !second) return tripsIndex(ctx, query);
   if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "attractions" && !second) return attractionsIndex(ctx, query);
