@@ -77,7 +77,10 @@ export function campaignHtml(ctx: RenderContext, page: Page) {
   const office = ctx.site.settings.contact.address;
   if (page.slug === "contact" && office) stored = stored.map((blocks) => {
     const at = blocks.findIndex((b) => b.type === "heading" && b.text === "Our Offices");
-    return at < 0 || blocks.some((b) => b.type === "text" && b.text === "Office") ? blocks : [...blocks.slice(0, at + 1), { type: "text", text: "Office" }, { type: "heading", level: 3, text: "Local Alike" }, { type: "text", text: office }, ...blocks.slice(at + 1)];
+    if (at < 0) return blocks;
+    // The imported page listed a tax invoice and a mailing address (label, name, address). Both are the office now.
+    const former = new Set(blocks.flatMap((b, i) => (b.type === "text" && /^(22\/204 Perfect|79\/1 Soi)/.test(b.text) ? [i - 2, i - 1, i] : [])));
+    return [...blocks.slice(0, at + 1), { type: "text", text: "Local Alike Co.,Ltd. (Head Office)" }, { type: "text", text: office }, { type: "button", label: ctx.thai ? "เปิดแผนที่" : "Open map", href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(office) }, ...blocks.filter((_, i) => i > at && !former.has(i))];
   });
   const ways = stored === page.sections ? [] : page.sections[1].flatMap((b) => (b.type === "button" ? [b] : []));
   const sections = stored.map((raw, index) => {

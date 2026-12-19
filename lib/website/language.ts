@@ -138,8 +138,6 @@ const en: Record<string, string> = {
     "Travellers and local hosts laughing together under the trees",
   "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400":
     "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400",
-  "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310":
-    "Local Alike 79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310",
   ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
   "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 13 ปี":
@@ -294,8 +292,6 @@ const th: Record<string, string> = {
   "Tax Invoice Address": "ที่อยู่ออกใบกำกับภาษี",
   "Mailing Address": "ที่อยู่ส่งเอกสาร",
   "Local Alike Co.,Ltd. (Head Office)": "บริษัท โลเคิล อไลค์ จำกัด (สำนักงานใหญ่)",
-  "22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250": "22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250",
-  "79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310": "79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310",
   "Follow the journey": "ติดตามการเดินทาง",
   "Discover stories, people, places and experiences from the Local Alike community.": "พบเรื่องราว ผู้คน สถานที่ และประสบการณ์จากชุมชนของ Local Alike",
   "Collaborate with Us": "ร่วมมือกับเรา",

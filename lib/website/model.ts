@@ -45,7 +45,8 @@ const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title
 export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 /** Used until staff save their own; settings stored before this field existed do not have it. */
-export const MAILING_ADDRESS = "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310";
+/** Empty: post goes to the office. Staff can set a separate mailing address in Planner. */
+export const MAILING_ADDRESS = "";
 export type Settings = {
   tagline: string;
   hero: { title: string; accent: string; subtitle: string; image: string; imageAlt: string };
