@@ -136,8 +136,8 @@ const en: Record<string, string> = {
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
     "Travellers and local hosts laughing together under the trees",
-  "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250":
-    "Local Alike Co., Ltd. 22/204 Perfect Masterpiece Rama 9, Motorway Road, Prawet, Prawet, Bangkok 10250",
+  "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400":
+    "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400",
   "Local Alike 79/1 ซอยสุนทรศิริ ถนนประชาราษฎร์บำเพ็ญ 6 แยก 3 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพมหานคร 10310":
     "Local Alike 79/1 Soi Sunthonsiri, Pracharat Bamphen 6 Yeak 3, Huai Khwang, Huai Khwang, Bangkok 10310",
   ที่อยู่ส่งเอกสาร: "Mailing address",

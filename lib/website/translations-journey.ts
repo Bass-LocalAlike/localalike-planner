@@ -17,6 +17,8 @@ export const JOURNEY: Record<string, Row> = {
   Destination: ["จุดหมาย", "목적지", "Điểm đến", "Destinasi", "目的地", "目的地", "गंतव्य", "Направление"],
   "Tour Type": ["ประเภททัวร์", "투어 종류", "Loại tour", "Jenis lawatan", "行程类型", "ツアーの種類", "टूर का प्रकार", "Тип тура"],
   "Meeting Point": ["จุดนัดพบ", "집합 장소", "Điểm hẹn", "Tempat berkumpul", "集合地点", "集合場所", "मिलने का स्थान", "Место встречи"],
+  // Contact
+  Office: ["สำนักงาน", "사무실", "Văn phòng", "Pejabat", "办公室", "オフィス", "कार्यालय", "Офис"],
   // Extra services
   "Extra services (optional)": ["บริการเสริม (ถ้าต้องการ)", "추가 서비스 (선택)", "Dịch vụ thêm (tùy chọn)", "Perkhidmatan tambahan (pilihan)", "附加服务（可选）", "追加サービス（任意）", "अतिरिक्त सेवाएँ (वैकल्पिक)", "Дополнительные услуги (по желанию)"],
   "Special meals": ["อาหาร", "식사", "Bữa ăn", "Makanan", "餐食", "お食事", "भोजन", "Питание"],

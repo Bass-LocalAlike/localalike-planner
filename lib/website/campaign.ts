@@ -72,7 +72,13 @@ export function campaignHtml(ctx: RenderContext, page: Page) {
   const photo = (src: string, alt: string, width = 1000) => `<img loading="lazy" src="${esc(image(src, width))}" alt="${esc(alt)}">`;
   let storyAt = 0, opened = false, spare: { src: string; alt: string } | null = null;
 
-  const stored = page.slug === "contact" && page.sections[1]?.filter((b) => b.type === "button").length >= 3 ? [page.sections[0], ...page.sections.slice(2)] : page.sections;
+  let stored = page.slug === "contact" && page.sections[1]?.filter((b) => b.type === "button").length >= 3 ? [page.sections[0], ...page.sections.slice(2)] : page.sections;
+  // The office comes from the site settings, so it is the same here, beside every page and in the policies.
+  const office = ctx.site.settings.contact.address;
+  if (page.slug === "contact" && office) stored = stored.map((blocks) => {
+    const at = blocks.findIndex((b) => b.type === "heading" && b.text === "Our Offices");
+    return at < 0 || blocks.some((b) => b.type === "text" && b.text === "Office") ? blocks : [...blocks.slice(0, at + 1), { type: "text", text: "Office" }, { type: "heading", level: 3, text: "Local Alike" }, { type: "text", text: office }, ...blocks.slice(at + 1)];
+  });
   const ways = stored === page.sections ? [] : page.sections[1].flatMap((b) => (b.type === "button" ? [b] : []));
   const sections = stored.map((raw, index) => {
     const list = items(raw);

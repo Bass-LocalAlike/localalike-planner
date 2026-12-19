@@ -18,8 +18,8 @@ const CORRECTIONS: [sql: string, ...values: string[]][] = [
   ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP"]', '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP","DASTA"]'],
   // Agoda is not a partner.
   ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", '"AirAsia","Agoda",', '"AirAsia",'],
-  // The office moved.
-  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400", "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250"],
+  // The office visitors go to. 22/204 stays on the contact page as the tax invoice address.
+  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "บริษัท โลเคิล อไลค์ จำกัด 22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250", "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400"],
 ];
 
 /** Creates the table once per server instance and fills it from the imported seed when empty. */

@@ -140,7 +140,11 @@ for (const lang of ["en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const 
 const impact = render(["impacts"], "lang=th").html;
 assert.equal(impact.match(/\/site-assets\/sdg\//g).length, 7);
 assert.ok(impact.includes("has not been approved by the United Nations"));
-assert.ok(impact.includes("22/204 ถนนมอเตอร์เวย์") && impact.includes("79/1 ซอยสุนทรศิริ") && !impact.includes("582/27"));
+assert.ok(impact.includes("582/27 ซอยโพธิ์ปั้น") && impact.includes("79/1 ซอยสุนทรศิริ") && !impact.includes("22/204"));
+for (const lang of ["th", "en", "ja"]) {
+  const contact = render(["contact"], "lang=" + lang).html;
+  assert.ok(contact.includes(lang === "th" ? "582/27 ซอยโพธิ์ปั้น" : "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400") && contact.includes("22/204") && contact.includes("79/1"), "offices " + lang);
+}
 const storyHtmlOut = render(["our-story"], "lang=th").html;
 assert.ok(storyHtmlOut.includes("impact-stats") && storyHtmlOut.includes("ล้านบาท") && storyHtmlOut.includes("1,500"));
 assert.ok(storyHtmlOut.includes("page-editorial"));
