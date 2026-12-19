@@ -16,6 +16,7 @@ import "./design-system.css";
 import { requireChatGPTUser, chatGPTSignOutPath } from "./chatgpt-auth";
 import CoordinatorChatProvider from "./workforce/coordinator-chat-provider";
 import "./workforce/workforce.css";
+import "./phone.css";
 import { pageAccess } from "@/lib/access";
 import { getRole } from "@/lib/access";
 

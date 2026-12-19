@@ -82,7 +82,7 @@ export default function PlannerPage({
           </div>
         </div>
       </div>
-      <Table className="planner-table">
+      <Table className="planner-table stack-table">
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
@@ -98,16 +98,16 @@ export default function PlannerPage({
         <TableBody>
           {items.map((item) => (
             <TableRow key={item.row}>
-              <TableCell className="font-medium">{item.date}</TableCell>
-              <TableCell><StatusBadge status={item.status} /></TableCell>
-              <TableCell className="topic-cell">
+              <TableCell data-label="Date" className="font-medium">{item.date}</TableCell>
+              <TableCell data-label="Status"><StatusBadge status={item.status} /></TableCell>
+              <TableCell data-label="Topic" className="topic-cell">
                 <strong>{item.topic}</strong>
                 {item.note && <small>{item.note}</small>}
               </TableCell>
-              <TableCell>{item.project}</TableCell>
-              <TableCell>{item.platform}</TableCell>
-              <TableCell>{item.type}</TableCell>
-              <TableCell className="text-center">
+              <TableCell data-label="Project">{item.project}</TableCell>
+              <TableCell data-label="Platform">{item.platform}</TableCell>
+              <TableCell data-label="Type">{item.type}</TableCell>
+              <TableCell data-label="Performance" className="text-center">
                 <Button
                   variant="ghost"
                   size="icon"

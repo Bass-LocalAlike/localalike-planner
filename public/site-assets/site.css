@@ -556,17 +556,20 @@ html {
   gap: 8px;
   font-size: 13px;
   color: var(--muted);
-  padding: 0 4px;
   min-width: 0;
 }
 .crumbs a {
   color: var(--brand-ink);
   font-weight: 600;
 }
-.crumbs span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.crumbs a,
+.crumbs span:not(:last-child) {
+  flex: none;
   white-space: nowrap;
+}
+.crumbs span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .filters {
   display: flex;
@@ -4524,4 +4527,21 @@ a.camp-card:hover {
   border-radius: 0;
   background: none;
   object-fit: contain;
+}
+
+/* The kind of trip: its grey matched the page, so the label looked indented for no reason. */
+.trip-head .tag-soft {
+  background: #fff;
+}
+
+/* Keep the last footer line above the chat button. */
+.foot-base {
+  margin-bottom: 44px;
+}
+
+/* The Local Alot logo is white on transparent: give it the dark panel it was drawn for. */
+img[src*="52fe7521-da12-47ef-b29c-0df354fd232f"] {
+  background: #1a1a1a;
+  object-fit: contain;
+  padding: 8%;
 }
