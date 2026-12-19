@@ -287,6 +287,10 @@ function SettingsForm({ value, onChange }: { value: Settings; onChange: (next: S
       <Field label="Instagram link"><Input value={value.contact.instagram} placeholder="https://" onChange={(event) => part("contact", "instagram", event.target.value)}/></Field>
       <Field label="Address" wide><Textarea rows={2} value={value.contact.address} onChange={(event) => part("contact", "address", event.target.value)}/></Field><Field label="Mailing address" wide><Textarea rows={2} value={value.contact.mailing ?? MAILING_ADDRESS} onChange={(event) => part("contact", "mailing", event.target.value)}/></Field>
     </Group>
+    <Group title="Live chat" hint="Shown to visitors at the top of the chat. Leave the number empty to show no reply time.">
+      <Field label="Reply within"><Input type="number" min={1} max={999} step={1} value={value.chatReply?.within || ""} onChange={(event) => onChange({ ...value, chatReply: { within: Number(event.target.value), unit: value.chatReply?.unit ?? "minutes" } })}/></Field>
+      <Field label="Unit"><select className="wm-select" value={value.chatReply?.unit ?? "minutes"} onChange={(event) => onChange({ ...value, chatReply: { within: value.chatReply?.within ?? 0, unit: event.target.value as "minutes" | "hours" } })}><option value="minutes">Minutes</option><option value="hours">Hours</option></select></Field>
+    </Group>
     <Group title="Languages (9 languages)" hint="Enable or disable each language shown in the website switcher, customize its label, or add custom text overrides (Original = Translated, one per line). Untranslated trips automatically fall back to English.">
       {LANGUAGES.map((meta) => {
         const list = value.languages?.length ? value.languages : DEFAULT_LANGUAGES;

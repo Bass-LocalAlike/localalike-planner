@@ -95,6 +95,22 @@ for (const svg of ["airasia.webp", "pernod-ricard.webp", "set.webp", "undp.webp"
   assert.ok(homeTh.includes("/site-assets/partners/" + svg), "partner logo " + svg);
 }
 assert.ok(!/agoda/i.test(homeTh));
+const storyTh = render(["our-story"], "lang=th").html;
+assert.ok(!storyTh.includes("e92d2712") && ["airasia", "pernod-ricard", "set", "undp", "dasta"].every((name) => storyTh.includes(`partners/${name}.webp`)));
+// The chat promises a reply time only when staff have set one, in every language.
+assert.ok(homeTh.includes("ทีมงานจะตอบในแชทนี้</p>") && !homeTh.includes("จะตอบกลับภายใน"));
+{
+  const { validateSettings, DEFAULT_SETTINGS } = await import("../lib/website/model.ts"), { localize } = await import("../lib/website/language.ts");
+  const set = (chatReply) => validateSettings({ ...DEFAULT_SETTINGS, chatReply }).chatReply;
+  assert.deepEqual(set({ within: 15, unit: "minutes" }), { within: 15, unit: "minutes" });
+  assert.equal(set({ within: 0, unit: "hours" }), undefined);
+  for (const bad of [{ within: 1.5, unit: "hours" }, { within: -1, unit: "hours" }, { within: 5, unit: "days" }]) assert.throws(() => set(bad));
+  const say = (text, lang) => localize(`<p>${text}</p>`, lang);
+  assert.equal(say("จะตอบกลับภายใน 1 ชั่วโมง", "en"), "<p>We reply within 1 hour</p>");
+  assert.equal(say("จะตอบกลับภายใน 15 นาที", "th"), "<p>จะตอบกลับภายใน 15 นาที</p>");
+  assert.equal(say("จะตอบกลับภายใน 15 นาที", "ja"), "<p>15分以内に返信します</p>");
+  for (const lang of ["ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const n of [1, 2]) for (const unit of ["นาที", "ชั่วโมง"]) assert.ok(!/We reply|[\u0e00-\u0e7f]/.test(say(`จะตอบกลับภายใน ${n} ${unit}`, lang)), lang);
+}
 // Work with Us sits under the company, not the projects; the cookie notice is on every page in its language.
 const columns = [...homeTh.matchAll(/<nav class="foot-col" aria-label="([^"]+)">([\s\S]*?)<\/nav>/g)].map((m) => [m[1], m[2].includes('/work"')]);
 assert.deepEqual(columns.filter(([, has]) => has).map(([name]) => name), ["เกี่ยวกับ Local Alike"]);

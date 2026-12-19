@@ -107,7 +107,7 @@ const en: Record<string, string> = {
   "สอบถามทาง LINE": "Ask on LINE",
   สอบถามทางอีเมล: "Email us",
   แชทกับเรา: "Chat with us",
-  "ทีมงานจะตอบในแชทนี้ กลับมาอ่านได้จากเครื่องนี้": "Our team replies here. Come back on this device to read it.",
+  "ทีมงานจะตอบในแชทนี้": "Our team replies in this chat.",
   ปิดแชท: "Close chat",
   ข้อความ: "Messages",
   "อีเมลหรือเบอร์โทร (ถ้ามี)": "Email or phone (optional)",
@@ -441,6 +441,7 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
         .replace(/^ทั้งหมด (\d+) ทริป/, "View all $1 trips")
         .replace(/^(\d+) ทริป$/, (_, n) => `${n} trip${n === "1" ? "" : "s"}`)
         .replace(/^ดูรูปที่ (\d+)$/, "View photo $1")
+        .replace(/^จะตอบกลับภายใน (\d+) (นาที|ชั่วโมง)$/, (_, n, unit) => `We reply within ${n} ${unit === "นาที" ? "minute" : "hour"}${n === "1" ? "" : "s"}`)
         .replace(
           /^เริ่มชำระเมื่อครบ (\d+) คน · No payment now$/,
           "Pay only when $1 travellers have joined.",

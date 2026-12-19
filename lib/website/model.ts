@@ -53,7 +53,10 @@ export type Settings = {
   partners: string[];
   contact: { email: string; phone: string; line: string; facebook: string; instagram: string; address: string; mailing?: string };
   languages?: LanguageSetting[];
+  /** How soon the team answers a chat. Nothing is promised on the website until staff set it. */
+  chatReply?: ChatReply;
 };
+export type ChatReply = { within: number; unit: "minutes" | "hours" };
 export type DocKind = "settings" | "trip" | "post" | "page";
 export type DocData = Settings | Trip | Post | Page;
 export type SiteDoc = { id: string; kind: DocKind; revision: number; data: DocData; updatedBy: string; updatedAt: string };
@@ -200,6 +203,14 @@ function validateLanguages(value: unknown): LanguageSetting[] {
   if (!merged.some((l) => l.enabled)) merged.find((l) => l.code === "en")!.enabled = true;
   return merged;
 }
+function validateChatReply(value: unknown): ChatReply | undefined {
+  if (value === undefined || value === null) return undefined;
+  const v = record(value, "Chat reply time"), within = Number(v.within || 0);
+  if (!within) return undefined;
+  if (!Number.isInteger(within) || within < 1 || within > 999) throw new ContentError("Chat reply time must be a whole number from 1 to 999.");
+  if (v.unit !== "minutes" && v.unit !== "hours") throw new ContentError("Chat reply time must be in minutes or hours.");
+  return { within, unit: v.unit };
+}
 export function validateSettings(value: unknown): Settings {
   const v = record(value, "Settings"), hero = record(v.hero, "Hero"), banner = record(v.banner, "Banner"), story = record(v.story, "Story"), contact = record(v.contact, "Contact");
   return {
@@ -214,6 +225,7 @@ export function validateSettings(value: unknown): Settings {
     partners: list(v.partners, "Partners", 40, (p, i) => text(p, `Partner ${i + 1}`, 80, true)),
     contact: { email: text(contact.email, "Email", 120), phone: text(contact.phone, "Phone", 30), line: safeUrl(contact.line, "LINE link", "link"), facebook: safeUrl(contact.facebook, "Facebook link", "link"), instagram: safeUrl(contact.instagram, "Instagram link", "link"), address: text(contact.address, "Address", 400), mailing: text(contact.mailing ?? MAILING_ADDRESS, "Mailing address", 400) },
     languages: validateLanguages(v.languages),
+    chatReply: validateChatReply(v.chatReply),
   };
 }
 export function validateDoc(kind: DocKind, value: unknown): DocData {
