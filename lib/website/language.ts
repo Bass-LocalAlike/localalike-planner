@@ -126,7 +126,6 @@ const en: Record<string, string> = {
   หน้าที่คุณเปิดอาจถูกย้ายหรือยังไม่เผยแพร่:
     "This page may have moved or is not yet published.",
   กลับหน้าแรก: "Return home",
-  "ชุมชน หรือกิจกรรม": "Community or activity",
   เมนู: "Menu",
   เส้นทาง: "Breadcrumb",
   "Local Alike หน้าแรก": "Local Alike home",

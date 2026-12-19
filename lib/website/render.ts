@@ -362,7 +362,7 @@ function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
           `<option value="${esc(v)}"${q.get(field) === v ? " selected" : ""}>${esc(v)}</option>`,
       )
       .join("")}</select></label>`;
-  return `<form class="finder" action="${link(ctx, "/trips")}">${ctx.lang && ctx.lang !== "en" ? `<input type="hidden" name="lang" value="${ctx.lang}">` : ""}<label>${icon("pin")}จุดหมาย<input name="q" list="finder-words" autocomplete="off" placeholder="ชุมชน หรือกิจกรรม" value="${esc(q.get("q"))}"></label>${activityWords(ctx)}${facets("region", "ภูมิภาค")}<label>${icon("calendar")}วันเดินทาง<input type="date" min="${ctx.today}" name="date" value="${esc(q.get("date"))}"></label>${full ? facets("kind", "ประเภท") + `<label>ราคาเริ่มต้นสูงสุด<input type="number" min="1" name="budget" placeholder="฿" value="${esc(q.get("budget"))}"></label>` : ""}<button class="btn btn-brand">${icon("compass")}Find experiences</button></form>`;
+  return `<form class="finder" action="${link(ctx, "/trips")}">${ctx.lang && ctx.lang !== "en" ? `<input type="hidden" name="lang" value="${ctx.lang}">` : ""}<label>${icon("pin")}What or where<input name="q" list="finder-words" autocomplete="off" placeholder="e.g. trekking, Chiang Mai" value="${esc(q.get("q"))}"></label>${activityWords(ctx)}${facets("region", "ภูมิภาค")}<label>${icon("calendar")}วันเดินทาง<input type="date" min="${ctx.today}" name="date" value="${esc(q.get("date"))}"></label>${full ? facets("kind", "ประเภท") + `<label>ราคาเริ่มต้นสูงสุด<input type="number" min="1" name="budget" placeholder="฿" value="${esc(q.get("budget"))}"></label>` : ""}<button class="btn btn-brand">${icon("compass")}Find experiences</button></form>`;
 }
 
 function brief(ctx: RenderContext, kind: string, trip?: Trip) {
