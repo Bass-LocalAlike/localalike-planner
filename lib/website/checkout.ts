@@ -9,7 +9,7 @@ import { StripeError, createCheckoutSession } from "./stripe";
 import { linkOrder, travellerAccount, travellerCookie } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
 
-// Buying: sign in with Google, pay, then answer the questions. The choice waits in a cookie while the
+// Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
 // customer is at Google. It is only a choice: the price always comes from the stored trip.
 const BUY_COOKIE = "__Host-la-buy";
 const buyCookie = (value: string, age: number) => `${BUY_COOKIE}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
@@ -36,6 +36,13 @@ export function siteOrigin(request: Request) {
 export function backToTrip(request: Request, choice: Pick<Choice, "trip" | "lang"> | null, code: string) {
   const { origin, base } = siteOrigin(request), query = new URLSearchParams({ booking: code, ...(choice?.lang && choice.lang !== "en" ? { lang: choice.lang } : {}) });
   return `${origin}${base}${choice?.trip ? `/trips/p/${choice.trip}` : "/trips"}?${query}#book`;
+}
+
+/** Back to the trip after signing in, with the choice still filled in. */
+export function backToChoice(request: Request, choice: Choice, code: string) {
+  const url = new URL(backToTrip(request, choice, code));
+  for (const [name, value] of [["option", choice.option], ["guests", choice.guests], ["date", choice.date], ...choice.counts.map((n) => ["count", n])]) if (value) url.searchParams.append(name, value);
+  return url.href;
 }
 
 /** Where to send the visitor next, with the cookies to set: Google, Stripe, or back to the trip. */

@@ -285,9 +285,14 @@ async function test() {
     assert.equal((await login("a1",extra)).profile,phone.profile); assert.equal(count(phone.profile),had,"trips made before signing in join the account")
     const view=await (await client.GET(new (require("next/server").NextRequest)(site+"/api/site/requests?view=details&lang=ko",{headers:{cookie:"__Host-la-traveller="+other.profile}}))).text()
     assert.ok(view.includes("b2@example.invalid")&&view.includes("Google로 로그인됨")&&!view.includes("google-button"))
-    // A one-time code still moves everything, and the account follows it.
-    await api({action:"transfer"},phone.profile); const move=db.prepare("SELECT code FROM website_transfer WHERE profile=?").get(phone.profile).code
-    const moved=/la-traveller=([a-f0-9]{32})/.exec((await api({action:"connect",code:move})).headers.get("set-cookie"))[1]; assert.equal((await login("a1")).profile,moved); assert.equal(count(moved),had)
+    // Nothing in My trips opens or changes without an account.
+    const gate=await (await client.GET(new (require("next/server").NextRequest)(site+"/api/site/requests?view=details&lang=th",{headers:{cookie:"__Host-la-traveller="+extra}}))).text()
+    assert.ok(gate.includes("google-button")&&!/name="(name|email|phone|order|code)"|class="tabs"|เครื่อง/.test(gate.replace(/<\/?la-w>|<wbr>/g,"").split("<main")[1].split("</main>")[0]))
+    for(const action of ["details","claim","connect","transfer","forget","confirm","pay"])assert.ok((await api({action,name:"x",email:"x@example.invalid",phone:"0800000000"},extra)).headers.get("location").includes("notice=sign-in"),action)
+    assert.equal(db.prepare("SELECT count(*) AS n FROM website_profiles WHERE profile=?").get(extra).n,0)
+    // With Google sign-in off, a one-time code still moves everything, and the account follows it.
+    process.env.SITE_GOOGLE_SIGN_IN="off"; await api({action:"transfer"},phone.profile); const move=db.prepare("SELECT code FROM website_transfer WHERE profile=?").get(phone.profile).code
+    const moved=/la-traveller=([a-f0-9]{32})/.exec((await api({action:"connect",code:move})).headers.get("set-cookie"))[1]; process.env.SITE_GOOGLE_SIGN_IN="on"; assert.equal((await login("a1")).profile,moved); assert.equal(count(moved),had)
     await api({action:"unlink"},moved); assert.notEqual((await login("a1")).profile,moved); assert.equal(count(moved),had)
     db.prepare("UPDATE website_requests SET profile=? WHERE profile=?").run(token,moved);db.prepare("UPDATE website_order_profiles SET profile=? WHERE profile=?").run(token,moved);db.prepare("UPDATE website_profiles SET profile=? WHERE profile=?").run(token,moved)
     assert.deepEqual(db.prepare("SELECT * FROM website_profiles WHERE profile=?").get(token),kept)
@@ -444,7 +449,7 @@ async function test() {
     assert.match(paying.headers.get("location"),/^https:\/\/checkout\.stripe\.com/,paying.headers.get("location"))
     const device=traveller.travellerId(paying.headers.get("set-cookie").split(";")[0].split("=")[1])
     assert.ok((await (await open(device)).text()).includes("Waiting for payment"))
-    // With Google sign-in on, buying goes to Google first, then straight on to pay with the same choice.
+    // With Google sign-in on, nobody buys before signing in: Google first, then back to the trip with the same choice, then pay.
     {
       const site="https://www.localalike.com", google=load("app/api/site/google/route.ts"), stripeFetch=globalThis.fetch
       Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
@@ -461,13 +466,13 @@ async function test() {
         return Response.json({id_token:"h."+Buffer.from(JSON.stringify(claims)).toString("base64url")+".s"})
       }
       const no=await google.GET(new Request(site+"/api/site/google?error=access_denied&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
-      assert.match(no.headers.get("location"),/trips\/p\/.*booking=login&lang=th#book$/);assert.equal(orderCount(),before)
+      assert.match(no.headers.get("location"),/trips\/p\/.*booking=login&lang=th&option=0.*#book$/);assert.equal(orderCount(),before)
       const done=await google.GET(new Request(site+"/api/site/google?code=c&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
-      assert.match(done.headers.get("location"),/^https:\/\/checkout\.stripe\.com/);assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
-      const made=db.prepare("SELECT * FROM website_orders WHERE stripe_session='cs_google_fixture'").get()
-      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,day]);assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
+      assert.match(done.headers.get("location"),new RegExp("/trips/p/"+trip.slug+"\\?booking=ready&lang=th&option=0&guests=2&date="+day+"#book$"));assert.equal(orderCount(),before,"signing in alone books nothing");assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
       const signedIn=jarOf(done);assert.match(signedIn,/la-traveller=/)
       assert.match((await start(signedIn)).headers.get("location"),/^https:\/\/checkout\.stripe\.com/,"a signed-in customer goes straight to payment")
+      const made=db.prepare("SELECT * FROM website_orders WHERE stripe_session='cs_google_fixture'").get()
+      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,day]);assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
       db.exec("DELETE FROM website_order_profiles WHERE order_id IN (SELECT id FROM website_orders WHERE customer_email='buyer@example.invalid');DELETE FROM website_orders WHERE customer_email='buyer@example.invalid';DELETE FROM website_accounts")
       for(const name of ["SITE_GOOGLE_SIGN_IN","AUTH_GOOGLE_ID","AUTH_GOOGLE_SECRET"])delete process.env[name]
       globalThis.fetch=stripeFetch

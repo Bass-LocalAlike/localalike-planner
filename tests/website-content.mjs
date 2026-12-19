@@ -107,6 +107,9 @@ const paySite={...site,trips:[bookTrip,validateTrip({...bookTrip,slug:'enquiry-t
 const withPay=renderSite({...payCtx,payments:true},['trips','p','pay-trip'],new URLSearchParams()).html,withoutPay=renderSite(payCtx,['trips','p','pay-trip'],new URLSearchParams()).html;
 const payForm=withPay.split('id="book"')[1].split('</form>')[0];assert.ok(!/name="(name|email|phone|note|extra)"/.test(payForm),'contact details are asked after payment');
 assert.ok(!payForm.includes('Sign in with Google')&&renderSite({...payCtx,payments:true,signIn:true},['trips','p','pay-trip'],new URLSearchParams()).html.includes('Sign in with Google'));
+const buyPage=(extra,q='')=>renderSite({...payCtx,payments:true,signIn:true,...extra},['trips','p','pay-trip'],new URLSearchParams(q)).html.split('id="book"')[1].split('</form>')[0];
+assert.ok(!buyPage({}).includes('btn btn-brand')&&buyPage({}).includes('google-button'),'no buy button before signing in');
+assert.ok(buyPage({signedIn:true}).includes('btn btn-brand')&&!buyPage({signedIn:true}).includes('google-button'));
 assert.ok(withPay.includes('action="/api/site/checkout"')&&withPay.includes('name="guests"')&&withPay.includes('value="1" data-price="1500.5"'));
 assert.ok(!withPay.includes('5 January 2026 ·'),'past departure is not offered');assert.ok(!withPay.includes('https://example.com/old'));
 assert.ok(!withoutPay.includes('/api/site/checkout')&&withoutPay.includes('href="https://example.com/old"'));
