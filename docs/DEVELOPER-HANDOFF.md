@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Home tile names shown once · 20 December 2026
+
+Live. PR #460, source `914c7575c6c1efd235accd19a671c1f3aac80d77`, Worker `localalike-planner-web` version `704497f0-2dcc-48ba-84c7-16db54515218` at 100%. Rollback: version `1414fd61-cb41-41b9-bdc7-3f310ba8109d` (PR #459). No schema, binding, variable or secret change. Live checks passed at 0% and again at 100%.
+
 ## Google sign-in required for My trips and buying · 20 December 2026
 
 Live. PR #459, source `47067dc68525fe60bc5185e9891b748de6b378af`, Worker `localalike-planner-web` version `1414fd61-cb41-41b9-bdc7-3f310ba8109d` at 100%. Rollback: version `2f74acfa-d1bd-4aca-b16c-22393fbf92f3` (PR #457). No schema, binding, variable or secret change. Checked at 0% and again at 100%: My trips and its actions are locked without an account, and a trip page shows the Google button instead of the buy button. Not checked: a real sign-in followed by a real payment on production.

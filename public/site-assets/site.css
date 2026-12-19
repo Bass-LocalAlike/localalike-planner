@@ -5492,3 +5492,14 @@ button.traveller-off:not(.thumb):hover {
     object-position: center top;
   }
 }
+
+/* An open menu sits above everything that floats on the page: the price button, the chat button, the cookie note. */
+.mast:has(.lang-picker[open]) {
+  z-index: 45;
+}
+body.nav-open .mast {
+  z-index: 70;
+}
+.mobile-drawer {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
