@@ -3705,3 +3705,141 @@ body.page-editorial .contact {
   padding: 0 12px;
   border-radius: 999px;
 }
+
+/* ---------- Partner logos: equal boxes, artwork fitted inside ---------- */
+.partners ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.partners li.partner-item,
+.partners li.partner-text {
+  height: 96px;
+  min-height: 0;
+  padding: 14px 18px;
+}
+.partner-logo {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+/* ---------- Fonts for languages Poppins does not cover ---------- */
+:lang(vi) body {
+  --font: "Be Vietnam Pro", Prompt, sans-serif;
+}
+:lang(ru) body {
+  --font: Manrope, Prompt, sans-serif;
+}
+:lang(ko) body {
+  --font: Poppins, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+:lang(zh) body {
+  --font: Poppins, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+:lang(ja) body {
+  --font: Poppins, "Hiragino Sans", Meiryo, "Yu Gothic", "Noto Sans JP", sans-serif;
+}
+.impact-stat-num span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+/* Each language name in its own script, whatever the page language. */
+.lang-menu a span,
+.mobile-langs-grid a span {
+  font-family: "Segoe UI", system-ui, -apple-system, "Leelawadee UI", "Noto Sans", sans-serif;
+}
+.impact-stat-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #fbe4de;
+  color: #b5452e;
+}
+.impact-stat-ico .ico {
+  width: 28px;
+  height: 28px;
+}
+.mast-nav a {
+  white-space: nowrap;
+}
+/* Longer menus (Vietnamese, Malay, Russian): the page itself already offers booking. */
+@media (min-width: 1081px) and (max-width: 1240px) {
+  .mast-right .mast-cta {
+    display: none;
+  }
+}
+/* ---------- Phone menu: every icon shows, short rows, language in the header ---------- */
+.mast .menu-toggle,
+.mast .mobile-close {
+  background: #fff;
+  color: var(--ink);
+}
+.mast .mobile-drawer .ico,
+.mast .lang-picker .ico {
+  display: block;
+}
+.mast .mobile-links {
+  align-items: stretch;
+  gap: 2px;
+}
+.mast .mobile-links a {
+  padding: 9px 10px;
+}
+@media (max-width: 1080px) {
+  .mast-right .lang-picker {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .mast-right {
+    gap: 8px;
+  }
+  .mast-right .mine {
+    margin-left: 0;
+    font-size: 13px;
+    padding: 0 2px;
+  }
+  .lang-picker > summary.language {
+    min-width: 0;
+    padding: 0 10px;
+    gap: 5px;
+  }
+  /* Three equal tabs; a long label takes a second line instead of running off the side. */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .tabs a {
+    padding: 6px;
+    gap: 5px;
+    text-align: center;
+    line-height: 1.3;
+  }
+}
+.mobile-langs-grid a {
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px;
+  text-align: center;
+}
+.mobile-langs-grid a small {
+  display: none;
+}
+/* Japanese province names are the longest; keep them apart and on the screen. */
+:lang(ja) .map-names {
+  font-size: 16px;
+}
+:lang(ja) .map-inset .map-names {
+  font-size: 4.1px;
+}
+@media (max-width: 760px) {
+  :lang(ja) .map-names {
+    font-size: 20px;
+  }
+}
+/* after the rule above, which is as specific */
+:lang(ja) .map-inset .map-names {
+  font-size: 4.1px;
+}

@@ -4,12 +4,16 @@ import { ContentError, DOC_KINDS, assembleSite, docId, seedDocs, seedSite, valid
 
 type Row = { id: string; kind: string; revision: number; data_json: string; updated_by: string; updated_at: string };
 let ready: Promise<void> | null = null;
+const KNOWLEDGE = "Have acquired knowledge in tourism management across Thailand.", PRODUCTS = "Have introduced cultural products.", SKILLS = "Have improved service skills.";
 const ACCESS = "Have access to community tourism funds.", FUNDING = "Community funding received from credit and sponsorships.";
 /** Wording corrected after the import. Touches only text nobody has edited in Planner, and does nothing once applied. */
 const CORRECTIONS: [sql: string, ...values: string[]][] = [
   ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", "13 ปี", "15 ปี"],
   // The two captions were under each other's figure; "access" belongs to 1,500 people, which comes second.
   ["UPDATE website_content SET data_json=replace(replace(replace(data_json,?1,'@@swap@@'),?2,?1),'@@swap@@',?2) WHERE id='page:our-story' AND updated_by='' AND instr(data_json,?1)>0 AND instr(data_json,?1)<instr(data_json,?2)", ACCESS, FUNDING],
+  // Figures as Local Alike states them: 250+ products, 1,500 people skills, 50+ funds, 300+ knowledge.
+  ["UPDATE website_content SET data_json=replace(replace(replace(replace(replace(data_json,?1,'@@skill@@'),?2,?1),?3,?2),?4,?3),'@@skill@@',?4) WHERE id='page:our-story' AND updated_by='' AND instr(data_json,?4)>0 AND instr(data_json,?4)<instr(data_json,?2) AND instr(data_json,?2)<instr(data_json,?3) AND instr(data_json,?3)<instr(data_json,?1)", SKILLS, ACCESS, PRODUCTS, KNOWLEDGE],
+  ["UPDATE website_content SET data_json=replace(data_json,?1,?2) WHERE id='settings:main' AND updated_by='' AND instr(data_json,?1)>0", '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP"]', '"ตลาดหลักทรัพย์แห่งประเทศไทย","UNDP","DASTA"]'],
 ];
 
 /** Creates the table once per server instance and fills it from the imported seed when empty. */

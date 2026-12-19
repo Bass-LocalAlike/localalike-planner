@@ -49,11 +49,12 @@ const back = (p: string, notice = "", lang: string | boolean = "", view = "") =>
 const error = (message: string, status = 400) =>
   sheet(`<h1>${esc(message)}</h1><p><a href="javascript:history.back()">Go back</a> · <a href="${MY_TRIPS}">My trips</a></p>`, status);
 async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
-  const url = new URL(req.url), query = url.searchParams, thai = query.get("lang") === "th", past = tab === "history";
-  const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), toggle = new URLSearchParams({ view: tab, lang: thai ? "en" : "th" });
+  const url = new URL(req.url), query = url.searchParams, past = tab === "history";
+  const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });
   const [{ site }, mine, details, keys] = await Promise.all([publicSite(), travellerTrips(p, past, Number(query.get("page")) - 1), travellerDetails(p), stripeKeys()]);
+  const lang = resolveLanguage(query.get("lang"), req.cookies.get("la_site_lang")?.value, req.headers.get("accept-language"), site.settings);
   const html = renderMyTrips(
-    { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, thai, switchQuery: toggle.toString() },
+    { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
     { known: !!p, tab, ...mine, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code },
   );
   return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });

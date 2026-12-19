@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 function readCookie(header: string | null, name: string): string | null {
   if (!header) return null;
   const match = header.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-  return match ? decodeURIComponent(match[1]) : null;
+  try { return match ? decodeURIComponent(match[1]) : null; } catch { return null; }
 }
 
 /** Public website. A Route Handler, so it never passes through the signed-in dashboard layout. */
@@ -38,8 +38,9 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Vary": "Accept-Language, Cookie",
-      // Short shared cache; if storage could not be reached, do not let the fallback linger.
-      "Cache-Control": live && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
+      // Short shared cache, only when the address names the language: otherwise the page depends on the
+      // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
+      "Cache-Control": live && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
       ...(main ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });

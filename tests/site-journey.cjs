@@ -72,11 +72,15 @@ async function test() {
     assert.ok(!JSON.stringify(seedSite()).includes("13 ปี"))
     await fresh().readDocs()
     const story=row("page:our-story"), home=row("settings:main")
-    assert.ok(story.indexOf(B)<story.indexOf(A)&&story.indexOf("20 million")<story.indexOf(B)&&story.indexOf("1,500 people")<story.indexOf(A))
-    const oldStory=story.replace(A,"@@").replace(B,A).replace("@@",B), oldHome=home.replaceAll("15 ปี","13 ปี")
+    const K="Have acquired knowledge in tourism management across Thailand.", P="Have introduced cultural products.", S="Have improved service skills."
+    for(const [figure,caption] of [["of 20 million",B],["'250+'",P],["1,500 people",S],["50+ communities",A],["over 300",K]]) assert.ok(story.indexOf(figure)>0&&JSON.stringify(JSON.parse(story).sections.flat()).split(figure)[1].split('"heading"')[1].includes(caption),figure)
+    const arrange=list=>{let i=0;return story.replace(new RegExp([B,P,S,A,K].map(t=>t.replace(/\./g,"\\.")).join("|"),"g"),()=>list[i++])}
+    const oldStory=arrange([A,K,B,P,S]), lastStory=arrange([B,K,A,P,S]), oldHome=home.replaceAll("15 ปี","13 ปี").replace(',"DASTA"]',"]")
+    assert.ok(home.includes('"UNDP","DASTA"]'))
     put("page:our-story",oldStory,"");put("settings:main",oldHome,"")
     await fresh().readDocs();await fresh().readDocs()
     assert.equal(row("page:our-story"),story);assert.equal(row("settings:main"),home)
+    put("page:our-story",lastStory,"");await fresh().readDocs();assert.equal(row("page:our-story"),story)
     put("page:our-story",oldStory,"staff");put("settings:main",oldHome,"staff")
     await fresh().readDocs()
     assert.equal(row("page:our-story"),oldStory);assert.equal(row("settings:main"),oldHome)

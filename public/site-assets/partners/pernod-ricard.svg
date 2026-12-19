@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 56" role="img" aria-label="Pernod Ricard">
-  <circle cx="24" cy="28" r="14" fill="none" stroke="#112D4E" stroke-width="2.2"/>
-  <path d="M17 28h14M24 21v14" stroke="#112D4E" stroke-width="1.8" stroke-linecap="round"/>
-  <circle cx="24" cy="28" r="3.5" fill="#112D4E"/>
-  <text x="48" y="26" fill="#112D4E" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="16" letter-spacing="1.4">PERNOD</text>
-  <text x="48" y="43" fill="#112D4E" font-family="Georgia,Times New Roman,serif" font-weight="400" font-size="15" letter-spacing="2.2">RICARD</text>
-</svg>
