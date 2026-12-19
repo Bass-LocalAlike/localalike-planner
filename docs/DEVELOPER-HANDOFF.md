@@ -2,11 +2,15 @@
 
 ## Public website: province map, My trips, booking form · 19 December 2026
 
-Not deployed. Branch `feat/site-trips-map`. Adds `/map`, a full My trips page (upcoming, history, saved details), a shorter booking form, a date picker in the site's language, story layouts for content pages, and list filters that do not move the page. Three D1 tables are created on first use: `website_order_profiles`, `website_profiles` and `website_claims`; existing tables are not changed. No binding or secret change. Reverting the Worker version is safe: older versions ignore these tables. See [WEBSITE.md](WEBSITE.md) and [WEBSITE-JOURNEYS.md](WEBSITE-JOURNEYS.md).
+Live. PR #438, source `c4af856b46883ff24b6d989bce6b2d3150ea6674`, Worker `localalike-planner-web` version `19261b19-0e19-4e38-a70c-51554bb5bd04` at 100%. Rollback: version `198dbe19-bb4f-46c8-bdff-e2b5c31405c5` (PR #437). Adds `/map`, a full My trips page (upcoming, history, saved details), a shorter booking form, a date picker in the site's language, story layouts for content pages, and list filters that do not move the page. Three D1 tables are created on first use: `website_order_profiles`, `website_profiles` and `website_claims`; existing tables are not changed. No binding or secret change. Reverting the Worker version is safe: older versions ignore these tables. The first read also corrected two stored documents (15 years on the home page, two swapped Our Story captions); a rollback keeps the corrected text.
+
+Checked: at 0% with the version override and again at 100%, the home page, Our Story, map, trip list and My trips returned 200 with the new content, and `/api/me` and `/api/sales-pipeline` returned 401 unsigned. Not checked: a real Stripe payment, and anything behind sign-in on production.
+
+ See [WEBSITE.md](WEBSITE.md) and [WEBSITE-JOURNEYS.md](WEBSITE-JOURNEYS.md).
 
 ## Steady pages while reloading, KPI combined view · 19 December 2026
 
-Live. PR #437, source `d361769931d5016a4948a4472b64249cc7d31e8e`, Worker `localalike-planner-web` version `198dbe19-bb4f-46c8-bdff-e2b5c31405c5` at 100%. Rollback: version `9db45c51-3364-412f-93bb-596f85ab5f35` (PR #436). No schema, binding or secret change.
+Superseded by PR #438. PR #437, source `d361769931d5016a4948a4472b64249cc7d31e8e`, Worker `localalike-planner-web` version `198dbe19-bb4f-46c8-bdff-e2b5c31405c5` at 100%. Rollback: version `9db45c51-3364-412f-93bb-596f85ab5f35` (PR #436). No schema, binding or secret change.
 
 Pages keep their rows on screen while new ones load, and the scrollbar space is always reserved, so boxes no longer jump. The KPI combined view honours the project grants a person already has; it grants nobody new access.
 
