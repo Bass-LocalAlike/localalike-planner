@@ -1,0 +1,458 @@
+/* Phones: nothing is cut with an ellipsis and nothing needs a sideways swipe.
+   Text wraps, tab rows wrap into an even grid, and tables become labelled cards. */
+@media (max-width: 760px) {
+  /* Page title: up to two lines in the bar, next to the actions. */
+  .company-topbar .company-breadcrumb > strong {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  /* Names and details wrap in full. */
+  :is(.company-shell, [role="dialog"])
+    :is(
+      .comment-list-copy small,
+      .comment-post-context strong,
+      .performance-content h4,
+      .meta-post-copy h4,
+      .topic-cell small,
+      .content-copy h3,
+      .content-copy p,
+      .asset-list strong,
+      .asset-list small,
+      .studio-row-title > small,
+      .studio-row-title h3 > span,
+      .studio-row-type,
+      .studio-row-owner,
+      .studio-agenda-pill,
+      .studio-record-status > span,
+      .workspace-command-navigation > h3,
+      .la-web-source,
+      .sales-status,
+      .tracker-folder-name strong,
+      .tracker-link-name strong,
+      .tracker-record-picker > span,
+      .pipeline-mobile-copy strong,
+      .pipeline-mobile-copy small,
+      .pipeline-mobile-segment small,
+      .wm-row strong,
+      .wm-row small,
+      .wm-editor-head h2,
+      .wm-chat-last,
+      .creative-review-filename,
+      .kpi-compact-card h3,
+      .kpi-record-metadata,
+      .kpi-metric-value > span,
+      .kpi-record-related-trigger > span,
+      .kpi-record-source span,
+      .kpi-record-source p,
+      .pt-identity button,
+      .pt-responsibility,
+      .pt-contact a span,
+      .linked-post-card > small,
+      .ai-review-rows strong,
+      .ai-review-footer strong,
+      .workforce-question > summary strong,
+      .workforce-question > summary small,
+      .ideas-list p
+    ),
+  .company-shell details:is(.web-inbox, .master-quality, .coordinator-attention, .record-reviews) > summary > span,
+  .company-shell .studio-page .studio-calendar-agenda .studio-record-item .studio-calendar-title strong,
+  .company-shell .studio-calendar-agenda .studio-calendar-item.studio-calendar-item > .studio-calendar-title strong,
+  .record-page > [data-slot="dialog-header"] h2,
+  .universal-share-dialog [data-slot="dialog-title"] {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    overflow-wrap: anywhere;
+    max-width: none !important;
+  }
+  .company-shell .tracker-link-row {
+    height: auto !important;
+  }
+
+  /* Tabs and filter chips: two even columns instead of one long strip. */
+  .company-shell.company-shell
+    :is(
+      .master-workflow,
+      .request-tabs,
+      .wm-tabs,
+      .kpi-main-tabs,
+      .ugc-tabs,
+      .ai-report-tabs,
+      .studio-parent-tabs,
+      .wm-horizon-links > div
+    ),
+  .studio-popup-ui .kpi-main-tabs,
+  .studio-detail-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px !important;
+    width: 100% !important;
+    margin-inline: 0;
+    padding: 0 !important;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  .studio-popup-ui .kpi-main-tabs,
+  .studio-detail-tabs {
+    width: auto !important;
+    margin-inline: 12px;
+  }
+  .company-shell.company-shell
+    :is(
+      .master-workflow,
+      .request-tabs,
+      .wm-tabs,
+      .kpi-main-tabs,
+      .ugc-tabs,
+      .ai-report-tabs,
+      .studio-parent-tabs,
+      .wm-horizon-links > div
+    )
+    > :is(button, a),
+  .studio-popup-ui .kpi-main-tabs > button,
+  .studio-detail-tabs > button {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 6px 8px !important;
+    border-radius: 10px !important;
+    white-space: normal !important;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .company-shell.company-shell
+    :is(.request-tabs, .wm-tabs, .kpi-main-tabs, .ugc-tabs, .ai-report-tabs, .studio-parent-tabs)
+    > button:not(:is(.active, [aria-selected="true"], [aria-pressed="true"], [aria-current])),
+  .studio-popup-ui .kpi-main-tabs > button:not([aria-current]),
+  .studio-detail-tabs > button:not([aria-current]) {
+    background: var(--muted) !important;
+  }
+  .company-shell.company-shell
+    :is(
+      .master-workflow,
+      .request-tabs,
+      .wm-tabs,
+      .kpi-main-tabs,
+      .ugc-tabs,
+      .ai-report-tabs,
+      .studio-parent-tabs
+    )
+    > button:last-child:nth-child(odd),
+  .studio-detail-tabs > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* My Tasks: the search box has its own row. */
+  .company-shell .workspace-command-tools.workspace-command-tools {
+    flex-wrap: wrap !important;
+  }
+  .company-shell .workspace-command-tools.workspace-command-tools > input,
+  .company-shell .studio-page .workspace-command-tools.workspace-command-tools > input {
+    order: -1;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 44px;
+  }
+  .company-shell .workspace-command-tools.workspace-command-tools .work-type-selector {
+    flex: 1 1 0 !important;
+  }
+  .company-shell .workspace-command-tools.workspace-command-tools :is(select, .studio-view-select > select) {
+    height: 44px !important;
+  }
+  .company-shell .workspace-command-tools.workspace-command-tools .studio-view-select {
+    width: 112px;
+  }
+
+  /* Company record pages: actions, search, filter and totals each fill the row. */
+  .company-workspace > header {
+    align-items: stretch !important;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .company-workspace > header p {
+    margin: 0;
+  }
+  .company-workspace > header > div:last-child {
+    flex-wrap: nowrap;
+  }
+  .company-workspace > header .company-action {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .company-workspace > header .company-action[aria-label="Refresh records"] {
+    flex: 0 0 48px;
+    padding-inline: 0;
+  }
+  .company-record-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .company-record-toolbar label {
+    position: relative;
+    display: block !important;
+  }
+  .company-record-toolbar label > svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    translate: 0 -50%;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .company-workspace .company-record-toolbar input {
+    width: 100%;
+    max-width: none;
+    height: 44px;
+    padding-left: 40px !important;
+    font-size: 16px;
+  }
+  .company-workspace .company-record-toolbar input::placeholder {
+    font-size: 13px;
+  }
+  .company-workspace .company-record-toolbar select {
+    width: 100%;
+    height: 44px;
+  }
+  .company-work-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 12px 0 16px;
+    line-height: 1.4;
+  }
+  .company-work-summary > span > strong {
+    display: block;
+    margin: 0 0 2px;
+    line-height: 1.2;
+  }
+  .company-connected small,
+  .company-connected strong {
+    overflow-wrap: anywhere;
+  }
+
+  /* Itinerary requests: one column, so the name and code have the full width. */
+  .company-shell .sales-master-page .master-actions > input {
+    max-width: none;
+  }
+  .company-shell .itinerary-page.itinerary-page {
+    overflow: visible;
+  }
+  .company-shell .master-queue .master-queue-row.master-queue-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+  .company-shell .master-queue .master-queue-row.master-queue-row > span {
+    display: block !important;
+    min-width: 0;
+    overflow: visible !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .company-shell .master-queue .master-queue-row.master-queue-row > span:first-child > small {
+    margin-top: 4px;
+    white-space: normal;
+  }
+
+  /* Tables: each row is a card and each value carries its column name. */
+  .company-shell .stack-table.stack-table,
+  .company-shell .stack-table.stack-table > tbody {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal;
+  }
+  .company-shell .stack-table.stack-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .company-shell .stack-table.stack-table > tbody > tr {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .company-shell .stack-table.stack-table > tbody > tr:last-child {
+    border-bottom: 0;
+  }
+  .company-shell .stack-table.stack-table > tbody > tr > td {
+    display: grid;
+    grid-template-columns: minmax(0, 118px) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto;
+    padding: 0 !important;
+    border: 0;
+    overflow: visible;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left !important;
+    text-overflow: clip;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .company-shell .stack-table.stack-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    grid-column: 1;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.55;
+  }
+  .company-shell .stack-table.stack-table > tbody > tr > td[data-label] > * {
+    grid-column: 2;
+    justify-self: start;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0;
+    text-align: left;
+  }
+  .company-shell .stack-table.stack-table > tbody > tr > td:not([data-label]) {
+    display: block;
+  }
+  .company-shell .stack-table.stack-table > tbody > tr > td[data-skip] {
+    display: none;
+  }
+  .company-shell .sp-monthly .sp-table-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .company-shell .stack-table.stack-table [data-slot="badge"] {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Sales pages: description, then search on its own row, then buttons in even pairs. */
+  .company-shell .sales-master-page > .sales-pipeline-head,
+  .company-shell .sales-master-page > .sales-pipeline-head > div:first-child {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+  .company-shell .sales-master-page > .sales-pipeline-head > div:first-child > a {
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+  }
+  .company-shell .sales-master-page > .sales-pipeline-head > .master-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .company-shell .sales-master-page > .sales-pipeline-head > .master-actions > * {
+    width: 100% !important;
+    min-width: 0;
+    max-width: none !important;
+    min-height: 44px;
+  }
+  .company-shell .sales-master-page > .sales-pipeline-head > .master-actions > input,
+  .company-shell .sales-master-page > .sales-pipeline-head > .master-actions > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+
+  /* Sales Performance: the month stays readable between its arrows. */
+  .company-shell.company-shell .workspace .sp-navigation .sp-controls {
+    display: grid !important;
+    grid-template-columns: 36px minmax(0, 1fr) 36px auto 36px;
+    gap: 4px;
+  }
+  .company-shell.company-shell .workspace .sp-navigation .sp-controls > select {
+    width: 100%;
+    padding-inline: 10px 26px !important;
+    font-size: 15px !important;
+  }
+  .company-shell.company-shell .workspace .sp-navigation .sp-controls > button {
+    min-width: 0;
+    padding-inline: 8px !important;
+  }
+
+  .company-shell .kpi-workspace .kpi-main-tabs > button:not([aria-current]) {
+    background: var(--card) !important;
+  }
+  .company-shell .module-toolbar form > input::placeholder {
+    font-size: 13px;
+  }
+  .company-shell .module-toolbar form > svg {
+    display: none;
+  }
+  .company-shell .tracker-advanced > div {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .company-shell .stack-table.stack-table > tbody > tr > td:has(button) {
+    align-items: center;
+  }
+  /* Work views: menus share one row and the main action gets the next, so they never touch. */
+  .company-shell .workspace-header.workspace-command.workspace-command {
+    grid-template-areas: "nav nav" "tools tools" "menus menus" "primary primary" "notice notice";
+  }
+  .company-shell .workspace-command-menus.workspace-command-menus {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 !important;
+  }
+  .company-shell .workspace-command-menus.workspace-command-menus > button {
+    justify-content: center;
+  }
+  .company-shell .workspace-command-bar > .workspace-command-primary.workspace-command-primary,
+  .company-shell .workspace-command-primary.workspace-command-primary > * {
+    width: 100% !important;
+  }
+  .company-shell .workspace-command-primary.workspace-command-primary > * {
+    height: 44px !important;
+  }
+  .company-shell .workspace-command-tools.workspace-command-tools .studio-view-select:first-child {
+    flex: 1 1 112px;
+  }
+  .company-shell .module-toolbar form > input {
+    padding-inline: 8px !important;
+  }
+  .company-shell .module-toolbar form > button {
+    padding-inline: 12px;
+  }
+  .company-shell.company-shell .sales-master-page > .sales-pipeline-head > *,
+  .company-shell.company-shell .sales-master-page > .sales-pipeline-head > div:first-child > * {
+    flex: none !important;
+  }
+  .company-shell .kpi-workspace > .kpi-main-tabs.kpi-main-tabs {
+    width: auto !important;
+    margin-inline: 16px;
+  }
+  .company-shell.company-shell.company-shell
+    .workspace
+    details:is(.web-inbox, .master-quality, .coordinator-attention, .record-reviews)
+    > summary {
+    height: auto !important;
+    min-height: 44px;
+    padding-block: 10px !important;
+  }
+  .company-shell.company-shell .sales-table-title > select {
+    padding-inline: 12px 32px !important;
+  }
+}
