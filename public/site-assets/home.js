@@ -7,6 +7,27 @@
   const moving = () => root.classList.contains("motion");
   const setMotion = () => root.classList.toggle("motion", !calm.matches && !short.matches);
   setMotion();
+  if (window.createImageBitmap) root.classList.add("soft");
+  let scrolled = 0;
+  addEventListener("scroll", () => { scrolled = performance.now(); }, { passive: true });
+  // A photo drawn on a canvas is opened beforehand at the size it is drawn, or the first frame waits for it.
+  const drawn = new WeakMap();
+  const sketch = (img, size = 480, then) => {
+    if (!img || img.sketched) return; img.sketched = true;
+    // Opened from the file and not from the picture on the page, which would be opened on the spot and stall it.
+    const make = () => {
+      const src = img.currentSrc || img.src;
+      if (!window.createImageBitmap || !src || new URL(src, location.href).origin !== location.origin) { img.plain = true; return; }
+      fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => createImageBitmap(b, { resizeWidth: size, resizeQuality: "medium" })).then((b) => { drawn.set(img, b); then?.(b); }).catch(() => { img.plain = true; });
+    };
+    if (img.complete && img.naturalWidth) make(); else img.addEventListener("load", make, { once: true });
+  };
+  /** A small soft copy of a photo. Stretched over the photo it looks out of focus, and unlike a blur it costs nothing to show. */
+  const soften = (canvas, pic, w, h) => {
+    canvas.width = w; canvas.height = h;
+    const c = canvas.getContext("2d"), pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height, k = Math.max((w + 12) / pw, (h + 12) / ph);
+    c.filter = "blur(1.5px)"; c.drawImage(pic, (w - pw * k) / 2, (h - ph * k) / 2, pw * k, ph * k);
+  };
 
   /* ---------- Choosing a kind of experience, and a province ---------- */
   const cards = $(".hp-cards"), tabs = $$(".hp-tab");
@@ -49,6 +70,7 @@
     if (focus) svTabs[i].focus({ preventScroll: true });
     const row = svTabs[i].parentNode; row.scrollTo({ left: svTabs[i].offsetLeft - (row.clientWidth - svTabs[i].offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
     svBg.forEach((img, n) => { img.classList.toggle("was-on", n === was); img.classList.toggle("is-on", n === i); });
+    wake();
     const box = svBg[i].parentNode.getBoundingClientRect(), r = svTabs[i].getBoundingClientRect(), at = `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px`;
     if (!calm.matches) {
       svBg[i].animate([{ clipPath: `circle(0px at ${at})` }, { clipPath: `circle(${Math.hypot(box.width, box.height)}px at ${at})` }], { duration: 1100, easing: "cubic-bezier(.4,0,.2,1)" });
@@ -63,8 +85,18 @@
   /* ---------- Impacts: one card in each row is open ---------- */
   $$(".hp-imp-row").forEach((row, r) => {
     const all = [...row.children], open = (li) => all.forEach((x) => x.classList.toggle("is-on", x === li));
-    let held = false, seen = false;
-    all.forEach((li) => { li.addEventListener("pointerenter", () => open(li)); li.addEventListener("focus", () => open(li)); li.addEventListener("click", () => open(li)); });
+    let held = false, seen = false, wait = 0;
+    // A card opens once the mouse rests on it. One that only passes under the mouse, or is carried there by scrolling, stays shut.
+    const rest = (li) => { if (wait || li.classList.contains("is-on")) return; wait = setTimeout(() => { wait = 0; if (performance.now() - scrolled > 300) open(li); }, 170); };
+    const pass = () => { clearTimeout(wait); wait = 0; };
+    all.forEach((li) => {
+      li.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { pass(); rest(li); } });
+      li.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") rest(li); });
+      li.addEventListener("pointerleave", pass);
+      li.addEventListener("focus", () => open(li)); li.addEventListener("click", () => { pass(); open(li); });
+    });
+    // The closed cards are out of focus.
+    all.forEach((li) => sketch($("img", li), 96, (pic) => { const soft = document.createElement("canvas"); soften(soft, pic, 64, Math.max(16, Math.min(128, Math.round((64 * li.clientHeight) / (li.clientWidth || 64))))); li.append(soft); li.classList.add("has-soft"); }));
     row.addEventListener("pointerenter", () => { held = true; }); row.addEventListener("pointerleave", () => { held = false; });
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(row);
     setInterval(() => { if (held || !seen || calm.matches || document.hidden || row.contains(document.activeElement)) return; open(all[(all.findIndex((x) => x.classList.contains("is-on")) + 1) % all.length]); }, 3600 + r * 700);
@@ -106,32 +138,39 @@
   const stage = (name) => { const el = $(`[data-stage="${name}"]`); return el && { el, pin: $(".hp-pin", el) }; };
   const A = stage("hero"), B = stage("ab"), C = stage("cd");
   let vw = 0, vh = 0, arch = null;
-  const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; strips.forEach((s) => s.size()); shapes = null; arch = null; };
+  const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; strips.forEach((s) => s.size()); shapes = null; arch = null; textBottom = null; ringW = 0; misted = null; jump = true; };
   // A link to a section lands where its stage shows it whole.
   if (moving()) for (const [id, s] of [["experiences", B], ["places", B], ["services", C]]) { const mark = document.getElementById(id); if (mark && s) s.el.append(mark); }
+  // Movement follows a position that glides after the real one, so one notch of a mouse wheel is not one jump on screen.
+  let real = scrollY, soft = real;
+  const glide = matchMedia("(pointer: fine)").matches ? 120 : 55;
   /** How far the stage has been scrolled, counted in screens. */
-  const screens = (s) => -s.el.getBoundingClientRect().top / vh;
+  const screens = (s) => (soft - s.top) / vh;
+  // Work that would stall the first frame of a movement is done ahead, in idle moments.
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 80);
+  const decode = (img) => { if (img && !img.ahead) { img.ahead = true; img.decode?.().catch(() => {}); } };
 
   /* 1. Photos stand in a circle around the visitor, then lie flat in one row */
   const ring = A ? $$(".hp-ring img", A.el) : [], text = $(".hp-hero-text"), out = $(".hp-hero-out");
-  let turn = 0, born = performance.now();
+  let turn = 0, born = performance.now(), textBottom = null, ringW = 0;
   const wrap = (n, size) => ((((n + size / 2) % size) + size) % size) - size / 2;
   function runRing(now, dt) {
     const at = screens(A);
     if (at > 1.3) return false; // the next section has covered it
-    const flat = part(at, 0.03, 0.45), edge = vh * (1.2 - at), intro = ease(clamp((now - born) / 1500)), small = vw < 760;
+    const flat = part(at, 0.03, 0.45), edge = vh * 1.2 - (real - A.top), intro = ease(clamp((now - born) / 1500)), small = vw < 760;
     turn += dt * 0.00022 * (1 - flat * 0.5);
-    const textBottom = text.offsetTop + text.offsetHeight, room = vh - textBottom - (small ? 118 : 108);
+    textBottom ??= text.offsetTop + text.offsetHeight;
+    const room = vh - textBottom - (small ? 118 : 108);
     const w = Math.max(96, Math.min(small ? 150 : 250, vw * 0.17 + (small ? 70 : 0), room / 1.25 / 1.24)), h = w * 1.25, gap = 16;
     const wide = small ? vw * 0.62 : Math.min(vw * 0.24, (vh * 0.52) / 1.25), grow = mix(1, wide / w, flat);
     const radius = small ? w * 2.1 : Math.max(w * 2.7, vw * 0.5), step = (2 * Math.atan(w / 2 / radius) * 1.1 + (small ? 0.03 : 0.02)) * mix(0.2, 1, intro);
     const p = turn + Math.max(0, at - 0.2) * 2.4;
     // The next section comes up from below and pushes the row off the top.
     const cy = Math.min(mix(textBottom + 14 + room / 2, vh / 2, flat), edge - (h * grow) / 2 - 20);
+    if (w !== ringW) { ring.forEach((img) => img.style.setProperty("--w", w + "px")); ringW = w; }
     ring.forEach((img, i) => {
       const u = wrap(i - p, ring.length), a = u * step, shown = Math.min(1, Math.max(0, (1.35 - Math.abs(a)) * 4));
       const x = mix(Math.sin(a) * radius * grow, u * (w * grow + gap), flat), z = mix(radius * (1 - Math.cos(a)) * 0.9, 0, flat), y = mix(60 * (1 - intro), 0, flat);
-      img.style.setProperty("--w", w + "px");
       img.style.transform = `translate3d(${vw / 2 + x - w / 2}px,${cy - h / 2 + y}px,${z}px) rotateY(${(-a * (1 - flat) * 180) / Math.PI}deg) scale(${grow})`;
       img.style.opacity = mix(shown * intro, 1, flat);
     });
@@ -144,9 +183,12 @@
   /* 2 to 3. Card photos become provinces and come together as the country */
   const canvas = $(".hp-morph"), ink = canvas?.getContext("2d"), exp = $(".hp-exp"), map = $(".hp-map"), svg = $(".hp-map .map-main");
   const POINTS = 84;
-  let outlines, shapes, photos;
-  /** The outline of each province as points around its own centre, in map units. */
-  const outline = () => (outlines ??= [...provinces].map(([id, a]) => {
+  let shapes, photos, loaded = false;
+  // Only the cards that can be on screen when the movement starts.
+  const inSight = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { sketch($("img", e.target)); inSight.unobserve(e.target); } }), { rootMargin: "0px 240px" });
+  const traced = [];
+  /** The outline of a province as points around its own centre, in map units. */
+  const trace = ([id, a]) => {
     const path = $("path", a), whole = path.getAttribute("d"), first = document.createElementNS("http://www.w3.org/2000/svg", "path");
     first.setAttribute("d", /^[^zZ]*[zZ]?/.exec(whole)[0]);
     const length = first.getTotalLength(), pts = Array.from({ length: POINTS }, (_, i) => { const q = first.getPointAtLength((length * i) / POINTS); return [q.x, q.y]; });
@@ -154,10 +196,16 @@
     const c = [(x0 + x1) / 2, (y0 + y1) / 2], w = x1 - x0, h = y1 - y0;
     // Each point's partner on a rectangle, in the same direction from the centre.
     return { id, c, w, h, pts: pts.map(([x, y]) => { const dx = x - c[0], dy = y - c[1], k = Math.max(Math.abs(dx) / (w / 2), Math.abs(dy) / (h / 2)) || 1; return [dx, dy, dx / (w / 2) / k / 2, dy / (h / 2) / k / 2]; }) };
-  }));
+  };
+  const outline = () => { const all = [...provinces]; while (traced.length < all.length) traced.push(trace(all[traced.length])); return traced; };
+  /** Traces a few provinces in each idle moment, long before the map needs them. */
+  const warm = (spare) => { const all = [...provinces]; let n = 0; while (traced.length < all.length && (n++ < 2 || spare?.timeRemaining?.() > 4)) traced.push(trace(all[traced.length])); if (traced.length < all.length) idle(warm); };
   function load() {
-    photos ??= new Map(lists.map((l) => { const img = new Image(); img.src = l.dataset.photo; return [l.dataset.list, img]; }));
-    svBg.forEach((img) => { img.loading = "eager"; });
+    if (loaded) return; loaded = true;
+    photos = new Map(lists.map((l) => { const img = new Image(); img.src = l.dataset.photo; sketch(img); return [l.dataset.list, img]; }));
+    [...svBg, ...$$(".hp-arch img")].forEach((img) => { img.loading = "eager"; decode(img); });
+    svBg.forEach((img) => sketch(img, 160));
+    items.forEach((li) => inSight.observe(li));
   }
   /** Where every shape starts: on a card that is in sight, or far out at the side. */
   function plan() {
@@ -195,8 +243,9 @@
       const img = o.from.img?.complete && o.from.img.naturalWidth ? o.from.img : photos?.get(o.id);
       ink.fillStyle = "#f07b64"; ink.fillRect(x0, y0, x1 - x0, y1 - y0);
       if (colour < 1 && img?.complete && img.naturalWidth) {
-        const k = Math.max((x1 - x0) / img.naturalWidth, (y1 - y0) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k, a = ink.globalAlpha;
-        ink.globalAlpha = a * (1 - colour); ink.drawImage(img, (x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h); ink.globalAlpha = a;
+        const pic = drawn.get(img) || img, pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height;
+        const k = Math.max((x1 - x0) / pw, (y1 - y0) / ph), w = pw * k, h = ph * k, a = ink.globalAlpha;
+        ink.globalAlpha = a * (1 - colour); ink.drawImage(pic, (x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h); ink.globalAlpha = a;
       }
       ink.restore();
     }
@@ -226,19 +275,27 @@
 
   /* 4 to 5. The photo behind the services clears, then becomes one of the photos in the arch while the others open out around it */
   const sv = $(".hp-sv"), svBox = $(".hp-sv-bg"), svParts = [$(".hp-sv h2"), ...svTabs, $(".hp-sv-panels")], feel = $(".hp-feel"), key = $(".hp-arch .is-key"), tiles = $$(".hp-arch img:not(.is-key)"), after = [$(".hp-feel-head"), $(".hp-says")].filter(Boolean);
-  const px = (n) => n + "px";
+  let keyBox = null, misted = null;
+  const mist = svBox && svBox.appendChild(Object.assign(document.createElement("canvas"), { className: "hp-sv-mist" }));
+  /** The services photo starts out of focus: a soft copy lies over it and fades away. */
+  const fog = () => {
+    const on = svBg.find((img) => img.classList.contains("is-on")) || svBg[0];
+    if (!on || misted === on) return;
+    const pic = drawn.get(on) || (on.plain && on.complete && on.naturalWidth ? on : null);
+    if (pic) { misted = on; soften(mist, pic, 96, Math.max(24, Math.min(240, Math.round((96 * vh) / vw)))); }
+  };
   function runC() {
     const at = screens(C) - 0.5; // the first half screen passes under the map, before the map leaves
     if (at < -1.6 || at > 4.2) return;
-    if (!arch) { tiles.forEach((el) => { el.style.transform = ""; }); const k = key.getBoundingClientRect(); arch = tiles.map((el) => { const r = el.getBoundingClientRect(); return [k.left + k.width / 2 - r.left - r.width / 2, k.top + k.height / 2 - r.top - r.height / 2]; }); }
+    if (!arch) { tiles.forEach((el) => { el.style.transform = ""; }); const k = key.getBoundingClientRect(), p = C.pin.getBoundingClientRect(); keyBox = { left: k.left - p.left, top: k.top - p.top, width: k.width, height: k.height }; arch = tiles.map((el) => { const r = el.getBoundingClientRect(); return [k.left + k.width / 2 - r.left - r.width / 2, k.top + k.height / 2 - r.top - r.height / 2]; }); }
     const clear = part(at, 0.15, 0.8), shut = part(at, 1.6, 2.2), inn = part(at, 1.8, 2.4);
-    svBox.style.filter = clear < 1 ? `blur(${(1 - clear) * 26}px)` : "";
-    svBox.style.transform = clear < 1 ? `scale(${1 + (1 - clear) * 0.12})` : "";
+    mist.style.opacity = 1 - clear; if (clear < 1) fog();
     svParts.forEach((el, i) => { const t = part(at, 0.5 + i * 0.04, 0.78 + i * 0.04) * (1 - part(at, 1.45, 1.7)); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
     if (shut > 0) {
-      const k = key.getBoundingClientRect(), p = C.pin.getBoundingClientRect();
-      Object.assign(svBox.style, { inset: "auto", left: px((k.left - p.left) * shut), top: px((k.top - p.top) * shut), width: px(mix(vw, k.width, shut)), height: px(mix(vh, k.height, shut)), borderRadius: px(20 * Math.min(1, shut * 3)) });
-    } else Object.assign(svBox.style, { inset: "", left: "", top: "", width: "", height: "", borderRadius: "" });
+      // The whole photo is made smaller and cut to the tile's shape. Changing its size instead would draw it again every frame.
+      const k = keyBox, w = mix(vw, k.width, shut), h = mix(vh, k.height, shut), s = Math.max(w / vw, h / vh), cutX = (vw * s - w) / 2, cutY = (vh * s - h) / 2;
+      Object.assign(svBox.style, { transformOrigin: "0 0", transform: `translate(${k.left * shut - cutX}px,${k.top * shut - cutY}px) scale(${s})`, clipPath: `inset(${cutY / s}px ${cutX / s}px round ${(20 * Math.min(1, shut * 3)) / s}px)` });
+    } else Object.assign(svBox.style, { transformOrigin: "", transform: clear < 1 ? `scale(${1 + (1 - clear) * 0.12})` : "", clipPath: "" });
     svBox.style.setProperty("--shade", 1 - shut);
     sv.classList.toggle("is-off", shut > 0.1 || clear < 0.3); feel.classList.toggle("is-off", inn < 0.5);
     tiles.forEach((el, i) => { el.style.transform = inn < 1 ? `translate(${arch[i][0] * (1 - inn)}px,${arch[i][1] * (1 - inn)}px) scale(${mix(0.4, 1, inn)})` : ""; el.style.opacity = clamp(inn * 2); });
@@ -252,11 +309,15 @@
   [B, C].forEach((s) => s?.pin.addEventListener("scroll", () => { s.pin.scrollTop = 0; s.pin.scrollLeft = 0; }));
 
   /* ---------- One clock, asleep when nothing moves ---------- */
-  let frame = 0, last = 0, still = 0;
+  let frame = 0, last = 0, still = 0, jump = true;
   function tick(now) {
     frame = 0;
     const dt = Math.min(50, now - (last || now)); last = now;
-    let alive = strips.some((s) => s.seen) && !calm.matches;
+    // Read first, before anything is written, so the page is laid out once a frame.
+    real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
+    const gap = real - soft;
+    soft = jump || Math.abs(gap) < 0.4 || Math.abs(gap) > vh * 1.5 ? real : soft + gap * (1 - Math.exp(-dt / glide)); jump = false;
+    let alive = (strips.some((s) => s.seen) && !calm.matches) || soft !== real;
     runStrips(now, dt);
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
@@ -265,6 +326,7 @@
   const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
   const redo = () => { setMotion(); measure(); lastMorph = -1; if (!moving()) plain(); still = 2; wake(); };
   measure();
+  if (moving() && svg) idle(warm);
   addEventListener("scroll", () => { still = 2; wake(); }, { passive: true });
   cards?.addEventListener("scroll", () => { shapes = null; }, { passive: true });
   let width = root.clientWidth;

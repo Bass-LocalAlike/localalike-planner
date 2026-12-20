@@ -364,6 +364,21 @@ html:lang(ja) .hp :is(h1, h2) {
   object-fit: cover;
   visibility: hidden;
 }
+.hp-sv-mist {
+  display: none;
+}
+.motion .hp-sv-bg {
+  will-change: transform; /* kept as one picture while it is scaled */
+}
+.motion .hp-sv-mist {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .hp-sv-bg img.was-on {
   visibility: visible;
   z-index: 1;
@@ -628,6 +643,21 @@ html:lang(ja) .hp :is(h1, h2) {
 }
 .hp-imp-row li.is-on img {
   filter: blur(0);
+}
+/* A small soft copy over the photo stands in for the blur, which is slow to draw. */
+.hp-imp-row canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.6s;
+}
+.hp-imp-row li.is-on canvas {
+  opacity: 0;
+}
+.soft .hp-imp-row img {
+  filter: none;
 }
 .hp-imp-row li::after {
   content: "";
@@ -1375,6 +1405,9 @@ body.hp-searching .chat .chat-open {
     width: 70vw;
     height: 260px;
     scroll-snap-align: start;
+  }
+  .hp-imp-row canvas {
+    display: none;
   }
   .hp-imp-row img {
     filter: none;
