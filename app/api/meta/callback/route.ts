@@ -7,18 +7,21 @@ import { canManageRoles, getRole } from "@/lib/access";
 import { decryptValue, encryptValue } from "@/lib/secure-value";
 
 import { listPages, savePage } from "@/lib/meta/connections";
+import { passOn, staffOrigin } from "@/lib/website/hosts";
 
 const APP_ID = "1426024552882115";
 const GRAPH = "https://graph.facebook.com/v26.0";
 
 export async function GET(request: Request) {
-  const REDIRECT_URI=metaRedirectUri();
+  const moved = passOn(request, /(?:^|;\s*)meta_oauth_state=/);
+  if (moved) return moved;
+  const REDIRECT_URI=metaRedirectUri(), HOME = staffOrigin(request) || REDIRECT_URI;
   const user = await getChatGPTUser(), role = user ? await getRole(user.email) : null;
-  if (!user || !canManageRoles(role)) return NextResponse.redirect(new URL("/?meta=unauthorized", REDIRECT_URI));
+  if (!user || !canManageRoles(role)) return NextResponse.redirect(new URL("/?meta=unauthorized", HOME));
   const url = new URL(request.url), code = url.searchParams.get("code"), state = url.searchParams.get("state"), error = url.searchParams.get("error_description");
   const cookieStore = await cookies(), expectedState = cookieStore.get("meta_oauth_state")?.value;
-  if (error) return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(error)}`, REDIRECT_URI));
-  if (!code || !state || state !== expectedState) return NextResponse.redirect(new URL("/?meta=invalid-state", REDIRECT_URI));
+  if (error) return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(error)}`, HOME));
+  if (!code || !state || state !== expectedState) return NextResponse.redirect(new URL("/?meta=invalid-state", HOME));
   try {
     const setting = await env.DB!.prepare("SELECT encrypted_value AS encryptedValue FROM meta_settings WHERE key = 'app_secret'").first<{ encryptedValue: string }>();
     if (!setting) throw new Error("Meta App Secret is not configured");
@@ -34,9 +37,9 @@ export async function GET(request: Request) {
     if (!selected.length) throw new Error(requestedPage ? `Page ${requestedPage} was not granted. Existing connections are unchanged. Check the app Login configuration and Page permissions.` : "None of the selected planner Pages were granted. Authorize Local Alike, CPOT, แม่สาน้อย, or Local Aroi. Existing connections are unchanged.");
     const expiresAt = token.expires_in ? new Date(Date.now() + token.expires_in * 1000).toISOString() : null;
     for (const page of selected) await savePage(page, page.access_token || token.access_token, user.email, expiresAt);
-    const response = NextResponse.redirect(new URL("/connections?meta=connected", REDIRECT_URI)); response.cookies.delete("meta_oauth_state"); response.cookies.delete("meta_oauth_page"); return response;
+    const response = NextResponse.redirect(new URL("/connections?meta=connected", HOME)); response.cookies.delete("meta_oauth_state"); response.cookies.delete("meta_oauth_page"); return response;
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : "Meta connection failed";
-    return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(message)}`, REDIRECT_URI));
+    return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(message)}`, HOME));
   }
 }

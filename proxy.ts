@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const PLANNER_HOST = "planner.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
 // Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
-const SITE_HOSTS = new Set(["www.localalike.com", "localalike.com"]);
+const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
 const DASHBOARD_PATHS = new Set([
   "studio",
   "projects",

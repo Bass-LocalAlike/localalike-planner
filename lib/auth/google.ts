@@ -3,6 +3,7 @@ import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import { getRole } from '@/lib/access';
 import { verifiedGoogleEmail } from './google-policy';
+import { staffOrigins } from '@/lib/website/hosts';
 
 export function portableAuthEnabled() {
  return process.env.PLANNER_RUNTIME==='vercel' || process.env.VERCEL==='1';
@@ -53,7 +54,8 @@ export const {handlers,auth}=NextAuth(()=>({
   },
   async redirect({url,baseUrl}) {
    const origin=process.env.AUTH_URL || baseUrl;
-   try {const target=new URL(url,origin);return target.origin===origin?target.href:origin;}catch{return origin;}
+   // The back office is a second address of the same application; a sign-in that began there returns there.
+   try {const target=new URL(url,origin);return target.origin===origin||staffOrigins().includes(target.origin)?target.href:origin;}catch{return origin;}
   },
  },
 }));

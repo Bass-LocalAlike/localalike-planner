@@ -1,6 +1,6 @@
 import { renderSite } from "@/lib/website/render";
 import { publicSite } from "@/lib/website/store";
-import { isSiteHost } from "@/lib/website/hosts";
+import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
 import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
 import { paymentsReady } from "@/lib/website/payment-keys";
@@ -16,7 +16,7 @@ function readCookie(header: string | null, name: string): string | null {
 /** Public website. A Route Handler, so it never passes through the signed-in dashboard layout. */
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const { path = [] } = await context.params, url = new URL(request.url);
-  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase(), main = isSiteHost(host);
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase(), main = isSiteHost(host), indexed = isIndexedHost(host);
   const { site, live } = await publicSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
   const cookieLang = readCookie(request.headers.get("cookie"), "la_site_lang");
@@ -29,7 +29,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       site,
       base: main ? "" : "/site",
       today,
-      indexable: main,
+      indexable: indexed,
       origin: main ? `https://${host}` : url.origin,
       payments: live && await paymentsReady(),
       signIn: googleLoginReady(),
@@ -48,7 +48,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       // Short shared cache, only when the address names the language: otherwise the page depends on the
       // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
       "Cache-Control": live && !personal && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
-      ...(main ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
+      ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });
 }

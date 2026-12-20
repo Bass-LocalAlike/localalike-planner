@@ -13,7 +13,7 @@ function GoogleMark(){
 
 export default function GoogleSignInButton({callbackUrl}:{callbackUrl:string}){
  const [busy,setBusy]=useState(false);
- return <button type="button" className="signin-google" disabled={busy} aria-busy={busy} onClick={()=>{setBusy(true);void signIn('google',{callbackUrl}).catch(()=>setBusy(false));}}>
+ return <button type="button" className="signin-google" disabled={busy} aria-busy={busy} onClick={()=>{setBusy(true);void signIn('google',{callbackUrl:location.origin+callbackUrl}).catch(()=>setBusy(false));}}>
   <GoogleMark/><span>{busy?'Opening Google…':'Continue with Google'}</span>
  </button>;
 }

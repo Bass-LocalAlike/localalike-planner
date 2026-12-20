@@ -1,4 +1,4 @@
-﻿import { isSiteHost } from "@/lib/website/hosts";
+﻿import { isIndexedHost as isSiteHost } from "@/lib/website/hosts";
 import { sitemap } from "@/lib/website/seo";
 import { publicSite } from "@/lib/website/store";
 
