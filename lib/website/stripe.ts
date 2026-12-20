@@ -77,6 +77,22 @@ export async function createCheckoutSession(input: CheckoutInput, key: string): 
   return { id: body.id, url: body.url };
 }
 
+/**
+ * Closes an unpaid payment page so it can no longer take money. "closed" only when Stripe says so;
+ * "paid" when the customer has finished paying, even if the bank has not settled it yet.
+ */
+export async function closeCheckoutSession(session: string, key: string): Promise<"closed" | "paid" | "unknown"> {
+  if (!validKey(key) || !/^cs_\w+$/.test(session)) return "unknown";
+  const url = "https://api.stripe.com/v1/checkout/sessions/" + session, headers = { Authorization: `Bearer ${key}` };
+  try {
+    const closing = await fetch(url + "/expire", { method: "POST", headers, signal: AbortSignal.timeout(10000) });
+    // Stripe refuses when the page is already closed or finished, so ask which one it is.
+    const answer = closing.ok ? closing : await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+    const status = answer.ok ? ((await answer.json()) as { status?: unknown }).status : "";
+    return status === "expired" ? "closed" : status === "complete" ? "paid" : "unknown";
+  } catch { return "unknown"; }
+}
+
 const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 function sameText(a: string, b: string) { if (a.length !== b.length) return false; let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i); return diff === 0; }
 export async function signPayload(secret: string, timestamp: number, rawBody: string) {
