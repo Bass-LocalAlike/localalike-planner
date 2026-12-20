@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { canManageRoles, getRole } from "@/lib/access";
+import { staffOrigin } from "@/lib/website/hosts";
 
 const APP_ID = "1426024552882115";
 const CONFIG_ID = "1647329223442614";
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   const role = user ? await getRole(user.email) : null;
   if (!user || !canManageRoles(role)) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
   const configured = await env.DB!.prepare("SELECT 1 AS present FROM meta_settings WHERE key = 'app_secret'").first();
-  if (!configured) return NextResponse.redirect(new URL("/?meta=secret-required", REDIRECT_URI));
+  if (!configured) return NextResponse.redirect(new URL("/?meta=secret-required", staffOrigin(request) || REDIRECT_URI));
   const state = crypto.randomUUID();
   const authorization = new URL("https://www.facebook.com/v26.0/dialog/oauth");
   authorization.searchParams.set("client_id", APP_ID);

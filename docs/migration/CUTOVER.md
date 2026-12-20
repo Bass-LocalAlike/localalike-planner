@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Gateway forwards three hostnames · 20 December 2026
+
+The Pages gateway `localalike-planner-gateway` was replaced so that `office.localalike.com` and `www2.localalike.com` reach the web Worker as well as `planner.localalike.com`. Source is now in `cloudflare/gateway/public/_worker.js`. Live deployment `9a021da1`; rollback to `2771fe4f-d5b4-4a82-a31d-d68492066ab3` from the Cloudflare dashboard. DNS, scheduler, bindings and `AUTH_URL` are unchanged. Details: "Back office and website addresses" in docs/DEVELOPER-HANDOFF.md.
+
 ## Project editors without KPI or budget access · 17 December 2026
 
 Release candidate. Roles & access stores explicit operational editor IDs separately from ordinary selected-project grants. Use the editor workspace link in Roles. No KPI provisioning or schema migration. Remove editor grants in Roles before reverting this release. Existing guest links have separate expirations. Test with npm run check and verify the production roster after reload.

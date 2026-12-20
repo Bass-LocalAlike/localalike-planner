@@ -1,4 +1,4 @@
-﻿import { isSiteHost } from "@/lib/website/hosts";
+﻿import { isIndexedHost as isSiteHost } from "@/lib/website/hosts";
 
 /** Points search engines at the sitemap. Planner and the link tracker answer as before: there is no such file. */
 export function GET(request: Request) {

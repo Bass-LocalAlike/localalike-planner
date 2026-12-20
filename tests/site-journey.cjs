@@ -269,7 +269,19 @@ async function test() {
       assert.equal(to.searchParams.get("redirect_uri"),at)
       global.fetch=async(url,init)=>{assert.equal(init.body.get("redirect_uri"),at);return Response.json({id_token:"h."+Buffer.from(JSON.stringify({iss:"https://accounts.google.com",aud:"client-fixture",exp:Date.now()/1000+60,nonce:to.searchParams.get("nonce"),sub:"shared1",email:"shared1@example.invalid",email_verified:true,name:"S"})).toString("base64url")+".s"})}
       const answer=(query,cookie)=>shared.GET(new Req(at+query,{headers:cookie?{cookie}:{}})), state="?code=c&state="+to.searchParams.get("state")
-      for(const [query,cookie] of [["?code=c&state=staff",jar],[state,""],["?code=c",jar]])assert.equal(await (await answer(query,cookie)).text(),"staff","a staff answer stays with the staff sign-in")
+      const staffJar="__Secure-authjs.state=x"
+      for(const [query,cookie] of [["?code=c&state=staff",jar+"; "+staffJar],[state,staffJar],["?code=c",jar+"; "+staffJar]])assert.equal(await (await answer(query,cookie)).text(),"staff","a staff answer stays with the staff sign-in")
+      // A sign-in that began on the back office or on www2 has its cookies there: the answer is passed on unchanged.
+      const office=await answer("?code=c&state=staff",""); assert.equal(office.status,302); assert.equal(office.headers.get("location"),"https://office.localalike.com/api/auth/callback/google?code=c&state=staff")
+      const www2="https://www2.localalike.com", begin2=await client.POST(new Req(www2+"/api/site/requests",{method:"POST",headers:{origin:www2,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"google",lang:"th"})}))
+      const to2=new URL(begin2.headers.get("location")), jar2=begin2.headers.get("set-cookie").split(";")[0], state2=to2.searchParams.get("state")
+      assert.equal(to2.searchParams.get("redirect_uri"),at); assert.ok(/^w2-[\w-]{40}$/.test(state2))
+      const relay=await answer("?code=c&state="+state2,staffJar); assert.equal(relay.status,302); assert.equal(relay.headers.get("location"),www2+"/api/site/google?code=c&state="+state2)
+      const nonce=to.searchParams.get("nonce"); to.searchParams.set("nonce",to2.searchParams.get("nonce"))
+      const home=await load(path.resolve("app/api/site/google/route.ts")).GET(new Request(relay.headers.get("location"),{headers:{cookie:jar2}}))
+      assert.ok(home.headers.get("location").includes("notice=google&lang=th")&&/la-traveller=[a-f0-9]{32}/.test(home.headers.get("set-cookie")),"a www2 customer is signed in on www2")
+      to.searchParams.set("nonce",nonce)
+      process.env.AUTH_URL="https://other.example"; assert.equal(await (await answer("?code=c&state=staff","")).text(),"staff","nothing is passed on from another deployment"); process.env.AUTH_URL=planner
       const done=await answer(state,jar), set=done.headers.get("set-cookie")
       assert.ok(done.headers.get("location").includes("notice=google&lang=th")&&/la-traveller=[a-f0-9]{32}/.test(set)&&!/authjs|next-auth/.test(set),"a customer gets My trips, never a Planner session")
       db.exec("DELETE FROM website_accounts WHERE email='shared1@example.invalid'")

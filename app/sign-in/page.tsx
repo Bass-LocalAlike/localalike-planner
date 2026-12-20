@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {LockKeyhole} from 'lucide-react';
 import {googleAuthConfigured} from '@/lib/auth/google';
 import {safeAuthReturn} from '@/lib/auth/google-policy';
+import {staffOrigins} from '@/lib/website/hosts';
 import GoogleSignInButton from './google-button';
 import './sign-in.css';
 
@@ -17,7 +18,7 @@ const ERRORS:Record<string,string>={
 function sameOriginPath(value:string|undefined):string|null{
  if(!value)return null;
  if(value.startsWith('/'))return value;
- try{const url=new URL(value),own=process.env.AUTH_URL?new URL(process.env.AUTH_URL).origin:'';return own&&url.origin===own?url.pathname+url.search+url.hash:null;}catch{return null;}
+ try{const url=new URL(value);return staffOrigins().includes(url.origin)?url.pathname+url.search+url.hash:null;}catch{return null;}
 }
 
 export default async function SignInPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){

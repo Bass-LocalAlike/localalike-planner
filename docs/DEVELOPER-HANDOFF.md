@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Back office and website addresses · 20 December 2026
+
+Three addresses reach the same Worker (`localalike-planner-web`): `planner.localalike.com`, `office.localalike.com` (the back office) and `www2.localalike.com` (the public website at its root, not offered to search engines). DNS for localalike.com is at NS1, not Cloudflare, so a hostname cannot be attached to the Worker directly: all three are custom domains of the Pages project `localalike-planner-gateway`.
+
+- **Gateway changed.** It used to forward only the Planner hostname and answer 404 for the rest; its source was not kept. It now forwards the three hostnames unchanged. Source: `cloudflare/gateway/public/_worker.js`. Deploy from `cloudflare/gateway` with `npx wrangler pages deploy public --project-name localalike-planner-gateway --branch main`. The service binding `PLANNER` is a project setting and is kept. Live deployment `9a021da1`; rollback: in the Cloudflare dashboard, Deployments, roll back to `2771fe4f-d5b4-4a82-a31d-d68492066ab3` (there is no command for it). This replaces the earlier instruction to leave the gateway unchanged.
+- **Sign-in.** Google and Meta still know only the Planner return addresses, and `AUTH_URL` is still the Planner address. A sign-in that begins on the back office or www2 keeps its cookies there, so the Planner return address passes the answer on unchanged (`passOn` in `lib/website/hosts.ts`): a customer answer whose state begins `w2-` goes to `www2…/api/site/google`, any other answer with no sign-in cookie on the Planner address goes to the same path on the back office. The destinations are fixed. When the return addresses for the new hostnames are registered with Google and Meta, this can be removed and `AUTH_URL` moved.
+- **Not done yet.** The Planner address does not redirect to the new ones. Do that only after a real staff sign-in on the back office and a real customer sign-in on www2 have been seen to work.
+- Home page: the words on an impact card fade in after the card changes size, instead of re-wrapping while it moves.
+
+Earlier the same day: PR #466 (My trips: one booking list, booking details, remove unpaid, sign out in the header), source `a1653c87b5c015fa5471846876846169c0cd9c12`, Worker version `6c6105fd-618e-44bb-9736-1b36ee7e29d0` at 100%, rollback `83142f0a-926c-475f-9543-ef0ff9e0bcd6`. Live checks passed at 0% and at 100%.
+
 ## Smooth home page movement · 20 December 2026
 
 Live. PR #465, source `6326d7e6d50c6a0894792fc2957dc10d3886e2bc`, Worker `localalike-planner-web` version `83142f0a-926c-475f-9543-ef0ff9e0bcd6` at 100%. Rollback: version `2e0fbeca-5f73-4ece-8743-8f056d28b3a2` (PR #464). Live checks passed at 0% and again at 100%. Not tried on a real iPhone.
