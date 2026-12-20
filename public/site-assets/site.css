@@ -2276,6 +2276,37 @@ main {
 .my-head p {
   margin: 6px 0 0;
 }
+.my-head:has(.my-out) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.my-head > div {
+  min-width: 0;
+}
+.my-out {
+  flex: none;
+}
+.my-box .my-note {
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.my-back {
+  margin: 0 0 14px;
+}
+.my-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.my-back svg {
+  transform: scaleX(-1);
+}
 .tabs {
   display: flex;
   gap: 4px;
@@ -2588,6 +2619,14 @@ button.text-button:not(.thumb):hover {
 }
 .my-box button.btn-soft:not(.thumb):hover {
   background: #dedede;
+}
+.my-out button.btn-soft:not(.thumb) {
+  border: 1px solid #1a1a1a26;
+  background: #fff;
+  color: #1a1a1a;
+}
+.my-out button.btn-soft:not(.thumb):hover {
+  background: #ececec;
 }
 
 /* ---------- Map ---------- */

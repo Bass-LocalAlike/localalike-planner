@@ -293,7 +293,7 @@ async function test() {
     // With Google sign-in off, a one-time code still moves everything, and the account follows it.
     process.env.SITE_GOOGLE_SIGN_IN="off"; await api({action:"transfer"},phone.profile); const move=db.prepare("SELECT code FROM website_transfer WHERE profile=?").get(phone.profile).code
     const moved=/la-traveller=([a-f0-9]{32})/.exec((await api({action:"connect",code:move})).headers.get("set-cookie"))[1]; process.env.SITE_GOOGLE_SIGN_IN="on"; assert.equal((await login("a1")).profile,moved); assert.equal(count(moved),had)
-    await api({action:"unlink"},moved); assert.notEqual((await login("a1")).profile,moved); assert.equal(count(moved),had)
+    await api({action:"unlink"},moved); assert.equal((await login("a1")).profile,moved,"the Google link cannot be removed from My trips"); assert.equal(count(moved),had)
     db.prepare("UPDATE website_requests SET profile=? WHERE profile=?").run(token,moved);db.prepare("UPDATE website_order_profiles SET profile=? WHERE profile=?").run(token,moved);db.prepare("UPDATE website_profiles SET profile=? WHERE profile=?").run(token,moved)
     assert.deepEqual(db.prepare("SELECT * FROM website_profiles WHERE profile=?").get(token),kept)
     global.fetch=realFetch; delete process.env.SITE_GOOGLE_SIGN_IN; delete process.env.AUTH_GOOGLE_ID; delete process.env.AUTH_GOOGLE_SECRET
@@ -421,7 +421,10 @@ async function test() {
   const old=orders.newOrderId("2000-01-01")
   await orders.createOrder(old,trip,{quantity:1,unitAmount:10000,amount:10000,currency:"thb",travelDate:"2000-01-02",optionLabel:"2 January 2000"},{name:"Owner",email:"own@example.invalid",phone:"0899999999",note:""})
   await traveller.linkOrder(own,old)
-  assert.ok(!(await (await open(own)).text()).includes(old))
+  // One list holds trips ahead and trips that are over; a booking opens on its own page, for its owner only.
+  assert.ok((await (await open(own)).text()).includes(old))
+  {const one=await (await open(own,"?view=booking&id="+old)).text();assert.ok(one.includes(old)&&one.includes("Booked on")&&one.includes("own@example.invalid"))
+  const other=await open("e".repeat(32),"?view=booking&id="+old);assert.ok(other.status===303||!(await other.text()).includes("own@example.invalid"))}
   assert.ok((await (await open(own,"?view=history")).text()).includes(old))
   assert.ok((await (await open(own,"?view=history&lang=th")).text()).includes("2 ม.ค. 2543"))
   assert.equal((await (await open(own,"?contact=1")).json()).email,"own@example.invalid")
@@ -497,12 +500,17 @@ async function test() {
       expire=true;assert.equal(await cancel(first2,mine2),"cancelled");assert.equal(asked.at(-1),"cs_test_fixture/expire")
       assert.deepEqual([orderOf(first2).payment,orderOf(first2).handling],["expired","cancelled"])
       assert.equal(await cancel(first2,mine2),"cancel-missing","it cannot be cancelled twice")
-      assert.ok(!(await (await open(mine2)).text()).includes(first2));const past=await (await open(mine2,"?view=history")).text();assert.ok(past.includes(first2)&&past.includes("Cancelled")&&!past.includes("Yes, cancel it"))
+      const past=await (await open(mine2)).text();assert.ok(past.includes(first2)&&past.includes("Cancelled")&&!past.includes("Yes, cancel it")&&past.includes("Yes, remove it"))
+      // A booking that is over and unpaid can be taken off the list by its owner. The team's record stays.
+      const remove=async(id,p)=>new URL((await post({action:"remove",id},p)).headers.get("location"),origin).searchParams.get("notice")
+      assert.equal(await remove(first2,"f".repeat(32)),"cancel-missing");assert.equal(await remove(first2,mine2),"removed")
+      assert.ok(!(await (await open(mine2)).text()).includes(first2));assert.equal(orderOf(first2).handling,"cancelled");assert.equal(await remove(first2,mine2),"cancel-missing")
       // Money that still arrives for a cancelled booking is put in front of staff.
       const late=orderOf(first2);assert.equal(await orders.applyPaymentEvent({orderId:first2,session:late.stripe_session,outcome:"paid",amount:late.amount,currency:late.currency,paymentIntent:"pi_late"}),"review")
       globalThis.fetch=stripeFetch;const [mine3,paid3]=await bought();globalThis.fetch=stripe
       db.prepare("UPDATE website_orders SET payment='paid' WHERE id=?").run(paid3);asked=[]
       assert.ok(!(await (await open(mine3)).text()).includes("Yes, cancel it"));assert.equal(await cancel(paid3,mine3),"cancel-paid");assert.equal(orderOf(paid3).handling,"new");assert.equal(asked.length,0)
+      assert.equal(await remove(paid3,mine3),"remove-open","a paid booking stays in the list");assert.ok((await (await open(mine3)).text()).includes(paid3))
       // A request: cancelling frees its place in the group, lets the same person ask again, and staff cannot publish to it.
       const asker="8".repeat(32), put=(id,kind)=>db.prepare("INSERT INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,amount,share,confirmed,created) VALUES(?,?,?,'solo','2099-03-03',2,2,'n','z@example.invalid','p','','Solo',5000,'s',1,1)").run(id,asker,kind)
       put("ask1","interest");assert.ok((await (await open(asker)).text()).includes("Yes, cancel it"))
@@ -513,6 +521,9 @@ async function test() {
       const held=stubs["@/lib/access"].pageAccess;stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})
       for(const action of ["publish","accept"])assert.equal((await post({action,id:"ask1",revision:1,title:"x",amount:1},"",true)).status,409)
       stubs["@/lib/access"].pageAccess=held
+      put("ask3","interest");assert.equal(await remove("ask3",asker),"remove-open","an open request is cancelled first");db.exec("DELETE FROM website_requests WHERE id='ask3'")
+      assert.equal(await remove("ask1","f".repeat(32)),"cancel-missing");assert.equal(await remove("ask1",asker),"removed")
+      assert.equal(db.prepare("SELECT profile FROM website_requests WHERE id='ask1'").get().profile,"");assert.ok(!(await (await open(asker)).text()).includes("Yes, remove it"))
       put("ask2","interest");db.prepare("UPDATE website_requests SET order_id=? WHERE id='ask2'").run(paid3);assert.equal(await cancel("ask2",asker),"cancel-paid")
       assert.equal(db.prepare("SELECT kind FROM website_requests WHERE id='ask2'").get().kind,"interest")
       db.exec("DELETE FROM website_requests WHERE slug='solo'")
