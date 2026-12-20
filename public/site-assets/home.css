@@ -669,6 +669,24 @@ html:lang(ja) .hp :is(h1, h2) {
 .hp-imp-row div {
   position: absolute;
   inset: auto 22px 18px;
+  animation: hp-imp-out 0.8s both;
+}
+/* The words re-wrap as a card changes width, so they are hidden for that moment and fade back in. */
+.hp-imp-row li.is-on div {
+  animation-name: hp-imp-in;
+}
+@keyframes hp-imp-in {
+  0%, 45% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hp-imp-out {
+  0%, 45% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-imp-row div {
+    animation: none;
+  }
 }
 .hp-imp-row b {
   display: block;
@@ -1408,6 +1426,9 @@ body.hp-searching .chat .chat-open {
   }
   .hp-imp-row canvas {
     display: none;
+  }
+  .hp-imp-row div {
+    animation: none;
   }
   .hp-imp-row img {
     filter: none;
