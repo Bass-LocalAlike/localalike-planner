@@ -2,7 +2,7 @@
 
 ## Cancelling unpaid trips, Google sign-in policy · 20 December 2026
 
-In review, not released.
+Live. PR #464, source `7c1ff8e33ced0e6a0da851c5f84ac660a6101003`, Worker `localalike-planner-web` version `2e0fbeca-5f73-4ece-8743-8f056d28b3a2` at 100%. Rollback: version `290d09f6-b2f2-43be-b62c-ebd92a187c24` (PR #463). Live checks passed at 0% and again at 100%. Cancelling has not been tried against the real Stripe.
 
 - My trips offers "Cancel booking" for a trip that is not paid. `cancelTrip` in `lib/website/cancel.ts` closes the Stripe payment page first (`closeCheckoutSession`) and changes nothing unless Stripe says it is closed. A booking whose payment page was never stored can be cancelled after one day, when Stripe has closed it.
 - A cancelled order has payment `expired`, handling `cancelled` and `handled_by` "Customer". If money still arrives for a cancelled order, it becomes `review` instead of `paid`, so staff see it.
