@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// The old address. Its pages now live on the back office and on the website address; see lib/website/hosts.ts.
 const PLANNER_HOST = "planner.localalike.com";
+const OFFICE_HOST = "office.localalike.com";
+const WEBSITE_HOST = "www2.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
 // Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
 const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
@@ -59,7 +62,7 @@ export function proxy(request: NextRequest) {
     const first = segments[0]?.toLowerCase();
 
     if (first && DASHBOARD_PATHS.has(first)) {
-      return NextResponse.redirect(`https://${PLANNER_HOST}${pathname}${search}`, 308);
+      return NextResponse.redirect(`https://${OFFICE_HOST}${pathname}${search}`, 308);
     }
 
     if (segments.length === 1 && first !== "go") {
@@ -76,12 +79,28 @@ export function proxy(request: NextRequest) {
     );
   }
 
+  // The website has its own address: /site on the staff addresses goes there. Files are served where they are asked for.
+  const isFile = pathname.startsWith("/site-assets/") || /\.[a-z0-9]{2,5}$/i.test(pathname);
+  if ((host === PLANNER_HOST || host === OFFICE_HOST) && !isFile && (pathname === "/site" || pathname.startsWith("/site/"))) {
+    return moved(`https://${WEBSITE_HOST}${pathname.slice("/site".length) || "/"}${search}`);
+  }
+  // Every other page of the old address is the same page on the back office. /api is not matched here, so
+  // sign-in answers, payment notices and schedules that still call the old address keep working.
+  if (host === PLANNER_HOST && !isFile) return moved(`https://${OFFICE_HOST}${pathname}${search}`);
+
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-public-project-view", /^(?:\/shared\/|\/ugc\/report\/)[a-f0-9]{64}\/?$/i.test(pathname)||pathname==='/share'||pathname.startsWith('/share/')||pathname==='/sign-in'?"1":"0");
   requestHeaders.set("x-dashboard-return-to", `${pathname}${search}`);
   const response=NextResponse.next({request:{headers:requestHeaders}});
   if(requestHeaders.get("x-public-project-view")==="1"){response.headers.set("Referrer-Policy","no-referrer");response.headers.set("Cache-Control","no-store, private");response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");}
   for(const [name,value] of Object.entries(SECURITY_HEADERS)){if(!response.headers.has(name))response.headers.set(name,value);}
+  return response;
+}
+
+function moved(to: string) {
+  const response = NextResponse.redirect(to, 302);
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
   return response;
 }
 
