@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Cancelling unpaid trips, Google sign-in policy · 20 December 2026
+
+In review, not released.
+
+- My trips offers "Cancel booking" for a trip that is not paid. `cancelTrip` in `lib/website/cancel.ts` closes the Stripe payment page first (`closeCheckoutSession`) and changes nothing unless Stripe says it is closed. A booking whose payment page was never stored can be cancelled after one day, when Stripe has closed it.
+- A cancelled order has payment `expired`, handling `cancelled` and `handled_by` "Customer". If money still arrives for a cancelled order, it becomes `review` instead of `paid`, so staff see it.
+- A cancelled request keeps its row; its kind becomes `cancelled-<old kind>`, which frees its place in a group departure and lets the same person ask again. Website requests shows "Cancelled by customer". A request already added to the Sales pipeline is not changed there; Sales closes it.
+- Someone who added a booking with its number and email cannot cancel it.
+- The version before this one shows a cancelled request as an ordinary open one, so check those requests after a rollback.
+- The privacy policy has section 8, "Signing In with Google" (`#google-sign-in`), in Thai and English. It is linked beside every customer Google button. It has not had a legal review.
+
 ## New home page · 20 December 2026
 
 Live. PR #463, source `cd3af91166e81d45d638fbbd728135b21f7b993d`, Worker `localalike-planner-web` version `290d09f6-b2f2-43be-b62c-ebd92a187c24` at 100%. Rollback: version `1d555b2d-aab4-4b86-9190-7f0ae9e9c794` (PR #462). Live checks passed at 0% and again at 100%.
