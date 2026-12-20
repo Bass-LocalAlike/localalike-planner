@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Smooth home page movement · 20 December 2026
+
+Live. PR #465, source `6326d7e6d50c6a0894792fc2957dc10d3886e2bc`, Worker `localalike-planner-web` version `83142f0a-926c-475f-9543-ef0ff9e0bcd6` at 100%. Rollback: version `2e0fbeca-5f73-4ece-8743-8f056d28b3a2` (PR #464). Live checks passed at 0% and again at 100%. Not tried on a real iPhone.
+
+- `public/site-assets/home.js`: the stages follow `soft`, a scroll position that glides after the real one, so a mouse wheel notch is not one jump. Layout is read once at the start of each frame.
+- Work that stalled a first frame is done ahead: province outlines are traced in idle moments (`warm`), and photos the canvas draws are opened from the file at 480px (`sketch`). Only same-origin photos can be opened this way; others are drawn as before.
+- A live blur is slow to draw. The services photo and the closed impact cards now show a small soft copy on a canvas instead (`soften`). Without `createImageBitmap` the impact cards keep the CSS blur.
+- The services photo shrinks into its tile by transform and `clip-path`, not by changing size.
+- An impact card opens when the mouse rests on it for 170ms, not when it passes or the page scrolls under it.
+- Asset version 24.
+
 ## Cancelling unpaid trips, Google sign-in policy · 20 December 2026
 
 Live. PR #464, source `7c1ff8e33ced0e6a0da851c5f84ac660a6101003`, Worker `localalike-planner-web` version `2e0fbeca-5f73-4ece-8743-8f056d28b3a2` at 100%. Rollback: version `290d09f6-b2f2-43be-b62c-ebd92a187c24` (PR #463). Live checks passed at 0% and again at 100%. Cancelling has not been tried against the real Stripe.
