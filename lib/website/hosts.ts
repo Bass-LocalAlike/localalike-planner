@@ -13,7 +13,7 @@ export const WEBSITE_STATE = "w2-";
 
 /** The staff address this request came to: the back office when it is used, otherwise the configured sign-in address. */
 export const staffOrigin = (request: Request) => (new URL(request.url).origin === OFFICE_ORIGIN ? OFFICE_ORIGIN : process.env.AUTH_URL || "");
-/** Addresses a staff sign-in may return to. */
+/** Addresses a staff sign-in may return to. The last one is where staff pages live. */
 export const staffOrigins = () => [process.env.AUTH_URL || "", ...(process.env.AUTH_URL === PLANNER_ORIGIN ? [OFFICE_ORIGIN] : [])].filter(Boolean);
 
 /**

@@ -53,7 +53,7 @@ export const {handlers,auth}=NextAuth(()=>({
    return session;
   },
   async redirect({url,baseUrl}) {
-   const origin=process.env.AUTH_URL || baseUrl;
+   const origin=staffOrigins().at(-1) || baseUrl;
    // The back office is a second address of the same application; a sign-in that began there returns there.
    try {const target=new URL(url,origin);return target.origin===origin||staffOrigins().includes(target.origin)?target.href:origin;}catch{return origin;}
   },
