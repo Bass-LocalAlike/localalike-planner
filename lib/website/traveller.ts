@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError } from "./model";
 import { orderTable, validOrderId, validateCustomer, type Order } from "./orders";
-import { key, requests, today, type Lead } from "./requests";
+import { key, requests, today, validDay, type Lead } from "./requests";
 import { moveChat } from "./chat";
 import type { GooglePerson } from "./google-login";
 
@@ -130,39 +130,65 @@ export async function signInTraveller(person: GooglePerson, current: string) {
   }
   return own;
 }
-export async function unlinkGoogle(profile: string) {
-  await (await database()).prepare("DELETE FROM website_accounts WHERE profile=?").bind(profile).run();
-}
 
+/** `past`: travelled, cancelled or not paid. These come after the trips still ahead. */
 export type TravellerTrip =
-  | { source: "request"; lead: Lead; people: number; payment: string; sent: boolean }
-  | { source: "order"; order: Pick<Order, "id" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling"> & { sent?: number; own?: number } };
+  | { source: "request"; past: boolean; lead: Lead; people: number; payment: string; sent: boolean }
+  | { source: "order"; past: boolean; order: Pick<Order, "id" | "createdAt" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling" | "customerName" | "customerEmail" | "customerPhone"> & { sent?: number; own?: number } };
 const MINE = `WITH mine AS (
   SELECT 'request' AS source,id,day,created,CASE WHEN day>=?2 AND kind NOT LIKE 'cancelled-%' THEN 1 ELSE 0 END AS ahead FROM website_requests WHERE profile=?1
   UNION ALL
   SELECT 'order',o.id,o.travel_date,p.created,CASE WHEN o.travel_date>=?2 AND o.payment IN ('paid','review','pending') AND o.handling<>'cancelled' THEN 1 ELSE 0 END
   FROM website_order_profiles p JOIN website_orders o ON o.id=p.order_id
   WHERE p.profile=?1 AND NOT EXISTS (SELECT 1 FROM website_requests r WHERE r.order_id=o.id AND r.profile=?1))`;
-/** One page of a visitor's bookings: upcoming soonest first, or history latest first. */
-export async function travellerTrips(profile: string, past: boolean, page: number) {
-  const empty = { trips: [] as TravellerTrip[], upcoming: 0, history: 0, view: pageWindow(0, 0) };
+type Mine = { source: string; id: string; ahead: number };
+/** One page of a visitor's bookings in one list: trips ahead soonest first, then the rest, latest first. */
+export async function travellerTrips(profile: string, page: number) {
+  const empty = { trips: [] as TravellerTrip[], total: 0, view: pageWindow(0, 0) };
   if (!profile) return empty;
   const db = await database(), day = today();
-  const sums = await db.prepare(`${MINE} SELECT count(*) AS total,coalesce(sum(ahead),0) AS ahead FROM mine`).bind(profile, day).first<{ total: number; ahead: number }>();
-  const upcoming = sums?.ahead || 0, history = (sums?.total || 0) - upcoming, view = pageWindow(past ? history : upcoming, page);
-  const rows = (await db.prepare(`${MINE} SELECT source,id FROM mine WHERE ahead=?3 ORDER BY day ${past ? "DESC" : "ASC"},created DESC,id DESC LIMIT ?4 OFFSET ?5`).bind(profile, day, past ? 0 : 1, LIST_PAGE_SIZE, view.start).all<{ source: string; id: string }>()).results;
+  const total = (await db.prepare(`${MINE} SELECT count(*) AS total FROM mine`).bind(profile, day).first<number>("total")) || 0, view = pageWindow(total, page);
+  const rows = (await db.prepare(`${MINE} SELECT source,id,ahead FROM mine ORDER BY ahead DESC,CASE WHEN ahead=1 THEN day END ASC,day DESC,created DESC,id DESC LIMIT ?3 OFFSET ?4`).bind(profile, day, LIST_PAGE_SIZE, view.start).all<Mine>()).results;
+  return { trips: await fill(profile, rows), total, view };
+}
+/** One booking of the visitor's, by request id or booking number. Nothing when it is not theirs. */
+export async function travellerTrip(profile: string, id: string) {
+  if (!profile || !id) return null;
+  const db = await database(), rows = (await db.prepare(`${MINE} SELECT source,id,ahead FROM mine WHERE id=?3 LIMIT 1`).bind(profile, today(), id).all<Mine>()).results;
+  return (await fill(profile, rows))[0] || null;
+}
+/** Takes a booking that is over off the visitor's list. The booking itself stays in the team's records. */
+export const canRemove = (payment: string, closed: boolean) => !["paid", "review", "pending"].includes(payment) && (closed || payment === "failed" || payment === "expired");
+export async function removeTrip(profile: string, id: string) {
+  if (!profile || !id) return "cancel-missing" as const;
+  const db = await database();
+  const lead = await db.prepare("SELECT r.kind,r.day,r.order_id,coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment FROM website_requests r WHERE r.id=? AND r.profile=?").bind(id, profile).first<{ kind: string; day: string; order_id: string; payment: string }>();
+  if (lead) {
+    // A request that is still open must be cancelled first, so the team is not left with one nobody is following.
+    if (["paid", "review", "pending"].includes(lead.payment) || !(lead.kind.startsWith("cancelled-") || !validDay(lead.day))) return "remove-open" as const;
+    await db.batch([db.prepare("UPDATE website_requests SET profile='' WHERE id=? AND profile=?").bind(id, profile), db.prepare("DELETE FROM website_order_profiles WHERE order_id=? AND profile=? AND order_id<>''").bind(lead.order_id, profile)]);
+    return "removed" as const;
+  }
+  const payment = await db.prepare("SELECT o.payment FROM website_order_profiles p JOIN website_orders o ON o.id=p.order_id WHERE p.order_id=? AND p.profile=?").bind(id, profile).first<string>("payment");
+  if (payment == null) return "cancel-missing" as const;
+  if (!canRemove(payment, false)) return "remove-open" as const;
+  await db.prepare("DELETE FROM website_order_profiles WHERE order_id=? AND profile=?").bind(id, profile).run();
+  return "removed" as const;
+}
+async function fill(profile: string, rows: Mine[]) {
+  const db = await database();
   const ids = (source: string) => rows.filter((r) => r.source === source).map((r) => r.id), marks = (list: string[]) => list.map(() => "?").join(",");
   const asked = ids("request"), paid = ids("order");
   // Group size and payment come with the rows, so twenty trips do not need twenty more queries.
-  const leads = asked.length ? (await db.prepare(`SELECT r.id,r.kind,r.slug,r.day,r.guests,r.minimum,r.title,r.images,r.amount,r.share,r.confirmed,r.revision,r.order_id,
+  const leads = asked.length ? (await db.prepare(`SELECT r.id,r.kind,r.slug,r.day,r.guests,r.minimum,r.name,r.email,r.phone,r.created,r.title,r.images,r.amount,r.share,r.confirmed,r.revision,r.order_id,
     CASE WHEN r.kind='interest' THEN (SELECT sum(o.guests) FROM website_requests o WHERE o.kind='interest' AND o.slug=r.slug AND o.day=r.day) ELSE r.guests END AS people,
     coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment,
     EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=r.order_id) AS sent FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead & { sent: number }>()).results : [];
-  const orders = paid.length ? (await db.prepare(`SELECT id,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent,EXISTS(SELECT 1 FROM website_order_profiles p WHERE p.order_id=website_orders.id AND p.profile=? AND p.claimed=0) AS own FROM website_orders WHERE id IN (${marks(paid)})`).bind(profile, ...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
-  const trips = rows.flatMap((row): TravellerTrip[] => {
-    if (row.source === "order") { const order = orders.find((o) => o.id === row.id); return order ? [{ source: "order", order }] : []; }
+  const orders = paid.length ? (await db.prepare(`SELECT id,created_at AS createdAt,customer_name AS customerName,customer_email AS customerEmail,customer_phone AS customerPhone,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent,EXISTS(SELECT 1 FROM website_order_profiles p WHERE p.order_id=website_orders.id AND p.profile=? AND p.claimed=0) AS own FROM website_orders WHERE id IN (${marks(paid)})`).bind(profile, ...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
+  return rows.flatMap((row): TravellerTrip[] => {
+    const past = !row.ahead;
+    if (row.source === "order") { const order = orders.find((o) => o.id === row.id); return order ? [{ source: "order", past, order }] : []; }
     const lead = leads.find((l) => l.id === row.id);
-    return lead ? [{ source: "request", lead, people: Number(lead.people), payment: lead.payment || "", sent: !!lead.sent }] : [];
+    return lead ? [{ source: "request", past, lead, people: Number(lead.people), payment: lead.payment || "", sent: !!lead.sent }] : [];
   });
-  return { trips, upcoming, history, view };
 }
