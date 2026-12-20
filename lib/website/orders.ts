@@ -58,11 +58,17 @@ export async function markCheckoutFailed(id: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET payment='failed',updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(new Date().toISOString(), id).run();
 }
+/** The customer cancelled before paying. Changes nothing once a payment has arrived. */
+export async function cancelUnpaid(id: string) {
+  const db = await database();
+  const result = await db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled',handled_by='Customer',updated_at=?,revision=revision+1 WHERE id=? AND payment IN ('pending','failed','expired')").bind(new Date().toISOString(), id).run();
+  return !!result.meta.changes;
+}
 
 export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string } };
 /**
  * Applies a verified Stripe event. Safe to receive more than once. A payment whose amount or
- * session does not match the stored order is parked as "review" instead of being marked paid.
+ * session does not match the stored order, or whose booking was cancelled, is parked as "review" instead of being marked paid.
  */
 export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentState | "unknown"> {
   const db = await database(), row = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(event.orderId).first<Row>();
@@ -74,7 +80,7 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
     await db.prepare("UPDATE website_orders SET payment=?,updated_at=? WHERE id=? AND payment IN ('pending','failed','expired')").bind(event.outcome, at, row.id).run();
     return event.outcome;
   }
-  const matches = event.amount === row.amount && event.currency.toLowerCase() === row.currency.toLowerCase() && (!row.stripe_session || row.stripe_session === event.session);
+  const matches = row.handling !== "cancelled" && event.amount === row.amount && event.currency.toLowerCase() === row.currency.toLowerCase() && (!row.stripe_session || row.stripe_session === event.session);
   const next: PaymentState = matches ? "paid" : "review";
   await db.prepare("UPDATE website_orders SET payment=?,paid_at=?,stripe_session=?,stripe_payment_intent=?,updated_at=? WHERE id=? AND payment IN ('pending','failed','expired')").bind(next, at, event.session, event.paymentIntent, at, row.id).run();
   if (event.customer) await fillCustomer(row.id, event.customer);

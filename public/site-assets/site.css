@@ -2539,6 +2539,49 @@ button.text-button:not(.thumb):hover {
   text-underline-offset: 4px;
   cursor: pointer;
 }
+.cancel-trip {
+  margin-top: 8px;
+}
+.cancel-trip > summary {
+  width: fit-content;
+  padding: 12px 0;
+  list-style: none;
+  color: #8a2a15;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.cancel-trip > summary::-webkit-details-marker {
+  display: none;
+}
+.cancel-trip > div {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #f5f3ee;
+}
+.cancel-trip p {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 15px;
+}
+@media (max-width: 560px) {
+  .cancel-trip form,
+  .cancel-trip form .btn {
+    width: 100%;
+  }
+}
+.google-policy {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .my-box button.btn-soft:not(.thumb) {
   background: #ececec;
   color: #1a1a1a;
@@ -3343,7 +3386,7 @@ body.nav-open {
   padding: 28px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 20px;
 }
 .my-connect-card {

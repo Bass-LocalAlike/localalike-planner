@@ -79,8 +79,10 @@ export async function people(l: Lead) {
       .first("sum(guests)"),
   );
 }
+/** Cancelled by the customer. The kind keeps what it was, after "cancelled-". */
+export const isCancelled = (l: Pick<Lead, "kind">) => l.kind.startsWith("cancelled-");
 export function eligible(l: Lead, count: number) {
-  return !!l.share && l.amount >= 1000 && validDay(l.day) && count >= l.minimum;
+  return !isCancelled(l) && !!l.share && l.amount >= 1000 && validDay(l.day) && count >= l.minimum;
 }
 export const esc = (v: string) =>
   v

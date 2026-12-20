@@ -24,12 +24,14 @@ import {
   createOrder,
   newOrderId,
   attachSession,
+  markCheckoutFailed,
 } from "@/lib/website/orders";
 import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
 import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trips";
 import { resolveLanguage } from "@/lib/website/language";
 import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrips, unlinkGoogle } from "@/lib/website/traveller";
+import { cancelTrip } from "@/lib/website/cancel";
 import { clearBuyCookie } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
@@ -120,6 +122,10 @@ export async function POST(req: NextRequest) {
       const result = await claimOrder(p, v("order"), v("email"));
       return back(result === "added" ? p : profile(req), result, thai, result === "added" ? "" : "details");
     }
+    if (v("action") === "cancel") {
+      const result = await cancelTrip(profile(req), v("id"));
+      return back(profile(req), result, thai, result === "cancelled" ? "history" : "");
+    }
     if (v("action") === "transfer" && profile(req)) {
       const code = await transferCode(p);
       const next = new NextRequest(req.url.split("?")[0] + "?view=details" + (thai && thai !== "en" ? `&lang=${encodeURIComponent(thai)}` : ""), { headers: req.headers });
@@ -194,7 +200,10 @@ export async function POST(req: NextRequest) {
         email: l.email,
         successUrl: origin + TRAVELLERS + "?order=" + id,
         cancelUrl: origin + "/api/site/requests",
-      }, keys.secretKey);
+      }, keys.secretKey).catch(async (e) => {
+        await markCheckoutFailed(id);
+        throw e;
+      });
       await attachSession(id, session.id);
       return new Response(null, {
         status: 303,

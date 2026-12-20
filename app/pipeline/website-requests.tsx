@@ -50,7 +50,9 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
         <details data-request key={l.id + "-" + l.revision} style={{ padding: 12 }}>
           <summary>
             <WebsiteSource label={l.share?"Website · Proposal shared":"Website · No shared proposal"}/> {l.day} · {l.name} · {l.title} ·{" "}
-            {l.confirmed
+            {l.kind.startsWith("cancelled-")
+              ? "Cancelled by customer"
+              : l.confirmed
               ? "Confirmed"
               : l.share
                 ? "Shared"
@@ -59,7 +61,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
                   : "New"}
           </summary>
           <p>
-            {l.email} · {l.phone} · {l.guests} travellers · {l.kind}{" "}
+            {l.email} · {l.phone} · {l.guests} travellers · {l.kind.replace("cancelled-", "")}{" "}
             {l.kind === "interest" && `· ${l.people} / ${l.minimum} interested`}
           </p>
           <p>{l.note}</p>
@@ -80,7 +82,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
               </a>
             </p>
           )}
-          {data.edit && (
+          {data.edit && !l.kind.startsWith("cancelled-") && (
             <form
               style={{ display: "grid", gap: 10, maxWidth: 680 }}
               onSubmit={async (e) => {

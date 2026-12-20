@@ -5,6 +5,7 @@ import { publicSite } from "@/lib/website/store";
 import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 import {
   Lead,
+  isCancelled,
   fields,
   requests,
   privateHeaders,
@@ -27,13 +28,13 @@ export async function GET(req: Request) {
   const user = await access();
   if (!user) return reply({}, 403);
   const db = await requests();
-  const counts=await db.prepare("SELECT count(*) total,count(CASE WHEN booking='' THEN 1 END) fresh FROM website_requests").first<{total:number,fresh:number}>();
+  const counts=await db.prepare("SELECT count(*) total,count(CASE WHEN booking='' AND kind NOT LIKE 'cancelled-%' THEN 1 END) fresh FROM website_requests").first<{total:number,fresh:number}>();
   const view=pageWindow(counts?.total||0,req?Number(new URL(req.url).searchParams.get("page"))||0:0);
   const leads = await db
     .prepare(
       "SELECT " +
         fields.replace("profile,", "") +
-        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY (booking='') DESC, created DESC,id DESC LIMIT ? OFFSET ?",
+        ",CASE WHEN kind='interest' THEN sum(guests) OVER (PARTITION BY slug,day,kind) ELSE guests END AS people FROM website_requests ORDER BY (booking='' AND kind NOT LIKE 'cancelled-%') DESC, created DESC,id DESC LIMIT ? OFFSET ?",
     )
     .bind(LIST_PAGE_SIZE,view.start).all();
   // The photo picker takes four photos at most from each trip; published content is cached.
@@ -59,6 +60,7 @@ export async function POST(req: Request) {
     .bind(v("id"), Number(v("revision")))
     .first<Lead>();
   if (!l) return reply({ error: "Reload this request." }, 409);
+  if (isCancelled(l)) return reply({ error: "The customer cancelled this request." }, 409);
   if (v("action")==="accept" && l.booking) return reply({ok:true});
   if (!["accept","publish","draft"].includes(v("action"))) return reply({},400);
   if (v("action") === "accept" && !l.booking) {

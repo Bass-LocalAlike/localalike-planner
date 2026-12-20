@@ -477,6 +477,48 @@ async function test() {
       for(const name of ["SITE_GOOGLE_SIGN_IN","AUTH_GOOGLE_ID","AUTH_GOOGLE_SECRET"])delete process.env[name]
       globalThis.fetch=stripeFetch
     }
+    // An unpaid trip can be cancelled, but only by the one who made it, and only once Stripe has closed the payment page.
+    {
+      const cancel=async(id,p)=>new URL((await post({action:"cancel",id},p)).headers.get("location"),origin).searchParams.get("notice")
+      const orderOf=id=>db.prepare("SELECT * FROM website_orders WHERE id=?").get(id), stripeFetch=globalThis.fetch
+      const bought=async()=>{const r=await pay();return [r.headers.get("set-cookie").split(";")[0].split("=")[1],db.prepare("SELECT id FROM website_orders ORDER BY rowid DESC LIMIT 1").get().id]}
+      let expire=false, status="open", asked=[]
+      const stripe=async(url,init)=>{asked.push(String(url).split("/sessions/")[1]);return init.method==="POST"&&!expire?Response.json({error:{}},{status:400}):Response.json({status:init.method==="POST"?"expired":status})}
+      const [mine2,first2]=await bought(), shown=await (await open(mine2)).text()
+      assert.ok(shown.includes("Cancel booking")&&shown.includes("Yes, cancel it"))
+      globalThis.fetch=stripe
+      assert.equal(await cancel(first2,"f".repeat(32)),"cancel-missing");assert.equal(await cancel(first2,""),"cancel-missing")
+      db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,1,1)").run(first2,"9".repeat(32))
+      assert.equal(await cancel(first2,"9".repeat(32)),"cancel-missing","adding a booking by number and email does not allow cancelling it")
+      assert.ok(!(await (await open("9".repeat(32))).text()).includes("Yes, cancel it"))
+      assert.equal(asked.length,0)
+      assert.equal(await cancel(first2,mine2),"cancel-later");status="complete";assert.equal(await cancel(first2,mine2),"cancel-paid")
+      assert.deepEqual([orderOf(first2).payment,orderOf(first2).handling],["pending","new"],"nothing changes while it may still be paid")
+      expire=true;assert.equal(await cancel(first2,mine2),"cancelled");assert.equal(asked.at(-1),"cs_test_fixture/expire")
+      assert.deepEqual([orderOf(first2).payment,orderOf(first2).handling],["expired","cancelled"])
+      assert.equal(await cancel(first2,mine2),"cancel-missing","it cannot be cancelled twice")
+      assert.ok(!(await (await open(mine2)).text()).includes(first2));const past=await (await open(mine2,"?view=history")).text();assert.ok(past.includes(first2)&&past.includes("Cancelled")&&!past.includes("Yes, cancel it"))
+      // Money that still arrives for a cancelled booking is put in front of staff.
+      const late=orderOf(first2);assert.equal(await orders.applyPaymentEvent({orderId:first2,session:late.stripe_session,outcome:"paid",amount:late.amount,currency:late.currency,paymentIntent:"pi_late"}),"review")
+      globalThis.fetch=stripeFetch;const [mine3,paid3]=await bought();globalThis.fetch=stripe
+      db.prepare("UPDATE website_orders SET payment='paid' WHERE id=?").run(paid3);asked=[]
+      assert.ok(!(await (await open(mine3)).text()).includes("Yes, cancel it"));assert.equal(await cancel(paid3,mine3),"cancel-paid");assert.equal(orderOf(paid3).handling,"new");assert.equal(asked.length,0)
+      // A request: cancelling frees its place in the group, lets the same person ask again, and staff cannot publish to it.
+      const asker="8".repeat(32), put=(id,kind)=>db.prepare("INSERT INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,amount,share,confirmed,created) VALUES(?,?,?,'solo','2099-03-03',2,2,'n','z@example.invalid','p','','Solo',5000,'s',1,1)").run(id,asker,kind)
+      put("ask1","interest");assert.ok((await (await open(asker)).text()).includes("Yes, cancel it"))
+      assert.equal(await cancel("ask1","f".repeat(32)),"cancel-missing");assert.equal(await cancel("ask1",asker),"cancelled")
+      const gone=db.prepare("SELECT * FROM website_requests WHERE id='ask1'").get();assert.deepEqual([gone.kind,gone.revision],["cancelled-interest",1])
+      assert.equal(await load(path.resolve("lib/website/requests.ts")).people({...gone,kind:"interest"}),0)
+      for(const action of ["confirm","pay"])assert.equal((await post({action,id:"ask1",revision:1},asker)).status,409)
+      const held=stubs["@/lib/access"].pageAccess;stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})
+      for(const action of ["publish","accept"])assert.equal((await post({action,id:"ask1",revision:1,title:"x",amount:1},"",true)).status,409)
+      stubs["@/lib/access"].pageAccess=held
+      put("ask2","interest");db.prepare("UPDATE website_requests SET order_id=? WHERE id='ask2'").run(paid3);assert.equal(await cancel("ask2",asker),"cancel-paid")
+      assert.equal(db.prepare("SELECT kind FROM website_requests WHERE id='ask2'").get().kind,"interest")
+      db.exec("DELETE FROM website_requests WHERE slug='solo'")
+      for(const id of [first2,paid3]){db.prepare("DELETE FROM website_orders WHERE id=?").run(id);db.prepare("DELETE FROM website_order_profiles WHERE order_id=?").run(id)}
+      globalThis.fetch=stripeFetch
+    }
     // After paying, only this device reaches the traveller form; what it sends is stored once and can be deleted.
     const travellers=load("app/api/site/travellers/route.ts"), paid=db.prepare("SELECT id FROM website_orders WHERE customer_email=''").get().id
     const as=(request,p)=>{request.headers.set("cookie",traveller.travellerCookie(p).split(";")[0]);return request}

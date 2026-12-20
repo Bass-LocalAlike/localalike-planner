@@ -15,6 +15,8 @@ export const POLICY_ALIASES: Record<string, PolicySlug> = {
 };
 
 export type PolicySection = {
+  /** Link target, when another page points straight at this section. */
+  id?: string;
   heading: string;
   paragraphs: string[];
   bullets?: string[];
@@ -102,6 +104,18 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
               `หากคุณต้องการใช้สิทธิหรือมีข้อสงสัยเกี่ยวกับนโยบายความเป็นส่วนตัว กรุณาติดต่อเราที่อีเมล ${email} โดยระบุหัวข้อ "PDPA / Privacy Request" เราจะตอบกลับภายใน 30 วันตามที่กฎหมายกำหนด`,
             ],
           },
+          {
+            id: "google-sign-in",
+            heading: "8. การเข้าสู่ระบบด้วย Google",
+            paragraphs: ["คุณต้องเข้าสู่ระบบด้วย Google เพื่อจองและชำระเงิน และเพื่อเปิดหน้าทริปของฉัน เราใช้ข้อมูลจากบัญชี Google ของคุณดังนี้:"],
+            bullets: [
+              "ข้อมูลที่เราเก็บ: ชื่อ อีเมล และรหัสบัญชี Google เท่านั้น เราไม่ได้รับรหัสผ่าน และไม่ได้ขอสิทธิ์เข้าถึง Gmail, Google Drive, ปฏิทิน หรือรายชื่อผู้ติดต่อ",
+              "สิ่งที่ใช้ทำ: ยืนยันตัวตน เก็บการจองไว้กับบัญชีของคุณ กรอกชื่อและอีเมลในการจอง และส่งอีเมลให้ Stripe เมื่อคุณชำระเงิน",
+              "สิ่งที่ไม่ทำ: เราไม่ขายข้อมูลนี้ และไม่ใช้เพื่อการโฆษณา",
+              "ยกเลิกการเชื่อม: เปิดทริปของฉัน ไปที่ข้อมูลของฉัน แล้วกดยกเลิกการเชื่อมบัญชี Google เราจะลบรหัสบัญชี ชื่อ และอีเมลที่ใช้เข้าสู่ระบบ ส่วนข้อมูลการจองจะยังเก็บไว้ตามข้อ 5 คุณยกเลิกสิทธิ์ของเว็บไซต์นี้ในหน้าบัญชี Google ได้ด้วย",
+              `ขอลบข้อมูลทั้งหมด: ส่งอีเมลถึง ${email} เราจะลบข้อมูลที่กฎหมายไม่ได้กำหนดให้เก็บไว้`,
+            ],
+          },
         ],
       };
     }
@@ -169,6 +183,18 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
           heading: "7. Contact Our Data Protection Team",
           paragraphs: [
             `To exercise any privacy right or ask questions about this policy, email ${email} with the subject line "PDPA / Privacy Request". We respond within 30 days.`,
+          ],
+        },
+        {
+          id: "google-sign-in",
+          heading: "8. Signing In with Google",
+          paragraphs: ["You sign in with Google to book and pay, and to open My Trips. This is how we use your Google account:"],
+          bullets: [
+            "What we keep: only your name, email and Google account ID. We never receive your password, and we do not ask for access to Gmail, Google Drive, your calendar or your contacts.",
+            "What we use it for: to confirm who you are, keep your bookings with your account, fill in your name and email when you book, and pass your email to Stripe when you pay.",
+            "What we do not do: we do not sell this information or use it for advertising.",
+            "Remove the link: open My Trips, then My details, and choose Remove Google sign-in. We then delete the account ID, name and email used for signing in. Booking records are kept as described in section 5. You can also remove this website's access in your Google account settings.",
+            `Delete everything: email ${email}. We delete whatever the law does not require us to keep.`,
           ],
         },
       ],

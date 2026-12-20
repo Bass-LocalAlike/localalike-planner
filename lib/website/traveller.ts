@@ -136,9 +136,9 @@ export async function unlinkGoogle(profile: string) {
 
 export type TravellerTrip =
   | { source: "request"; lead: Lead; people: number; payment: string; sent: boolean }
-  | { source: "order"; order: Pick<Order, "id" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling"> & { sent?: number } };
+  | { source: "order"; order: Pick<Order, "id" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling"> & { sent?: number; own?: number } };
 const MINE = `WITH mine AS (
-  SELECT 'request' AS source,id,day,created,CASE WHEN day>=?2 THEN 1 ELSE 0 END AS ahead FROM website_requests WHERE profile=?1
+  SELECT 'request' AS source,id,day,created,CASE WHEN day>=?2 AND kind NOT LIKE 'cancelled-%' THEN 1 ELSE 0 END AS ahead FROM website_requests WHERE profile=?1
   UNION ALL
   SELECT 'order',o.id,o.travel_date,p.created,CASE WHEN o.travel_date>=?2 AND o.payment IN ('paid','review','pending') AND o.handling<>'cancelled' THEN 1 ELSE 0 END
   FROM website_order_profiles p JOIN website_orders o ON o.id=p.order_id
@@ -158,7 +158,7 @@ export async function travellerTrips(profile: string, past: boolean, page: numbe
     CASE WHEN r.kind='interest' THEN (SELECT sum(o.guests) FROM website_requests o WHERE o.kind='interest' AND o.slug=r.slug AND o.day=r.day) ELSE r.guests END AS people,
     coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment,
     EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=r.order_id) AS sent FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead & { sent: number }>()).results : [];
-  const orders = paid.length ? (await db.prepare(`SELECT id,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent FROM website_orders WHERE id IN (${marks(paid)})`).bind(...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
+  const orders = paid.length ? (await db.prepare(`SELECT id,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent,EXISTS(SELECT 1 FROM website_order_profiles p WHERE p.order_id=website_orders.id AND p.profile=? AND p.claimed=0) AS own FROM website_orders WHERE id IN (${marks(paid)})`).bind(profile, ...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
   const trips = rows.flatMap((row): TravellerTrip[] => {
     if (row.source === "order") { const order = orders.find((o) => o.id === row.id); return order ? [{ source: "order", order }] : []; }
     const lead = leads.find((l) => l.id === row.id);
