@@ -173,12 +173,26 @@
 
   /* 1. Photos stand in a circle around the visitor, then lie flat in one row */
   const ring = A ? $$(".hp-ring img", A.el) : [], text = $(".hp-hero-text"), out = $(".hp-hero-out");
-  let turn = 0, born = performance.now(), textBottom = null, ringW = 0;
+  let turn = 0, born = performance.now(), textBottom = null, ringW = 0, grab = null, spin = 0, reach1 = 200;
+  // Swipe or drag sideways anywhere on the hero to turn the photographs; up and down still scrolls the page.
+  if (A) {
+    const el = A.pin;
+    el.addEventListener("pointerdown", (e) => { if (!moving() || (e.pointerType === "mouse" && e.button) || e.target.closest("a, button, input, summary, .hp-dock")) return; grab = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, on: false }; spin = 0; });
+    el.addEventListener("pointermove", (e) => {
+      if (!grab || e.pointerId !== grab.id) return;
+      const dx = e.clientX - grab.x, dt = Math.max(1, e.timeStamp - grab.at);
+      if (!grab.on) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return; grab.on = true; el.classList.add("is-drag"); try { el.setPointerCapture(e.pointerId); } catch {} grab.x = e.clientX; grab.at = e.timeStamp; return; }
+      turn -= dx / reach1; spin = mix(spin, -dx / reach1 / dt, 0.5); grab.x = e.clientX; grab.at = e.timeStamp; wake();
+    });
+    const drop = (e) => { if (!grab || e.pointerId !== grab.id) return; if (grab.on) { el.classList.remove("is-drag"); if (e.timeStamp - grab.at > 120) spin = 0; spin = Math.max(-0.02, Math.min(0.02, spin)); } grab = null; wake(); };
+    el.addEventListener("pointerup", drop); el.addEventListener("pointercancel", drop);
+  }
   const wrap = (n, size) => ((((n + size / 2) % size) + size) % size) - size / 2;
   function runRing(now, dt) {
     const at = screens(A);
     if (at > 1.3) return false; // the next section has covered it
     const flat = part(at, 0.03, 0.45), edge = vh * 1.2 - (real - A.top), intro = ease(clamp((now - born) / 1500)), small = vw < 760;
+    if (!grab) { turn += spin * dt; spin *= Math.exp(-dt / 320); if (Math.abs(spin) < 0.00002) spin = 0; }
     turn += dt * 0.00022 * (1 - flat * 0.5);
     textBottom ??= text.offsetTop + text.offsetHeight;
     const room = vh - textBottom - (small ? 118 : 108);
@@ -188,6 +202,7 @@
     const p = turn + Math.max(0, at - 0.2) * 2.4;
     // The next section comes up from below and pushes the row off the top.
     const cy = Math.min(mix(textBottom + 14 + room / 2, vh / 2, flat), edge - (h * grow) / 2 - 20);
+    reach1 = w + gap;
     if (w !== ringW) { ring.forEach((img) => img.style.setProperty("--w", w + "px")); ringW = w; }
     ring.forEach((img, i) => {
       const u = wrap(i - p, ring.length), a = u * step, shown = Math.min(1, Math.max(0, (1.35 - Math.abs(a)) * 4));
@@ -328,6 +343,35 @@
   document.addEventListener("focusin", (e) => { if (!moving() || !e.target.matches(":focus-visible")) return; for (const [layer, s, at] of reach) if (layer?.contains(e.target) && layer.classList.contains("is-off")) scrollTo({ top: scrollY + s.el.getBoundingClientRect().top + at * vh, behavior: "instant" }); });
   // Scrolling inside the pinned layers must never shift them.
   [B, C].forEach((s) => s?.pin.addEventListener("scroll", () => { s.pin.scrollTop = 0; s.pin.scrollLeft = 0; }));
+
+  /* ---------- Scrolling comes to rest on a section, never halfway between two ---------- */
+  const stops = () => [[A, 0], [B, 0.1], [B, 2.1], [C, 1.7], [C, 3.3]].filter(([s]) => s).map(([s, at]) => Math.round(s.el.getBoundingClientRect().top + scrollY + at * vh));
+  let rest = 0, way = 0, lastY = scrollY, glideTo = null, touching = false;
+  function settle() {
+    rest = 0;
+    if (!moving() || touching || glideTo || document.activeElement?.matches?.("input, textarea, select") || $(".hp-searching") || document.body.classList.contains("nav-open")) return;
+    const list = stops(), y = scrollY, end = list[list.length - 1];
+    if (y <= list[0] || y >= end - 2) return;
+    let i = 0; while (i < list.length - 1 && list[i + 1] <= y) i++;
+    const a = list[i], b = list[i + 1], near = vh * 0.06;
+    if (y - a < 3 || b - y < 3) return;
+    const to = way >= 0 ? (y - a > near ? b : a) : b - y > near ? a : b;
+    const from = y, span = Math.abs(to - from), ms = Math.max(420, Math.min(1500, (span / vh) * 760)), t0 = performance.now();
+    glideTo = to; let expect = from;
+    const step = (now) => {
+      // Anything that moves the page other than this glide is the visitor: let go at once.
+      if (glideTo === null || Math.abs(scrollY - expect) > 4) { glideTo = null; return; }
+      const t = Math.min(1, (now - t0) / ms), k = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      expect = Math.round(from + (to - from) * k); scrollTo({ top: expect, behavior: "instant" }); expect = scrollY;
+      if (t < 1) requestAnimationFrame(step); else glideTo = null;
+    };
+    requestAnimationFrame(step);
+  }
+  const letGo = () => { glideTo = null; };
+  addEventListener("wheel", letGo, { passive: true }); addEventListener("keydown", letGo);
+  addEventListener("touchstart", () => { touching = true; letGo(); clearTimeout(rest); }, { passive: true });
+  for (const name of ["touchend", "touchcancel"]) addEventListener(name, () => { touching = false; clearTimeout(rest); rest = setTimeout(settle, 220); }, { passive: true });
+  addEventListener("scroll", () => { const y = scrollY; if (y !== lastY) { if (glideTo === null) way = y > lastY ? 1 : -1; lastY = y; } if (glideTo !== null) return; clearTimeout(rest); rest = setTimeout(settle, 170); }, { passive: true });
 
   /* ---------- One clock, asleep when nothing moves ---------- */
   let frame = 0, last = 0, still = 0, jump = true;
