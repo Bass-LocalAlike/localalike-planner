@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Banknote, Copy, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import WebsiteBookings from "./website-bookings";
+import "./website.css";
 import type { KeySet, PaymentMode, PaymentStatus, SetStatus } from "@/lib/website/payment-keys";
 import type { Amount, Balance, Move, Payout } from "@/lib/website/stripe-money";
 
@@ -148,6 +150,15 @@ function KeyCard({ set, status, manage, webhookUrl, onSaved }: { set: KeySet; st
 }
 
 /** Online payment for the public website: money in and out, per-trip switches, and the Stripe keys with the off, test or live switch. */
+/** Finance's own door to the same money view: the balance, what was sent to the bank, and the button that sends it. Keys and switches stay under Website. */
+export function BankTransfers() {
+  const [start, setStart] = useState<KeySet | null>(null), [error, setError] = useState(""), [order, setOrder] = useState("");
+  const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then((reply) => setStart(reply.payments.mode === "test" ? "test" : "live"), (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
+  useEffect(load, [load]);
+  if (order) return <div className="website-manager"><div className="wp-bar"><Button variant="outline" size="sm" onClick={() => { history.replaceState(null, "", location.pathname); setOrder(""); }}><ArrowLeft/> Bank transfers</Button></div><WebsiteBookings/></div>;
+  return <div className="website-manager"><div className="wp">{start ? <MoneyView start={start} onOrder={(id) => { history.replaceState(null, "", location.pathname + "?order=" + encodeURIComponent(id)); setOrder(id); }}/> : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>}</div></div>;
+}
+
 export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => void }) {
   const [tab, setTab] = useState<Tab>("money"), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState("");
   const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then(setSettings, (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);

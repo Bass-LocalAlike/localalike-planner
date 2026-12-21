@@ -1,6 +1,6 @@
 'use client';
 import {Fragment,useEffect,useRef,useState,type ReactNode} from 'react';
-import {LogOut,Mail,Menu,PanelLeftClose,PanelLeftOpen,Search,ShieldCheck,Star,X} from 'lucide-react';
+import {Bot,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,X} from 'lucide-react';
 import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
 import './compact-chrome.css';
@@ -59,6 +59,11 @@ export default function CompanyNavigation({editorProjects=[],activePage,pageTitl
  const results=query?visibleItems.filter(item=>`${item.label} ${item.groupLabel} ${item.page}`.toLowerCase().includes(query)):recentItems;
  const initials=(userName||'LA').split(/\s|@/).slice(0,2).map(value=>value[0]).join('').toUpperCase();
  const home=canView('My Tasks')?'My Tasks':canView('Overview')?'Overview':'';
+ // On a phone the everyday places sit under the thumb, and the assistant takes a place there instead of floating over the work.
+ const [assistant,setAssistant]=useState(false);
+ const launcher=()=>document.querySelector<HTMLButtonElement>('.ai-command-launcher.is-floating-head');
+ useEffect(()=>{const look=()=>setAssistant(!!launcher());look();const later=window.setTimeout(look,1500);return()=>window.clearTimeout(later);},[activePage]);
+ const quick=([['My Tasks','Tasks',ListTodo],['Inbox','Inbox',MessagesSquare]] as const).filter(([page])=>canView(page));
 
  return <>
   <header className="company-topbar">
@@ -96,5 +101,12 @@ export default function CompanyNavigation({editorProjects=[],activePage,pageTitl
     <div className="company-sidebar-links"><a href="/privacy"><ShieldCheck aria-hidden="true"/>Privacy</a><a href="mailto:bass@localalike.com?subject=Dashboard%3A%20Issue%20Report"><Mail aria-hidden="true"/>Report issue</a></div>
    </footer>
   </aside>
+  <nav className="company-bottom-bar" aria-label="Quick navigation">
+   {quick.slice(0,1).map(([page,label,Icon])=><button type="button" key={page} aria-current={activePage===page?'page':undefined} onClick={()=>go(page)}><Icon aria-hidden="true"/><span>{label}</span></button>)}
+   {quick.slice(1).map(([page,label,Icon])=><button type="button" key={page} aria-current={activePage===page?'page':undefined} onClick={()=>go(page)}><Icon aria-hidden="true"/><span>{label}</span></button>)}
+   {canView('Assign Work')&&<button type="button" className="company-bar-add" aria-label="Assign work" aria-current={activePage==='Assign Work'?'page':undefined} onClick={()=>go('Assign Work')}><Plus aria-hidden="true"/></button>}
+   {assistant&&<button type="button" className="company-bar-assistant" onClick={()=>launcher()?.click()}><Bot aria-hidden="true"/><span>Ask Ari</span></button>}
+   <button type="button" aria-expanded={mobileOpen} aria-controls="company-sidebar" onClick={()=>onMobileChange(true)}><Menu aria-hidden="true"/><span>Menu</span></button>
+  </nav>
  </>;
 }
