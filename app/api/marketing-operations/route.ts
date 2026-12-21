@@ -11,7 +11,6 @@ const MODULES={
  exhibitions:{key:"marketing.exhibitions",sheets:["Exhibition"]},
  joinTours:{key:"marketing.join_tour",sheets:["Project"]},
  assets:{key:"marketing.assets",sheets:["Asset"]},
- ideas:{key:"marketing.ideation",sheets:["Ideas"]},
  tasks:{key:"marketing.tasks",sheets:["Tracker"]},
  team:{key:"marketing.team",sheets:["Team Directory"]}, // Team Performance is retired from the app; its stored rows are kept.
  operationLog:{key:"marketing.operation_log",sheets:["Operation Log"]},

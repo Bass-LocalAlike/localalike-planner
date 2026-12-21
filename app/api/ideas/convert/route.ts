@@ -1,10 +1,10 @@
 import {shown} from '@/lib/shown-error';
 import {NextResponse} from 'next/server';import {env} from 'cloudflare:workers';import {pageAccess} from '@/lib/access';
-import {access,currentIdea,field,headers,ideaCall} from '@/lib/ideas/server';
+import {access,ownIdea,field,headers,ideaCall} from '@/lib/ideas/server';
 type Content={id:string;row:number;values:string[]};
 export async function POST(request:Request){let savedContentId='';try{
  const {user}=await access(request,true);if(!(await pageAccess(user.email,'marketing.content_studio')).edit)throw Error('Content editing permission is required.');
- const body=await request.json() as {ideaId:string;changes:Record<string,string>;requestId:string},current=await currentIdea(body.ideaId);
+ const body=await request.json() as {ideaId:string;changes:Record<string,string>;requestId:string},current=await ownIdea(body.ideaId,user.email.trim().toLowerCase());
  if(field(current.data,current.idea,'Archived At'))throw Error('Restore this idea before creating content.');
  if(!/^(approved|planned)$/i.test(field(current.data,current.idea,'Evaluation Status')))throw Error('Approve this idea before creating content in Studio.');
  if(field(current.data,current.idea,'Content ID'))throw Error('This idea already has linked content. Use View linked content.');
