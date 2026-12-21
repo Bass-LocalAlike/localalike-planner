@@ -26,7 +26,7 @@ export const futurePages=[
 ] as const;
 export type FuturePage=(typeof futurePages)[number][0];
 export const COMPANY_MENU=[
- {id:'workspace',label:'My Work',icon:UserRound,description:'Your work & decisions',items:[['My Tasks','My tasks',ListTodo],['My Team Tasks',"My team’s tasks",Users],['My Requests','My requests',ClipboardList],['My Approvals','My decisions',FileCheck2]]},
+ {id:'workspace',label:'My Work',icon:UserRound,description:'Your work & decisions',items:[['My Tasks','My tasks',ListTodo],['My Team Tasks',"My team’s tasks",Users],['My Requests','Requests I sent',ClipboardList],['My Approvals','Approvals',FileCheck2]]},
  {id:'assign',label:'Assign Work',icon:ClipboardPlus,description:'Send work to a department',items:[['Assign Work','Assign work',ClipboardPlus]]},
  {id:'inbox',label:'Inbox',icon:MessagesSquare,description:'Notifications & handovers',items:[['Inbox','Inbox',MessagesSquare]]},
  {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Company overview',ChartNoAxesCombined],['Executive Work Hub','Work hub',ClipboardList],['Executive Decisions','Executive decisions',FileCheck2]]},
@@ -39,7 +39,7 @@ export const COMPANY_MENU=[
  {id:'local-alot',label:'Local Alot',icon:Store,description:'Product work & coordination',items:[['Local Alot Work Hub','Work hub',ClipboardList]]},
  {id:'projects',label:'Project Teams',icon:BriefcaseBusiness,description:'Project planning & handovers',items:[['Project Management','Projects',BriefcaseBusiness],['Project Performance','Project portfolio',ChartColumn],['Project Work Hub','Work hub',ClipboardList],['Project Reports','Reports',FileChartColumn],['Marketing Tracks','Marketing tracks',Target]]},
  {id:'ai',label:'AI Office',icon:Bot,description:'Coordinators & agents',items:[['AI Workforce','AI Office',Bot]]},
- {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','Access & roles',KeyRound],['Connections','Connections',Plug]]},
+ {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','Roles & access',KeyRound],['Connections','Connections',Plug]]},
 ] as const;
 export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
 export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
@@ -59,30 +59,36 @@ export function menuSections(groupId:string,items:typeof MENU_ITEMS){
  return MARKETING_MENU_CATEGORIES.map(category=>({label:category.label,items:category.pages.flatMap(page=>groupItems.filter(item=>item.page===page))})).filter(section=>section.items.length>0);
 }
 
-/** The sidebar shows one list. Sections group the departments above; page identities, routes and permissions are unchanged. */
+/** The sidebar shows one list in three parts: the person's own work, the departments, and running the company. Page identities, routes and permissions are unchanged. */
+/** The first part is the one section My Work, which already carries its name. */
+export const SIDEBAR_TIERS=[{id:'my',label:''},{id:'departments',label:'Departments'},{id:'management',label:'Management'}] as const;
 export const SIDEBAR_SECTIONS=[
- {id:'my-work',label:'My Work',icon:UserRound,groups:['workspace','assign','inbox']},
- {id:'operations',label:'Operations',icon:Building2,groups:['operations']},
- {id:'sales',label:'Sales',icon:ChartNoAxesCombined,groups:['sales']},
- {id:'marketing',label:'Marketing',icon:Megaphone,groups:['marketing']},
- {id:'website',label:'Website',icon:Globe,groups:[]},
- {id:'finance',label:'Finance',icon:Wallet,groups:['finance']},
- {id:'projects',label:'Project Teams',icon:BriefcaseBusiness,groups:['projects']},
- {id:'central',label:'Central Team',icon:Users,groups:['central']},
- {id:'executive',label:'C-Levels',icon:Crown,groups:['executive']},
- {id:'products',label:'Products',icon:Store,groups:['local-aroi','local-alot']},
- {id:'workspace',label:'Workspace',icon:Settings2,groups:['ai','settings']},
+ {id:'my-work',tier:'my',label:'My Work',icon:UserRound,groups:['workspace','assign','inbox']},
+ {id:'marketing',tier:'departments',label:'Marketing',icon:Megaphone,groups:['marketing']},
+ {id:'website',tier:'departments',label:'Website',icon:Globe,groups:[]},
+ {id:'sales',tier:'departments',label:'Sales',icon:ChartNoAxesCombined,groups:['sales']},
+ {id:'operations',tier:'departments',label:'Operations',icon:Building2,groups:['operations']},
+ {id:'finance',tier:'departments',label:'Finance',icon:Wallet,groups:['finance']},
+ {id:'projects',tier:'departments',label:'Project Teams',icon:BriefcaseBusiness,groups:['projects']},
+ {id:'central',tier:'departments',label:'Central Team',icon:Users,groups:['central']},
+ {id:'products',tier:'departments',label:'Products',icon:Store,groups:['local-aroi','local-alot']},
+ {id:'executive',tier:'management',label:'Company Overview',icon:Crown,groups:['executive']},
+ {id:'people',tier:'management',label:'People',icon:ContactRound,groups:[]},
+ {id:'workspace',tier:'management',label:'Settings',icon:Settings2,groups:['ai','settings']},
 ] as const;
+/** What a person does first comes first: their tasks, what reached them, what they asked for, what waits on their decision. */
+const MY_WORK_ORDER=['My Tasks','My Team Tasks','Inbox','My Requests','Assign Work','My Approvals'];
 type MenuItem=(typeof MENU_ITEMS)[number];
 /** Pages shown under a section other than their department's. */
-const SIDEBAR_PAGE_SECTION:Record<string,string>={Website:'website'};
+const SIDEBAR_PAGE_SECTION:Record<string,string>={Website:'website','Team Management':'people','Employee Directory':'people','Leave Requests':'people'};
 export function sidebarSectionId(item:{page:string;groupId:string}){return SIDEBAR_PAGE_SECTION[item.page]||SIDEBAR_SECTIONS.find(section=>(section.groups as readonly string[]).includes(item.groupId))?.id||'workspace';}
 export function sidebarSectionFor(page:string){const item=MENU_ITEMS.find(entry=>entry.page===page);return SIDEBAR_SECTIONS.find(section=>section.id===(item?sidebarSectionId(item):'marketing'))!;}
 export function sidebarSections(items:readonly MenuItem[]){
  return SIDEBAR_SECTIONS.map(section=>{
   const own=items.filter(item=>sidebarSectionId(item)===section.id);
+  if(section.id==='my-work')own.sort((a,b)=>MY_WORK_ORDER.indexOf(a.page)-MY_WORK_ORDER.indexOf(b.page));
   // A product has one page, so the row carries the product's name.
   const blocks=section.id==='marketing'?menuSections('marketing',own as typeof MENU_ITEMS):[{label:'',items:own.map(item=>section.id==='products'?{...item,label:item.groupLabel as string}:item)}];
-  return {id:section.id as string,label:section.label as string,icon:section.icon,blocks:blocks.filter(block=>block.items.length)};
+  return {id:section.id as string,tier:section.tier as string,label:section.label as string,icon:section.icon,blocks:blocks.filter(block=>block.items.length)};
  }).filter(section=>section.blocks.length);
 }
