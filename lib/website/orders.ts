@@ -128,3 +128,12 @@ export async function orderStates(ids:string[]):Promise<Record<string,string>>{
  const rows=await (await database()).prepare(`SELECT id,payment FROM website_orders WHERE id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all<{id:string,payment:string}>()
  return Object.fromEntries(rows.results.map(row=>[row.id,row.payment]))
 }
+
+/** The bookings paid by these Stripe payments, for the money page. */
+export async function ordersByIntent(intents: string[]): Promise<Record<string, { id: string; customer: string; trip: string }>> {
+  const wanted = [...new Set(intents.filter((item) => /^pi_[A-Za-z0-9_]{6,120}$/.test(item)))].slice(0, 100), found: Record<string, { id: string; customer: string; trip: string }> = {};
+  if (!wanted.length) return found;
+  const rows = await (await database()).prepare(`SELECT id,customer_name,trip_title,stripe_payment_intent FROM website_orders WHERE stripe_payment_intent IN (${wanted.map(() => "?").join(",")})`).bind(...wanted).all<{ id: string; customer_name: string; trip_title: string; stripe_payment_intent: string }>();
+  for (const row of rows.results || []) found[row.stripe_payment_intent] = { id: row.id, customer: row.customer_name, trip: row.trip_title };
+  return found;
+}

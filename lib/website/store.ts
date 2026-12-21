@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
+import { moveStatements, type MoveKind } from "./slug-moves";
 import { ContentError, DOC_KINDS, assembleSite, docId, seedDocs, seedSite, validateDoc, validSlug, type DocData, type DocKind, type Site, type SiteDoc } from "./model";
 
 type Row = { id: string; kind: string; revision: number; data_json: string; updated_by: string; updated_at: string };
@@ -87,14 +88,39 @@ export async function readDoc(id: string): Promise<SiteDoc | null> {
 }
 
 /** Saves one document. `revision` is the revision the editor loaded; 0 with a new address creates it. */
-export async function saveDoc(actor: string, body: { kind?: unknown; revision?: unknown; data?: unknown }) {
+export async function saveDoc(actor: string, body: { kind?: unknown; revision?: unknown; data?: unknown; previous?: unknown }) {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new ContentError("Invalid website request.");
   if (typeof body.kind !== "string" || !(DOC_KINDS as string[]).includes(body.kind)) throw new ContentError("Unknown content type.");
   if (!Number.isSafeInteger(body.revision) || Number(body.revision) < 0) throw new ContentError("Reload the website content before saving.");
   const kind = body.kind as DocKind, data = validateDoc(kind, body.data), slug = kind === "settings" ? "main" : validSlug((data as { slug: string }).slug);
   const id = docId(kind, slug), json = JSON.stringify(data), base = Number(body.revision), revision = base + 1, at = new Date().toISOString(), db = await database();
   const existing = await db.prepare("SELECT revision FROM website_content WHERE id=?").bind(id).first<{ revision: number }>();
-  if (!existing) {
+  // `previous` is the web address the editor loaded. When it differs, the item moves to the new address and the
+  // earlier one forwards to it.
+  if (kind !== "settings" && typeof body.previous === "string" && body.previous && body.previous !== slug) {
+    const from = validSlug(body.previous), fromId = docId(kind, from);
+    const old = await db.prepare("SELECT revision FROM website_content WHERE id=?").bind(fromId).first<{ revision: number }>();
+    if (!old) throw new ContentError("This item no longer exists. Reload the website content.", 409);
+    if (old.revision !== base) throw new ContentError("Someone else saved this item. Reload it before saving yours.", 409);
+    const taken = existing || (kind === "trip" && await db.prepare("SELECT 1 AS used FROM tour_programs WHERE slug=?").bind(slug).first().catch(() => null));
+    if (taken) throw new ContentError("That web address is already used by another item.", 409);
+    const follow: ReturnType<typeof db.prepare>[] = [];
+    if (kind === "post") {
+      // Attractions list the articles shown on their page by address.
+      const places = await db.prepare("SELECT id,revision,data_json FROM website_content WHERE kind='attraction' AND instr(data_json,?)>0").bind(JSON.stringify(from)).all<{ id: string; revision: number; data_json: string }>();
+      for (const place of places.results) {
+        const data = JSON.parse(place.data_json) as { posts?: string[] };
+        if (!data.posts?.includes(from)) continue;
+        data.posts = data.posts.map((item) => item === from ? slug : item);
+        follow.push(db.prepare("UPDATE website_content SET revision=revision+1,data_json=?,updated_by=?,updated_at=? WHERE id=? AND revision=?").bind(JSON.stringify(data), actor, at, place.id, place.revision));
+      }
+    }
+    await db.batch([
+      db.prepare("INSERT INTO website_content (id,kind,revision,data_json,updated_by,updated_at) SELECT ?,kind,?,?,?,? FROM website_content WHERE id=? AND revision=?").bind(id, revision, json, actor, at, fromId, base),
+      db.prepare("DELETE FROM website_content WHERE id=? AND revision=? AND EXISTS (SELECT 1 FROM website_content WHERE id=?)").bind(fromId, base, id),
+      ...(await moveStatements(db, kind as MoveKind, from, slug, actor)), ...follow,
+    ]);
+  } else if (!existing) {
     if (base !== 0) throw new ContentError("This item no longer exists. Reload the website content.", 409);
     await db.prepare("INSERT OR IGNORE INTO website_content (id,kind,revision,data_json,updated_by,updated_at) VALUES (?,?,?,?,?,?)").bind(id, kind, revision, json, actor, at).run();
   } else {

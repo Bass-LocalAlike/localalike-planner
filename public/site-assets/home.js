@@ -8,6 +8,14 @@
   const setMotion = () => root.classList.toggle("motion", !calm.matches && !short.matches);
   setMotion();
   if (window.createImageBitmap) root.classList.add("soft");
+  // The ring's later photographs are asked for once the hero photograph has arrived, so they do not slow it down.
+  const late = $$(".hp-ring img[data-src]");
+  if (late.length) {
+    let asked = false;
+    const ask = () => { if (asked) return; asked = true; late.forEach((img) => { if (img.dataset.srcset) img.srcset = img.dataset.srcset; img.src = img.dataset.src; }); };
+    const hero = $(".hp-hero-bg");
+    if (hero && !hero.complete) { hero.addEventListener("load", ask, { once: true }); hero.addEventListener("error", ask, { once: true }); setTimeout(ask, 4000); } else ask();
+  }
   let scrolled = 0;
   addEventListener("scroll", () => { scrolled = performance.now(); }, { passive: true });
   // A photo drawn on a canvas is opened beforehand at the size it is drawn, or the first frame waits for it.

@@ -1,3 +1,4 @@
+import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
 import { attractionCard, attractionDetail, attractionRow, attractionsIndex, placeCount, provincePicker, tripRow } from "./attraction-pages";
 import { provinceById } from "./attractions";
@@ -30,7 +31,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "28";
+export const ASSET_VERSION = "29";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -49,6 +50,8 @@ export type RenderContext = {
   indexable: boolean;
   origin: string;
   payments?: boolean;
+  /** Trips whose online payment is switched off; they show their booking link or request form instead. */
+  paymentOff?: string[];
 };
 export type Rendered = { status: number; html: string };
 
@@ -67,6 +70,18 @@ export const image = (src: string, width: number) =>
     : /^https:\/\/images\.squarespace-cdn\.com\//.test(src)
       ? `${src.split("?")[0]}?format=${width}w`
       : src;
+const PHOTO_SIZES = photoSizes as Record<string, number[]>;
+const SLOTS: Record<number, string> = { 300: "160px", 750: "(max-width: 760px) 92vw, 420px", 1000: "(max-width: 760px) 100vw, 900px", 1500: "max(100vw, 150vh)" };
+/**
+ * The src attribute of a picture and, for a photograph that has smaller copies (scripts/site-image-variants.cjs),
+ * srcset and sizes, so that a phone downloads a phone-sized file. `sizes` is how wide the picture is shown.
+ */
+export function imageAttrs(src: string, width: number, sizes = SLOTS[width] || "100vw", prefix = "") {
+  const url = image(src, width), found = /^(.*\/site-assets\/community\/)([^/?#]+\.webp)$/.exec(url), known = found && PHOTO_SIZES[found[2]];
+  if (!found || !known || known.length < 3) return `${prefix}src="${esc(url)}"`;
+  const set = [...known.slice(2).map((w) => `${found[1]}w${w}/${found[2]} ${w}w`), `${url} ${known[0]}w`].join(", ");
+  return `${prefix}src="${esc(url)}" ${prefix}srcset="${esc(set)}" sizes="${esc(sizes)}"`;
+}
 // Legacy imports returning HTTP 401 or Squarespace placeholder graphics.
 const unavailable = new Set([
   "https://res.cloudinary.com/rfgiitnx/image/upload/v1787584755/LA_Suanpa_12_0-2.jpg",
@@ -358,7 +373,7 @@ const activityNames = (ctx: RenderContext, trip: Trip, limit: number) => { const
 export function tripCard(ctx: RenderContext, rawTrip: Trip) {
   const trip = localizeTrip(rawTrip, ctx.lang || "en");
   const cover = trip.images.map(safeImage).find(Boolean), does = activityNames(ctx, rawTrip, 2).join(" · ") || trip.kind;
-  return `<a class="panel trip-card" href="${link(ctx, tripPath(trip))}"><span class="trip-photo">${cover ? `<img loading="lazy" src="${esc(image(cover, 750))}" alt="">` : ""}${does ? `<span class="tag">${esc(does)}</span>` : ""}</span>
+  return `<a class="panel trip-card" href="${link(ctx, tripPath(trip))}"><span class="trip-photo">${cover ? `<img loading="lazy" ${imageAttrs(cover, 750)} alt="">` : ""}${does ? `<span class="tag">${esc(does)}</span>` : ""}</span>
 <span class="trip-body"><strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${icon("arrow")}${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span></span></a>`;
 }
 
@@ -494,10 +509,11 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   const note = BOOKING_NOTES[query.get("booking") || ""],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
   const interest = (trip.minimum ?? 1) > 1,
-    request = interest || !ctx.payments;
+    payments = !!ctx.payments && !ctx.paymentOff?.includes(trip.slug),
+    request = interest || !payments;
   const native = !trip.bookingUrl || OLD_ORIGIN.test(trip.bookingUrl);
   const choices =
-    trip.booking === "online" && (native || interest || ctx.payments)
+    trip.booking === "online" && (native || interest || payments)
       ? bookableOptions(trip, ctx.today)
       : [];
   if (!choices.length) {
@@ -561,7 +577,7 @@ function tripDetail(
     photos = trip.images.map(safeImage).filter(Boolean),
     subject = encodeURIComponent(`สอบถามทริป: ${trip.title}`);
   const gallery = photos.length
-    ? `<div class="gallery"><img class="gallery-main" id="gallery-main" src="${esc(image(photos[0], 1500))}" alt="${esc(trip.title)}">${photos.length > 1 ? `<div class="gallery-thumbs">${photos.map((src, i) => `<button type="button" class="thumb${i ? "" : " is-active"}" data-full="${esc(image(src, 1500))}" aria-label="ดูรูปที่ ${i + 1}"><img loading="lazy" src="${esc(image(src, 300))}" alt=""></button>`).join("")}</div>` : ""}</div>`
+    ? `<div class="gallery"><img class="gallery-main" id="gallery-main" src="${esc(image(photos[0], 1500))}" alt="${esc(trip.title)}">${photos.length > 1 ? `<div class="gallery-thumbs">${photos.map((src, i) => `<button type="button" class="thumb${i ? "" : " is-active"}" data-full="${esc(image(src, 1500))}" aria-label="ดูรูปที่ ${i + 1}"><img loading="lazy" ${imageAttrs(src, 300)} alt=""></button>`).join("")}</div>` : ""}</div>`
     : "";
   const rows = trip.rates?.length ? trip.rates : trip.options;
   const options = rows.length
@@ -606,7 +622,7 @@ export function sectionsHtml(ctx: RenderContext, sections: Block[][]) {
         : b.type === "button"
           ? actionButton(ctx, b.label, b.href)
           : safeImage(b.src)
-            ? `<img loading="lazy" src="${esc(image(b.src, 1000))}" alt="${esc(b.alt)}">`
+            ? `<img loading="lazy" ${imageAttrs(b.src, 1000)} alt="${esc(b.alt)}">`
             : b.alt
               ? `<span class="caption">${esc(b.alt)}</span>`
               : "";
@@ -639,7 +655,7 @@ export function sectionsHtml(ctx: RenderContext, sections: Block[][]) {
             )
               inner += block(section[i++]);
             items.push(
-              `<div class="card">${safeImage(photo.src) ? `<img loading="lazy" src="${esc(image(photo.src, 750))}" alt="${esc(photo.alt)}">` : ""}<div class="card-body">${inner}</div></div>`,
+              `<div class="card">${safeImage(photo.src) ? `<img loading="lazy" ${imageAttrs(photo.src, 750)} alt="${esc(photo.alt)}">` : ""}<div class="card-body">${inner}</div></div>`,
             );
           }
           out.push(`<div class="card-grid">${items.join("")}</div>`);
@@ -864,7 +880,7 @@ export const TOPIC_PAGES: Record<Topic, { path: string; title: string; about: st
   award: { path: "/awards", title: "Our awards", about: "Recognition for the work we do with communities." },
   partner: { path: "/partners", title: "Our partners", about: "The organizations that work with us and the communities." },
 };
-export const postCard = (ctx: RenderContext, p: Post) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" src="${esc(image(p.image, 750))}" alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.lang))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`;
+export const postCard = (ctx: RenderContext, p: Post) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" ${imageAttrs(p.image, 750)} alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.lang))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`;
 function postsIndex(ctx: RenderContext, query: URLSearchParams, topic: Topic | "" = ""): Rendered {
   const { path, title, about } = topic ? TOPIC_PAGES[topic] : { path: "/update", title: "อัปเดตและเรื่องเล่า", about: "ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย" },
     logos = topic === "award" || topic === "partner",

@@ -3,6 +3,7 @@ import { getPermissions, getRole } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
 import { env } from "cloudflare:workers";
 import { programs, retail, dateTH } from "@/lib/website/programs";
+import { moveStatements } from "@/lib/website/slug-moves";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { pageWindow } from "@/lib/list-pager";
@@ -116,11 +117,20 @@ async function save(f: FormData) {
       redirect("/programs?saved=1&at=" + record.slug + "#" + record.slug);
     }
   }
+  // The web address can be changed; the earlier one then forwards to the new one.
+  const address = a.edit ? String(f.get("address") || t.slug).trim().toLowerCase() : t.slug;
+  if (address !== t.slug) {
+    if (!/^[a-z0-9][a-z0-9-]{0,139}$/.test(address)) throw Error("The web address can use lowercase letters, numbers and hyphens only");
+    const used = await env.DB!.prepare("SELECT 1 AS used FROM tour_programs WHERE slug=?1 UNION ALL SELECT 1 FROM website_content WHERE id='trip:'||?1").bind(address).first();
+    if (used) throw Error("That web address is already used by another trip");
+    record.slug = address;
+  }
   const result = await env
     .DB!.prepare(
-      "UPDATE tour_programs SET record=?,published=?,revision=revision+1,actor=?,updated=CURRENT_TIMESTAMP WHERE slug=? AND revision=?",
+      "UPDATE tour_programs SET slug=?,record=?,published=?,revision=revision+1,actor=?,updated=CURRENT_TIMESTAMP WHERE slug=? AND revision=?",
     )
     .bind(
+      address,
       JSON.stringify(record),
       Number(
         a.publish
@@ -135,7 +145,8 @@ async function save(f: FormData) {
     )
     .run();
   if (!result.meta.changes) redirect("/programs?conflict=1");
-  redirect("/programs?saved=1&at=" + t.slug + "#" + t.slug);
+  if (address !== t.slug) await env.DB!.batch(await moveStatements(env.DB!, "trip", t.slug, address, a.email));
+  redirect("/programs?saved=1&at=" + address + "#" + address);
 }
 export default async function Library({
   searchParams,
@@ -292,6 +303,18 @@ export default async function Library({
               defaultValue={t.title}
               readOnly={!a.edit}
             />
+            <label className="block text-sm">
+              Web address: /trips/p/
+              <input
+                name="address"
+                className="mt-1 w-full rounded border bg-transparent p-2"
+                defaultValue={t.slug}
+                maxLength={140}
+                pattern="[a-z0-9][a-z0-9-]*"
+                readOnly={!a.edit}
+              />
+              <span className="text-xs text-muted-foreground">Lowercase letters, numbers and hyphens. If you change it, the earlier address forwards to the new one.</span>
+            </label>
             <textarea
               aria-label="Itinerary"
               className="w-full rounded border bg-transparent p-3"

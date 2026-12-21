@@ -8,14 +8,20 @@ const OUTCOMES: Record<string, PaymentEvent["outcome"]> = { "checkout.session.as
 
 /**
  * Stripe calls this when a website booking is paid, fails or expires. Only requests carrying a
- * valid signature for the webhook signing secret are acted on. A storage failure answers 503 so that
+ * valid signature for the webhook signing secret are acted on. Stripe sends every endpoint all of the
+ * account's events, so payments taken elsewhere (the earlier website, payment links) arrive here too: they
+ * carry no booking number of this website and are answered 200 without touching any booking. A storage failure answers 503 so that
  * Stripe retries; everything else that is signed answers 200.
  */
 export async function POST(request: Request) {
-  const secret = (await stripeKeys()).webhookSecret;
-  if (!secret) return reply(503, { error: "Webhook is not configured." });
+  // A payment started in one mode may finish after the switch moved, so the secret of either mode is accepted.
+  const secrets = (await stripeKeys()).webhookSecrets;
+  if (!secrets.length) return reply(503, { error: "Webhook is not configured." });
   const raw = await request.text();
-  if (raw.length > 500_000 || !(await verifyWebhook(raw, request.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000)))) return reply(400, { error: "Invalid signature." });
+  const signature = request.headers.get("stripe-signature"), now = Math.floor(Date.now() / 1000);
+  let signed = false;
+  if (raw.length <= 500_000) for (const secret of secrets) if (await verifyWebhook(raw, signature, secret, now)) { signed = true; break; }
+  if (!signed) return reply(400, { error: "Invalid signature." });
   let event: { type?: unknown; data?: { object?: Record<string, unknown> } };
   try { event = JSON.parse(raw); } catch { return reply(400, { error: "Invalid payload." }); }
   const type = typeof event.type === "string" ? event.type : "", session = event.data?.object;

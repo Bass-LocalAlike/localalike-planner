@@ -41,7 +41,7 @@ function website(params){
 
 // ---- /api/website/orders, /payments, /requests ---------------------------------------------------------------
 function orders(){
- const make=(i,offset,payment,handling,slug,title,travel,quantity,unit,person,extra={})=>{const d=day(offset).replace(/-/g,'').slice(2);return {id:'LA-'+d+'-'+('0000000'+(i*7919+4099).toString(16).toUpperCase()).slice(-8),createdAt:iso(offset,9+i,15),updatedAt:iso(offset,10+i,5),payment,handling,tripSlug:slug,tripTitle:title,optionLabel:'25 January 2027',travelDate:travel,quantity,unitAmount:unit*100,amount:unit*quantity*100,currency:'thb',customerName:'Preview Guest '+person,customerEmail:'guest.'+person.toLowerCase()+'@example.test',customerPhone:'+66 00 000 00'+pad(i),customerNote:'',stripeSession:'',stripePaymentIntent:'',paidAt:payment==='paid'||payment==='review'?iso(offset,9+i,20):'',staffNote:'',handledBy:'',revision:1,...extra};};
+ const make=(i,offset,payment,handling,slug,title,travel,quantity,unit,person,extra={})=>{const d=day(offset).replace(/-/g,'').slice(2);return {id:'LA-'+d+'-'+('0000000'+(i*7919+4099).toString(16).toUpperCase()).slice(-8),createdAt:iso(offset,9+i,15),updatedAt:iso(offset,10+i,5),payment,handling,tripSlug:slug,tripTitle:title,optionLabel:'25 January 2027',travelDate:travel,quantity,unitAmount:unit*100,amount:unit*quantity*100,currency:'thb',customerName:'Preview Guest '+person,customerEmail:'guest.'+person.toLowerCase()+'@example.test',customerPhone:'+66 00 000 00'+pad(i),customerNote:'',stripeSession:payment==='paid'?'cs_test_preview'+i:'',stripePaymentIntent:payment==='paid'?'pi_preview_'+i:'',paidAt:payment==='paid'||payment==='review'?iso(offset,9+i,20):'',staffNote:'',handledBy:'',revision:1,...extra};};
  return [
   make(1,0,'paid','new','preview-chiang-rai-homestay','Preview · Chiang Rai Hill-Tribe Homestay 2D1N',day(37),2,3900,'Alpha',{customerNote:'แพ้อาหารทะเล 1 ท่าน (synthetic note)'}),
   make(2,-1,'paid','contacted','preview-nan-old-town','Preview · เดินเมืองเก่าน่าน ชิมอาหารพื้นถิ่น',day(21),4,1800,'Bravo',{staffNote:'Called, waiting for pickup point.',handledBy:PEOPLE[5].email,revision:2}),
@@ -59,7 +59,21 @@ function websiteOrders(params){
  const filter=params.get('filter')||'all',q=(params.get('q')||'').toLowerCase();
  const rows=all.filter(o=>(filter==='open'?['paid','review'].includes(o.payment)&&['new','contacted'].includes(o.handling):filter==='paid'?o.payment==='paid':true)&&(!q||[o.id,o.tripTitle,o.travelDate,o.customerName,o.customerEmail].join(' ').toLowerCase().includes(q)));
  const view=paged(rows,params.get('page'));
- return {orders:view.rows,total:rows.length,page:view.page,canLink:true,canEdit:true,paymentsReady:true,payments:{secretKey:'test',webhookSecret:'set',ready:true,stored:{secretKey:false,webhookSecret:false}},canSetKeys:false};
+ return {orders:view.rows,total:rows.length,page:view.page,canLink:true,canEdit:true,paymentsReady:true,payments:paymentStatus()};
+}
+const setStatus=(mode,ready)=>({secretKey:ready?mode:'missing',webhookSecret:ready?'set':'missing',publishableKey:ready&&mode==='test'?'set':'missing',ready,stored:{secretKey:ready,webhookSecret:ready,publishableKey:ready&&mode==='test'}});
+const paymentStatus=()=>({secretKey:'test',webhookSecret:'set',ready:true,stored:{secretKey:true,webhookSecret:true},mode:'test',sets:{test:setStatus('test',true),live:setStatus('live',false)}});
+function websitePayments(params){
+ const view=params.get('view'),all=orders(),paid=all.filter(o=>o.payment==='paid'),at=(offset,hour)=>iso(offset,hour,0);
+ if(!view)return {methods:['card','promptpay']};
+ if(view==='settings')return {payments:paymentStatus(),manage:true,trips:[['preview-chiang-rai-homestay','Preview · Chiang Rai Hill-Tribe Homestay 2D1N',true,false],['preview-nan-old-town','Preview · Nan Old Town Walk and Local Food Tasting With a Community Guide',true,false],['preview-bangkok-canal','Preview · Bangkok Canal Community Half Day',false,false],['preview-andaman-islands','Preview · Andaman Sea Gypsy Village 3D2N',true,true]].map(([slug,title,on,group])=>({slug,title,on,group}))};
+ if(view==='payment')return {test:true,payment:{method:'Visa ending 4242 TH',amount:780000,fee:29211,net:750789,currency:'thb',refunded:0,status:'succeeded',paid:at(0,10),available:at(3,7),receipt:''}};
+ const orderMap={},moves=paid.map((o,i)=>{const pi='pi_preview_'+i;orderMap[pi]={id:o.id,customer:o.customerName,trip:o.tripTitle};const fee=Math.round(o.amount*0.0375+1000);return {id:'txn_preview'+i,kind:i%2?'payment':'charge',amount:o.amount,fee,net:o.amount-fee,currency:'thb',created:o.paidAt,available:at(3-i*2,7),description:'',paymentIntent:pi,status:i?'available':'pending'};});
+ moves.splice(2,0,{id:'txn_previewpo',kind:'payout',amount:-1250000,fee:0,net:-1250000,currency:'thb',created:at(-2,8),available:at(-2,8),description:'STRIPE PAYOUT',paymentIntent:'',status:'available'},{id:'txn_previewold',kind:'charge',amount:450000,fee:17875,net:432125,currency:'thb',created:at(-3,14),available:at(0,7),description:'Order 99812 (earlier website)',paymentIntent:'pi_old_site',status:'available'});
+ const payouts=[{id:'po_preview1',amount:1250000,currency:'thb',status:'in_transit',created:at(-2,8),arrival:at(0,0),automatic:false,bank:'Preview Bank, ending 0000',failure:''},{id:'po_preview2',amount:2380000,currency:'thb',status:'paid',created:at(-9,8),arrival:at(-7,0),automatic:true,bank:'Preview Bank, ending 0000',failure:''}];
+ if(view==='payout')return {payout:payouts.find(p=>p.id===params.get('id'))||payouts[0],more:false,moves:params.get('id')==='po_preview2'?moves.filter(m=>m.kind!=='payout').slice(0,3):[],orders:orderMap};
+ if(view==='moves')return {moves:[],more:false,orders:{}};
+ return {set:params.get('set')==='live'?'live':'test',manage:true,balance:{available:[{amount:1876540,currency:'thb'}],pending:[{amount:750789,currency:'thb'}]},payouts,moves,more:false,orders:orderMap,ordered:{po_preview1:{by:ME.email,at:at(-2,8)}}};
 }
 function websiteRequests(params){
  const lead=(i,offset,kind,slug,travel,guests,minimum,title,person,extra={})=>({id:'PV-REQ-'+pad(i),kind,slug,day:travel,guests,minimum,name:'Preview Lead '+person,email:'lead.'+person.toLowerCase()+'@example.test',phone:'+66 00 000 01'+pad(i),note:'Synthetic request note — สนใจกิจกรรมชุมชนและอาหารพื้นบ้าน',title,body:'',images:'[]',amount:0,share:'',confirmed:0,revision:1,booking:'',order_id:'',created:Date.now()+offset*864e5,people:guests,has_pdf:0,...extra});
@@ -162,7 +176,7 @@ function company(params){
 exports.handle=(pathname,params)=>{
  if(pathname==='/api/website')return website(params);
  if(pathname==='/api/website/orders')return websiteOrders(params);
- if(pathname==='/api/website/payments')return {methods:['card','promptpay']};
+ if(pathname==='/api/website/payments')return websitePayments(params);
  if(pathname==='/api/website/requests')return websiteRequests(params);
  if(pathname==='/api/ideas')return ideas(params);
  if(pathname==='/api/ugc')return ugc(params);
