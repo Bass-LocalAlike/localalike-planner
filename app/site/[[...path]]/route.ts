@@ -4,7 +4,7 @@ import { publicSite } from "@/lib/website/store";
 import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
 import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
-import { paymentsReady } from "@/lib/website/payment-keys";
+import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       indexable: indexed,
       origin: main ? `https://${host}` : url.origin,
       payments: live && await paymentsReady(),
+      paymentOff: await paymentOffTrips(),
       signIn: googleLoginReady(),
       signedIn,
       cookieLang,

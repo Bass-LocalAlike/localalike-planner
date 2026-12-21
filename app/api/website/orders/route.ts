@@ -4,7 +4,7 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { canManageRoles, getRole, pageAccess } from "@/lib/access";
 import { ContentError } from "@/lib/website/model";
 import { listOrders, pageOrders, updateHandling, type Order } from "@/lib/website/orders";
-import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
+import { paymentStatus } from "@/lib/website/payment-keys";
 import { readTravellers } from "@/lib/website/travellers";
 
 const headers = { "Cache-Control": "no-store" };
@@ -35,8 +35,8 @@ export async function GET(req: Request) {
       return NextResponse.json({order},{headers});
     }
     const list=await pageOrders({filter:query.get("filter")||"all",q:query.get("q")||"",page:Number(query.get("page"))||0});
-    const [orders,keys,role]=await Promise.all([linked(list.orders),stripeKeys(),getRole(user.email)]);
-    const setup=setupOf(keys), canSetKeys=canEdit&&canManageRoles(role);
+    const [orders,setup,role]=await Promise.all([linked(list.orders),paymentStatus(),getRole(user.email)]);
+    const canSetKeys=canEdit&&canManageRoles(role);
     return NextResponse.json({ orders, total:list.total, page:list.page, canLink:canEdit&&pipeline.edit, canEdit, paymentsReady: setup.ready, payments: setup, canSetKeys }, { headers });
   } catch (error) { return failure(error); }
 }

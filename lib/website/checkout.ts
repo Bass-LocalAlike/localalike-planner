@@ -2,7 +2,7 @@ import { googleLoginReady, startGoogle } from "./google-login";
 import { isSiteHost } from "./hosts";
 import { ContentError, quoteBooking } from "./model";
 import { attachSession, createOrder, markCheckoutFailed, newOrderId } from "./orders";
-import { setupOf, stripeKeys } from "./payment-keys";
+import { paymentOffTrips, setupOf, stripeKeys } from "./payment-keys";
 import { key, today as dayToday } from "./requests";
 import { publicSite } from "./store";
 import { StripeError, createCheckoutSession } from "./stripe";
@@ -50,7 +50,7 @@ export async function buy(request: Request, choice: Choice, profile: string): Pr
   const back = (code: string) => ({ location: backToTrip(request, choice, code), cookies: [] });
   try {
     const keys = await stripeKeys();
-    if (!setupOf(keys).ready) return back("unavailable");
+    if (!setupOf(keys).ready || (await paymentOffTrips()).includes(choice.trip)) return back("unavailable");
     const { site, live } = await publicSite();
     if (!live) return back("unavailable"); // never take payment against fallback content
     const trip = site.trips.find((item) => item.slug === choice.trip);

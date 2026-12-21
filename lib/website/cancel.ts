@@ -1,6 +1,6 @@
 // A customer cancels a trip they have not paid for. A paid trip is never cancelled here.
 import { cancelUnpaid, listOrders } from "./orders";
-import { stripeKeys } from "./payment-keys";
+import { keyForSession } from "./payment-keys";
 import { requests } from "./requests";
 import { closeCheckoutSession } from "./stripe";
 import { travellerDatabase } from "./traveller";
@@ -15,7 +15,7 @@ async function cancelOrder(id: string): Promise<CancelResult> {
   if (order.payment === "paid" || order.payment === "review") return "cancel-paid";
   if (order.payment === "pending") {
     if (order.stripeSession) {
-      const state = await closeCheckoutSession(order.stripeSession, (await stripeKeys()).secretKey);
+      const state = await closeCheckoutSession(order.stripeSession, await keyForSession(order.stripeSession));
       if (state !== "closed") return state === "paid" ? "cancel-paid" : "cancel-later";
     } else if (Date.now() - Date.parse(order.createdAt) < 86400_000) return "cancel-later"; // its payment page may still open; Stripe closes one after a day
   }

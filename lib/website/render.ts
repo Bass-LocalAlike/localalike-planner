@@ -49,6 +49,8 @@ export type RenderContext = {
   indexable: boolean;
   origin: string;
   payments?: boolean;
+  /** Trips whose online payment is switched off; they show their booking link or request form instead. */
+  paymentOff?: string[];
 };
 export type Rendered = { status: number; html: string };
 
@@ -494,10 +496,11 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   const note = BOOKING_NOTES[query.get("booking") || ""],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
   const interest = (trip.minimum ?? 1) > 1,
-    request = interest || !ctx.payments;
+    payments = !!ctx.payments && !ctx.paymentOff?.includes(trip.slug),
+    request = interest || !payments;
   const native = !trip.bookingUrl || OLD_ORIGIN.test(trip.bookingUrl);
   const choices =
-    trip.booking === "online" && (native || interest || ctx.payments)
+    trip.booking === "online" && (native || interest || payments)
       ? bookableOptions(trip, ctx.today)
       : [];
   if (!choices.length) {
