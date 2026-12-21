@@ -19,6 +19,7 @@ const DASHBOARD_PATHS = new Set([
   "planner",
   "post-today",
   "link-tracker",
+  "tools",
   "website",
   "sales-performance",
   "pipeline",

@@ -2230,11 +2230,11 @@
     {
       "type": "tracking.link",
       "module": "tracking",
-      "recordType": "Tracked URL / QR",
-      "route": "/link-tracker",
-      "database": "D1 tracked_links + tracked_link_details + tracked_link_associations",
+      "recordType": "Short link / QR",
+      "route": "/tools/links",
+      "database": "D1 tracked_links + tracked_link_details + tracked_link_associations + link_library",
       "identifier": "id; unique slug",
-      "permission": "marketing.link_tracker",
+      "permission": "Creator of the link only",
       "classification": "Shareable",
       "externalEnabled": false,
       "proposedFields": [],
@@ -3219,15 +3219,11 @@
       "kind": "API"
     },
     {
-      "file": "app/api/tracked-links/[id]/qr/route.ts",
+      "file": "app/api/links/[id]/route.ts",
       "kind": "API"
     },
     {
-      "file": "app/api/tracked-links/[id]/route.ts",
-      "kind": "API"
-    },
-    {
-      "file": "app/api/tracked-links/route.ts",
+      "file": "app/api/links/route.ts",
       "kind": "API"
     },
     {

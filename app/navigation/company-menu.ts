@@ -1,4 +1,4 @@
-import {Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot} from 'lucide-react';
+import {Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot} from 'lucide-react';
 import {STRUCTURE_PAGES} from './company-structure';
 export const futurePages=[
  ...STRUCTURE_PAGES,
@@ -31,7 +31,7 @@ export const COMPANY_MENU=[
  {id:'assign',label:'Assign Work',icon:ClipboardPlus,description:'Send work to a department',items:[['Assign Work','Assign work',ClipboardPlus]]},
  {id:'inbox',label:'Inbox',icon:MessagesSquare,description:'Notifications & handovers',items:[['Inbox','Inbox',MessagesSquare]]},
  {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Company overview',ChartNoAxesCombined],['Executive Work Hub','Work hub',ClipboardList],['Executive Decisions','Executive decisions',FileCheck2]]},
- {id:'marketing',label:'Marketing',icon:Megaphone,description:'Plan, create & coordinate',items:[['Marketing Overview','Overview',LayoutDashboard],['Marketing Work Hub','Work hub',ClipboardList],['Studio','Studio',CalendarDays],['Task Management','Tasks',ListTodo],['Projects & Campaigns','Projects & campaigns',Target],['Exhibitions & Booths','Exhibitions & booths',Store],['Join Tour','Join tours',TicketsPlane],['Long-Term Partnerships','Partnerships',Handshake],['Assets','Assets',Images],['Ideation','Ideas',Lightbulb],['Advertisement','Advertising',Megaphone],['Chats','Chats',MessagesSquare],['Comments','Comments',MessageSquareText],['Operation Log','Operation log',History],['Performance','Performance',ChartColumn],['KPI Performance','KPI performance',Target],['Reports','Reports',FileChartColumn],['UGC Management','Creators & UGC',Camera],['Competition','Competition',ScanSearch],['Link Tracker','Links & tracking',Link2],['Website','Website manager',Globe],['Engagement','Engagement',HeartHandshake]]},
+ {id:'marketing',label:'Marketing',icon:Megaphone,description:'Plan, create & coordinate',items:[['Marketing Overview','Overview',LayoutDashboard],['Marketing Work Hub','Work hub',ClipboardList],['Studio','Studio',CalendarDays],['Task Management','Tasks',ListTodo],['Projects & Campaigns','Projects & campaigns',Target],['Exhibitions & Booths','Exhibitions & booths',Store],['Join Tour','Join tours',TicketsPlane],['Long-Term Partnerships','Partnerships',Handshake],['Assets','Assets',Images],['Ideation','Ideas',Lightbulb],['Advertisement','Advertising',Megaphone],['Chats','Chats',MessagesSquare],['Comments','Comments',MessageSquareText],['Operation Log','Operation log',History],['Performance','Performance',ChartColumn],['KPI Performance','KPI performance',Target],['Reports','Reports',FileChartColumn],['UGC Management','Creators & UGC',Camera],['Competition','Competition',ScanSearch],['Website','Website manager',Globe],['Engagement','Engagement',HeartHandshake]]},
  {id:'central',label:'Central Team',icon:Users,description:'Company support & shared services',items:[['Central Overview','Overview',LayoutDashboard],['Central Work Hub','Work hub',ClipboardList],['Company Support','Company support',HeartHandshake],['Team Management','Team management',Users],['Employee Directory','Employee directory',ContactRound],['Leave Requests','Leave requests',CalendarCheck],['SOPs & Policies','SOPs & policies',ShieldCheck],['Shared Documents','Shared documents',FolderOpen]]},
  {id:'sales',label:'Sales',icon:ChartNoAxesCombined,description:'Customers, opportunities & bookings',items:[['Sales Performance','Overview & targets',ChartColumn],['Sales Work Hub','Work hub',ClipboardList],['Sales Pipeline','Sales pipeline',Workflow],['Leads','Leads',ContactRound],['Customers & Contacts','Customers & contacts',ContactRound],['Proposals & Quotations','Proposals & quotations',FileCheck2],['Bookings','Bookings',TicketsPlane]]},
  {id:'operations',label:'Operations',icon:Building2,description:'Itineraries, tours & delivery',items:[['Operations Overview','Overview',LayoutDashboard],['Operations Work Hub','Work hub',ClipboardList],['Itinerary','Itinerary management',Route],['Operations Itinerary','Operations itinerary',Route],['Tour Calendar','Tour calendar',CalendarDays],['Operation','Tour operations',ClipboardList],['Bookings & Departures','Bookings & departures',PlaneTakeoff],['Suppliers & Communities','Suppliers & communities',MapPinned],['Issues & Incidents','Issues & incidents',TriangleAlert]]},
@@ -39,6 +39,7 @@ export const COMPANY_MENU=[
  {id:'local-aroi',label:'Local Aroi',icon:Store,description:'Product work & coordination',items:[['Local Aroi Work Hub','Work hub',ClipboardList]]},
  {id:'local-alot',label:'Local Alot',icon:Store,description:'Product work & coordination',items:[['Local Alot Work Hub','Work hub',ClipboardList]]},
  {id:'projects',label:'Project Teams',icon:BriefcaseBusiness,description:'Project planning & handovers',items:[['Project Management','Projects',BriefcaseBusiness],['Project Performance','Project portfolio',ChartColumn],['Project Work Hub','Work hub',ClipboardList],['Project Reports','Reports',FileChartColumn],['Marketing Tracks','Marketing tracks',Target]]},
+ {id:'tools',label:'Tools',icon:Wrench,description:'Shared utilities for everyone',items:[['Link Tracker','Links & QR',Link2]]},
  {id:'ai',label:'AI Office',icon:Bot,description:'Coordinators & agents',items:[['AI Workforce','AI Office',Bot]]},
  {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','Roles & access',KeyRound],['Connections','Connections',Plug]]},
 ] as const;
@@ -50,7 +51,7 @@ export const MARKETING_MENU_CATEGORIES=[
  {label:'Work & planning',pages:['Marketing Overview','Marketing Work Hub','Studio','Task Management']},
  {label:'Campaigns & experiences',pages:['Projects & Campaigns','Exhibitions & Booths','Join Tour','Long-Term Partnerships']},
  {label:'Content & creative',pages:['Ideation','Assets','UGC Management']},
- {label:'Promotion & engagement',pages:['Advertisement','Link Tracker','Website','Engagement']},
+ {label:'Promotion & engagement',pages:['Advertisement','Website','Engagement']},
  {label:'Insights & performance',pages:['Performance','KPI Performance','Reports','Competition']},
  {label:'Team & activity',pages:['Chats','Comments','Operation Log']},
 ] as const;
@@ -62,9 +63,11 @@ export function menuSections(groupId:string,items:typeof MENU_ITEMS){
 
 /** The sidebar shows one list in three parts: the person's own work, the departments, and running the company. Page identities, routes and permissions are unchanged. */
 /** The first part is the one section My Work, which already carries its name. */
-export const SIDEBAR_TIERS=[{id:'my',label:''},{id:'departments',label:'Departments'},{id:'management',label:'Management'}] as const;
+/** Tools is a tier of its own with one section carrying the name, so the word appears once. More utilities join the same group later. */
+export const SIDEBAR_TIERS=[{id:'my',label:''},{id:'tools',label:''},{id:'departments',label:'Departments'},{id:'management',label:'Management'}] as const;
 export const SIDEBAR_SECTIONS=[
  {id:'my-work',tier:'my',label:'My Work',icon:UserRound,groups:['workspace','assign','inbox']},
+ {id:'tools',tier:'tools',label:'Tools',icon:Wrench,groups:['tools']},
  {id:'marketing',tier:'departments',label:'Marketing',icon:Megaphone,groups:['marketing']},
  {id:'website',tier:'departments',label:'Website',icon:Globe,groups:[]},
  {id:'sales',tier:'departments',label:'Sales',icon:ChartNoAxesCombined,groups:['sales']},
