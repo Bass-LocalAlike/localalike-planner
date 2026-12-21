@@ -296,7 +296,7 @@
       const k = keyBox, w = mix(vw, k.width, shut), h = mix(vh, k.height, shut), s = Math.max(w / vw, h / vh), cutX = (vw * s - w) / 2, cutY = (vh * s - h) / 2;
       Object.assign(svBox.style, { transformOrigin: "0 0", transform: `translate(${k.left * shut - cutX}px,${k.top * shut - cutY}px) scale(${s})`, clipPath: `inset(${cutY / s}px ${cutX / s}px round ${(20 * Math.min(1, shut * 3)) / s}px)` });
     } else Object.assign(svBox.style, { transformOrigin: "", transform: clear < 1 ? `scale(${1 + (1 - clear) * 0.12})` : "", clipPath: "" });
-    svBox.style.setProperty("--shade", 1 - shut);
+    svBox.style.setProperty("--shade", 1 - shut); C.pin.style.setProperty("--skirt", 1 - clamp(shut * 4));
     sv.classList.toggle("is-off", shut > 0.1 || clear < 0.3); feel.classList.toggle("is-off", inn < 0.5);
     tiles.forEach((el, i) => { el.style.transform = inn < 1 ? `translate(${arch[i][0] * (1 - inn)}px,${arch[i][1] * (1 - inn)}px) scale(${mix(0.4, 1, inn)})` : ""; el.style.opacity = clamp(inn * 2); });
     after.forEach((el, i) => { const t = part(at, 2.1 + i * 0.1, 2.4 + i * 0.1); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
