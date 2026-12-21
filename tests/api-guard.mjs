@@ -16,6 +16,13 @@ const ask=(path,{host=office,method='POST',origin='https://'+host,cookie='__Secu
   return x.exports.proxy({method,headers:h,nextUrl:u,cookies:{get:n=>jar.get(n)}})};
 const passes=r=>assert.ok(r.passed,'expected to reach the route, got '+r.status+' '+JSON.stringify(r.body)),refusedAs=(r,status=403)=>{assert.ok(!r.passed);assert.equal(r.status,status)};
 
+// My trips has a plain address on the website: it is handed to the API route, and the old address opened in a tab goes to the plain one.
+{const w='www2.localalike.com',get=(path,headers={})=>ask(path,{host:w,method:'GET',origin:'',cookie:'',sent:'',headers});
+ assert.match(get('/my-trips?view=details').rewrite,/\/api\/site\/requests\?view=details$/);assert.match(get('/my-trips/travellers?order=LA-1').rewrite,/\/api\/site\/travellers\?order=LA-1$/);
+ assert.match(get('/api/site/requests?lang=th',{'sec-fetch-dest':'document'}).location,/www2\.localalike\.com\/my-trips\?lang=th$/);
+ passes(get('/api/site/requests?contact=1',{'sec-fetch-dest':'empty'}));passes(get('/api/site/requests?contact=1',{'sec-fetch-dest':'document'}));
+ assert.ok(!ask('/my-trips',{host:w,origin:'https://'+w,cookie:'',sent:''}).rewrite?.includes('/api/'),'a POST is never handed to the API route');
+ assert.ok(!ask('/my-trips',{method:'GET',cookie:'',sent:'',origin:''}).rewrite,'the back office has no such page');}
 // Our own page, with the token: through. Every API answer carries the baseline headers.
 const ok=ask('/api/studio');passes(ok);assert.equal(ok.headers.get('x-content-type-options'),'nosniff');assert.ok(ok.headers.get('strict-transport-security'));
 // Another website, a sibling address, an unreadable origin, or a browser that says the request crossed sites.

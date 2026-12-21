@@ -52,6 +52,25 @@ export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
 
+  // My trips has a plain address. The page itself is made by the website's API route, so the address is handed
+  // to it here, and anyone who opens the old address in a tab is sent to the plain one.
+  if (SITE_HOSTS.has(host) || LOCAL_HOSTS.has(host)) {
+    const plain = pathname === "/my-trips" ? "/api/site/requests" : pathname === "/my-trips/travellers" ? "/api/site/travellers" : "";
+    if (plain && (request.method === "GET" || request.method === "HEAD")) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = plain;
+      const response = NextResponse.rewrite(destination);
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+      return response;
+    }
+    const old = pathname === "/api/site/requests" ? "/my-trips" : pathname === "/api/site/travellers" ? "/my-trips/travellers" : "";
+    if (old && request.method === "GET" && request.headers.get("sec-fetch-dest") === "document" && !request.nextUrl.searchParams.has("contact")) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = old;
+      return NextResponse.redirect(destination, { status: 302, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
   if (pathname.startsWith("/api/") || pathname === "/mcp") {
     // The website's own API answers only where the website is; the old address keeps the one Google return path.
     if (pathname.startsWith("/api/site/") && !SITE_HOSTS.has(host) && !LOCAL_HOSTS.has(host) && !(host === PLANNER_HOST && pathname === "/api/site/google")) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });

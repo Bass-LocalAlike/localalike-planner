@@ -564,7 +564,7 @@ async function test() {
     const blank=await form(device);assert.equal(blank.status,200);assert.match(blank.headers.get("cache-control"),/no-store/);assert.ok((await blank.text()).includes("Payment received. One more step"))
     const stranger="f".repeat(32)
     assert.match((await form(stranger)).headers.get("location"),/booking.success\?order=LA-/)
-    assert.match((await send(stranger,[...people,["agree","yes"]])).headers.get("location"),/api.site.requests$/)
+    assert.match((await send(stranger,[...people,["agree","yes"]])).headers.get("location"),/^\/my-trips$/)
     assert.equal((await send(device,[...people,["agree","yes"]],"https://other.example.invalid")).status,403)
     const refused=await send(device,people);assert.equal(refused.status,400);assert.ok((await refused.text()).includes("No &lt;nuts&gt;"),"typed answers stay after a mistake")
     const stored=()=>db.prepare("SELECT data FROM website_travellers WHERE order_id=?").get(paid)

@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   try {
     const form = await request.formData(), id = String(form.get("order") || ""), lang = /^[a-z]{2}$/.exec(String(form.get("lang") || ""))?.[0] || "";
     const order = await travellerOrder(travellerOf(request), id);
-    if (!order || !travellersOpen(order)) return go("/api/site/requests");
+    if (!order || !travellersOpen(order)) return go("/my-trips");
     const back = (notice: string) => go(`${TRAVELLERS}?${new URLSearchParams({ order: order.id, notice, ...(lang && lang !== "en" ? { lang } : {}) })}`);
     // A booking added by its number and email can be filled in once. What is there is never shown, replaced or deleted from it.
     if (order.claimed && (await readTravellers(order.id))) return await show(request, order, lang, "");
