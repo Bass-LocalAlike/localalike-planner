@@ -1,7 +1,8 @@
 import {env} from 'cloudflare:workers';
+import {oncePerDatabase} from '../once-per-database';
 import {createHash} from 'node:crypto';
 import {HUMAN_COLORS,PRESENCE_TTL,presencePosition,sessionId,type OfficePerson} from './presence';
-export async function presenceDb(){if(!env.DB)throw Error('Office presence is unavailable.');const db=env.DB;await db.prepare('CREATE TABLE IF NOT EXISTS office_presence (member TEXT NOT NULL,session TEXT NOT NULL,name TEXT NOT NULL,color TEXT NOT NULL,x REAL NOT NULL,z REAL NOT NULL,joined INTEGER NOT NULL,seen INTEGER NOT NULL,PRIMARY KEY(member,session))').run();await db.prepare('CREATE INDEX IF NOT EXISTS office_presence_seen ON office_presence(seen)').run();return db;}
+export async function presenceDb(){if(!env.DB)throw Error('Office presence is unavailable.');const db=env.DB;await oncePerDatabase(db,'office_presence',async()=>{await db.prepare('CREATE TABLE IF NOT EXISTS office_presence (member TEXT NOT NULL,session TEXT NOT NULL,name TEXT NOT NULL,color TEXT NOT NULL,x REAL NOT NULL,z REAL NOT NULL,joined INTEGER NOT NULL,seen INTEGER NOT NULL,PRIMARY KEY(member,session))').run();await db.prepare('CREATE INDEX IF NOT EXISTS office_presence_seen ON office_presence(seen)').run();});return db;}
 export async function officePresence(user:{email:string;displayName:string},body:Record<string,unknown>,now=Date.now()){
  const db=await presenceDb(),session=sessionId(body.session),id=createHash('sha256').update(user.email.trim().toLowerCase()).digest('hex').slice(0,24);
  await db.prepare('DELETE FROM office_presence WHERE seen<=?').bind(now-PRESENCE_TTL).run();

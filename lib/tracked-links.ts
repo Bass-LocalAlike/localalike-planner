@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { oncePerDatabase } from "./once-per-database";
 
 export const trackingBaseUrl = () => (process.env.TRACKING_BASE_URL || "https://go.localalike.com").replace(/\/$/, "");
 
@@ -25,8 +26,10 @@ export type TrackedLinkRow = {
 };
 
 export async function ensureLinkAssociations(){
+ await oncePerDatabase(linkDb(),'tracked_link_tables',async()=>{
  await linkDb().prepare("CREATE TABLE IF NOT EXISTS tracked_link_associations (link_id INTEGER PRIMARY KEY REFERENCES tracked_links(id) ON DELETE CASCADE, record_type TEXT NOT NULL CHECK(record_type IN ('content','project')), record_id TEXT NOT NULL)").run();
  await linkDb().prepare("CREATE TABLE IF NOT EXISTS tracked_link_details (link_id INTEGER PRIMARY KEY REFERENCES tracked_links(id) ON DELETE CASCADE, title TEXT NOT NULL, association_kind TEXT, association_title TEXT, creation_key TEXT UNIQUE, request_hash TEXT)").run();
+ });
 }
 
 export async function listTrackedLinks() {

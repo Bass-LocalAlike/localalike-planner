@@ -1,8 +1,9 @@
 import {env} from 'cloudflare:workers';
+import {oncePerDatabase} from '../once-per-database';
 import {createHash} from 'node:crypto';
 import {inboxNotice,type InboxNotice} from './inbox-model';
 import type {TaskNotice} from './notices';
-async function database(){if(!env.DB)throw Error('Inbox sync unavailable');const db=env.DB;await db.prepare('CREATE TABLE IF NOT EXISTS notification_inbox (member TEXT NOT NULL,thread TEXT NOT NULL,task TEXT NOT NULL,version TEXT NOT NULL,payload TEXT NOT NULL,seen TEXT NOT NULL DEFAULT \'\',dismissed TEXT NOT NULL DEFAULT \'\',deferred INTEGER NOT NULL DEFAULT 0,resolved INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL,PRIMARY KEY(member,thread))').run();await db.prepare('CREATE INDEX IF NOT EXISTS notification_inbox_member_updated ON notification_inbox(member,updated)').run();return db;}
+async function database(){if(!env.DB)throw Error('Inbox sync unavailable');const db=env.DB;await oncePerDatabase(db,'notification_inbox',async()=>{await db.prepare('CREATE TABLE IF NOT EXISTS notification_inbox (member TEXT NOT NULL,thread TEXT NOT NULL,task TEXT NOT NULL,version TEXT NOT NULL,payload TEXT NOT NULL,seen TEXT NOT NULL DEFAULT \'\',dismissed TEXT NOT NULL DEFAULT \'\',deferred INTEGER NOT NULL DEFAULT 0,resolved INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL,PRIMARY KEY(member,thread))').run();await db.prepare('CREATE INDEX IF NOT EXISTS notification_inbox_member_updated ON notification_inbox(member,updated)').run();});return db;}
 const member=(email:string)=>createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
 type Row={thread:string;task:string;version:string;payload:string;seen:string;dismissed:string;deferred:number;resolved:number;updated:number};
 export async function syncInbox(email:string,source:TaskNotice[],allowed:Set<string>,now=Date.now()){
