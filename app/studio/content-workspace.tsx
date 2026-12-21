@@ -11,7 +11,7 @@ import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} 
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import {RecordPopupHeader} from './record-popup';
-import {useDestinationDraft} from './destination-versions';
+import DestinationVersions,{useDestinationDraft} from './destination-versions';
 import MetaPublishing from './meta-publishing';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal} from '@/lib/studio/actions';
@@ -33,6 +33,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  onSet:(field:string,value:string)=>void;canEdit:boolean;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;onApproval:(prompt:string)=>void;destinationSaveRef:RefObject<{save:()=>Promise<boolean>;approve:()=>Promise<boolean>}|null>;
 }){
 
+ const scoped='projectOnly' in data && !!data.projectOnly;
  const [now,setNow]=useState(Date.now);
  const draft=useDestinationDraft(entry.record.id,!!entry.record.id);
  useEffect(()=>{
@@ -138,7 +139,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </RecordPopupHeader>
-  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
+  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.filter(name=>!scoped || (name!=="Performance" && name!=="Creators")).map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
   {tab==='Tasks'&&taskNavigation}
   {alerts?.filter(a=>a.at<=now).map(a=><p className="studio-error" role="alert" key={a.message+a.at}>{a.message}</p>)}
   {draft.error&&<p className="studio-error" role="alert">{draft.error}</p>}
@@ -158,7 +159,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       <div className="content-next-action"><h4>Next action</h4><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Creative':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></div>
       </section>
 
-      <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
+      <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).filter(name=>!scoped||name!=="Performance").map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
       <div className="content-overview-disclosures">{additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.map(render)}</div></details>}{ownershipContent&&<div className="content-ownership-single">{ownershipContent}</div>}</div>
      </div>
     </Tabs.Content>
@@ -167,13 +168,13 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       <div className="content-plan-row">{publishSetup.map(render)}{fields.filter(f=>['Project','Content Type','Assigned by'].includes(f.name)||(!entry.record.id&&f.name==='Platform')).map(render)}</div>
       {otherMediaLinks.map(render)}
      </section>
-     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:<MetaPublishing onPermission={setCanPublish} onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
+     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:scoped?<DestinationVersions projectOnly content={entry.record.id} draft={draft} canEdit={canEdit} originalBrief={form['Brief or Raw Assets Link']||''} />:<MetaPublishing onPermission={setCanPublish} onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
      <section className="content-card content-plan-row">{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</section>
      {creative.filter(field=>!['Final URL','Words on Images/Videos','Brief or Raw Assets Link'].includes(field.name)).map(render)}
 
     </Tabs.Content>
    </form>
-   <Tabs.Content forceMount value="Creators" className="content-workspace-panel"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></Tabs.Content>
+   {!scoped&&<Tabs.Content forceMount value="Creators" className="content-workspace-panel"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></Tabs.Content>}
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
     {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} waiting on earlier tasks`].filter(Boolean).join(' · ')}</p>}
     {taskContent}
