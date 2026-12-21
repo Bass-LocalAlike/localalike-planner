@@ -5183,8 +5183,9 @@ blockquote {
 }
 
 /* ---------- Articles that lead to trips ---------- */
+/* Under a centred heading, so centred too. */
 .topic-tabs {
-  margin-bottom: 28px;
+  margin: 0 auto 28px;
 }
 .article-trips {
   display: grid;
