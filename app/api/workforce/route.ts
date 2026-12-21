@@ -1,3 +1,4 @@
+import {shown} from '@/lib/shown-error';
 import {isAgentRequest} from '@/lib/workforce/principal';
 import {getRole,canManageRoles,listMembers,getProjectScope} from '@/lib/access';
 import {allowsProject} from '@/lib/project-access-policy';
@@ -48,6 +49,6 @@ export async function POST(request:Request){try{
  const canConfigure=canManageRoles(await getRole(ctx.user.email));const directory=canConfigure?await writeCall({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}):null;const members=canConfigure?await supervisionMembers(directoryContacts(directory as Parameters<typeof directoryContacts>[0])):[];
  const parentList=await parents(ctx.user.email).catch(()=>{throw new SourceFailure('Task sources did not respond. Retry the original request.');});const result=await saveAssignment(writeCall,body,ctx.user.email,async(source,id)=>parentList.some(p=>p.source===source&&p.id===id),undefined,{agentPrincipal:isAgentRequest(request),canConfigure:canConfigure&&!isAgentRequest(request),members,canRespond:async(email,source,id)=>{if(!await getRole(email))return false;return (await parents(email)).some(p=>p.source===source&&p.id===id);}});
  return NextResponse.json(result,{headers});
- }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Assignment could not be saved'},{status:error instanceof SourceFailure?502:error instanceof Error&&'status' in error&&error.status===409?409:400,headers});}}
+ }catch(error){return NextResponse.json({error:error instanceof Error?shown(error):'Assignment could not be saved'},{status:error instanceof SourceFailure?502:error instanceof Error&&'status' in error&&error.status===409?409:400,headers});}}
 
 async function supervisionMembers(contacts:Contact[]):Promise<SupervisionMember[]>{const accounts=await listMembers();return accounts.filter(m=>m.role==='owner'||contacts.filter(c=>c.email===m.email).length===1).map(m=>({email:m.email,name:contacts.find(c=>c.email===m.email)?.name||m.email,taskAccess:['read','edit'].includes(m.permissions['marketing.tasks'])}));}

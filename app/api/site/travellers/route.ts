@@ -19,7 +19,7 @@ async function show(request: Request, order: TravellerOrder, lang: string | null
   const html = renderTravellerForm(
     { site, base: baseOf(request), today: today(), indexable: false, origin: url.origin, lang: code, thai: code === "th", queryBase: new URLSearchParams({ order: order.id }).toString() },
     // A booking added with its number and email can be filled in, but what was sent before is not shown there.
-    order, { form: typed || (order.claimed ? null : saved), stored: !!saved, notice },
+    order, { form: typed || (order.claimed ? null : saved), stored: !!saved, notice, locked: !!order.claimed && !!saved },
   );
   return new Response(html, { status: notice === "invalid" ? 400 : 200, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
 }
@@ -42,6 +42,8 @@ export async function POST(request: Request) {
     const order = await travellerOrder(travellerOf(request), id);
     if (!order || !travellersOpen(order)) return go("/api/site/requests");
     const back = (notice: string) => go(`${TRAVELLERS}?${new URLSearchParams({ order: order.id, notice, ...(lang && lang !== "en" ? { lang } : {}) })}`);
+    // A booking added by its number and email can be filled in once. What is there is never shown, replaced or deleted from it.
+    if (order.claimed && (await readTravellers(order.id))) return await show(request, order, lang, "");
     if (form.get("action") === "delete") { await deleteTravellers(order.id); return back("deleted"); }
     let data: TravellerForm;
     try { data = validateTravellers(form); } catch (error) {

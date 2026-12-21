@@ -1,6 +1,7 @@
 import {communityPhoto} from "@/lib/website/photo";
 import {
   requests,
+  proposalOpen,
   fields,
   Lead,
   privateHeaders,
@@ -23,7 +24,7 @@ export async function GET(
     .prepare("SELECT " + fields + " FROM website_requests WHERE share=?")
     .bind(key)
     .first<Lead>();
-  if (!row) return missing();
+  if (!row || !(await proposalOpen(key, row.created))) return missing();
   if (new URL(req.url).searchParams.has("pdf")) {
     const file = await db
       .prepare("SELECT pdf FROM website_requests WHERE share=?")

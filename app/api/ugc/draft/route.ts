@@ -1,3 +1,4 @@
+import {shown} from '@/lib/shown-error';
 import {env} from 'cloudflare:workers';
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
@@ -15,7 +16,7 @@ export async function GET(request:Request){try{
  await callUGC({action:'getCollaboration',collaborationId:id},user.email);
  const row=await env.DB!.prepare('SELECT items_json,updated_at,updated_by FROM ugc_deliverable_drafts WHERE collaboration_id = ?').bind(id).first<{items_json:string;updated_at:string;updated_by:string}>();
  return NextResponse.json({draft:row?{items:JSON.parse(row.items_json),updatedAt:row.updated_at,updatedBy:row.updated_by}:null},{headers:noStore});
- }catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Could not load draft.'},{status:403,headers:noStore});}}
+ }catch(e){return NextResponse.json({error:e instanceof Error?shown(e):'Could not load draft.'},{status:403,headers:noStore});}}
 export async function PUT(request:Request){try{
  const user=await access(request,true),raw=await request.text();if(raw.length>850000)throw Error('Draft is too large.');
  const body=JSON.parse(raw) as {collaborationId:string;items:unknown;expectedUpdatedAt:string|null},items=draftItems(body.items);
@@ -28,4 +29,4 @@ export async function PUT(request:Request){try{
  const saved=await statement.run();
  if(saved.meta.changes!==1)return NextResponse.json({error:'Someone else saved a newer draft. Reopen the collaboration to load it before editing.'},{status:409,headers:noStore});
  return NextResponse.json({draft:{items,updatedAt,updatedBy:user.email}},{headers:noStore});
- }catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Could not save draft.'},{status:403,headers:noStore});}}
+ }catch(e){return NextResponse.json({error:e instanceof Error?shown(e):'Could not save draft.'},{status:403,headers:noStore});}}

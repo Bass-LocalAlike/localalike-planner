@@ -131,6 +131,20 @@ export async function signInTraveller(person: GooglePerson, current: string) {
   return own;
 }
 
+/**
+ * Signing out gives a signed-in account a new name and moves everything to it, so a copy of the old cookie
+ * opens nothing afterwards. It also signs the account out on its other devices; signing in again restores all of it.
+ */
+export async function retireProfile(profile: string) {
+  if (!profile || !(await travellerAccount(profile))) return;
+  const db = await database(), fresh = key();
+  await db.batch([
+    ...["website_requests", "website_order_profiles", "website_profiles", "website_accounts"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(fresh, profile)),
+    db.prepare("DELETE FROM website_transfer WHERE profile=?").bind(profile),
+  ]);
+  await moveChat(profile, fresh);
+}
+
 /** `past`: travelled, cancelled or not paid. These come after the trips still ahead. */
 export type TravellerTrip =
   | { source: "request"; past: boolean; lead: Lead; people: number; payment: string; sent: boolean }

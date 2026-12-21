@@ -10,6 +10,7 @@ import {
   requests,
   privateHeaders,
   key,
+  proposalPublished,
 } from "@/lib/website/requests";
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: privateHeaders });
@@ -119,6 +120,7 @@ export async function POST(req: Request) {
       return reply({ error: "Choose a PDF under 1.5 MB." }, 400);
     pdf = await file.arrayBuffer();
   }
+  const share = v("action") === "publish" ? l.share || key() : "";
   const result = await db
     .prepare(
       "UPDATE website_requests SET title=?,body=?,images=?,amount=?,share=?,pdf=CASE WHEN ?=1 THEN NULL ELSE coalesce(?,pdf) END,revision=revision+1 WHERE id=? AND revision=? AND confirmed=0",
@@ -128,13 +130,15 @@ export async function POST(req: Request) {
       v("body"),
       JSON.stringify(images),
       amount,
-      v("action") === "publish" ? l.share || key() : "",
+      share,
       f.has("remove") ? 1 : 0,
       pdf,
       l.id,
       l.revision,
     )
     .run();
+  // Publishing starts the 90 days the link works for; publishing again renews them.
+  if (result.meta.changes && share) await proposalPublished(share);
   return result.meta.changes
     ? reply({ ok: true })
     : reply({ error: "Reload before editing." }, 409);

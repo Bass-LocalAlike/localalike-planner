@@ -1,3 +1,4 @@
+import {shown} from "@/lib/shown-error";
 import {callStudio} from '@/lib/studio/server';
 import {queuedWrite} from '@/lib/save-receipts';
 import { NextResponse } from "next/server";
@@ -38,7 +39,7 @@ export async function GET(request:Request){
   const {url,moduleName,sheet}=selected(request);
   if(moduleName==="overview"){
    try{return NextResponse.json(await call({action:"v3.overview"}),{headers:{"Cache-Control":"no-store"}})}catch(error){
-    if(!String(error instanceof Error?error.message:error).includes("Unsupported API action"))throw error;
+    if(!String(error instanceof Error?shown(error):error).includes("Unsupported API action"))throw error;
     const names=["Project","Planner","Tracker","Exhibition","Operation Log","Leads"] as const,values:Record<string,number>={};
     for(const name of names){try{const result=await call({action:"readTable",sheet:name,offset:0,limit:500});values[name]=Array.isArray(result.rows)?result.rows.length:0}catch{values[name]=0}}
     return NextResponse.json({ok:true,apiVersion:"marketing-operations-v2",upgradeRequired:true,summary:{activeProjects:values.Project||0,content:values.Planner||0,openTasks:values.Tracker||0,openIssues:values["Operation Log"]||0,exhibitions:values.Exhibition||0,joinTours:0,leads:values.Leads||0}},{headers:{"Cache-Control":"no-store"}});
@@ -56,7 +57,7 @@ export async function GET(request:Request){
    const search=(url.searchParams.get("q")||"").trim().toLowerCase();
    let result:AppsResult;
    try{result=await call({action:"v3.readRecords",sheet,search,offset,limit,includeSchema:true,filters:{"Project Type":"Join Tour"}})}catch(error){
-    if(!String(error instanceof Error?error.message:error).includes("Unsupported API action"))throw error;
+    if(!String(error instanceof Error?shown(error):error).includes("Unsupported API action"))throw error;
     // Legacy reads cannot filter before pagination; collect every page first.
     const records:Array<{row:number;id?:string;values:string[]}>=[];
     let pageOffset=0;
@@ -82,11 +83,11 @@ export async function GET(request:Request){
   }
   const body={action:"v3.readRecords",sheet,search:url.searchParams.get("q")||"",offset,limit,includeSchema:true,sort:{field:url.searchParams.get("sort")||"",direction:url.searchParams.get("direction")==="desc"?"desc":"asc"}};
   try{return NextResponse.json(await call(body),{headers:{"Cache-Control":"no-store"}})}catch(error){
-   if(!String(error instanceof Error?error.message:error).includes("Unsupported API action"))throw error;
+   if(!String(error instanceof Error?shown(error):error).includes("Unsupported API action"))throw error;
    const legacy=await call({action:"readTable",sheet,offset,limit,includeSchema:true});
    return NextResponse.json({...legacy,apiVersion:"marketing-operations-v2",upgradeRequired:true},{headers:{"Cache-Control":"no-store"}});
   }
- }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Unable to load Marketing Operations"},{status:502})}
+ }catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Unable to load Marketing Operations"},{status:502})}
 }
 
 export async function POST(request:Request){
@@ -102,8 +103,8 @@ export async function POST(request:Request){
   if(moduleName==="joinTours"&&!body.row)body.changes["Project Type"]="Join Tour";
   const command={action:"v3.writeRecord",sheet,row:body.row,id:body.id,changes:body.changes,expectedId:body.expectedId,expectedValues:body.expectedValues,requestId:body.requestId||'marketing:'+crypto.randomUUID(),actorEmail:allowed.user.email};
   return NextResponse.json(await queuedWrite(request,allowed.user.email,moduleName+':'+sheet,body,async()=>{try{return await call(command,1)}catch(error){
-   if(!String(error instanceof Error?error.message:error).includes('Unsupported API action'))throw error;
+   if(!String(error instanceof Error?shown(error):error).includes('Unsupported API action'))throw error;
    return await call({action:'writeTable',sheet,row:body.row,changes:body.changes,expectedId:body.expectedId,expectedValues:body.expectedValues},1);
   }}));
- }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Unable to save Marketing Operations record"},{status:502})}
+ }catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Unable to save Marketing Operations record"},{status:502})}
 }

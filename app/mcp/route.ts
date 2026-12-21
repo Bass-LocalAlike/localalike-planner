@@ -1,3 +1,4 @@
+import {shown} from '@/lib/shown-error';
 import {delegationTools} from '@/lib/work/delegation-tools';
 import {GET as readDelegations,POST as remindDelegation} from '@/app/api/work/coordination/route';
 import {markAgentRequest} from '@/lib/workforce/principal';
@@ -22,6 +23,6 @@ export async function POST(request:Request){const b=await request.json().catch((
  try{const requested=b.params.arguments?.projectId;let projects:string[]=[];
  if(requested){if(typeof requested!=='string'||!/^[-A-Za-z0-9_]{1,100}$/.test(requested))throw new Error('Invalid project ID.');const setting=await readMetaState(`meta_auto_project:${encodeURIComponent(requested)}`);if(setting?.enabled)projects=[requested];}
  else{const rows=await env.DB!.prepare("SELECT key FROM meta_settings WHERE key LIKE 'meta_auto_project:%'").all<{key:string}>();for(const row of rows.results||[]){const setting=await readMetaState(row.key);if(setting?.enabled)projects.push(setting.projectId);}}
- const results=[];for(const projectId of projects.slice(0,10))try{const r=await refreshMetaProject(user.email,projectId,{approvedOnly:true});results.push({projectId,results:r.results,remaining:r.remaining});}catch(e){results.push({projectId,error:e instanceof Error?e.message:'Refresh failed'});}
+ const results=[];for(const projectId of projects.slice(0,10))try{const r=await refreshMetaProject(user.email,projectId,{approvedOnly:true});results.push({projectId,results:r.results,remaining:r.remaining});}catch(e){results.push({projectId,error:e instanceof Error?shown(e):'Refresh failed'});}
  return reply({content:[{type:'text',text:JSON.stringify({projects:results})}]});
- }catch(e){return reply({isError:true,content:[{type:'text',text:e instanceof Error?e.message:'Meta refresh failed'}]});}}
+ }catch(e){return reply({isError:true,content:[{type:'text',text:e instanceof Error?shown(e):'Meta refresh failed'}]});}}

@@ -1,3 +1,4 @@
+import {shown} from '@/lib/shown-error';
 import { NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
@@ -24,7 +25,7 @@ export async function POST(request:Request){
  }
  const page=(await connectedPages()).find(page=>page.id===id);if(!page)return NextResponse.json({error:'Authorize this Page first'},{status:409});
  const token=page.access_token!,profile=await graph(id,token,{fields:'id,name,followers_count'}),warnings:string[]=[];
- async function optional(path:string,params:Record<string,string>){try{return await graph(path,token,params)}catch(error){warnings.push(error instanceof Error?error.message:'Metric unavailable');return null}}
+ async function optional(path:string,params:Record<string,string>){try{return await graph(path,token,params)}catch(error){warnings.push(error instanceof Error?shown(error):'Metric unavailable');return null}}
  const [engagement,posts,videos]=await Promise.all([
  optional(`${id}/insights`,{metric:'page_post_engagements',period:'day',since:String(Math.floor(Date.now()/1000)-86400*28)}),
  optional(`${id}/published_posts`,{fields:'id,message,created_time,permalink_url',limit:'100'}),
@@ -32,7 +33,7 @@ export async function POST(request:Request){
  const result={pageId:id,name:profile.name,followers:profile.followers_count??null,engagement:engagement?.data||null,posts:posts?.data||null,videos:videos?.data||null,hasMorePosts:!!posts?.paging?.next,hasMoreVideos:!!videos?.paging?.next,warnings,syncedAt:new Date().toISOString(),source:'meta',targets:id==='926565724135069'?{followers:180000,promotionalVideos:30,viewsPerPromotionalVideo:10000,staticPosts:30,staticPostsApproximate:true}:null};
  await env.DB!.prepare('INSERT INTO meta_settings (key, encrypted_value, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value, updated_by=excluded.updated_by, updated_at=excluded.updated_at').bind(`page_sync:${id}`,await encryptValue(JSON.stringify(result)),user.email,result.syncedAt).run();
  return NextResponse.json(result,{headers:{'Cache-Control':'no-store'}});
- }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Page sync failed'},{status:502})}
+ }catch(error){return NextResponse.json({error:error instanceof Error?shown(error):'Page sync failed'},{status:502})}
 }
 
 // Read-only adapter for KPI consumers; goals never overwrite retrieved actuals.
