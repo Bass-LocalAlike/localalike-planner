@@ -36,6 +36,10 @@ const NOTICES: Record<string, [en: string, th: string, bad?: boolean]> = {
   "cancel-paid": ["This trip is paid or the payment is being processed, so it was not cancelled. Please contact our team.", "ทริปนี้ชำระเงินแล้วหรือกำลังดำเนินการชำระเงิน จึงยังไม่ได้ยกเลิก กรุณาติดต่อทีมงาน", true],
   "cancel-later": ["The booking was not cancelled. Please try again later or contact our team.", "ยังยกเลิกการจองไม่ได้ กรุณาลองใหม่ภายหลังหรือติดต่อทีมงาน", true],
   "cancel-missing": ["This booking cannot be cancelled here.", "ยกเลิกการจองนี้จากหน้านี้ไม่ได้", true],
+  "pay-paid": ["This booking is already paid or its payment is being processed.", "การจองนี้ชำระเงินแล้วหรือกำลังดำเนินการชำระเงิน"],
+  "pay-later": ["The payment page could not open just now. Please try again in a few minutes.", "ยังเปิดหน้าชำระเงินไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้งในอีกสักครู่", true],
+  "pay-closed": ["This booking can no longer be paid online. Please contact our team.", "การจองนี้ชำระเงินออนไลน์ไม่ได้แล้ว กรุณาติดต่อทีมงาน", true],
+  "pay-missing": ["This booking cannot be paid here.", "ชำระเงินการจองนี้จากหน้านี้ไม่ได้", true],
   confirmed: ["Booking confirmed.", "ยืนยันการจองแล้ว"],
   saved: ["Your details are saved.", "บันทึกข้อมูลของคุณแล้ว"],
   forgotten: ["Your saved details are deleted.", "ลบข้อมูลที่บันทึกไว้แล้ว"],
@@ -76,7 +80,7 @@ export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
       facts = [[t("Travel date", "วันเดินทาง"), view.day ? dayLabel(view.day, activeLang) : t("To be agreed", "รอตกลง")], [t("Travellers", "ผู้เดินทาง"), view.guests], [t("Total", "ราคารวม"), view.amount ? price(view.amount / 100) : t("Awaiting a quotation", "รอใบเสนอราคา")], [t("Booking number", "หมายเลขการจอง"), view.reference]];
     return `<li class="booking"><span class="booking-photo">${cover}</span><div class="booking-main"><div class="booking-top"><h2>${full ? esc(view.title) : `<a href="${open}">${esc(view.title)}</a>`}</h2><span class="status status-${view.tone}">${t(...view.status)}</span></div>
 ${view.option ? `<p class="booking-option">${esc(optionText(view.option, activeLang))}</p>` : ""}<dl class="booking-facts">${[...facts, ...more].map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
-${view.past ? "" : `<ol class="steps" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
+${view.past ? "" : `<ol class="steps" style="--p:${Math.min(1, Math.max(0, view.done) / Math.max(1, view.steps.length - 1)).toFixed(3)}" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
 ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-row">${view.actions}${full ? "" : `<a class="btn btn-soft" href="${open}">${t("View booking details", "ดูรายละเอียดการจอง")}</a>`}${href && (full || view.past) ? `<a class="btn btn-soft" href="${href}">${view.past ? t("Book again", "จองอีกครั้ง") : t("Open the trip page", "เปิดหน้าทริป")}</a>` : ""}${!view.past && contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Ask on LINE", "สอบถามทาง LINE")}</a>` : ""}</div>${view.cancel}</div></li>`;
   }
   const photoFor = (slug: string, images = "[]") => {
@@ -87,6 +91,8 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   /** Paid and not yet travelled: the customer can send or change who is travelling. */
   const travellers = (order: { id: string; payment: string; handling?: string; day: string }, sent: boolean) =>
     order.payment !== "pending" && travellersOpen(order) ? `<a class="btn ${sent ? "btn-soft" : "btn-brand"}" href="${TRAVELLERS}?order=${esc(order.id)}${lang.replace("&", "&amp;")}">${icon("users")}${sent ? "Edit traveller details" : "Fill in traveller details"}</a>` : "";
+  /** Opens a new payment page for a booking that is not paid yet. The amount is the one already booked. */
+  const payAgain = (id: string, pending: boolean) => data.payments ? form("repay", `<input type="hidden" name="id" value="${esc(id)}"><button class="btn btn-brand">${pending ? t("Pay now", "ชำระเงินตอนนี้") : t("Pay again", "ชำระเงินอีกครั้ง")}</button>`) : "";
   /** Opens a question first; the button inside it cancels. Works without scripts. */
   const cancel = (id: string) => `<details class="cancel-trip"><summary>${t("Cancel booking", "ยกเลิกการจอง")}</summary><div><p>${t("Cancel this booking? This cannot be undone. Nothing has been charged.", "ต้องการยกเลิกการจองนี้ใช่ไหม ยกเลิกแล้วย้อนกลับไม่ได้ และยังไม่มีการเก็บเงิน")}</p>${form("cancel", `<input type="hidden" name="id" value="${esc(id)}"><button class="btn btn-brand">${t("Yes, cancel it", "ยืนยันยกเลิก")}</button>`)}</div></details>`;
   /** For a booking that is over and was never paid: it leaves the list, with a question first. */
@@ -97,13 +103,13 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
       const o = item.order, gone = o.travelDate < today();
       const [status, tone, hint, done]: [Step, Tone, string, number] =
         o.handling === "cancelled" ? [["Cancelled", "ยกเลิกแล้ว"], "off", "", 1]
-        : o.payment === "failed" || o.payment === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", t("No payment was taken for this booking.", "การจองนี้ยังไม่มีการตัดเงิน"), 1]
+        : o.payment === "failed" || o.payment === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", gone ? t("No payment was taken for this booking.", "การจองนี้ยังไม่มีการตัดเงิน") : t("No payment was taken. You can pay again below.", "ยังไม่มีการตัดเงิน กดชำระเงินอีกครั้งได้ด้านล่าง"), 1]
         : o.payment === "pending" ? [["Waiting for payment", "รอการชำระเงิน"], "wait", t("PromptPay and some banks can take a few minutes to confirm.", "พร้อมเพย์และบางธนาคารอาจใช้เวลาสักครู่ในการยืนยัน"), 1]
         : o.payment === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", t("Our team is checking this payment and will contact you.", "ทีมงานกำลังตรวจสอบการชำระเงินและจะติดต่อคุณ"), 1]
         : gone ? [["Travelled", "เดินทางแล้ว"], "good", "", 3]
         : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]
         : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2];
-      return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
+      return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: (o.own && !gone && o.handling !== "cancelled" && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0 ? payAgain(o.id, o.payment === "pending") : "") + travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
     }
     const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
     const [status, tone, done]: [Step, Tone, number] =
@@ -119,10 +125,10 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
     const hint = isCancelled(l) ? "" : l.kind === "interest" && short ? t(`${item.people} / ${l.minimum} interested`, `มีผู้สนใจแล้ว ${item.people} / ${l.minimum} คน`)
       : active && l.confirmed && !data.payments && !paid ? t("Online payment is currently unavailable.", "ยังไม่เปิดรับชำระเงินออนไลน์")
       : paid === "pending" ? t("Payment pending", "รอการชำระเงิน")
-      : paid === "failed" || paid === "expired" ? t("Contact Local Alike to restart payment.", "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง")
+      : paid === "failed" || paid === "expired" ? (active && data.payments ? t("No payment was taken. You can pay again below.", "ยังไม่มีการตัดเงิน กดชำระเงินอีกครั้งได้ด้านล่าง") : t("Contact Local Alike to restart payment.", "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง"))
       : !l.share && validDay(l.day) && !short ? t("Our team is preparing your itinerary and price.", "ทีมงานกำลังเตรียมแผนการเดินทางและราคาให้คุณ") : "";
     const action = !active ? "" : !l.confirmed ? "confirm" : data.payments && !paid ? "pay" : "";
-    const actions = (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent)) + (action ? `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
+    const actions = (active && l.order_id && ["pending", "failed", "expired"].includes(paid) ? payAgain(l.id, paid === "pending") : "") + (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent)) + (action ? `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
       + (l.share ? `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View itinerary or quotation", "ดูแผนการเดินทางหรือใบเสนอราคา")}</a>` : "");
     return card({ id: l.id, made: madeOn(l.created), contact: [l.name, l.email, l.phone], slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"]], done, actions, cancel: !past && paid !== "paid" && paid !== "review" ? cancel(l.id) : paid !== "pending" && canRemove(paid, isCancelled(l) || !validDay(l.day)) && (isCancelled(l) || !validDay(l.day)) ? remove(l.id) : "", past });
   }

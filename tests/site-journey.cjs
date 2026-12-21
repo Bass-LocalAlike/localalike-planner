@@ -498,6 +498,25 @@ async function test() {
       for(const name of ["SITE_GOOGLE_SIGN_IN","AUTH_GOOGLE_ID","AUTH_GOOGLE_SECRET"])delete process.env[name]
       globalThis.fetch=stripeFetch
     }
+    // An unpaid booking can be paid again from My trips: only by the one who made it, and only once Stripe has closed the old payment page.
+    {
+      const repay=async(id,p)=>{const at=(await post({action:"repay",id},p)).headers.get("location");return at.startsWith("https://checkout.stripe.com")?at:new URL(at,origin).searchParams.get("notice")}
+      const orderOf=id=>db.prepare("SELECT * FROM website_orders WHERE id=?").get(id), base=globalThis.fetch
+      const r=await pay(), mine=r.headers.get("set-cookie").split(";")[0].split("=")[1], id=db.prepare("SELECT id FROM website_orders ORDER BY rowid DESC LIMIT 1").get().id
+      assert.ok((await (await open(mine)).text()).includes("Pay now"),"a booking waiting for payment offers to pay")
+      let closes="open";const created=[]
+      globalThis.fetch=async(url,init)=>{const u=String(url);if(u.endsWith("/checkout/sessions")){created.push(init.headers["Idempotency-Key"]);return Response.json({id:"cs_test_again"+created.length,url:"https://checkout.stripe.com/c/pay/again"+created.length})}if(u.endsWith("/expire"))return closes==="closed"?Response.json({status:"expired"}):Response.json({error:{}},{status:400});return Response.json({status:closes==="paid"?"complete":"open"})}
+      assert.equal(await repay(id,"f".repeat(32)),"pay-missing","someone else's booking cannot be paid from here")
+      assert.equal(await repay(id,mine),"pay-later","a payment page that will not close is never replaced");assert.equal(created.length,0)
+      closes="paid";assert.equal(await repay(id,mine),"pay-paid");assert.equal(created.length,0)
+      assert.equal(orderOf(id).stripe_session,"cs_test_fixture","nothing changes while the old page may still take money")
+      closes="closed";assert.equal(await repay(id,mine),"https://checkout.stripe.com/c/pay/again1")
+      assert.equal(orderOf(id).stripe_session,"cs_test_again1");assert.equal(orderOf(id).payment,"pending");assert.notEqual(created[0],"checkout-"+id,"a new page is a new Stripe request, not a replay of the first")
+      db.prepare("UPDATE website_orders SET payment='failed' WHERE id=?").run(id);assert.ok((await (await open(mine)).text()).includes("Pay again"),"a failed payment offers to pay again")
+      db.prepare("UPDATE website_orders SET payment='paid' WHERE id=?").run(id);assert.equal(await repay(id,mine),"pay-paid");assert.ok(!(await (await open(mine)).text()).includes("Pay again"))
+      db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled' WHERE id=?").run(id);assert.equal(await repay(id,mine),"pay-closed");assert.equal(created.length,1)
+      globalThis.fetch=base
+    }
     // An unpaid trip can be cancelled, but only by the one who made it, and only once Stripe has closed the payment page.
     {
       const cancel=async(id,p)=>new URL((await post({action:"cancel",id},p)).headers.get("location"),origin).searchParams.get("notice")

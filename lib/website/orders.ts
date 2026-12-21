@@ -54,6 +54,12 @@ export async function attachSession(id: string, session: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET stripe_session=?,updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(session, new Date().toISOString(), id).run();
 }
+/** A new payment page replaces the stored one, only if the booking is still unpaid and nothing changed since it was read. */
+export async function replaceSession(id: string, previous: string, session: string) {
+  const db = await database();
+  const done = await db.prepare("UPDATE website_orders SET stripe_session=?,payment='pending',updated_at=? WHERE id=? AND stripe_session=? AND payment IN ('pending','failed','expired') AND handling<>'cancelled'").bind(session, new Date().toISOString(), id, previous).run();
+  return done.meta.changes > 0;
+}
 export async function markCheckoutFailed(id: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET payment='failed',updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(new Date().toISOString(), id).run();
