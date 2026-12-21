@@ -499,7 +499,12 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell .studio-agenda-pill {flex:0 1 auto;min-width:0;padding:2px 8px;border-radius:999px;background:var(--muted);color:var(--foreground);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .company-shell .studio-agenda-priority {font-weight:600;color:var(--foreground);white-space:nowrap}
  .company-shell .studio-agenda-status {white-space:nowrap}
- .company-shell .studio-agenda-status:is(.tone-urgent,.tone-priority) {color:var(--danger,#dc2626);font-weight:600}
+ .company-shell .studio-agenda-status:is(.tone-urgent,.tone-priority) {color:var(--status-danger);font-weight:600}
+ .company-shell .studio-agenda-status.tone-priority {color:var(--status-urgent)}
+ .company-shell .studio-agenda-status.is-review {color:var(--status-review);font-weight:600}
+ .company-shell .studio-agenda-status.is-stopped {color:var(--status-danger);font-weight:600}
+ .company-shell .studio-agenda-status.tone-done {color:var(--status-done)}
+ .company-shell .studio-agenda-status:is(.tone-ready,.tone-publish) {color:var(--status-ready);font-weight:600}
  .company-shell .studio-agenda-owner {margin-left:auto;flex:none}
  .company-shell .studio-agenda-owner>i {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-foreground);font-size:10px;font-weight:700;font-style:normal;letter-spacing:.02em}
  .company-shell .studio-agenda-meta>time {flex:none;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
