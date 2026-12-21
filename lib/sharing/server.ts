@@ -21,7 +21,7 @@ export function networkKey(request:Request){
  const secret=process.env.AUTH_SECRET;if(!secret||secret.length<32)throw new SharingError(503);
  // On Vercel the platform replaces x-vercel-forwarded-for. Never trust client
  // supplied arbitrary x-forwarded-for lists; other runtimes share a global bucket.
- const ip=process.env.VERCEL==='1'?request.headers.get('x-vercel-forwarded-for')||'unknown':'global';
+ const ip=process.env.VERCEL==='1'?request.headers.get('x-vercel-forwarded-for')||'unknown':request.headers.get('cf-connecting-ip')||'global'; // Cloudflare sets cf-connecting-ip itself
  return createHmac('sha256',secret).update('external-rate:'+ip).digest('hex');
 }
 export async function boundedSharingBody(request:Request){

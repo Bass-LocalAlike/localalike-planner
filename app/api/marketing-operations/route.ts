@@ -29,7 +29,7 @@ const ASSET_FIELDS=[
 ] as const;
 
 async function call(body:Record<string,unknown>,attempts=2){return callStudio(body,attempts) as Promise<AppsResult>;}
-function selected(request:Request){const url=new URL(request.url),moduleName=url.searchParams.get("module") as ModuleName|null,moduleConfig=moduleName&&MODULES[moduleName];if(!moduleConfig)throw new Error("Unknown Marketing Operations module");const sheet=url.searchParams.get("sheet")||moduleConfig.sheets[0]||"";if(moduleConfig.sheets.length&&!moduleConfig.sheets.some(allowedSheet=>allowedSheet===sheet))throw new Error("Sheet is not assigned to this module");return {url,moduleName:moduleName!,moduleConfig,sheet}}
+function selected(request:Request){const url=new URL(request.url),moduleName=url.searchParams.get("module") as ModuleName|null,moduleConfig=moduleName&&MODULES[moduleName];if(!moduleConfig)throw new Error("Unknown Marketing Operations module");const sheet=url.searchParams.get("sheet")||moduleConfig.sheets[0]||"";if((moduleConfig.sheets.length||sheet)&&!moduleConfig.sheets.some(allowedSheet=>allowedSheet===sheet))throw new Error("Sheet is not assigned to this module");return {url,moduleName:moduleName!,moduleConfig,sheet}}
 async function access(request:Request,write=false){const user=await getChatGPTUser();if(!user)return {error:NextResponse.json({error:"Sign in required"},{status:401})};if(await getProjectScope(user.email)!==null)return {error:NextResponse.json({error:'Use the selected project in Projects & Campaigns.'},{status:403})};const {moduleConfig}=selected(request),permission=await pageAccess(user.email,moduleConfig.key);if(write?!permission.edit:!permission.view)return {error:NextResponse.json({error:write?"This page is read only for your account":"You do not have access to this page"},{status:403})};return {user,moduleConfig}}
 
 export async function GET(request:Request){
@@ -91,7 +91,7 @@ export async function GET(request:Request){
 
 export async function POST(request:Request){
  try{
-  const allowed=await access(request,true);if("error" in allowed)return allowed.error;
+  const allowed=await access(request,true);if("error" in allowed)return allowed.error;if(!allowed.moduleConfig.sheets.length)return NextResponse.json({error:"This page is read only"},{status:403});
   const {moduleName,sheet}=selected(request),body=await request.json() as {row?:number;id?:string;changes?:Record<string,unknown>;expectedId?:string;expectedValues?:Record<string,string>;requestId?:string;command?:string;remarks?:string};
   if(moduleName==="operationLog"&&body.command==="resolve")return NextResponse.json(await call({action:"v3.resolveOperationLog",id:body.id,remarks:body.remarks,actorEmail:allowed.user.email,requestId:body.requestId||'resolve:'+crypto.randomUUID()}));
   if(!body.changes||typeof body.changes!=="object"||Array.isArray(body.changes))return NextResponse.json({error:"No valid changes supplied"},{status:400});

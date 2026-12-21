@@ -227,6 +227,7 @@ function validateLanguages(value: unknown): LanguageSetting[] {
       for (const [k, val] of Object.entries(raw.overrides)) {
         const key = text(k, "Override key", 200);
         const mapped = text(val, "Override value", 600);
+        if (/[<>]/.test(k) || /[<>]/.test(mapped)) throw new ContentError("Wording cannot contain < or >.");
         if (key && mapped) clean[key] = mapped;
       }
       if (Object.keys(clean).length) overrides = clean;

@@ -195,6 +195,10 @@ console.log('website content checks passed');
   const guide=llms({...site,attractions:[linked]},'https://www2.localalike.com');
   assert.ok(guide.startsWith('# Local Alike\n\n> ')&&guide.includes('](https://www2.localalike.com/attractions/'+lotus.slug+')')&&guide.includes('## Trips and experiences'));
   assert.ok(!/\[[^\]]*\[/.test(guide),'a title cannot break a link');
+  // Wording that staff set for a language is text: markup is refused when saved and escaped when shown.
+  assert.throws(()=>validateDoc('settings',{...DEFAULT_SETTINGS,languages:[{code:'en',enabled:true,overrides:{'My trips':'<img src=x onerror=alert(1)>'}}]}),ContentError);
+  const worded=renderSite({...at(site.attractions),site:{...site,settings:{...site.settings,languages:[{code:'en',enabled:true,overrides:{'Trips':'A <b> & "quote"'}}]}}},[],new URLSearchParams()).html;
+  assert.ok(!worded.includes('A <b>'),'saved wording never becomes markup');
   // Region, province and category work together, and an address never keeps a region beside its province.
   const far={...lotus,slug:'far-beach',title:'Far beach',province:'kbi',categories:['sea','nature']},two=[lotus,far],slugs=query=>[...page(['attractions'],query,two).html.matchAll(/place-card" href="\/attractions\/([\w-]+)/g)].map(m=>m[1]);
   assert.deepEqual(slugs(''),[lotus.slug,'far-beach']);

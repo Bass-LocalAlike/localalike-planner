@@ -1,3 +1,4 @@
+import { errorPage } from "@/lib/website/error-page";
 import { renderSite } from "@/lib/website/render";
 import { publicSite } from "@/lib/website/store";
 import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
@@ -17,6 +18,7 @@ function readCookie(header: string | null, name: string): string | null {
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const { path = [] } = await context.params, url = new URL(request.url);
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase(), main = isSiteHost(host), indexed = isIndexedHost(host);
+  try {
   const { site, live } = await publicSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
   const cookieLang = readCookie(request.headers.get("cookie"), "la_site_lang");
@@ -51,4 +53,10 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });
+  } catch (error) {
+    // The reason stays in the log; the visitor sees a plain page with a way on.
+    console.error("website page failed", error instanceof Error ? error.message : "unknown");
+    const lang = url.searchParams.get("lang") || readCookie(request.headers.get("cookie"), "la_site_lang") || ((request.headers.get("accept-language") || "").toLowerCase().startsWith("th") ? "th" : "en");
+    return new Response(errorPage(lang, main ? "/" : "/site"), { status: 500, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
 }

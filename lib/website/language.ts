@@ -1,4 +1,6 @@
 import { PROVINCES } from "./map";
+/** Wording saved by staff goes into the page as text. */
+const plain = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 import { enabledLanguages, isLanguageCode, type LanguageCode, type Settings, type Trip } from "./model";
 import { TRANSLATIONS } from "./translations";
 import { MORE, MORE_LANGUAGES } from "./translations-more";
@@ -426,7 +428,7 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
     const key = value.trim();
     if (!key) return value;
     if (overrides && Object.hasOwn(overrides, key))
-      return value.replace(key, () => overrides[key]);
+      return value.replace(key, () => plain(overrides[key]));
     if (thai) {
       if (Object.hasOwn(th, key)) return value.replace(key, () => th[key]);
       const inThai = (part: string) => {
@@ -465,7 +467,7 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
     }
     // Step 2: English canonical -> target language (or overrides), fallback to English
     if (overrides && Object.hasOwn(overrides, enText))
-      return value.replace(key, () => overrides[enText]);
+      return value.replace(key, () => plain(overrides[enText]));
     const found = lookup(enText);
     if (found !== undefined) return value.replace(key, () => found);
     return enText === key ? value : value.replace(key, () => enText);

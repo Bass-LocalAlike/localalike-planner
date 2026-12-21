@@ -1,0 +1,51 @@
+// proxy.ts checks every API request that changes something before its route runs.
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';import {webcrypto} from 'node:crypto';
+let now=Date.UTC(2026,11,25);
+class Clock extends Date{static now(){return now}}
+class NextResponse{constructor(body,opts={}){this.body=body;this.status=opts.status||200;this.headers=new Headers(opts.headers);this.cookies={set:c=>{this.cookie=c}}}
+  static next(opts={}){const r=new NextResponse(null);r.passed=true;r.request=opts.request;return r}
+  static rewrite(url,opts={}){const r=new NextResponse(null);r.rewrite=String(url);r.request=opts.request;return r}
+  static redirect(url,status){const r=new NextResponse(null,{status});r.location=String(url);return r}
+  static json(body,opts={}){return new NextResponse(body,opts)}}
+const x={exports:{},require:()=>({NextResponse}),Date:Clock,URL,Headers,Uint8Array,crypto:webcrypto,process:{env:{}}};
+vm.runInNewContext(ts.transpile(fs.readFileSync('proxy.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),x);
+const token='t'.repeat(48),office='office.localalike.com';
+const ask=(path,{host=office,method='POST',origin='https://'+host,cookie='__Secure-authjs.session-token=s; __Host-la-token='+token,sent=token,headers={}}={})=>{
+  const h=new Headers({host,...(origin?{origin}:{}),...(cookie?{cookie}:{}),...(sent?{'x-la-token':sent}:{}),...headers}),u=new URL(path,'https://'+host);u.clone=()=>new URL(u);
+  const jar=new Map((cookie||'').split('; ').filter(Boolean).map(p=>[p.slice(0,p.indexOf('=')),{value:p.slice(p.indexOf('=')+1)}]));
+  return x.exports.proxy({method,headers:h,nextUrl:u,cookies:{get:n=>jar.get(n)}})};
+const passes=r=>assert.ok(r.passed,'expected to reach the route, got '+r.status+' '+JSON.stringify(r.body)),refusedAs=(r,status=403)=>{assert.ok(!r.passed);assert.equal(r.status,status)};
+
+// Our own page, with the token: through. Every API answer carries the baseline headers.
+const ok=ask('/api/studio');passes(ok);assert.equal(ok.headers.get('x-content-type-options'),'nosniff');assert.ok(ok.headers.get('strict-transport-security'));
+// Another website, a sibling address, an unreadable origin, or a browser that says the request crossed sites.
+for(const origin of ['https://evil.example','https://www.localalike.com','https://www2.localalike.com','null','https://office.localalike.com.evil.example'])refusedAs(ask('/api/studio',{origin}));
+refusedAs(ask('/api/studio',{headers:{'sec-fetch-site':'cross-site'}}));
+for(const method of ['PUT','PATCH','DELETE'])refusedAs(ask('/api/roles',{method,origin:'https://evil.example'}));
+// Signed in but without the token, or with someone else's.
+refusedAs(ask('/api/studio',{sent:''}));refusedAs(ask('/api/studio',{sent:'u'.repeat(48)}));
+refusedAs(ask('/api/studio',{cookie:'__Secure-authjs.session-token=s'}));refusedAs(ask('/api/studio',{cookie:'__Secure-authjs.session-token=s; __Host-la-token=short',sent:'short'}));
+refusedAs(ask('/api/studio',{origin:'',sent:''}),403); // no Origin does not excuse a signed-in browser
+// Reading is never blocked, and neither are callers that are not signed in to anything: Stripe and the schedulers.
+passes(ask('/api/studio',{method:'GET',origin:'',sent:''}));
+passes(ask('/api/stripe/webhook',{origin:'',cookie:'',sent:''}));passes(ask('/api/internal/studio-publish',{origin:'',cookie:'',sent:''}));
+// Sign-in, the website's forms and /mcp rely on the origin alone.
+passes(ask('/api/auth/signin/google',{sent:''}));refusedAs(ask('/api/auth/signin/google',{origin:'https://evil.example'}));
+passes(ask('/api/site/requests',{host:'www2.localalike.com',cookie:'__Host-la-traveller=a',sent:''}));refusedAs(ask('/api/site/checkout',{host:'www2.localalike.com',origin:'https://evil.example'}));
+passes(ask('/mcp',{sent:''}));passes(ask('/mcp',{origin:'',cookie:'',sent:''}));refusedAs(ask('/mcp',{origin:'https://www.localalike.com'}));
+// The website's API is not served on the staff addresses, apart from the one Google return path on the old address.
+refusedAs(ask('/api/site/requests',{method:'GET'}),404);refusedAs(ask('/api/site/travellers',{host:'planner.localalike.com',method:'GET'}),404);
+passes(ask('/api/site/google',{host:'planner.localalike.com',method:'GET'}));passes(ask('/api/site/chat',{host:'www2.localalike.com',method:'GET'}));
+// Pages that were open before the release get until the stated moment.
+now=Date.UTC(2026,11,23,16,59);passes(ask('/api/studio',{sent:''}));refusedAs(ask('/api/studio',{sent:'',origin:'https://evil.example'}));
+now=Date.UTC(2026,11,23,17);refusedAs(ask('/api/studio',{sent:''}));
+
+// A staff page hands out the token once; a caller cannot declare a page public or set where sign-in returns.
+const page=ask('/studio',{method:'GET',cookie:'',sent:'',headers:{'x-public-project-view':'1','x-dashboard-return-to':'https://evil.example'}});
+passes(page);assert.match(page.cookie.value,/^[a-f0-9]{48}$/);assert.equal(page.cookie.name,'__Host-la-token');assert.ok(page.cookie.secure&&page.cookie.path==='/'&&!page.cookie.domain);
+assert.equal(page.request.headers.get('x-public-project-view'),'0');assert.equal(page.request.headers.get('x-dashboard-return-to'),'/studio');
+assert.equal(ask('/studio',{method:'GET'}).cookie,undefined,'an existing token is kept');
+const site=ask('/nothing.php',{host:'www2.localalike.com',method:'GET',cookie:'',sent:'',headers:{'x-public-project-view':'1'}});
+assert.ok(site.rewrite.endsWith('/site/nothing.php'),'a wrong address on the website gets the website\'s own page');assert.equal(site.request.headers.get('x-public-project-view'),null);assert.equal(site.cookie,undefined);
+assert.ok(ask('/robots.txt',{host:'www2.localalike.com',method:'GET',cookie:'',sent:''}).passed);
+console.log('API guard checks passed');
