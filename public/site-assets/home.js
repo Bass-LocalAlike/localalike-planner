@@ -112,11 +112,11 @@
 
   /* ---------- Partners and awards: always moving, and free to swipe ---------- */
   const strips = $$(".hp [data-way]").map((ul) => {
-    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, over: false, loop: 0 };
+    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0 };
     s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? ul.children[each].offsetLeft - ul.children[0].offsetLeft : ul.scrollWidth + gap; };
     s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
     const hold = (ms) => { s.rest = performance.now() + ms; };
-    ul.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") s.over = true; }); ul.addEventListener("pointerleave", () => { s.over = false; });
+    // A mouse resting on the row does not stop it; only a swipe, a drag or the keyboard does.
     ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(1800), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
     ul.addEventListener("focusin", () => hold(1e7)); ul.addEventListener("focusout", () => hold(600));
     // Drag with a mouse as well; a drag is not a click on the logo under it.
@@ -131,7 +131,7 @@
   });
   const runStrips = (now, dt) => strips.forEach((s) => {
     if (!s.seen || calm.matches) return;
-    if (s.over || now < s.rest) { s.at = s.ul.scrollLeft; return; }
+    if (now < s.rest) { s.at = s.ul.scrollLeft; return; }
     s.at += s.way * dt * s.speed;
     if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
     s.ul.scrollLeft = s.at;
