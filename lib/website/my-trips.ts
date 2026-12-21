@@ -7,7 +7,9 @@ import { canRemove, type Details, type TravellerTrip } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
 import { travellersOpen } from "./travellers";
 
-export const MY_TRIPS = "/api/site/requests";
+/** The address people see. The proxy hands it to the route below; forms post to the route itself. */
+export const MY_TRIPS = "/my-trips";
+export const MY_TRIPS_POST = "/api/site/requests";
 export type MyTripsView = "upcoming" | "booking" | "details";
 export type MyTripsData = {
   known: boolean;
@@ -61,7 +63,7 @@ export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
     tabUrl = (tab: string) => `${MY_TRIPS}?view=${tab}${lang}`,
     hidden = `<input type="hidden" name="lang" value="${esc(activeLang)}">`,
     contact = ctx.site.settings.contact;
-  const form = (action: string, inner: string, cls = "") => `<form method="post" action="${MY_TRIPS}"${cls ? ` class="${cls}"` : ""}>${hidden}<input type="hidden" name="action" value="${action}">${inner}</form>`;
+  const form = (action: string, inner: string, cls = "") => `<form method="post" action="${MY_TRIPS_POST}"${cls ? ` class="${cls}"` : ""}>${hidden}<input type="hidden" name="action" value="${action}">${inner}</form>`;
 
   const full = data.tab === "booking";
   /** A date and time kept by the system, as a day in Thailand. */
@@ -120,7 +122,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
       : paid === "failed" || paid === "expired" ? t("Contact Local Alike to restart payment.", "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง")
       : !l.share && validDay(l.day) && !short ? t("Our team is preparing your itinerary and price.", "ทีมงานกำลังเตรียมแผนการเดินทางและราคาให้คุณ") : "";
     const action = !active ? "" : !l.confirmed ? "confirm" : data.payments && !paid ? "pay" : "";
-    const actions = (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent)) + (action ? `<form method="post" action="${MY_TRIPS}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
+    const actions = (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent)) + (action ? `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
       + (l.share ? `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View itinerary or quotation", "ดูแผนการเดินทางหรือใบเสนอราคา")}</a>` : "");
     return card({ id: l.id, made: madeOn(l.created), contact: [l.name, l.email, l.phone], slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"]], done, actions, cancel: !past && paid !== "paid" && paid !== "review" ? cancel(l.id) : paid !== "pending" && canRemove(paid, isCancelled(l) || !validDay(l.day)) && (isCancelled(l) || !validDay(l.day)) ? remove(l.id) : "", past });
   }

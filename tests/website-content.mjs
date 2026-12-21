@@ -134,7 +134,7 @@ console.log('website content checks passed');
   // No review is invented: without real ones the page does not say it shows any.
   for(const html of [home.html,old.html])assert.ok(!/hp-says|hp-sample|Emma L\.|Traveller reviews/.test(html));
   for(const id of ['places','plan'])assert.ok(home.html.includes('id="'+id+'"'),'the menu link to '+id);
-  assert.match(home.html,/class="mine" href="\/api\/site\/requests"/);
+  assert.match(home.html,/class="mine" href="\/my-trips"/);
   // Awards, partners and reviews are articles with their own list, and stay out of the journal.
   const made=['award','partner','review'].map((topic,i)=>validateDoc('post',{slug:'sample-'+topic,title:'Sample '+topic,topic,date:'2026-01-0'+(i+1),excerpt:'Short text',image:'https://a.example/photo.webp',sections:[]}));
   const more={...live,site:assembleSite([...docs,...made.map(data=>({kind:'post',data}))])},page=path=>renderSite(more,path,none).html;

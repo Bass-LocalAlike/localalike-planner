@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
         currency: "thb",
         email: l.email,
         successUrl: origin + TRAVELLERS + "?order=" + id,
-        cancelUrl: origin + "/api/site/requests",
+        cancelUrl: origin + MY_TRIPS,
       }, keys.secretKey).catch(async (e) => {
         await markCheckoutFailed(id);
         throw e;

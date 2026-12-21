@@ -33,7 +33,7 @@ export type PolicyDoc = {
 
 export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Settings["contact"]): PolicyDoc {
   const email = contact.email || "booking@localalike.com";
-  const address = contact.address || "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400, Thailand";
+  const address = contact.address || "22/204 Motorway Road, Prawet, Bangkok 10250, Thailand";
   const isThai = lang === "th";
 
   if (slug === "privacy-policy") {
