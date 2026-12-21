@@ -129,13 +129,14 @@
     s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
     const hold = (ms) => { s.rest = performance.now() + ms; };
     // A mouse resting on the row does not stop it; only a swipe, a drag or the keyboard does.
-    ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(1800), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
-    ul.addEventListener("focusin", () => hold(1e7)); ul.addEventListener("focusout", () => hold(600));
+    ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(400), { passive: true }); ul.addEventListener("touchcancel", () => hold(400), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
+    // A click or a tap on a logo must not park the row; only someone tabbing through it with the keyboard holds it still.
+    ul.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold(1e7); }); ul.addEventListener("focusout", () => { if (s.rest - performance.now() > 5000) hold(600); });
     // Drag with a mouse as well; a drag is not a click on the logo under it.
     let from = null, moved = 0;
     ul.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && !e.button) { from = { x: e.clientX, left: ul.scrollLeft }; moved = 0; } });
     addEventListener("pointermove", (e) => { if (!from) return; moved = Math.max(moved, Math.abs(e.clientX - from.x)); ul.scrollLeft = from.left - (e.clientX - from.x); hold(1200); });
-    addEventListener("pointerup", () => { from = null; });
+    addEventListener("pointerup", () => { if (from) hold(moved > 6 ? 400 : 0); from = null; });
     ul.addEventListener("click", (e) => { if (moved > 6) { e.preventDefault(); moved = 0; } }, true);
     ul.addEventListener("dragstart", (e) => e.preventDefault());
     new IntersectionObserver(([e]) => { s.seen = e.isIntersecting; wake(); }).observe(ul);
