@@ -2,19 +2,21 @@
 
 import {useCallback,useEffect,useId,useImperativeHandle,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {directDestination} from '@/lib/studio/destinations';
-import {contentPlan} from '@/lib/studio/content-plan';
+import {bangkokDay,contentPlan} from '@/lib/studio/content-plan';
+import {bangkokLabel,milestones,nextDeadline,publishedCount,recalculate,type DeadlineRule} from '@/lib/studio/publishing-schedule';
+import PublishingSchedule,{TaskDeadlineContext,destinationName} from './publishing-schedule';
 import {Tabs} from 'radix-ui';
 import {FolderOpen,ExternalLink,Maximize2,Minimize2,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
-import {dateLabel,entries,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
+import {dateLabel,entries,isoDate,linkedTasks,value,type Dataset,type Entry,type Field} from '@/lib/studio/model';
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import {RecordPopupHeader} from './record-popup';
 import DestinationVersions,{useDestinationDraft} from './destination-versions';
 import MetaPublishing from './meta-publishing';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
-import {taskLate,terminal} from '@/lib/studio/actions';
+import {taskLate,terminal,todayInBangkok,writeStudio} from '@/lib/studio/actions';
 import {RecordStatus,recordPresentation} from './record-status';
 import './content-workspace.css';
 
@@ -26,7 +28,8 @@ const safeLink=(url:string)=>/^https?:\/\/[^\s]+$/i.test(url);
 const isCreative=(name:string)=>/brief|asset|artwork|design|words on|final url|folder|note/i.test(name);
 const isPublishing=(name:string)=>/publish|platform|caption|call to action|\bads?\b|advertis|\bpost\b|^mark$|^prior\/status$/i.test(name)||!!platformOf(name);
 
-export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,renderField,renderTitle,taskContent,taskNavigation,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,onCreativeBusy,contentDirty=false,onPublishingDirty,onApproval,destinationSaveRef}:{
+export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,renderField,renderTitle,taskContent,taskNavigation,ownershipContent,onPerformance,title,onSubmit,onSet,canEdit,onCreativeBusy,contentDirty=false,onPublishingDirty,onApproval,destinationSaveRef,destination,canEditTasks=false,onTasksSaved}:{
+ destination?:string;canEditTasks?:boolean;onTasksSaved?:()=>void|Promise<void>;
  entry:Entry;data:Dataset;fields:Field[];form:Record<string,string>;formRef:RefObject<HTMLFormElement|null>;
  tab:ContentTab;onTab:(tab:ContentTab)=>void;renderField:(field:Field)=>ReactNode;renderTitle:ReactNode;
  taskContent:ReactNode;taskNavigation?:ReactNode;ownershipContent?:ReactNode;onPerformance?:()=>void;title:string;onSubmit:()=>void;
@@ -47,8 +50,17 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const [jobs,setScheduled]=useState<{id:string;at:number;status:string;approved?:number}[]>();
  const scheduled=Object.fromEntries([...(jobs||[])].reverse().map(j=>[j.id,j.at]));
  const alerts=jobs&&draft.snapshot?contentPlan(draft.snapshot.versions,jobs).alerts:entry.record.plan?.alerts;
- const planned=draft.versions.map(v=>scheduled[v.id]||v.plannedAt).filter((v):v is number=>!!v).sort((a,b)=>a-b);
- const firstDay=planned.length?new Date(planned[0]+25200000).toISOString().slice(0,10):'';
+ // The content deadline is the earliest publishing time still owed; once every destination is published it stays on the first.
+ const planned=draft.versions.filter(v=>scheduled[v.id]||v.plannedAt).map(v=>({at:(scheduled[v.id]||v.plannedAt)!,posted:!!(v.liveUrl||v.manualPosted)||!!jobs?.some(j=>j.id===v.id&&j.status==='published')})).sort((a,b)=>a.at-b.at);
+ const owedAt=(planned.find(p=>!p.posted)||planned[0])?.at;
+ const firstDay=owedAt?bangkokDay(owedAt):'';
+ const [missingDestination,setMissingDestination]=useState(false);
+ useEffect(()=>{
+  if(!draft.snapshot||!destination)return;
+  const found=draft.snapshot.versions.some(v=>v.id===destination);
+  if(found)draft.setSelected(destination);
+  setMissingDestination(!found);
+ },[!!draft.snapshot,destination]);
  useEffect(()=>{
   const next=alerts?.map(a=>a.at).filter(at=>at>now).sort((a,b)=>a-b)[0];
   if(next){const t=setTimeout(()=>setNow(Date.now()),Math.min(2147483000,Math.max(0,next-Date.now()+10)));return()=>clearTimeout(t);}
@@ -90,6 +102,64 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const linked=linkedTasks(data,entry);
  const overdue=linked.filter(row=>taskLate(data,row)).length;
  const linkedKeys=new Set(linked.map(record=>`Tracker:${record.id}:${record.row}`));
+ const cancelled=/^cancell?ed$/i.test(savedStatus.trim());
+ const tasksReady=!production.available||!production.total?undefined:production.ready||production.posted;
+ const livePosts=preview?.posts??entry.record.plan?.posts??entry.record.unscheduledPosts;
+ const schedule=milestones(livePosts,now,{tasksReady,cancelled});
+ const owed=nextDeadline(livePosts,cancelled);
+ const published=publishedCount(schedule);
+ // Task deadline rules are checked against the saved schedule only, never against unsaved edits.
+ const savedPosts=!scoped&&draft.snapshot&&jobs?contentPlan(draft.snapshot.versions,jobs,draft.snapshot.creative.revision).posts:undefined;
+ const savedSchedule=milestones(savedPosts,now,{cancelled});
+ const [deadlines,setDeadlines]=useState<{rules:DeadlineRule[];writable:boolean}>();
+ const [ruleBusy,setRuleBusy]=useState(''),[ruleError,setRuleError]=useState(''),[ruleVersion,setRuleVersion]=useState(0);
+ const [applying,setApplying]=useState(false);
+ // A schedule change that lands while dates are being written is picked up once the writes finish.
+ const again=useRef(false);
+ const [moved,setMoved]=useState<ReturnType<typeof recalculate>['changes']>([]);
+ useEffect(()=>{
+  if(!entry.record.id||scoped)return;
+  const abort=new AbortController();
+  fetch('/api/studio/task-deadlines?content='+encodeURIComponent(entry.record.id),{signal:abort.signal}).then(async response=>{const body=await response.json() as {rules?:DeadlineRule[];writable?:boolean};if(response.ok&&Array.isArray(body.rules))setDeadlines({rules:body.rules,writable:!!body.writable});}).catch(()=>{});
+  return()=>abort.abort();
+ },[entry.record.id,scoped]);
+ const trackerTable=data.tables.Tracker;
+ const taskRows=trackerTable?linked.map(row=>({row,id:row.id,title:value(trackerTable,row,'Task Description')||row.id,deadline:row.rawDates?.Deadline?.slice(0,10)||isoDate(value(trackerTable,row,'Deadline')),closed:terminal(data,value(trackerTable,row,'Status'),'Tracker')})):[];
+ const effect=deadlines&&savedPosts?recalculate(taskRows,deadlines.rules,savedSchedule,todayInBangkok()):null;
+ const pending=effect?.changes.filter(change=>!moved.some(done=>done.id===change.id&&done.to===change.to))||[];
+ const applyDeadlines=async()=>{
+  if(applying){again.current=true;return;}
+  if(!effect?.changes.length||!trackerTable||!canEditTasks)return;
+  const changes=effect.changes;
+  setApplying(true);setRuleError('');
+  try{
+   for(const change of changes)await writeStudio(data,'Tracker',taskRows.find(task=>task.id===change.id)!.row,{Deadline:change.to});
+   setMoved(changes);
+   await onTasksSaved?.();
+  }catch(reason){setRuleError(reason instanceof Error?reason.message:'Could not update task deadlines.');}
+  finally{setApplying(false);if(again.current){again.current=false;setRuleVersion(version=>version+1);}}
+ };
+ // Recalculate when the saved schedule or a rule changes in this editor. What is already out of step on opening waits for the user.
+ const scheduleKey=savedPosts&&deadlines?savedPosts.map(post=>post.id+':'+post.at).join('|')+'#'+ruleVersion:undefined;
+ const appliedKey=useRef<string|undefined>(undefined);
+ useEffect(()=>{
+  if(scheduleKey===undefined)return;
+  const first=appliedKey.current===undefined,same=appliedKey.current===scheduleKey;
+  appliedKey.current=scheduleKey;
+  if(!first&&!same)void applyDeadlines();
+ },[scheduleKey]);
+ const saveRule=async(task:string,days:number|null,target:string)=>{
+  setRuleBusy(task);setRuleError('');
+  try{
+   const response=await fetch('/api/studio/task-deadlines',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:entry.record.id,task,days,destination:target})});
+   const body=await response.json() as {rules?:DeadlineRule[];writable?:boolean;error?:string};
+   if(!response.ok||!body.rules)throw Error(body.error||'Could not save the deadline rule.');
+   setDeadlines({rules:body.rules,writable:!!body.writable});setRuleVersion(version=>version+1);
+  }catch(reason){setRuleError(reason instanceof Error?reason.message:'Could not save the deadline rule.');throw reason;}
+  finally{setRuleBusy('');}
+ };
+ const editSchedule=(id:string)=>{if(id)draft.setSelected(id);selectTab('Creative');};
+ const deadlineSlot=<label>Date<span className="publish-deadline">{owed?bangkokLabel(owed.at):published.complete?'Published':cancelled?'Cancelled':'Unscheduled'}<small>{owed?destinationName(owed)+' · from the schedule':published.complete?published.published+'/'+published.total+' destinations':'Set a time in Creative'}</small></span></label>;
  const blocked=entries(data).filter(task=>linkedKeys.has(task.key)&&!terminal(data,task.status,'Tracker')&&taskWorkflow(data,task).previous.length).length;
  const selectTab=(next:ContentTab)=>{if(creativeBusy)return;positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
  const publishing=fields.filter(field=>isPublishing(field.name));
@@ -134,7 +204,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
   <RecordPopupHeader className="content-workspace-header">
    <DialogTitle title={title} aria-label={title||'Untitled content'}>{renderTitle}</DialogTitle>
    <div className="studio-entity-status"><RecordStatus status={displayStatus}/></div>
-   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{firstDay?dateLabel(firstDay):form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{platformSummary&&<span className="content-platform-meta">{Array.from(new Set(platformSummary.split(','))).map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
+   <DialogDescription>{entry.record.id||'New content'} · Content{form['Assigned To']?' · '+form['Assigned To']:''}<span className="studio-entity-dates">{owed?bangkokLabel(owed.at):firstDay?dateLabel(firstDay):form['Publish Date']?dateLabel(form['Publish Date']):'No publish date'}</span>{platformSummary&&<span className="content-platform-meta">{Array.from(new Set(platformSummary.split(','))).map(name=><span key={name.trim()}>{name.trim()}</span>)}</span>}</DialogDescription>
    <button type="button" className={'content-progress-button'+(status.quiet?' content-progress-muted':'')} onClick={()=>selectTab('Tasks')}>
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
@@ -168,6 +238,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       <div className="content-plan-row">{publishSetup.map(render)}{fields.filter(f=>['Project','Content Type','Assigned by'].includes(f.name)||(!entry.record.id&&f.name==='Platform')).map(render)}</div>
       {otherMediaLinks.map(render)}
      </section>
+     {missingDestination&&<p className="content-help" role="status">The destination in this link is no longer on this content{draft.current?'. Showing '+destinationName(draft.current)+' instead.':'.'}</p>}
      {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:scoped?<DestinationVersions projectOnly content={entry.record.id} draft={draft} canEdit={canEdit} originalBrief={form['Brief or Raw Assets Link']||''} />:<MetaPublishing onPermission={setCanPublish} onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
      <section className="content-card content-plan-row">{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</section>
      {creative.filter(field=>!['Final URL','Words on Images/Videos','Brief or Raw Assets Link'].includes(field.name)).map(render)}
@@ -177,8 +248,16 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
    {!scoped&&<Tabs.Content forceMount value="Creators" className="content-workspace-panel"><ContentRelations form={form} onSet={onSet} canEdit={canEdit}/></Tabs.Content>}
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
     {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} waiting on earlier tasks`].filter(Boolean).join(' · ')}</p>}
-    {taskContent}
-   </Tabs.Content>
+     <TaskDeadlineContext.Provider value={{enabled:!!deadlines&&!!entry.record.id,deadline:entry.record.id?deadlineSlot:undefined,rules:deadlines?.rules||[],list:savedPosts?savedSchedule:schedule,writable:!!deadlines?.writable&&canEdit,busy:ruleBusy,save:saveRule}}>
+      {entry.record.id&&<PublishingSchedule list={schedule} canEdit={canEdit} legacyDate={form['Publish Date']} onEdit={editSchedule}/>}
+      {ruleError&&<p className="studio-error" role="alert">{ruleError}</p>}
+      {moved.length>0&&<div className="publish-change is-quiet" role="status"><strong>Task deadlines recalculated from the new publishing time</strong><ul>{moved.map(change=><li key={change.id} className={change.overdue?'is-overdue':undefined}>{change.title} · {change.from?dateLabel(change.from):'No date'} → {dateLabel(change.to)}{change.overdue?' · now overdue':''}</li>)}</ul></div>}
+      {pending.length>0&&!applying&&<div className="publish-change" role="status"><strong>{pending.length} task {pending.length===1?'deadline no longer matches':'deadlines no longer match'} the publishing schedule</strong><ul>{pending.map(change=><li key={change.id} className={change.overdue?'is-overdue':undefined}>{change.title} · {change.from?dateLabel(change.from):'No date'} → {dateLabel(change.to)}{change.overdue?' · would be overdue':''}</li>)}</ul><div className="publish-change-actions">{canEditTasks?<Button type="button" size="sm" variant="outline" onClick={()=>void applyDeadlines()}>Update task deadlines</Button>:<span>Ask someone who can edit tasks to update them.</span>}</div></div>}
+      {!!effect?.review.length&&<div className="publish-change" role="status"><strong>{effect.review.length} relative {effect.review.length===1?'deadline needs':'deadlines need'} review</strong><span>{effect.review.map(task=>task.title).join(', ')} · the publishing time they follow is gone. Their saved dates are kept.</span></div>}
+      {!!effect?.late.length&&<div className="publish-change" role="status"><strong>{effect.late.length} task {effect.late.length===1?'deadline falls':'deadlines fall'} after publishing</strong><span>{effect.late.map(task=>task.title).join(', ')}</span></div>}
+      {taskContent}
+     </TaskDeadlineContext.Provider>
+    </Tabs.Content>
    <Tabs.Content value="Performance" className="content-workspace-panel">
     <ContentPerformance entry={entry} data={data} onPerformance={onPerformance}/>
    </Tabs.Content>
