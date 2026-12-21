@@ -1208,6 +1208,13 @@ body.hp-searching .chat .chat-open {
   perspective: 1100px;
   perspective-origin: 50% 60%;
 }
+/* Photographs wait unseen until the ring has placed them: no jump from a row into the ring. */
+.ring-wait:not(.motion) .hp-ring {
+  visibility: hidden;
+}
+.motion .hp-ring img:not([style*="opacity"]) {
+  opacity: 0;
+}
 .motion .hp-ring img {
   position: absolute;
   left: 0;

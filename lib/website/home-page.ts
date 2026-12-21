@@ -13,6 +13,8 @@ const photo = (src: string, width = 750, cls = "") => `<img loading="lazy" decod
 const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
 const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
 
+/** Until home.js lays the hero photographs out as a ring, they wait unseen, so they do not jump from a row into the ring. If the script never comes, they show as a row after four seconds. */
+const RING_WAIT = `(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-height: 559px)").matches)return;d.classList.add("ring-wait");setTimeout(function(){d.classList.remove("ring-wait")},4000)})()`;
 /** Arrows beside a sideways row, shown by home.js only while there is more to see that way. */
 const railArrows = () => `<button type="button" class="hp-go is-back" aria-label="Previous" hidden>${icon("arrow")}</button><button type="button" class="hp-go" aria-label="Next" hidden>${icon("arrow")}</button>`;
 
@@ -108,7 +110,7 @@ function contact(ctx: RenderContext) {
 const dock = (ctx: RenderContext) => `<div class="hp-dock"><a class="hp-dock-bar" href="${link(ctx, "/trips")}" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hp-search"><span class="hp-dock-part">${icon("pin")}What or where</span><span class="hp-dock-part is-wide">${icon("compass")}Region</span><span class="hp-dock-part is-wide">${icon("calendar")}Travel date</span><span class="hp-dock-go">${icon("search")}<span>Find experiences</span></span></a></div>
 <div id="hp-search" class="hp-search" role="dialog" aria-modal="true" aria-label="Find experiences" hidden><button type="button" class="hp-search-close" aria-label="Close">${icon("close")}</button><div class="hp-search-in"><h2>Where do you want to go?</h2>${finder(ctx)}<p>Suggested activities</p><div class="hp-search-acts">${offered(ctx.site.trips).slice(0, 10).map((a) => `<a href="${link(ctx, "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))}">${esc(a.names[ctx.lang || "en"])}</a>`).join("")}</div></div></div>`;
 
-export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}"><div class="hp">${hero(ctx)}
+export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}"><script>${RING_WAIT}</script><div class="hp">${hero(ctx)}
 <section class="hp-ab" data-stage="ab"><div class="hp-pin">${experiences(ctx)}${destinations(ctx)}<canvas class="hp-morph" aria-hidden="true"></canvas></div></section>
 <section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx)}</div></section>
 ${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}" defer></script>`;
