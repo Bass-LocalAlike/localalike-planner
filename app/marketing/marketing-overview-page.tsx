@@ -1,5 +1,5 @@
 "use client";
-import {FeedPost} from '@/app/studio/post-card';
+import {FeedPost,feedHref} from '@/app/studio/post-card';
 import {useEffect,useRef,useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 import type {WorkFeed,WorkItem} from '@/lib/work/model';
@@ -28,7 +28,7 @@ function openRecord(href:string){
  window.history.pushState({},'',href);window.dispatchEvent(new PopStateEvent('popstate'));
 }
 function List({rows,empty='No items'}:{rows?:Row[];empty?:string}){
- return <div className="mo-list">{!rows?'Unavailable':!rows.length?empty:rows.map((r,i)=><button key={i} onClick={()=>openRecord(r.href)}>{r.post?<FeedPost item={r.post} detail={r.detail}/>:<span><b>{r.title}</b><small>{r.detail}</small></span>}{r.progress!=null&&<span className="mo-progress"><progress value={r.progress} max={100}/>{r.progress}%</span>}<span aria-hidden>›</span></button>)}</div>
+ return <div className="mo-list">{!rows?'Unavailable':!rows.length?empty:rows.map((r,i)=><button key={i} onClick={event=>openRecord(feedHref(r.href,r.post,event))}>{r.post?<FeedPost item={r.post} detail={r.detail}/>:<span><b>{r.title}</b><small>{r.detail}</small></span>}{r.progress!=null&&<span className="mo-progress"><progress value={r.progress} max={100}/>{r.progress}%</span>}<span aria-hidden>›</span></button>)}</div>
 }
 function chart(points:{date:string;amount:number}[]){
  const max=Math.max(1,...points.map(p=>p.amount));
