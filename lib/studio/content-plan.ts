@@ -10,7 +10,7 @@ export function missingForPost(v:Destination){
  return missing;
 }
 export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string;approved?:number}[],revision?:number){
- const posts:{channel:string;at:number;auto:boolean;approved?:boolean;ready:boolean;error:boolean;posted:boolean;reason:string}[]=[];
+ const posts:{id:string;account:string;channel:string;at:number;auto:boolean;approved?:boolean;ready:boolean;error:boolean;posted:boolean;reason:string}[]=[];
  const dates=new Set<string>(),alerts:{at:number;message:string}[]=[];
  for(const v of versions){
   const job=jobs.find(j=>j.id===v.id),at=job?.at||v.plannedAt||0;
@@ -20,7 +20,7 @@ export function contentPlan(versions:Destination[],jobs:{id:string;at:number;sta
   const error=['failed','uncertain','blocked'].includes(job?.status||'');
   const approved=Boolean(revision && v.approvedRevision===revision && v.assets?.length && !missing.length);
   const ready=Boolean((revision===undefined||approved)&&at&&job?.approved&&job.status==='ready'&&!missing.length);
-  posts.push({channel:v.channel,at,auto:Boolean(v.pageId||job),posted,approved,ready,error,
+  posts.push({id:v.id,account:v.account||'',channel:v.channel,at,auto:Boolean(v.pageId||job),posted,approved,ready,error,
    reason:error?'Check publishing':missing.length?'Missing '+missing.join(', '):ready&&at>0?'Scheduled':'Awaiting scheduling'});
   if(!at||posted)continue;
   if(missing.length||job?.status==='failed'||!job)alerts.push({at,message:v.channel+' · '+(job?.status==='failed'?'Publishing failed':missing.length?'Missing '+missing.join(', '):'Planned time passed. Check publishing')});

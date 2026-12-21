@@ -36,6 +36,8 @@ const DASHBOARD_PATHS = new Set([
   "assets",
   "connections",
   "roles",
+  "people",
+  "hr-management",
   "privacy",
   "terms",
   "data-deletion",

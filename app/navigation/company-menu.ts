@@ -21,7 +21,7 @@ export const futurePages=[
  ['Invoices & Payments','/invoices-payments','finance.invoices','Track invoices and payment status alongside your accounting system.'],
  ['Bank Transfers','/bank-transfers','website.bookings','See what online payments brought in and send the balance to the company bank account.'],
  ['Employee Directory','/employee-directory','people.directory','Find colleagues, departments and contact information.'],
- ['Leave Requests','/leave-requests','people.leave','Manage leave requests and team availability.'],
+ ['HR Management','/hr-management','people.leave','A centralized workspace for HR services and employee management is being prepared.'],
  ['SOPs & Policies','/sops-policies','resources.policies','Find approved company procedures and policies.'],
  ['Shared Documents','/shared-documents','resources.documents','Find company reference documents and shared resources.'],
 ] as const;
@@ -32,7 +32,7 @@ export const COMPANY_MENU=[
  {id:'inbox',label:'Inbox',icon:MessagesSquare,description:'Notifications & handovers',items:[['Inbox','Inbox',MessagesSquare]]},
  {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Company overview',ChartNoAxesCombined],['Executive Work Hub','Work hub',ClipboardList],['Executive Decisions','Executive decisions',FileCheck2]]},
  {id:'marketing',label:'Marketing',icon:Megaphone,description:'Plan, create & coordinate',items:[['Marketing Overview','Overview',LayoutDashboard],['Marketing Work Hub','Work hub',ClipboardList],['Studio','Studio',CalendarDays],['Task Management','Tasks',ListTodo],['Projects & Campaigns','Projects & campaigns',Target],['Exhibitions & Booths','Exhibitions & booths',Store],['Join Tour','Join tours',TicketsPlane],['Long-Term Partnerships','Partnerships',Handshake],['Assets','Assets',Images],['Ideation','Ideas',Lightbulb],['Advertisement','Advertising',Megaphone],['Chats','Chats',MessagesSquare],['Comments','Comments',MessageSquareText],['Operation Log','Operation log',History],['Performance','Performance',ChartColumn],['KPI Performance','KPI performance',Target],['Reports','Reports',FileChartColumn],['UGC Management','Creators & UGC',Camera],['Competition','Competition',ScanSearch],['Website','Website manager',Globe],['Engagement','Engagement',HeartHandshake]]},
- {id:'central',label:'Central Team',icon:Users,description:'Company support & shared services',items:[['Central Overview','Overview',LayoutDashboard],['Central Work Hub','Work hub',ClipboardList],['Company Support','Company support',HeartHandshake],['Team Management','Team management',Users],['Employee Directory','Employee directory',ContactRound],['Leave Requests','Leave requests',CalendarCheck],['SOPs & Policies','SOPs & policies',ShieldCheck],['Shared Documents','Shared documents',FolderOpen]]},
+ {id:'central',label:'Central Team',icon:Users,description:'Company support & shared services',items:[['Central Overview','Overview',LayoutDashboard],['Central Work Hub','Work hub',ClipboardList],['Company Support','Company support',HeartHandshake],['HR Management','HR management',CalendarCheck],['Team Management','Team management ↗',Users],['Employee Directory','Employee directory',ContactRound],['SOPs & Policies','SOPs & policies',ShieldCheck],['Shared Documents','Shared documents',FolderOpen]]},
  {id:'sales',label:'Sales',icon:ChartNoAxesCombined,description:'Customers, opportunities & bookings',items:[['Sales Performance','Overview & targets',ChartColumn],['Sales Work Hub','Work hub',ClipboardList],['Sales Pipeline','Sales pipeline',Workflow],['Leads','Leads',ContactRound],['Customers & Contacts','Customers & contacts',ContactRound],['Proposals & Quotations','Proposals & quotations',FileCheck2],['Bookings','Bookings',TicketsPlane]]},
  {id:'operations',label:'Operations',icon:Building2,description:'Itineraries, tours & delivery',items:[['Operations Overview','Overview',LayoutDashboard],['Operations Work Hub','Work hub',ClipboardList],['Itinerary','Itinerary management',Route],['Operations Itinerary','Operations itinerary',Route],['Tour Calendar','Tour calendar',CalendarDays],['Operation','Tour operations',ClipboardList],['Bookings & Departures','Bookings & departures',PlaneTakeoff],['Suppliers & Communities','Suppliers & communities',MapPinned],['Issues & Incidents','Issues & incidents',TriangleAlert]]},
  {id:'finance',label:'Finance',icon:Wallet,description:'Budgets, expenses & payments',items:[['Finance Work Hub','Work hub',ClipboardList],['Budgets','Budgets',Wallet],['Expenses & Reimbursements','Expenses & reimbursements',Receipt],['Invoices & Payments','Invoices & payments',NotebookPen],['Bank Transfers','Bank transfers',Banknote]]},
@@ -41,7 +41,7 @@ export const COMPANY_MENU=[
  {id:'projects',label:'Project Teams',icon:BriefcaseBusiness,description:'Project planning & handovers',items:[['Project Management','Projects',BriefcaseBusiness],['Project Performance','Project portfolio',ChartColumn],['Project Work Hub','Work hub',ClipboardList],['Project Reports','Reports',FileChartColumn],['Marketing Tracks','Marketing tracks',Target]]},
  {id:'tools',label:'Tools',icon:Wrench,description:'Shared utilities for everyone',items:[['Link Tracker','Links & QR',Link2]]},
  {id:'ai',label:'AI Office',icon:Bot,description:'Coordinators & agents',items:[['AI Workforce','AI Office',Bot]]},
- {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','Roles & access',KeyRound],['Connections','Connections',Plug]]},
+ {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','People & access',KeyRound],['Connections','Connections',Plug]]},
 ] as const;
 export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
 export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
@@ -77,14 +77,14 @@ export const SIDEBAR_SECTIONS=[
  {id:'central',tier:'departments',label:'Central Team',icon:Users,groups:['central']},
  {id:'products',tier:'departments',label:'Products',icon:Store,groups:['local-aroi','local-alot']},
  {id:'executive',tier:'management',label:'Company Overview',icon:Crown,groups:['executive']},
- {id:'people',tier:'management',label:'People',icon:ContactRound,groups:[]},
+ {id:'people',tier:'management',label:'HR',icon:ContactRound,groups:[]},
  {id:'workspace',tier:'management',label:'Settings',icon:Settings2,groups:['ai','settings']},
 ] as const;
 /** What a person does first comes first: their tasks, what reached them, what they asked for, what waits on their decision. */
 const MY_WORK_ORDER=['My Tasks','My Team Tasks','Inbox','My Requests','Assign Work','My Approvals'];
 type MenuItem=(typeof MENU_ITEMS)[number];
 /** Pages shown under a section other than their department's. */
-const SIDEBAR_PAGE_SECTION:Record<string,string>={Website:'website','Team Management':'people','Employee Directory':'people','Leave Requests':'people'};
+const SIDEBAR_PAGE_SECTION:Record<string,string>={Website:'website','Team Management':'people','Employee Directory':'people','HR Management':'people'};
 export function sidebarSectionId(item:{page:string;groupId:string}){return SIDEBAR_PAGE_SECTION[item.page]||SIDEBAR_SECTIONS.find(section=>(section.groups as readonly string[]).includes(item.groupId))?.id||'workspace';}
 export function sidebarSectionFor(page:string){const item=MENU_ITEMS.find(entry=>entry.page===page);return SIDEBAR_SECTIONS.find(section=>section.id===(item?sidebarSectionId(item):'marketing'))!;}
 export function sidebarSections(items:readonly MenuItem[]){

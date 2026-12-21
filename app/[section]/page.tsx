@@ -10,7 +10,7 @@ const sections = {
   projects: "Projects & Campaigns",
   exhibitions: "Exhibitions & Booths",
   tasks: "Task Management",
-  team: "Team Management",
+  people: "Team Management",
   "operation-log": "Operation Log",
   engagement: "Engagement",
   reports: "Reports",
@@ -33,7 +33,6 @@ const sections = {
   comments: "Comments",
   assets: "Assets",
   connections: "Connections",
-  roles: "Roles",
   "project-performance": "Project Performance",
   operation: "Operation",
   "operations-itinerary":"Operations Itinerary",
@@ -55,6 +54,10 @@ export default async function DashboardSection({
   if(section==="planner")redirect("/studio?types=Content");
   if(section==="tasks")redirect("/studio?types=Tasks");
   if(section==="calendar")redirect("/studio");
+  // One People & Access workspace. Old addresses keep working and open the matching tab.
+  if(section==="roles")redirect("/people?tab=access");
+  if(section==="team")redirect("/people");
+  if(section==="leave-requests")redirect("/hr-management");
   const initialPage = sections[section as keyof typeof sections] || futurePages.find(([,path])=>path==="/"+section)?.[0];
   if (!initialPage) notFound();
   return <Dashboard initialPage={initialPage} />;
