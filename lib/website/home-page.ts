@@ -13,6 +13,9 @@ const photo = (src: string, width = 750, cls = "") => `<img loading="lazy" decod
 const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
 const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
 
+/** Arrows beside a sideways row, shown by home.js only while there is more to see that way. */
+const railArrows = () => `<button type="button" class="hp-go is-back" aria-label="Previous" hidden>${icon("arrow")}</button><button type="button" class="hp-go" aria-label="Next" hidden>${icon("arrow")}</button>`;
+
 function hero(ctx: RenderContext) {
   const s = ctx.site.settings, saved = (s.heroPhotos?.length ? s.heroPhotos : HERO_PHOTOS).filter(safeImage);
   // The circle needs about ten photos to look whole; a shorter list goes round again.
@@ -30,7 +33,7 @@ function experiences(ctx: RenderContext) {
   const order = [...soon.map((s) => s.trip), ...trips.filter((t) => !soon.some((s) => s.trip === t))];
   return `<div class="hp-layer hp-exp"><span id="experiences" class="hp-mark"></span><div class="hp-wrap hp-head"><h2>What would you like to experience?</h2>${viewAll(ctx, "/trips")}</div>
 <nav class="hp-row hp-tabs" aria-label="Suggested activities">${tab("", "All", "/trips", true)}${soon.length ? tab("soon", "Departing soon", "/trips") : ""}${acts.map(({ a }) => tab(a.id, esc(a.names[ctx.lang || "en"]), "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))).join("")}</nav>
-<ul class="hp-row hp-cards">${order.map((trip) => { const date = nextDate(trip, ctx.today); return `<li data-acts="${[...activitiesOf(trip)].join(" ")}${date ? " soon" : ""}" data-province="${provinceOf(trip)?.id || ""}">${tripCard(ctx, trip)}${date ? `<span class="hp-when">${icon("calendar")}${esc(dayLabel(date, ctx.lang))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+<div class="hp-rail"><ul class="hp-row hp-cards">${order.map((trip) => { const date = nextDate(trip, ctx.today); return `<li data-acts="${[...activitiesOf(trip)].join(" ")}${date ? " soon" : ""}" data-province="${provinceOf(trip)?.id || ""}">${tripCard(ctx, trip)}${date ? `<span class="hp-when">${icon("calendar")}${esc(dayLabel(date, ctx.lang))}</span>` : ""}</li>`; }).join("")}</ul>${railArrows()}</div></div>`;
 }
 
 const SHOWN = 4;
@@ -92,7 +95,7 @@ function strips(ctx: RenderContext) {
 
 function worth(ctx: RenderContext) {
   const list = ctx.site.posts.filter((p) => ["story", "news"].includes(topicOf(p)) && safeImage(p.image)).slice(0, 8);
-  return list.length ? `<section class="hp-sec" data-reveal><div class="hp-wrap hp-head"><h2>Worth to know</h2>${viewAll(ctx, "/update")}</div><ul class="hp-row hp-reads">${list.map((p) => `<li><a href="${link(ctx, "/update/" + p.slug)}">${photo(p.image)}<span><small>${esc(postDate(p.date, ctx.lang))}</small><strong>${esc(p.title)}</strong><em>Read more ${icon("arrow")}</em></span></a></li>`).join("")}</ul></section>` : "";
+  return list.length ? `<section class="hp-sec" data-reveal><div class="hp-wrap hp-head"><h2>Worth to know</h2>${viewAll(ctx, "/update")}</div><div class="hp-rail"><ul class="hp-row hp-reads">${list.map((p) => `<li><a href="${link(ctx, "/update/" + p.slug)}">${photo(p.image)}<span><small>${esc(postDate(p.date, ctx.lang))}</small><strong>${esc(p.title)}</strong><em>Read more ${icon("arrow")}</em></span></a></li>`).join("")}</ul>${railArrows()}</div></section>` : "";
 }
 
 function contact(ctx: RenderContext) {
