@@ -15,7 +15,7 @@ const redirect = (location: string, cookies: string[] = []) => {
  */
 export async function POST(request: Request) {
   const sent = request.headers.get("origin");
-  if (sent && sent !== siteOrigin(request).origin) return redirect(backToTrip(request, null, "invalid"));
+  if (sent !== siteOrigin(request).origin) return redirect(backToTrip(request, null, "invalid"));
   if (!/^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(request.headers.get("content-type") || "")) return redirect(backToTrip(request, null, "invalid"));
   const form = await request.formData().catch(() => null);
   if (!form) return redirect(backToTrip(request, null, "invalid"));

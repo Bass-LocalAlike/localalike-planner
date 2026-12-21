@@ -7,6 +7,7 @@ const WEBSITE_HOST = "www2.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
 // Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
 const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
+const SITE_FILES = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.svg", "/apple-touch-icon.png"]);
 const DASHBOARD_PATHS = new Set([
   "studio",
   "projects",
@@ -39,16 +40,38 @@ const DASHBOARD_PATHS = new Set([
   "data-deletion",
 ]);
 
+// A request that changes something must come from our own pages. See guardApi below.
+const TOKEN_COOKIE = "__Host-la-token";
+const TOKEN_HEADER = "x-la-token";
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+// Pages that were open before this was released do not send the token yet. From this moment (24 December 2026,
+// 00:00 in Bangkok) it is required.
+const TOKEN_REQUIRED_FROM = Date.UTC(2026, 11, 23, 17);
+
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
 
+  if (pathname.startsWith("/api/") || pathname === "/mcp") {
+    // The website's own API answers only where the website is; the old address keeps the one Google return path.
+    if (pathname.startsWith("/api/site/") && !SITE_HOSTS.has(host) && !LOCAL_HOSTS.has(host) && !(host === PLANNER_HOST && pathname === "/api/site/google")) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+    const response = guardApi(request, host, pathname) || NextResponse.next();
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    response.headers.set("Strict-Transport-Security", SECURITY_HEADERS["Strict-Transport-Security"]);
+    return response;
+  }
+  // Only this file may say that a page is public or where sign-in returns to. A caller's own copy is dropped.
+  const trusted = new Headers(request.headers);
+  trusted.delete("x-public-project-view");
+  trusted.delete("x-dashboard-return-to");
+
   if (SITE_HOSTS.has(host)) {
-    // Static files are served as they are; every other path is a page of the public website.
-    const isFile = pathname.startsWith("/site-assets/") || /\.[a-z0-9]{2,5}$/i.test(pathname);
+    // Our own files are served as they are; every other path is a page of the public website, so a wrong
+    // address gets the website's own "not found" page and never the back office's.
+    const isFile = /^\/(?:site-assets|brand|_next)\//.test(pathname) || SITE_FILES.has(pathname);
     const destination = request.nextUrl.clone();
     if (!isFile && pathname !== "/site" && !pathname.startsWith("/site/")) destination.pathname = `/site${pathname === "/" ? "" : pathname}`;
-    const response = isFile ? NextResponse.next() : NextResponse.rewrite(destination);
+    const response = isFile ? NextResponse.next({ request: { headers: trusted } }) : NextResponse.rewrite(destination, { request: { headers: trusted } });
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
     return response;
   }
@@ -68,7 +91,7 @@ export function proxy(request: NextRequest) {
     if (segments.length === 1 && first !== "go") {
       const destination = request.nextUrl.clone();
       destination.pathname = `/go/${segments[0]}`;
-      return NextResponse.rewrite(destination);
+      return NextResponse.rewrite(destination, { request: { headers: trusted } });
     }
   }
 
@@ -84,17 +107,49 @@ export function proxy(request: NextRequest) {
   if ((host === PLANNER_HOST || host === OFFICE_HOST) && !isFile && (pathname === "/site" || pathname.startsWith("/site/"))) {
     return moved(`https://${WEBSITE_HOST}${pathname.slice("/site".length) || "/"}${search}`);
   }
-  // Every other page of the old address is the same page on the back office. /api is not matched here, so
+  // Every other page of the old address is the same page on the back office. /api was answered above, so
   // sign-in answers, payment notices and schedules that still call the old address keep working.
   if (host === PLANNER_HOST && !isFile) return moved(`https://${OFFICE_HOST}${pathname}${search}`);
 
-  const requestHeaders = new Headers(request.headers);
+  const requestHeaders = trusted;
   requestHeaders.set("x-public-project-view", /^(?:\/shared\/|\/ugc\/report\/)[a-f0-9]{64}\/?$/i.test(pathname)||pathname==='/share'||pathname.startsWith('/share/')||pathname==='/sign-in'?"1":"0");
   requestHeaders.set("x-dashboard-return-to", `${pathname}${search}`);
   const response=NextResponse.next({request:{headers:requestHeaders}});
   if(requestHeaders.get("x-public-project-view")==="1"){response.headers.set("Referrer-Policy","no-referrer");response.headers.set("Cache-Control","no-store, private");response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");}
   for(const [name,value] of Object.entries(SECURITY_HEADERS)){if(!response.headers.has(name))response.headers.set(name,value);}
+  // The token our own pages send back with every change. Only this exact host can set or read it.
+  if (request.method === "GET" && !isFile && (request.cookies.get(TOKEN_COOKIE)?.value || "").length < 32) {
+    const value = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    response.cookies.set({ name: TOKEN_COOKIE, value, path: "/", secure: true, sameSite: "lax", httpOnly: false, maxAge: 60 * 60 * 24 * 90 });
+  }
   return response;
+}
+
+const refused = (error: string) => NextResponse.json({ error }, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+/**
+ * Every API request that changes something is checked here, before its route runs.
+ * 1. A browser says which site sent the request. Another site is refused, so no other website can act with a
+ *    visitor's sign-in.
+ * 2. A request that carries cookies must also repeat the token our own pages hold. Another site cannot read it.
+ * Callers without cookies (Stripe, the schedulers) are not signed in to anything here; their routes check their
+ * own secrets. Sign-in has its own token, the website's forms cannot send a header, and /mcp is called by tools
+ * rather than pages, so those three rely on 1.
+ */
+function guardApi(request: NextRequest, host: string, pathname: string) {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return null;
+  const origin = request.headers.get("origin");
+  if (origin) {
+    let from = "";
+    try { from = new URL(origin).hostname.toLowerCase(); } catch { /* "null" and anything unreadable is not ours */ }
+    if (from !== host) return refused("This action can only be done from our own pages.");
+  }
+  if (request.headers.get("sec-fetch-site") === "cross-site") return refused("This action can only be done from our own pages.");
+  if (!request.headers.get("cookie") || pathname.startsWith("/api/auth/") || pathname.startsWith("/api/site/") || pathname === "/mcp") return null;
+  if (LOCAL_HOSTS.has(host) || Date.now() < TOKEN_REQUIRED_FROM) return null;
+  const token = request.cookies.get(TOKEN_COOKIE)?.value || "", sent = request.headers.get(TOKEN_HEADER) || "";
+  if (token.length < 32 || sent !== token) return refused("Please reload this page, then try again.");
+  return null;
 }
 
 function moved(to: string) {
@@ -123,10 +178,13 @@ const CONTENT_SECURITY_POLICY=[
 const SECURITY_HEADERS:Record<string,string>={
   "X-Frame-Options":"SAMEORIGIN",
   "X-Content-Type-Options":"nosniff",
+  // Every address here is served over https only.
+  "Strict-Transport-Security":"max-age=31536000",
+  "Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=()",
   "Referrer-Policy":"strict-origin-when-cross-origin",
   "Content-Security-Policy-Report-Only":CONTENT_SECURITY_POLICY,
 };
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.svg).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.svg).*)"],
 };

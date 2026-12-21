@@ -44,6 +44,12 @@ export const viewport: Viewport = {
   themeColor: [{media: "(prefers-color-scheme: light)", color: "#ffffff"}, {media: "(prefers-color-scheme: dark)", color: "#000000"}],
 };
 
+/**
+ * Every change our pages send to /api repeats the token held in a cookie only this host can read (proxy.ts checks it).
+ * It runs before any other script, so no request leaves without it.
+ */
+const API_TOKEN_SCRIPT=`(()=>{const send=window.fetch;window.fetch=function(input,init){try{const req=typeof Request!=='undefined'&&input instanceof Request?input:null,method=String((init&&init.method)||(req&&req.method)||'GET').toUpperCase(),url=new URL(req?req.url:String(input),location.href);if(url.origin===location.origin&&method!=='GET'&&method!=='HEAD'){const found=document.cookie.match(/(?:^|; )__Host-la-token=([^;]+)/);if(found){const headers=new Headers((init&&init.headers)||(req?req.headers:undefined));headers.set('x-la-token',found[1]);init=Object.assign({},init,{headers})}}}catch(e){}return send.call(this,input,init)}})()`;
+
 /** Authentication still gates children; only the public loading illustration streams first. */
 async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
  const requestHeaders=await headers();
@@ -55,5 +61,5 @@ async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
 }
 
 export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
- return <html lang="en" suppressHydrationWarning><body className="antialiased"><AppearanceProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense></AppearanceProvider></body></html>;
+ return <html lang="en" suppressHydrationWarning><body className="antialiased"><script dangerouslySetInnerHTML={{__html:API_TOKEN_SCRIPT}}/><AppearanceProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense></AppearanceProvider></body></html>;
 }

@@ -43,7 +43,7 @@
     "test:unified-project-ui": "node tests/unified-project-ui.mjs",
     "test:kpi-records-ui": "node tests/kpi-records-ui.mjs",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
-    "check:cloudflare": "npm run check && node tests/site-journey.cjs && npm run build:cloudflare",
+    "check:cloudflare": "npm run check && node tests/site-journey.cjs && node tests/api-guard.mjs && npm run build:cloudflare",
     "precheck:cloudflare": "node -e \"require('fs').mkdirSync('node_modules/.cache',{recursive:true})\""
   },
   "dependencies": {
