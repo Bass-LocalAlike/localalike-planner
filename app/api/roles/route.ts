@@ -6,15 +6,21 @@ import {matchTeamAccess,type TeamIdentity} from "@/lib/team-directory";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { forgetMember, listMembers, OWNER_EMAIL, pageAccess } from "@/lib/access";
+import { forgetMember, getRole, listMembers, OWNER_EMAIL, pageAccess } from "@/lib/access";
+import {accessRefusal,accessChanges,draftOf,type AccessDraft} from "@/lib/people/model";
+import {accessView} from "@/lib/people/directory";
+import {audit} from "@/lib/people/store";
 import { PAGE_KEYS, ROLE_PRESETS, permissionsFor, type PagePermission, type PermissionMap } from "@/lib/page-permissions";
 
 async function manager() {
   const user = await getChatGPTUser();
   if (!user) return null;
   const permission=await pageAccess(user.email,"settings.roles");
-  return permission.edit ? user : null;
+  return permission.edit ? {...user,actor:{email:user.email,role:await getRole(user.email),permissions:permission.permissions}} : null;
 }
+// Every access change is written to the People & Access history. A failed write never blocks the change it describes.
+const record=(actor:string,subject:string,summary:string,before?:unknown,after?:unknown)=>audit(actor,subject,'access',summary,before,after).catch(()=>{});
+const snapshot=(m?:{role:string;permissions:Record<string,string>;projectIds?:string[]|null;directProjects?:string[]}|null)=>m?{role:m.role,pages:Object.fromEntries(Object.entries(m.permissions).filter(([,level])=>level!=='none')),projectIds:m.projectIds??null,directProjects:m.directProjects||[]}:null;
 
 async function directory(){const source=await callStudio({action:"v4.teamDirectory"}) as unknown as {people:TeamIdentity[]};return matchTeamAccess(source.people,await listMembers());}
 
@@ -45,6 +51,8 @@ export async function POST(request: Request) {try{
   const existing=await listMembers(),prior=existing.find(m=>m.email===email);
   if(body.directProject!==undefined){
    const id=body.directProject;
+   const refused=accessRefusal(user.actor,OWNER_EMAIL,{email,role:prior?.role},null);
+   if(refused)return NextResponse.json({error:refused},{status:403});
    if(typeof id!=='string'||!/^PRJ[\w-]+$/.test(id)||(!body.removeDirect&&prior&&(prior.role==='admin'||prior.projectIds?.includes(id)||conflictingEditorRights(prior.permissions))))return NextResponse.json({error:'Check the member and project scope.'},{status:400});
    const ds=await callStudio({action:'v4.studio',sheets:['Project'],currentUserEmail:user.email}) as any;
    if(ds.tables.Project.rows.filter((r:any)=>r.id===id).length!==1)return NextResponse.json({error:'Project unavailable.'},{status:400});
@@ -59,6 +67,7 @@ export async function POST(request: Request) {try{
     await env.DB!.prepare('INSERT INTO members (email,role,permissions_json,added_by,created_at,updated_at) VALUES (?,?,?,?,?,?)').bind(email,'custom',JSON.stringify({...permissionsFor('custom'),__projectIds:[],__directProjects:[...ids]}),user.email,stamp,stamp).run();
    forgetMember(email);
    if(!saved.meta.changes)return NextResponse.json({error:'Access changed. Reload.'},{status:409});
+   await record(user.email,email,(body.removeDirect?'Restricted project editing removed: ':'Restricted project editing granted: ')+id,{directProjects:[...(data.__directProjects||[])]},{directProjects:[...ids]});
    return NextResponse.json({ok:true,members:await directory()});
   }
   const scope=projects===undefined?(prior?.projectIds??null):projects===null?null:[...new Set(projects)];
@@ -68,10 +77,14 @@ export async function POST(request: Request) {try{
    if(scope.some(id=>data.tables.Project.rows.filter((r:any)=>r.id===id).length!==1))return NextResponse.json({error:'A selected project is missing or duplicated.'},{status:400});
   }
   const permissions=scopedPermissions(permissionsFor(role,supplied),scope);
+  const next:AccessDraft={enabled:body?.enabled!==false,role:role as AccessDraft['role'],permissions:permissionsFor(role,supplied),projectIds:scope};
+  const refused=accessRefusal(user.actor,OWNER_EMAIL,{email,role:prior?.role},next);
+  if(refused)return NextResponse.json({error:refused},{status:403});
+  const was=draftOf(prior?accessView(prior):undefined),changes=accessChanges(was,next);
   if(prior?.directProjects?.length&&conflictingEditorRights(permissions))return NextResponse.json({error:"Remove restricted editing before granting broader access."},{status:409});
   // Identity must exist before access is saved. This never changes an existing profile or other users' permissions.
   await callStudio({action:'v4.ensureTeamMember',email,name:body?.name||email,actorEmail:user.email,requestId:requestId+':member'});
-  if(body?.enabled===false){await env.DB!.prepare('DELETE FROM members WHERE email = ?').bind(email).run();forgetMember(email);return NextResponse.json({ok:true,members:await directory()});}
+  if(body?.enabled===false){await env.DB!.prepare('DELETE FROM members WHERE email = ?').bind(email).run();forgetMember(email);if(prior)await record(user.email,email,'Sign-in removed',snapshot(prior),null);return NextResponse.json({ok:true,members:await directory()});}
   // Use the existing per-project KPI grant service; no new global role or backend bypass.
   if(scope!==null)for(const projectId of scope)await callStudio({action:'kpi.setAccess',actorEmail:user.email,requestId:requestId+':project:'+projectId,projectId,email,role:permissions['marketing.projects']==='edit'?'editor':'viewer'});
   const financeRead=prior?.projectFinanceRead?.filter(id=>scope?.includes(id)&&!prior.directProjects?.includes(id))||[];
@@ -81,6 +94,7 @@ export async function POST(request: Request) {try{
   await env.DB!.prepare("INSERT INTO members (email, role, permissions_json, added_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, added_by = excluded.added_by, updated_at = excluded.updated_at")
     .bind(email, scope===null?role:'custom', JSON.stringify(stored), user.email, now, now).run();
   forgetMember(email);
+  if(changes.length)await record(user.email,email,(prior?'Access changed: ':'Access granted: ')+changes.slice(0,6).map(change=>change.label+' '+change.before+' → '+change.after).join('; ')+(changes.length>6?' and '+(changes.length-6)+' more':''),snapshot(prior),snapshot({role:scope===null?role:'custom',permissions,projectIds:scope,directProjects:prior?.directProjects}));
   return NextResponse.json({ ok: true, members: await directory() });
 }catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Could not save access"},{status:502});}}
 
@@ -89,6 +103,10 @@ export async function DELETE(request: Request) {try{
   if (!user) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
   const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() ?? "";
   if (!email || email === OWNER_EMAIL) return NextResponse.json({ error: "The Owner cannot be removed" }, { status: 400 });
+  const prior=(await listMembers()).find(m=>m.email===email);
+  const refused=accessRefusal(user.actor,OWNER_EMAIL,{email,role:prior?.role},null);
+  if(refused)return NextResponse.json({error:refused},{status:403});
   await env.DB!.prepare("DELETE FROM members WHERE email = ?").bind(email).run();forgetMember(email);
+  if(prior)await record(user.email,email,'Sign-in removed',snapshot(prior),null);
   return NextResponse.json({ ok: true, members: await directory() });
 }catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Could not remove access"},{status:502});}}
