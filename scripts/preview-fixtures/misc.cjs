@@ -111,9 +111,29 @@ function ideas(params){
   idea(8,'Preview · Unassigned: guest review series','Not on any board yet.','','','New','Medium',null,5,'Facebook','Photo Album'),
   idea(9,'Preview · Archived: rainy season giveaway','Kept for reference only.','PVBRD0001','Promotions','Rejected','Low',0,0,'Facebook','Photo Album',{'Archived At':iso(-15,10)}),
  ];
- const boardId=params.get('board')||'',onBoard=rows.filter(r=>r.values[headers.indexOf('Board ID')]===boardId),chosen=boards.find(b=>b.id===boardId);
- const positions=chosen?onBoard.map((r,i)=>{const g=chosen.groups.find(x=>x.name===r.values[headers.indexOf('Idea Group')])||chosen.groups[0],n=onBoard.slice(0,i).filter(o=>o.values[headers.indexOf('Idea Group')]===g.name).length;return {ideaId:r.id,x:g.x+24+(n%2)*250,y:g.y+56+Math.floor(n/2)*190,version:1};}):[];
- return {data:{headers,schema:{headers,fields},rows,total:rows.length,nextOffset:null},boards,positions,scene:{items:[],version:0},canEdit:true,user:{email:ME.email,name:ME.name}};
+ // Boards are private: the signed-in preview person only ever sees their own. PVBRD0002 belongs to someone else.
+ const mine=boards.filter(b=>b.owner===ME.email),col=name=>headers.indexOf(name),user={email:ME.email,name:ME.name};
+ const layout=(board,list)=>list.map((r,i)=>{const gi=Math.max(0,board.groups.findIndex(x=>x.name===r.values[col('Idea Group')])),n=list.slice(0,i).filter(o=>o.values[col('Idea Group')]===r.values[col('Idea Group')]).length;return {ideaId:r.id,x:180+gi*600+(n%2)*270,y:200+Math.floor(n/2)*200,version:1};});
+ const scenes={PVBRD0001:[
+  {id:'pv-f1',kind:'frame',x:120,y:120,width:1760,height:760,text:'Q1 content ideas',color:'#8a94a6'},
+  {id:'pv-t1',kind:'text',x:160,y:930,width:520,height:60,text:'Shortlist by Friday · ตัวอย่าง',color:'#526b96'},
+  {id:'pv-l1',kind:'link',x:1960,y:200,width:300,height:118,text:'Synthetic link card used by the preview harness.',color:'#8a94a6',url:'https://example.com/preview-reference',title:'Preview reference page'},
+  {id:'pv-r1',kind:'rectangle',x:1960,y:380,width:300,height:140,text:'Budget check',color:'#16a34a'},
+  {id:'pv-a1',kind:'arrow',x:0,y:0,width:100,height:100,text:'',color:'#526b96',from:'PV-IDEA-01',to:'PV-IDEA-03'},
+  {id:'pv-p1',kind:'pen',x:1980,y:560,width:260,height:90,text:'',color:'#db2777',points:[0,.8,.2,.2,.4,.7,.6,.1,.8,.6,1,.3]},
+ ]};
+ const boardId=params.get('board')||'';
+ if(!boardId){
+  const summaries=mine.map(b=>{const list=rows.filter(r=>r.values[col('Board ID')]===b.id&&!r.values[col('Archived At')]),preview=[...layout(b,list).map(p=>({x:p.x,y:p.y,w:250,h:150,c:(b.groups.find(g=>g.name===rows.find(r=>r.id===p.ideaId).values[col('Idea Group')])||{color:'#fff0aa'}).color})),...(scenes[b.id]||[]).filter(i=>['frame','rectangle','link','text'].includes(i.kind)).map(i=>({x:i.x,y:i.y,w:i.width,h:i.height,c:i.kind==='frame'?'':i.kind==='link'?'#cbd5e1':i.color}))];return {...b,favorite:true,archived:false,folder:'Campaigns',cover:'',ideas:list.length,edited:iso(-1,9),created:iso(-40,9),preview};});
+  summaries.push({id:'PVBRD0003',name:'Preview · Empty board with a much longer name to check wrapping on small screens',description:'',owner:ME.email,version:1,groups:boards[0].groups,favorite:false,archived:false,folder:'',cover:'#d9e8ff',ideas:0,edited:iso(-6,9),created:iso(-9,9),preview:[]});
+  summaries.push({id:'PVBRD0004',name:'Preview · Archived workshop',description:'Kept for reference.',owner:ME.email,version:1,groups:boards[0].groups,favorite:false,archived:true,folder:'',cover:'',ideas:3,edited:iso(-30,9),created:iso(-60,9),preview:[]});
+  return {boards:summaries,templates:[],reviewer:true,user};
+ }
+ if(boardId==='_unassigned')return {data:{headers,schema:{headers,fields},rows:rows.filter(r=>!r.values[col('Board ID')]),total:1,nextOffset:null},boards:mine,positions:[],scene:{items:[],version:0},links:[],canEdit:true,reviewer:true,user};
+ const chosen=mine.find(b=>b.id===boardId)||(boardId==='PVBRD0003'?{...mine[0],id:'PVBRD0003',name:'Preview · Empty board with a much longer name to check wrapping on small screens',description:''}:null);
+ if(!chosen)return fail(404,'This board is unavailable.');
+ const onBoard=rows.filter(r=>r.values[col('Board ID')]===boardId);
+ return {data:{headers,schema:{headers,fields},rows:onBoard,total:onBoard.length,nextOffset:null},board:chosen,boards:mine,positions:layout(chosen,onBoard),scene:{items:scenes[boardId]||[],version:1},links:[{ideaId:'PV-IDEA-01',kind:'task',recordId:'PV-T014',title:'',at:iso(-2,9)}],canEdit:true,reviewer:true,user};
 }
 
 // ---- /api/ugc ------------------------------------------------------------------------------------------------
@@ -179,6 +199,7 @@ exports.handle=(pathname,params)=>{
  if(pathname==='/api/website/payments')return websitePayments(params);
  if(pathname==='/api/website/requests')return websiteRequests(params);
  if(pathname==='/api/ideas')return ideas(params);
+ if(pathname==='/api/ideas/file')return fail(404,'Not found');
  if(pathname==='/api/ugc')return ugc(params);
  if(pathname==='/api/ugc/links'&&params.get('mode')==='integration')return ugcIntegration();
  if(pathname==='/api/company')return company(params);

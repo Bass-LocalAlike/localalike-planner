@@ -9,6 +9,7 @@ export const HELP_GUIDES:HelpGuide[]=[
  {title:'Join tours',description:'Open a tour project to review its planning records and linked work.',href:'/studio?types=Join-Tour',permission:'marketing.join_tour',terms:'join tour trip departure booking'},
  {title:'Exhibitions',description:'Find exhibition projects and their linked coordination records.',href:'/studio?types=Exhibitions',permission:'marketing.exhibitions',terms:'exhibition booth event'},
  {title:'Tasks',description:'Find assignments, owners, deadlines and saved status. AI task messages remain asynchronous.',href:'/studio?types=Tasks',permission:'marketing.tasks',terms:'task assign deadline status blocked waiting agent'},
+ {title:'Ideas whiteboard',description:'Your private brainstorming boards: sticky notes, images, links and templates.',href:'/ideation',permission:'overview',terms:'ideas ideation brainstorm whiteboard board sticky notes mind map moodboard'},
  {title:'Tracking links & QR codes',description:'Create or review tracking links, their association, QR export and recorded visits.',href:'/tools/links',permission:'overview',terms:'link tracker qr utm clicks url'},
  {title:'Team directory',description:'Manage people and responsibilities. Sign-in rights remain controlled by Roles & access.',href:'/team',permission:'marketing.team',terms:'team member person contact email'},
  {title:'Roles & access',description:'Review who may enter the site and which pages they can view or edit.',href:'/roles',permission:'settings.roles',terms:'role access permission invite login rights'},
