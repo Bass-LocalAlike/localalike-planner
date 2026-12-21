@@ -1182,6 +1182,8 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .wm-editor .wm-stackfield>:is(input,textarea) {width:100%}
 .company-shell .wm-editor .wm-stackfield:has(textarea),.company-shell .wm-editor .wm-stackfield:has(textarea)~.wm-stackfield,.company-shell .wm-editor .wm-stack>.wm-stackfield:last-child:nth-child(odd) {grid-column:1/-1}
 .company-shell .wm-editor .wm-rowitem:has(.wm-stack)>.wm-rowtools {margin-top:20px}
+/* A row inside a row (a service's options) has no box of its own and reaches under the outer arrows, so its two columns line up with the service fields above. 106px = the outer arrows (3 x 30px + 2 x 2px) plus the 12px gap. */
+@media (min-width:641px){.company-shell .wm-editor .wm-stack .wm-rowitem:has(.wm-stack){width:calc(100% + 106px);margin-right:-106px;padding:12px 0 0;border:0;border-top:1px dashed var(--border);border-radius:0;background:none}.company-shell .wm-editor .wm-stack .wm-rowitem:has(.wm-stack)>.wm-rowtools{margin-top:20px}}
 @media (max-width:640px){.company-shell .wm-editor .wm-stack {grid-template-columns:minmax(0,1fr)!important}.company-shell .wm-editor .wm-rowitem:has(.wm-stack)>.wm-rowtools {margin-top:0}}
 /* Connections: every Page row keeps its two buttons in the same right-hand columns. */
 .company-shell .connected-assets>div {display:grid!important;grid-template-columns:auto minmax(0,1fr) 104px 156px;align-items:center;gap:8px 12px}

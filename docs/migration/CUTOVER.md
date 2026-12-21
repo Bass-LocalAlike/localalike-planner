@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Six pull requests released together · 22 December 2026
+
+PRs #486–#491 went live as Worker version `299f1903-7763-4fda-91b8-fda06b60ea77` from main `c7e95204310f9b104bd19e9ea304139fadf6b182` (0% with a live check, then 100%). Rollback: `npx wrangler versions deploy "6b313f17-d02a-4e05-8409-d3c33c189050@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed. Details in `docs/DEVELOPER-HANDOFF.md`.
+
 ## Gateway forwards three hostnames · 20 December 2026
 
 The Pages gateway `localalike-planner-gateway` was replaced so that `office.localalike.com` and `www2.localalike.com` reach the web Worker as well as `planner.localalike.com`. Source is now in `cloudflare/gateway/public/_worker.js`. Live deployment `9a021da1`; rollback to `2771fe4f-d5b4-4a82-a31d-d68492066ab3` from the Cloudflare dashboard. DNS, scheduler, bindings and `AUTH_URL` are unchanged. Details: "Back office and website addresses" in docs/DEVELOPER-HANDOFF.md.

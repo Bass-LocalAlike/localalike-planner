@@ -974,6 +974,48 @@ html:lang(ja) .hp :is(h1, h2) {
 .hp-contact .brief form {
   margin-top: 22px;
 }
+/* With the script, the two buttons stay together in one row and never move; the open form sits below them. */
+.hp-brief-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+}
+.hp-brief-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.hp-brief-tabs button:hover,
+.hp-brief-tabs button.is-on {
+  background: var(--brand);
+  color: var(--ink);
+}
+.hp-contact .briefs.has-tabs {
+  display: block;
+}
+.hp-contact .briefs.has-tabs > .brief > summary {
+  display: none;
+}
+.hp-contact .briefs.has-tabs > .brief:not([open]) {
+  display: none;
+}
+.hp-contact .briefs.has-tabs > .brief[open] form {
+  margin-top: 22px;
+}
 @media (min-width: 761px) {
   .hp-contact .brief form {
     display: grid;
@@ -1574,6 +1616,10 @@ body.hp-searching .chat .chat-open {
   }
   .hp-contact .brief:not([open]),
   .hp-contact .brief:not([open]) > summary {
+    width: 100%;
+  }
+  .hp-brief-tabs {
+    grid-auto-flow: row;
     width: 100%;
   }
   .hp-contact .brief:not([open]) {
