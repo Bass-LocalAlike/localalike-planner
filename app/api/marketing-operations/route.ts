@@ -12,7 +12,7 @@ const MODULES={
  joinTours:{key:"marketing.join_tour",sheets:["Project"]},
  assets:{key:"marketing.assets",sheets:["Asset"]},
  tasks:{key:"marketing.tasks",sheets:["Tracker"]},
- team:{key:"marketing.team",sheets:["Team Directory","Team Performance"]},
+ team:{key:"marketing.team",sheets:["Team Directory"]}, // Team Performance is retired from the app; its stored rows are kept.
  operationLog:{key:"marketing.operation_log",sheets:["Operation Log"]},
  leads:{key:"marketing.leads",sheets:["Leads"]},
  competition:{key:"marketing.competition",sheets:["Competitors","Competitor Activity"]},

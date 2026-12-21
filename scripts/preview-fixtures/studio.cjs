@@ -1,4 +1,5 @@
-// Synthetic Studio calendar data: GET /api/studio (all query modes), /api/studio/destinations?schedule=1 and /api/planner.
+// Synthetic Studio calendar data: GET /api/studio (all query modes), /api/studio/destinations, the read-only
+// publishing, asset and task-deadline answers the content editor asks for, and /api/planner.
 // Nothing here is real. The date window, project scope, task-link and overview maths reuse the app's own pure
 // helpers (bundled once to the temp folder) so the payload matches what app/api/studio/route.ts would answer.
 const path=require('path'),os=require('os');
@@ -7,7 +8,7 @@ const {ME,PEOPLE,day,pick}=require('./people.cjs');
 let lib=null;
 try{
  const out=path.join(os.tmpdir(),'localalike-preview-studio-lib.cjs');
- require('esbuild').buildSync({stdin:{contents:"export {dateWindow} from './lib/studio/date-window';export {scopeProject,projectKind} from './lib/studio/project-scope';export {workspaceOverview} from './lib/studio/workspace-overview';export {taskLinkContext} from './lib/studio/task-links';export {entries,projectCategory,value} from './lib/studio/model';",resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'cjs',outfile:out,alias:{'@':process.cwd()},logLevel:'silent'});
+ require('esbuild').buildSync({stdin:{contents:"export {dateWindow} from './lib/studio/date-window';export {scopeProject,projectKind} from './lib/studio/project-scope';export {workspaceOverview} from './lib/studio/workspace-overview';export {taskLinkContext} from './lib/studio/task-links';export {entries,projectCategory,value} from './lib/studio/model';export {contentPlan} from './lib/studio/content-plan';",resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'cjs',outfile:out,alias:{'@':process.cwd()},logLevel:'silent'});
  delete require.cache[out];lib=require(out);
 }catch(error){console.error('[preview] studio helpers unavailable, serving unfiltered data:',error.message);}
 
@@ -118,10 +119,30 @@ function planner(){
  return {items,dropdowns,dropdownsReady:true};
 }
 
+// Destination schedules for three records: two dates, one shared day with two Facebook pages, and one already published.
+const when=(offset,time)=>Date.parse(day(offset)+'T'+time+'+07:00');
+const destination=(id,channel,account,plannedAt,extra={})=>({id,channel,account,pageId:'',language:'Thai',format:'Photo',caption:'Preview caption for '+account,copy:'',assets:[],mediaUrl:'https://example.test/preview/media',liveUrl:'',plannedAt,...extra});
+const DESTINATIONS={
+ 'PV-C001':[destination('pv-d-ig','Instagram','@localalike',when(0,'18:00')),destination('pv-d-fb','Facebook','Local Alike',when(1,'09:00'),{mediaUrl:''})],
+ 'PV-C006':[destination('pv-d-fb-th','Facebook','Local Alike TH',when(1,'18:00')),destination('pv-d-fb-en','Facebook','Local Alike EN',when(1,'09:00'),{caption:''}),destination('pv-d-ig2','Instagram','@localalike',when(1,'18:00'))],
+ 'PV-C004':[destination('pv-d-fb4','Facebook','Local Alike',when(-2,'12:00'),{liveUrl:'https://example.test/preview/post',manualPosted:true}),destination('pv-d-tt','TikTok','@localalike',when(2,'20:00'))],
+};
+const RULES={'PV-C001':[{task:'PV-T002',days:1,destination:'pv-d-fb'}],'PV-C004':[{task:'PV-T004',days:2,destination:'pv-d-tt'}]};
+const withPlans=data=>{
+ const rows=data&&data.tables&&data.tables.Planner?data.tables.Planner.rows:[];
+ if(lib)for(const row of rows){const versions=DESTINATIONS[row.id];if(!versions)continue;const plan=lib.contentPlan(versions,[],1);if(plan.dates.length)row.plan=plan;else row.unscheduledPosts=plan.posts;}
+ return data;
+};
+const creative={state:{assets:[],comments:[],approvals:[]},revision:1};
+
 exports.handle=(pathname,params)=>{
- if(pathname==='/api/studio')return studio(params);
+ if(pathname==='/api/studio')return withPlans(studio(params));
+ const content=params.get('content')||'';
+ if(pathname==='/api/studio/destinations'&&params.get('schedule')!=='1')return {versions:DESTINATIONS[content]||[],revision:1,writable:true,canApprove:false,creative};
+ if(pathname==='/api/studio/destinations')return {versions:DESTINATIONS[content]||[],jobs:[]};
+ if(pathname==='/api/studio/publishing')return {schedulingAvailable:false,jobs:[],accounts:[],canPublish:false,canConnect:false};
+ if(pathname==='/api/studio/assets')return {...creative,writable:false,canApprove:false,uploadsEnabled:false};
+ if(pathname==='/api/studio/task-deadlines')return {rules:RULES[content]||[],writable:true};
  if(pathname==='/api/planner')return planner();
- // Hover card "posting mode" line: no destination versions means manual posting.
- if(pathname==='/api/studio/destinations'&&params.get('schedule')==='1')return {versions:[],jobs:[]};
  return undefined;
 };

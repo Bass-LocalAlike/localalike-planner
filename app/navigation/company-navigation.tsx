@@ -1,17 +1,17 @@
 'use client';
 import {Fragment,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Bot,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,X} from 'lucide-react';
+import {Bot,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,UserRound,X} from 'lucide-react';
 import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
 import './compact-chrome.css';
 import {AppearanceControl} from '../appearance';
 import {MENU_ITEMS,SIDEBAR_TIERS,sidebarSectionFor,sidebarSections} from './company-menu';
 
-type Props={editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
+type Props={accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
 type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
 
 /** One sidebar for the whole back office: sections of pages, and page search. The assistant floats on its own. */
-export default function CompanyNavigation({editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
+export default function CompanyNavigation({accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
  const activeSection=sidebarSectionFor(activePage);
  const [openSections,setOpenSections]=useState<Record<string,boolean>>({});
  const [search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
@@ -74,7 +74,7 @@ export default function CompanyNavigation({editorProjects=[],activePage,pageTitl
     <button ref={searchTriggerRef} type="button" className="company-search-trigger" aria-label="Search pages" title="Search pages (Ctrl K)" onClick={()=>setSearchOpen(true)}><Search aria-hidden="true"/></button>
     <AppearanceControl/>
     {utilities}
-    <details className="company-account" ref={accountRef} onToggle={event=>{if(event.currentTarget.open)announce('account');}}><summary aria-label="Account menu" title={userEmail||'Account'}>{initials}</summary><div><strong>{userName||'Your account'}</strong><small>{userEmail}</small>{editorProjects.map((id,i)=><a key={id} href={'/studio/project?project='+encodeURIComponent(id)}>Project Studio{editorProjects.length>1?' '+(i+1):''}</a>)}<a href="/signout-with-chatgpt?return_to=%2F" onClick={event=>{event.preventDefault();void signOut({callbackUrl:'/sign-in'}).catch(()=>{location.href='/signout-with-chatgpt?return_to=%2F';});}}><LogOut aria-hidden="true"/>Sign out</a></div></details>
+    <details className="company-account" ref={accountRef} onToggle={event=>{if(event.currentTarget.open)announce('account');}}><summary aria-label="Account menu" title={userEmail||'Account'}>{accountAvatar||initials}</summary><div><strong>{userName||'Your account'}</strong><small>{userEmail}</small><button type="button" className="company-account-profile" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');window.dispatchEvent(new Event('people:profile'));}}><UserRound aria-hidden="true"/>My profile</button>{editorProjects.map((id,i)=><a key={id} href={'/studio/project?project='+encodeURIComponent(id)}>Project Studio{editorProjects.length>1?' '+(i+1):''}</a>)}<a href="/signout-with-chatgpt?return_to=%2F" onClick={event=>{event.preventDefault();void signOut({callbackUrl:'/sign-in'}).catch(()=>{location.href='/signout-with-chatgpt?return_to=%2F';});}}><LogOut aria-hidden="true"/>Sign out</a></div></details>
    </div>
   </header>
   {searchOpen&&<><button type="button" className="company-search-dismiss" aria-label="Close page search" onClick={()=>setSearchOpen(false)}/><section className="company-search-results" aria-label="Page search"><header><div className="company-search-field"><Search aria-hidden="true"/><input ref={inputRef} aria-label="Search pages" placeholder="Find a page…" value={search} onChange={event=>setSearch(event.target.value)}/><kbd>Esc</kbd></div></header><div>{!query&&results.length>0&&<h3>Recent</h3>}{results.length?results.map(item=><button type="button" className={isUpdating(item.page)?'updating':''} key={item.page} onClick={()=>go(item.page)}><item.icon aria-hidden="true"/><span>{item.label}<small>{item.groupLabel}</small></span>{isUpdating(item.page)?<em>Updating</em>:<ChevronRight aria-hidden="true"/>}</button>):<p>{query?<>No pages match “{search}”.</>:'Type a page name, such as “pipeline” or “requests”.'}</p>}</div></section></>}

@@ -37,13 +37,13 @@ export const ROLE_LABELS:Record<RolePreset,string>={
 
 export const PERMISSION_GROUPS=[
  {label:"External collaboration",pages:[["workspace.sharing","Issue and manage external shares"]]},
- {label:"Company workspaces",pages:[["workspace.projects","Project Management"],["marketing.partnerships","Long-Term Partnerships"],["executive.dashboard", "Personalized Dashboard"], ["workspace.tasks", "My tasks & team tasks"], ["workspace.approvals", "My Approvals"], ["marketing.advertisement", "Advertisement"], ["operations.bookings", "Bookings & Departures"], ["operations.partners", "Suppliers & Communities"], ["operations.incidents", "Issues & Incidents"], ["finance.budgets", "Budgets"], ["finance.expenses", "Expenses & Reimbursements"], ["finance.invoices", "Invoices & Payments"], ["people.directory", "Employee Directory"], ["people.leave", "Leave Requests"], ["resources.policies", "SOPs & Policies"], ["resources.documents", "Shared Documents"]]},
+ {label:"Company workspaces",pages:[["workspace.projects","Project Management"],["marketing.partnerships","Long-Term Partnerships"],["executive.dashboard", "Personalized Dashboard"], ["workspace.tasks", "My tasks & team tasks"], ["workspace.approvals", "My Approvals"], ["marketing.advertisement", "Advertisement"], ["operations.bookings", "Bookings & Departures"], ["operations.partners", "Suppliers & Communities"], ["operations.incidents", "Issues & Incidents"], ["finance.budgets", "Budgets"], ["finance.expenses", "Expenses & Reimbursements"], ["finance.invoices", "Invoices & Payments"], ["people.directory", "Employee Directory"], ["people.leave", "HR Management"], ["resources.policies", "SOPs & Policies"], ["resources.documents", "Shared Documents"]]},
  {label:"General",pages:[["overview","Overview"]]},
  {label:"Marketing",pages:[
   ["marketing.assign","Assign to Marketing"],["marketing.overview","Overview"],["marketing.projects","Projects & Campaigns"],
   ["marketing.exhibitions","Exhibitions & Booths"],["marketing.join_tour","Join Tours"],["marketing.content_studio","Content Studio"],
   ["marketing.calendar","Calendar"],["marketing.assets","Assets"],["marketing.ideation","Ideation"],["marketing.tasks","Task Management"],
-  ["marketing.team","Team Management"],["marketing.chats","Chats"],["marketing.comments","Comments"],["marketing.operation_log","Operation Log"],
+  ["marketing.team","Team directory"],["marketing.chats","Chats"],["marketing.comments","Comments"],["marketing.operation_log","Operation Log"],
   ["marketing.leads","Leads"],["marketing.competition","Competition"],["marketing.link_tracker","Link Tracker"],["marketing.engagement","Engagement"],
   ["marketing.performance","Performance"],["marketing.reports","Reports"],["marketing.campaign","Legacy Campaign"],["marketing.outsource","Legacy Outsource Team"],
   ["marketing.post_today","Post Today"],["marketing.website","Website"],
@@ -52,7 +52,7 @@ export const PERMISSION_GROUPS=[
  {label:"UGC",pages:[["marketing.ugc","UGC Management"],["ugc.approve","UGC approvals"],["ugc.finance","UGC financial details"]]},
  {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"]]},
  {label:"Project",pages:[["project.performance","Project Performance"],["project.operation","Operation"],["project.reports","Reports"],["project.marketing_tracks","Marketing Tracks"]]},
- {label:"Settings",pages:[["settings.roles","Roles & access"],["settings.connections","Connection & Sources"]]},
+ {label:"Settings",pages:[["settings.roles","People & access (manage access)"],["settings.connections","Connection & Sources"]]},
 ] as const satisfies ReadonlyArray<{label:string;pages:ReadonlyArray<readonly [PageKey,string]>}>;
 
 export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={

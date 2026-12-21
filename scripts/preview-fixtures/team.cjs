@@ -125,7 +125,7 @@ function buildTables(){
   ['Activity ID'],['Date',{date:true}],['Competitor'],['Channel',{options:['Facebook','Instagram','TikTok','Website','Event']}],['Activity'],['Link'],['Impact',{options:['High','Medium','Low']}],['Recorded By'],['Note'],
  ],['Launched a weekend join-tour promo','เปิดตัวแพ็กเกจใหม่ (ตัวอย่าง)','Posted a viral Reel about street food','Booth at a sample travel fair','ลดราคา 20% ช่วงวันหยุดยาว (ตัวอย่าง)','Announced a CSR partnership','Started TikTok live selling'].map((activity,index)=>['ACT-PV-'+pad(index+1),day(-14+index*2),pick(['Sample Rival Tours','ตัวอย่าง ท่องเที่ยวชุมชน','Placeholder Trips','Demo Village Experiences'],index),pick(['Facebook','Instagram','TikTok','Event','Website'],index),activity,'https://example.test/activity/'+(index+1),pick(['Medium','High','Low'],index),pick(names,index+2),'']));
  return {
-  team:{'Team Directory':teamDirectory,'Team Performance':teamPerformance},
+  team:{'Team Directory':teamDirectory},
   projects:{Project:project},exhibitions:{Exhibition:exhibition},joinTours:{Project:project},assets:{Asset:asset},ideas:{Ideas:ideas},tasks:{Tracker:tracker},
   operationLog:{'Operation Log':operationLog},leads:{Leads:leads},competition:{Competitors:competitors,'Competitor Activity':competitorActivity},
  };
@@ -177,6 +177,7 @@ function linkReport(id,params){
  return {link,range:{range,from:daily[0].date,to:daily[daily.length-1].date},clicks,visitors:Math.round(clicks*.78),daily,sources:split([['facebook.com',.46],['line.me',.27],['Direct',.19],['instagram.com',.08]]),described,devices:described?[['mobile',.71],['desktop',.24],['tablet',.05]].map(([name,share])=>({name,clicks:Math.round(described*share)})):null,countries:described?[['TH',.86],['SG',.08],['JP',.06]].map(([name,share])=>({name,clicks:Math.round(described*share)})):null};
 }
 
+exports.members=members;exports.PROJECTS=PROJECTS;
 // ---------- router ----------
 exports.handle=(pathname,searchParams)=>{
  const params=searchParams||new URLSearchParams(),route=pathname.replace(/\/+$/,'');
