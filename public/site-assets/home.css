@@ -192,6 +192,56 @@ html:lang(ja) .hp :is(h1, h2) {
 .hp-strip ul::-webkit-scrollbar {
   display: none;
 }
+.hp-rail {
+  position: relative;
+}
+.hp-rail .hp-go {
+  position: absolute;
+  top: 50%;
+  right: max(12px, calc(var(--gap) - 68px));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  border: 1px solid #dcdcdc;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.hp-rail .hp-go.is-back {
+  right: auto;
+  left: max(12px, calc(var(--gap) - 68px));
+}
+.hp-go.is-back .ico {
+  transform: rotate(180deg);
+}
+/* Beside the photographs, not the text under them. */
+.hp-rail .hp-cards ~ .hp-go {
+  top: calc(4px + var(--card) * 0.367);
+}
+.hp-rail .hp-go[hidden] {
+  display: none;
+}
+.hp-rail .hp-go:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.hp-go .ico {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 760px) {
+  /* A phone swipes the row; arrows would only cover the cards. */
+  .hp-rail .hp-go {
+    display: none;
+  }
+}
 .hp-tabs {
   gap: 10px;
   padding-block: 22px 18px;
@@ -1281,8 +1331,12 @@ body.hp-searching .chat .chat-open {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
+  /* The header comes back when the visitor scrolls up, so the map always starts below it. */
+  .motion .hp-map {
+    padding-top: var(--topbar);
+  }
   .hp-map .map-main {
-    height: min(44svh, 400px);
+    height: min(calc(44svh - var(--topbar)), 400px);
   }
   .hp .prov-head {
     margin-top: 6px;
@@ -1512,6 +1566,13 @@ body.hp-searching .chat .chat-open {
   }
 }
 @media (max-width: 760px) and (max-height: 719px) {
+  /* A short phone: the map sits right under the header and gives up a little height, so the credit line clears the search bar. */
+  .motion .hp-map {
+    align-items: start;
+  }
+  .hp-map .map-main {
+    height: min(calc(40svh - var(--topbar)), 400px);
+  }
   .hp-feel {
     --arch: 25svh;
   }
