@@ -1,8 +1,11 @@
 /** Hostnames that serve the public website at their root (see proxy.ts). */
 export const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
 export const isSiteHost = (host: string) => SITE_HOSTS.has(host);
-/** Only the main address is offered to search engines. www2 is the website's address until the main one moves here. */
-const INDEXED_HOSTS = new Set(["www.localalike.com", "localalike.com"]);
+/**
+ * The one address offered to search engines and AI assistants, so the same page is never listed twice.
+ * www2 is the website's address until the main one moves here; change this and WEBSITE_ORIGIN together then.
+ */
+const INDEXED_HOSTS = new Set(["www2.localalike.com"]);
 export const isIndexedHost = (host: string) => INDEXED_HOSTS.has(host);
 
 export const PLANNER_ORIGIN = "https://planner.localalike.com";

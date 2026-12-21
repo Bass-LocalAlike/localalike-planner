@@ -1114,6 +1114,17 @@ body.hp-searching .chat .chat-open {
 .motion .hp-hero .hp-pin {
   padding-bottom: 0;
 }
+/* A phone's screen grows when the browser's bars slide away, while a stage keeps its height so nothing
+   re-flows. The stage's own colour fills the strip that opens under it, so the stage beneath never shows there. */
+.motion :is(.hp-hero, .hp-ab, .hp-cd) {
+  overflow: clip;
+}
+.motion :is(.hp-hero, .hp-cd) .hp-pin {
+  box-shadow: 0 calc(100lvh - 100svh) rgb(26 26 26 / var(--skirt, 1));
+}
+.motion .hp-ab .hp-pin {
+  box-shadow: 0 calc(100lvh - 100svh) rgb(242 242 242 / var(--bg, 1));
+}
 .motion .hp-ring {
   position: absolute;
   inset: 0;

@@ -184,6 +184,17 @@ console.log('website content checks passed');
   assert.ok(!map.includes('map-names'),'no names printed on the land');
   assert.equal(page(['attractions','none']).status,404);
   assert.ok(sitemap(site,'https://www.localalike.com').includes('<loc>'+address+'</loc>'));
+  // Search engines and AI assistants are told they may read, where the sitemap is, and what stays private.
+  const {robots,llms,AI_AGENTS}=await import('../lib/website/crawlers.ts'),{isIndexedHost}=await import('../lib/website/hosts.ts');
+  const rules=robots('https://www2.localalike.com'),groups=rules.trim().split('\n\n');
+  assert.ok(isIndexedHost('www2.localalike.com')&&!isIndexedHost('office.localalike.com')&&!isIndexedHost('planner.localalike.com'));
+  assert.equal(groups.length,3); assert.equal(groups[2],'Sitemap: https://www2.localalike.com/sitemap.xml');
+  for(const name of ['*','GPTBot','ClaudeBot','PerplexityBot','Google-Extended'])assert.ok(rules.includes('User-agent: '+name+'\n'),name);
+  for(const group of groups.slice(0,2)){assert.ok(/\nAllow: \/\n/.test(group)&&group.includes('ai-input=yes')&&!/Disallow: \/\s*$/m.test(group));for(const closed of ['/api/','/booking/','/my-trips'])assert.ok(group.includes('Disallow: '+closed));}
+  assert.equal(groups[1].split('\n').filter(l=>l.startsWith('User-agent:')).length,AI_AGENTS.length);
+  const guide=llms({...site,attractions:[linked]},'https://www2.localalike.com');
+  assert.ok(guide.startsWith('# Local Alike\n\n> ')&&guide.includes('](https://www2.localalike.com/attractions/'+lotus.slug+')')&&guide.includes('## Trips and experiences'));
+  assert.ok(!/\[[^\]]*\[/.test(guide),'a title cannot break a link');
   // Region, province and category work together, and an address never keeps a region beside its province.
   const far={...lotus,slug:'far-beach',title:'Far beach',province:'kbi',categories:['sea','nature']},two=[lotus,far],slugs=query=>[...page(['attractions'],query,two).html.matchAll(/place-card" href="\/attractions\/([\w-]+)/g)].map(m=>m[1]);
   assert.deepEqual(slugs(''),[lotus.slug,'far-beach']);
