@@ -1,7 +1,7 @@
 // Multilingual state (9 languages), device locale auto-detection, language picker, and mobile 3-bar hamburger drawer.
 (() => {
   const url = new URL(location.href);
-  const enabledAttr = document.body?.dataset?.enabledLangs || "th,en,ko,vi,ms,zh,ja,hi,ru";
+  const enabledAttr = document.body?.dataset?.enabledLangs || "th,en,ko,vi,ms,zh,ja,hi,ru,ar,bg,ca,cs,da,de,el,es,et,fi,fr,he,hr,hu,id,it,lt,lv,nl,no,pl,pt,ro,sk,sl,sr,sv,tr,uk";
   const enabled = enabledAttr.split(",").map((s) => s.trim()).filter(Boolean);
   const choice = (url.searchParams.get("lang") || "").trim().toLowerCase();
   const htmlLang = (document.documentElement.lang || "en").trim().toLowerCase();
@@ -12,7 +12,7 @@
       : [navigator.language || "en"];
     for (const raw of prefs) {
       const primary = String(raw || "").toLowerCase().split("-")[0];
-      const mapped = primary === "id" ? "ms" : primary;
+      const mapped = ({ nb: "no", nn: "no", iw: "he", in: "id" })[primary] || primary;
       if (enabled.includes(mapped)) return mapped;
     }
     return enabled.includes("en") ? "en" : enabled[0] || "en";

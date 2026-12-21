@@ -221,7 +221,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
             paragraphs: ["เว็บไซต์ Local Alike ใช้คุกกี้เท่าที่จำเป็นและโปร่งใส ดังนี้:"],
             bullets: [
               "คุกกี้ที่จำเป็นอย่างยิ่ง (Strictly Necessary Cookies): ใช้สำหรับรักษาสถานะโปรไฟล์หน้า \"ทริปของฉัน\" การเชื่อมต่ออุปกรณ์ด้วยรหัสใช้ครั้งเดียว และความปลอดภัยในการส่งคำขอจอง",
-              "คุกกี้การตั้งค่าภาษา (Preference Cookies): เช่น la_site_lang และค่าใน localStorage เพื่อจดจำภาษาที่คุณเลือกจาก 9 ภาษาที่รองรับ",
+              "คุกกี้การตั้งค่าภาษา (Preference Cookies): เช่น la_site_lang และค่าใน localStorage เพื่อจดจำภาษาที่คุณเลือกจาก 38 ภาษาที่รองรับ",
               "คุกกี้การชำระเงินของบุคคลที่สาม (Payment Provider Cookies): เมื่อคุณเข้าสู่หน้าชำระเงินของ Stripe เพื่อป้องกันการทุจริตและยืนยันธุรกรรมอย่างปลอดภัย",
             ],
           },
@@ -265,7 +265,7 @@ export function getPolicyDoc(slug: PolicySlug, lang: LanguageCode, contact: Sett
           paragraphs: ["We keep our cookie footprint minimal and transparent:"],
           bullets: [
             "Strictly Necessary Cookies: Required for your My Trips profile session, one-time device transfer codes, and secure booking requests.",
-            "Preference Storage: Stores your chosen display language (la_site_lang / localStorage) across the 9 supported languages.",
+            "Preference Storage: Stores your chosen display language (la_site_lang / localStorage) across the 38 supported languages.",
             "Payment Security Cookies: Set only when you proceed to Stripe Checkout for fraud prevention and secure payment authentication.",
           ],
         },

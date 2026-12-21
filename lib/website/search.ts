@@ -1,15 +1,15 @@
 // Trip search that understands activities in every site language. Trip text is mostly English,
 // so a word such as "เดินป่า" is matched through the activity it names, not letter by letter.
+import { namesFrom } from "./language-names";
 import { CATEGORIES } from "./attractions";
 import { PROVINCES, provinceOf } from "./map";
-import { LANGUAGE_CODES, type Attraction, type LanguageCode, type Trip } from "./model";
+import { type Attraction, type LanguageCode, type Trip } from "./model";
 
 type Activity = { id: string; names: Record<LanguageCode, string>; also: string; match: RegExp };
 const act = (id: string, names: string, also: string, match: RegExp): Activity => {
-  const list = names.split("|");
-  return { id, names: Object.fromEntries(LANGUAGE_CODES.map((code, i) => [code, list[i]])) as Record<LanguageCode, string>, also, match };
+  return { id, names: namesFrom(names.split("|")) as Record<LanguageCode, string>, also, match };
 };
-/** Names in the order of LANGUAGE_CODES: th, en, ko, vi, ms, zh, ja, hi, ru. `also` holds other ways people write it. */
+/** Names in the order th, en, ko, vi, ms, zh, ja, hi, ru; the newer languages come from language-names.ts. `also` holds other ways people write it. */
 export const ACTIVITIES: Activity[] = [
   act("trekking", "เดินป่า|Trekking|트레킹|Đi bộ đường rừng|Merentas hutan|徒步|トレッキング|ट्रेकिंग|Треккинг", "เดินเขา|ปีนเขา|เทรคกิ้ง|เทรกกิ้ง|ศึกษาธรรมชาติ|hike|hiking|trek", /\b(trek|hik|forest walk|nature trail|forest trail|waterfall trek)/i),
   act("cooking", "ทำอาหาร|Cooking|요리|Nấu ăn|Memasak|烹饪|料理体験|खाना बनाना|Кулинария", "เรียนทำอาหาร|ทำขนม|คลาสอาหาร|cook|cooking class", /\bcook/i),

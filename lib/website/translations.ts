@@ -1,6 +1,7 @@
 // Pre-translated UI dictionaries for Korean, Vietnamese, Malay, Chinese, Japanese, Hindi, and Russian.
 // Keys are English canonical labels; untranslated strings fall back cleanly to English.
 import type { LanguageCode } from "./model";
+import { EXTRA_STRINGS } from "./translations-extra";
 
 export const TRANSLATIONS: Record<Exclude<LanguageCode, "th" | "en">, Record<string, string>> = {
   ko: {
@@ -689,4 +690,5 @@ export const TRANSLATIONS: Record<Exclude<LanguageCode, "th" | "en">, Record<str
     "Previous": "Назад",
     "Next": "Далее",
   },
+  ...EXTRA_STRINGS,
 };

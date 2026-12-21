@@ -1,3 +1,4 @@
+import { RTL_CODES } from "./language-names";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
 import { attractionCard, attractionDetail, attractionRow, attractionsIndex, placeCount, provincePicker, tripRow } from "./attraction-pages";
@@ -31,7 +32,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "37";
+export const ASSET_VERSION = "38";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -337,12 +338,12 @@ export function layout(
     `<a href="${link(ctx, "/cookie-policy")}">นโยบายคุกกี้</a>`,
     `<a href="${link(ctx, "/do-not-sell")}">ไม่ขายข้อมูล / สิทธิความเป็นส่วนตัว</a>`,
   ];
-  const markup = `<!DOCTYPE html><html lang="${activeLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const markup = `<!DOCTYPE html><html lang="${activeLang}"${RTL_CODES.includes(activeLang) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(page.description)}">
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${enabled.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(pageUrl(ctx, page.path, l.code))}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(ctx, page.path))}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : ""}&display=swap`)}
+${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : activeLang === "ar" ? "&family=Noto+Sans+Arabic:wght@400;500;600;700" : activeLang === "he" ? "&family=Noto+Sans+Hebrew:wght@400;500;600;700" : ""}&display=swap`)}
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
