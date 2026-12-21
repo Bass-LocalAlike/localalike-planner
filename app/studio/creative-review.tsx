@@ -8,7 +8,7 @@ import {creativeApproved,currentVersion,type CreativeSnapshot,type CreativeComma
 import './creative-review.css';
 const imageUrl=(content:string,key:string)=>'/api/studio/assets/file?content='+encodeURIComponent(content)+'&key='+encodeURIComponent(key);
 async function responseJson<T>(response:Response):Promise<T>{const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||'Please try again.');return body as T;}
-export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,destinationId,destinationLabel,video=false,mp4Only=false,selectedAssets=[],onSelection,selectionLocked}:{content:string;canEdit:boolean;destinationId?:string;destinationLabel?:string;video?:boolean;mp4Only?:boolean;selectedAssets?:string[];onSelection?:(ids:string[])=>void;selectionLocked?:boolean;onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
+export default function CreativeReview({projectOnly=false,content,canEdit,onBusyChange,onUploaded,destinationId,destinationLabel,video=false,mp4Only=false,selectedAssets=[],onSelection,selectionLocked}:{projectOnly?:boolean;content:string;canEdit:boolean;destinationId?:string;destinationLabel?:string;video?:boolean;mp4Only?:boolean;selectedAssets?:string[];onSelection?:(ids:string[])=>void;selectionLocked?:boolean;onBusyChange?:(busy:boolean)=>void;onUploaded?:(ids:string[],snapshot:CreativeSnapshot)=>void}){
  const [snapshot,setSnapshot]=useState<CreativeSnapshot|null>(null),[selected,setSelected]=useState(''),[versionId,setVersionId]=useState('');
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[needsRefresh,setNeedsRefresh]=useState(false);
  const [annotating,setAnnotating]=useState(false),[point,setPoint]=useState<{x:number;y:number}|null>(null),[text,setText]=useState('');
@@ -97,7 +97,7 @@ export default function CreativeReview({content,canEdit,onBusyChange,onUploaded,
     </div></div>
     {canEdit&&<Button type="button" size="sm" variant="outline" disabled={!editable||!canManageAsset||!snapshot?.uploadsEnabled||!!pending} onClick={()=>{replacement.current=asset.id;if(input.current){input.current.multiple=false;input.current.click();}}}><RefreshCw size={15}/>Replace</Button>}
    {canEdit&&<Button type="button" size="sm" variant="ghost" disabled={!editable||selectionLocked||!canManageAsset} onClick={()=>void run('Removing image…',async()=>{await mutate({action:'remove',asset:asset.id});if(position>=0)onSelection?.(selectedAssets.filter(id=>id!==asset.id));choose('');})}><Archive size={15}/>Archive</Button>}
-{asset&&version&&!video&&<ShareButton records={[{type:"studio.creative",id:content+"/"+asset.id+"/"+version.id}]}/>}
+{!projectOnly&&asset&&version&&!video&&<ShareButton records={[{type:"studio.creative",id:content+"/"+asset.id+"/"+version.id}]}/>}
     <Button type="button" variant="ghost" size="sm" aria-expanded={feedback} onClick={()=>{setFeedback(!feedback);setAnnotating(false);}}><MessageCircle size={15}/>Comment ({comments.length})</Button>
    </div>
    <div className={'creative-review-layout'+(feedback?' with-feedback':'')}><div className="creative-review-canvas"><div className={'creative-review-stage'+(annotating?' is-annotating':'')} key={version.id}>

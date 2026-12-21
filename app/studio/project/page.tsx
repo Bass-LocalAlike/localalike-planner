@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 import StudioPage from "../studio-page";
 import type { StudioData } from "../use-studio";
-import { FieldControl } from "../record-editor";
+import RecordEditor, { FieldControl, type EditTarget } from "../record-editor";
 import RecordPopup, { RecordPopupHeader } from "../record-popup";
 import ProjectSetup from "@/app/projects/project-setup";
 import ProjectTeam from "../project-team";
@@ -45,13 +45,15 @@ function adapt(rows: Rows): StudioData {
         fields: headers.map((name, i) => ({
           name,
           column: i + 1,
-          editable: false,
+          editable: source !== "Project" && !!records[0]?.fields[i]?.editable,
+          options: records[0]?.fields[i]?.options,
+          type: /date|deadline/i.test(name) ? "date" : "text",
         })),
       },
       rows: records.map((r, i) => ({
         id: r.id,
         row: i + 2,
-        plan:r.plan,
+        plan: r.plan,
         values: [
           ...r.fields.map((f) => f.value),
           ...(source === "Planner"
@@ -67,7 +69,7 @@ function adapt(rows: Rows): StudioData {
   return data;
 }
 export default function ScopedStudio() {
-  const [owned,setOwned]=useState<string[]>([]);
+  const [owned, setOwned] = useState<string[]>([]);
   const [grants, setGrants] = useState<string[]>([]),
     [staff, setStaff] = useState(false);
   const [project, setProject] = useState(""),
@@ -92,6 +94,14 @@ export default function ScopedStudio() {
     if (!records.some((r) => r.source === "Project" && r.id === id))
       throw Error("Project unavailable.");
     setRows(records);
+    setTarget((current) =>
+      current &&
+      !records.some(
+        (r) => r.source === current.source && r.id === current.record?.id,
+      )
+        ? null
+        : current,
+    );
     return records;
   }
   function failure(e: unknown) {
@@ -107,9 +117,12 @@ export default function ScopedStudio() {
         const me = (await r.json()) as WorkspaceAccess;
         const projects = me.editorProjects || [],
           selected = id || projects[0];
-        setOwned(me.ownedProjects||[]);
-        if(selected && me.role==='owner'){
-          location.replace('/studio?types=Projects&project='+encodeURIComponent(selected));return;
+        setOwned(me.ownedProjects || []);
+        if (selected && me.role === "owner") {
+          location.replace(
+            "/studio?types=Projects&project=" + encodeURIComponent(selected),
+          );
+          return;
         }
         if (!selected || !projects.includes(selected))
           throw Error("This project is unavailable for your account.");
@@ -131,6 +144,72 @@ export default function ScopedStudio() {
     change({});
     setMessage("");
   }
+  const [target, setTarget] = useState<EditTarget | null>(null);
+  function openStudio(next: EditTarget) {
+    const item = rows.find(
+      (r) => r.source === next.source && r.id === next.record?.id,
+    );
+    if (!item) return;
+    if (item.source === "Project") {
+      setTarget(null);
+      open(item);
+      return;
+    }
+    const record = data.tables[item.source]?.rows.find((r) => r.id === item.id);
+    if (record)
+      setTarget({
+        source: item.source,
+        record,
+        tab:
+          next.tab === "Creative" || next.tab === "Tasks"
+            ? next.tab
+            : undefined,
+        focusTaskId: next.focusTaskId,
+      });
+  }
+  async function saveScoped({
+    sheet: source,
+    id,
+    changes: delta,
+    expectedValues: expected,
+  }: Record<string, unknown>) {
+    if (
+      !delta ||
+      typeof delta !== "object" ||
+      !rows.some((r) => r.source === source && r.id === id)
+    )
+      throw Error("Record unavailable.");
+    const res = await fetch(
+      "/api/project-editor?project=" + encodeURIComponent(project),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: source,
+          id: id,
+          changes: delta,
+          expected,
+        }),
+      },
+    );
+    if (res.status === 403) {
+      throw Error("Access unavailable.");
+    }
+    if (!res.ok)
+      throw Error("Save failed. Reload and check the current record.");
+    const saved = (await load(project)).find(
+      (r) => r.source === source && r.id === id,
+    );
+    if (
+      !saved ||
+      Object.entries(delta).some(
+        ([k, v]) => !saved.fields.some((f) => f.name === k && f.value === v),
+      )
+    )
+      throw Error("Could not verify changes. Reload before retrying.");
+
+    return {};
+  }
   async function save() {
     if (!row || busy) return;
     setBusy(true);
@@ -147,36 +226,12 @@ export default function ScopedStudio() {
           setMessage("No changes.");
           return;
         }
-        const res = await fetch(
-          "/api/project-editor?project=" + encodeURIComponent(project),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              source: row.source,
-              id: row.id,
-              changes: delta,
-              expected,
-            }),
-          },
-        );
-        if (res.status === 403) {
-          failure(Error("Access unavailable."));
-          return;
-        }
-        if (!res.ok)
-          throw Error("Save failed. Reload and check the current record.");
-        const saved = (await load(project)).find(
-          (r) => r.source === row.source && r.id === row.id,
-        );
-        if (
-          !saved ||
-          Object.entries(delta).some(
-            ([k, v]) =>
-              !saved.fields.some((f) => f.name === k && f.value === v),
-          )
-        )
-          throw Error("Could not verify changes. Reload before retrying.");
+        await saveScoped({
+          sheet: row.source,
+          id: row.id,
+          changes: delta,
+          expectedValues: expected,
+        });
       } else {
         if (!section.current) throw Error("Wait for this section to load.");
         await section.current.save();
@@ -206,7 +261,15 @@ export default function ScopedStudio() {
           alt="Local Alike"
         />
         <strong>Studio</strong>
-        {owned.includes(project)&&<a href={"/studio?types=Projects&project="+encodeURIComponent(project)}>Project controls · KPIs & budget</a>}
+        {owned.includes(project) && (
+          <a
+            href={
+              "/studio?types=Projects&project=" + encodeURIComponent(project)
+            }
+          >
+            Project controls · KPIs & budget
+          </a>
+        )}
         {staff && <a href="/">Planner</a>}
         {grants.length > 1 && (
           <select
@@ -247,13 +310,7 @@ export default function ScopedStudio() {
                   failure(e);
                 }
               },
-              open: (target) => {
-                const item = rows.find(
-                  (x) =>
-                    x.source === target.source && x.id === target.record?.id,
-                );
-                if (item) open(item);
-              },
+              open: openStudio,
               action: (
                 <Button onClick={() => open(parent)}>
                   <Settings2 />
@@ -268,7 +325,20 @@ export default function ScopedStudio() {
           <Button onClick={() => location.reload()}>Retry</Button>
         )}
       </div>
-      {row && (
+      {target && (
+        <RecordEditor
+          key={project + ":" + target.source + ":" + target.record?.id}
+          target={target}
+          data={data}
+          saveOverride={saveScoped}
+          onClose={() => setTarget(null)}
+          onOpen={openStudio}
+          onSaved={async () => {
+            /* saveScoped already reloads and verifies the record. */
+          }}
+        />
+      )}
+      {row?.source === "Project" && (
         <RecordPopup
           className="flex flex-col max-h-[90dvh]"
           onClose={() => {
