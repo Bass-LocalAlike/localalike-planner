@@ -284,9 +284,9 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell .workspace-command-bar {gap:8px!important;align-items:stretch}
  .company-shell .workspace-command-bar>:is(.workspace-command-navigation,.workspace-command-tools,.workspace-command-menus,.workspace-command-primary) {flex:1 1 100%!important;width:100%!important;max-width:none!important;margin:0!important}
  .company-shell .workspace-command-primary {order:1!important}
- .company-shell .workspace-command-navigation {order:2!important;justify-content:space-between;gap:6px}
- .company-shell .workspace-command-tools {order:3!important;gap:6px}
- .company-shell .workspace-command-menus {order:4!important;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+ .company-shell .workspace-command-navigation {order:2!important;justify-content:space-between;gap:8px}
+ .company-shell .workspace-command-tools {order:3!important;gap:8px}
+ .company-shell .workspace-command-menus {order:4!important;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
  .company-shell .workspace-command-primary>* {display:flex;width:100%;justify-content:center}
  .company-shell .workspace-command-menus>button {justify-content:center;border:1px solid var(--field-border);border-radius:10px;padding-inline:8px}
  .company-shell .workspace-command-navigation>h3 {flex:1;min-width:0;text-align:center;font-size:14px}
@@ -294,7 +294,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell .workspace-command-tools>input {flex:1;min-width:0}
 
  /* Sales performance: controls sit on a grid instead of wrapping where they fall. */
- .company-shell .sp-heading .sp-controls {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
+ .company-shell .sp-heading .sp-controls {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
  .company-shell .sp-heading .sp-controls>input {grid-column:span 2;width:100%}
  .company-shell .sp-heading .sp-controls>select {grid-column:span 4;width:100%}
  .company-shell .sp-heading .sp-controls>button {grid-column:span 2;padding-inline:6px;border:1px solid var(--field-border);border-radius:10px}
@@ -302,7 +302,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell .sp-navigation {gap:8px}
  .company-shell .sp-navigation>nav {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
  .company-shell .sp-navigation>nav>button {text-align:center}
- .company-shell .sp-navigation .sp-controls {display:flex;flex-wrap:nowrap;gap:4px;width:100%}
+ .company-shell .sp-navigation .sp-controls {display:flex;flex-wrap:nowrap;gap:8px;width:100%}
  .company-shell .sp-navigation .sp-controls>select {flex:1;min-width:0}
  .company-shell .sp-navigation .sp-controls>button {flex:none}
 
@@ -376,7 +376,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
 .company-shell .sales-page-search input {padding-left:36px!important}
 .company-shell .sales-head-buttons>button:not([data-variant=outline]) {background:var(--action-fill);color:var(--on-action)}
 .company-shell .sales-attention-bar {display:flex;flex-wrap:nowrap;align-items:center;gap:8px 12px;margin:0 0 16px;padding:0;overflow:visible}
-.company-shell .sales-attention-actions {display:flex;flex:none;gap:6px}
+.company-shell .sales-attention-actions {display:flex;flex:none;gap:8px}
 .company-shell .sales-attention-actions>button {display:inline-flex;align-items:center;gap:6px;border-radius:8px}
 .company-shell .sales-table-title {display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--border)}
 .company-shell .sales-table-title>h3 {display:flex;align-items:baseline;gap:8px;margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
@@ -451,7 +451,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
 @media(max-width:760px) {
  .company-shell .workspace-header.workspace-command {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nav primary" "tools tools" "menus menus" "notice notice";gap:8px;padding:10px}
  .company-shell .workspace-command-bar>:is(.workspace-command-navigation,.workspace-command-primary) {width:auto!important}
- .company-shell .workspace-command-navigation {justify-content:flex-start!important;gap:4px}
+ .company-shell .workspace-command-navigation {justify-content:flex-start!important;gap:8px}
  .company-shell .workspace-command-navigation>h3 {flex:0 1 auto!important;font-size:13px!important;text-align:left;overflow:hidden;text-overflow:ellipsis}
  .company-shell .workspace-command-navigation>button {min-width:36px!important;height:36px;min-height:36px;padding-inline:8px}
  .company-shell .workspace-command-primary>* {width:auto!important;height:36px}
@@ -638,7 +638,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
 .company-shell .wm-notice summary {font-size:13px;font-weight:550;cursor:pointer}
 .company-shell .wm-list {gap:2px;padding:12px}
 .company-shell .wm-list>input {margin-bottom:6px}
-.company-shell .wm-filters {gap:6px;margin-bottom:6px}
+.company-shell .wm-filters {gap:8px;margin-bottom:6px}
 .company-shell .wm-filters>button {height:30px!important;min-height:30px!important;padding:0 12px!important;border:1px solid var(--border);border-radius:999px!important;background:var(--card);font-size:12.5px!important;font-weight:500}
 .company-shell .wm-filters>button.active {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
 .company-shell .wm-filters>button[data-slot=button] {border-radius:8px!important;margin-left:auto}
@@ -652,7 +652,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
 .company-shell .master-actions {display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:auto}
 .company-shell .master-actions>input {width:240px}
 .company-shell .master-error {margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--danger,#dc2626) 30%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--danger,#dc2626) 6%,var(--card));font-size:13px;line-height:1.4}
-.company-shell .master-workflow {display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.company-shell .master-workflow {display:flex;flex-wrap:nowrap;gap:8px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
 .company-shell .master-workflow>button {flex:none;height:32px!important;min-height:32px!important;padding:0 12px;border:1px solid var(--border);border-radius:999px!important;background:var(--card);color:var(--secondary-foreground);font-size:13px!important;font-weight:500}
 .company-shell .master-workflow>button>small {margin-left:2px;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .company-shell .master-workflow>button:is(.active,[aria-pressed=true]) {border-color:color-mix(in oklab,var(--accent-foreground) 30%,transparent);background:var(--accent);color:var(--accent-foreground);font-weight:600}
@@ -882,7 +882,7 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 }
 /* Sales pipeline on phones: one scrolling filter strip, two-up actions */
 @media(max-width:760px) {
- .company-shell .sales-quick-filters,.company-shell .pipeline-quick-filters {display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px}
+ .company-shell .sales-quick-filters,.company-shell .pipeline-quick-filters {display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:8px}
  .company-shell :is(.sales-quick-filters,.pipeline-quick-filters)>* {flex:none}
 }@media(min-width:901px) {.company-shell .master-queue-row {grid-template-columns:auto minmax(0,1fr) 170px 190px auto!important}}
 .company-shell .request-workspace>details[class][class] {margin:0!important;border-radius:0!important}
@@ -899,7 +899,7 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .request-workspace>:not(details)+details[class][class] {margin-top:0!important}
 .company-shell .request-workspace>details[class][class]:not(:has(+details)) {margin-bottom:4px!important}/* Phones: nothing runs off the side. Filter chips wrap, notes wrap, record names take two lines. */
 @media(max-width:760px) {
- .company-shell .sales-attention-strip {display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;mask-image:none!important;-webkit-mask-image:none!important}
+ .company-shell .sales-attention-strip {display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px!important;mask-image:none!important;-webkit-mask-image:none!important}
  .company-shell .sales-attention-strip>button {flex:0 1 auto;min-width:0}
  .company-shell .sales-attention-bar {overflow:visible!important}
  .company-shell details.master-quality>summary {height:auto!important;min-height:44px;flex-wrap:wrap;gap:2px 8px;padding-block:10px!important;white-space:normal!important}
