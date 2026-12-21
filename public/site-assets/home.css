@@ -1254,6 +1254,19 @@ body.hp-searching .chat .chat-open {
   padding-top: var(--topbar);
   padding-bottom: 90px;
 }
+/* Nothing in the pinned experience screen may be squeezed under its neighbour. */
+.motion .hp-exp > * {
+  flex: none;
+}
+/* The hero photographs turn under a sideways swipe; up and down still scrolls the page. */
+.motion .hp-hero .hp-pin {
+  touch-action: pan-y;
+}
+.motion .hp-hero .hp-pin.is-drag {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .motion .hp-map {
   display: grid;
   align-items: center;
@@ -1662,5 +1675,14 @@ body.hp-searching .chat .chat-open {
 @media (max-width: 760px) {
   .hp-contact #plan {
     scroll-margin-top: 250px;
+  }
+}
+/* A short phone: the experience screen keeps its heading, pills and one whole card above the search bar. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .motion .hp-exp .hp-tabs {
+    padding-block: 12px 10px;
+  }
+  .motion .hp-exp .hp-cards .trip-card .trip-photo {
+    aspect-ratio: 2;
   }
 }
