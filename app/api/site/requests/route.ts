@@ -33,6 +33,7 @@ import { resolveLanguage } from "@/lib/website/language";
 import { allowed } from "@/lib/website/rate";
 import { TRAVELLER_COOKIE, retireProfile, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrip, travellerTrips, removeTrip } from "@/lib/website/traveller";
 import { cancelTrip } from "@/lib/website/cancel";
+import { repayOrder } from "@/lib/website/repay";
 import { clearBuyCookie } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
@@ -127,6 +128,12 @@ export async function POST(req: NextRequest) {
       return back(profile(req), result, thai);
     }
     if (v("action") === "remove") return back(profile(req), await removeTrip(profile(req), v("id")), thai);
+    if (v("action") === "repay") {
+      if (!(await allowed(req, "repay", 10, 3_600_000))) return back(profile(req), "pay-later", thai);
+      const result = await repayOrder(profile(req), v("id"), new URL(req.url).origin, TRAVELLERS + "?order=", MY_TRIPS);
+      if (typeof result === "string") return back(profile(req), result, thai);
+      return new Response(null, { status: 303, headers: { ...privateHeaders, Location: result.url } });
+    }
     if (v("action") === "transfer" && profile(req)) {
       const code = await transferCode(p);
       const next = new NextRequest(req.url.split("?")[0] + "?view=details" + (thai && thai !== "en" ? `&lang=${encodeURIComponent(thai)}` : ""), { headers: req.headers });

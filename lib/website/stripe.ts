@@ -39,7 +39,7 @@ export async function paymentMethods(key: string): Promise<string[] | null> {
   } catch { return null; }
 }
 
-export type CheckoutInput = { orderId: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string };
+export type CheckoutInput = { orderId: string; attempt?: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string };
 /**
  * Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested.
  * payment_method_types is left out on purpose: Stripe then offers the methods that are switched on
@@ -70,7 +70,7 @@ export async function createCheckoutSession(input: CheckoutInput, key: string): 
   let response: Response;
   try {
     // The order id doubles as the idempotency key: a retried request cannot create a second session.
-    response = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": `checkout-${input.orderId}` }, body: checkoutParams(input), signal: AbortSignal.timeout(15000) });
+    response = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": `checkout-${input.orderId}${input.attempt ? "-" + input.attempt : ""}` }, body: checkoutParams(input), signal: AbortSignal.timeout(15000) });
   } catch { throw new StripeError("The payment service could not be reached."); }
   const body = await response.json().catch(() => null) as { id?: unknown; url?: unknown } | null;
   if (!response.ok || typeof body?.id !== "string" || typeof body.url !== "string" || !body.url.startsWith("https://")) throw new StripeError("The payment page could not be opened.");

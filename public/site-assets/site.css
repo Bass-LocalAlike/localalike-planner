@@ -2451,45 +2451,78 @@ main {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
+/* Progress runs the full width of the card: the first dot sits on the left edge, the last on the right,
+   and the dots between are evenly spaced. One track behind them, filled up to the current step. */
 .steps {
+  --dot: 12px;
+  position: relative;
   display: flex;
   margin: 20px 0 0;
   font-size: 13px;
 }
-.steps li {
-  position: relative;
-  flex: 1;
-  padding: 18px 10px 0 0;
-  color: var(--muted);
-}
-.steps li::before {
+.steps::before,
+.steps::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
+  left: calc(var(--dot) / 2);
   top: 5px;
   height: 2px;
+  border-radius: 1px;
+}
+.steps::before {
+  right: calc(var(--dot) / 2);
   background: #dcdcdc;
+}
+.steps::after {
+  width: calc((100% - var(--dot)) * var(--p, 0));
+  background: #1a1a1a;
+}
+.steps li {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 18px 4px 0;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.35;
+}
+.steps li:first-child,
+.steps li:last-child {
+  flex-grow: 0.5;
+}
+.steps li:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.steps li:last-child {
+  padding-right: 0;
+  text-align: right;
 }
 .steps li::after {
   content: "";
   position: absolute;
-  left: 0;
+  left: 50%;
   top: 0;
-  width: 12px;
-  height: 12px;
+  width: var(--dot);
+  height: var(--dot);
+  box-sizing: border-box;
+  margin-left: calc(var(--dot) / -2);
   border-radius: 50%;
   background: #fff;
   border: 2px solid #b8b8b8;
 }
-.steps li:last-child::before {
-  display: none;
+.steps li:first-child::after {
+  left: 0;
+  margin-left: 0;
+}
+.steps li:last-child::after {
+  left: auto;
+  right: 0;
+  margin-left: 0;
 }
 .steps .is-done {
   color: var(--ink);
-}
-.steps .is-done::before {
-  background: #1a1a1a;
 }
 .steps .is-done::after {
   background: #1a1a1a;
