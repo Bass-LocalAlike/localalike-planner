@@ -1,0 +1,30 @@
+import { env } from "cloudflare:workers";
+import { oncePerDatabase } from "../once-per-database";
+
+// When the web address of a trip, attraction, article or page is changed in the back office, the earlier
+// address is remembered here so that links and search results that still point to it are forwarded.
+export type MoveKind = "trip" | "attraction" | "post" | "page";
+type Db = NonNullable<typeof env.DB>;
+const table = (db: Db) => oncePerDatabase(db, "website_slug_moves", () => db.prepare("CREATE TABLE IF NOT EXISTS website_slug_moves (kind TEXT NOT NULL,old TEXT NOT NULL,new TEXT NOT NULL,moved_at TEXT NOT NULL,moved_by TEXT NOT NULL,PRIMARY KEY(kind,old))").run());
+
+/** Statements that record `from` now living at `to`. Run them together with the change itself. */
+export async function moveStatements(db: Db, kind: MoveKind, from: string, to: string, actor: string) {
+  await table(db);
+  const at = new Date().toISOString();
+  return [
+    db.prepare("INSERT OR REPLACE INTO website_slug_moves (kind,old,new,moved_at,moved_by) VALUES (?,?,?,?,?)").bind(kind, from, to, at, actor),
+    // Addresses that forwarded to the earlier one forward straight to the new one.
+    db.prepare("UPDATE website_slug_moves SET new=? WHERE kind=? AND new=?").bind(to, kind, from),
+    // The new address is a page again, so it no longer forwards anywhere.
+    db.prepare("DELETE FROM website_slug_moves WHERE kind=? AND old=?").bind(kind, to),
+    ...(kind === "trip" ? [db.prepare("CREATE TABLE IF NOT EXISTS website_payment_off (trip TEXT PRIMARY KEY,updated_at TEXT NOT NULL,updated_by TEXT NOT NULL)"), db.prepare("UPDATE OR REPLACE website_payment_off SET trip=? WHERE trip=?").bind(to, from)] : []),
+  ];
+}
+/** Where an address that no longer exists was moved to; null when it was never moved or storage cannot be read. */
+export async function movedTo(kind: MoveKind, slug: string): Promise<string | null> {
+  try {
+    if (!env.DB || !/^[a-z0-9][a-z0-9-]{0,139}$/.test(slug)) return null;
+    await table(env.DB);
+    return (await env.DB.prepare("SELECT new FROM website_slug_moves WHERE kind=? AND old=?").bind(kind, slug).first<{ new: string }>())?.new || null;
+  } catch { return null; }
+}

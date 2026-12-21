@@ -5,9 +5,10 @@ import { attractionCover, attractionRow, placeCount, provincePicker, tripRow } f
 import { PROVINCES, placesByProvince, provinceOf, type Place } from "./map";
 import { optionDate, topicOf, type Post, type Trip } from "./model";
 import { activitiesOf, offered } from "./search";
-import { ASSET_VERSION, MAP_CREDIT, briefs, dayLabel, esc, icon, image, link, partnerLogo, phoneLabel, postDate, provinceArt, safeImage, tripCard, finder, type RenderContext } from "./render";
+import { ASSET_VERSION, MAP_CREDIT, briefs, dayLabel, esc, icon, image, imageAttrs, link, partnerLogo, phoneLabel, postDate, provinceArt, safeImage, tripCard, finder, type RenderContext } from "./render";
 
 const cover = (trip: Trip) => trip.images.map(safeImage).find(Boolean) || "";
+const RING = "(max-width: 760px) 150px, 250px";
 const photo = (src: string, width = 750, cls = "") => `<img loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ""} src="${esc(image(src, width))}" alt="">`;
 const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
 const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
@@ -16,9 +17,9 @@ function hero(ctx: RenderContext) {
   const s = ctx.site.settings, saved = (s.heroPhotos?.length ? s.heroPhotos : HERO_PHOTOS).filter(safeImage);
   // The circle needs about ten photos to look whole; a shorter list goes round again.
   const photos = saved.length ? Array.from({ length: Math.ceil(10 / saved.length) }, () => saved).flat() : [];
-  return `<section class="hp-hero" data-stage="hero"><div class="hp-pin"><img class="hp-hero-bg" fetchpriority="high" src="${esc(image(s.hero.image, 1500))}" alt=""><div class="hp-hero-out"></div>
+  return `<section class="hp-hero" data-stage="hero"><div class="hp-pin"><img class="hp-hero-bg" fetchpriority="high" ${imageAttrs(s.hero.image, 1500, "(max-width: 760px) 548px, 100vw")} alt=""><div class="hp-hero-out"></div>
 <div class="hp-hero-text"><h1>Thailand&#39;s best community-based tourism</h1><p>Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.</p><div class="hp-cta"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience</a><a class="hp-round" href="#experiences" aria-label="See the experiences">${icon("arrow")}</a></div></div>
-<div class="hp-ring" aria-hidden="true">${photos.map((src) => `<img decoding="async" src="${esc(image(src, 750))}" alt="" draggable="false">`).join("")}</div></div></section>`;
+<div class="hp-ring" aria-hidden="true">${photos.map((src, i) => `<img decoding="async" ${i < 3 ? `fetchpriority="low" ${imageAttrs(src, 750, RING)}` : imageAttrs(src, 750, RING, "data-")} alt="" draggable="false">`).join("")}</div></div></section>`;
 }
 
 function experiences(ctx: RenderContext) {
@@ -49,7 +50,7 @@ function destinations(ctx: RenderContext) {
 
 function services(ctx: RenderContext) {
   const list = ctx.site.settings.services?.length ? ctx.site.settings.services : SERVICES;
-  return `<div class="hp-layer hp-sv"><span id="services" class="hp-mark"></span><div class="hp-sv-bg" aria-hidden="true">${list.map((s, i) => `<img decoding="async" loading="lazy" data-bg="${i}"${i ? "" : ' class="is-on"'} src="${esc(image(s.image, 1500))}" alt="">`).join("")}</div>
+  return `<div class="hp-layer hp-sv"><span id="services" class="hp-mark"></span><div class="hp-sv-bg" aria-hidden="true">${list.map((s, i) => `<img decoding="async" loading="lazy" data-bg="${i}"${i ? "" : ' class="is-on"'} ${imageAttrs(s.image, 1500)} alt="">`).join("")}</div>
 <div class="hp-wrap hp-sv-in"><h2>Services</h2><div class="hp-sv-tabs" role="tablist" aria-label="Services">${list.map((s, i) => `<button type="button" role="tab" id="sv-tab-${i}" aria-controls="sv-${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${esc(s.name)}</button>`).join("")}</div>
 <div class="hp-sv-panels">${list.map((s, i) => `<div role="tabpanel" id="sv-${i}" aria-labelledby="sv-tab-${i}"${i ? " hidden" : ""}>${s.options.map((o) => `<a href="${link(ctx, o.href)}"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p><span>View ${icon("arrow")}</span></a>`).join("")}</div>`).join("")}</div></div></div>`;
 }
@@ -61,8 +62,8 @@ function feels(ctx: RenderContext) {
   const list: Review[] = posts.filter((p) => topicOf(p) === "review" && p.excerpt).slice(0, 12).map((p) => ({ name: p.title, role: p.role || "", text: p.excerpt, rating: p.rating || 0, image: safeImage(p.image), href: link(ctx, "/update/" + p.slug) }));
   const pool = [...new Set([...trips.map(cover), ...(settings.impacts?.length ? settings.impacts : IMPACTS).map((x) => x.image), ...HERO_PHOTOS])].filter(safeImage);
   let next = 0;
-  const arch = ARCH.map((n, col) => `<div>${Array.from({ length: n }, () => `<img loading="lazy" decoding="async"${col === KEY ? ' class="is-key"' : ""} src="${esc(image(pool[next++ % pool.length], 750))}" alt="">`).join("")}</div>`).join("");
-  const face = (r: Review) => (r.image ? `<img class="hp-face" loading="lazy" src="${esc(image(r.image, 300))}" alt="">` : `<span class="hp-face" aria-hidden="true">${esc(r.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2))}</span>`);
+  const arch = ARCH.map((n, col) => `<div>${Array.from({ length: n }, () => `<img loading="lazy" decoding="async"${col === KEY ? ' class="is-key"' : ""} ${imageAttrs(pool[next++ % pool.length], 750)} alt="">`).join("")}</div>`).join("");
+  const face = (r: Review) => (r.image ? `<img class="hp-face" loading="lazy" ${imageAttrs(r.image, 300)} alt="">` : `<span class="hp-face" aria-hidden="true">${esc(r.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2))}</span>`);
   const say = (r: Review, copy: boolean) => {
     const inner = `${r.rating ? `<span class="hp-stars" role="img" aria-label="${r.rating} / 5">${"★".repeat(r.rating)}<i>${"★".repeat(5 - r.rating)}</i></span>` : ""}<q>${esc(r.text)}</q><span class="hp-who">${face(r)}<span><b>${esc(r.name)}</b><small>${esc(r.role)}</small></span></span>`;
     return `<li${copy ? ' aria-hidden="true"' : ""}>${r.href ? `<a href="${r.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;

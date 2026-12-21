@@ -1,0 +1,4 @@
+# Photographs, styles and scripts of the public website. Photographs have unique names and styles and scripts
+# carry ?v=<number> that changes with their content, so browsers may keep them for a month.
+/site-assets/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800

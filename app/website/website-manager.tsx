@@ -85,7 +85,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
     if (!draft || saving) return;
     setSaving(true);
     try {
-      const response = await fetch("/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: draft.kind, revision: draft.revision, data: draft.data }) });
+      const response = await fetch("/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: draft.kind, revision: draft.revision, data: draft.data, ...(draft.isNew || draft.kind === "settings" ? {} : { previous: draft.id.slice(draft.kind.length + 1) }) }) });
       const reply = await response.json() as { doc?: SiteDoc; error?: string };
       if (!response.ok || !reply.doc) throw new Error(reply.error || "The change could not be saved.");
       const saved = reply.doc;
@@ -172,7 +172,7 @@ function Photo({ src }: { src: string }) { return /^https:\/\//.test(src) ? <img
 function Identity<T extends { title: string; slug: string; published: boolean }>({ value, isNew, prefix, onChange }: { value: T; isNew: boolean; prefix: string; onChange: (next: T) => void }) {
   return <>
     <Field label="Title" wide><Input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value, slug: isNew && (!value.slug || value.slug === slugify(value.title)) ? slugify(event.target.value) : value.slug })}/></Field>
-    <Field label="Web address" hint={isNew ? `${prefix}${value.slug || "…"} — lowercase letters, numbers and hyphens. It cannot be changed after saving.` : `${prefix}${value.slug}`}><Input value={value.slug} readOnly={!isNew} onChange={(event) => onChange({ ...value, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}/></Field>
+    <Field label="Web address" hint={`${prefix}${value.slug || "…"} — lowercase letters, numbers and hyphens.${isNew ? "" : " If you change it, the earlier address forwards here."}`}><Input value={value.slug} maxLength={140} onChange={(event) => onChange({ ...value, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}/></Field>
     <label className="wm-check"><input type="checkbox" checked={value.published} onChange={(event) => onChange({ ...value, published: event.target.checked })}/> Show on the website</label>
   </>;
 }

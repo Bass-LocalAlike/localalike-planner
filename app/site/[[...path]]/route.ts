@@ -4,6 +4,7 @@ import { publicSite } from "@/lib/website/store";
 import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
 import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
+import { movedTo, type MoveKind } from "@/lib/website/slug-moves";
 import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,16 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     path.map((part) => part.toLowerCase()),
     url.searchParams,
   );
+  if (page.status === 404) {
+    // An address that was changed in the back office forwards to where the item lives now.
+    const parts = path.map((part) => part.toLowerCase()), found: [MoveKind, string, string] | null = parts[0] === "trips" && parts[1] === "p" && parts.length === 3 ? ["trip", parts[2], "/trips/p/"] : parts[0] === "attractions" && parts.length === 2 ? ["attraction", parts[1], "/attractions/"] : parts[0] === "update" && parts.length === 2 ? ["post", parts[1], "/update/"] : parts.length === 1 ? ["page", parts[0], "/"] : null;
+    const to = found && await movedTo(found[0], found[1]);
+    if (found && to) {
+      const next = new URL(url.href);
+      next.pathname = (main ? "" : "/site") + found[2] + to;
+      return new Response(null, { status: 301, headers: { Location: next.pathname + next.search, "Cache-Control": "no-store" } });
+    }
+  }
   return new Response(page.html, {
     status: page.status,
     headers: {

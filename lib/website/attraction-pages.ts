@@ -5,7 +5,7 @@ import { PROVINCES, placesByProvince, type Place, type Province } from "./map";
 import { REGIONS, regionOf } from "./regions";
 import type { Attraction, Trip } from "./model";
 import { attractionSchema, crumbSchema } from "./seo";
-import { brief, esc, firstImage, firstText, icon, image, layout, link, pageOf, pages, plain, postCard, price, safeImage, sectionsHtml, tripCard, tripPath, type RenderContext, type Rendered } from "./render";
+import { brief, esc, firstImage, firstText, icon, image, imageAttrs, layout, link, pageOf, pages, plain, postCard, price, safeImage, sectionsHtml, tripCard, tripPath, type RenderContext, type Rendered } from "./render";
 
 const provinceName = (ctx: RenderContext, p: Province) => (ctx.thai ? p.th : p.en);
 /** "3 trips · 1 attraction", leaving out whichever there is none of. */
@@ -18,7 +18,7 @@ export function provincePicker(ctx: RenderContext, places: Map<string, Place>, c
   return `<div class="prov-head"><details class="prov-pick"><summary><span class="prov-pick-name">${chosen ? esc(provinceName(ctx, chosen)) : "Choose a province"}</span>${icon("arrow")}</summary><div class="prov-menu"><input type="search" autocomplete="off" placeholder="Search provinces" aria-label="Search provinces"><ul>${open.map((p) => `<li><a href="${to(p.id)}" data-pick="${p.id}" data-keep data-words="${esc(`${p.en} ${p.th}`.toLowerCase())}"${p === chosen ? ' aria-current="true"' : ""}><span>${esc(provinceName(ctx, p))}</span><small>${placeCount(ctx, places.get(p.id)!)}</small></a></li>`).join("")}</ul><p hidden role="status">No province found</p></div></details>${beside}</div>`;
 }
 
-const thumb = (src: string) => (src ? `<img loading="lazy" src="${esc(image(src, 300))}" alt="">` : `<span class="map-blank">${icon("compass")}</span>`);
+const thumb = (src: string) => (src ? `<img loading="lazy" ${imageAttrs(src, 300)} alt="">` : `<span class="map-blank">${icon("compass")}</span>`);
 export function tripRow(ctx: RenderContext, raw: Trip) {
   const trip = localizeTrip(raw, ctx.lang || "en"), href = link(ctx, tripPath(trip));
   return `<li><a class="map-trip" href="${href}">${thumb(trip.images.map(safeImage).find(Boolean) || "")}<span><strong>${esc(trip.title)}</strong><small>${trip.priceFrom ? `${ctx.thai ? "เริ่มต้น" : "From"} ${price(trip.priceFrom)}` : ctx.thai ? "สอบถามราคา" : "Request a price"}</small></span></a><a class="btn btn-brand" href="${href}#reserve" aria-label="${ctx.thai ? "จอง" : "Book"} · ${esc(trip.title)}">${ctx.thai ? "จอง" : "Book"}</a></li>`;
@@ -31,7 +31,7 @@ export function attractionRow(ctx: RenderContext, raw: Attraction) {
 
 export function attractionCard(ctx: RenderContext, raw: Attraction) {
   const a = localizeAttraction(raw, ctx.lang || "en"), cover = attractionCover(a), province = provinceById(a.province);
-  return `<a class="panel trip-card place-card" href="${link(ctx, attractionPath(a))}"><span class="trip-photo">${cover ? `<img loading="lazy" src="${esc(image(cover, 750))}" alt="">` : ""}<span class="tag">${categoriesOf(a).slice(0, 2).map((c) => esc(c.names[ctx.lang || "en"])).join(" · ")}</span></span>
+  return `<a class="panel trip-card place-card" href="${link(ctx, attractionPath(a))}"><span class="trip-photo">${cover ? `<img loading="lazy" ${imageAttrs(cover, 750)} alt="">` : ""}<span class="tag">${categoriesOf(a).slice(0, 2).map((c) => esc(c.names[ctx.lang || "en"])).join(" · ")}</span></span>
 <span class="trip-body"><strong>${esc(a.title)}</strong>${province ? `<small>${icon("pin")}${esc(provinceName(ctx, province))}</small>` : ""}${a.excerpt ? `<span class="post-excerpt">${esc(plain(a.excerpt, 140))}</span>` : ""}</span></a>`;
 }
 
@@ -75,7 +75,7 @@ export function attractionDetail(ctx: RenderContext, raw: Attraction): Rendered 
   const description = plain(a.excerpt, 160) || firstText(a.sections) || a.title, path = attractionPath(a);
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/attractions")}">Attractions</a><span>/</span><span>${esc(a.title)}</span></nav>
 <article class="place"><header class="place-head"><h1>${esc(a.title)}</h1>${a.excerpt ? `<p class="place-lead">${esc(a.excerpt)}</p>` : ""}<nav class="place-tags" aria-label="Categories">${categoriesOf(a).map((c) => `<a href="${link(ctx, "/attractions?category=" + c.id)}">${esc(c.names[ctx.lang || "en"])}</a>`).join("")}</nav></header>
-${cover ? `<img class="place-cover" fetchpriority="high" src="${esc(image(cover, 1500))}" alt="${esc(a.title)}">${a.imageCredit ? `<p class="photo-credit">${a.imageLink ? `<a href="${link(ctx, a.imageLink)}" target="_blank" rel="noopener">${esc(a.imageCredit)}</a>` : esc(a.imageCredit)}</p>` : ""}` : ""}
+${cover ? `<img class="place-cover" fetchpriority="high" ${imageAttrs(cover, 1500)} alt="${esc(a.title)}">${a.imageCredit ? `<p class="photo-credit">${a.imageLink ? `<a href="${link(ctx, a.imageLink)}" target="_blank" rel="noopener">${esc(a.imageCredit)}</a>` : esc(a.imageCredit)}</p>` : ""}` : ""}
 <dl class="place-facts"><div><dt>Province</dt><dd>${esc(where)} <a href="${link(ctx, "/map?province=" + province.id)}">${ctx.thai ? "ดูบนแผนที่" : "See on the map"}</a></dd></div>${a.bestTime ? `<div><dt>Best time to visit</dt><dd>${esc(a.bestTime)}</dd></div>` : ""}<div><dt>How to visit</dt><dd>Custom tour</dd></div></dl>
 <div class="place-read"><div class="article">${sectionsHtml(ctx, sections)}</div><aside class="place-ask"><h2>We can take you there</h2><p>Tell us your dates and group size. We plan the trip and send you a price.</p><a class="btn" href="#plan">Plan a trip ${icon("arrow")}</a></aside></div></article>
 <section class="place-plan" id="plan">${brief(ctx, "private", undefined, `${raw.title}${a.title === raw.title ? "" : ` / ${a.title}`}, ${province.en}`)}</section>
