@@ -139,8 +139,8 @@ const en: Record<string, string> = {
     "Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.",
   นักเดินทางนั่งหัวเราะกับคนในชุมชนท่ามกลางแมกไม้:
     "Travellers and local hosts laughing together under the trees",
-  "582/27 ซอยโพธิ์ปั้น แยก 21 ดินแดง กรุงเทพฯ 10400":
-    "582/27 Pho Pan Alley, Lane 21, Din Daeng, Bangkok 10400",
+  "22/204 ถนนมอเตอร์เวย์ แขวงประเวศ เขตประเวศ กรุงเทพมหานคร 10250":
+    "22/204 Motorway Road, Prawet, Bangkok 10250",
   ที่อยู่ส่งเอกสาร: "Mailing address",
   ออกแบบทริปองค์กรและงานพัฒนาชุมชนกับเรา: "Bring your team into the community",
   "ทริป CSR ทีมบิลดิ้ง เวิร์กช็อป และโครงการพัฒนาการท่องเที่ยวโดยชุมชน จากประสบการณ์กว่า 15 ปี":
