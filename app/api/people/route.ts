@@ -1,0 +1,41 @@
+import {NextResponse} from 'next/server';
+import {getChatGPTUser} from '@/app/chatgpt-auth';
+import {callStudio} from '@/lib/studio/server';
+import {directory,peopleCaps} from '@/lib/people/directory';
+import {cleanProfile,emailOf,reportingLoop} from '@/lib/people/model';
+import {orderUnits,PeopleError,saveProfile,saveUnit,seedUnits} from '@/lib/people/store';
+
+const headers={'Cache-Control':'no-store'};
+const failure=(error:unknown)=>NextResponse.json({error:error instanceof PeopleError?error.message:error instanceof Error&&/Duplicate team email/.test(error.message)?error.message:'People directory unavailable.'},{status:error instanceof PeopleError?error.status:502,headers});
+async function caller(){const user=await getChatGPTUser();if(!user)throw new PeopleError('Sign in required.',401);return {user,caps:await peopleCaps(user.email)};}
+
+export async function GET(){try{
+ const {caps}=await caller();
+ if(!caps.see)throw new PeopleError('The people directory is not available for your account.',403);
+ const data=await directory(caps);
+ let projects:{id:string;name:string}[]=[];
+ if(caps.access){const source=await callStudio({action:'v4.studio',sheets:['Project']}) as unknown as {tables:{Project:{rows:{id:string;values:string[]}[];schema:{headers:string[]}}}},table=source.tables.Project,column=table.schema.headers.indexOf('Project Name');projects=table.rows.filter(row=>/^PRJ/.test(row.id)).map(row=>({id:row.id,name:row.values[column]||row.id}));}
+ return NextResponse.json({...data,projects,me:caps.email,role:caps.role,can:{access:caps.access,org:caps.org,admin:caps.admin}},{headers});
+}catch(error){return failure(error);}}
+
+export async function POST(request:Request){try{
+ if(request.headers.get('origin')!==new URL(request.url).origin)throw new PeopleError('Open this action from Planner.',403);
+ const {caps}=await caller();
+ // Organization facts are HR's to change. Holding access management alone does not include them, and the reverse.
+ if(!caps.org)throw new PeopleError('Only people who manage the employee directory can change the organization.',403);
+ const body=await request.json().catch(()=>null) as {action?:string;email?:string;fields?:unknown;unit?:Record<string,unknown>;ids?:unknown}|null;
+ if(body?.action==='organization'){
+  const email=emailOf(body.email);if(!/^\S+@\S+\.\S+$/.test(email))throw new PeopleError('Choose a person.');
+  const patch=cleanProfile(body.fields,'org'),{people}=await directory(caps);
+  if(!people.some(person=>person.email===email))throw new PeopleError('Person not found.',404);
+  if(patch.manager!==undefined&&patch.manager){
+   if(!people.some(person=>person.email===patch.manager))throw new PeopleError('Choose a reporting manager from the directory.');
+   if(reportingLoop(Object.fromEntries(people.map(person=>[person.email,person.manager])),email,patch.manager))throw new PeopleError('That would make a reporting loop: this manager already reports, directly or indirectly, to this person.',409);
+  }
+  await saveProfile(email,patch,caps.email,'organization');
+ }else if(body?.action==='unit'){await seedUnits(caps.email);await saveUnit(body.unit||{},caps.email);}
+ else if(body?.action==='seed'){await seedUnits(caps.email);}
+ else if(body?.action==='order'){if(!Array.isArray(body.ids)||body.ids.some(id=>typeof id!=='string'))throw new PeopleError('Check the order.');await orderUnits(body.ids as string[],caps.email);}
+ else throw new PeopleError('Unknown action.');
+ return NextResponse.json({ok:true,...await directory(caps)},{headers});
+}catch(error){return failure(error instanceof Error&&!(error instanceof PeopleError)&&/^(Only an administrator|Not an organization|Choose|Enter|List|Check)/.test(error.message)?new PeopleError(error.message):error);}}
