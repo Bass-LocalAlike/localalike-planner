@@ -83,7 +83,7 @@ export function useDestinationDraft(content:string,enabled:boolean) {
 
 export type DestinationDraft=ReturnType<typeof useDestinationDraft>;
 
-export default function DestinationVersions({content,schedule,connections,draft,accounts=[],canEdit=false,actions,modeBlocked,routingBlocked,originalBrief='',postLinkFields}:{content:string;draft:DestinationDraft;schedule?:(item:Destination)=>ReactNode;connections?:ReactNode;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;routingBlocked?:(item:Destination)=>boolean;originalBrief?:string;postLinkFields?:(item:Destination)=>ReactNode}) {
+export default function DestinationVersions({projectOnly=false,content,schedule,connections,draft,accounts=[],canEdit=false,actions,modeBlocked,routingBlocked,originalBrief='',postLinkFields}:{projectOnly?:boolean;content:string;draft:DestinationDraft;schedule?:(item:Destination)=>ReactNode;connections?:ReactNode;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;routingBlocked?:(item:Destination)=>boolean;originalBrief?:string;postLinkFields?:(item:Destination)=>ReactNode}) {
  const {snapshot,setSnapshot,versions,setVersions,setSelected,current,dirty,busy,setError,assetBusy,setAssetBusy,save}=draft;
  const [choice,setChoice]=useState(''),[custom,setCustom]=useState('');
  const [autoSetup,setAutoSetup]=useState('');
@@ -122,7 +122,7 @@ export default function DestinationVersions({content,schedule,connections,draft,
   <div className="destination-tools"><strong>Destinations</strong>{connections}</div>
   {snapshot?.creative.state.mediaDeletedAt&&<p className="content-help">Published media was automatically deleted after the retention period.</p>}
   {!snapshot&&!draft.error&&<p role="status">Loading destinations…</p>}
-  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><div className="destination-tab" key={item.id}><Button type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>{canEdit&&snapshot?.writable&&<Button className="destination-remove" type="button" variant="ghost" aria-label={"Remove "+item.channel+(item.account?' · '+item.account:'')+" destination"} disabled={locked||!!modeBlocked?.(item)} onClick={()=>setVersions(list=>list.filter(version=>version.id!==item.id))}>×</Button>}</div>)}{canEdit&&snapshot?.writable&&<Button type="button" variant="ghost" aria-label="Add destination" title="Add destination" aria-expanded={adding} disabled={locked} onClick={()=>setAdding(!adding)}><span aria-hidden="true">＋</span>{!versions.length&&'Add destination'}</Button>}</div>
+  <div className="destination-tabs" role="group" aria-label="Destination versions">{versions.map(item=><div className="destination-tab" key={item.id}><Button type="button" variant={current?.id===item.id?'secondary':'ghost'} disabled={assetBusy} aria-pressed={current?.id===item.id} onClick={()=>setSelected(item.id)}><ChannelIcon channel={item.channel}/>{item.channel}{item.account?' · '+item.account:''}</Button>{!projectOnly&&canEdit&&snapshot?.writable&&<Button className="destination-remove" type="button" variant="ghost" aria-label={"Remove "+item.channel+(item.account?' · '+item.account:'')+" destination"} disabled={locked||!!modeBlocked?.(item)} onClick={()=>setVersions(list=>list.filter(version=>version.id!==item.id))}>×</Button>}</div>)}{!projectOnly&&canEdit&&snapshot?.writable&&<Button type="button" variant="ghost" aria-label="Add destination" title="Add destination" aria-expanded={adding} disabled={locked} onClick={()=>setAdding(!adding)}><span aria-hidden="true">＋</span>{!versions.length&&'Add destination'}</Button>}</div>
   {adding&&canEdit&&snapshot?.writable&&<div className="destination-add">
    <label>Channel<select aria-label="Channel to add" value={choice} disabled={locked} onChange={e=>setChoice(e.target.value)}>
     <option value="">Choose channel</option>
@@ -138,13 +138,13 @@ export default function DestinationVersions({content,schedule,connections,draft,
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
-    {canAutoPublish(current.channel)&&<label>Posting mode<select disabled={routingLocked} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
+    {!projectOnly&&canAutoPublish(current.channel)&&<label>Posting mode<select disabled={routingLocked} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
      if(event.target.value==='auto'){setAutoSetup(current.id);return;}
      setAutoSetup('');
      if(current.pageId)edit({pageId:'',autoVideo:false});
     }}><option value="manual">Manual</option><option value="auto">Auto-publish</option></select></label>}
     {(!auto&&!configuringAuto)&&<label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>}
-    {(auto||configuringAuto)&&<label>Connected account<select disabled={routingLocked} value={auto?current.pageId:''} onChange={event=>{
+    {!projectOnly&&(auto||configuringAuto)&&<label>Connected account<select disabled={routingLocked} value={auto?current.pageId:''} onChange={event=>{
      const account=connectedAccounts.find(item=>item.pageId===event.target.value);
      if(!account)return;
      const assets=current.assets.filter(id=>snapshot?.creative.state.assets.some(asset=>asset.id===id&&Boolean(currentVersion(asset).mediaType)===videoFormat(current.format)));
@@ -175,13 +175,13 @@ export default function DestinationVersions({content,schedule,connections,draft,
    <details className="destination-caption"><summary>Caption<ChevronDown/></summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
 
    {current.mediaUrl&&destinationUrl(current.mediaUrl)&&<a href={current.mediaUrl} target="_blank" rel="noopener noreferrer">Open linked media</a>}
-   {savedCurrent?<CreativeReview key={current.id} content={content} destinationId={current.id} destinationLabel={label} video={isVideo} mp4Only={auto&&isVideo} selectedAssets={current.assets} onSelection={assets=>edit({assets})} selectionLocked={locked||publishingInProgress} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
+   {savedCurrent?<CreativeReview projectOnly={projectOnly} key={current.id} content={content} destinationId={current.id} destinationLabel={label} video={isVideo} mp4Only={auto&&isVideo} selectedAssets={current.assets} onSelection={assets=>edit({assets})} selectionLocked={locked||publishingInProgress} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
     setSnapshot(prior=>prior?{...prior,creative}:prior);
     setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
    }}/>:<Button type="button" disabled={locked} onClick={()=>void save()}>Save destination & enable uploads</Button>}
-   {!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&!!current.manualPosted)} onClick={()=>void save(undefined,true)}>{!dirty&&current.manualPosted?'Posted':'Mark Posted'}</Button></div>}
+   {!projectOnly&&!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&!!current.manualPosted)} onClick={()=>void save(undefined,true)}>{!dirty&&current.manualPosted?'Posted':'Mark Posted'}</Button></div>}
    {postLinkFields?.(current)}
-   {auto&&!approved&&!publishingInProgress&&<div className="destination-review">
+   {!projectOnly&&auto&&!approved&&!publishingInProgress&&<div className="destination-review">
     {!accountAvailable?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!mediaReady?<p>{isVideo?'Select one video':current.format==='Photo'?'Select one image':'Select at least two images'} and approve the media above.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>A marketing head or administrator can approve this version.</p>}
    </div>}
 

@@ -15,7 +15,7 @@ import {publishingMediaUrl,verifyPublishingVideo} from './media';
 import {claimPublishingJob,getPublishingJob,listPublishingJobs,publishingDb,updatePublishingJob} from './database';
 import {validateDraft,livePostUrl,type PublishingDraft,type PublishingPayload,type PublishingJob} from './model';
 export async function publishingAccess(content:string,write=false,actor?:string){
- const access=actor?await studioAssetAccessFor(content,actor,write):await studioAssetAccess(content,write),permission=await pageAccess(access.user.email,'marketing.post_today');
+ const access=actor?await studioAssetAccessFor(content,actor,write):await studioAssetAccess(content,write,false),permission=await pageAccess(access.user.email,'marketing.post_today');
  const canPublish=access.canApprove&&permission.edit;if(write&&!canPublish)throw new CreativeError('Publishing requires a marketing head or administrator with Post Today edit access.',403);
  return {...access,canPublish,canConnect:canManageRoles(await getRole(access.user.email))};
 }

@@ -63,12 +63,12 @@ export function FieldControl({field,current,onChange,label=field.name}:{label?:s
 export default function RecordEditor(props:Parameters<typeof RecordEditorForm>[0]){
  const {target,data}=props;
  const task=target.source==='Tracker'&&target.record?entries(data).find(e=>e.source==='Tracker'&&e.record.id===target.record?.id&&e.record.row===target.record.row):undefined;
- const parent=!props.inline&&task?parentOf(data,task):undefined;
+ const parent=!data.projectOnly&&!props.inline&&task?parentOf(data,task):undefined;
  const resolved=parent?{source:parent.source,record:parent.record,tab:'Tasks' as const,focusTaskId:task!.record.id}:target;
  return <RecordEditorForm key={resolved.source+':'+(resolved.record?.id||'new')} {...props} target={resolved}/>;
 }
 function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,target,data,onClose,onSaved,onOpen,onPerformance,recommendTasks=true,externalAssignment=false,saveOverride}:{taskFooter?:React.ReactNode;inline?:boolean;onDirtyChange?:(dirty:boolean)=>void;sharedProject?:{kpi?:(history:boolean,onDirtyChange:(dirty:boolean)=>void,budgetRequest:number)=>React.ReactNode;initialDetailTab?:string};contentWorkspace?:boolean;saveOverride?:(payload:Record<string,unknown>)=>Promise<{id?:string;row?:number;values?:string[]}>;recommendTasks?:boolean;externalAssignment?:boolean;target:EditTarget;data:StudioData;onClose:()=>void;onSaved:()=>Promise<void>;onOpen:(target:EditTarget)=>void;onPerformance?:(entry:Entry)=>void}){
- const table=data.tables[target.source],shared=!!data.sharedView;
+ const table=data.tables[target.source],shared=!!data.sharedView||!!data.projectOnly;
  const [ownershipRequester,setOwnershipRequester]=useState('self');
  const departmentCreation=target.source==='Project'&&!target.record&&!!data.projectCategories&&!data.projectCategories.some(c=>c.id==='marketing');
  const [newProjectCategory,setNewProjectCategory]=useState(departmentCreation?'':target.defaults?.__projectCategoryId||(/exhibition|booth|fair/i.test(target.defaults?.['Project Type']||'')?'exhibition-event':'marketing'));
@@ -95,7 +95,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const [kpiVisited,setKpiVisited]=useState(target.tab==='KPIs');
  useEffect(()=>{if(parentTab==='KPIs'||parentTab==='History')setKpiVisited(true);},[parentTab]);
  const parentWorkspace=!!target.record&&['Project','Exhibition'].includes(target.source);
- const [contentTab,setContentTab]=useState<ContentTab>(target.followup||target.focusTaskId?'Tasks':target.source==='Planner'&&(!target.record||String(target.tab)==='Creative')?'Creative':'Overview');
+ const [contentTab,setContentTab]=useState<ContentTab>(target.followup||target.focusTaskId||target.tab==='Tasks'?'Tasks':target.source==='Planner'&&(!target.record||String(target.tab)==='Creative')?'Creative':'Overview');
  const [taskSection,setTaskSection]=useState(target.followup?'My follow-up':'Linked tasks'),[followupVisited,setFollowupVisited]=useState(!!target.followup);
  const [linkedEditor,setLinkedEditor]=useState<EditTarget|null>(null);
  const [childDirty,setChildDirty]=useState<Record<string,boolean>>({});
@@ -161,8 +161,8 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const posting=useRef(false);
  const savedValues=useRef(target.record?.values);
  const requestId=useRef(crypto.randomUUID()),formElement=useRef<HTMLFormElement>(null);
- const form=shared?Object.fromEntries((table?.schema.fields||[]).map(field=>[field.name,target.record?.rawDates?.[field.name]||target.record?.values[field.column-1]||''])):editableForm;
- const changed=!shared&&Object.keys(form).some(key=>form[key]!==initial[key]);
+ const form=data.sharedView?Object.fromEntries((table?.schema.fields||[]).map(field=>[field.name,target.record?.rawDates?.[field.name]||target.record?.values[field.column-1]||''])):editableForm;
+ const changed=!data.sharedView&&Object.keys(form).some(key=>form[key]!==initial[key]);
  useEffect(()=>{onDirtyChange?.(changed);return()=>onDirtyChange?.(false);},[changed,onDirtyChange]);
  useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(changed||hasChildChanges||kpiDirty||teamDirty||creatorDirty||settingsDirty||financeDirty||creativeBusy||publishingDirty){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[changed,hasChildChanges,kpiDirty,teamDirty,creatorDirty,settingsDirty,financeDirty,creativeBusy,publishingDirty]);
  const close=()=>{if(createdParent){onClose();return;}if(saving||creativeBusy||isContentWorkspace&&taskBusy)return;if(changed||hasChildChanges||kpiDirty||teamDirty||creatorDirty||settingsDirty||financeDirty||publishingDirty)setDiscardAction(()=>onClose);else onClose();};
@@ -173,7 +173,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const visibleTaskRows=previewOrder&&(dragTask||taskBusy)?previewOrder.map(id=>taskRows.find(row=>row.id===id)).filter((row):row is RecordRow=>!!row):taskRows;
  const taskTable=data.tables.Tracker;
  const duplicate=!!target.record&&table?.rows.filter(row=>row.id===target.record?.id).length!==1;
- const editorCategory=target.source==='Project'?projectCategory(form['Project Type']||'Project'):null;const missingIdentity=!!target.record&&!target.record.id;const canEdit=!shared&&!missingIdentity&&!!(externalAssignment&&!target.record?data.permissions[target.source]?.edit:editorCategory&&data.categoryPermissions?data.categoryPermissions[editorCategory]?.edit:data.permissions[target.source]?.edit)&&!duplicate;
+ const editorCategory=target.source==='Project'?projectCategory(form['Project Type']||'Project'):null;const missingIdentity=!!target.record&&!target.record.id;const canEdit=data.projectOnly?!!saveOverride&&!missingIdentity&&!duplicate&&!!target.record&&target.source!=='Project':!shared&&!missingIdentity&&!!(externalAssignment&&!target.record?data.permissions[target.source]?.edit:editorCategory&&data.categoryPermissions?data.categoryPermissions[editorCategory]?.edit:data.permissions[target.source]?.edit)&&!duplicate;
  const open=(next:EditTarget)=>{if(changed||hasChildChanges||teamDirty||creatorDirty||settingsDirty||financeDirty||publishingDirty)setDiscardAction(()=>()=>onOpen(next));else onOpen(next);};
  useShareView({tab:parentWorkspace?parentTab:contentTab,detailTab,popup:parentWorkspace&&entry?studioReference(entry.source,entry.record.id,entry.category):undefined,project:parentWorkspace?target.record?.id:undefined},undefined,!shared,10);
  const save=async(mark=false,cancelStatus?:string,approvePost=false)=>{if(departmentCreation&&(!newProjectCategory||editorCategory!=='Projects')){setError('Choose a project type and a Project Teams category.');return;}if(hasChildChanges){setError('Save the task edits before saving or completing the parent record.');return;}if(!table||saving||creativeBusy||posting.current||!formElement.current)return;
@@ -216,6 +216,13 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
   if(!await destinationSave.current?.approve()){setContentTab('Creative');setError('Auto-post not confirmed. Check Creative before retrying.');return;}
   await onSaved();onClose();return;
  }if(!saveOverride){await enqueueSave({url:'/api/studio',payload,fieldColumns:Object.fromEntries(table.schema.fields.map(f=>[f.name,f.column-1])),label:(mark?'Complete ':'Save ')+(entry?.title||String(form[TITLE_FIELD[target.source]]||'new record')),entity:target.source+':'+(target.record?.id||requestId.current),href:target.record?'/studio?item='+encodeURIComponent(target.source+':'+target.record.id):'/studio'});if(isContentWorkspace&&!target.record){setWaiting(true);return;}if(inline){Object.assign(initial,form);savedValues.current=table.schema.fields.map(field=>form[field.name]||'');requestId.current=crypto.randomUUID();await onSaved();}else onClose();return;}const result=await saveOverride(payload);
+ if(inline&&data.projectOnly){
+  Object.assign(initial,form);
+  savedValues.current=table.schema.fields.map(field=>form[field.name]||'');
+  requestId.current=crypto.randomUUID();
+  await onSaved();
+  return;
+ }
  if(!target.record&&recommendTasks&&target.source!=='Tracker'&&data.permissions.Tracker?.edit&&result.id&&result.row&&result.values){
   const record={id:result.id,row:result.row,values:result.values,rawDates:Object.fromEntries(table.schema.fields.filter(f=>f.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(form[f.name]||'')).map(f=>[f.name,form[f.name]]))};
   const parent=entries({...data,tables:{...data.tables,[target.source]:{...table,rows:[record]}}}).find(e=>e.source===target.source)!;setCreatedParent(parent);void onSaved();
@@ -254,7 +261,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const taskParent=entry?parentOf(data,entry):undefined;
  const statusField=visibleFields.find(f=>f.name===(target.source==='Planner'?'Prior/Status':'Status'));
  const reconcileParent=!!entry&&['Planner','Project'].includes(entry.source)&&completed(data,entry.status,entry.source)&&!!data.permissions.Tracker?.edit&&linkedTasks(data,entry).some(row=>!terminal(data,value(taskTable!,row,'Status'),'Tracker')&&!(entry.source==='Planner'&&postPublicationTask(data,entry.record,row)));
- const canMark=entry&&!!target.record&&canEdit&&statusField?.editable&&!statusField.formulaControlled&&(reconcileParent||!completed(data,entry.status,entry.source))&&(target.source==='Planner'?statusField.options?.includes('Posted')||!statusField.options?.length:!!completionValue(table));
+ const canMark=!data.projectOnly&&entry&&!!target.record&&canEdit&&statusField?.editable&&!statusField.formulaControlled&&(reconcileParent||!completed(data,entry.status,entry.source))&&(target.source==='Planner'?statusField.options?.includes('Posted')||!statusField.options?.length:!!completionValue(table));
  const openTask=(next:EditTarget)=>{if(next.record&&taskRows.some(row=>row.id===next.record?.id)){setVisitedTasks(ids=>ids.includes(next.record!.id)?ids:[...ids,next.record!.id]);setExpandedTasks(ids=>ids.includes(next.record!.id)?ids:[...ids,next.record!.id]);const node=Array.from(taskList.current?.querySelectorAll<HTMLElement>('[data-timeline-task]')||[]).find(node=>node.dataset.timelineTask===next.record!.id)?.querySelector<HTMLElement>('article');node?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});node?.focus({preventScroll:true});}else open(next);};
  const taskStatusField=taskTable?.schema.fields.find(field=>field.name==='Status');
  const sequenceField=taskTable?.schema.fields.find(field=>field.name==='Sequence');
@@ -358,7 +365,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  </form>;
  if(inline)return taskForm;
  if(target.source==='Tracker')return <RecordPopup onClose={close} className="studio-task-editor task-standalone-workspace"><RecordPopupHeader><DialogTitle><Input aria-label={titleSchema?.name||'Task Description'} value={form[titleField]||''} placeholder={target.record?'Task title':'New task'} readOnly={!canEdit||!titleSchema?.editable||titleSchema.formulaControlled} onChange={event=>set(titleField,event.target.value)}/></DialogTitle>{statusField&&<div className="studio-entity-status"><StudioStatusSelect value={form[statusField.name]||''} options={statusField.options||[]} disabled={!canEdit||!statusField.editable||statusField.formulaControlled||saving} label="Workflow status" onChange={next=>set(statusField.name,next)}/></div>}<DialogDescription>Task · {taskParent||target.parent?'Linked record':'Unlinked'}{form['Assigned To']?' · '+form['Assigned To']:''}</DialogDescription></RecordPopupHeader>
- <TaskSectionTabs standalone value={taskSection} onChange={selectTaskSection}/>
+ {!shared&&<TaskSectionTabs standalone value={taskSection} onChange={selectTaskSection}/>}
  <div className="studio-editor-scroll"><div hidden={taskSection!=='Linked tasks'} className="studio-linked-tasks"><TaskCard aria-label="Task details"><div className="task-timeline-details">{!target.record&&<RequesterField value={ownershipRequester} onChange={setOwnershipRequester} disabled={saving}/>}{taskForm}</div></TaskCard></div>{!shared&&followupVisited&&entry&&<div hidden={taskSection!=='My follow-up'}><FollowupPanel initialOpen reference={'marketing:'+entry.source+':'+entry.record.id} onSaved={onSaved}/></div>}</div>
  <div className="studio-editor-actions task-editor-footer"><div className="task-footer-secondary">{!shared&&entry&&<ShareButton records={[studioReference(entry.source,entry.record.id,entry.category)]}/>}{canMark&&<Button type="button" disabled={saving} onClick={()=>void save(true)}><CheckCircle2/>Mark Complete</Button>}{taskParent&&<Button type="button" variant="outline" onClick={()=>open({source:taskParent.source,record:taskParent.record})}><ExternalLink/>View linked record</Button>}</div><div className="task-footer-primary"><Button type="button" variant="outline" disabled={saving} onClick={close}>Cancel</Button>{canEdit&&<Button className="studio-save-button" disabled={!changed||saving} onClick={()=>void save()}>{saving?'Saving…':'Save Changes'}</Button>}</div></div>
  {discardAction&&<Dialog open onOpenChange={open=>{if(!open)setDiscardAction(null);}}><DialogContent><DialogHeader><DialogTitle>Discard unsaved changes?</DialogTitle></DialogHeader><Button onClick={()=>{const action=discardAction;setDiscardAction(null);action();}}>Discard changes</Button><Button variant="outline" onClick={()=>setDiscardAction(null)}>Keep editing</Button></DialogContent></Dialog>}

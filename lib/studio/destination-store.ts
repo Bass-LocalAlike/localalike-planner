@@ -7,7 +7,7 @@ import {loadCreative} from './creative-store';
 import {creativeApproved,currentVersion} from './creative-model';
 import {listPublishingJobs} from './publishing/database';
 import {publishingPage} from './publishing/meta';
-import {publishingAccess} from './publishing/service';
+import {assertPublishingEditable,publishingAccess} from './publishing/service';
 import {value} from './model';
 import {destinationUrl, directDestination, plannedDestinations, videoFormat, type Destination} from './destinations';
 
@@ -38,6 +38,15 @@ export async function saveDestinations(content: string, revision: number, input:
  if (revision !== current) throw new CreativeError('Destinations changed. Reload before saving.',409);
  if (!Array.isArray(input) || input.length > 32) throw new CreativeError('Choose up to 32 destinations.');
  if (approve && !access.canApprove) throw new CreativeError('Approval access required.',403);
+ if(access.projectOnly){
+  await assertPublishingEditable(content);
+  // Project editing never redirects a channel, erases a destination or confirms delivery.
+  if(markPosted || approve || input.length!==versions.length || versions.some((prior,i)=>{
+   const next=input[i];
+   return !next || next.id!==prior.id || next.channel!==prior.channel || next.account!==prior.account ||
+    next.pageId!==prior.pageId || next.liveUrl!==prior.liveUrl || next.mediaUrl!==prior.mediaUrl;
+  }))throw new CreativeError('Publishing access required.',403);
+ }
  const creative = await loadCreative(content);
  if(approve&&expectedCreativeRevision!==undefined&&expectedCreativeRevision!==creative.revision)throw new CreativeError('Media changed. Refresh and review again.',409);
  const next = input.map((raw): Destination => {
