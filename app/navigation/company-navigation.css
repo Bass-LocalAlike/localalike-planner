@@ -43,6 +43,11 @@
 .company-nav-toggle,.company-nav-label {display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--muted-foreground);font-size:12px;font-weight:600;line-height:1.4;text-align:left}
 .company-nav-label {margin:0}
 .company-nav-label>svg {width:13px;height:13px}
+/* The three parts of the menu: a quiet name above the first section of each. */
+.company-nav-tier {margin:14px 0 4px;padding:0 8px;color:var(--subtle-foreground);font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.06em;text-transform:uppercase}
+.company-nav-tier:first-child {margin-top:2px}
+.company-navigation.collapsed .company-nav-tier {height:1px;margin:8px 10px;padding:0;overflow:hidden;background:var(--border);color:transparent;font-size:0}
+.company-navigation.collapsed .company-nav-tier:first-child {display:none}
 .company-nav-toggle:hover {color:var(--foreground)}
 .company-nav-section.current>h3>.company-nav-toggle {color:var(--foreground)}
 .company-nav-toggle>svg:first-child {display:none;flex:none;width:18px;height:18px;stroke-width:1.75}
