@@ -1,3 +1,4 @@
+import {ownerOf} from '@/lib/links/store';
 import 'server-only';
 import {createHash} from 'node:crypto';
 import {env} from 'cloudflare:workers';
@@ -89,8 +90,9 @@ export function sourceAdapters(){
  }});
  // Only the already-public redirect can be granted to anyone. Analytics, destination
  // metadata and associations are not part of this projection.
- adapters.set('tracking.link',{fields:['url'],publicFields:['url'],capabilities:[],authorize:actor=>permitted(actor,'marketing.link_tracker'),async read(_actor,id,tx){
-  if(!/^\d+$/.test(id))return null;const row=await env.DB?.prepare('SELECT slug,active,updated_at FROM tracked_links WHERE id=?').bind(Number(id)).first<{slug:string;active:number;updated_at:string}>();if(!row?.active||!/^[-a-zA-Z0-9_]+$/.test(row.slug))return null;
+ adapters.set('tracking.link',{fields:['url'],publicFields:['url'],capabilities:[],authorize:async(actor,id)=>await mayIssueSharing(actor)&&/^\d+$/.test(id)&&await ownerOf(Number(id))===actor.trim().toLowerCase(),async read(actor,id){
+  // A link is managed only by the person who made it, so only they can attach it to a share. The address itself is public.
+  if(!/^\d+$/.test(id)||await ownerOf(Number(id))!==actor.trim().toLowerCase())return null;const row=await env.DB?.prepare('SELECT slug,active,updated_at FROM tracked_links WHERE id=?').bind(Number(id)).first<{slug:string;active:number;updated_at:string}>();if(!row?.active||!/^[-a-zA-Z0-9_]+$/.test(row.slug))return null;
   const base=process.env.TRACKING_BASE_URL;if(!base)return null;const url=new URL(base);if(url.protocol!=='https:'||url.username||url.password)return null;return {id,version:digest(row.updated_at),values:{url:new URL('/'+row.slug,url).href},shareable:true,interactive:false};
  }});
  for(const [type,adapter] of adapters){const policy=sharingInventory.records.find((r:{type:string})=>r.type===type),key=(type==='work.task'?'workspace.tasks':type==='studio.creative'?'marketing.content_studio':policy?.permission.match(/[a-z]+\.[a-z_]+/)?.[0]) as PageKey|undefined;

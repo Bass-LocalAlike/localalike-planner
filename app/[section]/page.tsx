@@ -26,7 +26,6 @@ const sections = {
   competition: "Competition",
   "get-reports": "Get Reports",
   "post-today": "Post Today",
-  "link-tracker": "Link Tracker",
   "sales-performance": "Sales Performance",
   pipeline: "Sales Pipeline",
   itinerary: "Itinerary",
@@ -47,6 +46,7 @@ export default async function DashboardSection({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
+  if(section==="link-tracker"||section==="tools")redirect("/tools/links");
   if(section==="projects")redirect("/studio?types=Projects");
   if(section==="exhibitions")redirect("/studio?types=Exhibitions");
   if(section==="join-tour")redirect("/studio?types=Join-Tour");

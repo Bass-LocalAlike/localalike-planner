@@ -1,12 +1,12 @@
 const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict'),Module=require('node:module'),path=require('node:path');
-let edit=true,scope=null,role='admin',records=[],fileReads=0,creative={revision:1,state:{assets:[]}};
+let linkOwner='issuer@example.test',edit=true,scope=null,role='admin',records=[],fileReads=0,creative={revision:1,state:{assets:[]}};
 let kpiState={};const kpiProperties={KPI_ACCESS_JSON:JSON.stringify({'issuer@example.test':'editor','viewer@example.test':'viewer','scoped@example.test':{role:'editor',projects:['OTHER']}})};
 const db={unsafe:async sql=>sql.includes('SELECT properties,ready')?[{ready:true,properties:kpiProperties}]:records};
 const mocks={
  'server-only':{},'cloudflare:workers':{env:{DB:{prepare:()=>({bind:()=>({first:async()=>null})})},BUCKET:{get:async()=>{fileReads++;return null;}}}},
  '@/lib/access':{canManageRoles:r=>r==='admin'||r==='owner',getRole:async()=>role,getProjectScope:async()=>scope,pageAccess:async()=>({view:true,edit})},
  '@/lib/page-permissions':require('../lib/sharing/inventory.json').records.flatMap(r=>r.permission.match(/[a-z]+\.[a-z_]+/g)||[]),
- '@/lib/marketing/database':{marketingDatabase:()=>db},'./registry.mjs':require('../lib/sharing/registry.mjs'),
+ '@/lib/marketing/database':{marketingDatabase:()=>db},'@/lib/links/store':{ownerOf:async()=>linkOwner},'./registry.mjs':require('../lib/sharing/registry.mjs'),
  '@/lib/company/modules':{COMPANY_MODULES:{documents:{key:'resources.documents'}}},
  '@/lib/studio/creative-store':{loadCreative:async()=>creative},
  '@/lib/studio/model':{projectCategory:t=>t==='Exhibition'?'Exhibitions':t==='Join Tour'?'Join-Tour':'Projects'},

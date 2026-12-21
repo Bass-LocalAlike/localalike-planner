@@ -1,6 +1,6 @@
 // Preview fixtures: Team Management (/team), Roles (/roles), the generic company-database modules, Connections and
 // Link Tracker. Everything here is synthetic; shapes mirror app/api/marketing-operations, app/api/roles,
-// app/api/roles/department-acceptance, app/api/meta/status and app/api/tracked-links.
+// app/api/roles/department-acceptance, app/api/meta/status and app/api/links.
 const fs=require('fs'),path=require('path');
 const {ME,PEOPLE,day,iso,pick,pad}=require('./people.cjs');
 
@@ -140,36 +140,41 @@ function marketingOperations(params){
  return page(source,params);
 }
 
-// ---------- /api/tracked-links ----------
-const BASE_URL='https://go.example.test';
-function trackedLinks(){
+// ---------- /api/links (Links & QR) ----------
+// Shapes mirror lib/links/model.ts ManagedLink and app/api/links. Only the signed-in person's links exist here.
+const SHORT='https://go.localalike.com';
+const LINK_CATEGORIES=['General','Campaign','Social Media','Survey','Event','Booking','Partner','Website','Internal','Other'].map((name,index)=>({id:'cat-pv-'+(index+1),name,color:['#64748b','#2563eb','#0891b2','#059669','#ca8a04','#ea580c','#dc2626','#db2777','#7c3aed','#475569'][index],sort:index}));
+function managedLinks(){
  const plan=[
-  ['project','PRJ-PV-001',PROJECTS[0][1],'Facebook · launch post',412,301,-1,true],
-  ['project','PRJ-PV-001',PROJECTS[0][1],'LINE OA · rich menu',188,160,-2,true],
-  ['project','PRJ-PV-001',PROJECTS[0][1],'โปสเตอร์ QR หน้างาน',64,60,-9,false],
-  ['join-tour','PRJ-PV-002',PROJECTS[1][1],'Instagram bio',530,402,0,true],
-  ['join-tour','PRJ-PV-002',PROJECTS[1][1],'TikTok · คลิปรีวิว',1284,977,0,true],
-  ['exhibition','EXH-PV-01','Preview Travel Fair 2027','Booth QR · brochure',97,91,-4,true],
-  ['content','CNT-PV-07','Five dishes you only find in this village','Reel caption link',240,198,-3,true],
-  ['none',null,null,'Newsletter footer (sample)',35,33,-12,true],
-  ['none',null,null,'ลิงก์ทดสอบ · ยังไม่มีคนคลิก',0,0,null,false],
+  ['Local is Calling — survey','pv-calling-survey',3,['print','poster'],'qr','print','local-is-calling',412,-1,true,false,true],
+  ['LINE OA rich menu','pv-line-menu',2,['line'],'line','chat','',188,-2,true,false,false],
+  ['โปสเตอร์ QR หน้างานไทยเที่ยวไทย','pv-thai-fair',4,['งานแฟร์','print'],'qr','print','thai-fair-2027',64,-9,true,false,true],
+  ['Instagram bio','pv-ig-bio',2,[],'instagram','social','',530,0,true,false,false],
+  ['TikTok · คลิปรีวิวชุมชน','pv-tiktok-review',1,['video'],'tiktok','video','community-review',1284,0,true,false,false],
+  ['Booking form for partners with a deliberately long descriptive name to show wrapping','pv-partner-booking',6,['partner'],'','','',97,-4,true,false,false],
+  ['Newsletter footer','pv-newsletter',-1,[],'newsletter','email','',35,-12,true,false,false],
+  ['ลิงก์ที่ยังไม่มีคนคลิก','pv-unused',-1,[],'','','',0,null,true,false,false],
+  ['Old campaign landing page','pv-old-campaign',1,[],'facebook','social','songkran-2026',220,-90,false,true,false],
  ];
- return plan.map(([type,id,title,name,total,unique,last,active],index)=>{const slug='pv'+String(1000+index*37).toString(36)+index;return {id:index+1,slug,title:name,destinationUrl:'https://example.test/tours/sample-'+(index+1),trackingUrl:BASE_URL+'/'+slug,utmSource:pick(['facebook','line','qr','instagram','tiktok'],index),utmMedium:pick(['social','chat','print','social','video'],index),utmCampaign:id||'general',utmContent:slug,utmTerm:null,associationType:type,associationId:id,associationTitle:title,plannerRow:null,campaign:id,content:null,channel:pick(['Facebook','LINE','Print','Instagram','TikTok'],index),active,totalClicks:total,uniqueClicks:unique,createdAt:iso(-30+index*2,9,30),lastClicked:last===null?null:iso(last,14,5)};});
+ return plan.map(([name,slug,category,tags,utmSource,utmMedium,utmCampaign,totalClicks,last,active,archived,favorite],index)=>{
+  const destinationUrl='https://example.test/tours/sample-'+(index+1)+'?ref=planner',query=[['utm_source',utmSource],['utm_medium',utmMedium],['utm_campaign',utmCampaign]].filter(([,value])=>value).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&');
+  return {id:index+1,slug,shortUrl:SHORT+'/'+slug,name,destinationUrl,finalUrl:destinationUrl+(query?'&'+query:''),host:'example.test',description:index===0?'Printed on the event poster':'',categoryId:category<0?'':LINK_CATEGORIES[category].id,tags,favorite,archived,active,revision:1+index%3,createdAt:iso(-40+index*4,9,30),updatedAt:iso(-10+index,9,30),totalClicks,lastClicked:last===null?null:iso(last,14,5),linkedTo:index===0?PROJECTS[0][1]:'',utmSource,utmMedium,utmCampaign,utmContent:'',utmTerm:''};
+ });
 }
+function linkLibrary(){return {baseUrl:SHORT,links:managedLinks(),categories:LINK_CATEGORIES,unresolved:0};}
 function linkChoices(){
  const choice=(type,id,row,title)=>({type,id,row,title,campaign:id,channel:'',destination:'https://example.test/tours/'+id.toLowerCase()});
- return [
-  ...PROJECTS.map(([id,name,kind],index)=>choice(kind==='Join Tour'?'join-tour':'project',id,index+2,name)),
-  choice('exhibition','EXH-PV-01',2,'Preview Travel Fair 2027'),choice('exhibition','EXH-PV-02',3,'งานไทยเที่ยวไทย (ตัวอย่าง)'),
-  choice('content','CNT-PV-07',8,'Five dishes you only find in this village'),choice('content','CNT-PV-09',10,'ถาม-ตอบกับไกด์ชุมชน'),
- ];
+ return [...PROJECTS.map(([id,name,kind],index)=>choice(kind==='Join Tour'?'join-tour':'project',id,index+2,name)),choice('exhibition','EXH-PV-01',2,'Preview Travel Fair 2027'),choice('content','CNT-PV-07',8,'Five dishes you only find in this village')];
 }
-function linkAnalytics(id){
- const link=trackedLinks().find(item=>item.id===id);
+function linkReport(id,params){
+ const link=managedLinks().find(item=>item.id===id);
  if(!link)return {__status:404,body:{error:'Link not found'}};
- const daily=link.totalClicks?Array.from({length:7},(_,index)=>{const clicks=Math.max(1,Math.round(link.totalClicks/(9+index*2)));return {date:day(-index),clicks,uniqueClicks:Math.max(1,Math.round(clicks*0.8))};}):[];
- const referrers=link.totalClicks?[['facebook.com',0.46],['line.me',0.27],['Direct',0.19],['instagram.com',0.08]].map(([referrer,share])=>({referrer,clicks:Math.round(link.totalClicks*share)})):[];
- return {link,daily,referrers};
+ if(params.get('view')==='history')return {history:id===1?[{id:'rev-2',at:iso(-3,10,12),actor:'you@example.test',summary:'Destination changed',before:{destinationUrl:'https://example.test/forms/old-survey'},after:{destinationUrl:link.destinationUrl}},{id:'rev-1',at:iso(-20,16,40),actor:'you@example.test',summary:'Name, UTM campaign changed',before:{name:'Survey',utmCampaign:''},after:{name:link.name,utmCampaign:link.utmCampaign}}]:[]};
+ const range=params.get('range')||'30',days=range==='today'?1:range==='7'?7:30,daily=Array.from({length:days},(_,index)=>({date:day(index-days+1),clicks:link.totalClicks?Math.max(0,Math.round(link.totalClicks/60*(1+Math.sin(index*1.3)))):0})),clicks=daily.reduce((sum,item)=>sum+item.clicks,0);
+ const split=shares=>shares.map(([name,share])=>({name,clicks:Math.round(clicks*share)})).filter(item=>item.clicks);
+ // Link 2 shows the "not recorded" case: older clicks carry no device or country.
+ const described=id===2?0:Math.round(clicks*.7);
+ return {link,range:{range,from:daily[0].date,to:daily[daily.length-1].date},clicks,visitors:Math.round(clicks*.78),daily,sources:split([['facebook.com',.46],['line.me',.27],['Direct',.19],['instagram.com',.08]]),described,devices:described?[['mobile',.71],['desktop',.24],['tablet',.05]].map(([name,share])=>({name,clicks:Math.round(described*share)})):null,countries:described?[['TH',.86],['SG',.08],['JP',.06]].map(([name,share])=>({name,clicks:Math.round(described*share)})):null};
 }
 
 exports.members=members;exports.PROJECTS=PROJECTS;
@@ -180,8 +185,8 @@ exports.handle=(pathname,searchParams)=>{
  if(route==='/api/roles')return {members:members(),projects:PROJECTS.map(([id,name])=>({id,name}))};
  if(route==='/api/roles/department-acceptance')return {policies:headPolicies()};
  if(route==='/api/meta/status')return {configured:true,budget:{usage:null,counts:{},paused:false,until:0,due:false},connection:null};
- if(route==='/api/tracked-links')return params.get('mode')==='associations'?{choices:linkChoices()}:{links:trackedLinks(),baseUrl:BASE_URL,choices:[]};
- const analytics=/^\/api\/tracked-links\/(\d+)$/.exec(route);
- if(analytics)return linkAnalytics(Number(analytics[1]));
+ if(route==='/api/links')return params.get('mode')==='associations'?{choices:linkChoices()}:params.get('mode')==='alias'?{alias:(params.get('value')||'').toLowerCase(),available:!managedLinks().some(link=>link.slug===(params.get('value')||'').toLowerCase()),reason:''}:params.get('mode')==='unresolved'?{links:[]}:linkLibrary();
+ const report=/^\/api\/links\/(\d+)$/.exec(route);
+ if(report)return linkReport(Number(report[1]),params);
  return undefined; // /api/kpi is intentionally not handled here (deep KpiData shape)
 };
