@@ -143,6 +143,8 @@
 .wp-seg button{min-width:112px;white-space:nowrap;min-height:36px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500;text-align:center;color:var(--muted-foreground)}
 .wp-seg button.active{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
 .wp-seg button:disabled{opacity:.45;cursor:not-allowed}
+.wp-tabsrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0}
+.wp-bar-end{justify-content:flex-end}
 .wp-mode{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--border);font-size:13px;font-weight:550}
 .wp-mode.test{border-color:#d9a400;color:#7a5b00;background:#fff8dc}
 .wp-mode.live{border-color:#1f7a45;color:#145c32;background:#e9f6ee}

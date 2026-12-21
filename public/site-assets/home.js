@@ -122,13 +122,25 @@
     setInterval(() => { if (held || !seen || calm.matches || document.hidden || row.contains(document.activeElement)) return; open(all[(all.findIndex((x) => x.classList.contains("is-on")) + 1) % all.length]); }, 3600 + r * 700);
   });
 
+  /* ---------- Contact: two fixed buttons, the chosen form below them ---------- */
+  $$(".hp-contact .briefs").forEach((box) => {
+    const all = $$(":scope > details.brief", box);
+    if (all.length < 2) return;
+    const row = document.createElement("div"); row.className = "hp-brief-tabs";
+    const tabs = all.map((d) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = $("summary", d).innerHTML; b.addEventListener("click", () => { const on = !d.open; all.forEach((x) => { x.open = on && x === d; }); }); row.append(b); return b; });
+    const show = () => all.forEach((d, i) => { tabs[i].classList.toggle("is-on", d.open); tabs[i].setAttribute("aria-expanded", String(d.open)); });
+    all.forEach((d) => d.addEventListener("toggle", show));
+    box.prepend(row); box.classList.add("has-tabs"); show();
+  });
+
   /* ---------- Partners and awards: always moving, and free to swipe ---------- */
   const strips = $$(".hp [data-way]").map((ul) => {
-    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0 };
+    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0, over: false };
     s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? ul.children[each].offsetLeft - ul.children[0].offsetLeft : ul.scrollWidth + gap; };
     s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
     const hold = (ms) => { s.rest = performance.now() + ms; };
-    // A mouse resting on the row does not stop it; only a swipe, a drag or the keyboard does.
+    // A mouse resting on the row does not stop it, except for someone who asked their device for less motion; a swipe, a drag or the keyboard always does.
+    ul.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") s.over = true; }); ul.addEventListener("pointerleave", () => { s.over = false; });
     ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(400), { passive: true }); ul.addEventListener("touchcancel", () => hold(400), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
     // A click or a tap on a logo must not park the row; only someone tabbing through it with the keyboard holds it still.
     ul.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold(1e7); }); ul.addEventListener("focusout", () => { if (s.rest - performance.now() > 5000) hold(600); });
@@ -143,8 +155,9 @@
     return s;
   });
   const runStrips = (now, dt) => strips.forEach((s) => {
-    if (!s.seen || calm.matches) return;
-    if (now < s.rest) { s.at = s.ul.scrollLeft; return; }
+    if (!s.seen) return;
+    // The rows keep moving with reduced motion too: they are slow, and a mouse resting on one pauses it.
+    if (now < s.rest || (calm.matches && s.over)) { s.at = s.ul.scrollLeft; return; }
     s.at += s.way * dt * s.speed;
     if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
     s.ul.scrollLeft = s.at;
@@ -382,7 +395,7 @@
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
     const gap = real - soft;
     soft = jump || Math.abs(gap) < 0.4 || Math.abs(gap) > vh * 1.5 ? real : soft + gap * (1 - Math.exp(-dt / glide)); jump = false;
-    let alive = (strips.some((s) => s.seen) && !calm.matches) || soft !== real;
+    let alive = strips.some((s) => s.seen) || soft !== real;
     runStrips(now, dt);
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;

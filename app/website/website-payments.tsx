@@ -49,7 +49,8 @@ function MoveRows({ moves, orders, onOrder }: { moves: Move[]; orders: Record<st
   </div>;
 }
 
-function MoneyView({ start, onOrder }: { start: KeySet; onOrder: (id: string) => void }) {
+/** With `inRow`, the parent shows the live/test switch on its own tab row and remounts this view when it changes. */
+function MoneyView({ start, onOrder, inRow = false }: { start: KeySet; onOrder: (id: string) => void; inRow?: boolean }) {
   const [set, setSet] = useState<KeySet>(start), [data, setData] = useState<Money | null>(null), [error, setError] = useState(""), [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<PayoutDetail | null>(null), [opening, setOpening] = useState("");
   const [sending, setSending] = useState<{ amount: string; currency: string; request: string } | null>(null), [busy, setBusy] = useState(false);
@@ -86,7 +87,7 @@ function MoneyView({ start, onOrder }: { start: KeySet; onOrder: (id: string) =>
     {detail.moves.length ? <><MoveRows moves={detail.moves} orders={detail.orders} onOrder={onOrder}/>{detail.more && <p className="wm-hint">Only the first 100 lines are shown. The Stripe dashboard has the full list.</p>}</> : <p className="wm-hint">{detail.payout.automatic ? "Stripe has not listed what this transfer carried yet." : "This transfer was ordered by hand, so Stripe does not tie it to particular payments. It took the amount from the available balance."}</p>}
   </section>;
   return <>
-    <div className="wp-bar">{sets}<Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
+    <div className={inRow ? "wp-bar wp-bar-end" : "wp-bar"}>{!inRow && sets}<Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
     {error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : !data ? <div className="wm-empty" role="status">Reading Stripe…</div> : <>
       {set === "test" && <p className="wm-notice warn">Test mode figures. None of this is real money.</p>}
       <div className="wp-cards">
@@ -160,12 +161,12 @@ export function BankTransfers() {
 }
 
 export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => void }) {
-  const [tab, setTab] = useState<Tab>("money"), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState("");
+  const [tab, setTab] = useState<Tab>("money"), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(""), [shown, setShown] = useState<KeySet | null>(null);
   const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then(setSettings, (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
   useEffect(load, [load]);
   const webhookUrl = typeof location === "undefined" ? "" : `${location.origin}/api/stripe/webhook`;
   if (!settings) return error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>;
-  const { payments, manage, trips } = settings, mode = payments.mode;
+  const { payments, manage, trips } = settings, mode = payments.mode, moneySet: KeySet = shown ?? (mode === "test" ? "test" : "live");
   async function switchMode(next: PaymentMode) {
     if (next === mode || busy) return;
     if (next === "live" && !window.confirm("Switch to live? Visitors will pay real money from now on.")) return;
@@ -181,9 +182,10 @@ export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => 
     catch (problem) { failed("Not changed")(problem); } finally { setBusy(""); }
   }
   return <div className="wp">
-    <div className="wp-bar"><div className="wp-seg" role="tablist" aria-label="Payments">{TABS.map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
+    <div className="wp-bar"><div className="wp-tabsrow"><div className="wp-seg" role="tablist" aria-label="Payments">{TABS.map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
+      {tab === "money" && <div className="wp-seg" role="group" aria-label="Stripe mode shown">{(["live", "test"] as const).map((item) => <button key={item} type="button" className={moneySet === item ? "active" : ""} aria-pressed={moneySet === item} onClick={() => setShown(item)}>{item === "live" ? "Live money" : "Test money"}</button>)}</div>}</div>
       <span className={`wp-mode ${mode}`}>{mode === "off" ? "Online payment is off" : mode === "test" ? "Test mode" : "Live"}</span></div>
-    {tab === "money" && <MoneyView start={mode === "test" ? "test" : "live"} onOrder={onOrder}/>}
+    {tab === "money" && <MoneyView key={moneySet} start={moneySet} inRow onOrder={onOrder}/>}
     {tab === "trips" && <section className="wp-panel"><h2>Online payment for each trip</h2>
       <p className="wm-hint">A trip that is switched off shows its booking link or request form instead of the payment form. Changes reach the website within half a minute.{mode === "off" ? " Online payment is off for the whole website now, so these switches have no effect until it is on." : ""}</p>
       {trips.length ? <ul className="wp-trips">{trips.map((trip) => <li key={trip.slug}><span><strong>{trip.title}</strong>{trip.group && <small>Group trip: collects requests, payment starts after the team confirms</small>}</span>
