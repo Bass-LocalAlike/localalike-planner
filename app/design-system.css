@@ -54,6 +54,13 @@
   --teal-soft: #e4f3f3;
   --teal-border: #a9d5d8;
   --teal-solid: #0f6e75;
+  /* One meaning per colour, for every status badge and card: blue ready or scheduled, green finished, orange urgent, red overdue or failed, grey draft, purple waiting on a review or on other work. */
+  --status-ready: var(--primary);
+  --status-done: var(--success);
+  --status-urgent: var(--warning);
+  --status-danger: var(--danger);
+  --status-draft: color-mix(in srgb, var(--muted-foreground) 78%, var(--foreground));
+  --status-review: var(--purple);
   --radius: .625rem;
   --space-page: clamp(16px, 2.2vw, 32px);
 }
