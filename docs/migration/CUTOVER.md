@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Website forms, logo rows and payments row · 22 December 2026
+
+PRs #492 and #493 went live as Worker version `e127b150-4516-42e4-85f8-c0194feb0fbf` from main `20e10c93a183bd371c69451bc2237d807534344b` (0% with a live check, then 100%). Rollback: `npx wrangler versions deploy "299f1903-7763-4fda-91b8-fda06b60ea77@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed.
+
 ## Six pull requests released together · 22 December 2026
 
 PRs #486–#491 went live as Worker version `299f1903-7763-4fda-91b8-fda06b60ea77` from main `c7e95204310f9b104bd19e9ea304139fadf6b182` (0% with a live check, then 100%). Rollback: `npx wrangler versions deploy "6b313f17-d02a-4e05-8409-d3c33c189050@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed. Details in `docs/DEVELOPER-HANDOFF.md`.

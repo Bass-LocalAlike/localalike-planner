@@ -1,5 +1,6 @@
 // Content model for the public Local Alike website. Pure functions only (no storage, no env)
 // so the public renderer, the Planner editor and tests can all share it.
+import { BASE_CODES, EXTRA_CODES } from "./language-names";
 import seedJson from "./seed.json";
 import { ATTRACTION_SEED } from "./attraction-seed";
 import { CATEGORIES } from "./attractions";
@@ -14,7 +15,7 @@ export type Block =
 export type TripOption = { label: string; price: number };
 /** online = pay on this site (Stripe); link = send to bookingUrl; enquiry = contact buttons only. */
 export type BookingMode = "online" | "link" | "enquiry";
-export const LANGUAGE_CODES = ["th", "en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"] as const;
+export const LANGUAGE_CODES = [...BASE_CODES, ...EXTRA_CODES] as const;
 export type LanguageCode = (typeof LANGUAGE_CODES)[number];
 export type LanguageMeta = { code: LanguageCode; short: string; nativeName: string; englishName: string; locale: string };
 export const LANGUAGES: LanguageMeta[] = [
@@ -27,6 +28,35 @@ export const LANGUAGES: LanguageMeta[] = [
   { code: "ja", short: "JA", nativeName: "日本語", englishName: "Japanese", locale: "ja-JP" },
   { code: "hi", short: "HI", nativeName: "हिन्दी", englishName: "Hindi", locale: "hi-IN" },
   { code: "ru", short: "RU", nativeName: "Русский", englishName: "Russian", locale: "ru-RU" },
+  { code: "ar", short: "AR", nativeName: "العربية", englishName: "Arabic", locale: "ar" },
+  { code: "bg", short: "BG", nativeName: "Български", englishName: "Bulgarian", locale: "bg-BG" },
+  { code: "ca", short: "CA", nativeName: "Català", englishName: "Catalan", locale: "ca-ES" },
+  { code: "cs", short: "CS", nativeName: "Čeština", englishName: "Czech", locale: "cs-CZ" },
+  { code: "da", short: "DA", nativeName: "Dansk", englishName: "Danish", locale: "da-DK" },
+  { code: "de", short: "DE", nativeName: "Deutsch", englishName: "German", locale: "de-DE" },
+  { code: "el", short: "EL", nativeName: "Ελληνικά", englishName: "Greek", locale: "el-GR" },
+  { code: "es", short: "ES", nativeName: "Español", englishName: "Spanish", locale: "es-ES" },
+  { code: "et", short: "ET", nativeName: "Eesti", englishName: "Estonian", locale: "et-EE" },
+  { code: "fi", short: "FI", nativeName: "Suomi", englishName: "Finnish", locale: "fi-FI" },
+  { code: "fr", short: "FR", nativeName: "Français", englishName: "French", locale: "fr-FR" },
+  { code: "he", short: "HE", nativeName: "עברית", englishName: "Hebrew", locale: "he-IL" },
+  { code: "hr", short: "HR", nativeName: "Hrvatski", englishName: "Croatian", locale: "hr-HR" },
+  { code: "hu", short: "HU", nativeName: "Magyar", englishName: "Hungarian", locale: "hu-HU" },
+  { code: "id", short: "ID", nativeName: "Bahasa Indonesia", englishName: "Indonesian", locale: "id-ID" },
+  { code: "it", short: "IT", nativeName: "Italiano", englishName: "Italian", locale: "it-IT" },
+  { code: "lt", short: "LT", nativeName: "Lietuvių", englishName: "Lithuanian", locale: "lt-LT" },
+  { code: "lv", short: "LV", nativeName: "Latviešu", englishName: "Latvian", locale: "lv-LV" },
+  { code: "nl", short: "NL", nativeName: "Nederlands", englishName: "Dutch", locale: "nl-NL" },
+  { code: "no", short: "NO", nativeName: "Norsk", englishName: "Norwegian", locale: "nb-NO" },
+  { code: "pl", short: "PL", nativeName: "Polski", englishName: "Polish", locale: "pl-PL" },
+  { code: "pt", short: "PT", nativeName: "Português", englishName: "Portuguese", locale: "pt-BR" },
+  { code: "ro", short: "RO", nativeName: "Română", englishName: "Romanian", locale: "ro-RO" },
+  { code: "sk", short: "SK", nativeName: "Slovenčina", englishName: "Slovak", locale: "sk-SK" },
+  { code: "sl", short: "SL", nativeName: "Slovenščina", englishName: "Slovenian", locale: "sl-SI" },
+  { code: "sr", short: "SR", nativeName: "Српски", englishName: "Serbian", locale: "sr-RS" },
+  { code: "sv", short: "SV", nativeName: "Svenska", englishName: "Swedish", locale: "sv-SE" },
+  { code: "tr", short: "TR", nativeName: "Türkçe", englishName: "Turkish", locale: "tr-TR" },
+  { code: "uk", short: "UK", nativeName: "Українська", englishName: "Ukrainian", locale: "uk-UA" },
 ];
 export type LanguageSetting = { code: LanguageCode; enabled: boolean; label?: string; overrides?: Record<string, string> };
 export const DEFAULT_LANGUAGES: LanguageSetting[] = LANGUAGES.map((l) => ({ code: l.code, enabled: true }));

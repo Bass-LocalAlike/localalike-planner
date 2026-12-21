@@ -9,10 +9,11 @@ import zh from "./content/zh.json";
 import ja from "./content/ja.json";
 import hi from "./content/hi.json";
 import ru from "./content/ru.json";
+import { EXTRA_CONTENT } from "./translations-extra";
 
 // Trip programmes, stories and page copy. Every list follows the order of en.json: line 12 of ja.json is line 12 of en.json.
 // A text that staff rewrite in the Website workspace no longer matches its line, and shows as written until a new line is added.
-export const CONTENT: Record<Exclude<LanguageCode, "en">, string[]> = { th, ko, vi, ms, zh, ja, hi, ru };
+export const CONTENT: Record<Exclude<LanguageCode, "en">, string[]> = { th, ko, vi, ms, zh, ja, hi, ru, ...EXTRA_CONTENT };
 export const CONTENT_ENGLISH: string[] = english;
 /** Copy that was written in Thai, with its English. */
 export const CONTENT_FROM_THAI: Record<string, string> = fromThai;

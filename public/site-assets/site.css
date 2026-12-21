@@ -3885,6 +3885,19 @@ body.page-editorial .contact {
 :lang(ja) body {
   --font: Poppins, "Hiragino Sans", Meiryo, "Yu Gothic", "Noto Sans JP", sans-serif;
 }
+/* Cyrillic and Greek: Manrope covers both; Poppins does not. */
+:lang(uk) body,
+:lang(bg) body,
+:lang(sr) body,
+:lang(el) body {
+  --font: Manrope, Prompt, sans-serif;
+}
+:lang(ar) body {
+  --font: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+:lang(he) body {
+  --font: "Noto Sans Hebrew", "Segoe UI", Arial, sans-serif;
+}
 .impact-stat-num span {
   text-transform: none;
   letter-spacing: 0;
@@ -6173,3 +6186,45 @@ html:not(.scrolled) body:not(.landing) .mast::before {
     margin: 0;
   }
 }
+
+/* ---------- Thirty-eight languages ---------- */
+/* The menu shows every language at once in columns, and scrolls inside itself on a short screen. */
+.lang-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(150px, 1fr));
+  width: min(540px, calc(100vw - 24px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 760px) {
+  .lang-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lang-menu a span,
+.mobile-langs-grid a span {
+  overflow-wrap: anywhere;
+}
+/* Right-to-left pages (Arabic, Hebrew): the menu opens from the left edge of its button. */
+[dir="rtl"] .lang-menu {
+  right: auto;
+  left: 0;
+}
+/* Off-screen helpers go off the right edge there, which a right-to-left page never scrolls to. */
+[dir="rtl"] .skip:not(:focus),
+[dir="rtl"] .field-trap {
+  left: auto;
+  right: -9999px;
+}
+[dir="rtl"] .skip:focus {
+  left: auto;
+  right: 8px;
+}
+/* One-sided gaps beside icons and labels swap sides. */
+[dir="rtl"] .finder .ico { margin-right: 0; margin-left: 7px; }
+[dir="rtl"] .block > small:before { margin-right: 0; margin-left: 10px; }
+[dir="rtl"] .folds summary::after { margin-right: 0; margin-left: 4px; }
+[dir="rtl"] .row-text small,
+[dir="rtl"] .place-facts a { margin-left: 0; margin-right: 6px; }
+[dir="rtl"] .mast-right .mine { margin-left: 0; margin-right: 4px; }

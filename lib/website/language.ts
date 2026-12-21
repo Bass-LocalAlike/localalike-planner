@@ -359,7 +359,8 @@ export function detectLanguage(acceptLanguage: string | null | undefined, settin
       .sort((a, b) => b.q - a.q);
     for (const { tag } of prefs) {
       const primary = tag.split("-")[0];
-      const mapped = primary === "id" ? "ms" : primary;
+      // Old and regional tags browsers still send.
+      const mapped = ({ nb: "no", nn: "no", iw: "he", in: "id" } as Record<string, string>)[primary] ?? primary;
       if (isLanguageCode(mapped) && allowed.has(mapped)) return mapped;
     }
   }

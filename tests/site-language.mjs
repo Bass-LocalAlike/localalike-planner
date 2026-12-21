@@ -40,12 +40,24 @@ assert.ok(!render(["map"],"province=%3Cscript%3E").html.includes("map-chosen"));
 assert.equal(optionText("25 December 2026",true),"25 ธ.ค. 2569");
 assert.equal(optionText("25 December 2026"),"25 December 2026");
 
-// 9-language support, auto-detect, trip EN fallback, policies, partner logos, HR emoji, icon stats
+// Every language (38), auto-detect, trip EN fallback, policies, partner logos, HR emoji, icon stats
 import { detectLanguage, localizeTrip } from "../lib/website/language.ts";
-for (const code of ["th", "en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) {
+const { LANGUAGE_CODES } = await import("../lib/website/model.ts"), { EXTRA, EXTRA_CODES, RTL_CODES } = await import("../lib/website/translations-extra.ts");
+assert.equal(LANGUAGE_CODES.length, 38);
+for (const code of LANGUAGE_CODES) {
   const res = render([], "lang=" + code);
   assert.equal(res.status, 200, "home in " + code);
-  assert.match(res.html, new RegExp(`<html lang="${code}">`));
+  assert.match(res.html, new RegExp(`<html lang="${code}"${RTL_CODES.includes(code) ? ' dir="rtl"' : ""}>`));
+  assert.ok(res.html.includes(`hreflang="${code}"`), "language menu has " + code);
+}
+// The newer languages: every text has a translation, # placeholders are kept, and the home page is not left in English.
+const englishHome = render([], "lang=en").html;
+for (const code of EXTRA_CODES) {
+  const pack = EXTRA[code];
+  assert.equal(pack.dates.length, 5, code + " dates");
+  for (const [text, out] of Object.entries(pack.strings)) assert.ok(out.trim() && out.split("#").length === text.split("#").length, code + ": " + text);
+  const home = render([], "lang=" + code).html;
+  assert.ok(home !== englishHome && !home.includes("community-based tourism</h1>"), code + " home translated");
 }
 assert.equal(detectLanguage("ko-KR,ko;q=0.9,en;q=0.8", site.settings), "ko");
 assert.equal(detectLanguage("ja-JP,ja;q=0.9", site.settings), "ja");
@@ -54,7 +66,10 @@ assert.equal(detectLanguage("vi-VN,vi;q=0.9", site.settings), "vi");
 assert.equal(detectLanguage("ms-MY,ms;q=0.9", site.settings), "ms");
 assert.equal(detectLanguage("hi-IN,hi;q=0.9", site.settings), "hi");
 assert.equal(detectLanguage("ru-RU,ru;q=0.9", site.settings), "ru");
-assert.equal(detectLanguage("fr-FR,fr;q=0.9", site.settings), "en");
+assert.equal(detectLanguage("fr-FR,fr;q=0.9", site.settings), "fr");
+assert.equal(detectLanguage("nb-NO,nb;q=0.9", site.settings), "no");
+assert.equal(detectLanguage("iw-IL", site.settings), "he");
+assert.equal(detectLanguage("sw-KE,sw;q=0.9", site.settings), "en");
 const sampleTrip = { ...site.trips[0], translations: { ja: { title: "日本語タイトル" } } };
 assert.equal(localizeTrip(sampleTrip, "ja").title, "日本語タイトル");
 assert.equal(localizeTrip(sampleTrip, "ko").title, site.trips[0].title, "untranslated trip falls back to English");
@@ -212,10 +227,10 @@ assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.i
   for (const path of paths) {
     const english = new Set(words(render(path, "lang=en").html));
     for (const text of english) assert.ok(!THAI.test(text.replace(/฿/g, "")) || text.startsWith("#"), path.join("/") + " Thai on the English page: " + text);
-    for (const lang of ["th", "ko", "vi", "ms", "zh", "ja", "hi", "ru"]) for (const text of words(render(path, "lang=" + lang).html)) {
+    for (const lang of ["th", "ko", "vi", "ms", "zh", "ja", "hi", "ru", "de", "ar", "sr", "el"]) for (const text of words(render(path, "lang=" + lang).html)) {
       if (lang !== "th") assert.ok(!THAI.test(text.replace(/฿/g, "")) || text.startsWith("#"), path.join("/") + " " + lang + " Thai left: " + text);
       // Names may stay the same; a sentence may not.
-      if (english.has(text) && text.split(" ").length > 6 && !text.startsWith("#")) assert.ok(/^582\/27|^Ban Mae Klang Luang, /.test(text), path.join("/") + " " + lang + " English left: " + text);
+      if (english.has(text) && text.split(" ").length > 6 && !text.startsWith("#")) assert.ok(/^582\/27|^Ban Mae Klang Luang, |^Khun Nan – Ban Mae Mae – /.test(text), path.join("/") + " " + lang + " English left: " + text);
     }
   }
   assert.equal(keepThaiWords("<p>ร่วมกิจกรรมกับหมู่บ้านม้ง</p>"), "<p><la-t>ร่วม<la-w>กิจกรรม</la-w><wbr>กับ<la-w>หมู่บ้าน</la-w><wbr>ม้ง</la-t></p>");

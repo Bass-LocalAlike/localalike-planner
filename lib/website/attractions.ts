@@ -1,14 +1,15 @@
 // Places the team can take people to, with or without a set programme there.
 // Pure data and functions, shared by the public pages, the Planner editor and tests.
+import { namesFrom } from "./language-names";
+import EXTRA_ATTRACTIONS from "./languages/attractions.json";
+import { ATTRACTION_SEED } from "./attraction-seed";
 import { PROVINCES, type Province } from "./map";
 import type { Attraction, LanguageCode } from "./model";
 
-// Spelled out here because model.ts reads this file while it loads.
-const CODES: LanguageCode[] = ["th", "en", "ko", "vi", "ms", "zh", "ja", "hi", "ru"];
 type Category = { id: string; names: Record<LanguageCode, string>; also: string };
 const cat = (id: string, names: string, also: string): Category => {
-  const list = names.split("|");
-  return { id, names: Object.fromEntries(CODES.map((code, i) => [code, list[i]])) as Record<LanguageCode, string>, also };
+  // namesFrom adds the newer languages from language-names.ts; model.ts reads this file while it loads, so it cannot use LANGUAGE_CODES.
+  return { id, names: namesFrom(names.split("|")) as Record<LanguageCode, string>, also };
 };
 /** Names in the order of CODES: th, en, ko, vi, ms, zh, ja, hi, ru. `also` holds other words people type. */
 export const CATEGORIES: Category[] = [
@@ -28,9 +29,17 @@ export const categoriesOf = (a: Pick<Attraction, "categories">) => CATEGORIES.fi
 export const provinceById = (id: string): Province | undefined => PROVINCES.find((p) => p.id === id);
 export const attractionPath = (a: Pick<Attraction, "slug">) => `/attractions/${a.slug}`;
 
+type Shipped = { title: string; bestTime: string; excerpt: string; body: string };
+/** Translations into the newer languages ship with the code. They are used only while the English page is still the text they were made from. */
+function shippedTranslation(a: Attraction, lang: LanguageCode): Shipped | undefined {
+  const seed = ATTRACTION_SEED.find((s) => s.slug === a.slug);
+  if (!seed || seed.excerpt !== a.excerpt || seed.title !== a.title) return undefined;
+  return (EXTRA_ATTRACTIONS as Record<string, Record<string, Shipped>>)[a.slug]?.[lang];
+}
+
 /** The page in the language being read; anything not translated stays in the language it was written in. */
 export function localizeAttraction(a: Attraction, lang: LanguageCode): Attraction {
-  const own = a.translations?.[lang], en = a.translations?.en;
+  const own = a.translations?.[lang] || shippedTranslation(a, lang), en = a.translations?.en;
   if (!own && !en) return a;
   const body = own?.body || en?.body;
   return {
