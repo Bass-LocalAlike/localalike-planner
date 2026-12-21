@@ -30,7 +30,8 @@ import { publicSite } from "@/lib/website/store";
 import { isSiteHost } from "@/lib/website/hosts";
 import { MY_TRIPS, renderMyTrips, type MyTripsView } from "@/lib/website/my-trips";
 import { resolveLanguage } from "@/lib/website/language";
-import { TRAVELLER_COOKIE, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrip, travellerTrips, removeTrip } from "@/lib/website/traveller";
+import { allowed } from "@/lib/website/rate";
+import { TRAVELLER_COOKIE, retireProfile, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrip, travellerTrips, removeTrip } from "@/lib/website/traveller";
 import { cancelTrip } from "@/lib/website/cancel";
 import { clearBuyCookie } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
       db = await requests(),
       p = profile(req) || key(),
       thai = v("lang") || "";
-    if (v("action") === "logout") return back("", "", thai);
+    if (v("action") === "logout") { await retireProfile(profile(req)).catch(() => {}); return back("", "", thai); }
     if (v("action") === "google") {
       const start = await startGoogle(new URL(req.url).origin, /^[a-z]{2}$/.test(thai) ? thai : "");
       if (!start) return back(profile(req), "google-failed", thai);
@@ -118,7 +119,7 @@ export async function POST(req: NextRequest) {
       return back(p, "forgotten", thai, "details");
     }
     if (v("action") === "claim") {
-      const result = await claimOrder(p, v("order"), v("email"));
+      const result = (await allowed(req, "claim", 12, 3_600_000)) ? await claimOrder(p, v("order"), v("email")) : ("busy" as const);
       return back(result === "added" ? p : profile(req), result, thai, result === "added" ? "" : "details");
     }
     if (v("action") === "cancel") {
@@ -265,6 +266,7 @@ export async function POST(req: NextRequest) {
       guests > 10000
     )
       return error("Choose a future date and valid group size.");
+    if (!(await allowed(req, "request", 10, 3_600_000))) return error("Submission limit reached. Please try again in an hour, or contact us.", 429);
     const now = Date.now();
     const added = await db
       .prepare(

@@ -1,5 +1,5 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import ts from 'typescript';
-const load=(file,require=()=>({}))=>{const scope={exports:{},require,Date,JSON,URL,Request,Response};vm.runInNewContext(ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),scope);return scope.exports;};
+const load=(file,require=()=>({}))=>{const scope={exports:{},require:n=>n.endsWith('/shown-error')?{shown:(e,f)=>(e&&e.message)||f||''}:require(n),Date,JSON,URL,Request,Response};vm.runInNewContext(ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),scope);return scope.exports;};
 const {draftItems}=load('lib/ugc/draft.ts'),item={platform:'Instagram',type:'Reel',quantity:'1',brief:'Saved creative instructions',dueDate:''};
 assert.equal(draftItems([item])[0].brief,item.brief);for(const bad of [[],null,[{...item,quantity:'0'}],[{...item,brief:'x'.repeat(8001)}],[{...item,dueDate:'today'}]])assert.throws(()=>draftItems(bad));
 let user={email:'qa@example.invalid'},view=true,edit=true,confirmed=false,authorized=true,row=null;

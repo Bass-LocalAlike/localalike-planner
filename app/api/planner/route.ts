@@ -1,3 +1,4 @@
+import {shown} from "@/lib/shown-error";
 import {callStudio} from '@/lib/studio/server';
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -47,7 +48,7 @@ export async function GET() {
     if (!access?.view) return NextResponse.json({ error: "You do not have access to Content Studio" }, { status: 403 });
     const {rows,headers,dropdowns}=await readPlanner();
     return NextResponse.json({ items: rows.map(({ row, values }) => plannerItem(row, values,headers)), dropdowns, dropdownsReady:Object.keys(dropdowns).length>0, syncedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to read planner" }, { status: 502 }); }
+  } catch (error) { return NextResponse.json({ error: error instanceof Error ? shown(error) : "Unable to read planner" }, { status: 502 }); }
 }
 
 const WRITABLE_FIELDS = new Set(["date", "mark", "status", "project", "platform", "type", "topic", "words", "briefLink", "caption", "norteStatus", "bilingualReview", "callToAction", "finalUrl", "noAds", "facebookPostLink", "instagramPostLink", "assignedBy", "note"]);
@@ -66,5 +67,5 @@ export async function PATCH(request: Request) {
     if(!result.ok)throw new Error(result.error||'The database did not confirm this save');
     if (result.row !== row || !result.updated || !Array.isArray(result.values) || result.values.length < 19) throw new Error("The database did not confirm the saved row. Please retry the original request.");
     return NextResponse.json({ ok: true, row: result.row, item: plannerItem(result.row, result.values,result.headers||[]) });
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update planner" }, { status: 502 }); }
+  } catch (error) { return NextResponse.json({ error: error instanceof Error ? shown(error) : "Unable to update planner" }, { status: 502 }); }
 }

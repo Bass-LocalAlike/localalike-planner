@@ -1,7 +1,8 @@
+import {shown} from '@/lib/shown-error';
 import {NextResponse} from 'next/server';import {env} from 'cloudflare:workers';
 import {access,allIdeas,boards,board,headers,ideaCall,currentIdea,validateMembership,field} from '@/lib/ideas/server';
 import {validateScene,validateGroups,type Position} from '@/lib/ideas/model';
-export async function GET(request:Request){try{const {user,permission}=await access(request),[data,list]=await Promise.all([allIdeas(),boards()]),id=new URL(request.url).searchParams.get('board');const positions=id?(await env.DB!.prepare('SELECT idea_id AS ideaId,x,y,version FROM idea_positions WHERE board_id = ?').bind(id).all<Position>()).results:[];const scene=id?await env.DB!.prepare('SELECT scene_json,version FROM idea_scenes WHERE board_id=?').bind(id).first<{scene_json:string;version:number}>():null;return NextResponse.json({data,boards:list,positions,scene:scene?{items:JSON.parse(scene.scene_json),version:scene.version}:{items:[],version:0},canEdit:permission.edit,user:{email:user.email,name:user.fullName||user.email}},{headers});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Could not load Ideas.'},{status:502,headers});}}
+export async function GET(request:Request){try{const {user,permission}=await access(request),[data,list]=await Promise.all([allIdeas(),boards()]),id=new URL(request.url).searchParams.get('board');const positions=id?(await env.DB!.prepare('SELECT idea_id AS ideaId,x,y,version FROM idea_positions WHERE board_id = ?').bind(id).all<Position>()).results:[];const scene=id?await env.DB!.prepare('SELECT scene_json,version FROM idea_scenes WHERE board_id=?').bind(id).first<{scene_json:string;version:number}>():null;return NextResponse.json({data,boards:list,positions,scene:scene?{items:JSON.parse(scene.scene_json),version:scene.version}:{items:[],version:0},canEdit:permission.edit,user:{email:user.email,name:user.fullName||user.email}},{headers});}catch(e){return NextResponse.json({error:e instanceof Error?shown(e):'Could not load Ideas.'},{status:502,headers});}}
 export async function POST(request:Request){try{
  const {user}=await access(request,true),body=await request.json() as Record<string,any>;
  if(body.action==='idea.position'){
@@ -57,4 +58,4 @@ export async function POST(request:Request){try{
   return NextResponse.json({result,position},{headers});
  }
  throw Error('Unknown Ideation action.');
- }catch(e){console.warn('Ideation write rejected:',e instanceof Error?e.message:'Unknown source error');return NextResponse.json({error:e instanceof Error?e.message:'Idea was not saved.'},{status:400,headers});}}
+ }catch(e){console.warn('Ideation write rejected:',e instanceof Error?shown(e):'Unknown source error');return NextResponse.json({error:e instanceof Error?shown(e):'Idea was not saved.'},{status:400,headers});}}

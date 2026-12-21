@@ -1,3 +1,4 @@
+import {shown} from "@/lib/shown-error";
 import {randomUUID} from 'node:crypto';
 import {conflictingEditorRights,scopedPermissions} from '@/lib/project-access-policy';
 import {callStudio} from "@/lib/studio/server";
@@ -22,7 +23,7 @@ export async function GET() {try{
   if (!user) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
   const source=await callStudio({action:"v4.studio",sheets:["Project"]}) as any;const t=source.tables.Project;const projects=t.rows.filter((r:any)=>/^PRJ/.test(r.id)).map((r:any)=>({id:r.id,name:r.values[t.schema.headers.indexOf("Project Name")]||r.id}));
   return NextResponse.json({ members: await directory(),projects }, { headers: { "Cache-Control": "no-store" } });
-}catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Directory unavailable"},{status:502});}}
+}catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Directory unavailable"},{status:502});}}
 
 export async function POST(request: Request) {try{
   const user = await manager();
@@ -81,7 +82,7 @@ export async function POST(request: Request) {try{
     .bind(email, scope===null?role:'custom', JSON.stringify(stored), user.email, now, now).run();
   forgetMember(email);
   return NextResponse.json({ ok: true, members: await directory() });
-}catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Could not save access"},{status:502});}}
+}catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Could not save access"},{status:502});}}
 
 export async function DELETE(request: Request) {try{
   const user = await manager();
@@ -90,4 +91,4 @@ export async function DELETE(request: Request) {try{
   if (!email || email === OWNER_EMAIL) return NextResponse.json({ error: "The Owner cannot be removed" }, { status: 400 });
   await env.DB!.prepare("DELETE FROM members WHERE email = ?").bind(email).run();forgetMember(email);
   return NextResponse.json({ ok: true, members: await directory() });
-}catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Could not remove access"},{status:502});}}
+}catch(error){return NextResponse.json({error:error instanceof Error?shown(error):"Could not remove access"},{status:502});}}

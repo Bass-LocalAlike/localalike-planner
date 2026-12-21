@@ -1,3 +1,4 @@
+import {shown} from '@/lib/shown-error';
 import {NextResponse} from 'next/server';import {env} from 'cloudflare:workers';import {pageAccess} from '@/lib/access';
 import {access,currentIdea,field,headers,ideaCall} from '@/lib/ideas/server';
 type Content={id:string;row:number;values:string[]};
@@ -23,4 +24,4 @@ export async function POST(request:Request){let savedContentId='';try{
  await env.DB!.prepare("INSERT INTO idea_conversions (idea_id,request_id,status,content_id) VALUES (?,?,'content_created',?) ON CONFLICT(idea_id) DO UPDATE SET status='content_created',content_id=excluded.content_id").bind(body.ideaId,body.requestId,result.id).run();
  await ideaCall({action:'ideas.write',sheet:'Ideas',id:body.ideaId,changes:{'Content ID':result.id},expectedUpdatedAt:current.idea.updatedAt,requestId:body.requestId+'-link'});
  await env.DB!.prepare("UPDATE idea_conversions SET status='done' WHERE idea_id = ?").bind(body.ideaId).run();return NextResponse.json(result,{headers});
- }catch(e){return NextResponse.json({error:(e instanceof Error?e.message:'Content creation was not confirmed.')+(savedContentId?' Content '+savedContentId+' is already saved. Retry linking from this idea; do not create another copy.':'')},{status:400,headers});}}
+ }catch(e){return NextResponse.json({error:(e instanceof Error?shown(e):'Content creation was not confirmed.')+(savedContentId?' Content '+savedContentId+' is already saved. Retry linking from this idea; do not create another copy.':'')},{status:400,headers});}}

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 let signedIn=true,view=true,record=true,metadataId='I1',opened=0,checked=false,cancelled=false;
 const bytes=new TextEncoder().encode('%PDF-retained');
-const mocks={
+const mocks={'@/lib/shown-error':{shown:(e,f)=>(e&&e.message)||f||''},
  'cloudflare:workers':{env:{BUCKET:{async get(){assert.equal(checked,true,'Storage must open only after record authorization');opened++;return {body:new ReadableStream({start(c){c.enqueue(bytes);c.close();},cancel(){cancelled=true;}}),customMetadata:{itineraryId:metadataId},httpMetadata:{contentType:'application/pdf'}};}}}},
  '@/app/chatgpt-auth':{getChatGPTUser:async()=>signedIn?{email:'member@example.com'}:null},
  '@/lib/access':{getRole:async()=> 'project_staff',pageAccess:async()=>({view,edit:false})},

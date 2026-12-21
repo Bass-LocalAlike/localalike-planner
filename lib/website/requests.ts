@@ -42,6 +42,7 @@ export async function requests() {
       [
         schema,
         "CREATE TABLE IF NOT EXISTS website_order_links(order_id TEXT PRIMARY KEY,booking TEXT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS website_proposal_links(share TEXT PRIMARY KEY,published INTEGER NOT NULL)",
         "CREATE TABLE IF NOT EXISTS website_transfer(code TEXT PRIMARY KEY,profile TEXT UNIQUE NOT NULL,expires INTEGER NOT NULL)",
         "CREATE INDEX IF NOT EXISTS web_profile ON website_requests(profile)",
         "CREATE INDEX IF NOT EXISTS web_share ON website_requests(share)",
@@ -55,6 +56,11 @@ export async function requests() {
   await init;
   return db;
 }
+/** A proposal link works this long after it was last published. Publishing again renews it. */
+export const PROPOSAL_DAYS = 90;
+export const proposalPublished = async (share: string) => { const db = await requests(); await db.prepare("INSERT INTO website_proposal_links(share,published) VALUES(?,?) ON CONFLICT(share) DO UPDATE SET published=excluded.published").bind(share, Date.now()).run(); };
+/** Proposals published before this was recorded count from the day the request was made. */
+export const proposalOpen = async (share: string, created: number) => { const db = await requests(), at = await db.prepare("SELECT published FROM website_proposal_links WHERE share=?").bind(share).first<number>("published"); return Date.now() - (at || created) < PROPOSAL_DAYS * 86_400_000; };
 export const key = () => crypto.randomUUID().replaceAll("-", "");
 export const today = () =>
   new Date(Date.now() + 25200000).toISOString().slice(0, 10);

@@ -280,6 +280,12 @@ async function test() {
       const nonce=to.searchParams.get("nonce"); to.searchParams.set("nonce",to2.searchParams.get("nonce"))
       const home=await load(path.resolve("app/api/site/google/route.ts")).GET(new Request(relay.headers.get("location"),{headers:{cookie:jar2}}))
       assert.ok(home.headers.get("location").includes("notice=google&lang=th")&&/la-traveller=[a-f0-9]{32}/.test(home.headers.get("set-cookie")),"a www2 customer is signed in on www2")
+      // Signing out gives the account a new name and moves its trips there: a copy of the old cookie opens nothing.
+      const signed=/la-traveller=([a-f0-9]{32})/.exec(home.headers.get("set-cookie"))[1],keep="LA-000000-KEEPME01",count=p=>db.prepare("SELECT count(*) AS n FROM website_accounts WHERE profile=?").get(p).n
+      db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,0,1)").run(keep,signed); assert.equal(count(signed),1)
+      const out=await client.POST(new Req(www2+"/api/site/requests",{method:"POST",headers:{origin:www2,cookie:"__Host-la-traveller="+signed,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"logout"})}))
+      const renamed=db.prepare("SELECT profile FROM website_order_profiles WHERE order_id=?").get(keep).profile
+      assert.ok(/la-traveller=;/.test(out.headers.get("set-cookie"))&&renamed!==signed&&count(renamed)===1&&count(signed)===0,"sign-out retires the cookie value"); db.prepare("DELETE FROM website_order_profiles WHERE order_id=?").run(keep)
       to.searchParams.set("nonce",nonce)
       process.env.AUTH_URL="https://other.example"; assert.equal(await (await answer("?code=c&state=staff","")).text(),"staff","nothing is passed on from another deployment"); process.env.AUTH_URL=planner
       const done=await answer(state,jar), set=done.headers.get("set-cookie")
@@ -569,7 +575,9 @@ async function test() {
     assert.ok((await (await open(device)).text()).includes("Edit traveller details"))
     // Someone who added the booking with its number and email may send the form but never reads what was sent.
     db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,1,1)").run(paid,stranger)
-    const seen=await (await form(stranger)).text();assert.ok(seen.includes("Details were already sent")&&!seen.includes("Asthma")&&!seen.includes("payer@example.invalid"))
+    const seen=await (await form(stranger)).text();assert.ok(seen.includes("Traveller details were already sent")&&!seen.includes("Asthma")&&!seen.includes("payer@example.invalid")&&!seen.includes('name="first"')&&!seen.includes('value="delete"'))
+    // ...and can neither replace nor delete it.
+    const kept=stored().data;for(const extra of [[["action","delete"]],[["first","Mallory"]]]){const tried=await send(stranger,extra);assert.ok(!/notice=(deleted|saved)/.test(tried.headers.get("location")||""));assert.equal(stored().data,kept)}
     assert.match((await send(device,[["action","delete"]])).headers.get("location"),/notice=deleted/);assert.equal(stored(),undefined)
     db.prepare("UPDATE website_orders SET handling='cancelled' WHERE id=?").run(paid);assert.equal((await form(device)).status,303)
     assert.equal(row().customer_note,"")

@@ -1,3 +1,4 @@
+import {shown} from "@/lib/shown-error";
 import {metaRedirectUri} from '@/lib/meta/redirect-uri';
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
     for (const page of selected) await savePage(page, page.access_token || token.access_token, user.email, expiresAt);
     const response = NextResponse.redirect(new URL("/connections?meta=connected", HOME)); response.cookies.delete("meta_oauth_state"); response.cookies.delete("meta_oauth_page"); return response;
   } catch (caught) {
-    const message = caught instanceof Error ? caught.message : "Meta connection failed";
+    const message = caught instanceof Error ? shown(caught) : "Meta connection failed";
     return NextResponse.redirect(new URL(`/connections?meta=error&message=${encodeURIComponent(message)}`, HOME));
   }
 }

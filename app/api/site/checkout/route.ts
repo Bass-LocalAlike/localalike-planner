@@ -1,4 +1,5 @@
 import { backToTrip, buy, choiceFrom, siteOrigin } from "@/lib/website/checkout";
+import { allowed } from "@/lib/website/rate";
 import { travellerOf } from "@/lib/website/traveller";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export async function POST(request: Request) {
   if (!/^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(request.headers.get("content-type") || "")) return redirect(backToTrip(request, null, "invalid"));
   const form = await request.formData().catch(() => null);
   if (!form) return redirect(backToTrip(request, null, "invalid"));
+  // One visitor cannot use up the bookings everyone may start at once.
+  if (!(await allowed(request, "checkout", 8, 600_000))) return redirect(backToTrip(request, choiceFrom(form), "busy"));
   const choice = choiceFrom(form);
   if (!choice.trip || form.get("company")) return redirect(backToTrip(request, choice, "invalid")); // "company" is hidden; people leave it empty
   const { location, cookies } = await buy(request, choice, travellerOf(request));

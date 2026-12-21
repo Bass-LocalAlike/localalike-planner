@@ -1,3 +1,4 @@
+import {shown} from '@/lib/shown-error';
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {pageAccess} from '@/lib/access';
@@ -11,4 +12,4 @@ export async function POST(request:Request){try{
  const permissions=await Promise.all(['marketing.ugc','marketing.content_studio'].map(k=>pageAccess(user.email,k as Parameters<typeof pageAccess>[1])));if(permissions.some(p=>!p.view||!p.edit))throw Error('UGC and content edit access are required.');
  const body=await request.json() as Record<string,unknown>;
  return NextResponse.json(await writeRelationship(user.email,await integrationIndex(user.email),body),{headers:noStore});
- }catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Relationship not confirmed. Retain and retry the same request.'},{status:400,headers:noStore});}}
+ }catch(e){return NextResponse.json({error:e instanceof Error?shown(e):'Relationship not confirmed. Retain and retry the same request.'},{status:400,headers:noStore});}}
