@@ -741,6 +741,18 @@ html {
 .thumb.is-active {
   border-color: var(--brand);
 }
+/* Every small photo is whole: the row fills the width and wraps instead of cutting the last one. */
+.gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  overflow: visible;
+  padding-bottom: 0;
+}
+.thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 5;
+}
 .trip-head h1 {
   font-size: clamp(24px, 3vw, 32px);
   font-weight: 600;
@@ -3461,6 +3473,41 @@ body.nav-open {
   color: var(--muted);
   font-size: 14.5px;
   line-height: 1.55;
+}
+/* Side by side on My details: the same fields-then-button shape, and both buttons rest on one line. */
+.my-level {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+}
+.my-level > .book-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.my-level > .book-form > :is(.btn, .btn-row):last-child {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.my-level > .book-form > .btn-row {
+  align-items: flex-end;
+  gap: 16px;
+}
+.my-level .my-note {
+  margin: 20px 0 0;
+}
+.my-level.my-card .my-note {
+  margin: 0;
+}
+.my-level.my-card {
+  padding: 26px 28px;
+}
+@media (min-width: 1001px) {
+  /* Room for two lines under each button, so a note that wraps does not push one button up. */
+  .my-level .my-note {
+    line-height: 1.5;
+    min-height: 3em;
+  }
 }
 /* Both cards hold one row of fields and one button, so neither is stretched over an empty gap. */
 .my-card .book-form {

@@ -31,7 +31,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "30";
+export const ASSET_VERSION = "32";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -70,17 +70,30 @@ export const image = (src: string, width: number) =>
     : /^https:\/\/images\.squarespace-cdn\.com\//.test(src)
       ? `${src.split("?")[0]}?format=${width}w`
       : src;
+/** The web fonts load beside the page instead of holding its first paint; the text shows in the system font until they arrive. */
+const fontSheet = (href: string) => `<link rel="preload" as="style" href="${href}"><link rel="stylesheet" href="${href}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${href}"></noscript>`;
 const PHOTO_SIZES = photoSizes as Record<string, number[]>;
 const SLOTS: Record<number, string> = { 300: "160px", 750: "(max-width: 760px) 92vw, 420px", 1000: "(max-width: 760px) 100vw, 900px", 1500: "max(100vw, 150vh)" };
+/** A dimmed photograph behind text: a phone takes the middle copy, never the full original. */
+export const BACKDROP = "(max-width: 760px) 60vw, 100vw";
 /**
  * The src attribute of a picture and, for a photograph that has smaller copies (scripts/site-image-variants.cjs),
  * srcset and sizes, so that a phone downloads a phone-sized file. `sizes` is how wide the picture is shown.
  */
 export function imageAttrs(src: string, width: number, sizes = SLOTS[width] || "100vw", prefix = "") {
-  const url = image(src, width), found = /^(.*\/site-assets\/community\/)([^/?#]+\.webp)$/.exec(url), known = found && PHOTO_SIZES[found[2]];
-  if (!found || !known || known.length < 3) return `${prefix}src="${esc(url)}"`;
-  const set = [...known.slice(2).map((w) => `${found[1]}w${w}/${found[2]} ${w}w`), `${url} ${known[0]}w`].join(", ");
+  const given = image(src, width), found = /^(.*?)(\/site-assets\/(community|tours)\/)([^/?#]+\.webp)$/.exec(given);
+  // A photograph stored on one of our own hosts is the same file here: ask this host for it, with no second connection.
+  const own = !!found && /^https:\/\/(planner|www2|office)\.localalike\.com$/.test(found[1]), ours = own || (!!found && !/^[a-z]+:|^\/\//i.test(found[1])), folder = found ? (own ? "" : found[1]) + found[2] : "";
+  const url = found ? folder + found[4] : given, known = found && PHOTO_SIZES[found[3] === "community" ? found[4] : "tours/" + found[4]];
+  if (!found || !ours || !known || known.length < 3) return `${prefix}src="${esc(url)}"`;
+  const set = [...known.slice(2).map((w) => `${folder}w${w}/${found[4]} ${w}w`), `${url} ${known[0]}w`].join(", ");
   return `${prefix}src="${esc(url)}" ${prefix}srcset="${esc(set)}" sizes="${esc(sizes)}"`;
+}
+/** One address for a picture that a script loads by itself: the copy about `want` pixels wide when there is one. */
+export function imageCopy(src: string, width: number, want = 960) {
+  const set = / srcset="([^"]*)"/.exec(imageAttrs(src, width)), all = set ? set[1].split(", ").map((x) => x.split(" ")) : [];
+  const fit = all.find(([, w]) => parseInt(w) >= want) || all.at(-1);
+  return fit ? fit[0].replace(/&amp;/g, "&") : /src="([^"]*)"/.exec(imageAttrs(src, width))![1].replace(/&amp;/g, "&");
 }
 // Legacy imports returning HTTP 401 or Squarespace placeholder graphics.
 const unavailable = new Set([
@@ -329,7 +342,7 @@ export function layout(
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${enabled.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(pageUrl(ctx, page.path, l.code))}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(ctx, page.path))}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : ""}&display=swap" rel="stylesheet">
+${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : ""}&display=swap`)}
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" href="/favicon.svg">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>

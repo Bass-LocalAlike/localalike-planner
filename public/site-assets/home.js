@@ -37,6 +37,18 @@
     c.filter = "blur(1.5px)"; c.drawImage(pic, (w - pw * k) / 2, (h - ph * k) / 2, pw * k, ph * k);
   };
 
+  /* ---------- Sideways rows: an arrow each way while there is more that way ---------- */
+  const rails = $$(".hp-rail").map((rail) => ({ row: $(".hp-row", rail), back: $(".hp-go.is-back", rail), next: $(".hp-go:not(.is-back)", rail) }));
+  function syncRails() {
+    rails.forEach(({ row, back, next }) => { const spare = row.scrollWidth - row.clientWidth; back.hidden = spare < 8 || row.scrollLeft < 8; next.hidden = spare < 8 || row.scrollLeft > spare - 8; });
+  }
+  rails.forEach(({ row, back, next }) => {
+    const go = (way) => { const item = row.querySelector("li:not([hidden])"), gap = parseFloat(getComputedStyle(row).columnGap) || 16, pad = parseFloat(getComputedStyle(row).paddingLeft) || 0, each = item ? item.offsetWidth + gap : row.clientWidth; row.scrollBy({ left: way * Math.max(each, Math.floor((row.clientWidth - pad * 2 + gap) / each) * each), behavior: calm.matches ? "auto" : "smooth" }); };
+    back.addEventListener("click", () => go(-1)); next.addEventListener("click", () => go(1));
+    row.addEventListener("scroll", syncRails, { passive: true });
+  });
+  addEventListener("resize", syncRails); addEventListener("load", syncRails); syncRails();
+
   /* ---------- Choosing a kind of experience, and a province ---------- */
   const cards = $(".hp-cards"), tabs = $$(".hp-tab");
   let chosen = false; // the visitor pressed a province since the last tab
@@ -48,7 +60,7 @@
       tabs.forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
       const key = tab.dataset.tab;
       items.forEach((li) => { li.hidden = !!key && !li.dataset.acts.split(" ").includes(key); });
-      cards.scrollLeft = 0; chosen = false; number(); replay();
+      cards.scrollLeft = 0; chosen = false; number(); replay(); syncRails();
       tab.scrollIntoView({ block: "nearest", inline: "center", behavior: calm.matches ? "auto" : "smooth" });
     };
     tab.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); pick(); });
