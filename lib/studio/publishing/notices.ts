@@ -6,7 +6,7 @@ export async function publishingNotices(table:Table,email:string,now:number){
  const notices:TaskNotice[]=[];
  if(!env.DB)return notices;
  const hasChecks=await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_schedule_checks'").first();
- const blocked=hasChecks?`OR (status='ready' AND EXISTS(SELECT 1 FROM studio_schedule_checks c WHERE c.job=studio_publishing.id AND c.phase='check' AND c.code<>200 AND c.due=json_extract(studio_publishing.payload_json,'$.scheduledAt')))`:'';
+ const blocked=hasChecks?`OR (status='ready' AND EXISTS(SELECT 1 FROM studio_schedule_checks c WHERE c.job=studio_publishing.id AND c.phase='check' AND c.code NOT IN (200,202) AND c.due=json_extract(studio_publishing.payload_json,'$.scheduledAt')))`:'';
  const rows=await env.DB.prepare(`SELECT id,content_id,platform,status,json_extract(payload_json,'$.destinationId') AS destination,json_extract(payload_json,'$.scheduledAt') AS due
   FROM studio_publishing WHERE json_extract(payload_json,'$.scheduledAt') IS NOT NULL
   AND lower(json_extract(payload_json,'$.approvedBy'))=?
