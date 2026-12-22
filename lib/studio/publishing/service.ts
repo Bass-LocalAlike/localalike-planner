@@ -16,8 +16,9 @@ import {publishingCopyReady,publishingJpeg,publishingMediaUrl,verifyPublishingVi
 import {claimPublishingJob,getPublishingJob,listPublishingJobs,publishingDb,updatePublishingJob} from './database';
 import {validateDraft,livePostUrl,type PublishingDraft,type PublishingPayload,type PublishingJob} from './model';
 export async function publishingAccess(content:string,write=false,actor?:string){
- const access=actor?await studioAssetAccessFor(content,actor,write):await studioAssetAccess(content,write,false),permission=await pageAccess(access.user.email,'marketing.post_today');
- const canPublish=access.canApprove&&permission.edit;if(write&&!canPublish)throw new CreativeError('Publishing requires a marketing head or administrator with Post Today edit access.',403);
+ // A project grant publishes only with authority delegated for that project; department access is unchanged.
+ const access=actor?await studioAssetAccessFor(content,actor,write):await studioAssetAccess(content,write,true),permission=access.projectOnly?{edit:false}:await pageAccess(access.user.email,'marketing.post_today');
+ const canPublish=access.projectOnly?!!access.canPublish:access.canApprove&&permission.edit;if(write&&!canPublish)throw new CreativeError(access.projectOnly?'Publishing authority for this project is not assigned.':'Publishing requires a marketing head or administrator with Post Today edit access.',403);
  return {...access,canPublish,canConnect:canManageRoles(await getRole(access.user.email))};
 }
 const sourceSignature=(table:Table,row:RecordRow)=>JSON.stringify(['Caption','Platform','Publish Date','Prior/Status','Content Title'].map(name=>value(table,row,name)));

@@ -136,8 +136,9 @@ export default function Home({initialPage="My Tasks"}:{initialPage?:ActivePage})
  const unreadNotices=taskUpdates.actionCount+saveCount;
  useEffect(()=>{let active=true;const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),20000);void readWorkspaceAccess(controller.signal).then(data=>{if(!active)return;
  const projects=data.editorProjects||[];
- if(projects.length&&!Object.values(data.permissions||{}).some(p=>p==='edit'||p==='read')){
-  location.replace('/studio/project?project='+encodeURIComponent(projects[0]));return;
+ // People whose only access is project grants (the Overview page aside) work in their project's Studio. Deep links follow them.
+ if(projects.length&&!Object.entries(data.permissions||{}).some(([k,p])=>k!=='overview'&&(p==='edit'||p==='read'))){
+  const item=new URLSearchParams(location.search).get('item');location.replace('/studio/project?project='+encodeURIComponent(projects[0])+(item?'&item='+encodeURIComponent(item):''));return;
  }
  setEditorProjects(projects);setCurrentUser(data.user);setRole(data.role);setPermissions(data.permissions||permissionsFor(data.role));setAccessReady(true);if(!isStructurePage(initialPage)&&!["AI Workforce","Project Management","Studio","Assign to Marketing","Task Management","Projects & Campaigns","Exhibitions & Booths","Join Tour"].includes(initialPage)&&canView(data.permissions||permissionsFor(data.role),"marketing.content_studio"))void loadPlanner(false);}).catch(()=>{if(active)setAccessFailed(true);}).finally(()=>window.clearTimeout(timeout));return()=>{active=false;window.clearTimeout(timeout);controller.abort();};},[]);
  useEffect(()=>{if(!accessReady||canViewPage(activePage))return;const fallback=(Object.keys(PAGE_PATHS) as ActivePage[]).find(page=>canViewPage(page))||"Overview";setActivePage(fallback);window.history.replaceState({page:fallback},"",PAGE_PATHS[fallback])},[accessReady,activePage,permissions]);

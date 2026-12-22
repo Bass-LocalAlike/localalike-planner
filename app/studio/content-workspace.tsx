@@ -36,7 +36,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  onSet:(field:string,value:string)=>void;canEdit:boolean;onCreativeBusy?:(busy:boolean)=>void;contentDirty?:boolean;onPublishingDirty?:(dirty:boolean)=>void;onApproval:(prompt:string)=>void;destinationSaveRef:RefObject<{save:()=>Promise<boolean>;approve:()=>Promise<boolean>}|null>;
 }){
 
- const scoped='projectOnly' in data && !!data.projectOnly;
+ const scoped='projectOnly' in data && !!data.projectOnly;const grantHidesKpis=(data as {projectGrant?:{levels:Record<string,string>}}).projectGrant?.levels.kpis==='hide';
  const [now,setNow]=useState(Date.now);
  const draft=useDestinationDraft(entry.record.id,!!entry.record.id);
  useEffect(()=>{
@@ -209,7 +209,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
     <span><strong>Production progress</strong><small>{progressText}</small></span>{track}
    </button>
   </RecordPopupHeader>
-  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.filter(name=>!scoped || (name!=="Performance" && name!=="Creators")).map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
+  <Tabs.List className="content-workspace-tabs popup-nav popup-nav-primary" aria-label="Content workspace">{contentTabs.filter(name=>(!scoped || (name!=="Performance" && name!=="Creators"))&&(name!=='Performance'||!grantHidesKpis)).map(name=><Tabs.Trigger key={name} type="button" value={name} disabled={creativeBusy&&name!==tab}>{name}{name==='Tasks'&&<span>{linked.length}</span>}</Tabs.Trigger>)}</Tabs.List>
   {tab==='Tasks'&&taskNavigation}
   {alerts?.filter(a=>a.at<=now).map(a=><p className="studio-error" role="alert" key={a.message+a.at}>{a.message}</p>)}
   {draft.error&&<p className="studio-error" role="alert">{draft.error}</p>}
@@ -229,7 +229,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       <div className="content-next-action"><h4>Next action</h4><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Creative':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></div>
       </section>
 
-      <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).filter(name=>!scoped||name!=="Performance").map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
+      <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).filter(name=>(!scoped||name!=="Performance")&&(name!=='Performance'||!grantHidesKpis)).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
       <div className="content-overview-disclosures">{additional.length>0&&<details className="content-additional"><summary className="site-native-chevron">Additional details</summary><div className="content-field-grid">{additional.map(render)}</div></details>}{ownershipContent&&<div className="content-ownership-single">{ownershipContent}</div>}</div>
      </div>
     </Tabs.Content>
