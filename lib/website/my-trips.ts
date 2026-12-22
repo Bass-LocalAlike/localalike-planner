@@ -10,7 +10,7 @@ import { travellersOpen } from "./travellers";
 /** The address people see. The proxy hands it to the route below; forms post to the route itself. */
 export const MY_TRIPS = "/my-trips";
 export const MY_TRIPS_POST = "/api/site/requests";
-export type MyTripsView = "upcoming" | "booking" | "details";
+export type MyTripsView = "home" | "upcoming" | "booking" | "details";
 export type MyTripsData = {
   known: boolean;
   /** Nothing of the visitor's is on this device yet, so another device's My trips can move here. */
@@ -90,7 +90,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   };
   /** Paid and not yet travelled: the customer can send or change who is travelling. */
   const travellers = (order: { id: string; payment: string; handling?: string; day: string }, sent: boolean) =>
-    order.payment !== "pending" && travellersOpen(order) ? `<a class="btn ${sent ? "btn-soft" : "btn-brand"}" href="${TRAVELLERS}?order=${esc(order.id)}${lang.replace("&", "&amp;")}">${icon("users")}${sent ? "Edit traveller details" : "Fill in traveller details"}</a>` : "";
+    order.payment !== "pending" && travellersOpen(order) ? `<a class="btn ${sent ? "btn-soft" : "btn-brand"}" href="${TRAVELLERS}?order=${esc(order.id)}${lang.replace("&", "&amp;")}">${icon("users")}${sent ? t("Edit traveller details", "แก้ไขข้อมูลผู้เดินทาง") : t("Fill in traveller details", "กรอกข้อมูลผู้เดินทาง")}</a>` : "";
   /** Opens a new payment page for a booking that is not paid yet. The amount is the one already booked. */
   const payAgain = (id: string, pending: boolean) => data.payments ? form("repay", `<input type="hidden" name="id" value="${esc(id)}"><button class="btn btn-brand">${pending ? t("Pay now", "ชำระเงินตอนนี้") : t("Pay again", "ชำระเงินอีกครั้ง")}</button>`) : "";
   /** Opens a question first; the button inside it cancels. Works without scripts. */
@@ -104,23 +104,21 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
     const to = link(ctx, "/survey/trip/" + encodeURIComponent(order.id));
     return `<a class="btn btn-brand" href="${to}${lang ? "?" + lang.slice(1) : ""}">${t("Give feedback", "ให้ความคิดเห็น")}</a><a class="btn btn-soft" href="${to}?qr=1${lang}">${t("Show QR for my group", "แสดง QR ให้กลุ่ม")}</a>`;
   };
-  function row(item: TravellerTrip) {
-    const past = item.past;
-    if (item.source === "order") {
-      const o = item.order, gone = o.travelDate < today();
-      const [status, tone, hint, done]: [Step, Tone, string, number] =
+  /** Where a booking stands, in the customer's words. One source for the list, the full booking and Home. */
+  function orderState(o: Extract<TravellerTrip, { source: "order" }>["order"]): [Step, Tone, string, number] {
+    const gone = o.travelDate < today();
+    return (
         o.handling === "cancelled" ? [["Cancelled", "ยกเลิกแล้ว"], "off", "", 1]
         : o.payment === "failed" || o.payment === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", gone ? t("No payment was taken for this booking.", "การจองนี้ยังไม่มีการตัดเงิน") : t("No payment was taken. You can pay again below.", "ยังไม่มีการตัดเงิน กดชำระเงินอีกครั้งได้ด้านล่าง"), 1]
         : o.payment === "pending" ? [["Waiting for payment", "รอการชำระเงิน"], "wait", t("PromptPay and some banks can take a few minutes to confirm.", "พร้อมเพย์และบางธนาคารอาจใช้เวลาสักครู่ในการยืนยัน"), 1]
         : o.payment === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", t("Our team is checking this payment and will contact you.", "ทีมงานกำลังตรวจสอบการชำระเงินและจะติดต่อคุณ"), 1]
         : gone ? [["Travelled", "เดินทางแล้ว"], "good", "", 3]
         : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]
-        : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2];
-      return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: (o.own && !gone && o.handling !== "cancelled" && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0 ? payAgain(o.id, o.payment === "pending") : "") + travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent) + feedback({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
-    }
-    const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
-    const [status, tone, done]: [Step, Tone, number] =
-      isCancelled(l) ? [["Cancelled", "ยกเลิกแล้ว"], "off", 0]
+        : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2]) as [Step, Tone, string, number];
+  }
+  function leadState(item: Extract<TravellerTrip, { source: "request" }>): [Step, Tone, number] {
+    const l = item.lead, paid = item.payment, short = item.people < l.minimum;
+    return (isCancelled(l) ? [["Cancelled", "ยกเลิกแล้ว"], "off", 0]
       : paid === "paid" ? [["Payment received", "ชำระเงินแล้ว"], "good", 4]
       : paid === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", 3]
       : !validDay(l.day) ? [["Departure closed", "รอบเดินทางนี้ปิดแล้ว"], "off", 1]
@@ -128,7 +126,17 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
       : !l.share ? [["Awaiting a proposal", "รอข้อเสนอ"], "wait", 1]
       : !l.amount ? [["Awaiting a quotation", "รอใบเสนอราคา"], "wait", 1]
       : l.confirmed ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", 3]
-      : [["Review your proposal", "ตรวจสอบข้อเสนอ"], "wait", 2];
+      : [["Review your proposal", "ตรวจสอบข้อเสนอ"], "wait", 2]) as [Step, Tone, number];
+  }
+  function row(item: TravellerTrip) {
+    const past = item.past;
+    if (item.source === "order") {
+      const o = item.order, gone = o.travelDate < today();
+      const [status, tone, hint, done] = orderState(o);
+      return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: (o.own && !gone && o.handling !== "cancelled" && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0 ? payAgain(o.id, o.payment === "pending") : "") + travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent) + feedback({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
+    }
+    const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
+    const [status, tone, done] = leadState(item);
     const hint = isCancelled(l) ? "" : l.kind === "interest" && short ? t(`${item.people} / ${l.minimum} interested`, `มีผู้สนใจแล้ว ${item.people} / ${l.minimum} คน`)
       : active && l.confirmed && !data.payments && !paid ? t("Online payment is currently unavailable.", "ยังไม่เปิดรับชำระเงินออนไลน์")
       : paid === "pending" ? t("Payment pending", "รอการชำระเงิน")
@@ -138,6 +146,61 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
     const actions = (active && l.order_id && ["pending", "failed", "expired"].includes(paid) ? payAgain(l.id, paid === "pending") : "") + (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent)) + (action ? `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
       + (l.share ? `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View itinerary or quotation", "ดูแผนการเดินทางหรือใบเสนอราคา")}</a>` : "");
     return card({ id: l.id, made: madeOn(l.created), contact: [l.name, l.email, l.phone], slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"]], done, actions, cancel: !past && paid !== "paid" && paid !== "review" ? cancel(l.id) : paid !== "pending" && canRemove(paid, isCancelled(l) || !validDay(l.day)) && (isCancelled(l) || !validDay(l.day)) ? remove(l.id) : "", past });
+  }
+
+  /**
+   * My Local Alike home: the next trip, then only what the customer still has to do, then enquiries in progress.
+   * Every item comes from the same bookings and actions as the list, so the two can never disagree.
+   */
+  function home() {
+    // By travel date, not the list's "past": a failed payment for a trip still ahead is exactly what needs attention.
+    const ahead = data.trips.filter((item) => item.source === "order" ? item.order.travelDate >= today() : validDay(item.lead.day));
+    const open = (id: string) => `${MY_TRIPS}?view=booking&amp;id=${encodeURIComponent(id)}${lang.replace("&", "&amp;")}`;
+    type Todo = { id: string; title: string; text: string; action: string };
+    const todo: Todo[] = [];
+    for (const item of ahead) {
+      if (item.source === "order") {
+        const o = item.order, gone = o.travelDate < today();
+        if (o.handling === "cancelled") continue;
+        if (o.own && !gone && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0)
+          todo.push({ id: o.id, title: o.tripTitle, text: o.payment === "pending" ? t("Waiting for payment", "รอการชำระเงิน") : t("Payment needed to keep this booking", "ต้องชำระเงินเพื่อยืนยันการจองนี้"), action: payAgain(o.id, o.payment === "pending") });
+        const who = travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent);
+        if (who && !o.sent) todo.push({ id: o.id, title: o.tripTitle, text: t("Traveller details are still missing", "ยังไม่ได้กรอกข้อมูลผู้เดินทาง"), action: who });
+        const say = feedback({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate });
+        if (say) todo.push({ id: o.id, title: o.tripTitle, text: t("How was your trip?", "ทริปเป็นอย่างไรบ้าง"), action: say });
+        continue;
+      }
+      const l = item.lead, paid = item.payment;
+      if (isCancelled(l) || !eligible(l, item.people)) continue;
+      const leadForm = (action: string, label: string) => `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${label}</button></form>`;
+      if (l.share && l.amount && !l.confirmed)
+        todo.push({ id: l.id, title: l.title, text: t("Your proposal is ready to review", "ข้อเสนอของคุณพร้อมให้ตรวจสอบแล้ว"), action: `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View proposal", "ดูข้อเสนอ")}</a>${leadForm("confirm", t("Confirm booking", "ยืนยันการจอง"))}` });
+      else if (l.confirmed && data.payments && !paid && !l.order_id)
+        todo.push({ id: l.id, title: l.title, text: t("Confirmed. Pay to secure your places", "ยืนยันแล้ว ชำระเงินเพื่อยืนยันที่นั่ง"), action: leadForm("pay", t("Pay securely", "ชำระเงิน")) });
+      else if (l.order_id && ["pending", "failed", "expired"].includes(paid))
+        todo.push({ id: l.id, title: l.title, text: t("Payment needed to keep this booking", "ต้องชำระเงินเพื่อยืนยันการจองนี้"), action: payAgain(l.id, paid === "pending") });
+      const who = travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent);
+      if (who && !item.sent) todo.push({ id: l.id, title: l.title, text: t("Traveller details are still missing", "ยังไม่ได้กรอกข้อมูลผู้เดินทาง"), action: who });
+    }
+    // The next trip: the soonest one still going ahead (the list is already soonest first).
+    const next = ahead.find((item) => item.source === "order" ? item.order.handling !== "cancelled" && ["paid", "review", "pending"].includes(item.order.payment) : !isCancelled(item.lead) && validDay(item.lead.day) && (item.lead.confirmed || ["paid", "review"].includes(item.payment)));
+    let hero = "";
+    if (next) {
+      const o = next.source === "order" ? next.order : null, l = next.source === "request" ? next.lead : null;
+      const id = o ? o.id : l!.id, title = o ? o.tripTitle : l!.title, day = o ? o.travelDate : l!.day, guests = o ? o.quantity : l!.guests;
+      const photo = o ? photoFor(o.tripSlug) : photoFor(l!.slug, l!.images);
+      const [status, tone] = o ? orderState(o) : leadState(next as Extract<TravellerTrip, { source: "request" }>);
+      const days = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 86400_000);
+      const when = days === 0 ? t("Today", "วันนี้") : days === 1 ? t("Tomorrow", "พรุ่งนี้") : days > 1 ? t(`In ${days} days`, `อีก ${days} วัน`) : "";
+      hero = `<section class="my-next" aria-labelledby="my-next-title">${photo ? `<img src="${esc(image(photo, 1200))}" alt="" fetchpriority="high">` : ""}<div class="my-next-body"><p class="eyebrow">${days === 0 ? t("Today's adventure", "ทริปวันนี้") : t("Your next adventure", "ทริปถัดไปของคุณ")}</p><h2 id="my-next-title">${esc(title)}</h2><p class="my-next-meta">${esc(dayLabel(day, activeLang))}${when ? ` · ${when}` : ""} · ${t(`${guests} travellers`, `ผู้เดินทาง ${guests} คน`)}</p><p><span class="status status-${tone}">${t(...status)}</span></p><div class="btn-row"><a class="btn btn-brand" href="${open(id)}">${t("View trip", "ดูทริป")}</a>${!o && l!.share ? `<a class="btn btn-soft" href="/proposal/${esc(l!.share)}">${t("View itinerary", "ดูแผนการเดินทาง")}</a>` : ""}${contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Contact us on LINE", "ติดต่อทาง LINE")}</a>` : ""}</div></div></section>`;
+    }
+    const attention = todo.length ? `<section class="panel my-box my-wide my-todo"><h2>${t("Needs attention", "สิ่งที่ต้องทำ")} <span class="my-count">${todo.length}</span></h2><ul>${todo.map((item) => `<li><div><a href="${open(item.id)}">${esc(item.title)}</a><p>${item.text}</p></div><div class="btn-row">${item.action}</div></li>`).join("")}</ul></section>` : "";
+    // Private and corporate requests until they become bookings: where they stand, without internal detail.
+    const asks = ahead.filter((item): item is Extract<TravellerTrip, { source: "request" }> => item.source === "request" && ["private", "corporate"].includes(item.lead.kind) && !isCancelled(item.lead) && !["paid", "review"].includes(item.payment));
+    const enquiries = asks.length ? `<section class="panel my-box my-wide my-asks"><h2>${t("My enquiries", "คำขอของฉัน")}</h2><ul>${asks.map((item) => { const [status, tone] = leadState(item); return `<li><a href="${open(item.lead.id)}">${esc(item.lead.title)}</a><span>${item.lead.day ? esc(dayLabel(item.lead.day, activeLang)) : ""}</span><span class="status status-${tone}">${t(...status)}</span></li>`; }).join("")}</ul></section>` : "";
+    const explore = `<section class="panel my-box my-wide my-explore"><h2>${t("Plan your next experience", "วางแผนทริปถัดไป")}</h2><div class="btn-row"><a class="btn btn-soft" href="${link(ctx, "/trips")}">${t("All trips", "ดูทริปทั้งหมด")}</a><a class="btn btn-soft" href="${link(ctx, "/map")}">${icon("pin")}${t("Choose on the map", "เลือกจากแผนที่")}</a></div></section>`;
+    if (!data.trips.length) return nothing;
+    return `${hero}<div class="my-grid">${attention}${enquiries}${explore}</div>`;
   }
 
   const field = (label: string, input: string) => `<label class="field"><span>${label}</span>${input}</label>`;
@@ -162,8 +225,8 @@ ${data.known && !data.account ? `<section class="panel my-box"><h2>${t("Use anot
   // Signing out sits with the account it signs out of, on every tab.
   const out = data.known ? form("logout", `<button class="btn btn-soft">${t("Sign out", "ออกจากระบบ")}</button>`, "my-out") : "";
   const tab = (key: MyTripsView, label: string, count?: number) => `<a href="${tabUrl(key)}"${data.tab === key || (key === "upcoming" && full) ? ' aria-current="page"' : ""}>${label}${count === undefined ? "" : ` <span>${count}</span>`}</a>`;
-  const body = `<header class="page-head my-head"><div><h1>${t("My trips", "ทริปของฉัน")}</h1>${data.details?.name ? `<p><span>${t("Hello", "สวัสดี")}</span> ${esc(data.details.name)}</p>` : ""}${data.account ? `<p class="my-account">${GOOGLE_MARK}<span>${t("Signed in with Google", "เข้าสู่ระบบด้วย Google แล้ว")}</span> <span>${esc(data.account)}</span></p>` : ""}</div>${google ? "" : out}</header>
-${google ? "" : `<nav class="tabs" aria-label="${t("My trips", "ทริปของฉัน")}">${tab("upcoming", t("My bookings", "การจองของฉัน"), data.total)}${tab("details", t("My details", "ข้อมูลของฉัน"))}</nav>`}
-${notice ? `<p class="notice${notice[2] ? " notice-bad" : ""}" role="status">${t(notice[0], notice[1])}</p>` : ""}${google || `<div id="list">${data.tab === "details" ? details : one || list}</div>`}`;
-  return layout({ ...ctx, indexable: false }, { title: t("My trips", "ทริปของฉัน"), description: t("Your bookings and saved details", "การจองและข้อมูลที่บันทึกไว้ของคุณ"), active: "my-trips", path: "/", body });
+  const body = `<header class="page-head my-head"><div><h1>${t("My Local Alike", "Local Alike ของฉัน")}</h1>${data.details?.name ? `<p><span>${t("Hello", "สวัสดี")}</span> ${esc(data.details.name)}</p>` : ""}${data.account ? `<p class="my-account">${GOOGLE_MARK}<span>${t("Signed in with Google", "เข้าสู่ระบบด้วย Google แล้ว")}</span> <span>${esc(data.account)}</span></p>` : ""}</div>${google ? "" : out}</header>
+${google ? "" : `<nav class="tabs" aria-label="${t("My trips", "ทริปของฉัน")}">${tab("home", t("Home", "หน้าหลัก"))}${tab("upcoming", t("My bookings", "การจองของฉัน"), data.total)}${tab("details", t("My details", "ข้อมูลของฉัน"))}</nav>`}
+${notice ? `<p class="notice${notice[2] ? " notice-bad" : ""}" role="status">${t(notice[0], notice[1])}</p>` : ""}${google || `<div id="list">${data.tab === "details" ? details : data.tab === "home" ? home() : one || list}</div>`}`;
+  return layout({ ...ctx, indexable: false }, { title: t("My Local Alike", "Local Alike ของฉัน"), description: t("Your bookings and saved details", "การจองและข้อมูลที่บันทึกไว้ของคุณ"), active: "my-trips", path: "/", body });
 }
