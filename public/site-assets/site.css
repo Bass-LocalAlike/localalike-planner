@@ -6425,3 +6425,19 @@ html:not(.scrolled) body:not(.landing) .mast::before {
   border-radius: 8px;
   background: #fff;
 }
+/* Phones: the language button sits in from the right edge, so a menu anchored to it ran off the left side of the screen.
+   Here the menu hangs from the header instead and spans the screen with a margin on each side, in both text directions. */
+@media (max-width: 760px) {
+  .mast .mast-right,
+  .mast .lang-picker {
+    position: static;
+  }
+  .mast .lang-menu,
+  [dir="rtl"] .mast .lang-menu {
+    top: calc(100% + 4px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 120px);
+  }
+}
