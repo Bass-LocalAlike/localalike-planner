@@ -6,6 +6,8 @@ import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
 import { movedTo, type MoveKind } from "@/lib/website/slug-moves";
 import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
+import { surveySitePage } from "@/lib/surveys/site";
+import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,8 @@ function readCookie(header: string | null, name: string): string | null {
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const { path = [] } = await context.params, url = new URL(request.url);
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase(), main = isSiteHost(host), indexed = isIndexedHost(host);
+  // Customer surveys are personal to a departure: never cached, never indexed.
+  if (path[0]?.toLowerCase() === "survey") return surveySitePage(request, path.map((part) => part.toLowerCase()), url, readCookie(request.headers.get("cookie"), "la_site_lang"), main ? "" : "/site");
   try {
   const { site, live } = await publicSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
@@ -28,6 +32,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   // A trip page shows the buy button only to a signed-in visitor, so it is never shared between visitors.
   const personal = googleLoginReady() && path[0]?.toLowerCase() === "trips" && path[1]?.toLowerCase() === "p";
   const signedIn = personal && !!(await travellerAccount(travellerOf(request)).catch(() => null));
+  // Only owner-approved, published, consented reviews; a storage problem never breaks the page.
+  const parts = path.map((part) => part.toLowerCase()), reviews = parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicReviews({ tripSlug: parts[2], placement: "trip", limit: 9 }).catch(() => []) : parts[0] === "traveller-reviews" ? await publicReviews({ placement: "stories", limit: 60 }).catch(() => []) : [];
   const page = renderSite(
     {
       site,
@@ -41,6 +47,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       signedIn,
       cookieLang,
       acceptLanguage,
+      reviews,
       // The product shop is shown on the website preview only until it is approved for the public site.
       shop: !main && path[0]?.toLowerCase() === "shop" ? await shopData().catch(() => ({ products: [] })) : undefined,
     },
@@ -64,7 +71,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
       // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
-      "Cache-Control": live && !personal && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
+      "Cache-Control": live && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });

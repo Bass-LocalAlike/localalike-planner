@@ -6228,3 +6228,19 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 [dir="rtl"] .row-text small,
 [dir="rtl"] .place-facts a { margin-left: 0; margin-right: 6px; }
 [dir="rtl"] .mast-right .mine { margin-left: 0; margin-right: 4px; }
+
+/* Traveller reviews (Surveys & Insights): owner-approved only. */
+.rv-track{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,380px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;overscroll-behavior-x:contain}
+.rv-card{scroll-snap-align:start;margin:0;display:grid;gap:10px;align-content:start;padding:18px;background:#fff;border-radius:var(--radius);box-shadow:0 6px 24px #1a1a1a12}
+.rv-card.is-featured{outline:2px solid var(--brand)}
+.rv-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.rv-media img,.rv-media video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--canvas)}
+.rv-media[data-count='1'] img,.rv-media[data-count='1'] video{aspect-ratio:16/10}
+.rv-stars{margin:0;color:#e3a008;letter-spacing:2px}
+.rv-text{margin:0}
+.rv-text p{margin:0 0 8px}
+.rv-text.is-long:not(.is-open){display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.rv-more{justify-self:start;background:none;border:0;padding:0;color:var(--ink);font:600 14px var(--font);text-decoration:underline;cursor:pointer}
+.rv-card figcaption{display:grid;gap:2px;font-size:14px}
+.rv-card figcaption span,.rv-card figcaption a{color:var(--muted)}
+@media (min-width:1100px){.rv-track{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}}
