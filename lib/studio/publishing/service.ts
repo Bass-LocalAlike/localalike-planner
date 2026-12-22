@@ -89,20 +89,21 @@ async function validateSnapshot(job:PublishingJob,access:Awaited<ReturnType<type
 }
 /**
  * The scheduled preflight: approval, source snapshot, a live Meta permission check, and the media Meta will download.
- * Each call makes at most one missing publishing JPEG (one image fits the Worker's CPU budget), so a job reports
- * 'warming' until every image is ready and verified; a conversion problem fails here, hours before the post is due.
+ * A request that has to make a publishing JPEG does only that (one image, inside the Worker's CPU limit) and reports
+ * 'warming'; the scheduler asks again a minute later. Once every image is ready the full check runs, so a conversion
+ * or permission problem fails here, hours before the post is due.
  */
 export async function checkSchedule(job:PublishingJob):Promise<'validated'|'warming'>{
  if(job.status!=='ready'||!job.payload.scheduledAt||!job.payload.approvedBy)throw new CreativeError('No scheduled review.',409);
+ if(!job.payload.video)for(const graphic of job.payload.graphics){
+  if(await publishingCopyReady(job.contentId,graphic))continue;
+  await publishingJpeg(job.contentId,graphic);
+  return 'warming';
+ }
  const access=await publishingAccess(job.contentId,true,job.payload.approvedBy);
  await validateSnapshot(job,access,job.payload.approvedBy);
  await publishingPage(job.payload.pageId,job.payload.platform,true);
- if(job.payload.video){await verifyPublishingVideo(job.contentId,job.payload.graphics[0]);return 'validated';}
- for(const graphic of job.payload.graphics){
-  if(await publishingCopyReady(job.contentId,graphic))continue;
-  await publishingJpeg(job.contentId,graphic);
-  return job.payload.graphics.indexOf(graphic)===job.payload.graphics.length-1?'validated':'warming';
- }
+ if(job.payload.video)await verifyPublishingVideo(job.contentId,job.payload.graphics[0]);
  return 'validated';
 }
 export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string,scheduled=false):Promise<PublishingJob>{

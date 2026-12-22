@@ -55,6 +55,17 @@ type Rgb={width:number;height:number;data:Uint8Array}; // 3 bytes a pixel, alrea
 function pngToRgb(bytes:Uint8Array):Rgb {
  const png=decodePng(bytes) as unknown as {width:number;height:number;data:Uint8Array|Uint16Array;channels:number;depth:number;palette?:number[][]};
  const {width,height,channels,palette}=png,src=png.data,shift=png.depth===16?8:0,out=new Uint8Array(width*height*3);
+ // The common exports (8-bit RGB / RGBA) take a tight loop: this runs inside a Worker's CPU limit.
+ if(!palette&&!shift&&(channels===3||channels===4)){
+  const s=src as Uint8Array;
+  if(channels===3)out.set(s.subarray(0,width*height*3));
+  else for(let p=0,i=0,o=0,n=width*height;p<n;p++,i+=4,o+=3){
+   const a=s[i+3];
+   if(a===255){out[o]=s[i];out[o+1]=s[i+1];out[o+2]=s[i+2];}
+   else{const w=255-a;out[o]=(s[i]*a+255*w+127)/255;out[o+1]=(s[i+1]*a+255*w+127)/255;out[o+2]=(s[i+2]*a+255*w+127)/255;}
+  }
+  return {width,height,data:out};
+ }
  const at=(i:number)=>shift?(src[i]>>shift):src[i];
  for(let p=0,o=0;p<width*height;p++,o+=3){
   let r:number,g:number,b:number,a=255;
