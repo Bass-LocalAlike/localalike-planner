@@ -30,10 +30,13 @@ async function build(){
  const projects=(()=>{try{const s=require('./studio.cjs').handle('/api/studio',new URLSearchParams());return s.tables.Project.rows.map(r=>r.id);}catch{return [];}})();
  for(const [i,id] of content.entries()){if(i%5===4)continue;await store.setLink(who,{edit:true},{recordId:pil[i%3===0?0:i%3===1?1:3].id,type:'content',targetId:id,title:''});if(i%2===0)await store.setLink(who,{edit:true},{recordId:aud[i%4===0?0:1].id,type:'content',targetId:id,title:''});}
  if(projects[0])await store.setLink(who,{edit:true},{recordId:dir.id,type:'project',targetId:projects[0],title:''});
+ state.ids={dir:dir.id,pil:pil.map(p=>p.id),aud:aud.map(a=>a.id)};
  const [records,links,settings]=await Promise.all([store.listRecords(),store.listLinks(),store.readSettings()]);
  return {can:{view:true,edit:true,approve:true,kpi:true,budget:true,owner:true},settings,links,records:records.filter(r=>r.kind!=='settings'),meta:{counting:model.COUNTING_METHOD,priorities:model.STARTER_PRIORITIES,audiences:model.STARTER_AUDIENCES,pillars:model.STARTER_PILLARS,questions:model.REVIEW_QUESTIONS,milestoneTypes:model.MILESTONE_TYPES,audienceCategories:model.AUDIENCE_CATEGORIES,brands:model.BRANDS,colors:model.PILLAR_COLORS}};
 }
 if(DatabaseSync)build().then(b=>{state.body=b;state.ready=true;}).catch(e=>{state.error=String(e&&e.stack||e);console.error('[preview] marketing direction fixture failed:',state.error);});else state.error='node:sqlite is unavailable';
+/** Record ids for other fixtures (team idea plans), once the data is built. */
+exports.ids=()=>state.ids||null;
 exports.handle=(pathname)=>{
  if(pathname!=='/api/marketing-direction')return undefined;
  if(!state.ready)return {__status:503,body:{error:state.error?'Preview data failed: '+state.error.split('\n')[0]:'Preview data is loading. Try again.'}};

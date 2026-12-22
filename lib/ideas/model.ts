@@ -2,7 +2,7 @@ export type IdeaField={name:string;column:number;editable:boolean;type?:string;m
 export type Idea={id:string;row:number;values:string[];rawDates?:Record<string,string>;updatedAt:string};
 export type IdeaData={headers:string[];schema:{headers:string[];fields:IdeaField[]};rows:Idea[];total:number;nextOffset:number|null};
 export type Group={id:string;name:string;color:string;x:number;y:number;width:number;height:number;hidden?:boolean};
-export type Board={id:string;name:string;description:string;owner:string;groups:Group[];version:number};
+export type Board={id:string;name:string;description:string;owner:string;groups:Group[];version:number;team?:boolean};
 export type Position={ideaId:string;x:number;y:number;version:number};
 /** Soft sticky-note colours. Each stays readable with dark ink in light and dark themes. */
 export const colors=['#fff0aa','#dcefcf','#d9e8ff','#f9dfec','#e7defa','#ffe0bc','#d5f1ee','#ececec'];

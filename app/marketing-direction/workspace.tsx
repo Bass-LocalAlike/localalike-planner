@@ -72,7 +72,7 @@ export default function MarketingDirection(){
    {tab==='Strategy'&&<Strategy list={directions.filter(d=>match(d.data.name+d.data.objective))} meta={data.meta} can={data.can} existing={of<Direction>('direction').map(d=>d.data.priority)} onOpen={(r,seed)=>setOpen({kind:'direction',record:r,seed})}/>}
    {tab==='Audience'&&<Audiences list={audiences.filter(a=>match(a.data.name+a.data.description))} links={data.links} meta={data.meta} can={data.can} onOpen={(r,seed)=>setOpen({kind:'audience',record:r,seed})}/>}
    {tab==='Content Pillars'&&<Pillars list={pillars} all={of<Pillar>('pillar')} audiences={audiences} dist={dist} cover={cover} content={content} links={data.links} meta={data.meta} can={data.can} from={from} to={to} studioError={studio&&'error' in studio?studio.error:''} onOpen={(r,seed)=>setOpen({kind:'pillar',record:r,seed})} onSaved={saved} onLink={link} onCell={setCell}/>}
-   {tab==='Content Ideas'&&<Ideas/>}
+   {tab==='Content Ideas'&&<Ideas records={data.records} q={q}/>}
    {tab==='Roadmap'&&<Roadmap year={prefs.year} from={from} to={to} milestones={of<Milestone>('milestone').filter(m=>match(m.data.title))} directions={directions} projects={projects} links={data.links} settings={data.settings} onOpen={r=>setOpen({kind:'milestone',record:r})}/>}
    {tab==='Performance'&&<Performance directions={directions} reviews={of<Review>('review')} decisions={of<Decision>('decision').filter(d=>match(d.data.decision+d.data.reason))} can={data.can} onOpen={(kind,r)=>setOpen({kind,record:r})}/>}
   </>}
@@ -157,19 +157,49 @@ function CellPopup({cell,payload,content,onClose}:{cell:{audience:string;pillar:
   <div className="md-pop-body"><h4>Related content ({both.length})</h4>{both.length?<ul className="md-list">{both.map(id=>{const c=content?.find(x=>x.id===id);return <li key={id}><span>{c?.title||payload.links.find(l=>l.targetId===id)?.title||id}</span><small>{c?day(c.date):''}</small></li>;})}</ul>:<p className="md-muted">No content yet.</p>}
    <h4>Connected campaigns</h4>{camps.length?<ul className="md-list">{camps.map(l=><li key={l.recordId+l.targetId}><span>{l.title||l.targetId}</span></li>)}</ul>:<p className="md-muted">None linked.</p>}
    <div className="md-actions"><a className="md-btn" href="/ideation"><Lightbulb size={15}/>Brainstorm in Ideas</a><a className="md-btn is-primary" href="/studio"><ExternalLink size={15}/>Open Studio</a></div>
-   <p className="md-muted">Ideas and Studio open in their own workspaces. Team idea boards that carry this audience and pillar automatically are waiting on the shared Ideas engine (see Content Ideas).</p></div>
+   <p className="md-muted">Ideas and Studio open in their own workspaces. Ideas on Marketing team boards can be planned for this audience and pillar; see Content Ideas.</p></div>
  </RecordPopup>;
 }
 
 // ---------- Content Ideas ----------
-function Ideas(){
- return <section className="md-section"><article className="md-card md-ideas"><Lightbulb size={22}/><h3>Team Content Ideas are not connected yet</h3>
-  <p>Marketing Content Ideas will use the shared Ideas whiteboard, not a second canvas. Today that whiteboard only has personal boards: each board belongs to the person who made it, and nobody else can open it.</p>
-  <p>Team boards need a board context and collaborator permissions inside the shared Ideas engine. That work is owned by the Ideas workstream (AI 4) and is listed in the handoff. Until it exists, nothing here pretends to be a team board.</p>
-  <ul className="md-list"><li><span>Personal ideas stay private</span><small>No personal board is shown here or shared automatically.</small></li><li><span>Already available</span><small>Your own Ideas boards can create Studio content through Ideas’ existing conversion.</small></li></ul>
-  <div className="md-actions"><a className="md-btn is-primary" href="/ideation"><Lightbulb size={15}/>Open my Ideas</a></div></article></section>;
+// Team ideas live on Marketing boards in the shared Ideas whiteboard. Nothing here reads anyone's personal board.
+type IdeaRow={id:string;values:string[];updatedAt:string};
+type TeamView={boards:{id:string;name:string;description:string;archived:boolean;ideas:number;edited:string}[];data:{headers:string[];schema:{fields:{name:string;options?:string[]}[]};rows:IdeaRow[]};team:{votes:Record<string,number>;mine:string[];plans:Record<string,{directionId:string;pillars:string[];audiences:string[]}>;shared:Record<string,string>};canEdit:boolean};
+function Ideas({records,q}:{records:DirectionRecord[];q:string}){
+ const [view,setView]=useState<TeamView|null>(null),[error,setError]=useState(''),[mode,setMode]=useState<'pipeline'|'list'|'boards'>('pipeline'),[dir,setDir]=useState(''),[pillar,setPillar]=useState(''),[busy,setBusy]=useState('');
+ const load=useCallback(async()=>{try{const r=await fetch('/api/ideas?view=marketing',{cache:'no-store'});const j=await r.json() as TeamView&{error?:string};if(!r.ok)throw new Error(j.error||'Team ideas are unavailable.');setView(j);setError('');}catch(e){setError(e instanceof Error?e.message:'Team ideas are unavailable.');}},[]);
+ useEffect(()=>{void load();},[load]);
+ if(error)return <section className="md-section"><article className="md-card md-ideas"><Lightbulb size={22}/><h3>Team ideas are not available</h3><p>{error}</p><div className="md-actions"><a className="md-btn" href="/ideation"><Lightbulb size={15}/>Open my Ideas</a></div></article></section>;
+ if(!view)return <p className="md-muted">Loading team ideas…</p>;
+ const g=(row:IdeaRow,key:string)=>row.values[view.data.headers.indexOf(key)]||'';
+ const name=(id:string)=>records.find(r=>r.id===id)?.data as {name?:string}|undefined;
+ const boardName=(id:string)=>view.boards.find(b=>b.id===id)?.name||'Team board';
+ const statuses=view.data.schema.fields.find(f=>f.name==='Evaluation Status')?.options||[];
+ const rows=view.data.rows.filter(r=>{const p=view.team.plans[r.id];return (!q||(g(r,'Idea Title')+' '+g(r,'Description')).toLowerCase().includes(q.toLowerCase()))&&(!dir||p?.directionId===dir)&&(!pillar||p?.pillars.includes(pillar));});
+ const stage=(r:IdeaRow)=>g(r,'Content ID')?'In Studio':g(r,'Evaluation Status')||'No status';
+ const columns=[...new Set(['No status',...statuses,...rows.map(stage).filter(s=>s!=='In Studio'),'In Studio'])].filter(c=>c!=='No status'||rows.some(r=>stage(r)==='No status'));
+ const vote=async(r:IdeaRow)=>{setBusy(r.id);try{const on=!view.team.mine.includes(r.id);const res=await fetch('/api/ideas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'idea.vote',id:r.id,on})});const j=await res.json() as {team?:TeamView['team'];error?:string};if(!res.ok)throw new Error(j.error||'Vote not saved.');await load();}catch(e){setError(e instanceof Error?e.message:'Vote not saved.');}finally{setBusy('');}};
+ const card=(r:IdeaRow)=>{const p=view.team.plans[r.id],votes=view.team.votes[r.id]||0,mine=view.team.mine.includes(r.id);return <li key={r.id} className="md-idea">
+  <a href={'/ideation?board='+encodeURIComponent(g(r,'Board ID'))}>{g(r,'Idea Title')||'Untitled idea'}</a>
+  {g(r,'Description')&&<p>{g(r,'Description')}</p>}
+  <div className="md-chips">{p?.directionId&&<span className="md-chip is-dir">{name(p.directionId)?.name||'Direction'}</span>}{p?.pillars.map(id=><span key={id} className="md-chip">{name(id)?.name||'Pillar'}</span>)}{p?.audiences.map(id=><span key={id} className="md-chip is-aud">{name(id)?.name||'Audience'}</span>)}</div>
+  <footer><small>{boardName(g(r,'Board ID'))}{g(r,'Suggested By')&&' · '+g(r,'Suggested By')}</small><button type="button" className={'md-vote'+(mine?' is-on':'')} aria-pressed={mine} disabled={!view.canEdit||busy===r.id} onClick={()=>void vote(r)} aria-label={(mine?'Remove vote from ':'Vote for ')+(g(r,'Idea Title')||'idea')}>▲ {votes}</button></footer>
+ </li>;};
+ const directions=records.filter(r=>r.kind==='direction'&&r.status!=='archived'),pillars=records.filter(r=>r.kind==='pillar'&&r.status!=='archived');
+ return <section className="md-section">
+  <div className="md-row">
+   <nav className="md-tabs is-small" aria-label="Idea views">{(['pipeline','list','boards'] as const).map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==='pipeline'?'Pipeline':m==='list'?'List':'Boards'}</button>)}</nav>
+   {mode!=='boards'&&<><select aria-label="Direction" value={dir} onChange={e=>setDir(e.target.value)}><option value="">All directions</option>{directions.map(d=><option key={d.id} value={d.id}>{(d.data as {name?:string}).name||d.id}</option>)}</select>
+   <select aria-label="Pillar" value={pillar} onChange={e=>setPillar(e.target.value)}><option value="">All pillars</option>{pillars.map(d=><option key={d.id} value={d.id}>{(d.data as {name?:string}).name||d.id}</option>)}</select></>}
+   <a className="md-btn" href="/ideation"><Lightbulb size={15}/>Open Ideas</a>
+  </div>
+  <p className="md-muted"><Info size={14}/> Ideas on Marketing team boards. Personal boards stay private: an idea arrives here only when its author shares a copy. Status comes from the idea itself; “In Studio” means content was created from it. Create content from the idea on its board, using the Studio editor. Nothing is scheduled or published automatically.</p>
+  {!view.boards.length?<article className="md-card md-ideas"><Lightbulb size={22}/><h3>No Marketing team boards yet</h3><p>{view.canEdit?'Make one in Ideas under Marketing team, then share ideas to it from your own boards.':'Team boards appear here when someone with Ideation edit access makes one.'}</p><div className="md-actions"><a className="md-btn is-primary" href="/ideation"><Lightbulb size={15}/>Open Ideas</a></div></article>
+  :mode==='boards'?<div className="md-grid">{view.boards.map(b=><a key={b.id} className="md-card md-board" href={'/ideation?board='+encodeURIComponent(b.id)}><strong>{b.name}</strong>{b.description&&<p>{b.description}</p>}<small>{b.ideas} idea{b.ideas===1?'':'s'}{b.archived?' · Archived':''}</small></a>)}</div>
+  :mode==='pipeline'?<div className="md-pipeline">{columns.map(c=>{const list=rows.filter(r=>stage(r)===c).sort((a,b)=>(view.team.votes[b.id]||0)-(view.team.votes[a.id]||0));return <div key={c} className="md-col"><h4>{c} <small>{list.length}</small></h4><ul>{list.map(card)}</ul></div>;})}</div>
+  :<ul className="md-idea-list">{[...rows].sort((a,b)=>(view.team.votes[b.id]||0)-(view.team.votes[a.id]||0)).map(card)}{!rows.length&&<li className="md-muted">No ideas match.</li>}</ul>}
+ </section>;
 }
-
 // ---------- Roadmap ----------
 function Roadmap({year,from,to,milestones,directions,projects,links,settings,onOpen}:{year:number;from:string;to:string;milestones:DirectionRecord<Milestone>[];directions:DirectionRecord<Direction>[];projects:ProjectItem[]|null;links:Link[];settings:Settings;onOpen:(r:DirectionRecord)=>void}){
  const [view,setView]=useState<'timeline'|'list'>('timeline');

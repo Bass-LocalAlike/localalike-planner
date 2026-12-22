@@ -302,3 +302,10 @@ input.ib-frame-name{width:min(100%,420px);height:26px;border:1px solid var(--rin
 
 @media(max-width:1024px){.ib-board-head h2{min-width:min(220px,50%)}}
 @media(max-width:560px){.ib-board-search{flex-basis:calc(100% - 110px)}}
+/* Marketing team boards */
+.ib-space button{display:inline-flex;align-items:center;gap:6px}.ib-space svg{width:15px;height:15px}
+.ib-team-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:12px;font-weight:500;white-space:nowrap;flex:none}.ib-team-badge svg{width:13px;height:13px}
+.ib-share,.ib-team-plan{display:grid;gap:10px;text-align:left}.ib-share .ib-row,.ib-team-plan .ib-row{justify-content:flex-start;align-items:center}
+.ib-team-plan label{display:grid;gap:4px;font-size:13px}.ib-team-plan fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}.ib-team-plan legend{font-size:13px;margin-bottom:4px}
+.ib-chips{display:flex;flex-wrap:wrap;gap:6px}.ib-chips label{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:12px;cursor:pointer}.ib-chips input{margin:0}
+.ib-team-plan .ib-chips label{display:inline-flex;white-space:nowrap;overflow-wrap:normal}.idea-editor .ib-chips input[type=checkbox]{width:14px;height:14px;padding:0;border:0;flex:none}

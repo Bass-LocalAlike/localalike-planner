@@ -110,7 +110,18 @@ function ideas(params){
   idea(7,'Preview · Friday 6pm departure hook','เลิกงานแล้วไปเลย — hook line test.','PVBRD0002','Hooks','New','Low',null,3,'TikTok','Reel'),
   idea(8,'Preview · Unassigned: guest review series','Not on any board yet.','','','New','Medium',null,5,'Facebook','Photo Album'),
   idea(9,'Preview · Archived: rainy season giveaway','Kept for reference only.','PVBRD0001','Promotions','Rejected','Low',0,0,'Facebook','Photo Album',{'Archived At':iso(-15,10)}),
+  // Marketing team board ideas (shared copies and ideas made on the team board). Synthetic.
+  idea(10,'Preview · Weaving village behind the scenes','Shared from a private board. Short reel with the weavers.','PVTEAM001','Community stories','Shortlisted','High',2,3,'Instagram, TikTok','Reel'),
+  idea(11,'Preview · Weekend food trail carousel','Five stops, one map, one booking link.','PVTEAM001','อาหารท้องถิ่น','New','Medium',null,5,'Facebook','Carousel'),
+  idea(12,'Preview · Songkran water-free activities','Community-friendly ways to celebrate.','PVTEAM001','Promotions','Approved','High',0,2,'Facebook, LINE OA','Photo Album'),
+  idea(13,'Preview · Host Q&A live','Monthly live with one community host.','PVTEAM001','Community stories','Planned','Medium',3,8,'Facebook','Reel',{'Content ID':'PV-C011'}),
+  idea(14,'Preview · Corporate volunteering case study','Not a fit this quarter.','PVTEAM001','Promotions','Rejected','Low',null,1,'Website','Article'),
  ];
+ const teamBoard={id:'PVTEAM001',name:'Preview · Marketing team ideas',description:'Shared Marketing board (synthetic).',owner:'team:marketing',version:1,team:true,groups:boards[0].groups};
+ const teamRows=rows.filter(r=>r.values[3]==='PVTEAM001');
+ const ids=(()=>{try{return require('./marketing-direction.cjs').ids();}catch{return null;}})();
+ const teamExtras={votes:{'PV-IDEA-10':4,'PV-IDEA-11':1,'PV-IDEA-12':3,'PV-IDEA-13':2},mine:['PV-IDEA-10'],plans:ids?{'PV-IDEA-10':{directionId:ids.dir,pillars:[ids.pil[1]],audiences:[ids.aud[0]]},'PV-IDEA-12':{directionId:ids.dir,pillars:[ids.pil[3]],audiences:[ids.aud[1]]},'PV-IDEA-13':{directionId:'',pillars:[ids.pil[1]],audiences:[]}}:{},shared:{'PV-IDEA-10':iso(-3,10)}};
+ if(params.get('view')==='marketing')return {boards:[{...teamBoard,favorite:false,archived:false,folder:'',cover:'',ideas:teamRows.length,edited:iso(-1,9),created:iso(-20,9)}],data:{headers,schema:{headers,fields},rows:teamRows,total:teamRows.length,nextOffset:null},team:teamExtras,canEdit:true};
  // Boards are private: the signed-in preview person only ever sees their own. PVBRD0002 belongs to someone else.
  const mine=boards.filter(b=>b.owner===ME.email),col=name=>headers.indexOf(name),user={email:ME.email,name:ME.name};
  const layout=(board,list)=>list.map((r,i)=>{const gi=Math.max(0,board.groups.findIndex(x=>x.name===r.values[col('Idea Group')])),n=list.slice(0,i).filter(o=>o.values[col('Idea Group')]===r.values[col('Idea Group')]).length;return {ideaId:r.id,x:180+gi*600+(n%2)*270,y:200+Math.floor(n/2)*200,version:1};});
@@ -127,13 +138,15 @@ function ideas(params){
   const summaries=mine.map(b=>{const list=rows.filter(r=>r.values[col('Board ID')]===b.id&&!r.values[col('Archived At')]),preview=[...layout(b,list).map(p=>({x:p.x,y:p.y,w:250,h:150,c:(b.groups.find(g=>g.name===rows.find(r=>r.id===p.ideaId).values[col('Idea Group')])||{color:'#fff0aa'}).color})),...(scenes[b.id]||[]).filter(i=>['frame','rectangle','link','text'].includes(i.kind)).map(i=>({x:i.x,y:i.y,w:i.width,h:i.height,c:i.kind==='frame'?'':i.kind==='link'?'#cbd5e1':i.color}))];return {...b,favorite:true,archived:false,folder:'Campaigns',cover:'',ideas:list.length,edited:iso(-1,9),created:iso(-40,9),preview};});
   summaries.push({id:'PVBRD0003',name:'Preview · Empty board with a much longer name to check wrapping on small screens',description:'',owner:ME.email,version:1,groups:boards[0].groups,favorite:false,archived:false,folder:'',cover:'#d9e8ff',ideas:0,edited:iso(-6,9),created:iso(-9,9),preview:[]});
   summaries.push({id:'PVBRD0004',name:'Preview · Archived workshop',description:'Kept for reference.',owner:ME.email,version:1,groups:boards[0].groups,favorite:false,archived:true,folder:'',cover:'',ideas:3,edited:iso(-30,9),created:iso(-60,9),preview:[]});
-  return {boards:summaries,templates:[],reviewer:true,user};
+  summaries.push({...teamBoard,favorite:false,archived:false,folder:'',cover:'#e7defa',ideas:teamRows.length,edited:iso(-1,9),created:iso(-20,9),preview:layout(teamBoard,teamRows).map(p=>({x:p.x,y:p.y,w:250,h:150,c:'#fff0aa'}))});
+  return {boards:summaries,templates:[],reviewer:true,user,team:{view:true,edit:true}};
  }
  if(boardId==='_unassigned')return {data:{headers,schema:{headers,fields},rows:rows.filter(r=>!r.values[col('Board ID')]),total:1,nextOffset:null},boards:mine,positions:[],scene:{items:[],version:0},links:[],canEdit:true,reviewer:true,user};
+ if(boardId==='PVTEAM001')return {data:{headers,schema:{headers,fields},rows:teamRows,total:teamRows.length,nextOffset:null},board:teamBoard,boards:[teamBoard],positions:layout(teamBoard,teamRows),scene:{items:[],version:1},links:[],canEdit:true,reviewer:true,user,team:teamExtras,shareTo:[]};
  const chosen=mine.find(b=>b.id===boardId)||(boardId==='PVBRD0003'?{...mine[0],id:'PVBRD0003',name:'Preview · Empty board with a much longer name to check wrapping on small screens',description:''}:null);
  if(!chosen)return fail(404,'This board is unavailable.');
  const onBoard=rows.filter(r=>r.values[col('Board ID')]===boardId);
- return {data:{headers,schema:{headers,fields},rows:onBoard,total:onBoard.length,nextOffset:null},board:chosen,boards:mine,positions:layout(chosen,onBoard),scene:{items:scenes[boardId]||[],version:1},links:[{ideaId:'PV-IDEA-01',kind:'task',recordId:'PV-T014',title:'',at:iso(-2,9)}],canEdit:true,reviewer:true,user};
+ return {data:{headers,schema:{headers,fields},rows:onBoard,total:onBoard.length,nextOffset:null},board:chosen,boards:mine,positions:layout(chosen,onBoard),scene:{items:scenes[boardId]||[],version:1},links:[{ideaId:'PV-IDEA-01',kind:'task',recordId:'PV-T014',title:'',at:iso(-2,9)}],canEdit:true,reviewer:true,user,team:null,shareTo:[{id:teamBoard.id,name:teamBoard.name}]};
 }
 
 // ---- /api/ugc ------------------------------------------------------------------------------------------------

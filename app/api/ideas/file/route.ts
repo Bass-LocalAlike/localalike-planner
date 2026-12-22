@@ -1,24 +1,25 @@
 import {env} from 'cloudflare:workers';
 import {NextResponse} from 'next/server';
-import {access,board,failure,headers,IdeaError} from '@/lib/ideas/server';
+import {access,board,failure,headers,IdeaError,owners,TEAM} from '@/lib/ideas/server';
 
-// Board images are kept beside the boards and served only to the person who uploaded them.
+// Board images are kept beside the boards and served only to the person who uploaded them, or, on a Marketing team board,
+// to people who can view team boards.
 // The browser shrinks a picture before sending it, so the limit here is a guard, not the usual path.
 const TYPES=['image/png','image/jpeg','image/webp','image/gif'];
 const MAX=700*1024,PER_BOARD=60;
 const safe={...headers,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox"};
 
 export async function GET(request:Request){try{
- const {email}=await access(request),id=new URL(request.url).searchParams.get('id')||'';
+ const who=await access(request),{email}=who,id=new URL(request.url).searchParams.get('id')||'';
  if(!/^[a-f0-9-]{36}$/.test(id))throw new IdeaError('Not found',404);
- const row=await env.DB!.prepare('SELECT content_type AS type,data FROM idea_files WHERE id=? AND owner=?').bind(id,email).first<{type:string;data:ArrayBuffer|number[]}>();
+ const row=await env.DB!.prepare('SELECT f.content_type AS type,f.data FROM idea_files f LEFT JOIN idea_boards b ON b.id=f.board_id WHERE f.id=? AND (f.owner=? OR (?=1 AND lower(trim(b.owner))=?))').bind(id,email,who.team.view?1:0,TEAM).first<{type:string;data:ArrayBuffer|number[]}>();
  if(!row)throw new IdeaError('Not found',404);
  const bytes=row.data instanceof ArrayBuffer?new Uint8Array(row.data):Uint8Array.from(row.data);
  return new Response(bytes,{headers:{...safe,'Content-Type':TYPES.includes(row.type)?row.type:'application/octet-stream','Content-Disposition':'inline','Cache-Control':'private, max-age=3600'}});
 }catch(e){const f=failure(e,'Not found');return new Response(f.message,{status:f.status,headers:safe});}}
 
 export async function POST(request:Request){try{
- const {email}=await access(request,true),url=new URL(request.url),current=await board(url.searchParams.get('board'),email);
+ const who=await access(request,true),{email}=who,url=new URL(request.url),current=await board(url.searchParams.get('board'),owners(who,true));
  const type=(request.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
  if(!TYPES.includes(type))throw new IdeaError('Use a PNG, JPEG, WebP or GIF image.');
  const bytes=new Uint8Array(await request.arrayBuffer());
