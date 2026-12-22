@@ -8,6 +8,7 @@ import { movedTo, type MoveKind } from "@/lib/website/slug-moves";
 import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
+import { shopData } from "@/lib/commerce/shop-data";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       cookieLang,
       acceptLanguage,
       reviews,
+      // The product shop is shown on the website preview only until it is approved for the public site.
+      shop: !main && path[0]?.toLowerCase() === "shop" ? await shopData().catch(() => ({ products: [] })) : undefined,
     },
     path.map((part) => part.toLowerCase()),
     url.searchParams,

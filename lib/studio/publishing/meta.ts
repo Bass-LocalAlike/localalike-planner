@@ -4,7 +4,12 @@ import {decryptValue} from '@/lib/secure-value';
 import {connectedPages,graph,GRAPH,observeMeta,metaBudget,type PageAsset} from '@/lib/meta/connections';
 import type {PublishingAccount,SocialPlatform} from './model';
 export const META_APP_ID='1426024552882115';
-export class MetaPublishingError extends Error {constructor(message:string,readonly definite=false){super(message);}}
+export class MetaPublishingError extends Error {constructor(message:string,readonly definite=false,readonly code?:number){super(message);}}
+/** Meta's own explanation, shortened, with anything that looks like an address or a credential removed. */
+export function metaReason(error:{message?:string;error_user_title?:string;error_user_msg?:string;error_subcode?:number}|undefined){
+ const text=String(error?.error_user_msg||error?.error_user_title||error?.message||'').replace(/https?:\/\/\S+/g,'[address]').replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[hidden]').replace(/\s+/g,' ').trim().slice(0,180);
+ return (error?.error_subcode?'subcode '+error.error_subcode+(text?': ':''):'')+text;
+}
 export async function publishingCapability(page:PageAsset):Promise<PublishingAccount>{
  const result:PublishingAccount={pageId:page.id,name:page.name||page.id,instagramId:page.instagram_business_account?.id,instagramName:page.instagram_business_account?.username,facebook:false,instagram:false};
  try{
@@ -89,9 +94,9 @@ export async function publishingPage(pageId:string,platform:SocialPlatform,verif
 }
 export async function metaPublishPost(path:string,token:string,params:Record<string,string>){
  let response:Response;try{response=await fetch((path.endsWith('/videos')?GRAPH.replace('graph.facebook.com','graph-video.facebook.com'):GRAPH)+'/'+path,{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{throw new MetaPublishingError('Meta did not confirm the request.');}
- let body:{id?:string;error?:{code?:number;error_subcode?:number}};try{body=await response.json();}catch{throw new MetaPublishingError('Meta returned an unreadable response.');}
+ let body:{id?:string;error?:{code?:number;error_subcode?:number;message?:string;error_user_title?:string;error_user_msg?:string}};try{body=await response.json();}catch{throw new MetaPublishingError('Meta returned an unreadable response.');}
  if(response.headers&&typeof observeMeta==='function')await observeMeta(response,'publishing',body.error?.code);
- if(!response.ok||body.error)throw new MetaPublishingError('Meta rejected this request'+(body.error?.code?' (code '+body.error.code+')':'')+'. Check connection, media format and account restrictions.',response.status>=400&&response.status<500);
+ if(!response.ok||body.error){const reason=metaReason(body.error);throw new MetaPublishingError('Meta rejected this request'+(body.error?.code?' (code '+body.error.code+')':'')+(reason?' · '+reason:'')+'. Check connection, media format and account restrictions.',response.status>=400&&response.status<500,body.error?.code);}
  if(!body.id||!/^\d+(?:_\d+)?$/.test(body.id))throw new MetaPublishingError('Meta did not return a post or media ID.');
  return String(body.id);
 }

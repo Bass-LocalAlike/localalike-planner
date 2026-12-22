@@ -709,7 +709,7 @@ html:lang(ja) .hp :is(h1, h2) {
   border-radius: 20px;
   color: #fff;
   background: var(--ink);
-  transition: flex-grow 0.8s cubic-bezier(0.22, 0.8, 0.2, 1);
+  transition: flex-grow 0.55s cubic-bezier(0.22, 0.8, 0.2, 1);
 }
 .hp-imp-row li.is-on {
   flex-grow: 2.5;
@@ -723,7 +723,7 @@ html:lang(ja) .hp :is(h1, h2) {
   height: calc(100% + 32px);
   object-fit: cover;
   filter: blur(9px);
-  transition: filter 0.6s;
+  transition: filter 0.4s;
 }
 .hp-imp-row li.is-on img {
   filter: blur(0);
@@ -735,7 +735,7 @@ html:lang(ja) .hp :is(h1, h2) {
   z-index: -1;
   width: 100%;
   height: 100%;
-  transition: opacity 0.6s;
+  transition: opacity 0.4s;
 }
 .hp-imp-row li.is-on canvas {
   opacity: 0;
@@ -753,7 +753,7 @@ html:lang(ja) .hp :is(h1, h2) {
 .hp-imp-row div {
   position: absolute;
   inset: auto 22px 18px;
-  animation: hp-imp-out 0.8s both;
+  animation: hp-imp-out 0.55s both;
 }
 /* The words re-wrap as a card changes width, so they are hidden for that moment and fade back in. */
 .hp-imp-row li.is-on div {
@@ -1210,14 +1210,13 @@ body.hp-searching .chat .chat-open {
 .motion .hp-ab {
   position: relative;
   z-index: 2;
-  height: 390svh;
+  height: 280svh; /* cards 0.35 screen, photos into the map 0.85, the map stays 0.6 */
   margin-top: -100svh;
 }
 .motion .hp-cd {
   position: relative;
   z-index: 1;
-  height: 450svh;
-  margin-top: -200svh;
+  height: 300svh; /* follows the map: it no longer passes underneath it */
 }
 .motion :is(.hp-hero, .hp-ab, .hp-cd) .hp-pin {
   position: sticky;
@@ -1267,18 +1266,19 @@ body.hp-searching .chat .chat-open {
   backface-visibility: hidden;
 }
 .motion .hp-hero-text > * {
-  animation: hp-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: hp-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .motion .hp-hero-text > :nth-child(2) {
-  animation-delay: 0.12s;
+  animation-delay: 0.05s;
 }
 .motion .hp-hero-text > :nth-child(3) {
-  animation-delay: 0.24s;
+  animation-delay: 0.1s;
 }
+/* Starts part-visible: the headline and the button can be read from the first frame. */
 @keyframes hp-rise {
   from {
-    opacity: 0;
-    transform: translateY(28px);
+    opacity: 0.35;
+    transform: translateY(10px);
   }
 }
 .motion .hp-ab .hp-pin {
@@ -1326,19 +1326,19 @@ body.hp-searching .chat .chat-open {
   pointer-events: none;
 }
 .motion .hp-ab > #places {
-  top: 205svh;
+  top: 125svh;
 }
 .motion .hp-cd > #services {
-  top: 165svh;
+  top: 5svh;
 }
 .motion .hp-cards li {
   transition:
-    opacity 0.6s calc(var(--i, 0) * 80ms),
-    transform 0.7s calc(var(--i, 0) * 80ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.28s calc(var(--i, 0) * 40ms),
+    transform 0.34s calc(var(--i, 0) * 40ms) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .motion .hp-cards.is-wait li {
   opacity: 0;
-  transform: translateX(-46px);
+  transform: translateX(-16px);
   transition: none;
 }
 .motion .hp-sv {
@@ -1363,21 +1363,21 @@ body.hp-searching .chat .chat-open {
 }
 .motion [data-reveal].is-wait > * {
   opacity: 0;
-  transform: translateY(40px);
+  transform: translateY(16px);
 }
 .motion [data-reveal] > * {
   transition:
-    opacity 0.8s,
-    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.36s,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .motion .hp-reads li {
   transition:
-    opacity 0.6s calc(var(--i, 0) * 90ms),
-    transform 0.7s calc(var(--i, 0) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.28s calc(var(--i, 0) * 40ms),
+    transform 0.34s calc(var(--i, 0) * 40ms) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .motion .is-wait .hp-reads li {
   opacity: 0;
-  transform: translateX(-46px);
+  transform: translateX(-16px);
 }
 
 /* ---------- Smaller screens ---------- */
@@ -1730,5 +1730,15 @@ body.hp-searching .chat .chat-open {
   }
   .motion .hp-exp .hp-cards .trip-card .trip-photo {
     aspect-ratio: 2;
+  }
+}
+/* On a phone the services tabs sit on a moving photo: a frosted backdrop would be drawn again on every frame of it. */
+@media (pointer: coarse) {
+  .motion .hp-sv-tabs button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .motion .hp-sv-tabs button:not([aria-selected="true"]) {
+    background: #1a1a1a73;
   }
 }

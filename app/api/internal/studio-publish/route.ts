@@ -25,8 +25,7 @@ export async function POST(request:Request) {
  if(body==='health:'+'studio-publish'.padEnd(29,'.'))return new Response(null,{status:204,headers:{...headers,'X-Planner-Probe':'studio-publish'}});
  try {
   if(body.startsWith('check:')){
-   await checkSchedule(await getPublishingJob(body.slice(6)));
-   return Response.json({status:'validated'},{headers});
+   return Response.json({status:await checkSchedule(await getPublishingJob(body.slice(6)))},{headers});
   }
   const id=body;
   let job=await getPublishingJob(id);
@@ -39,6 +38,8 @@ export async function POST(request:Request) {
   }
   return Response.json({status:job.status},{headers});
  } catch(error) {
-  return new Response('Publishing step needs review',{status:error instanceof CreativeError?error.status:502,headers});
+  // The reason is kept for the scheduler receipt; it never contains a credential or a signed address.
+  const reason=error instanceof CreativeError?error.message.slice(0,300):'Publishing step needs review';
+  return new Response(reason,{status:error instanceof CreativeError?error.status:502,headers});
  }
 }

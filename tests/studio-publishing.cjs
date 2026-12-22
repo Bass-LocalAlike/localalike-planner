@@ -7,7 +7,8 @@ const headers=['Content Title','Caption','Platform','Prior/Status','Publish Date
 const table={sheet:'Planner',schema:{headers,fields:headers.map((name,i)=>({name,column:i+1,editable:true}))},rows:[record]},page={id:'572501476612707',name:'Local Alike',access_token:'fixture-page-token',tasks:['CREATE_CONTENT'],instagram_business_account:{id:'9000000000001',username:'localalike'}};
 const objects=new Map(),publicPosts=new Map(),calls=[],sentLinks=[];const stream=bytes=>new ReadableStream({start(c){c.enqueue(bytes);c.close();}});
 const videoKey='studio-assets/M130/test.mp4';
-const env={DB:db,BUCKET:{async head(key){const bytes=objects.get(key);return bytes?{size:bytes.length,customMetadata:{contentId:'M130'},httpMetadata:{contentType:key===videoKey?'video/mp4':'image/png'}}:null},async get(key){const metadata=await this.head(key);return metadata?{...metadata,body:stream(objects.get(key))}:null}}};
+const kept=new Map();
+const env={DB:db,BUCKET:{async put(key,bytes,o){objects.set(key,new Uint8Array(bytes));kept.set(key,o)},async head(key){const bytes=objects.get(key),o=kept.get(key);return bytes?{size:bytes.length,customMetadata:o?o.customMetadata:{contentId:'M130'},httpMetadata:o?o.httpMetadata:{contentType:key===videoKey?'video/mp4':'image/png'}}:null},async get(key){const metadata=await this.head(key);return metadata?{...metadata,body:stream(objects.get(key))}:null}}};
 let debugCount=0;
 async function graph(target,token,params){
  if(target==='debug_token')debugCount++;
@@ -199,6 +200,11 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
   assert.equal(init.redirect,'manual','Workers reject error redirect mode and must not follow redirects');
   return scheduleRoute.POST(new Request(url,init));
  });
+ // The first passes make the publishing JPEGs ('warming', 202), one image per request; the last one validates.
+ for(let i=0;i<6&&sql.prepare("SELECT code FROM studio_schedule_checks WHERE phase='check' AND job=?").get(scheduledId).code===202;i++){
+  sql.prepare("UPDATE studio_schedule_checks SET checked=checked-55000 WHERE job=?").run(scheduledId);
+  await runStudioPublishSchedule(workerEnv,(url,init)=>scheduleRoute.POST(new Request(url,init)));
+ }
  assert.equal(sql.prepare("SELECT code FROM studio_schedule_checks WHERE phase='check' AND job=?").get(scheduledId).code,200);
  await runStudioPublishSchedule(workerEnv,()=>assert.fail('probe repeated too soon'));
  assert.equal((await preflight()).status,200);

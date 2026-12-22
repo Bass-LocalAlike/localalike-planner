@@ -25,12 +25,14 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
    code=response.status;
    if(response.ok){
     const data=await response.json() as {status?:string};
-    if(!data.status||(check&&data.status!=='validated'))code=502;
+    // 'warming': the preflight made one of the JPEGs Meta will download and has more to make. Checked again next minute.
+    if(check&&data.status==='warming')code=202;
+    else if(!data.status||(check&&data.status!=='validated'))code=502;
    }
   }catch{code=0;}
   await env.DB.prepare('INSERT OR REPLACE INTO studio_schedule_checks (job,phase,due,checked,code) VALUES (?,?,?,?,?)')
    .bind(id,check?'check':'run',due,Date.now(),code).run();
-  if(code!==200)throw Error('Publishing scheduler response '+code);
+  if(code!==200&&code!==202)throw Error('Publishing scheduler response '+code);
  }
  // Real jobs always take priority. Probes carry a different signed body and cannot publish.
  if(jobs.results.length){
@@ -41,7 +43,7 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
  const pending=await env.DB.prepare(`SELECT id,json_extract(payload_json,'$.scheduledAt') AS due FROM studio_publishing p
   WHERE status='ready' AND json_extract(payload_json,'$.scheduledAt') BETWEEN ? AND ?
   AND NOT EXISTS(SELECT 1 FROM studio_schedule_checks c WHERE c.job=p.id AND c.phase='check'
-   AND c.due=json_extract(p.payload_json,'$.scheduledAt') AND c.checked>CASE WHEN c.code=200 THEN ? WHEN c.code=0 THEN ? ELSE ? END)
-  ORDER BY due LIMIT 2`).bind(now+60000,now+86400000,now-21600000,now-120000,now-900000).all<ScheduledRow>();
+   AND c.due=json_extract(p.payload_json,'$.scheduledAt') AND c.checked>CASE WHEN c.code=200 THEN ? WHEN c.code=202 THEN ? WHEN c.code=0 THEN ? ELSE ? END)
+  ORDER BY due LIMIT 2`).bind(now+60000,now+86400000,now-21600000,now-50000,now-120000,now-900000).all<ScheduledRow>();
  await Promise.all(pending.results.map(job=>dispatch(job,true)));
 }

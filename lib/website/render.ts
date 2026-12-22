@@ -1,4 +1,5 @@
 import { RTL_CODES } from "./language-names";
+import { shopPage, type ShopData } from "../commerce/storefront";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
 import { attractionCard, attractionDetail, attractionRow, attractionsIndex, placeCount, provincePicker, tripRow } from "./attraction-pages";
@@ -34,7 +35,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "38";
+export const ASSET_VERSION = "39";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -57,6 +58,8 @@ export type RenderContext = {
   paymentOff?: string[];
   /** Owner-approved, published traveller reviews for this page (Surveys & Insights). */
   reviews?: PublicReview[];
+  /** Public product views for /shop, loaded only on the website preview. */
+  shop?: ShopData;
 };
 export type Rendered = { status: number; html: string };
 
@@ -998,6 +1001,7 @@ export function renderSite(
     return policyPage(ctx, POLICY_ALIASES[first]);
   }
   if (!first) return home(ctx);
+  if (first === "shop" && ctx.shop) return shopPage(ctx, segments, query, ctx.shop, notFound);
   // The address the new home page had while it was a preview; links to it were shared.
   if (first === "home-preview" && !second) return home({ ...ctx, indexable: false });
   if (first === "trips" && !second) return tripsIndex(ctx, query);
