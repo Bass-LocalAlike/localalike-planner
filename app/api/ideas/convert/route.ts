@@ -1,10 +1,11 @@
 import {shown} from '@/lib/shown-error';
 import {NextResponse} from 'next/server';import {env} from 'cloudflare:workers';import {pageAccess} from '@/lib/access';
-import {access,ownIdea,field,headers,ideaCall} from '@/lib/ideas/server';
+import {access,ownIdea,field,headers,ideaCall,owners} from '@/lib/ideas/server';
+import {setLink} from '@/lib/marketing-direction/store';
 type Content={id:string;row:number;values:string[]};
 export async function POST(request:Request){let savedContentId='';try{
- const {user}=await access(request,true);if(!(await pageAccess(user.email,'marketing.content_studio')).edit)throw Error('Content editing permission is required.');
- const body=await request.json() as {ideaId:string;changes:Record<string,string>;requestId:string},current=await ownIdea(body.ideaId,user.email.trim().toLowerCase());
+ const who=await access(request,true),{user}=who;if(!(await pageAccess(user.email,'marketing.content_studio')).edit)throw Error('Content editing permission is required.');
+ const body=await request.json() as {ideaId:string;changes:Record<string,string>;requestId:string},current=await ownIdea(body.ideaId,owners(who,true));
  if(field(current.data,current.idea,'Archived At'))throw Error('Restore this idea before creating content.');
  if(!/^(approved|planned)$/i.test(field(current.data,current.idea,'Evaluation Status')))throw Error('Approve this idea before creating content in Studio.');
  if(field(current.data,current.idea,'Content ID'))throw Error('This idea already has linked content. Use View linked content.');
@@ -23,5 +24,9 @@ export async function POST(request:Request){let savedContentId='';try{
  if(!result?.id)throw Error('Studio did not confirm the new content ID. Do not create another copy.');savedContentId=result.id;
  await env.DB!.prepare("INSERT INTO idea_conversions (idea_id,request_id,status,content_id) VALUES (?,?,'content_created',?) ON CONFLICT(idea_id) DO UPDATE SET status='content_created',content_id=excluded.content_id").bind(body.ideaId,body.requestId,result.id).run();
  await ideaCall({action:'ideas.write',sheet:'Ideas',id:body.ideaId,changes:{'Content ID':result.id},expectedUpdatedAt:current.idea.updatedAt,requestId:body.requestId+'-link'});
- await env.DB!.prepare("UPDATE idea_conversions SET status='done' WHERE idea_id = ?").bind(body.ideaId).run();return NextResponse.json(result,{headers});
+ await env.DB!.prepare("UPDATE idea_conversions SET status='done' WHERE idea_id = ?").bind(body.ideaId).run();
+ // A team idea's direction and pillars carry over to the new content, so Marketing Direction counts it without re-classifying.
+ // This only adds links; it never schedules, approves or publishes the content, and a failure here keeps the content.
+ if(current.board.team){try{const plan=await env.DB!.prepare('SELECT direction_id AS directionId,pillars FROM idea_plans WHERE idea_id=?').bind(body.ideaId).first<{directionId:string;pillars:string}>();const title=field(current.data,current.idea,'Idea Title');for(const recordId of [plan?.directionId||'',...(plan?JSON.parse(plan.pillars) as string[]:[])].filter(Boolean))await setLink(who.email,{edit:true},{recordId,type:'content',targetId:result.id,title});}catch(e){console.warn('Idea strategy was not carried to content:',e instanceof Error?e.message:e);}}
+ return NextResponse.json(result,{headers});
  }catch(e){return NextResponse.json({error:(e instanceof Error?shown(e):'Content creation was not confirmed.')+(savedContentId?' Content '+savedContentId+' is already saved. Retry linking from this idea; do not create another copy.':'')},{status:400,headers});}}

@@ -20,9 +20,9 @@ console.log('PASS model: categories, scene validation for every element kind, un
 // ---- in-memory database ----
 const A='a.person@localalike.com',B='b.person@localalike.com',OWNER='bass@localalike.com';
 const now='2026-12-22T00:00:00.000Z';
-const state={boards:[{id:'BA1',name:'A board',description:'',owner:A,groups_json:JSON.stringify(groups),version:1,created_at:now},{id:'BB1',name:'B board',description:'secret plan',owner:'  B.Person@LocalAlike.com ',groups_json:JSON.stringify(groups),version:1,created_at:now}],meta:{},positions:{},scenes:{},files:[],templates:[],links:[]};
+const state={boards:[{id:'BA1',name:'A board',description:'',owner:A,groups_json:JSON.stringify(groups),version:1,created_at:now},{id:'BB1',name:'B board',description:'secret plan',owner:'  B.Person@LocalAlike.com ',groups_json:JSON.stringify(groups),version:1,created_at:now}],meta:{},positions:{},scenes:{},files:[],templates:[],links:[],shares:[],votes:[],plans:{},teamBoards:{},conversions:{}};
 const rowsOf=(sql,args)=>{
- if(/^SELECT b\.id,b\.name/.test(sql)){const [owner,id]=args;return state.boards.filter(b=>b.owner.trim().toLowerCase()===owner&&!state.meta[b.id]?.deleted_at&&(id===undefined||b.id===id)).map(b=>({...b,favorite:state.meta[b.id]?.favorite||0,archived_at:state.meta[b.id]?.archived_at||null,folder:state.meta[b.id]?.folder||'',cover:state.meta[b.id]?.cover||'',updated_at:state.meta[b.id]?.updated_at||null}));}
+ if(/^SELECT b\.id,b\.name/.test(sql)){const n=(/IN \(([?,]+)\)/.exec(sql)[1].match(/\?/g)||[]).length,owners=args.slice(0,n),id=args[n];return state.boards.filter(b=>owners.includes(b.owner.trim().toLowerCase())&&!state.meta[b.id]?.deleted_at&&(id===undefined||b.id===id)).map(b=>({...b,favorite:state.meta[b.id]?.favorite||0,archived_at:state.meta[b.id]?.archived_at||null,folder:state.meta[b.id]?.folder||'',cover:state.meta[b.id]?.cover||'',updated_at:state.meta[b.id]?.updated_at||null}));}
  if(/^SELECT board_id AS boardId,idea_id AS ideaId,x,y FROM idea_positions WHERE board_id IN/.test(sql))return Object.values(state.positions).filter(p=>args.includes(p.board_id)).map(p=>({boardId:p.board_id,ideaId:p.idea_id,x:p.x,y:p.y}));
  if(/^SELECT board_id AS boardId,scene_json AS json FROM idea_scenes WHERE board_id IN/.test(sql))return Object.entries(state.scenes).filter(([id])=>args.includes(id)).map(([boardId,s])=>({boardId,json:s.scene_json}));
  if(/^SELECT idea_id AS ideaId,kind,record_id/.test(sql))return state.links.filter(l=>l.board_id===args[0]).map(l=>({ideaId:l.idea_id,kind:l.kind,recordId:l.record_id,title:l.title,at:l.created_at}));
@@ -30,14 +30,21 @@ const rowsOf=(sql,args)=>{
  if(/^SELECT id,name,groups_json AS groups,scene_json AS scene FROM idea_templates WHERE owner=\?/.test(sql))return state.templates.filter(t=>t.owner===args[0]).map(t=>({id:t.id,name:t.name,groups:t.groups_json,scene:t.scene_json}));
  if(/^SELECT idea_id AS ideaId,x,y,version FROM idea_positions WHERE board_id = \?/.test(sql))return Object.values(state.positions).filter(p=>p.board_id===args[0]).map(p=>({ideaId:p.idea_id,x:p.x,y:p.y,version:p.version}));
  if(/^SELECT idea_id AS ideaId,x,y FROM idea_positions WHERE board_id=\?/.test(sql))return Object.values(state.positions).filter(p=>p.board_id===args[0]).map(p=>({ideaId:p.idea_id,x:p.x,y:p.y}));
+ if(/^SELECT idea_id AS ideaId,voter FROM idea_votes WHERE board_id IN/.test(sql))return state.votes.filter(v=>args.includes(v.board_id)).map(v=>({ideaId:v.idea_id,voter:v.voter}));
+ if(/^SELECT idea_id AS ideaId,direction_id AS directionId,pillars,audiences FROM idea_plans WHERE board_id IN/.test(sql))return Object.entries(state.plans).filter(([,p])=>args.includes(p.board_id)).map(([ideaId,p])=>({ideaId,directionId:p.direction_id,pillars:p.pillars,audiences:p.audiences}));
+ if(/^SELECT shared_idea AS ideaId,shared_at AS at FROM idea_shares WHERE board_id IN/.test(sql))return state.shares.filter(x=>args.includes(x.board_id)).map(x=>({ideaId:x.shared_idea,at:x.shared_at}));
  throw Error('Unhandled SQL in test: '+sql);
 };
 const firstOf=(sql,args)=>{
  if(/^SELECT b\.id,b\.name/.test(sql))return rowsOf(sql,args)[0]||null;
  if(/^SELECT scene_json,version FROM idea_scenes WHERE board_id=\?/.test(sql))return state.scenes[args[0]]||null;
- if(/^SELECT count\(\*\) AS n FROM idea_files WHERE owner=\? AND id IN/.test(sql)){const [owner,...ids]=args;return {n:state.files.filter(f=>f.owner===owner&&ids.includes(f.id)).length};}
+ if(/^SELECT count\(\*\) AS n FROM idea_files WHERE \(owner=\? OR board_id=\?\) AND id IN/.test(sql)){const [owner,board,...ids]=args;return {n:state.files.filter(f=>(f.owner===owner||f.board_id===board)&&ids.includes(f.id)).length};}
  if(/^SELECT count\(\*\) AS n FROM idea_files WHERE board_id=\?/.test(sql))return {n:state.files.filter(f=>f.board_id===args[0]).length};
- if(/^SELECT content_type AS type,data FROM idea_files WHERE id=\? AND owner=\?/.test(sql)){const f=state.files.find(f=>f.id===args[0]&&f.owner===args[1]);return f?{type:f.content_type,data:f.data}:null;}
+ if(/^SELECT f\.content_type AS type,f\.data FROM idea_files f LEFT JOIN idea_boards b/.test(sql)){const [id,email,team,ctx]=args;const f=state.files.find(f=>f.id===id&&(f.owner===email||(team===1&&state.boards.find(b=>b.id===f.board_id)?.owner.trim().toLowerCase()===ctx)));return f?{type:f.content_type,data:f.data}:null;}
+ if(/^SELECT shared_idea AS id FROM idea_shares WHERE source_idea=\? AND board_id=\?/.test(sql)){const x=state.shares.find(s=>s.source_idea===args[0]&&s.board_id===args[1]);return x?{id:x.shared_idea}:null;}
+ if(/^SELECT created_by AS by FROM idea_team_boards/.test(sql)){const x=state.teamBoards[args[0]];return x?{by:x.created_by}:null;}
+ if(/^SELECT direction_id AS directionId,pillars FROM idea_plans WHERE idea_id=\?/.test(sql)){const p=state.plans[args[0]];return p?{directionId:p.direction_id,pillars:p.pillars}:null;}
+ if(/^SELECT content_id AS contentId,status FROM idea_conversions/.test(sql)){const c=state.conversions[args[0]];return c?{contentId:c.content_id||null,status:c.status}:null;}
  if(/^SELECT count\(\*\) AS n FROM idea_templates WHERE owner=\?/.test(sql))return {n:state.templates.filter(t=>t.owner===args[0]).length};
  if(/^SELECT idea_id AS ideaId,x,y,version FROM idea_positions WHERE id=\?/.test(sql)){const p=state.positions[args[0]];return p?{ideaId:p.idea_id,x:p.x,y:p.y,version:p.version}:null;}
  if(/^SELECT 1 AS own FROM idea_boards/.test(sql))return state.boards.find(b=>b.id===args[0]&&b.owner.trim().toLowerCase()===args[1])?{own:1}:null;
@@ -63,6 +70,15 @@ const runOf=(sql,args)=>{const done=(n=1)=>({meta:{changes:n}});
  if(/^INSERT INTO idea_templates/.test(sql)){const [id,owner,name,groups_json,scene_json]=args;state.templates.push({id,owner,name,groups_json,scene_json});return done();}
  if(/^DELETE FROM idea_templates WHERE owner=\? AND id=\?/.test(sql)){const before=state.templates.length;state.templates=state.templates.filter(t=>!(t.owner===args[0]&&t.id===args[1]));return done(before-state.templates.length);}
  if(/^INSERT INTO idea_links/.test(sql)){const [idea_id,kind,board_id,record_id,title,created_at]=args;if(!state.links.some(l=>l.idea_id===idea_id&&l.kind===kind))state.links.push({idea_id,kind,board_id,record_id,title,created_at});return done();}
+ if(/^INSERT OR IGNORE INTO idea_team_boards/.test(sql)){state.teamBoards[args[0]]??={context:args[1],created_by:args[2]};return done();}
+ if(/^INSERT OR IGNORE INTO idea_shares/.test(sql)){if(state.shares.some(x=>x.source_idea===args[0]&&x.board_id===args[1]))return done(0);state.shares.push({source_idea:args[0],board_id:args[1],shared_idea:args[2],shared_by:args[3],shared_at:args[4]});return done();}
+ if(/^INSERT OR IGNORE INTO idea_votes/.test(sql)){if(state.votes.some(v=>v.idea_id===args[0]&&v.voter===args[2]))return done(0);state.votes.push({idea_id:args[0],board_id:args[1],voter:args[2]});return done();}
+ if(/^DELETE FROM idea_votes WHERE idea_id=\? AND voter=\?/.test(sql)){state.votes=state.votes.filter(v=>!(v.idea_id===args[0]&&v.voter===args[1]));return done();}
+ if(/^INSERT INTO idea_plans/.test(sql)){const [idea_id,board_id,direction_id,pillars,audiences]=args;state.plans[idea_id]={board_id,direction_id,pillars,audiences};return done();}
+ if(/^UPDATE idea_(votes|plans) SET board_id=\? WHERE idea_id=\?/.test(sql)){for(const v of state.votes)if(v.idea_id===args[1])v.board_id=args[0];if(state.plans[args[1]])state.plans[args[1]].board_id=args[0];return done();}
+ if(/^INSERT OR IGNORE INTO idea_conversions/.test(sql)){if(state.conversions[args[0]])return done(0);state.conversions[args[0]]={status:'pending'};return done();}
+ if(/^INSERT INTO idea_conversions/.test(sql)){state.conversions[args[0]]={status:'content_created',content_id:args[2]};return done();}
+ if(/^UPDATE idea_conversions/.test(sql)){state.conversions[args[0]].status='done';return done();}
  if(/^INSERT INTO idea_files/.test(sql)){const [id,board_id,owner,content_type,size,data]=args;state.files.push({id,board_id,owner,content_type,size,data});return done();}
  throw Error('Unhandled SQL in test: '+sql);
 };
@@ -77,10 +93,13 @@ const writes=[];
 async function callStudio(body){
  if(body.action==='ideas.read'){const wanted=body.filters?.['Board ID'];const list=table.filter(r=>!wanted||[].concat(wanted).includes(r.values[3]));return {headers,schema:{headers,fields},rows:list.map(r=>({...r,values:[...r.values]})),total:list.length,nextOffset:null};}
  if(body.action==='ideas.write'){writes.push(body);let r=body.id?table.find(x=>x.id===body.id):null;if(!r){r=idea('IN'+table.length,'',body.changes['Board ID']||'');table.push(r);}for(const [k,v] of Object.entries(body.changes||{}))r.values[headers.indexOf(k)]=v;r.updatedAt=r.values[7]='v'+(++stamp);return {...r,values:[...r.values]};}
+ if(body.action==='v3.schema')return {headers:['Topic / Campaign','Idea ID']};if(body.action==='v3.readRecords')return {rows:[],total:0};if(body.action==='v4.validateRecord')return {};if(body.action==='v4.writeRecord'){writes.push(body);return {id:'CNT-1',row:9,values:[]};}
  throw Error('Unexpected studio call '+body.action);
 }
 let user={email:A,fullName:'A Person'},permissions={'overview':'read'};
-const deps=name=>name==='cloudflare:workers'?{env:{DB}}:name.endsWith('/chatgpt-auth')?{getChatGPTUser:async()=>user}:name.endsWith('/lib/access')?{getPermissions:async()=>permissions,OWNER_EMAIL:OWNER}:name.endsWith('/links/model')?load('lib/links/model.ts'):name.endsWith('/once-per-database')?{oncePerDatabase:(_db,_n,run)=>run()}:name.endsWith('/studio/server')?{callStudio}:name.endsWith('/model')?model:name.endsWith('/shown-error')?{shown:e=>e?.message||''}:name==='next/server'?{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}}:{};
+const ideation={},scoped=new Set(),studioEdit=new Set(),records={'DIR-1':{id:'DIR-1',kind:'direction',status:'active'},'PIL-1':{id:'PIL-1',kind:'pillar',status:'active'},'AUD-1':{id:'AUD-1',kind:'audience',status:'active'}},strategyLinks=[];
+const pageAccess=async(email,key)=>key==='marketing.ideation'?{view:!!ideation[email],edit:ideation[email]==='edit'}:key==='marketing.content_studio'?{view:studioEdit.has(email),edit:studioEdit.has(email)}:{view:false,edit:false};
+const deps=name=>name==='cloudflare:workers'?{env:{DB}}:name.endsWith('/chatgpt-auth')?{getChatGPTUser:async()=>user}:name.endsWith('/lib/access')?{getPermissions:async()=>permissions,OWNER_EMAIL:OWNER,pageAccess,getProjectScope:async email=>scoped.has(email)?['P1']:null}:name.endsWith('/marketing-direction/store')?{readRecord:async id=>records[id]||null,setLink:async(actor,_can,input)=>{strategyLinks.push({actor,...input});}}:name.endsWith('/links/model')?load('lib/links/model.ts'):name.endsWith('/once-per-database')?{oncePerDatabase:(_db,_n,run)=>run()}:name.endsWith('/studio/server')?{callStudio}:name.endsWith('/model')?model:name.endsWith('/shown-error')?{shown:e=>e?.message||''}:name==='next/server'?{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}}:{};
 const server=load('lib/ideas/server.ts',deps);
 const preview=load('lib/ideas/link-preview.ts');
 const routeDeps=name=>name.endsWith('/ideas/server')?server:name.endsWith('/link-preview')?preview:deps(name);
@@ -191,3 +210,56 @@ assert.equal(JSON.stringify(await preview.linkPreview('https://a.example.org/',f
 assert.equal(await preview.linkPreview('https://a.example.org/',fake({'https://a.example.org/':{status:302,headers:{location:'http://169.254.169.254/latest'}}})),null,'a redirect to an internal address is refused');
 assert.equal(await preview.linkPreview('https://a.example.org/',fake({'https://a.example.org/':{body:'%PDF',headers:{'content-type':'application/pdf'}}})),null,'only web pages are read');
 console.log('PASS link previews: https public hosts only, redirects re-checked, only HTML read, titles decoded.');
+
+// ---- Marketing team boards ----
+const C='c.partner@example.com';
+as(A);assert.equal((await post({action:'board.create',name:'Team',groups,context:'marketing'})).status,403,'no Ideation edit, no team board');
+home=await get('');assert.equal(home.body.team.view,false);assert.ok(home.body.boards.every(b=>!b.team));
+ideation[A]='edit';ideation[B]='read';ideation[C]='edit';scoped.add(C);
+const tb=await post({action:'board.create',name:'Marketing ideas',groups,context:'marketing'});assert.equal(tb.status,200);const TB=tb.body.board.id;
+assert.equal(state.boards.find(b=>b.id===TB).owner,'team:marketing','a team board is owned by the team, not a person');assert.equal(state.teamBoards[TB].created_by,A);
+as(B);home=await get('');assert.ok(home.body.boards.some(b=>b.id===TB&&b.team),'Ideation read sees team boards');assert.ok(!home.body.boards.some(b=>b.owner===A),'team access never reveals personal boards');
+assert.equal((await get('?board=BA1')).status,404,'another person\'s board stays private with team access');
+const roOpen=await get('?board='+TB);assert.equal(roOpen.status,200);assert.equal(roOpen.body.canEdit,false);
+const ro=await post({action:'scene.save',boardId:TB,version:0,items:[]});assert.equal(ro.status,403);assert.match(ro.body.error,/view Marketing boards/);
+assert.equal((await post({action:'board.create',name:'x',groups,context:'marketing'})).status,403);
+as(C);assert.ok(!(await get('')).body.boards.some(b=>b.id===TB),'selected-project accounts never see team boards');assert.equal((await get('?board='+TB)).status,404);assert.equal((await get('?view=marketing')).status,403);
+console.log('PASS team access: Ideation edit makes team boards, read sees them without editing, personal boards stay private, selected-project accounts are refused.');
+
+as(A);
+const mineNote=await post({action:'idea.save',boardId:'BA1',changes:{'Idea Title':'Rainy season food walk','Idea Group':''},requestId:'s1',x:50,y:50});const src=mineNote.body.result.id;
+const secretNote=await post({action:'idea.save',boardId:'BA1',changes:{'Idea Title':'Private only plan'},requestId:'s2'});
+assert.equal((await post({action:'idea.share',id:src,boardId:'BA1'})).status,400,'sharing goes to a team board only');
+const sh=await post({action:'idea.share',id:src,boardId:TB,requestId:'share-0001'});assert.equal(sh.status,200,JSON.stringify(sh.body));const copy=sh.body.shared.id;
+assert.notEqual(copy,src);assert.equal(table.find(r=>r.id===src).values[3],'BA1','the private idea stays on its board');assert.equal(table.find(r=>r.id===copy).values[3],TB);assert.equal(table.find(r=>r.id===copy).values[1],'Rainy season food walk');
+assert.equal((await post({action:'idea.share',id:src,boardId:TB})).status,409,'the same idea is not shared to the same board twice');
+as(B);assert.equal((await post({action:'idea.share',id:'IB1',boardId:TB})).status,403,'read access cannot share');as(A);
+assert.equal((await post({action:'idea.save',id:copy,changes:{'Board ID':'BA1'},expectedUpdatedAt:table.find(r=>r.id===copy).updatedAt,requestId:'mv1'})).status,400,'team ideas never move to a personal board');
+assert.equal((await post({action:'idea.save',id:src,changes:{'Board ID':TB},expectedUpdatedAt:table.find(r=>r.id===src).updatedAt,requestId:'mv2'})).status,400,'personal ideas never move onto a team board');
+assert.equal((await post({action:'idea.vote',id:src})).status,400,'personal ideas have no votes');
+console.log('PASS share to Marketing: a copy only, the private idea untouched, no duplicate share, no moves across personal and team boards.');
+
+assert.equal((await post({action:'idea.vote',id:copy,on:true})).status,200);await post({action:'idea.vote',id:copy,on:true});
+as(B);let tv=await get('?board='+TB);assert.equal(tv.body.team.votes[copy],1,'one vote per person');assert.equal(tv.body.team.mine.length,0);assert.ok(!JSON.stringify(tv.body.team).includes(A),'voter emails never leave the server');
+assert.equal((await post({action:'idea.vote',id:copy,on:true})).status,403,'read access cannot vote');as(A);
+assert.equal((await post({action:'idea.plan',id:copy,directionId:'DIR-1',pillars:['PIL-X']})).status,400,'unknown strategy records are refused');
+assert.equal((await post({action:'idea.plan',id:copy,directionId:'PIL-1'})).status,400,'a pillar is not a direction');
+const pl=await post({action:'idea.plan',id:copy,directionId:'DIR-1',pillars:['PIL-1'],audiences:['AUD-1']});assert.equal(pl.status,200);assert.equal(JSON.stringify(pl.body.team.plans[copy]),JSON.stringify({directionId:'DIR-1',pillars:['PIL-1'],audiences:['AUD-1']}));
+as(B);const mv=await get('?view=marketing');assert.equal(mv.status,200);assert.equal(JSON.stringify(mv.body.data.rows.map(r=>r.id)),JSON.stringify([copy]),'the pipeline lists team ideas only');
+for(const hidden of ['Private only plan','B secret idea','A idea'])assert.ok(!JSON.stringify(mv.body).includes(hidden),hidden+' stays private');as(A);
+console.log('PASS votes and strategy: one vote per person, counts without voter names, saved Marketing Direction records only, pipeline shows team ideas only.');
+
+const tup=await upload(TB,png);assert.equal(tup.status,201);
+as(B);assert.equal((await fetchFile(tup.body.id)).status,200,'team members see images on team boards');assert.equal((await upload(TB,png)).status,404,'read access cannot upload');
+as(C);assert.equal((await fetchFile(tup.body.id)).status,404,'selected-project accounts cannot open team images');as(A);
+const teamScene=[{id:'img1',kind:'image',x:0,y:0,width:100,height:100,text:'',color:'#8a94a6',file:tup.body.id}];
+ideation[B]='edit';as(B);assert.equal((await post({action:'scene.save',boardId:TB,version:0,items:teamScene})).status,200,'a teammate can keep an image already on the team board');
+assert.equal((await post({action:'board.delete',id:TB,confirm:true})).status,403,'only the maker or the Owner account deletes a team board');
+assert.equal((await post({action:'board.meta',id:TB,archived:true})).status,200,'any team editor can archive');await post({action:'board.meta',id:TB,archived:false});as(A);
+console.log('PASS team images and deletion: shared images for team members only, maker-only delete, archive for editors.');
+
+studioEdit.add(A);const cv=await convert.POST(new Request(base+'/api/ideas/convert',{method:'POST',headers:{origin:base},body:JSON.stringify({ideaId:copy,changes:{'Topic / Campaign':'Rainy season food walk'},requestId:'convert-request-0001'})}));
+assert.equal(cv.status,200,JSON.stringify(cv.body));assert.deepEqual(strategyLinks.map(l=>l.recordId+'>'+l.targetId),['DIR-1>CNT-1','PIL-1>CNT-1'],'direction and pillars carry over to the new content');
+assert.ok(!writes.some(w=>/schedule|approve|publish/i.test(JSON.stringify(w.changes||{}))),'conversion never schedules, approves or publishes');
+assert.equal((await post({action:'board.delete',id:TB,confirm:true})).status,200,'the maker can delete');assert.equal(table.find(r=>r.id===copy).values[3],TB,'ideas stay stored');
+console.log('PASS conversion from a team idea: content created once through the shared path, strategy carried over, nothing scheduled or published.');

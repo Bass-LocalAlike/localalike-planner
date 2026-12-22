@@ -35,15 +35,15 @@ KPI and budget fields are removed on the server for people without access. A sav
 
 Campaign, project and content lists come from `GET /api/studio`, with Studio's own permissions and project scope. Nothing new is read from Meta or the sheets.
 
-## Waiting on the shared Ideas engine (AI 4)
+## Content Ideas: Marketing team boards (shared Ideas engine)
 
-The Content Ideas tab says plainly that team boards are not connected yet. Today the Ideas engine (`lib/ideas/server.ts`) is personal only: `access()` returns the signed-in owner, and every board query filters on `lower(trim(owner))`.
+Team ideas use the same Ideas whiteboard (`lib/ideas`, `/ideation`), not a second canvas or ideas store.
 
-Marketing team boards need these from the engine, without a second canvas:
-
-1. **Board context.** A board owned by a context such as `team:marketing` or `project:<id>`, alongside personal boards. Personal boards stay owner-only.
-2. **A collaborator check per context.** For example, `marketing.ideation` view/edit for the Marketing context, and the existing project scope for project boards. External project editors must never reach unrelated boards.
-3. **An explicit "share to Marketing" snapshot.** Copy one selected note (and only the selected attachments) into a team board, with the contributor recorded. Later private edits do not propagate. A duplicate share of the same note is refused.
-4. **Per-idea metadata hooks**, so Marketing can store direction, audience, pillar, stage, votes and comments in its own tables keyed by idea id.
-
-Once those exist, Marketing Direction adds the Board / List / Pipeline views, voting and the strategy fields on top. It uses Ideas' existing single Studio conversion (`idea_links`).
+- **Board context.** A team board's `idea_boards.owner` is `team:marketing` instead of a person's email. `idea_team_boards` records who made it. Personal boards are unchanged and stay owner-only.
+- **Access.** Ideation (`marketing.ideation`): read lets someone see team boards, and edit lets them make boards, edit, vote and plan. The Owner account has both. Selected-project accounts never see team boards, their images or the pipeline. Nobody gains access with this change.
+- **Share to Marketing.** From a personal idea's details, *Share a copy* writes a new idea onto a team board, with the sharer as *Suggested By*, and records it in `idea_shares`. The private idea is not moved or changed, later private edits do not follow, and the same idea cannot be shared to the same board twice. Ideas never move between personal and team boards by any other path.
+- **Votes and strategy.** These are kept in `idea_votes` (one per person; only counts and the person's own votes leave the server) and `idea_plans` (direction, pillars and audiences, each checked against a saved Marketing Direction record).
+- **Pipeline.** Marketing Direction → Content Ideas shows team ideas only, as Pipeline, List and Boards views. The stage is the idea's own *Evaluation Status*. *In Studio* means a Content ID exists. Nothing can be marked published from here.
+- **Conversion.** This still goes through Ideas' existing single conversion (`/api/ideas/convert`, `idea_conversions`). For a team idea, its direction and pillars are added as `md_links` to the new content. Nothing is scheduled, approved or published.
+- **Images.** Images on a team board are visible to team viewers. A teammate may keep an image that is already on the board in the layout.
+- **Deletion.** Deleting a team board is soft, and only its maker or the Owner account can do it. Any team editor can archive it.
