@@ -2,7 +2,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
-import {Paperclip,Camera,X,Send,Save,AlertCircle,ChevronDown} from 'lucide-react';
+import {Paperclip,Camera,X,Send,Save,AlertCircle} from 'lucide-react';
+import {ChevronDown} from '@/components/ui/chevron';
 import {ACCEPTANCE_DEPARTMENTS} from '@/lib/assignments/head-policy';
 import {REQUEST_TYPES,requestType} from '@/lib/assignments/request-types';
 import type {Department} from '@/lib/assignments/model';
