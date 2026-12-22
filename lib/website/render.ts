@@ -1,4 +1,5 @@
 import { RTL_CODES } from "./language-names";
+import { shopPage, type ShopData } from "../commerce/storefront";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
 import { attractionCard, attractionDetail, attractionRow, attractionsIndex, placeCount, provincePicker, tripRow } from "./attraction-pages";
@@ -53,6 +54,8 @@ export type RenderContext = {
   payments?: boolean;
   /** Trips whose online payment is switched off; they show their booking link or request form instead. */
   paymentOff?: string[];
+  /** Public product views for /shop, loaded only on the website preview. */
+  shop?: ShopData;
 };
 export type Rendered = { status: number; html: string };
 
@@ -987,6 +990,7 @@ export function renderSite(
     return policyPage(ctx, POLICY_ALIASES[first]);
   }
   if (!first) return home(ctx);
+  if (first === "shop" && ctx.shop) return shopPage(ctx, segments, query, ctx.shop, notFound);
   // The address the new home page had while it was a preview; links to it were shared.
   if (first === "home-preview" && !second) return home({ ...ctx, indexable: false });
   if (first === "trips" && !second) return tripsIndex(ctx, query);
