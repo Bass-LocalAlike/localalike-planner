@@ -8,16 +8,29 @@ export function facebookVideoReceipt(video:Record<string,unknown>,id:string){
  const phase=status?.publishing_phase?.publish_status;
  return String(video.id)===id&&status?.video_status==='ready'&&(!phase||phase==='published')&&livePostUrl('facebook',url)?url:'';
 }
-// One durable step per request. No Graph POST is automatically retried.
+/** Meta errors that mean 'not now' rather than 'never': rate limits, temporary faults, a media download that failed. */
+export const RECOVERABLE=new Set([1,2,4,17,32,341,613,80001,9007,324,9004]);
+export const MAX_RETRIES=3;
+/** 2, 4 and 8 minutes. Meta's rate limits clear within that, and the job stays well inside the 20:00 recovery. */
+export const retryDelay=(attempt:number)=>2**attempt*60000;
+// One durable step per request. A Graph POST is retried only after Meta definitely rejected it with a recoverable code,
+// at most MAX_RETRIES times, and a public post only after the account's recent posts show it was not published.
 export async function advancePublishing(job:PublishingJob,port:PublishingPort){
  const checkpoint=job.checkpoint,payload=job.payload;
  if(['published','uncertain','failed','cancelled'].includes(job.status))return;
+ if(checkpoint.retryAt&&checkpoint.retryAt>Date.now())return;
  if(checkpoint.inflight){job.status=job.status==='publishing'?'uncertain':'failed';checkpoint.error=job.status==='uncertain'?'Meta may have published this post. Check the account and verify its live link; do not repost.':'Media preparation was interrupted. Retry can resume without reposting a confirmed post.';checkpoint.inflight=false;await port.save();return;}
  checkpoint.error='';checkpoint.startedAt??=Date.now();
  const send=async(path:string,params:Record<string,string>,publicPost=false)=>{
   checkpoint.inflight=true;await port.save();
   let id:string;try{id=await port.post(path,params);}catch(error){
    const definite=error instanceof Error&&'definite' in error&&error.definite===true;
+   const code=error instanceof Error&&'code' in error?Number(error.code):NaN,tries=checkpoint.retries||0;
+   if(definite&&RECOVERABLE.has(code)&&tries<MAX_RETRIES){
+    checkpoint.retries=tries+1;checkpoint.retryAt=Date.now()+retryDelay(tries+1);checkpoint.inflight=false;if(publicPost)checkpoint.verifyHistory=true;
+    checkpoint.error=(error instanceof Error?error.message:'Meta asked to wait.')+' Retry '+(tries+1)+' of '+MAX_RETRIES+' is automatic.';
+    await port.save();return null;
+   }
    job.status=publicPost&&!definite?'uncertain':'failed';checkpoint.inflight=false;checkpoint.error=publicPost&&!definite?'Meta may have published this post. Check the account and verify its live link; do not repost.':error instanceof Error?error.message:'Meta did not confirm this step.';await port.save();return null;
   }
   checkpoint.inflight=false;return id;
@@ -53,6 +66,13 @@ export async function advancePublishing(job:PublishingJob,port:PublishingPort){
   await port.save();return;
  }
  if(job.status==='publishing'){
+  // Before a public post is sent again, the account's own recent posts decide whether the first attempt went out.
+  if(checkpoint.verifyHistory){
+   const facebook=payload.platform==='facebook',list=await port.read(facebook?payload.pageId+'/published_posts':payload.targetId+'/media',{fields:facebook?'id,message,created_time,permalink_url':'id,caption,timestamp,permalink',limit:'25'});
+   const since=(checkpoint.startedAt||0)-60000,match=(list.data as Array<Record<string,string>>|undefined||[]).find(p=>String(p.message??p.caption??'').trim()===payload.caption.trim()&&Date.parse(p.created_time||p.timestamp)>=since);
+   checkpoint.verifyHistory=false;
+   if(match){checkpoint.postId=match.id;job.status='checking';await port.save();return;}
+  }
   if(payload.video&&payload.platform==='facebook'){
    const fileUrl=await port.mediaUrl(0);
    const id=await send(payload.pageId+'/videos',{file_url:fileUrl,description:payload.caption,published:'true'},true);
