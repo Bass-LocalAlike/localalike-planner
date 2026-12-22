@@ -10,6 +10,8 @@ Department representation remains disabled until delegation is configured. No cl
 
 An active receiving head must exist before submission. Routing failures block submission while private draft saving and sender reads remain available. Head settings revocation removes incoming access on the next server read. No actual head grants were installed by this release.
 
+The My Requests page, request types, confidential requests, attachments and in-app notices are described in `MY-REQUESTS-WORKSPACE.md`.
+
 ## Deliberate next stages
 
 Coordinator AI, department staff/delegation configuration, notifications and execution creation remain separate work. The API now also exposes prepare, respond, accept and decline to the appropriate authenticated humans. Submission neither accepts the work nor creates content/tasks/bookings/tours. Receiving heads can prepare the brief and ask questions. The sender responds without changing the original brief, returning it for review. A head can prepare it for acceptance only with no unresolved questions, then separately confirm an authorised owner, agreed scope and delivery date, or decline with a reason. Tracker remains on Sheets; no bulk migration or source writer changes.

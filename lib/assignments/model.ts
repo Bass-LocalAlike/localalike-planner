@@ -1,6 +1,7 @@
 import {assignmentOptions} from './followup-policy';
 import {createHash} from 'node:crypto';
 import {validRequestDate,type RequestBrief} from './brief';
+import {cleanTypeDetails} from './request-types';
 export const REQUEST_DEPARTMENTS=['executive','marketing','central','sales','operations','projects','finance','local-aroi','local-alot'] as const;
 export type Department=typeof REQUEST_DEPARTMENTS[number];
 export type Actor={email:string;kind:'human'|'agent'|'workflow'};
@@ -9,7 +10,7 @@ export type Authority={actor:Actor;acceptDepartments:readonly Department[];coord
 export type Representation={kind:'personal'}|{kind:'department';department:Department;authorizationRef:string};
 export type ExecutionLink={domain:'company.task'|'marketing.task'|'marketing.content'|'marketing.project'|'company.project'|'sales.booking'|'operations.itinerary'|'operations.tour';id:string};
 export type IntakeRequest={receivingHeads?:string[];id:string;revision:number;state:'draft'|'submitted'|'clarifying'|'awaiting_acceptance'|'accepted'|'declined'|'withdrawn';origin:{originalRequester?:string;senderDepartment?:Department;submittedBy:string;representation:Representation;receivingDepartment:Department;source?:{system:string;kind:string;id:string}};brief:RequestBrief;prepared?:{summary:string;deliverables:string;questions:string[];proposedOwner?:string;proposedDate?:string};acceptance?:{actor:string;at:string;ownerEmail:string;agreedDate:string;scope:string;approvalScope:'work-intake'};execution:Array<ExecutionLink&{requestId:string;submittedBy:string;representation:Representation}>;events:Array<{requestId:string;actor:string;at:string;action:string;fingerprint:string;text?:string}>};
-export type Command={requestId:string;expectedRevision:number;action:'submit'|'prepare'|'respond'|'accept'|'decline'|'withdraw'|'link_execution';prepared?:IntakeRequest['prepared'];text?:string;ownerEmail?:string;agreedDate?:string;scope?:string;execution?:ExecutionLink};
+export type Command={requestId:string;expectedRevision:number;action:'submit'|'prepare'|'respond'|'accept'|'decline'|'withdraw'|'link_execution'|'follow_up';prepared?:IntakeRequest['prepared'];text?:string;ownerEmail?:string;agreedDate?:string;scope?:string;execution?:ExecutionLink};
 const norm=(s:string)=>s.trim().toLowerCase();
 const email=(s:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 function text(value:unknown,label:string,max=12000){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error('Complete '+label+'.');return value.trim();}
@@ -21,7 +22,8 @@ export function createIntake({id,department,representation,brief,source}:{id:str
  if(representation.kind==='department'&&(!REQUEST_DEPARTMENTS.includes(representation.department)||!authority.representations.some(r=>r.department===representation.department&&r.authorizationRef===representation.authorizationRef)))throw Error('Department representation is not authorised.');
  const options=assignmentOptions(brief.work,norm(authority.actor.email));
  if(brief.requesterEmail!==undefined&&!email(brief.requesterEmail))throw Error('Choose a valid original requester account.');
- const clean:RequestBrief={...(brief.requesterEmail?{requesterEmail:norm(brief.requesterEmail)}:{}),...(options?{work:options}:{}),outcome:text(brief.outcome,'the intended outcome'),deliverables:typeof brief.deliverables==='string'?brief.deliverables.trim():'',context:typeof brief.context==='string'?brief.context.trim():'',requestedDate:brief.requestedDate||''};if(clean.deliverables.length>12000||clean.context.length>12000||clean.requestedDate&&!validRequestDate(clean.requestedDate))throw Error('Check the brief and requested date.');
+ const typed=cleanTypeDetails(brief.requestType,brief.details,brief.confidential);
+ const clean:RequestBrief={...(brief.requesterEmail?{requesterEmail:norm(brief.requesterEmail)}:{}),...(options?{work:options}:{}),...(typed.requestType?{requestType:typed.requestType}:{}),...(typed.details?{details:typed.details}:{}),...(typed.confidential?{confidential:true}:{}),outcome:text(brief.outcome,'the intended outcome'),deliverables:typeof brief.deliverables==='string'?brief.deliverables.trim():'',context:typeof brief.context==='string'?brief.context.trim():'',requestedDate:brief.requestedDate||''};if(clean.deliverables.length>12000||clean.context.length>12000||clean.requestedDate&&!validRequestDate(clean.requestedDate))throw Error('Check the brief and requested date.');
  const original=source?{system:text(source.system,'source system',100),kind:text(source.kind,'source type',100),id:text(source.id,'source ID',180)}:undefined;
  return {id,revision:0,state:'draft',origin:{...(clean.requesterEmail?{originalRequester:clean.requesterEmail}:{}),submittedBy:norm(authority.actor.email),representation:representation.kind==='personal'?{kind:'personal'}:{kind:'department',department:representation.department,authorizationRef:representation.authorizationRef},receivingDepartment:department,...(original?{source:original}:{})},brief:clean,execution:[],events:[]};
 }
@@ -53,6 +55,11 @@ export function transitionIntake(current:IntakeRequest,command:Command,authority
   if(current.state!=='accepted'||!current.acceptance)throw Error('Human acceptance is required before linking execution work.');if(!lead&&!(authority.actor.kind==='workflow'&&coordinator))throw Error('Authorised execution adapter access required.');
   const link=command.execution,domains=['company.task','marketing.task','marketing.content','marketing.project','company.project','sales.booking','operations.itinerary','operations.tour'];if(!link||!domains.includes(link.domain)||typeof link.id!=='string'||!link.id.trim()||link.id.length>180)throw Error('Choose a valid execution record.');
   if(!next.execution.some(e=>e.domain===link.domain&&e.id===link.id))next.execution.push({...link,requestId:current.id,submittedBy:current.origin.submittedBy,representation:structuredClone(current.origin.representation)});break;
+ }
+ case 'follow_up':{
+  // A requester nudge: recorded in history and sent to whoever acts next. It never changes the brief or the state.
+  if(!human||!requester||!['submitted','clarifying','awaiting_acceptance','accepted'].includes(current.state))throw Error('Only the requester can follow up on an open request.');
+  if(command.text!==undefined&&(typeof command.text!=='string'||command.text.length>2000))throw Error('Keep the follow-up note under 2000 characters.');note=typeof command.text==='string'&&command.text.trim()?command.text.trim():undefined;break;
  }
  default:throw Error('Unknown request action.');
  }
