@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Project access: one shared Studio, roles and publishing authority · 23 December 2026
+
+Project collaborators (`__directProjects`) now use the same Studio as staff, limited to their project. `/studio/project` renders the shared `StudioPage`; reads and saves go through `/api/studio` (grant path in `lib/projects/grant-studio.ts`). The simplified project editor, `/api/project-editor` and `lib/projects/editor-policy.ts` are removed. Do not add a separate editor for collaborators: extend the grant path instead. See [PROJECT-FUNCTION-ACCESS.md](PROJECT-FUNCTION-ACCESS.md).
+
+- Manage Access was redesigned: people list, roles, a per-person permissions screen, previews calculated by the server, bulk changes, a review step, conflict detection, read-back after saving and an Access history tab.
+- Roles: Project Manager, Project Editor, Content Editor (default), Content Editor & Publisher, Task Editor, Contributor, Viewer, Finance & KPI Reviewer. New sensitive function: Financial records (invoices).
+- Publishing authority: two per-person, per-project switches (approve media and auto-post; publish now and cancel), off by default. Existing collaborators were not given authority.
+- Access duration: Until project ends (follows End Date), No expiry, or a custom date. Never extended automatically.
+- Storage: D1 `project_function_access` gains `authority_json` and `duration` (created on first use, only adds data). A grant with no row acts as Project Editor with no expiry.
+- Rollback: deploy the previous Worker version. Older code ignores the new columns; grants in `members` still work.
+- Tests: `node tests/project-function-access.cjs` and `node tests/project-scoped-access.cjs` (`npm run test:project-scope`).
 ## Back office and website addresses · 20 December 2026
 
 Three addresses reach the same Worker (`localalike-planner-web`): `planner.localalike.com`, `office.localalike.com` (the back office) and `www2.localalike.com` (the public website at its root, not offered to search engines). DNS for localalike.com is at NS1, not Cloudflare, so a hostname cannot be attached to the Worker directly: all three are custom domains of the Pages project `localalike-planner-gateway`.

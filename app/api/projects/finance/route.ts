@@ -1,4 +1,5 @@
 import {shown} from '@/lib/shown-error';
+import {canSee} from '@/lib/projects/function-access';
 import {NextResponse} from 'next/server';
 import {projectTeamAccess,TeamError} from '@/lib/studio/project-team-access';
 import {ownedProjects,canReadProjectFinance,pageAccess,getRole,canManageRoles} from '@/lib/access';
@@ -12,6 +13,13 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 async function context(request:Request,write=false){const access=await projectTeamAccess(request);if(write&&request.headers.get('origin')!==new URL(request.url).origin)throw new TeamError('Open finance actions from Planner.',403);const [expenses,budgets,invoices,role]=await Promise.all([pageAccess(access.user.email,'finance.expenses'),pageAccess(access.user.email,'finance.budgets'),pageAccess(access.user.email,'finance.invoices'),getRole(access.user.email)]);if((await ownedProjects?.(access.user.email))?.includes(access.id)){
  const manage={view:true,edit:true};
  return {...access,expenses:manage,budgets:manage,invoices:{view:false,edit:false},admin:true,db:await companyDb()};
+}
+if(access.direct){
+ // A project grant can show the budget (Budget: View), never change it. projectTeamAccess has already refused Budget: Hide.
+ // Financial records (invoices) need their own Financial records: View. Neither is ever editable through a grant.
+ if(write||!canSee(access.levels,'budget')&&!canSee(access.levels,'finance'))throw new TeamError('Restricted section.',403);
+ const readOnly={view:true,edit:false},none={view:false,edit:false};
+ return {...access,expenses:canSee(access.levels,'budget')?readOnly:none,budgets:canSee(access.levels,'budget')?readOnly:none,invoices:canSee(access.levels,'finance')?readOnly:none,admin:false,db:await companyDb()};
 }
 if(!write&&!expenses.view&&await canReadProjectFinance(access.user.email,access.id)){
  const readOnly={view:true,edit:false};

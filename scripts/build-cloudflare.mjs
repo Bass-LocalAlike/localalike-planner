@@ -16,7 +16,7 @@ const source=readFileSync(entry,'utf8');
 const call='return handler(reqOrResp, env, ctx, request.signal);';
 if(source.split(call).length!==2)throw Error('Review OpenNext request handler');
 writeFileSync(entry,source.replace(call,`
-if(!['/api/assignments','/api/me','/api/work/responsibilities','/api/company','/api/tasks','/api/task-notifications','/api/roles','/api/project-editor'].includes(url.pathname)) ${call}
+if(!['/api/assignments','/api/me','/api/work/responsibilities','/api/company','/api/tasks','/api/task-notifications','/api/roles'].includes(url.pathname)) ${call}
 try {
  const res=await handler(reqOrResp,env,ctx,request.signal);
  if(!res.body || request.method==='HEAD' || !res.headers.get('content-type')?.includes('application/json'))return res;

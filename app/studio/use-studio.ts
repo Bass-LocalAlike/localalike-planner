@@ -4,7 +4,7 @@ import {STUDIO_REFRESH_MS} from '@/lib/browser-read-budget';
 import {workStudioData} from '@/lib/work/studio-adapter';
 import {useCallback,useEffect,useState} from 'react';
 import type {Dataset,Source} from '@/lib/studio/model';
-export type StudioData=Dataset&{projectOnly?:boolean;projectCategories?:import('@/lib/projects/category-catalog').ProjectCategory[];workFeed?:import('@/lib/work/model').WorkFeed;categoryPermissions?:Partial<Record<import('@/lib/studio/model').Category,{view:boolean;edit:boolean}>>;overview?:import('@/lib/studio/workspace-overview').WorkspaceOverview;currentUser?:{email:string;name?:string};assigneeNames?:string[];team?:Array<{name:string;email:string}>;permissions:Partial<Record<Source,{view:boolean;edit:boolean}>>};
+export type StudioData=Dataset&{projectOnly?:boolean;projectGrant?:{project:string;levels:import('@/lib/projects/function-access').Levels;authority:import('@/lib/projects/function-access').Authority;preset:string;expiresAt:string|null};projectCategories?:import('@/lib/projects/category-catalog').ProjectCategory[];workFeed?:import('@/lib/work/model').WorkFeed;categoryPermissions?:Partial<Record<import('@/lib/studio/model').Category,{view:boolean;edit:boolean}>>;overview?:import('@/lib/studio/workspace-overview').WorkspaceOverview;currentUser?:{email:string;name?:string};assigneeNames?:string[];team?:Array<{name:string;email:string}>;permissions:Partial<Record<Source,{view:boolean;edit:boolean}>>};
 type State={data:StudioData|null;loading:boolean;error:string;updated:number;flight:Promise<void>|null;refreshRequested:boolean;listeners:Set<()=>void>};
 // Only in-memory, scoped to the current authenticated browser document. No records persisted to disk.
 const stores=new Map<string,State>();

@@ -4,13 +4,23 @@ import {AppearanceProvider} from '@/app/appearance';
 import SaveQueueProvider from '@/app/save-queue/provider';
 import CoordinatorChatProvider from '@/app/workforce/coordinator-chat-provider';
 import Home from '@/app/page';
+import ManageAccess from '@/app/studio/manage-access';
+import ScopedStudio from '@/app/studio/project/page';
 
 document.body.classList.add('antialiased');
+// Two extra screens for per-function project access: the owner's Manage Access popup and a collaborator's project page.
+const screen=location.pathname==='/preview/manage-access'?'access':location.pathname==='/preview/project-editor'?'editor':'home';
+if(screen==='editor'){
+ // The collaborator is an external account with one project grant (scripts/preview-fixtures/project-access.cjs).
+ const real=window.fetch.bind(window);
+ window.fetch=(input,init)=>String(input).startsWith('/api/me')?Promise.resolve(Response.json({user:{email:'ari.creator@example.test'},role:'custom',permissions:{},ownedProjects:[],editorProjects:['PV-P001'],editorProjectNames:{'PV-P001':'Preview · Chiang Rai Homestay Launch'},editorAccess:{'PV-P001':{preset:'content_publisher',levels:{},authority:{approve:true,publish:true},expiresAt:null}}})):real(input,init);
+ if(!location.search)history.replaceState(null,'','?project=PV-P001');
+}
 createRoot(document.getElementById('root')!).render(
  <AppearanceProvider>
   <SaveQueueProvider email="mali.preview@example.test">
    <CoordinatorChatProvider>
-    <Home/>
+    {screen==='access'?<ManageAccess project="PV-P001" onClose={()=>{}}/>:screen==='editor'?<ScopedStudio/>:<Home/>}
    </CoordinatorChatProvider>
   </SaveQueueProvider>
  </AppearanceProvider>

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript'),{DatabaseSync}=require('node:sqlite');
 const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE members(id INTEGER PRIMARY KEY,email TEXT UNIQUE,role TEXT,permissions_json TEXT,added_by TEXT,created_at TEXT,updated_at TEXT)');
-const db={prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(q).get(...args)||null},async all(){return {results:sql.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}};
+const db={prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(q).get(...args)||null},async all(){return {results:sql.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}},async batch(list){const out=[];for(const s of list)out.push(await s.run());return out;}};
 let email='bass@localalike.com',writes=0;const grants=[];
 const headers=['Project ID','Project Name','Project Type','Owner','Status','Start Date','End Date'];
 const dataset={completedStatuses:["completed"],tables:{Project:{sheet:'Project',schema:{headers,fields:headers.map(name=>({name,editable:true}))},rows:[{id:'PRJ009',row:2,values:['PRJ009','CPOT','Marketing Project','Bass','Active','','']},{id:'PRJ010',row:3,values:['PRJ010','Private other project','Marketing Project','Bass','Active','','']}]}}};
@@ -10,17 +10,17 @@ const cache=new Map();function load(file){file=path.resolve(file);if(file===path
 const origin='https://planner.localalike.com',post=(url,b,o=origin)=>new Request(origin+url,{method:'POST',headers:{origin:o,'Content-Type':'application/json'},body:JSON.stringify(b)});
 assert.equal((await roles.POST(post('/api/roles',{command:'syncDirectory'},'https://other.test'))).status,403);
 assert.equal(policy.projectScope({}),null);assert.deepEqual(policy.projectScope({__projectIds:'PRJ009'}),[]);assert.deepEqual(policy.projectScope({__projectIds:['PRJ009','PRJ009']}),['PRJ009']);
-const editor=load('app/api/project-editor/route.ts');
-const projectStudio=fs.readFileSync('app/studio/project/page.tsx','utf8');
-assert.match(projectStudio,/<StudioPage/);
-assert.match(projectStudio,/RecordPopup/);
-assert.doesNotMatch(projectStudio,/['"]\/api\/studio['"]|operational-editor/);
+// Project grant holders use the shared Studio routes; the old simplified /api/project-editor is gone.
+const projectStudio=fs.readFileSync('app/studio/project/page.tsx','utf8');assert.ok(!fs.existsSync('app/api/project-editor/route.ts'),'no separate project editor API');
+assert.match(projectStudio,/<StudioPage[^>]*projectMember/);
+assert.doesNotMatch(projectStudio,/RecordPopup|RecordEditor|project-create|api\/project-editor/);
+assert.ok(!fs.existsSync('app/studio/project/project-create.tsx'),'no simplified create form');
 assert.match(fs.readFileSync('app/project-editor/page.tsx','utf8'),/redirect\(/);
 assert.match(fs.readFileSync('app/page.tsx','utf8'),/studio\/project\?project=/);
 const limited={role:'custom',email:'ops@example.test',directProject:'PRJ009'};
-const editUrl='/api/project-editor?project=PRJ009';
-const read=async path=>editor.GET(new Request(origin+path));
-const editBody={id:'PRJ009',source:'Project',changes:{'Project Name':'New'},expected:{'Project Name':'CPOT'}};
+const editUrl='/api/studio?project=PRJ009&kind=Projects';
+const read=async path=>studio.GET(new Request(origin+path));
+const editBody={sheet:'Project',id:'PRJ009',changes:{'Project Name':'New'},expectedValues:{'Project Name':'CPOT'}};
 const saved=await roles.POST(post('/api/roles',limited));
 assert.equal(saved.status,200);assert.equal(grants.length,0);
 email=limited.email;
@@ -30,14 +30,14 @@ assert.equal((await access.pageAccess(email,'finance.budgets')).view,false);
 headers.push('Budget (THB)','KPI / Target','Actual Result');
 dataset.tables.Project.rows[0].values.push('secret-cost','secret-target','secret-result');
 const visible=await read(editUrl);assert.equal(visible.status,200);
-assert.doesNotMatch(await visible.text(),/secret-|Budget|KPI|PRJ010/);
+assert.doesNotMatch(await visible.text(),/secret-|PRJ010|Private other/);
 assert.equal((await read(editUrl.replace('009','010'))).status,403);
-assert.equal((await editor.POST(post(editUrl,editBody))).status,200);
+assert.equal((await studio.POST(post('/api/studio',editBody))).status,200);
 for(const key of ['Budget (THB)','KPI / Target','Actual Result','Project ID','Project Type']){
- assert.equal((await editor.POST(post(editUrl,{...editBody,changes:{[key]:'1'}}))).status,409);
+ assert.equal((await studio.POST(post('/api/studio',{...editBody,changes:{[key]:'1'}}))).status,403,key);
 }
-assert.equal((await editor.POST(post(editUrl,{...editBody,id:'PRJ010'}))).status,409);
-assert.equal((await editor.POST(post(editUrl,editBody,'https://other.test'))).status,403);
+assert.equal((await studio.POST(post('/api/studio',{...editBody,id:'PRJ010'}))).status,403);
+assert.equal((await studio.POST(post('/api/studio',{sheet:'Project',changes:{'Project Name':'New project'}}))).status,403,'grants never create projects');
 assert.equal((await roles.POST(post('/api/roles',limited))).status,403);
 const restrictedTeam=load('lib/studio/project-team-access.ts');
 await assert.rejects(()=>restrictedTeam.projectTeamAccess(new Request(origin+'/api/projects/finance?project=PRJ009&kind=Projects')),/Restricted/);

@@ -87,7 +87,12 @@ export async function directProjects(email:string):Promise<string[]>{
  if(!env.DB||email.trim().toLowerCase()===OWNER_EMAIL)return [];
  const row=await memberRow(email.trim().toLowerCase());
  const ids=JSON.parse(row?.permissionsJson||'{}')?.__directProjects;
- return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^PRJ[\w-]+$/.test(id)):[];
+ const granted=Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^PRJ[\w-]+$/.test(id)):[];
+ if(!granted.length)return granted;
+ // Per-function access can carry an expiry (lib/projects/function-access-store). An expired grant ends everywhere at once.
+ let ended:string[]=[];
+ try{ended=((await env.DB.prepare('SELECT project_id FROM project_function_access WHERE email=? AND expires_at IS NOT NULL AND expires_at<=?').bind(email.trim().toLowerCase(),new Date().toISOString()).all<{project_id:string}>()).results||[]).map(r=>r.project_id);}catch{/* table not created yet: nothing has expired */}
+ return granted.filter(id=>!ended.includes(id));
 }
 
 function financeIds(raw:unknown):string[]{
