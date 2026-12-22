@@ -596,6 +596,30 @@ async function test() {
     assert.equal(row().customer_note,"Extra services: Private car or transfer")
     assert.deepEqual(JSON.parse(stored().data).people[1],{first:"Bo",last:"Lee",diet:"",health:"Asthma"})
     assert.ok((await (await open(device)).text()).includes("Edit traveller details"))
+    // Group links: each traveller fills in only their own details; the owner sees their name, never their food or health notes.
+    {
+      const linkOf=async()=>{const page=await (await send(device,[["action","link-new"]])).text();return /\?join=([a-f0-9]{48})/.exec(page)?.[1]}
+      const joinPage=t=>travellers.GET(new Request(origin+"/api/site/travellers?join="+t))
+      const joinSend=(t,fields)=>travellers.POST(new Request(origin+"/api/site/travellers",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams([["join",t],...fields])}))
+      const token=await linkOf();assert.ok(token,"the owner gets a link, shown once")
+      assert.ok(!(await (await form(device)).text()).includes(token),"the link is never shown again")
+      assert.ok(!JSON.stringify(db.prepare("SELECT * FROM website_traveller_links").all()).includes(token),"only a hash of the link is stored")
+      assert.equal((await send(stranger,[["action","link-new"]])).headers.get("location"),"/my-trips","someone else cannot make links")
+      const opened=await joinPage(token);assert.equal(opened.status,200);assert.equal(opened.headers.get("referrer-policy"),"no-referrer")
+      const shown=await opened.text();assert.ok(shown.includes("Your traveller details")&&!shown.includes("payer@example.invalid")&&!shown.includes("Asthma")&&!shown.includes(paid),"the link shows only the trip")
+      assert.equal((await joinSend(token,[["first","Cy"],["last","Kim"]])).status,400,"agreement is required")
+      assert.ok((await (await joinSend(token,[["first","Cy"],["last","Kim"],["diet","Vegan"],["health","Diabetes"],["agree","yes"]])).text()).includes("Your details are in"))
+      assert.ok((await (await joinPage(token)).text()).includes('value="Diabetes"'),"the traveller can come back and change their own entry")
+      const list=()=>JSON.parse(stored().data).people
+      assert.deepEqual(list().map(p=>p.first),["Ann","Bo","Cy"]);assert.equal(list()[2].health,"Diabetes")
+      const owner=await (await form(device)).text();assert.ok(owner.includes("Cy Kim")&&owner.includes("Details sent")&&!owner.includes("Diabetes")&&!owner.includes("Vegan"),"the owner sees the name only")
+      assert.match((await send(device,[...people,["agree","yes"]])).headers.get("location"),/notice=saved/);assert.deepEqual(list().map(p=>p.first),["Ann","Bo","Cy"],"the owner's form never replaces a traveller's own entry")
+      assert.ok(!row().customer_name.includes("Cy"),"a traveller's link never becomes the booking contact")
+      assert.equal((await joinPage("0".repeat(48))).status,410)
+      const linkId=db.prepare("SELECT id FROM website_traveller_links WHERE revoked=0").get().id
+      assert.match((await send(device,[["action","link-off"],["link",linkId]])).headers.get("location"),/notice=link-off/)
+      assert.deepEqual(list().map(p=>p.first),["Ann","Bo"],"closing a link removes what came through it");assert.equal((await joinPage(token)).status,410,"a closed link opens nothing")
+    }
     // Someone who added the booking with its number and email may send the form but never reads what was sent.
     db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,1,1)").run(paid,stranger)
     const seen=await (await form(stranger)).text();assert.ok(seen.includes("Traveller details were already sent")&&!seen.includes("Asthma")&&!seen.includes("payer@example.invalid")&&!seen.includes('name="first"')&&!seen.includes('value="delete"'))

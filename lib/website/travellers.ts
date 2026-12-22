@@ -6,7 +6,8 @@ import { fillCustomer, setExtrasNote, validOrderId, validateCustomer } from "./o
 import { today } from "./requests";
 import { travellerDatabase } from "./traveller";
 
-export type Person = { first: string; last: string; diet: string; health: string };
+/** `link`: sent by the traveller through their own link. Its food and health notes are never shown to the booking owner. */
+export type Person = { first: string; last: string; diet: string; health: string; link?: string };
 export type TravellerForm = { people: Person[]; email: string; phone: string; remarks: string; extra?: string[]; extraDetail?: string };
 export type TravellerOrder = { id: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string; email: string; phone: string; claimed: number };
 export const MAX_TRAVELLERS = 40;
@@ -55,7 +56,79 @@ export async function saveTravellers(id: string, data: TravellerForm, extras: st
   await setExtrasNote(id, extras);
   await (await travellerDatabase()).prepare("INSERT OR REPLACE INTO website_travellers(order_id,data,updated) VALUES(?,?,?)").bind(id, JSON.stringify(data), Date.now()).run();
 }
+/** Deletes what the owner sent. Entries travellers sent through their own links stay, without the owner's contact. */
 export async function deleteTravellers(id: string) {
   await setExtrasNote(id, "");
-  await (await travellerDatabase()).prepare("DELETE FROM website_travellers WHERE order_id=?").bind(id).run();
+  const kept = ((await readTravellers(id))?.people || []).filter((p) => p.link), db = await travellerDatabase();
+  if (kept.length) await db.prepare("INSERT OR REPLACE INTO website_travellers(order_id,data,updated) VALUES(?,?,?)").bind(id, JSON.stringify({ people: kept, email: "", phone: "", remarks: "" }), Date.now()).run();
+  else await db.prepare("DELETE FROM website_travellers WHERE order_id=?").bind(id).run();
 }
+// ---- Group links: each traveller fills in their own details. Only a hash of a link is stored; the owner sees it once.
+export type TravellerLink = { id: string; created: number; revoked: number; used: number };
+const hex = (bytes: number) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const hashOf = async (token: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("traveller-link:" + token)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+export const linkToken = (value: string | null | undefined) => /^[a-f0-9]{48}$/.exec(value || "")?.[0] || "";
+let linkTable: Promise<unknown> | undefined;
+async function links() {
+  const db = await travellerDatabase();
+  linkTable ??= db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS website_traveller_links(id TEXT PRIMARY KEY,order_id TEXT NOT NULL,hash TEXT NOT NULL UNIQUE,created INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,used INTEGER NOT NULL DEFAULT 0)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS web_traveller_link_order ON website_traveller_links(order_id)"),
+  ]).catch((error) => { linkTable = undefined; throw error; });
+  await linkTable;
+  return db;
+}
+export async function travellerLinks(orderId: string) {
+  return (await (await links()).prepare("SELECT id,created,revoked,used FROM website_traveller_links WHERE order_id=? ORDER BY created").bind(orderId).all<TravellerLink>()).results;
+}
+/** A new link for one traveller. Returns the secret once; it cannot be read back later. */
+export async function createTravellerLink(orderId: string) {
+  const db = await links(), token = hex(24), id = hex(8);
+  const added = await db.prepare("INSERT INTO website_traveller_links(id,order_id,hash,created) SELECT ?,?,?,? WHERE (SELECT count(*) FROM website_traveller_links WHERE order_id=? AND revoked=0)<?")
+    .bind(id, orderId, await hashOf(token), Date.now(), orderId, MAX_TRAVELLERS).run();
+  return added.meta.changes ? { id, token } : null;
+}
+/** Closes a link and removes what that traveller sent through it. */
+export async function revokeTravellerLink(orderId: string, id: string) {
+  const db = await links();
+  if (!(await db.prepare("UPDATE website_traveller_links SET revoked=? WHERE order_id=? AND id=? AND revoked=0").bind(Date.now(), orderId, id).run()).meta.changes) return false;
+  const saved = await readTravellers(orderId);
+  if (saved?.people.some((p) => p.link === id)) {
+    const people = saved.people.filter((p) => p.link !== id), { updated: _, ...rest } = saved;
+    if (people.length) await db.prepare("INSERT OR REPLACE INTO website_travellers(order_id,data,updated) VALUES(?,?,?)").bind(orderId, JSON.stringify({ ...rest, people }), Date.now()).run();
+    else await db.prepare("DELETE FROM website_travellers WHERE order_id=?").bind(orderId).run();
+  }
+  return true;
+}
+/** The booking behind a traveller's link, while the link is live and the form is open. Nothing about the owner. */
+export async function linkOrder(token: string) {
+  if (!linkToken(token)) return null;
+  const db = await links();
+  const row = await db.prepare(`SELECT l.id AS link,o.id,o.trip_title AS title,o.travel_date AS day,o.quantity,o.option_label AS option,o.payment,o.handling
+    FROM website_traveller_links l JOIN website_orders o ON o.id=l.order_id WHERE l.hash=? AND l.revoked=0`).bind(await hashOf(token)).first<{ link: string; id: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string }>();
+  return row && travellersOpen(row) ? row : null;
+}
+export function validatePerson(form: FormData): Person {
+  if (form.get("agree") !== "yes") throw new ContentError("Agreement is required.");
+  const v = (k: string) => (typeof form.get(k) === "string" ? String(form.get(k)) : "");
+  const person = { first: clean(v("first"), "First name", 80), last: clean(v("last"), "Last name", 80), diet: clean(v("diet"), "Dietary restrictions", 300), health: clean(v("health"), "Health conditions", 300) };
+  if (!person.first || !person.last) throw new ContentError("Enter your first and last name.");
+  return person;
+}
+/** A traveller's own entry, added to the booking's list or replacing their earlier one. The booking contact is untouched. */
+export async function saveLinkedPerson(orderId: string, link: string, person: Person) {
+  const db = await links(), saved = await readTravellers(orderId);
+  const others = (saved?.people || []).filter((p) => p.link !== link);
+  if (others.length >= MAX_TRAVELLERS) throw new ContentError("This booking already lists the maximum number of travellers.");
+  const { updated: _, ...rest } = saved || { people: [], email: "", phone: "", remarks: "", updated: 0 };
+  const data: TravellerForm = { ...rest, people: [...others, { ...person, link }] };
+  await db.batch([
+    db.prepare("INSERT OR REPLACE INTO website_travellers(order_id,data,updated) VALUES(?,?,?)").bind(orderId, JSON.stringify(data), Date.now()),
+    db.prepare("UPDATE website_traveller_links SET used=? WHERE id=? AND order_id=?").bind(Date.now(), link, orderId),
+  ]);
+}
+/** The owner's own rows plus every entry travellers sent themselves, which the owner's form never replaces. */
+export const withLinked = (owner: TravellerForm, saved: TravellerForm | null): TravellerForm => ({ ...owner, people: [...owner.people.map(({ link: _, ...p }) => p), ...(saved?.people || []).filter((p) => p.link)] });
+/** What the owner's form may show: their own rows in full, travellers' own entries by name only. */
+export const ownerView = (saved: TravellerForm | null) => saved ? { ...saved, people: saved.people.filter((p) => !p.link) } : null;
+export const linkedNames = (saved: TravellerForm | null) => (saved?.people || []).filter((p) => p.link).map((p) => ({ link: p.link!, name: `${p.first} ${p.last}`.trim() }));
