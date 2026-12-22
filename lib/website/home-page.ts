@@ -9,7 +9,8 @@ import { ASSET_VERSION, BACKDROP, MAP_CREDIT, briefs, dayLabel, esc, icon, image
 
 const cover = (trip: Trip) => trip.images.map(safeImage).find(Boolean) || "";
 const RING = "(max-width: 760px) 150px, 250px";
-const photo = (src: string, width = 750, cls = "") => `<img loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ""} src="${esc(image(src, width))}" alt="">`;
+/** A photograph below the fold. `sizes` is how wide it is shown, so a phone takes a phone-sized copy when there is one. */
+const photo = (src: string, width = 750, cls = "", sizes?: string) => `<img loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ""} ${imageAttrs(src, width, sizes)} alt="">`;
 const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
 const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
 
@@ -79,7 +80,7 @@ function feels(ctx: RenderContext) {
 
 function impacts(ctx: RenderContext) {
   const list = ctx.site.settings.impacts?.length ? ctx.site.settings.impacts : IMPACTS, half = Math.ceil(list.length / 2);
-  const row = (items: typeof list, on: number) => `<ul class="hp-imp-row">${items.map((x, i) => `<li${i === on ? ' class="is-on"' : ""} tabindex="0">${photo(x.image, 1000)}<div><b>${esc(x.value)}</b><p>${esc(x.label)}</p></div></li>`).join("")}</ul>`;
+  const row = (items: typeof list, on: number) => `<ul class="hp-imp-row">${items.map((x, i) => `<li${i === on ? ' class="is-on"' : ""} tabindex="0">${photo(x.image, 1000, "", "(max-width: 760px) 70vw, 560px")}<div><b>${esc(x.value)}</b><p>${esc(x.label)}</p></div></li>`).join("")}</ul>`;
   return `<section class="hp-wrap hp-sec" data-reveal><div class="hp-head"><h2>Impacts we&#39;ve made</h2>${viewAll(ctx, "/impacts")}</div><div class="hp-imp">${row(list.slice(0, half), 1)}${list.length > half ? row(list.slice(half), 2) : ""}</div></section>`;
 }
 
@@ -97,7 +98,7 @@ function strips(ctx: RenderContext) {
 
 function worth(ctx: RenderContext) {
   const list = ctx.site.posts.filter((p) => ["story", "news"].includes(topicOf(p)) && safeImage(p.image)).slice(0, 8);
-  return list.length ? `<section class="hp-sec" data-reveal><div class="hp-wrap hp-head"><h2>Worth to know</h2>${viewAll(ctx, "/update")}</div><div class="hp-rail"><ul class="hp-row hp-reads">${list.map((p) => `<li><a href="${link(ctx, "/update/" + p.slug)}">${photo(p.image)}<span><small>${esc(postDate(p.date, ctx.lang))}</small><strong>${esc(p.title)}</strong><em>Read more ${icon("arrow")}</em></span></a></li>`).join("")}</ul>${railArrows()}</div></section>` : "";
+  return list.length ? `<section class="hp-sec" data-reveal><div class="hp-wrap hp-head"><h2>Worth to know</h2>${viewAll(ctx, "/update")}</div><div class="hp-rail"><ul class="hp-row hp-reads">${list.map((p) => `<li><a href="${link(ctx, "/update/" + p.slug)}">${photo(p.image, 750, "", "(max-width: 760px) 80vw, 320px")}<span><small>${esc(postDate(p.date, ctx.lang))}</small><strong>${esc(p.title)}</strong><em>Read more ${icon("arrow")}</em></span></a></li>`).join("")}</ul>${railArrows()}</div></section>` : "";
 }
 
 function contact(ctx: RenderContext) {
