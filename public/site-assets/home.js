@@ -93,8 +93,10 @@
     wake();
     const box = svBg[i].parentNode.getBoundingClientRect(), r = svTabs[i].getBoundingClientRect(), at = `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px`;
     if (!calm.matches) {
-      svBg[i].animate([{ clipPath: `circle(0px at ${at})` }, { clipPath: `circle(${Math.hypot(box.width, box.height)}px at ${at})` }], { duration: 1100, easing: "cubic-bezier(.4,0,.2,1)" });
-      $$("a", $("#" + svTabs[i].getAttribute("aria-controls"))).forEach((a, n) => a.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 200 + n * 110, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
+      // With a mouse the photo opens from the tab; on a phone a crossfade, which the phone draws without repainting the photo.
+      if (fine.matches) svBg[i].animate([{ clipPath: `circle(0px at ${at})` }, { clipPath: `circle(${Math.hypot(box.width, box.height)}px at ${at})` }], { duration: 520, easing: "cubic-bezier(.4,0,.2,1)" });
+      else svBg[i].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+      $$("a", $("#" + svTabs[i].getAttribute("aria-controls"))).forEach((a, n) => a.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 40 + n * 40, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
     }
   };
   svTabs.forEach((t, i) => {
@@ -164,7 +166,8 @@
   });
 
   /* ---------- Sections that arrive ---------- */
-  const arrive = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove("is-wait"); arrive.unobserve(e.target); } }), { threshold: 0.15 });
+  // A section starts arriving as its first pixels enter the screen, so it is readable by the time it is in view.
+  const arrive = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove("is-wait"); arrive.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px 8% 0px" });
   $$(".hp-reads li").forEach((li, i) => li.style.setProperty("--i", Math.min(i, 5)));
   if (moving()) [cards, ...$$("[data-reveal]")].forEach((el) => { if (el && el.getBoundingClientRect().top > innerHeight * 0.6) { el.classList.add("is-wait"); arrive.observe(el); } });
 
@@ -175,11 +178,11 @@
   const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; strips.forEach((s) => s.size()); shapes = null; arch = null; textBottom = null; ringW = 0; misted = null; jump = true; };
   // A link to a section lands where its stage shows it whole.
   if (moving()) for (const [id, s] of [["experiences", B], ["places", B], ["services", C]]) { const mark = document.getElementById(id); if (mark && s) s.el.append(mark); }
-  // Movement follows a position that glides after the real one, so one notch of a mouse wheel is not one jump on screen.
-  let real = scrollY, soft = real;
-  const glide = matchMedia("(pointer: fine)").matches ? 120 : 55;
+  // Movement is tied to the real scroll position in the same frame: nothing trails behind the finger or the wheel.
+  let real = scrollY;
+  const fine = matchMedia("(pointer: fine)");
   /** How far the stage has been scrolled, counted in screens. */
-  const screens = (s) => (soft - s.top) / vh;
+  const screens = (s) => (real - s.top) / vh;
   // Work that would stall the first frame of a movement is done ahead, in idle moments.
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 80);
   const decode = (img) => { if (img && !img.ahead) { img.ahead = true; img.decode?.().catch(() => {}); } };
@@ -269,20 +272,25 @@
     const base = items.length ? $(".trip-photo", items.find((li) => !li.hidden) || items[0]).getBoundingClientRect() : { width: 260, height: 190 };
     shapes = all.map((o, i) => {
       const end = { x: m.a * o.c[0] + m.e - pin.left, y: m.d * o.c[1] + m.f - pin.top, s: m.a }, angle = (i / all.length) * Math.PI * 2 - 0.6;
-      const from = start.get(o.id) || { x: vw / 2 + Math.cos(angle) * vw * 0.85, y: vh / 2 + Math.sin(angle) * vh * 0.95, w: base.width, h: base.height, img: null };
+      // A province with no card in sight starts a short way out from its own place and fades in, so the screen is never
+      // a few far-flung fragments: it fills while the map gathers.
+      const near = !start.has(o.id), spread = Math.min(vw, vh) * 0.32;
+      const from = start.get(o.id) || { x: end.x + Math.cos(angle) * spread, y: end.y + Math.sin(angle) * spread, w: base.width * 0.5, h: base.height * 0.5, img: null };
       const big = (Math.min(from.w, from.h) * 1.25) / Math.max(o.w, o.h);
-      return { ...o, end, from, big, over: { x: mix(from.x, end.x, 0.3) + (from.x - vw / 2) * 0.12, y: mix(from.y, vh / 2, 0.45) + Math.sin(angle * 2) * vh * 0.16 } };
+      return { ...o, end, from, big, near, over: near ? { x: mix(from.x, end.x, 0.4), y: mix(from.y, end.y, 0.4) } : { x: mix(from.x, end.x, 0.3) + (from.x - vw / 2) * 0.12, y: mix(from.y, vh / 2, 0.45) + Math.sin(angle * 2) * vh * 0.16 } };
     });
   }
   function runMorph(m) {
-    const dpr = Math.min(2, devicePixelRatio || 1), on = m > 0.002 && m < 0.998;
+    // A phone's screen is drawn at 1.5× at most: the shapes are moving photographs, and a 3× canvas the size of the
+    // screen costs a phone far more than it shows.
+    const dpr = Math.min(fine.matches ? 2 : 1.5, devicePixelRatio || 1), on = m > 0.002 && m < 0.998;
     if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
     ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.clearRect(0, 0, vw, vh);
     if (!on) return;
     if (!shapes) plan();
-    const become = part(m, 0.03, 0.45), gather = part(m, 0.36, 0.86), colour = part(m, 0.72, 0.9);
-    ink.globalAlpha = 1 - part(m, 0.9, 0.99);
+    const become = part(m, 0, 0.4), gather = part(m, 0.2, 0.75), colour = part(m, 0.55, 0.85), fade = 1 - part(m, 0.85, 0.97), appear = part(m, 0, 0.3);
     for (const o of shapes) {
+      ink.globalAlpha = o.near ? fade * appear : fade;
       const cx = mix(mix(o.from.x, o.over.x, become), o.end.x, gather), cy = mix(mix(o.from.y, o.over.y, become), o.end.y, gather);
       const s = o.big * Math.pow(o.end.s / o.big, gather);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -303,25 +311,25 @@
   let lastMorph = -1;
   function runB() {
     const at = screens(B);
-    if (at < -1.1 || at > 4) return;
+    if (at < -1.1 || at > 2.2) return;
     if (at > -1) load();
-    const m = clamp((at - 0.3) / 1.6);
+    // The cards stay still for the first third of a screen, the photos become the country over the next 0.85 screen,
+    // and the finished map then stays until the visitor scrolls it away like any other section: it never fades out over
+    // the services, and nothing has to finish before the page moves on.
+    const m = clamp((at - 0.35) / 0.85);
     if (m !== lastMorph) {
       if (m > 0.002 !== lastMorph > 0.002) shapes = null;
       runMorph(m);
       exp.style.opacity = 1 - part(m, 0.002, 0.14); exp.classList.toggle("is-off", m > 0.05);
-      const whole = part(m, 0.86, 0.97);
+      const whole = part(m, 0.8, 0.95);
       for (const a of provinces.values()) a.style.opacity = whole;
-      const ground = part(m, 0.5, 0.86); land.forEach((x) => { x.style.opacity = ground; });
-      const list = part(m, 0.7, 0.96); side.style.opacity = list; side.style.transform = `translateY(${(1 - list) * 50}px)`;
+      const ground = part(m, 0.25, 0.7); land.forEach((x) => { x.style.opacity = ground; });
+      // The province menu and its trips arrive with the map, not after it.
+      const list = part(m, 0.45, 0.8); side.style.opacity = list; side.style.transform = list < 1 ? `translateY(${(1 - list) * 24}px)` : "";
+      map.classList.toggle("is-off", m < 0.6); if (pick?.open && m < 0.6) pick.open = false;
       lastMorph = m;
     }
-    // The map leaves and the next section's photo arrives in the same movement.
-    const leave = part(at, 2.25, 2.85);
-    B.pin.style.setProperty("--bg", 1 - leave); map.style.opacity = 1 - part(at, 2.3, 2.75); map.style.transform = leave ? `translateY(${-leave * vh * 0.45}px)` : "";
-    map.classList.toggle("is-off", m < 0.9 || leave > 0.5); if (pick?.open && (m < 0.9 || leave > 0)) pick.open = false; B.el.style.pointerEvents = leave > 0.5 ? "none" : "";
   }
-
   /* 4 to 5. The photo behind the services clears, then becomes one of the photos in the arch while the others open out around it */
   const sv = $(".hp-sv"), svBox = $(".hp-sv-bg"), svParts = [$(".hp-sv h2"), ...svTabs, $(".hp-sv-panels")], feel = $(".hp-feel"), key = $(".hp-arch .is-key"), tiles = $$(".hp-arch img:not(.is-key)"), after = [$(".hp-feel-head"), $(".hp-says")].filter(Boolean);
   let keyBox = null, misted = null;
@@ -334,57 +342,31 @@
     if (pic) { misted = on; soften(mist, pic, 96, Math.max(24, Math.min(240, Math.round((96 * vh) / vw)))); }
   };
   function runC() {
-    const at = screens(C) - 0.5; // the first half screen passes under the map, before the map leaves
-    if (at < -1.6 || at > 4.2) return;
+    // 0 is the moment the services reach the top of the screen; from -1 to 0 they come up from below, after the map.
+    const at = screens(C);
+    if (at < -1.2 || at > 2.4) return;
     if (!arch) { tiles.forEach((el) => { el.style.transform = ""; }); const k = key.getBoundingClientRect(), p = C.pin.getBoundingClientRect(); keyBox = { left: k.left - p.left, top: k.top - p.top, width: k.width, height: k.height }; arch = tiles.map((el) => { const r = el.getBoundingClientRect(); return [k.left + k.width / 2 - r.left - r.width / 2, k.top + k.height / 2 - r.top - r.height / 2]; }); }
-    const clear = part(at, 0.15, 0.8), shut = part(at, 1.6, 2.2), inn = part(at, 1.8, 2.4);
+    // The photo clears while it comes up and the heading, tabs and links are readable by the time it stops.
+    const clear = part(at, -0.8, -0.15), shut = part(at, 0.9, 1.35), inn = part(at, 1.0, 1.45);
     mist.style.opacity = 1 - clear; if (clear < 1) fog();
-    svParts.forEach((el, i) => { const t = part(at, 0.5 + i * 0.04, 0.78 + i * 0.04) * (1 - part(at, 1.45, 1.7)); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
+    svParts.forEach((el, i) => { const t = part(at, -0.5 + i * 0.03, -0.2 + i * 0.03) * (1 - part(at, 0.8, 0.95)); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 20}px)` : ""; });
     if (shut > 0) {
       // The whole photo is made smaller and cut to the tile's shape. Changing its size instead would draw it again every frame.
       const k = keyBox, w = mix(vw, k.width, shut), h = mix(vh, k.height, shut), s = Math.max(w / vw, h / vh), cutX = (vw * s - w) / 2, cutY = (vh * s - h) / 2;
       Object.assign(svBox.style, { transformOrigin: "0 0", transform: `translate(${k.left * shut - cutX}px,${k.top * shut - cutY}px) scale(${s})`, clipPath: `inset(${cutY / s}px ${cutX / s}px round ${(20 * Math.min(1, shut * 3)) / s}px)` });
-    } else Object.assign(svBox.style, { transformOrigin: "", transform: clear < 1 ? `scale(${1 + (1 - clear) * 0.12})` : "", clipPath: "" });
+    } else Object.assign(svBox.style, { transformOrigin: "", transform: clear < 1 ? `scale(${1 + (1 - clear) * 0.06})` : "", clipPath: "" });
     svBox.style.setProperty("--shade", 1 - shut); C.pin.style.setProperty("--skirt", 1 - clamp(shut * 4));
-    sv.classList.toggle("is-off", shut > 0.1 || clear < 0.3); feel.classList.toggle("is-off", inn < 0.5);
+    sv.classList.toggle("is-off", shut > 0.1 || at < -0.35); feel.classList.toggle("is-off", inn < 0.5);
     tiles.forEach((el, i) => { el.style.transform = inn < 1 ? `translate(${arch[i][0] * (1 - inn)}px,${arch[i][1] * (1 - inn)}px) scale(${mix(0.4, 1, inn)})` : ""; el.style.opacity = clamp(inn * 2); });
-    after.forEach((el, i) => { const t = part(at, 2.1 + i * 0.1, 2.4 + i * 0.1); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 30}px)` : ""; });
+    after.forEach((el, i) => { const t = part(at, 1.2 + i * 0.06, 1.45 + i * 0.06); el.style.opacity = t; el.style.transform = t < 1 ? `translateY(${(1 - t) * 20}px)` : ""; });
   }
-
   /* Keyboard focus inside a layer that is not on screen brings that layer up. */
-  const reach = [[exp, B, 0.1], [map, B, 2.1], [sv, C, 1.7], [feel, C, 3.3]];
+  const reach = [[exp, B, 0], [map, B, 1.3], [sv, C, 0.1], [feel, C, 1.6]];
   document.addEventListener("focusin", (e) => { if (!moving() || !e.target.matches(":focus-visible")) return; for (const [layer, s, at] of reach) if (layer?.contains(e.target) && layer.classList.contains("is-off")) scrollTo({ top: scrollY + s.el.getBoundingClientRect().top + at * vh, behavior: "instant" }); });
   // Scrolling inside the pinned layers must never shift them.
   [B, C].forEach((s) => s?.pin.addEventListener("scroll", () => { s.pin.scrollTop = 0; s.pin.scrollLeft = 0; }));
 
-  /* ---------- Scrolling comes to rest on a section, never halfway between two ---------- */
-  const stops = () => [[A, 0], [B, 0.1], [B, 2.1], [C, 1.7], [C, 3.3]].filter(([s]) => s).map(([s, at]) => Math.round(s.el.getBoundingClientRect().top + scrollY + at * vh));
-  let rest = 0, way = 0, lastY = scrollY, glideTo = null, touching = false;
-  function settle() {
-    rest = 0;
-    if (!moving() || touching || glideTo || document.activeElement?.matches?.("input, textarea, select") || $(".hp-searching") || document.body.classList.contains("nav-open")) return;
-    const list = stops(), y = scrollY, end = list[list.length - 1];
-    if (y <= list[0] || y >= end - 2) return;
-    let i = 0; while (i < list.length - 1 && list[i + 1] <= y) i++;
-    const a = list[i], b = list[i + 1], near = vh * 0.06;
-    if (y - a < 3 || b - y < 3) return;
-    const to = way >= 0 ? (y - a > near ? b : a) : b - y > near ? a : b;
-    const from = y, span = Math.abs(to - from), ms = Math.max(420, Math.min(1500, (span / vh) * 760)), t0 = performance.now();
-    glideTo = to; let expect = from;
-    const step = (now) => {
-      // Anything that moves the page other than this glide is the visitor: let go at once.
-      if (glideTo === null || Math.abs(scrollY - expect) > 4) { glideTo = null; return; }
-      const t = Math.min(1, (now - t0) / ms), k = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      expect = Math.round(from + (to - from) * k); scrollTo({ top: expect, behavior: "instant" }); expect = scrollY;
-      if (t < 1) requestAnimationFrame(step); else glideTo = null;
-    };
-    requestAnimationFrame(step);
-  }
-  const letGo = () => { glideTo = null; };
-  addEventListener("wheel", letGo, { passive: true }); addEventListener("keydown", letGo);
-  addEventListener("touchstart", () => { touching = true; letGo(); clearTimeout(rest); }, { passive: true });
-  for (const name of ["touchend", "touchcancel"]) addEventListener(name, () => { touching = false; clearTimeout(rest); rest = setTimeout(settle, 220); }, { passive: true });
-  addEventListener("scroll", () => { const y = scrollY; if (y !== lastY) { if (glideTo === null) way = y > lastY ? 1 : -1; lastY = y; } if (glideTo !== null) return; clearTimeout(rest); rest = setTimeout(settle, 170); }, { passive: true });
+  // The page stops where the visitor stops: nothing here scrolls it, except an explicit jump to a section.
 
   /* ---------- One clock, asleep when nothing moves ---------- */
   let frame = 0, last = 0, still = 0, jump = true;
@@ -393,9 +375,8 @@
     const dt = Math.min(50, now - (last || now)); last = now;
     // Read first, before anything is written, so the page is laid out once a frame.
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
-    const gap = real - soft;
-    soft = jump || Math.abs(gap) < 0.4 || Math.abs(gap) > vh * 1.5 ? real : soft + gap * (1 - Math.exp(-dt / glide)); jump = false;
-    let alive = strips.some((s) => s.seen) || soft !== real;
+    jump = false;
+    let alive = strips.some((s) => s.seen);
     runStrips(now, dt);
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
