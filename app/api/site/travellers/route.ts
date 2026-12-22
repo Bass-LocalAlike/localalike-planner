@@ -5,33 +5,49 @@ import { ContentError } from "@/lib/website/model";
 import { privateHeaders, today } from "@/lib/website/requests";
 import { publicSite } from "@/lib/website/store";
 import { travellerOf } from "@/lib/website/traveller";
-import { TRAVELLERS, renderTravellerForm, type TravellerNotice } from "@/lib/website/traveller-form";
-import { deleteTravellers, readTravellers, saveTravellers, travellerOrder, travellersOpen, typedTravellers, validateTravellers, type TravellerForm, type TravellerOrder } from "@/lib/website/travellers";
+import { TRAVELLERS, renderJoinClosed, renderTravellerForm, renderTravellerJoin, type GroupLinks, type JoinNotice, type TravellerNotice } from "@/lib/website/traveller-form";
+import { MAX_TRAVELLERS, createTravellerLink, deleteTravellers, linkOrder, linkToken, linkedNames, ownerView, readTravellers, revokeTravellerLink, saveLinkedPerson, saveTravellers, travellerLinks, travellerOrder, travellersOpen, typedTravellers, validatePerson, validateTravellers, withLinked, type Person, type TravellerForm, type TravellerOrder } from "@/lib/website/travellers";
 
 export const dynamic = "force-dynamic";
 const go = (location: string) => new Response(null, { status: 303, headers: { ...privateHeaders, Location: location } });
 const baseOf = (request: Request) => (isSiteHost((request.headers.get("host") || "").split(":")[0].toLowerCase()) ? "" : "/site");
 const cookie = (request: Request, name: string) => new RegExp(`(?:^|;\\s*)${name}=([a-z]+)`).exec(request.headers.get("cookie") || "")?.[1];
 
-async function show(request: Request, order: TravellerOrder, lang: string | null, notice: TravellerNotice, typed?: TravellerForm) {
-  const [{ site }, saved] = await Promise.all([publicSite(), readTravellers(order.id)]), url = new URL(request.url);
+const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Referrer-Policy": "no-referrer", "Content-Type": "text/html;charset=utf-8" } });
+async function context(request: Request, lang: string | null, queryBase: string) {
+  const { site } = await publicSite(), url = new URL(request.url);
   const code = resolveLanguage(lang, cookie(request, "la_site_lang"), request.headers.get("accept-language"), site.settings);
-  const html = renderTravellerForm(
-    { site, base: baseOf(request), today: today(), indexable: false, origin: url.origin, lang: code, thai: code === "th", queryBase: new URLSearchParams({ order: order.id }).toString() },
+  return { site, base: baseOf(request), today: today(), indexable: false, origin: url.origin, lang: code, thai: code === "th", queryBase };
+}
+async function show(request: Request, order: TravellerOrder, lang: string | null, notice: TravellerNotice, typed?: TravellerForm, fresh?: string) {
+  const [ctx, saved] = await Promise.all([context(request, lang, new URLSearchParams({ order: order.id }).toString()), readTravellers(order.id)]);
+  // Group links belong to the one who made the booking; a booking added with its number and email gets none.
+  const group: GroupLinks | undefined = order.claimed ? undefined : { list: await travellerLinks(order.id), names: linkedNames(saved), fresh: fresh && `${ctx.origin}${ctx.base}${TRAVELLERS}?join=${fresh}` };
+  const page = renderTravellerForm(ctx,
     // A booking added with its number and email can be filled in, but what was sent before is not shown there.
-    order, { form: typed || (order.claimed ? null : saved), stored: !!saved, notice, locked: !!order.claimed && !!saved },
+    // The owner sees travellers' own entries by name only, never their food or health notes.
+    order, { form: typed || (order.claimed ? null : ownerView(saved)), stored: !!saved?.people.some((p) => !p.link), notice, locked: !!order.claimed && !!saved, group },
   );
-  return new Response(html, { status: notice === "invalid" ? 400 : 200, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
+  return html(page, notice === "invalid" ? 400 : 200);
+}
+async function join(request: Request, token: string, lang: string | null, notice: JoinNotice, typed?: Person) {
+  const trip = await linkOrder(token), ctx = await context(request, lang, "");
+  if (!trip) return html(renderJoinClosed(ctx), 410);
+  const mine = typed || (await readTravellers(trip.id))?.people.find((p) => p.link === trip.link) || null;
+  return html(renderTravellerJoin(ctx, trip, token, { person: mine, notice }), notice === "invalid" ? 400 : 200);
 }
 
 /** Stripe returns here after payment; My trips links here until the day before the trip. */
 export async function GET(request: Request) {
-  const query = new URL(request.url).searchParams, id = query.get("order") || "", thanks = `${baseOf(request)}/booking/success${/^LA-\d{6}-[0-9A-F]{8}$/.test(id) ? "?order=" + id : ""}`;
+  const query = new URL(request.url).searchParams, id = query.get("order") || "";
+  // A traveller's own link: no booking cookie needed, and nothing about the booking's owner.
+  if (query.has("join")) { try { return await join(request, linkToken(query.get("join")), query.get("lang"), ""); } catch { return new Response("This page could not be loaded. Try again.", { status: 503, headers: privateHeaders }); } }
+  const thanks = `${baseOf(request)}/booking/success${/^LA-\d{6}-[0-9A-F]{8}$/.test(id) ? "?order=" + id : ""}`;
   try {
     const order = await travellerOrder(travellerOf(request), id), notice = query.get("notice");
     // Without this device's cookie, or once the form is closed, the plain thank-you page still answers.
     if (!order || !travellersOpen(order)) return go(thanks);
-    return await show(request, order, query.get("lang"), notice === "saved" || notice === "deleted" ? notice : "");
+    return await show(request, order, query.get("lang"), notice === "saved" || notice === "deleted" || notice === "link-off" ? notice : "");
   } catch { return go(thanks); }
 }
 export async function POST(request: Request) {
@@ -39,18 +55,34 @@ export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") || Number(request.headers.get("content-length")) > 200_000) return new Response("Invalid form", { status: 400, headers: privateHeaders });
   try {
     const form = await request.formData(), id = String(form.get("order") || ""), lang = /^[a-z]{2}$/.exec(String(form.get("lang") || ""))?.[0] || "";
+    if (form.has("join")) {
+      const token = linkToken(String(form.get("join"))), trip = await linkOrder(token);
+      if (!trip) return await join(request, token, lang, "");
+      let person: Person;
+      try { person = validatePerson(form); } catch (error) {
+        if (error instanceof ContentError) return await join(request, token, lang, "invalid", { first: String(form.get("first") || "").slice(0, 80), last: String(form.get("last") || "").slice(0, 80), diet: String(form.get("diet") || "").slice(0, 300), health: String(form.get("health") || "").slice(0, 300) });
+        throw error;
+      }
+      await saveLinkedPerson(trip.id, trip.link, person);
+      return await join(request, token, lang, "saved");
+    }
     const order = await travellerOrder(travellerOf(request), id);
     if (!order || !travellersOpen(order)) return go("/my-trips");
     const back = (notice: string) => go(`${TRAVELLERS}?${new URLSearchParams({ order: order.id, notice, ...(lang && lang !== "en" ? { lang } : {}) })}`);
     // A booking added by its number and email can be filled in once. What is there is never shown, replaced or deleted from it.
     if (order.claimed && (await readTravellers(order.id))) return await show(request, order, lang, "");
     if (form.get("action") === "delete") { await deleteTravellers(order.id); return back("deleted"); }
+    if (form.get("action") === "link-new") { const made = order.claimed ? null : await createTravellerLink(order.id); return made ? await show(request, order, lang, "", undefined, made.token) : await show(request, order, lang, "link-full"); }
+    if (form.get("action") === "link-off") { if (!order.claimed) await revokeTravellerLink(order.id, String(form.get("link") || "")); return back("link-off"); }
     let data: TravellerForm;
     try { data = validateTravellers(form); } catch (error) {
       if (error instanceof ContentError) return await show(request, order, lang, "invalid", typedTravellers(form));
       throw error;
     }
-    await saveTravellers(order.id, data, extrasNote(form));
+    // Travellers' own entries stay as they sent them; the owner's form only carries the owner's rows.
+    const all = withLinked(data, await readTravellers(order.id));
+    if (all.people.length > MAX_TRAVELLERS) return await show(request, order, lang, "invalid", typedTravellers(form));
+    await saveTravellers(order.id, all, extrasNote(form));
     return back("saved");
   } catch { return new Response("Traveller details could not be saved. Go back and try again.", { status: 503, headers: privateHeaders }); }
 }

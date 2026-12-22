@@ -6362,3 +6362,66 @@ html:not(.scrolled) body:not(.landing) .mast::before {
     display: none;
   }
 }
+
+/* Group traveller links, under the trip on the traveller-details page. */
+.group-links {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line, #e6e2dc);
+}
+.group-links h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.group-links > p {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.group-links ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.group-links li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line, #e6e2dc);
+}
+.group-links li > span {
+  display: grid;
+  min-width: 0;
+}
+.group-links li small {
+  opacity: 0.7;
+}
+.group-fresh {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--brand, #ee7b62) 10%, transparent);
+}
+.group-fresh p {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+.group-copy {
+  display: flex;
+  gap: 8px;
+}
+.group-copy input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #e6e2dc);
+  border-radius: 8px;
+  background: #fff;
+}
