@@ -605,7 +605,7 @@ async function test() {
       assert.ok(!(await (await form(device)).text()).includes(token),"the link is never shown again")
       assert.ok(!JSON.stringify(db.prepare("SELECT * FROM website_traveller_links").all()).includes(token),"only a hash of the link is stored")
       assert.equal((await send(stranger,[["action","link-new"]])).headers.get("location"),"/my-trips","someone else cannot make links")
-      const opened=await joinPage(token);assert.equal(opened.status,200);assert.equal(opened.headers.get("referrer-policy"),"no-referrer")
+      const opened=await joinPage(token);assert.equal(opened.status,200);assert.notEqual(opened.headers.get("referrer-policy"),"no-referrer","no-referrer would make browsers post the form with Origin: null")
       const shown=await opened.text();assert.ok(shown.includes("Your traveller details")&&!shown.includes("payer@example.invalid")&&!shown.includes("Asthma")&&!shown.includes(paid),"the link shows only the trip")
       assert.equal((await joinSend(token,[["first","Cy"],["last","Kim"]])).status,400,"agreement is required")
       assert.ok((await (await joinSend(token,[["first","Cy"],["last","Kim"],["diet","Vegan"],["health","Diabetes"],["agree","yes"]])).text()).includes("Your details are in"))
