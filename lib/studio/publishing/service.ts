@@ -11,7 +11,8 @@ import {readPublishingDestination} from '../destination-store';
 import {directDestination,videoFormat} from '../destinations';
 import {advancePublishing,facebookVideoReceipt} from './engine';
 import {publishingAccounts,publishingPage,metaPublishPost,MetaPublishingError} from './meta';
-import {publishingMediaUrl,verifyPublishingVideo} from './media';
+import {MAX_PIXELS} from './jpeg';
+import {publishingCopyReady,publishingJpeg,publishingMediaUrl,verifyPublishingVideo} from './media';
 import {claimPublishingJob,getPublishingJob,listPublishingJobs,publishingDb,updatePublishingJob} from './database';
 import {validateDraft,livePostUrl,type PublishingDraft,type PublishingPayload,type PublishingJob} from './model';
 export async function publishingAccess(content:string,write=false,actor?:string){
@@ -42,6 +43,11 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
  for(const draft of drafts){
   const graphics=validateDraft(draft,creative.state,options?.video);
   if(options?.video)await verifyPublishingVideo(content,graphics[0]);
+  else for(const g of graphics){
+   // Checked again, from the file itself, by the scheduled preflight; this refuses the known problems before approval.
+   if(/\.webp$/i.test(g.name)||/\.webp$/i.test(g.original))throw new CreativeError('WebP images cannot be published automatically. Replace them with PNG or JPEG.',422);
+   if(g.width&&g.height&&g.width*g.height>MAX_PIXELS)throw new CreativeError('An image is '+g.width+'×'+g.height+'. Export images at 3000×3000 or smaller for publishing.',422);
+  }
   const page=await publishingPage(draft.pageId,draft.platform,true);
   const existingUrl=value(table,record,linkField(draft.platform)).trim();
   if(existingUrl&&!(options?.destinationId&&await otherReceipt(content,draft.platform,existingUrl,options.destinationId)))throw new CreativeError('This content already has a live '+draft.platform+' link. Review it before creating another post.');
@@ -81,11 +87,24 @@ async function validateSnapshot(job:PublishingJob,access:Awaited<ReturnType<type
    const existingUrl=value(access.data.tables.Planner!,access.record,linkField(job.payload.platform)).trim();
    if(existingUrl&&!(job.payload.destinationId&&await otherReceipt(content,job.payload.platform,existingUrl,job.payload.destinationId)))throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
 }
-export async function checkSchedule(job:PublishingJob){
+/**
+ * The scheduled preflight: approval, source snapshot, a live Meta permission check, and the media Meta will download.
+ * A request that has to make a publishing JPEG does only that (one image, inside the Worker's CPU limit) and reports
+ * 'warming'; the scheduler asks again a minute later. Once every image is ready the full check runs, so a conversion
+ * or permission problem fails here, hours before the post is due.
+ */
+export async function checkSchedule(job:PublishingJob):Promise<'validated'|'warming'>{
  if(job.status!=='ready'||!job.payload.scheduledAt||!job.payload.approvedBy)throw new CreativeError('No scheduled review.',409);
+ if(!job.payload.video)for(const graphic of job.payload.graphics){
+  if(await publishingCopyReady(job.contentId,graphic))continue;
+  await publishingJpeg(job.contentId,graphic);
+  return 'warming';
+ }
  const access=await publishingAccess(job.contentId,true,job.payload.approvedBy);
  await validateSnapshot(job,access,job.payload.approvedBy);
  await publishingPage(job.payload.pageId,job.payload.platform,true);
+ if(job.payload.video)await verifyPublishingVideo(job.contentId,job.payload.graphics[0]);
+ return 'validated';
 }
 export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string,scheduled=false):Promise<PublishingJob>{
  const initial=await getPublishingJob(id);
