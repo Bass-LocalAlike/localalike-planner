@@ -77,7 +77,9 @@ export async function GET(req: NextRequest) {
   // The booking form asks for these to fill in a returning visitor's name, email and phone.
   if (query.has("contact")) return Response.json((p && (await travellerDetails(p))) || {}, { headers: privateHeaders });
   const view = query.get("view");
-  return page(req, p, view === "booking" || view === "details" ? view : "upcoming");
+  // Home is the landing page; links to a list page (pagination, older bookmarks) still name "upcoming".
+  if (view === "booking" || view === "details" || view === "upcoming") return page(req, p, view);
+  return page(req, p, view === "history" || query.has("page") ? "upcoming" : "home");
 }
 export async function POST(req: NextRequest) {
   if (req.headers.get("origin") !== new URL(req.url).origin)

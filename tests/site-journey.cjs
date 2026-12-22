@@ -423,14 +423,14 @@ async function test() {
   assert.ok(two.includes("4 / 5 interested")&&two.includes("Payment received"))
   db.exec("DELETE FROM website_requests WHERE profile IN ('"+visitor+"','"+"c".repeat(32)+"')")
   // Paid bookings, history and saved details belong to one device cookie.
-  const own="d".repeat(32), open=async(p,q="")=>{const r=new Request(origin+"/"+q);r.cookies={get:()=>({value:p})};return client.GET(r)}
+  const own="d".repeat(32), open=async(p,q="?view=upcoming")=>{const r=new Request(origin+"/"+q);r.cookies={get:()=>({value:p})};return client.GET(r)}
   const traveller=load(path.resolve("lib/website/traveller.ts"))
-  assert.equal(cards(await (await open(own)).text()),0)
+  assert.equal(cards(await (await open(own,"?view=upcoming")).text()),0)
   const claim=(number,email,p=own)=>post({action:"claim",order:number,email},p)
   assert.match((await claim(order,"wrong@example.invalid")).headers.get("location"),/notice=missing/)
-  assert.equal(cards(await (await open(own)).text()),0,"a wrong email never opens a booking")
+  assert.equal(cards(await (await open(own,"?view=upcoming")).text()),0,"a wrong email never opens a booking")
   assert.match((await claim(order.toLowerCase()," Order@Example.invalid ")).headers.get("location"),/notice=added/)
-  const claimed=await (await open(own)).text()
+  const claimed=await (await open(own,"?view=upcoming")).text()
   assert.ok(cards(claimed)===1&&claimed.includes(order)&&claimed.includes("Payment received"))
   assert.equal(await traveller.travellerDetails(own),null,"a claimed booking does not reveal its phone or email")
   assert.ok(!claimed.includes("order@example.invalid")&&!claimed.includes("0812345678"))
@@ -440,7 +440,7 @@ async function test() {
   await orders.createOrder(old,trip,{quantity:1,unitAmount:10000,amount:10000,currency:"thb",travelDate:"2000-01-02",optionLabel:"2 January 2000"},{name:"Owner",email:"own@example.invalid",phone:"0899999999",note:""})
   await traveller.linkOrder(own,old)
   // One list holds trips ahead and trips that are over; a booking opens on its own page, for its owner only.
-  assert.ok((await (await open(own)).text()).includes(old))
+  assert.ok((await (await open(own,"?view=upcoming")).text()).includes(old))
   {const one=await (await open(own,"?view=booking&id="+old)).text();assert.ok(one.includes(old)&&one.includes("Booked on")&&one.includes("own@example.invalid"))
   const other=await open("e".repeat(32),"?view=booking&id="+old);assert.ok(other.status===303||!(await other.text()).includes("own@example.invalid"))}
   assert.ok((await (await open(own,"?view=history")).text()).includes(old))
@@ -504,6 +504,8 @@ async function test() {
       const orderOf=id=>db.prepare("SELECT * FROM website_orders WHERE id=?").get(id), base=globalThis.fetch
       const r=await pay(), mine=r.headers.get("set-cookie").split(";")[0].split("=")[1], id=db.prepare("SELECT id FROM website_orders ORDER BY rowid DESC LIMIT 1").get().id
       assert.ok((await (await open(mine)).text()).includes("Pay now"),"a booking waiting for payment offers to pay")
+      {const home=await (await open(mine,"?")).text();assert.ok(home.includes("My Local Alike")&&home.includes("Your next adventure")&&home.includes("Needs attention")&&home.includes("Waiting for payment")&&home.includes("Pay now"),"Home leads with the next trip and the payment it waits for")
+      const stranger=await (await open("7".repeat(32),"?")).text();assert.ok(!stranger.includes("Needs attention")&&!stranger.includes(id),"another visitor's Home shows none of it")}
       let closes="open";const created=[]
       globalThis.fetch=async(url,init)=>{const u=String(url);if(u.endsWith("/checkout/sessions")){created.push(init.headers["Idempotency-Key"]);return Response.json({id:"cs_test_again"+created.length,url:"https://checkout.stripe.com/c/pay/again"+created.length})}if(u.endsWith("/expire"))return closes==="closed"?Response.json({status:"expired"}):Response.json({error:{}},{status:400});return Response.json({status:closes==="paid"?"complete":"open"})}
       assert.equal(await repay(id,"f".repeat(32)),"pay-missing","someone else's booking cannot be paid from here")
@@ -513,7 +515,9 @@ async function test() {
       closes="closed";assert.equal(await repay(id,mine),"https://checkout.stripe.com/c/pay/again1")
       assert.equal(orderOf(id).stripe_session,"cs_test_again1");assert.equal(orderOf(id).payment,"pending");assert.notEqual(created[0],"checkout-"+id,"a new page is a new Stripe request, not a replay of the first")
       db.prepare("UPDATE website_orders SET payment='failed' WHERE id=?").run(id);assert.ok((await (await open(mine)).text()).includes("Pay again"),"a failed payment offers to pay again")
+      assert.ok((await (await open(mine,"?")).text()).includes("Payment needed to keep this booking"),"a failed payment for a trip ahead is on Home")
       db.prepare("UPDATE website_orders SET payment='paid' WHERE id=?").run(id);assert.equal(await repay(id,mine),"pay-paid");assert.ok(!(await (await open(mine)).text()).includes("Pay again"))
+      {const home=await (await open(mine,"?")).text();assert.ok(!home.includes("Pay again")&&!home.includes("Payment needed")&&home.includes("Payment received"),"a paid trip asks for no payment on Home")}
       db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled' WHERE id=?").run(id);assert.equal(await repay(id,mine),"pay-closed");assert.equal(created.length,1)
       globalThis.fetch=base
     }
