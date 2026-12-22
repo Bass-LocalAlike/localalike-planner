@@ -99,12 +99,18 @@ const historical=()=>({items:[
 exports.handle=(pathname,params)=>{
  if(pathname==='/api/assignments'){
   if(params.get('mode')==='context')return context();
+  const isDone=r=>['declined','withdrawn'].includes(r.state)||['Done','Cancelled'].includes(r.currentTask?.status||'');
+  const counted=r=>({...listed(r),messageCount:(r.__history||[]).filter(e=>['prepare','respond','follow_up','decline'].includes(e.action)).length,fileCount:r.id.charCodeAt(r.id.length-1)%3});
+  if(params.get('mode')==='workspace')return {requests:ALL.filter(r=>!isDone(r)).sort(byUpdated).map(counted),truncated:false,context:context()};
+  if(params.get('view')==='completed')return {requests:ALL.filter(isDone).sort(byUpdated).map(counted),nextCursor:null};
   if(params.has('id')){const found=ALL.find(r=>r.id===params.get('id'));return found?{request:full(found)}:{__status:404,body:{error:'Request unavailable.'}};}
   const view=params.get('view');if(params.has('view')&&!['sent','incoming'].includes(view))return {__status:400,body:{error:'Choose a valid request view.'}};
   if(params.has('beforeAt'))return {requests:[],nextCursor:null};
   if(view==='incoming'){if(params.has('department')&&params.get('department')!=='marketing')return {__status:403,body:{error:'This department inbox is unavailable for your account.'}};return {requests:INCOMING.slice().sort(byUpdated).map(listed),nextCursor:null};}
   return {requests:SENT.slice().sort(byUpdated).map(listed),nextCursor:null};
  }
+ if(pathname==='/api/assignments/files')return params.has('request')?{files:params.get('request').endsWith('1')?[{key:'work-request/x/1',name:'brief-reference.pdf',size:182000,type:'application/pdf',owner:ME.email,at:new Date(Date.now()-86400000).toISOString(),url:'#'}]:[]}:{__status:404,body:{error:'File unavailable.'}};
+ if(pathname==='/api/private-uploads')return {enabled:true};
  if(pathname==='/api/work/ownership'&&params.get('view')==='sent')return historical();
  if(pathname==='/api/work/coordination')return coordination();
  if(pathname==='/api/work'&&(params.get('scope')||'personal')==='personal'&&['followups','review'].includes(params.get('attention')))return attentionFeed(params.get('attention'));
