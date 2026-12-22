@@ -76,7 +76,7 @@ export function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/api/") || pathname === "/mcp") {
     // The website's own API answers only where the website is; the old address keeps the one Google return path.
-    if (pathname.startsWith("/api/site/") && !SITE_HOSTS.has(host) && !LOCAL_HOSTS.has(host) && !(host === PLANNER_HOST && pathname === "/api/site/google")) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+    if (pathname.startsWith("/api/site/") && !SITE_HOSTS.has(host) && !LOCAL_HOSTS.has(host) && !(host === PLANNER_HOST && (pathname === "/api/site/google" || pathname === "/api/site/survey" || pathname.startsWith("/api/site/survey/")))) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     const response = guardApi(request, host, pathname) || NextResponse.next();
     response.headers.set("X-Content-Type-Options", "nosniff");
     response.headers.set("Strict-Transport-Security", SECURITY_HEADERS["Strict-Transport-Security"]);

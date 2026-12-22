@@ -97,6 +97,13 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   const cancel = (id: string) => `<details class="cancel-trip"><summary>${t("Cancel booking", "ยกเลิกการจอง")}</summary><div><p>${t("Cancel this booking? This cannot be undone. Nothing has been charged.", "ต้องการยกเลิกการจองนี้ใช่ไหม ยกเลิกแล้วย้อนกลับไม่ได้ และยังไม่มีการเก็บเงิน")}</p>${form("cancel", `<input type="hidden" name="id" value="${esc(id)}"><button class="btn btn-brand">${t("Yes, cancel it", "ยืนยันยกเลิก")}</button>`)}</div></details>`;
   /** For a booking that is over and was never paid: it leaves the list, with a question first. */
   const remove = (id: string) => `<details class="cancel-trip"><summary>${t("Remove from my list", "ลบรายการนี้")}</summary><div><p>${t("Remove this booking from your list? It was not paid for. This cannot be undone.", "ต้องการลบรายการนี้ออกจากรายการของคุณใช่ไหม รายการนี้ไม่ได้ชำระเงิน ลบแล้วย้อนกลับไม่ได้")}</p>${form("remove", `<input type="hidden" name="id" value="${esc(id)}"><button class="btn btn-brand">${t("Yes, remove it", "ยืนยันลบ")}</button>`)}</div></details>`;
+  /** From 00:00 Bangkok on the trip date the survey page is the authority on whether feedback is still open. */
+  const feedback = (order: { id: string; payment: string; handling?: string; day: string }) => {
+    const day = order.day, now = today(), until = validDay(day) ? new Date(Date.parse(day + "T00:00:00Z") + 37 * 86400_000).toISOString().slice(0, 10) : "";
+    if (order.handling === "cancelled" || !["paid", "review"].includes(order.payment) || !day || day > now || now > until) return "";
+    const to = link(ctx, "/survey/trip/" + encodeURIComponent(order.id));
+    return `<a class="btn btn-brand" href="${to}${lang ? "?" + lang.slice(1) : ""}">${t("Give feedback", "ให้ความคิดเห็น")}</a><a class="btn btn-soft" href="${to}?qr=1${lang}">${t("Show QR for my group", "แสดง QR ให้กลุ่ม")}</a>`;
+  };
   function row(item: TravellerTrip) {
     const past = item.past;
     if (item.source === "order") {
@@ -109,7 +116,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
         : gone ? [["Travelled", "เดินทางแล้ว"], "good", "", 3]
         : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]
         : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2];
-      return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: (o.own && !gone && o.handling !== "cancelled" && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0 ? payAgain(o.id, o.payment === "pending") : "") + travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
+      return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: (o.own && !gone && o.handling !== "cancelled" && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0 ? payAgain(o.id, o.payment === "pending") : "") + travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent) + feedback({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
     }
     const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
     const [status, tone, done]: [Step, Tone, number] =

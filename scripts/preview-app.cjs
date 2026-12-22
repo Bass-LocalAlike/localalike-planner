@@ -74,6 +74,7 @@ http.createServer(async(req,res)=>{
    if(req.method!=='GET'&&req.method!=='HEAD'){req.resume();return json(res,403,{error:'Preview: writes are disabled'});}
    const result=fixtures.handle(pathname,url.searchParams);
    if(result===undefined)return json(res,404,{error:'Preview: no synthetic data for this page'});
+   if(result&&result.__file){const file=path.join(root,'public',result.__file);if(file.startsWith(path.join(root,'public'))&&fs.existsSync(file))return send(res,200,TYPES[path.extname(file).toLowerCase()]||'application/octet-stream',fs.readFileSync(file));return send(res,404,'text/plain','Not found');}
    return json(res,result&&result.__status||200,result&&result.__status?result.body:result);
   }
   if(pathname==='/bundle.js'){const build=await rebuild();return send(res,200,'text/javascript',build.ok?fs.readFileSync(path.join(outdir,'bundle.js')):errorScript(build.error));}

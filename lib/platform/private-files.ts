@@ -5,7 +5,7 @@ export type PrivateBlobPort={
  get:(url:string)=>Promise<{body:ReadableStream<Uint8Array>;size:number}|null>;
  remove:(url:string)=>Promise<void>;
 };
-function checkKey(key:string){if(!/^(ugc-evidence|sales-itinerary|studio-assets|external-review|kpi-proof)\/[A-Za-z0-9%_./-]+$/.test(key)||key.split('/').includes('..'))throw Error('Invalid private object key.');}
+function checkKey(key:string){if(!/^(ugc-evidence|sales-itinerary|studio-assets|external-review|kpi-proof|survey-media)\/[A-Za-z0-9%_./-]+$/.test(key)||key.split('/').includes('..'))throw Error('Invalid private object key.');}
 function privateUrl(value:string){const u=new URL(value);if(u.protocol!=='https:'||!u.hostname.endsWith('.private.blob.vercel-storage.com')||u.username||u.password)throw Error('A private Blob store is required.');return u.href;}
 /** Preserves application object keys and authorization metadata; never returns a Blob URL to a browser. */
 export class PrivateFiles {

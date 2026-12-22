@@ -1,6 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {oncePerDatabase} from '../once-per-database';
-import {OWNER_EMAIL} from '../owner-email';
+import {OWNER_EMAIL} from '../access';
 import {SurveyError,DEFAULT_TEMPLATES,cleanQuestions,availability,instanceId,validDate,bangkokDate,cleanAnswers,detectIssues,cleanReview,versionHash,publicName,metrics,completionRate,DEFAULT_ROUTING,CONSENT_VERSION,MEDIA_LIMIT,MEDIA_TYPES,REVIEW_STATES,PLACEMENTS,type Template,type TemplateKind,type Answers,type ResponseRow,type ReviewState,type PublicReview,type Availability} from './model';
 type DB=D1Database;
 const SCHEMA=[
@@ -95,6 +95,8 @@ export async function submitResponse(input:{instance:Instance;participant?:strin
  const d=await surveyDb(db);if(!/^[\w-]{16,80}$/.test(input.clientKey))throw new SurveyError('Refresh the page and try again.');
  // A retried submission (lost connection) returns the first result instead of a second response.
  const prior=await d.prepare('SELECT id FROM survey_responses WHERE client_key=?').bind(input.clientKey).first<{id:string}>();if(prior)return {id:prior.id,secret:'',repeated:true,issues:0};
+ // Always the stored departure: a manual open/close, cancellation or new date made since the page loaded wins.
+ input={...input,instance:(await readInstance(input.instance.id,d))||input.instance};
  const state=await instanceState(input.instance,d);if(state.state!=='active')throw new SurveyError(state.state==='hidden'?'This survey opens on the trip date.':'This survey is closed.',409);
  if(input.participant&&await hasResponded(input.instance.id,input.participant,d))throw new SurveyError('You have already shared feedback for this trip. Thank you!',409);
  const tpl=await readTemplate(input.instance.templateId,d),v=tpl?.versions.find(x=>x.version===input.instance.version);if(!v)throw new SurveyError('This survey is unavailable.',404);

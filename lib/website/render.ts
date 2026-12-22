@@ -11,6 +11,8 @@ import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
 import { PROVINCES, placesByProvince, provinceOf, type Place } from "./map";
 import { homeBody } from "./home-page";
+import { reviewCards } from "../surveys/reviews-html";
+import type { PublicReview } from "../surveys/model";
 import { CAMPAIGN_PAGES, campaignHtml } from "./campaign";
 // HTML for the public website. Pure string rendering: no React, no dashboard CSS, no auth.
 // Every value that comes from content is escaped here; links and images are re-checked.
@@ -53,6 +55,8 @@ export type RenderContext = {
   payments?: boolean;
   /** Trips whose online payment is switched off; they show their booking link or request form instead. */
   paymentOff?: string[];
+  /** Owner-approved, published traveller reviews for this page (Surveys & Insights). */
+  reviews?: PublicReview[];
 };
 export type Rendered = { status: number; html: string };
 
@@ -607,7 +611,7 @@ function tripDetail(
 <aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>${basis ? ` <span>${basis}</span>` : ""}` : "<b>สอบถามราคา</b>"}</p>${listed ? "" : options}
 ${box}
 <div class="book-ask">${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</div></aside></div>
-<section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
+${reviewCards(ctx.reviews || [], { thai: !!ctx.thai })}<section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
     .filter((t) => t.slug !== trip.slug && t.region && t.region === trip.region)
     .slice(0, 4)
     .map((t) => tripCard(ctx, t))
@@ -624,6 +628,13 @@ ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(funct
       image: photos[0],
     }),
   };
+}
+
+/** Every published traveller review, newest and featured first. */
+function travellerReviews(ctx: RenderContext): Rendered {
+  const t = (en: string, th: string) => (ctx.thai ? th : en);
+  const list = reviewCards(ctx.reviews || [], { thai: !!ctx.thai, heading: t("Stories from our travellers", "เรื่องเล่าจากนักเดินทาง"), showTrip: true, tripHref: (slug) => link(ctx, "/trips/p/" + slug) });
+  return { status: 200, html: layout(ctx, { title: t("Traveller reviews", "รีวิวจากนักเดินทาง"), description: t("Stories shared by people who travelled with Local Alike.", "เรื่องราวจากผู้ที่ร่วมเดินทางกับ Local Alike"), active: "stories", path: "/traveller-reviews", body: list || `<section class="block"><p>${t("Traveller stories will appear here soon.", "เรื่องเล่าจากนักเดินทางจะแสดงที่นี่เร็ว ๆ นี้")}</p></section>` }) };
 }
 
 /** Renders imported/edited block sections. Repeating photo+heading groups become a card grid. */
@@ -1002,6 +1013,7 @@ export function renderSite(
   }
   if (first === "booking" && second === "success" && segments.length === 2)
     return bookingSuccess(ctx, query);
+  if (first === "traveller-reviews" && !second) return travellerReviews(ctx);
   if (first === "update" && !second) return postsIndex(ctx, query);
   const topic = TOPICS.find((t) => TOPIC_PAGES[t].path === "/" + first);
   if (topic && !second) return postsIndex(ctx, query, topic);
