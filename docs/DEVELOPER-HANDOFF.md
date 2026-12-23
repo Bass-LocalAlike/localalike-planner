@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Project collaborators can create content again · 23 December 2026
+
+- **Problem:** a project collaborator who left Project on "Select…" when creating content was refused with "check your access". The server could not tell the project, so it skipped the project grant and fell back to page permissions.
+- **Fix:**
+  - New content from an account limited to exactly one project now belongs to that project (`grantWrite` in `lib/projects/grant-studio.ts`). Staff with wider access are unchanged.
+  - The project page pre-fills Project on new content.
+  - The content popup's empty name box is now visible without focus: placeholder "Name this content" and a dashed outline.
+- **Released 23 Dec 2026:** PR #518, main `6e222e6`, Worker version `80f6cd37-871e-434f-9a61-9d17c9f6b3b4` at 100%. Rollback: `863a8628-0d61-4326-98a6-b9ceefd847c7`.
+- **Checked after promotion, signed out:** pages 200, APIs 401, the live bundle contains the new placeholder, and a 75-second error tail was empty.
+- **Not yet confirmed:** the PRJ035 collaborator's real retry.
+
 ## Shared approval steps and workflow templates · 23 December 2026
 
 - **What it is:** approval is now a task type in the existing timeline. Studio Tasks has `+ Add step ▾` / `+ Insert step ▾` with Task, Approval request and From template.
