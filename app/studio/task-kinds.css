@@ -28,3 +28,8 @@
 .studio-record-item[data-task-kind=approval]:not(#task-kind-override){--calendar-chip-surface:var(--task-approval-surface);--studio-ready-surface:var(--task-approval-surface);--studio-category-tint:var(--task-approval-surface);background:var(--task-approval-surface)!important;color:var(--foreground);border:1px solid var(--task-approval-border)!important;box-shadow:inset 3px 0 0 var(--task-approval-strong)!important}
 .studio-record-item[data-task-kind=ai]:not(#task-kind-override){--calendar-chip-surface:#e5deff;--studio-ready-surface:#e5deff;--studio-category-tint:#e5deff;background:var(--task-ai-surface)!important;color:var(--foreground);border:1px solid var(--task-ai-border)!important;box-shadow:inset 3px 0 0 var(--task-ai-border)!important}
 .studio-calendar-title .task-kind-mark{margin-right:4px;vertical-align:-4px}
+
+/* Cancel dialogs: the open tasks a cancellation also cancels. */
+.studio-cascade-list{display:grid;gap:8px;font-size:14px}
+.studio-cascade-list ul{display:grid;gap:4px;max-height:220px;overflow:auto;margin:0;padding:8px 10px;list-style:none;border:1px solid var(--border);border-radius:10px;background:var(--muted)}
+.studio-cascade-list li{display:flex;align-items:center;min-height:26px;overflow-wrap:anywhere}

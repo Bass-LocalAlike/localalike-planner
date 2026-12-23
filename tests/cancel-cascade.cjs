@@ -57,7 +57,16 @@ const load = (file) => {
   assert.match(route, /if\(cancelsParent\(body\)[^\n]*cancelLinkedTasks\(call/);
   assert.ok(route.indexOf('cancelLinkedTasks(call') < route.indexOf('await evaluateAfterWrite('), 'tasks are cancelled before approval steps are re-evaluated');
   const editor = fs.readFileSync(path.join(__dirname, '../app/studio/record-editor.tsx'), 'utf8');
-  assert.match(editor, /including approval and AI tasks, is cancelled too/);
+  // Both cancel paths (Cancel Content, and a project's Status set to Cancelled) name the open tasks first.
+  assert.match(editor, /cancelled too<\/b>, including approval and AI tasks/);
+  assert.match(editor, /<DialogDescription>The content and its history will remain\. Your edits will also be saved\.<\/DialogDescription><\/DialogHeader>\{cascadeList\}/);
+  assert.match(editor, /if\(!cancelStatus&&!cascadeConfirmed\.current&&target\.record&&cancelsParent\(\{sheet:target\.source,id:target\.record\.id,changes\}\)&&activeTaskRows\.length\)\{setCascadeConfirm\(true\);return;\}/);
+  assert.match(editor, /Cancel it and \{activeTaskRows\.length\} task/);
+  // The result is reported after the background save: how many were cancelled, or that some are still open.
+  const queue = fs.readFileSync(path.join(__dirname, '../lib/save-queue.ts'), 'utf8');
+  assert.match(queue, /cancelledTaskIds:result\.cancelledTaskIds/); assert.match(queue, /cancelWarning:result\.cancelWarning/);
+  const provider = fs.readFileSync(path.join(__dirname, '../app/save-queue/provider.tsx'), 'utf8');
+  assert.match(provider, /Cancelled, but some tasks are still open/); assert.match(provider, /cancelled too/);
   assert.doesNotMatch(editor, /Linked tasks and KPI records keep their current state/);
   console.log('cancel cascade: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

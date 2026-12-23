@@ -45,6 +45,7 @@ import TaskDeadlineRow from './task-deadline-row';
 import {TaskKindMark} from './task-kind';
 import {ApprovalEditor,ApprovalReview,ApprovalStepInfo,ReassignDialog,StepMenu,TemplateDialog,approvalAction,useRecordApprovals,type StepTask} from './approval-step';
 import {TaskForAi,TaskForPerson} from './task-assign';
+import {cancelsParent} from '@/lib/studio/cancel-cascade';
 import {ShieldCheck} from 'lucide-react';
 import {stateLabel} from '@/lib/approvals/model';
 import {ContentDeadline,TaskDeadlineField,TaskDeadlineRule} from './publishing-schedule';
@@ -86,7 +87,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const [creatorDirty,setCreatorDirty]=useState(false);
  const [settingsDirty,setSettingsDirty]=useState(false);
  const [projectLinks,setProjectLinks]=useState<string[]>([]);
- const [financeDirty,setFinanceDirty]=useState(false),[financeVisited,setFinanceVisited]=useState(target.tab==='Budget');const financeSave=useRef<ProjectSectionSave|null>(null);
+ const [financeDirty,setFinanceDirty]=useState(false),[financeVisited,setFinanceVisited]=useState(target.tab==='Budget');const financeSave=useRef<ProjectSectionSave|null>(null);const cascadeConfirmed=useRef(false);
  const [projectSections,setProjectSections]=useState<ProjectSection[]>([...PROJECT_SECTIONS]);
  const settingsSave=useRef<ProjectSectionSave|null>(null);
  const teamSave=useRef<ProjectSectionSave|null>(null),creatorSave=useRef<ProjectSectionSave|null>(null);
@@ -168,7 +169,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const [linkingTask,setLinkingTask]=useState(false);
  const [groupAction,setGroupAction]=useState<{mode:'complete'|'cancel';requestId:string;rows:RecordRow[]}|null>(null);
  const [groupError,setGroupError]=useState('');
- const [cancelling,setCancelling]=useState(false),[dragTask,setDragTask]=useState('');
+ const [cancelling,setCancelling]=useState(false),[cascadeConfirm,setCascadeConfirm]=useState(false),[dragTask,setDragTask]=useState('');
  const liveDragOrder=useRef<string[]>([]);
  const dragPreview=useRef<HTMLElement|null>(null),pointerDrag=useRef<{id:string;x:number;y:number;pointerId:number;node:HTMLElement;active:boolean}|null>(null),taskList=useRef<HTMLElement|null>(null),taskRects=useRef(new Map<string,DOMRect>());
  const [previewOrder,setPreviewOrder]=useState<string[]|null>(null);
@@ -209,6 +210,9 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  if(target.parent){const ref=relationship(target.parent);changes[typeField]=ref.type;changes[refField]=ref.id;}
  if(cancelStatus)changes['Prior/Status']=cancelStatus;
  if(mark)changes[target.source==='Planner'?'Prior/Status':'Status']=target.source==='Planner'?'Posted':completionValue(table);
+ // Cancelling a project (or content) through its status cancels every open linked task: confirm first, naming them.
+ if(!cancelStatus&&!cascadeConfirmed.current&&target.record&&cancelsParent({sheet:target.source,id:target.record.id,changes})&&activeTaskRows.length){setCascadeConfirm(true);return;}
+ cascadeConfirmed.current=false;
  if(approvePost&&(!approvalPrompt||!isContentWorkspace||!target.record||!window.confirm(approvalPrompt)))return;
  if(!approvePost&&publishingDirty&&isContentWorkspace){
   setSaving(true);setError('');
@@ -336,6 +340,8 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
 
  const attachTaskControls=<>{linkingTask&&!!target.record&&data.permissions.Tracker?.edit&&!duplicate&&<><div className="studio-attach-task"><select aria-label="Link an existing task" value={existingTask} onChange={e=>setExistingTask(e.target.value)}><option value="">Link an existing task…</option>{taskTable?.rows.filter(row=>!taskRows.some(task=>task.id===row.id)).map(row=><option key={row.id} value={row.id}>{value(taskTable,row,'Task Description')} · {row.id}</option>)}</select><Button variant="outline" disabled={!existingTask||saving} onClick={()=>void attachExisting()}>Link task</Button></div></>}</>;
  const activeTaskRows=taskRows.filter(row=>taskTable&&!terminal(data,value(taskTable,row,'Status'),'Tracker'));
+ // Named in both cancel dialogs: exactly which open tasks the cancellation also cancels.
+ const cascadeList=activeTaskRows.length?<div className="studio-cascade-list"><p><b>{activeTaskRows.length} open task{activeTaskRows.length===1?' is':'s are'} cancelled too</b>, including approval and AI tasks. Finished tasks, KPI records{target.source==='Project'?' and the tasks of content under this project':''} stay as they are.</p><ul>{activeTaskRows.slice(0,8).map(row=><li key={row.id}><TaskKindMark row={row} size={18}/>{approvalFor(row.id)?.title||value(taskTable!,row,'Task Description')||row.id}</li>)}</ul>{activeTaskRows.length>8&&<p>and {activeTaskRows.length-8} more</p>}</div>:<p>No linked tasks are open, so no tasks change.</p>;
  const groupProtected=groupAction?.mode==='complete'&&groupAction.rows.some(row=>taskTable&&requiresExplicitTaskAction((task:RecordRow,name:string)=>value(taskTable,task,name),row));
  const startGroup=(mode:'complete'|'cancel')=>{if(changed||hasChildChanges){setError('Save your task and record edits before changing the group.');return;}setGroupError('');setGroupAction({mode,rows:[...taskRows],requestId:crypto.randomUUID()});};
  const saveGroup=async()=>{if(!entry||!groupAction||!taskTable||groupProtected||taskBusy)return;setTaskBusy('group');setGroupError('');try{
@@ -423,8 +429,9 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  {notification&&<ReminderDialog task={notification.task} waiting={notification.waiting} onClose={()=>setNotification(null)} onSent={at=>setLastNotified(current=>({...current,[notification.task.record.id]:at}))}/>}
  {groupAction&&<Dialog open onOpenChange={open=>{if(!open&&!taskBusy)setGroupAction(null);}}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>{groupAction.mode==='complete'?'Complete':'Cancel'} remaining tasks?</DialogTitle><DialogDescription>Only active linked tasks change. Completed and cancelled history stays intact. The parent record's status and publishing remain separate.</DialogDescription></DialogHeader><ul>{groupAction.rows.filter(row=>taskTable&&!terminal(data,value(taskTable,row,'Status'),'Tracker')).map(row=><li key={row.id}>{value(taskTable!,row,'Task Description')}</li>)}</ul>{groupProtected&&<p role="alert">Complete required approval, verification, review or publishing tasks individually first.</p>}{groupError&&<p role="alert">{groupError}</p>}<Button type="button" variant="outline" disabled={!!taskBusy} onClick={()=>setGroupAction(null)}>Keep tasks</Button><Button type="button" disabled={!!groupProtected||!!taskBusy} onClick={()=>void saveGroup()}>{taskBusy?'Saving…':'Confirm task changes'}</Button></DialogContent></Dialog>}
  {marking&&<Dialog open onOpenChange={setMarking}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>{reconcileParent?'Complete remaining tasks':target.source==='Planner'?'Mark Posted':'Mark Complete'}?</DialogTitle></DialogHeader><p>{reconcileParent?'This completes the remaining applicable linked tasks and refreshes progress. The parent stays completed or posted. Separate payment, rights and post-publication actions are preserved.':isContentWorkspace?'This saves your edits, completes applicable production and publishing tasks, and marks the content Posted after verification. Creator performance collection and rights-review tasks remain open.':'This saves your edits and completes earlier ordinary steps, or linked tasks when completing a project. Required approval, verification and publishing actions must be completed explicitly.'}</p><Button variant="outline" onClick={()=>setMarking(false)}>Cancel</Button><Button disabled={saving} onClick={()=>{setMarking(false);void save(true);}}>Confirm</Button></DialogContent></Dialog>}
- {cancelling&&<Dialog open onOpenChange={setCancelling}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Cancel Content?</DialogTitle><DialogDescription>The content and its history will remain. Every linked task still open, including approval and AI tasks, is cancelled too; finished tasks and KPI records stay as they are. Your edits will also be saved.</DialogDescription></DialogHeader><Button variant="outline" onClick={()=>setCancelling(false)}>Keep content</Button><Button disabled={saving} onClick={()=>{setCancelling(false);void save(false,cancelValue);}}>Confirm cancellation</Button></DialogContent></Dialog>}
+ {cancelling&&<Dialog open onOpenChange={setCancelling}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Cancel Content?</DialogTitle><DialogDescription>The content and its history will remain. Your edits will also be saved.</DialogDescription></DialogHeader>{cascadeList}<Button variant="outline" onClick={()=>setCancelling(false)}>Keep content</Button><Button disabled={saving} onClick={()=>{setCancelling(false);void save(false,cancelValue);}}>Confirm cancellation</Button></DialogContent></Dialog>}
 
+ {cascadeConfirm&&<Dialog open onOpenChange={setCascadeConfirm}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Cancel this {target.source==='Project'?'project':'content'}?</DialogTitle><DialogDescription>The record and its history will remain. Your edits will also be saved.</DialogDescription></DialogHeader>{cascadeList}<Button variant="outline" onClick={()=>setCascadeConfirm(false)}>Keep it open</Button><Button disabled={saving} onClick={()=>{setCascadeConfirm(false);cascadeConfirmed.current=true;void save();}}>Cancel it and {activeTaskRows.length} task{activeTaskRows.length===1?'':'s'}</Button></DialogContent></Dialog>}
  {discardAction&&<Dialog open onOpenChange={isOpen=>{if(!isOpen)setDiscardAction(null);}}><DialogContent className="studio-confirm-dialog"><DialogHeader><DialogTitle>Discard unsaved changes?</DialogTitle></DialogHeader><p>Your changes have not been saved.</p><Button variant="outline" onClick={()=>setDiscardAction(null)}>Keep Editing</Button><Button disabled={(!changed&&!teamDirty&&!creatorDirty&&!settingsDirty&&!financeDirty&&!publishingDirty)||saving} onClick={()=>{setDiscardAction(null);void save();}}>Save Changes</Button><Button onClick={()=>{const action=discardAction;setDiscardAction(null);action();}}>Discard Changes</Button></DialogContent></Dialog>}
  {!isContentWorkspace&&!target.record&&<RequesterField value={ownershipRequester} onChange={setOwnershipRequester} disabled={saving}/>}
  {missingIdentity&&<p className="studio-error" role="alert">This existing record has no permanent ID. It is read only to prevent accidental duplication. Its original ID needs evidence before repair.</p>}
