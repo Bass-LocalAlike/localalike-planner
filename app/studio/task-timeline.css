@@ -60,3 +60,12 @@
 .studio-popup-ui.studio-task-editor.task-standalone-workspace>.task-section-tabs{margin:0 24px 16px;width:calc(100% - 48px);max-width:calc(100% - 48px)}
 @media(min-width:1000px){.studio-popup-ui .task-edit-copy>label.studio-field-wide{grid-column:auto!important}}
 @media(max-width:760px){.studio-popup-ui.studio-task-editor.task-standalone-workspace>.task-section-tabs{margin-inline:16px;width:calc(100% - 32px);max-width:calc(100% - 32px)}}
+
+/* Assigned to: the shared picker sits where the select was, at the same size. AI rows show the agent and the accountable person. */
+.task-timeline-controls>.task-timeline-owner{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0;width:130px}
+.task-timeline-controls .task-timeline-owner .person-picker-trigger{min-height:32px;height:32px;padding:0 8px;border-radius:8px;background:var(--card);font-size:13px}
+.studio-linked-tasks .task-timeline-controls>.task-timeline-owner{width:100%}
+.task-timeline-ai-owner>span{display:flex;align-items:center;gap:6px;min-height:32px;font-size:13px;min-width:0}
+.task-timeline-ai-owner>span b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-timeline-ai-owner>small:last-child{color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.task-timeline-controls>.task-timeline-owner{flex:1;width:auto}.task-timeline-controls .task-timeline-owner .person-picker-trigger{font-size:16px;max-width:160px}}

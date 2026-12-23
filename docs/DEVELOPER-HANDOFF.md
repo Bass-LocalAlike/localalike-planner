@@ -1,5 +1,18 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Departments, people and AI as one team · 24 December 2026
+
+- **What changed (PR #522 and the follow-up PR):**
+  - Every default department is always listed, even with nobody in it. One person can belong to several departments (`otherDepartments` on the People profile); a department has at most 2 leads (`MAX_DEPARTMENT_LEADS`, enforced on save). Project people, external collaborators included, are listed under the project's department.
+  - One department list: Assign work, People defaults and head acceptance name the same nine, in order (a test keeps them equal). Departments added in People & Access appear in the shared picker.
+  - Tasks keep the department they were assigned under (`lib/work/task-departments.ts`, D1 `task_departments`); Work hubs read it, so a task stays with its department when the person moves. `POST /api/work/task-department` changes it (Task Tracker edit access).
+  - One picker for who does or approves work (`app/studio/person-picker.tsx`): Department › Team › people with each department's AI members. Used for a task's Assigned to and every approver box (approvers: only people allowed to approve). AI task rows show the agent and the accountable person.
+  - AI members are part of the team in People & Access: listed in the directory and under their department in the org chart (`lib/workforce/roster.ts`, from the same charter AI Office saves to). Each opens its settings in AI Office (`/ai-workforce?agent=<id>`).
+  - Department Work hubs have one Add button: Assign work (a popup, the hub's department first), Add task (saved to the hub's department), Add project, and Add content on Marketing. Website requests and Sales links are no longer drawn on the Sales Work Hub.
+  - Quieter AI task card gradient; the approval "Block the following steps" checkbox is a normal-size row.
+  - Live data: departments were set for 10 People profiles (10 `people_audit` rows, actor `claude-code`); the previous values were all empty.
+- **Not in this release:** moving the Team Directory sheet into People & Access and removing the sheet (needs the owner's confirmation of exactly what is removed); Jusmine's removal and Kunkorn's site access (awaiting confirmation).
+
 ## One task ecosystem · 23 December 2026
 
 - **What changed (PR #520):**

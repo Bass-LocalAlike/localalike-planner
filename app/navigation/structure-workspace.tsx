@@ -15,7 +15,8 @@ export default function StructureWorkspace({page,canView,onNavigate,onInbox,acto
  const salesPages=['Customers & Contacts','Proposals & Quotations','Bookings'];const context=department||(salesPages.includes(page)?DEPARTMENTS.find(d=>d.id==='sales'):page==='Company Support'?DEPARTMENTS.find(d=>d.id==='central'):page==='Tour Calendar'?DEPARTMENTS.find(d=>d.id==='operations'):undefined);
  const choice=DEPARTMENTS.find(d=>d.id===selected),description=STRUCTURE_PAGES.find(([name])=>name===page)?.[3];
  const tools=context?.tools.filter(canView)||[];
- if(['Sales Work Hub','Bookings','Proposals & Quotations'].includes(page))return <section className="website-manager">
+ // Website requests and the Sales page links belong to Sales pages only, never to a Work hub.
+ if(['Bookings','Proposals & Quotations'].includes(page))return <section className="website-manager">
    <div className="wm-horizon wm-horizon-links">
      <div style={{flexWrap:'wrap'}}>{['Sales Work Hub','Sales Pipeline','Bookings','Proposals & Quotations','Itinerary'].filter(t=>t!==page&&canView(t)).map(t=><button key={t} onClick={()=>onNavigate(t)}>{t==='Proposals & Quotations'?'Proposals':t}</button>)}</div>
    </div>

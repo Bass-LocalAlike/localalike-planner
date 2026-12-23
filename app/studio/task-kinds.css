@@ -1,12 +1,12 @@
 /* Task types share one card; only the surface and marker change.
-   Approval: orange. AI: the gradient used on the AI Workforce pages (app/workforce/workforce.css). */
+   Approval: orange. AI: one quiet two-stop gradient (card colour into a soft violet), no side bar. */
 :root{
  --task-approval-surface:#fff4e8;--task-approval-border:#f5c08a;--task-approval-ink:#b45309;--task-approval-strong:#ea7a17;
- --task-ai-surface:linear-gradient(145deg,#dcedff,#e5deff 65%,#d4f5f4);--task-ai-border:#c8c1f2;--task-ai-ink:#5a4bb0;
+ --task-ai-surface:linear-gradient(135deg,#ffffff 35%,#efeaff);--task-ai-border:#d9d2f7;--task-ai-ink:#5a4bb0;
 }
 .dark{
  --task-approval-surface:#3a2616;--task-approval-border:#7a4a22;--task-approval-ink:#f6a35c;--task-approval-strong:#f08a2c;
- --task-ai-surface:linear-gradient(140deg,#214a6a,#3c3266 65%,#254b55);--task-ai-border:#4d4590;--task-ai-ink:#c9bfff;
+ --task-ai-surface:linear-gradient(135deg,#1c1f2b 35%,#2a2548);--task-ai-border:#3f3a6b;--task-ai-ink:#c9bfff;
 }
 
 .task-kind-mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:-5px;margin-right:6px}
@@ -26,7 +26,7 @@
 /* List rows and calendar cards (Studio, My tasks, My team's tasks, Requests I sent, Approvals) */
 /* Calendar and state styles stack [class] selectors and !important; :not(#…) lifts the type surface above them. State stays readable in the status text. */
 .studio-record-item[data-task-kind=approval]:not(#task-kind-override){--calendar-chip-surface:var(--task-approval-surface);--studio-ready-surface:var(--task-approval-surface);--studio-category-tint:var(--task-approval-surface);background:var(--task-approval-surface)!important;color:var(--foreground);border:1px solid var(--task-approval-border)!important;box-shadow:inset 3px 0 0 var(--task-approval-strong)!important}
-.studio-record-item[data-task-kind=ai]:not(#task-kind-override){--calendar-chip-surface:#e5deff;--studio-ready-surface:#e5deff;--studio-category-tint:#e5deff;background:var(--task-ai-surface)!important;color:var(--foreground);border:1px solid var(--task-ai-border)!important;box-shadow:inset 3px 0 0 var(--task-ai-border)!important}
+.studio-record-item[data-task-kind=ai]:not(#task-kind-override){--calendar-chip-surface:#efeaff;--studio-ready-surface:#efeaff;--studio-category-tint:#efeaff;background:var(--task-ai-surface)!important;color:var(--foreground);border:1px solid var(--task-ai-border)!important;box-shadow:none!important}
 .studio-calendar-title .task-kind-mark{margin-right:4px;vertical-align:-4px}
 
 /* Cancel dialogs: the open tasks a cancellation also cancels. */

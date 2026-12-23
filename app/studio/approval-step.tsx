@@ -8,6 +8,7 @@ import RecordPopup,{RecordPopupHeader} from './record-popup';
 import {bangkok,MODES,PURPOSES,stateLabel,type Approval,type ApprovalEvent,type ApprovalMode,type DeadlineRule,type Readiness} from '@/lib/approvals/model';
 import type {WorkflowTemplate} from '@/lib/approvals/templates';
 import './approval-step.css';
+import PersonPicker from './person-picker';
 
 /** ai: the agent whose work this step reviews (AI work sent for approval); aiHref opens that work in full. */
 export type ApprovalRecord=Approval&{effectivePrerequisites:string[];progress:Readiness;href:string;ai?:import('@/lib/workforce/model').ProfileId;aiHref?:string};
@@ -70,7 +71,7 @@ export function ApprovalEditor({record,tasks,people,placement,convert,preselect,
   <RecordPopupHeader><DialogTitle>{convert?'Convert to approval request':'New approval request'}</DialogTitle><DialogDescription className="sr-only">Plan who approves, when the request is sent and what it waits for.</DialogDescription></RecordPopupHeader>
   <div className="approval-form">
    <label>Approval title<input data-plain type="text" value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label>
-   <label>Approver<select data-plain value={approver} onChange={e=>setApprover(e.target.value)}><option value="">Select an authorized person</option>{people.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label>
+   <div className="approval-field"><span id="approver-label">Approver</span><ApproverPicker people={people} value={approver} onChange={setApprover} label="Approver"/><small>Department › person. Only people allowed to approve are listed.</small></div>
    <fieldset><legend>Send when</legend>{MODES.map(m=><label key={m.id} className="approval-radio"><input type="radio" name="approval-mode" checked={mode===m.id} disabled={m.id!=='immediate'&&m.id!=='manual'&&!earlier.length} onChange={()=>setMode(m.id)}/>{m.label}</label>)}</fieldset>
    {mode==='selected'&&<fieldset className="approval-depends"><legend>Depends on</legend>{earlier.length?earlier.map(t=><label key={t.id} className="approval-check"><input type="checkbox" checked={depends.includes(t.id)} onChange={e=>setDepends(e.target.checked?[...depends,t.id]:depends.filter(id=>id!==t.id))}/><span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}{t.done&&<Check size={13} aria-label="completed"/>}</label>):<p>No earlier steps.</p>}</fieldset>}
    {mode==='previous'&&<p className="approval-note">Waits for {previous.length?previous.map(t=>String(t.index+1).padStart(2,'0')).join(', '):'no earlier steps, so it is sent straight away'}. If the order changes, the waiting list follows it.</p>}
@@ -163,7 +164,7 @@ export function ReassignDialog({approval,people,onClose,onDone}:{approval:Approv
  return <RecordPopup onClose={onClose} className="approval-editor" aria-describedby={undefined}>
   <RecordPopupHeader><DialogTitle>Reassign approval</DialogTitle></RecordPopupHeader>
   <div className="approval-form"><p className="approval-note">{approval.title} · now with {approval.approverName}</p>
-   <label>New approver<select data-plain value={email} onChange={e=>setEmail(e.target.value)}><option value="">Select an authorized person</option>{people.filter(p=>p.email.toLowerCase()!==approval.approver.toLowerCase()).map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label>
+   <div className="approval-field"><span>New approver</span><ApproverPicker people={people.filter(p=>p.email.toLowerCase()!==approval.approver.toLowerCase())} value={email} onChange={setEmail} label="New approver"/></div>
    {error&&<p role="alert" className="approval-error">{error}</p>}</div>
   <footer className="approval-footer"><Button type="button" variant="ghost" onClick={onClose}>Cancel</Button><Button type="button" disabled={!email||busy} onClick={async()=>{setBusy(true);setError('');try{await send('/api/approvals',{action:'reassign',task:approval.task,approver:email,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not reassign.');}finally{setBusy(false);}}}>Reassign</Button></footer>
  </RecordPopup>;
@@ -185,7 +186,7 @@ export function TemplateDialog({record,people,hasSteps,onClose,onApplied}:{recor
    {!list&&!error&&<p className="approval-note">Loading templates…</p>}
    {list&&<label>Template<select data-plain value={pick} onChange={e=>{setPick(e.target.value);setApprovers({});}}><option value="">Choose a template</option>{list.map(t=><option key={t.id} value={t.id}>{t.name} · {t.scope==='built-in'?'Example':t.scope==='organization'?'Organization':t.scope==='project'?'Project':t.scope==='department'?(labels[t.scopeId]||'Department')+' department':'Personal'}</option>)}</select></label>}
    {chosen&&<ol className="approval-template-steps">{chosen.steps.map((s,i)=><li key={i} data-kind={s.kind}><span className="approval-num">{String(i+1).padStart(2,'0')}</span>{s.kind==='approval'&&<ShieldCheck size={14}/>}<span>{s.title}{s.kind==='approval'&&s.approval?.prerequisites.length?<small> · after {s.approval.prerequisites.map(n=>n+1).join(', ')}</small>:null}{s.offsetDays!==null&&<small> · {s.offsetDays<0?`${-s.offsetDays} days before`:s.offsetDays===0?'on':`${s.offsetDays} days after`} deadline</small>}</span>
-    {s.kind==='approval'&&<select data-plain aria-label={'Approver for step '+(i+1)} value={approvers[String(i)]||''} onChange={e=>setApprovers({...approvers,[String(i)]:e.target.value})}><option value="">Approver…</option>{people.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select>}</li>)}</ol>}
+    {s.kind==='approval'&&<ApproverPicker people={people} value={approvers[String(i)]||''} onChange={v=>setApprovers({...approvers,[String(i)]:v})} label={'Approver for step '+(i+1)} placeholder="Approver…"/>}</li>)}</ol>}
    {chosen&&<p className="approval-note">Steps are added after the current ones. You can change any step afterwards. Approvals are sent only once their own tasks are done.</p>}
    {hasSteps&&<details className="approval-save-template"><summary>Save this sequence as a template</summary>
     <label>Name<input data-plain type="text" value={name} maxLength={120} onChange={e=>setName(e.target.value)}/></label>
@@ -201,4 +202,11 @@ export function TemplateDialog({record,people,hasSteps,onClose,onApplied}:{recor
 
 export async function approvalAction(task:string,action:'send'|'remind'|'cancel',revision:number){
  return send('/api/approvals',{action,task,expectedRevision:revision});
+}
+
+/** Approver choice: the shared Department › person picker, limited to people allowed to approve. Value is the approver's email. */
+function ApproverPicker({people,value,onChange,label,placeholder='Select an authorized person'}:{people:Array<{email:string;name:string}>;value:string;onChange:(email:string)=>void;label:string;placeholder?:string}){
+ const allowed=new Set(people.map(p=>p.email.toLowerCase()));
+ const name=people.find(p=>p.email.toLowerCase()===value.toLowerCase())?.name||'';
+ return <PersonPicker label={label} placeholder={placeholder} value={name} allow={p=>allowed.has(p.email.toLowerCase())} others={people.map(p=>({name:p.name,email:p.email.toLowerCase()}))} fallback={people.map(p=>p.name)} onPick={(picked,_department,person)=>onChange(person?.email||people.find(p=>p.name===picked)?.email||'')}/>;
 }

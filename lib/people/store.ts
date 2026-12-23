@@ -106,7 +106,7 @@ export async function saveUnit(input:{id?:string;name?:string;parent?:string;kin
   // People carry the department by name, so a rename follows them; an archive leaves their record as it was.
   if(next.name!==before.name){
    const rows=await db.prepare('SELECT email,data FROM people_profiles').all<{email:string;data:string}>(),field=kind==='team'?'team':'department';
-   const moved=(rows.results||[]).flatMap(row=>{let data:Record<string,unknown>={};try{data=JSON.parse(row.data)||{};}catch{}return String(data[field]||'').toLowerCase()===before.name.toLowerCase()?[db.prepare('UPDATE people_profiles SET data=?,updated_by=?,updated_at=? WHERE email=?').bind(JSON.stringify({...data,[field]:next.name}),who,now,row.email)]:[];});
+   const moved=(rows.results||[]).flatMap(row=>{let data:Record<string,unknown>={};try{data=JSON.parse(row.data)||{};}catch{}const same=(value:unknown)=>String(value||'').toLowerCase()===before.name.toLowerCase(),others=Array.isArray(data.otherDepartments)?data.otherDepartments as unknown[]:[],inOthers=field==='department'&&others.some(same);return same(data[field])||inOthers?[db.prepare('UPDATE people_profiles SET data=?,updated_by=?,updated_at=? WHERE email=?').bind(JSON.stringify({...data,...(same(data[field])?{[field]:next.name}:{}),...(inOthers?{otherDepartments:others.map(item=>same(item)?next.name:item)}:{})}),who,now,row.email)]:[];});
    for(let i=0;i<moved.length;i+=40)await db.batch(moved.slice(i,i+40));
   }
   await audit(actor,'organization','organization',(kind==='team'?'Team':'Department')+' "'+before.name+'" '+(next.archived&&!before.archived?'archived':next.name!==before.name?'renamed to "'+next.name+'"':'updated'),before,next);

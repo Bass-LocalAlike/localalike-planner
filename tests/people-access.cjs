@@ -105,7 +105,17 @@ same(M.filterPeople(people,{...M.noFilters,level:'owner'}).map(p=>p.name),['Bass
 const byDepartment=M.groupPeople(people,'department',email=>email);
 same(byDepartment.map(g=>g.name),['C-Levels','Marketing','Sales','Unassigned'],'unassigned sorts last');
 same(M.groupPeople(people,'manager',()=>'Bass').map(g=>[g.name,g.members.length]),[['Bass',1],['No manager set',3]]);
-same(M.departmentNames([{id:'1',name:'Sales',parent:'',kind:'department',sort:1,archived:false},{id:'2',name:'Old',parent:'',kind:'department',sort:0,archived:true}],people),['Sales','C-Levels','Marketing']);
+same(M.departmentNames([{id:'1',name:'Sales',parent:'',kind:'department',sort:1,archived:false},{id:'2',name:'Old',parent:'',kind:'department',sort:0,archived:true}],people),['Sales','C-Levels','Marketing','Central Team','Operations','Project Teams','Finance','Local Aroi','Local Alot'],'default departments are listed even with nobody in them');
+same(M.departmentNames([],[]),[...M.DEFAULT_DEPARTMENTS],'no saved structure still shows every default department');
+same(M.departmentNames([{id:'3',name:'Local Alot',parent:'',kind:'department',sort:0,archived:true}],[]).includes('Local Alot'),false,'an archived default stays archived');
+// One person, several departments: listed and filtered under each, counted once.
+const multi=[person('A','a@example.test',{department:'Central Team',otherDepartments:['Marketing']}),person('B','b@example.test',{department:'Marketing'})];
+same(M.departmentsOf(multi[0]),['Central Team','Marketing']);
+same(M.groupPeople(multi,'department',e=>e).map(g=>[g.name,g.members.map(p=>p.name)]),[['Central Team',['A']],['Marketing',['A','B']]]);
+same(M.filterPeople(multi,{...M.noFilters,department:'Marketing'}).map(p=>p.name),['A','B']);
+same(M.cleanProfile({otherDepartments:[' Marketing ','marketing','Sales','']},'org'),{otherDepartments:['Marketing','Sales']});
+assert.throws(()=>M.cleanProfile({otherDepartments:'Marketing'},'org'),/other departments/);
+assert.throws(()=>M.cleanProfile({otherDepartments:['x']},'self'),/Only an administrator/,'a person cannot add themselves to a department');
 assert.equal(M.initials('Bass Local'),'BL');assert.equal(M.initials('เปรม'),'เป');assert.equal(M.initials('','ab@x.t'),'AB');
 
 // --- Wiring that must not regress.
@@ -126,4 +136,11 @@ for(const file of ['app/api/people/route.ts','app/api/people/me/route.ts'])asser
 const store=read('lib/people/store.ts');
 assert.ok(!/DROP |DELETE FROM (members|company_records)|ALTER TABLE/i.test(store),'storage is additive');
 assert.equal((store.match(/CREATE TABLE IF NOT EXISTS people_/g)||[]).length,4);
+// AI members share the HR system: each sits in its department's org chart and the directory, from the same department list.
+{const org=read('app/people/people-org.tsx'),ws=read('app/people/people-workspace.tsx'),route=read('app/api/people/route.ts'),roster=read('lib/workforce/roster.ts');
+ if(!/label:'AI members',kind:'team'/.test(org)||!/departmentAlias\(label\)===agent\.department/.test(org))throw Error('AI members are grouped under their department');
+ if(!/!node\.id\.startsWith\('ai:'\)/.test(org))throw Error('people cannot be dropped into the AI group');
+ if(!/<AiMembers agents=\{data\.agents\}/.test(ws)||!/href=\{'\/ai-workforce\?agent='/.test(ws))throw Error('the directory lists AI members and links to their settings');
+ if(!/aiRoster\(/.test(route)||!/\.catch\(\(\)=>\[\]\)/.test(route))throw Error('people still load if the AI roster cannot');
+ if(!/agentDepartment\(p\.id,control\)/.test(roster))throw Error('the roster uses the department AI Office saves');}
 console.log('PASS people & access: self-profile limits, reporting loops, access guards, change review, ten account kinds, directory search/filter/group, redirects, retired performance and leave form');

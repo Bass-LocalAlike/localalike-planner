@@ -44,6 +44,8 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  const permitted=async(key:PageKey)=>(await pageAccess(email,key)).view;
  const accept=async(id:string,label:string,load:()=>Promise<WorkItem[]>)=>{try{const rows=await load();items.push(...rows);sources.push({id,label,state:'ready',count:rows.length});}catch{sources.push({id,label,state:'unavailable',count:0});}};
  const json=async<T,>(r:Response):Promise<T>=>{if(!r.ok)throw Error('Source unavailable.');return r.json() as Promise<T>;};
+ // Marketing timeline tasks carry the department they were assigned to (saved with the task), so they also show on that department's hub.
+ const stamped=async(list:WorkItem[])=>{try{const {taskDepartments,withTaskDepartment}=await import('./task-departments');const saved=await taskDepartments(list.filter(i=>i.source.system==='Marketing'&&i.source.table==='Tracker').map(i=>i.source.id));return list.map(i=>withTaskDepartment(i,saved));}catch{return list;}};
  if(scope==='team'&&!teamDepartments?.length)return {items:[],sources:[],scope,teamDepartments:[],observedAt:new Date().toISOString()};
  if(await permitted('workspace.tasks'))await accept('native-tasks','Accepted request tasks',async()=>(await taskList(email,await requestContext(email),scope==='team'?teamDepartments?.[0]:scope==='personal'||scope==='executive'?undefined:config.department,teamDepartments)).map(executionWork));
  await Promise.all(config.sources.map(async source=>{
@@ -52,7 +54,7 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
   if(source==='marketing'){
    if(tasksOnly&&!await permitted('marketing.tasks'))return;
    if(!(await Promise.all(['marketing.content_studio','marketing.tasks','marketing.projects','marketing.exhibitions','marketing.join_tour'].map(key=>permitted(key as PageKey)))).some(Boolean))return;
-   await accept(source,'Marketing',async()=>marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))));
+   await accept(source,'Marketing',async()=>stamped(marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio'))))));
   }else if(source==='company'){
    await Promise.all(Object.entries(COMPANY_MODULES).filter(([key,c])=>!c.readOnly&&companyDepartments[key]&&(scope==='personal'||scope==='executive'||companyDepartments[key]===config.department)).map(async([key,c])=>{
     if(!await permitted(c.key))return;
@@ -64,9 +66,9 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  // and on Marketing too when linked to a saved marketing record.
  const hubs=(item:WorkItem)=>item.departments||[item.department];
  const wantsAi=scope==='team'?!teamDepartments?.includes('marketing'):!config.sources.includes('marketing');
- if(wantsAi&&await permitted('marketing.tasks'))await accept('ai-tasks','AI tasks',async()=>marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))).filter(i=>!!i.aiAgent&&hubs(i).some(d=>scope==='team'?!!teamDepartments?.includes(d):d===config.department)));
+ if(wantsAi&&await permitted('marketing.tasks'))await accept('ai-tasks','Tasks assigned to this department',async()=>(await stamped(marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))))).filter(i=>(!!i.aiAgent||!!i.taskDepartment)&&hubs(i).some(d=>scope==='team'?!!teamDepartments?.includes(d):d===config.department)));
  let result=uniqueWork(items);
- if(config.department&&scope!=='executive')result=result.filter(item=>!item.aiAgent||hubs(item).includes(config.department!));
+ if(config.department&&scope!=='executive')result=result.filter(item=>!(item.aiAgent||item.taskDepartment)||hubs(item).includes(config.department!));
  if(scope==='team')result=result.filter(item=>hubs(item).some(d=>teamDepartments?.includes(d))&&isTaskWork(item));
  let counts:WorkFeed['counts'];
  if(scope==='personal'){
@@ -96,5 +98,5 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
   }
  }
  // Counts describe the returned scope, not another person's hidden work.
- return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='external-reviews'?item.kind==='work.external-review':s.id==='native-tasks'?item.kind==='work.task':s.id==='ai-tasks'?!!item.aiAgent:s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,...(counts?{counts}:{}),...(teamDepartments?{teamDepartments}:{}),observedAt:new Date().toISOString()};
+ return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='external-reviews'?item.kind==='work.external-review':s.id==='native-tasks'?item.kind==='work.task':s.id==='ai-tasks'?!!item.aiAgent||!!item.taskDepartment:s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,...(counts?{counts}:{}),...(teamDepartments?{teamDepartments}:{}),observedAt:new Date().toISOString()};
 }
