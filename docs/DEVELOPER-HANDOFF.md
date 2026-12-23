@@ -1,5 +1,26 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## People status, Work hub adding, project departments and important dates · 24 December 2026
+
+Not released yet. The source is on branch `feat/my-work-shared-studio`, not in production.
+
+- **Assigned to picker** shows the chosen name. Inside task rows the trigger is no longer squashed to 30px. The list scrolls inside popups (the Popover is `modal`).
+- **Account status** can be Active, On leave, Inactive or Resigned. **Inactive and Resigned remove all site access**: `lib/access.ts` `memberRow` ignores the members row when `people_profiles.data.status` is one of those. The owner is not affected. A database without `people_profiles` falls back to the plain members query. People listed only in the team directory, with no work email, now save under `team:<directory id>`. This fixes the "Choose a person." error.
+- **Owner and HR** (`caps.org`) can correct a person's display name, nickname, contact number, work contact, introduction and skills: POST `/api/people` `{action:'profile'}` with `cleanProfile(...,'hr')`. The person can still change them in My profile.
+- **Work hub Add** always offers Add task and Add project. Adding loads full `/api/studio` data so the editor opens in place.
+- **People › Projects** lists active projects only, grouped by the project's lead department.
+- **Projects:**
+  - A project keeps one lead department once it has one; the server refuses to clear it.
+  - Only people whose People department, or "also in" department, matches can make a department the lead. Admins can too. Everyone else can only share the project with it.
+  - "Shared with departments" has no limit.
+  - Categories can belong to a department. Anyone who can edit the project can type a new one: category catalog action `add`, role `Editor`. Renaming, archiving and reordering stay with the Owner and Admins.
+- **Important dates and one progress highlight** (`lib/projects/important-dates.ts`):
+  - Project settings gain `importantDates[]` (date, title, icon, colour; any number) and `kpiHighlight` (label, current, target, unit).
+  - `/api/studio` attaches both to Project rows. Studio cards and the calendar show the dates with their icon and colour. The progress bar shows the highlight in place of the pax columns.
+  - Restricted project editors may change important dates only where they can edit the timeline. They never see the highlight.
+  - Join Tour details no longer list Departure Date, Booking Deadline or Min/Max/Confirmed Pax by default. Values already filled in still show under Additional details. The sheet columns are unchanged.
+- **Not done:** key categories in the menu bar under each department's project section, with sub-categories shown only in the popup.
+
 ## Departments, people and AI as one team · 24 December 2026
 
 - **What changed (PR #522 and the follow-up PR):**
