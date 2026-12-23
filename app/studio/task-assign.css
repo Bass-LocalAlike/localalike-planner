@@ -3,6 +3,7 @@
 .task-assign-by button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted-foreground)}
 .task-assign-by button[aria-checked=true]{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(0 0 0/.08)}
 .task-assign-people{display:grid;gap:8px;max-height:260px;overflow:auto;border:0;padding:0;margin:0}
+.task-assign-tag{margin-left:auto;padding:2px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:12px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 .task-assign-people legend,.task-assign-agents legend{font-size:12px;font-weight:600;color:var(--muted-foreground);margin-bottom:6px}
 .task-assign-agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;border:0;padding:0;margin:0}
 .task-assign-agent{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--task-ai-border);border-radius:12px;background:var(--card);cursor:pointer}

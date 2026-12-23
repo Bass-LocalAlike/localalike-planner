@@ -17,6 +17,9 @@ import './task-assign.css';
 async function load<T>(url:string):Promise<T>{const r=await fetch(url,{cache:'no-store'});const j=await r.json().catch(()=>({})) as T&{error?:string};if(!r.ok)throw Error(j.error||'Could not load.');return j;}
 const today=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
 
+/** Why someone is listed here: lead of the department, on one of its projects, or from outside the company. Plain members carry no tag. */
+const personTag=(p:AssignPerson)=>[p.role==='lead'?'Lead':p.role==='project'?(p.via?'Project · '+p.via:'Project'):'',p.external?'External':''].filter(Boolean).join(' · ');
+
 /** Person path. onPick('') leaves the task unassigned. */
 export function TaskForPerson({project,onPick,onClose}:{project?:{id:string;title:string};onPick:(name:string)=>void;onClose:()=>void}){
  const [options,setOptions]=useState<AssignOptions|null>(null),[error,setError]=useState(''),[by,setBy]=useState<'department'|'project'>('department'),[department,setDepartment]=useState(''),[projectId,setProjectId]=useState(project?.id||''),[projectPeople,setProjectPeople]=useState<AssignPerson[]|null>(null),[person,setPerson]=useState('');
@@ -33,10 +36,10 @@ export function TaskForPerson({project,onPick,onClose}:{project?:{id:string;titl
      {options.departments.length>0&&<button type="button" role="radio" aria-checked={by==='department'} onClick={()=>{setBy('department');setPerson('');}}><Building2 size={15}/>Department</button>}
      <button type="button" role="radio" aria-checked={by==='project'} onClick={()=>{setBy('project');setPerson('');}}><FolderKanban size={15}/>Active project</button>
     </div>
-    {by==='department'?<label>Department<select data-plain value={department} onChange={e=>{setDepartment(e.target.value);setPerson('');}}><option value="">Choose a department</option>{options.departments.filter(d=>d.people.length).map(d=><option key={d.id} value={d.id}>{d.label} ({d.people.length})</option>)}</select></label>
+    {by==='department'?<label>Department<select data-plain value={department} onChange={e=>{setDepartment(e.target.value);setPerson('');}}><option value="">Choose a department</option>{options.departments.map(d=><option key={d.id} value={d.id}>{d.label} ({d.people.length?d.people.length:'nobody yet'})</option>)}</select></label>
     :<label>Project<select data-plain value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Choose an active project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
-    {people&&(people.length?<fieldset className="task-assign-people"><legend>Person</legend>{people.map(p=><label key={p.email} className="approval-radio"><input type="radio" name="task-person" checked={person===p.name} onChange={()=>setPerson(p.name)}/>{p.name}</label>)}</fieldset>
-     :<p className="approval-note">{by==='project'?'Nobody in the Team Directory can open this project yet. Add them in the project’s access settings first.':'Nobody is listed in this department yet.'}</p>)}
+    {people&&(people.length?<fieldset className="task-assign-people"><legend>Person</legend>{people.map(p=><label key={p.email} className="approval-radio"><input type="radio" name="task-person" checked={person===p.name} onChange={()=>setPerson(p.name)}/><span>{p.name}</span>{personTag(p)&&<small className="task-assign-tag">{personTag(p)}</small>}</label>)}</fieldset>
+     :<p className="approval-note">{by==='project'?'Nobody can open this project yet. Add them in the project’s access settings first.':'Nobody is in this department yet. Add people to it in People & Access, or choose an active project.'}</p>)}
     {by==='project'&&projectId&&!projectPeople&&!error&&<p role="status">Loading the project’s people…</p>}
    </>}
    {error&&<p role="alert" className="approval-error">{error}</p>}

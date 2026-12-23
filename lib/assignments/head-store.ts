@@ -4,7 +4,7 @@ import {OWNER_EMAIL} from '../access';
 import {projectScope} from '../project-access-policy';
 import {callStudio} from '../studio/server';
 import type {TeamIdentity} from '../team-directory';
-import {parseAcceptanceDepartments,type HeadPolicyView} from './head-policy';
+import {MAX_DEPARTMENT_LEADS,leadLimitReached,parseAcceptanceDepartments,type HeadPolicyView} from './head-policy';
 import type {Actor,Department} from './model';
 export class HeadPolicyError extends Error{constructor(message:string,public status=400){super(message);}}
 type Row={email:string;revision:number;member_version:string;departments_json:string};
@@ -26,6 +26,8 @@ export async function saveHeadPolicy(body:Record<string,unknown>,actorEmail:stri
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!actor||typeof request!=='string'||!/^[-a-zA-Z0-9]{16,100}$/.test(request)||!Number.isInteger(expected)||Number(expected)<0)throw new HeadPolicyError('Refresh head acceptance settings before saving.');let next:Department[];try{next=parseAcceptanceDepartments(body.departments);}catch{throw new HeadPolicyError('Choose valid departments.');}
  const fingerprint=hash({email,actor,departments:next,expectedRevision:expected}),previous=await db.prepare('SELECT fingerprint,actor FROM assignment_head_receipts WHERE request=?').bind(request).first<{fingerprint:string;actor:string}>();if(previous){if(previous.actor!==actor||previous.fingerprint!==fingerprint)throw new HeadPolicyError('Retry the original acceptance setting unchanged.',409);return {ok:true,replayed:true};}
  const before=await db.prepare('SELECT email,revision,member_version,departments_json FROM assignment_head_policies WHERE email=?').bind(email).first<Row>();if((before?.revision||0)!==expected)throw new HeadPolicyError('Head acceptance changed. Refresh before saving.',409);
+ const others=((await db.prepare('SELECT email,revision,member_version,departments_json FROM assignment_head_policies WHERE email<>?').bind(email).all<Row>()).results||[]).map(departments),full=leadLimitReached(next,departments(before),others);
+ if(full)throw new HeadPolicyError(full+' already has '+MAX_DEPARTMENT_LEADS+' leads. Remove one first.',409);
  const current=await accountVersion(email);if(email!==OWNER_EMAIL&&!current.account&&!before)throw new HeadPolicyError('Enable sign-in for this account first.',400);
  const directory=await callStudio({action:'v4.teamDirectory'}) as unknown as {people:TeamIdentity[]};if(!Array.isArray(directory.people))throw new HeadPolicyError('Directory could not be verified.',503);const reason=eligibility(email,directory.people,current.account);if(next.length&&reason)throw new HeadPolicyError(reason,400);
  const {version,account}=current,now=new Date().toISOString(),revision=Number(expected)+1,old=JSON.stringify(departments(before)),after=JSON.stringify(next);

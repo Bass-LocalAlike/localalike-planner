@@ -1,5 +1,5 @@
 import type {WorkDepartment} from './model';
-const aliases:Record<string,WorkDepartment>={'marketing':'marketing','sales':'sales','operations':'operations','operation':'operations','central':'central','central team':'central','projects':'projects','project teams':'projects','project team':'projects','executive':'executive','c-levels':'executive','finance':'finance','local aroi':'local-aroi','local-aroi':'local-aroi','local alot':'local-alot','local-alot':'local-alot'};
+const aliases:Record<string,WorkDepartment>={'marketing':'marketing','sales':'sales','operations':'operations','operation':'operations','central':'central','central team':'central','projects':'projects','project':'projects','project teams':'projects','project team':'projects','executive':'executive','c-levels':'executive','finance':'finance','local aroi':'local-aroi','local-aroi':'local-aroi','local alot':'local-alot','local-alot':'local-alot'};
 /** A department as written in a profile or directory entry ("Central Team", "operation") → its id. */
 export const departmentAlias=(text:string|undefined):WorkDepartment|undefined=>aliases[(text||'').trim().toLowerCase()];
 /** Membership comes from saved identity, never the pages someone is allowed to browse. */

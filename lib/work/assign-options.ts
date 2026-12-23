@@ -2,28 +2,59 @@
 //  1. a person — chosen by department, or by an active project (people who can open that project);
 //  2. an AI agent — chosen by department (the same departments as staff; see lib/workforce/supervision).
 // Pure helpers only; the route supplies the sources.
+//
+// Departments are the company's default list and always appear, even with nobody in them yet.
+// One person can sit in several departments with a different role in each:
+//  - lead: a department head (at most two per department, see head-policy),
+//  - member: the department saved on their profile or directory entry,
+//  - project: they work on a project that department is responsible for.
 import {ACCEPTANCE_DEPARTMENTS} from '../assignments/head-policy';
 import {departmentAlias} from './team-policy';
 import type {WorkDepartment} from './model';
 import type {ProfileId} from '../workforce/model';
 
-export type AssignPerson={name:string;email:string};
+export type DepartmentRole='lead'|'member'|'project';
+export type AssignPerson={name:string;email:string;role?:DepartmentRole;via?:string;external?:boolean};
 export type AssignDepartment={id:WorkDepartment;label:string;people:AssignPerson[];agents:ProfileId[]};
 export type AssignProject={id:string;title:string};
 export type AssignOptions={departments:AssignDepartment[];projects:AssignProject[];canAssignAi:boolean};
+/** One person's place in one department. `department` may be written as text ("Central Team"). */
+export type Membership={email:string;department:string;role:DepartmentRole;via?:string};
 
 const CLOSED=/^(completed?|done|cancell?ed|archived|superseded|closed|ยกเลิก|เสร็จแล้ว|เสร็จสิ้น)$/i;
 export const activeProject=(status:string)=>!CLOSED.test(status.trim());
+const RANK:Record<DepartmentRole,number>={lead:0,member:1,project:2};
+export const ROLE_LABEL:Record<DepartmentRole,string>={lead:'Lead',member:'Member',project:'Project'};
 
-/** Group people into departments. A person's saved profile department wins over the Employee Directory entry. */
-export function groupDepartments(contacts:AssignPerson[],departmentOf:(email:string)=>string,agents:Partial<Record<ProfileId,string>>):AssignDepartment[]{
- return ACCEPTANCE_DEPARTMENTS.map(d=>({id:d.id as WorkDepartment,label:d.label,
-  people:contacts.filter(c=>departmentAlias(departmentOf(c.email))===d.id).sort((a,b)=>a.name.localeCompare(b.name)),
-  agents:(Object.keys(agents) as ProfileId[]).filter(p=>agents[p]===d.id)}));
+/** Every default department, with the people and AI agents in it. A person appears once per department, with their strongest role there. */
+export function groupDepartments(people:AssignPerson[],memberships:Membership[],agents:Partial<Record<ProfileId,string>>):AssignDepartment[]{
+ const byEmail=new Map(people.map(p=>[p.email,p]));
+ return ACCEPTANCE_DEPARTMENTS.map(d=>{
+  const best=new Map<string,Membership>();
+  for(const m of memberships){
+   if(departmentAlias(m.department)!==d.id&&m.department!==d.id)continue;
+   const email=m.email.trim().toLowerCase(),prev=best.get(email);
+   if(byEmail.has(email)&&(!prev||RANK[m.role]<RANK[prev.role]))best.set(email,{...m,email});
+  }
+  const list=[...best.values()].map(m=>({...byEmail.get(m.email)!,role:m.role,...(m.role==='project'&&m.via?{via:m.via}:{})}))
+   .sort((a,b)=>RANK[a.role]-RANK[b.role]||a.name.localeCompare(b.name));
+  return {id:d.id as WorkDepartment,label:d.label,people:list,agents:(Object.keys(agents) as ProfileId[]).filter(p=>agents[p]===d.id)};
+ });
 }
 
 /** One person per directory name: a name shared by two entries cannot be told apart in Assigned To, so it is left out. */
 export function uniqueContacts(contacts:AssignPerson[]):AssignPerson[]{
  const count=new Map<string,number>();for(const c of contacts)count.set(c.name,(count.get(c.name)||0)+1);
  return contacts.filter(c=>c.name&&c.email&&count.get(c.name)===1);
+}
+
+/** Directory people plus project-only and external people, who are named by their profile name or, failing that, their email. */
+export function withExternal(directory:AssignPerson[],emails:string[],nameOf:(email:string)=>string):AssignPerson[]{
+ const known=new Set(directory.map(p=>p.email)),names=new Set(directory.map(p=>p.name)),out=[...directory];
+ for(const raw of emails){
+  const email=raw.trim().toLowerCase();if(!email||known.has(email))continue;
+  known.add(email);const name=nameOf(email).trim();
+  out.push({email,name:name&&!names.has(name)?name:email,external:true});if(name)names.add(name);
+ }
+ return out;
 }
