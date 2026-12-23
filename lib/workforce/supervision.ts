@@ -1,7 +1,12 @@
 import type {Assignment,ProfileId} from './model';
-export const AI_DEPARTMENTS={executive:'Director / Coordination',marketing:'Marketing',sales:'Sales',projects:'Projects',operations:'Operations',finance:'Finance and Accounting',central:'Shared quality support'} as const;
-export type AgentDepartment=keyof typeof AI_DEPARTMENTS;
-export const HOME_DEPARTMENT:Record<ProfileId,AgentDepartment>={coordinator:'executive',social:'marketing',ads:'marketing',research:'marketing',join_tour:'sales',marketing_project:'projects',fund_outreach:'projects',proposal_fund:'projects',quality:'central',video:'marketing'};
+import {ACCEPTANCE_DEPARTMENTS} from '../assignments/head-policy';
+import type {Department} from '../assignments/model';
+// AI agents belong to the same departments as staff: one list, one set of labels.
+export const AI_DEPARTMENTS=Object.fromEntries(ACCEPTANCE_DEPARTMENTS.map(d=>[d.id,d.label])) as Record<Department,string>;
+export type AgentDepartment=Department;
+export const HOME_DEPARTMENT:Record<ProfileId,AgentDepartment>={coordinator:'central',social:'marketing',quality:'marketing',research:'marketing',ads:'marketing',join_tour:'sales',marketing_project:'projects',fund_outreach:'projects',proposal_fund:'finance',video:'marketing'};
+/** The department an agent works for: a saved supervision choice wins over the default. */
+export function agentDepartment(profile:ProfileId,control?:Pick<Assignment,'supervision'>):AgentDepartment{const saved=control?.supervision?.[profile]?.department;return saved&&Object.hasOwn(AI_DEPARTMENTS,saved)?saved:HOME_DEPARTMENT[profile];}
 export type Supervision={followup?:{startHour:number;endHour:number;escalateAfterHours:number};owner:string;backup:string;department:AgentDepartment;responsibility:string;allowedActions:string;approvalRequirements:string;escalateTo:string;status:'active'|'paused'|'setup-incomplete';takeover?:{by:string;reason:string;from:string;until:string;outstanding:string};updatedBy:string;updatedAt:string};
 export type SupervisionMember={email:string;name:string;taskAccess:boolean};
 export const ACTION_APPROVALS=['Internal deliverable review','Content publication','External communications','Advertising launch or budget','Prices, discounts or customer commitments','Project scope or deadline','Contracts, funding or financial actions','Access or permission changes'] as const;

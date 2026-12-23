@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History} from 'lucide-react';
+import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink,Sparkles} from 'lucide-react';
 import {ChevronDown} from '@/components/ui/chevron';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
@@ -9,7 +9,8 @@ import {bangkok,MODES,PURPOSES,stateLabel,type Approval,type ApprovalEvent,type 
 import type {WorkflowTemplate} from '@/lib/approvals/templates';
 import './approval-step.css';
 
-export type ApprovalRecord=Approval&{effectivePrerequisites:string[];progress:Readiness;href:string};
+/** ai: the agent whose work this step reviews (AI work sent for approval); aiHref opens that work in full. */
+export type ApprovalRecord=Approval&{effectivePrerequisites:string[];progress:Readiness;href:string;ai?:import('@/lib/workforce/model').ProfileId;aiHref?:string};
 export type StepTask={id:string;title:string;index:number;done:boolean;approval?:boolean};
 type Person={name:string;email:string};
 type Loaded={approvals:ApprovalRecord[];events:ApprovalEvent[];canManage:boolean;deadline:string|null;people?:Person[]};
@@ -29,14 +30,15 @@ export function useRecordApprovals(record:string|null,version:unknown){
 }
 
 /** Shared "+ Add step" / "+ Insert step" control: Task and Approval request share one entry point. */
-export function StepMenu({label,onTask,onApproval,onTemplate,variant='outline',compact=false,position}:{label:string;onTask:()=>void;onApproval?:()=>void;onTemplate?:()=>void;variant?:'outline'|'ghost';compact?:boolean;position?:number}){
+export function StepMenu({label,onTask,onAiTask,onApproval,onTemplate,variant='outline',compact=false,position}:{label:string;onTask:()=>void;onAiTask?:()=>void;onApproval?:()=>void;onTemplate?:()=>void;variant?:'outline'|'ghost';compact?:boolean;position?:number}){
  const [open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!open)return;const close=(event:Event)=>{if(!ref.current?.contains(event.target as Node))setOpen(false);};const key=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};},[open]);
  const pick=(fn:()=>void)=>()=>{setOpen(false);fn();};
  return <div className={'step-menu'+(compact?' step-menu-compact':'')} ref={ref}>
   <Button type="button" variant={variant} size={compact?'sm':'default'} aria-haspopup="menu" aria-expanded={open} aria-label={position?`${label} at position ${position}`:label} onClick={()=>setOpen(!open)}><Plus size={compact?13:15}/>{label}<ChevronDown size={13}/></Button>
   {open&&<div className="step-menu-list" role="menu">
-   <button type="button" role="menuitem" onClick={pick(onTask)}><ListTodo size={16}/><span><b>Task</b><small>Work someone completes</small></span></button>
+   <button type="button" role="menuitem" onClick={pick(onTask)}><ListTodo size={16}/><span><b>Task for a person</b><small>Choose a department or project, then the person</small></span></button>
+   {onAiTask&&<button type="button" role="menuitem" className="step-menu-ai" onClick={pick(onAiTask)}><Sparkles size={16}/><span><b>Task for AI</b><small>Choose a department, then its AI agent</small></span></button>}
    {onApproval&&<button type="button" role="menuitem" onClick={pick(onApproval)}><ShieldCheck size={16}/><span><b>Approval request</b><small>A decision on the work</small></span></button>}
    {onTemplate&&<button type="button" role="menuitem" onClick={pick(onTemplate)}><LayoutTemplate size={16}/><span><b>From template</b><small>Add a saved sequence</small></span></button>}
   </div>}
@@ -108,10 +110,12 @@ export function ApprovalStepInfo({approval,tasks,me,canManage,onReview,onAction}
   <div className="approval-actions">
    {approval.state==='active'&&isApprover&&<Button type="button" size="sm" onClick={onReview}><ShieldCheck size={14}/>Review</Button>}
    {approval.state!=='active'&&approval.state!=='planned'&&<Button type="button" size="sm" variant="ghost" onClick={onReview}><History size={14}/>{approval.state==='changes'?'View feedback':'Details'}</Button>}
-   {canManage&&(approval.state==='planned'&&approval.mode==='manual'||approval.state==='rejected'||approval.state==='changes'&&approval.progress.waiting.length===0)&&<Button type="button" size="sm" variant="outline" onClick={()=>onAction('send')}><Send size={14}/>{approval.state==='planned'?'Send for approval':'Resubmit'}</Button>}
+   {/* AI work: the step is re-sent when the agent returns revised work, and the AI task is managed in AI Workforce. */}
+   {canManage&&!approval.ai&&(approval.state==='planned'&&approval.mode==='manual'||approval.state==='rejected'||approval.state==='changes'&&approval.progress.waiting.length===0)&&<Button type="button" size="sm" variant="outline" onClick={()=>onAction('send')}><Send size={14}/>{approval.state==='planned'?'Send for approval':'Resubmit'}</Button>}
    {canManage&&approval.state==='active'&&!isApprover&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('remind')}><BellRing size={14}/>Remind</Button>}
-   {canManage&&['planned','active','attention','changes'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('reassign')}><UserRoundCog size={14}/>Reassign</Button>}
-   {canManage&&!['approved','cancelled'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('cancel')}><X size={14}/>Cancel request</Button>}
+   {canManage&&!approval.ai&&['planned','active','attention','changes'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('reassign')}><UserRoundCog size={14}/>Reassign</Button>}
+   {approval.ai&&approval.aiHref&&<Button asChild size="sm" variant="ghost"><a href={approval.aiHref}><ExternalLink size={14}/>Open AI work</a></Button>}
+   {canManage&&!approval.ai&&!['approved','cancelled'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('cancel')}><X size={14}/>Cancel request</Button>}
   </div>
  </div>;
 }
@@ -137,7 +141,8 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
   {approval.message&&<p className="approval-message">{approval.message}</p>}
   {prereq.length>0&&<ul className="approval-prereq">{prereq.map(t=><li key={t.id} data-done={t.done}>{t.done?<Check size={13}/>:<Clock size={13}/>}<span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</li>)}</ul>}
   {canDecide&&<>
-   {approval.purpose==='publishing'?<p className="approval-note">This is the publishing approval. Check each destination in Creative and use Save + Approve Auto-post: that one decision completes this step. Approving never publishes before the scheduled time.</p>:<p className="approval-note">Check the record above (Overview, Creative, Tasks). Approving does not publish anything.</p>}
+   {approval.ai?<p className="approval-note">{approval.requesterName} returned this work for your decision. {approval.aiHref&&<a href={approval.aiHref}>Read the full work in AI Workforce</a>} before deciding. Approving does not publish, spend or contact anyone; Request changes or Reject sends it back to the agent with your note.</p>
+   :approval.purpose==='publishing'?<p className="approval-note">This is the publishing approval. Check each destination in Creative and use Save + Approve Auto-post: that one decision completes this step. Approving never publishes before the scheduled time.</p>:<p className="approval-note">Check the record above (Overview, Creative, Tasks). Approving does not publish anything.</p>}
    <label className="approval-feedback">Feedback<textarea data-plain rows={3} value={feedback} placeholder={mode==='approve'||!mode?'Add optional comments…':'Required: what needs to change, and why'} onChange={e=>setFeedback(e.target.value)}/></label>
    {mode==='changes'&&prereq.length>0&&<fieldset className="approval-depends"><legend>Return to</legend>{prereq.map(t=><label key={t.id} className="approval-check"><input type="checkbox" checked={revise.includes(t.id)} onChange={e=>setRevise(e.target.checked?[...revise,t.id]:revise.filter(id=>id!==t.id))}/><span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</label>)}<small>Only the selected tasks reopen. Other completed work stays completed.</small></fieldset>}
   </>}
@@ -167,23 +172,24 @@ export function ReassignDialog({approval,people,onClose,onDone}:{approval:Approv
 /** Apply a saved sequence, or save this record's sequence as a template. */
 export function TemplateDialog({record,people,hasSteps,onClose,onApplied}:{record:string;people:Person[];hasSteps:boolean;onClose:()=>void;onApplied:(warnings:string[])=>void}){
  const [list,setList]=useState<WorkflowTemplate[]|null>(null),[canOrg,setCanOrg]=useState(false),[project,setProject]=useState(''),[pick,setPick]=useState(''),[approvers,setApprovers]=useState<Record<string,string>>({});
+ const [departments,setDepartments]=useState<Array<{id:string;label:string}>>([]),[labels,setLabels]=useState<Record<string,string>>({});
  const [name,setName]=useState(''),[scope,setScope]=useState('personal'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState('');
  const requestId=useRef(crypto.randomUUID());
- useEffect(()=>{send<{templates:WorkflowTemplate[];canOrganization:boolean;project:string}>('/api/workflow-templates?record='+encodeURIComponent(record)).then(r=>{setList(r.templates);setCanOrg(r.canOrganization);setProject(r.project);}).catch(e=>setError(e.message));},[record]);
+ useEffect(()=>{send<{templates:WorkflowTemplate[];canOrganization:boolean;project:string;departments?:Array<{id:string;label:string}>;departmentLabels?:Record<string,string>}>('/api/workflow-templates?record='+encodeURIComponent(record)).then(r=>{setList(r.templates);setCanOrg(r.canOrganization);setProject(r.project);setDepartments(r.departments||[]);setLabels(r.departmentLabels||{});}).catch(e=>setError(e.message));},[record]);
  const chosen=list?.find(t=>t.id===pick);
  const apply=async()=>{setBusy(true);setError('');try{const r=await send<{warnings:string[]}>('/api/workflow-templates',{action:'apply',record,template:pick,approvers,requestId:requestId.current});onApplied(r.warnings||[]);}catch(e){setError(e instanceof Error?e.message:'Could not apply the template.');}finally{setBusy(false);}};
- const save=async()=>{setBusy(true);setError('');try{await send('/api/workflow-templates',{action:'save',record,name,scope});setSaved('Saved “'+name+'”.');setName('');const r=await send<{templates:WorkflowTemplate[]}>('/api/workflow-templates?record='+encodeURIComponent(record));setList(r.templates);}catch(e){setError(e instanceof Error?e.message:'Could not save the template.');}finally{setBusy(false);}};
+ const save=async()=>{setBusy(true);setError('');try{const [kind,department]=scope.split(':');await send('/api/workflow-templates',{action:'save',record,name,scope:kind,...(department?{department}:{})});setSaved('Saved “'+name+'”.');setName('');const r=await send<{templates:WorkflowTemplate[]}>('/api/workflow-templates?record='+encodeURIComponent(record));setList(r.templates);}catch(e){setError(e instanceof Error?e.message:'Could not save the template.');}finally{setBusy(false);}};
  return <RecordPopup onClose={onClose} className="approval-editor approval-templates" aria-describedby={undefined}>
   <RecordPopupHeader><DialogTitle>Workflow templates</DialogTitle></RecordPopupHeader>
   <div className="approval-form">
    {!list&&!error&&<p className="approval-note">Loading templates…</p>}
-   {list&&<label>Template<select data-plain value={pick} onChange={e=>{setPick(e.target.value);setApprovers({});}}><option value="">Choose a template</option>{list.map(t=><option key={t.id} value={t.id}>{t.name} · {t.scope==='built-in'?'Example':t.scope==='organization'?'Organization':t.scope==='project'?'Project':'Personal'}</option>)}</select></label>}
+   {list&&<label>Template<select data-plain value={pick} onChange={e=>{setPick(e.target.value);setApprovers({});}}><option value="">Choose a template</option>{list.map(t=><option key={t.id} value={t.id}>{t.name} · {t.scope==='built-in'?'Example':t.scope==='organization'?'Organization':t.scope==='project'?'Project':t.scope==='department'?(labels[t.scopeId]||'Department')+' department':'Personal'}</option>)}</select></label>}
    {chosen&&<ol className="approval-template-steps">{chosen.steps.map((s,i)=><li key={i} data-kind={s.kind}><span className="approval-num">{String(i+1).padStart(2,'0')}</span>{s.kind==='approval'&&<ShieldCheck size={14}/>}<span>{s.title}{s.kind==='approval'&&s.approval?.prerequisites.length?<small> · after {s.approval.prerequisites.map(n=>n+1).join(', ')}</small>:null}{s.offsetDays!==null&&<small> · {s.offsetDays<0?`${-s.offsetDays} days before`:s.offsetDays===0?'on':`${s.offsetDays} days after`} deadline</small>}</span>
     {s.kind==='approval'&&<select data-plain aria-label={'Approver for step '+(i+1)} value={approvers[String(i)]||''} onChange={e=>setApprovers({...approvers,[String(i)]:e.target.value})}><option value="">Approver…</option>{people.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select>}</li>)}</ol>}
    {chosen&&<p className="approval-note">Steps are added after the current ones. You can change any step afterwards. Approvals are sent only once their own tasks are done.</p>}
    {hasSteps&&<details className="approval-save-template"><summary>Save this sequence as a template</summary>
     <label>Name<input data-plain type="text" value={name} maxLength={120} onChange={e=>setName(e.target.value)}/></label>
-    <label>Who can use it<select data-plain value={scope} onChange={e=>setScope(e.target.value)}><option value="personal">Only me</option>{project&&<option value="project">Everyone on project {project}</option>}{canOrg&&<option value="organization">Organization</option>}</select></label>
+    <label>Who can use it<select data-plain value={scope} onChange={e=>setScope(e.target.value)}><option value="personal">Only me</option>{project&&<option value="project">Everyone on project {project}</option>}{departments.map(d=><option key={d.id} value={'department:'+d.id}>Everyone in {d.label}</option>)}{canOrg&&<option value="organization">Organization</option>}</select></label>
     <small>Saves steps, approval stages, prerequisites, default roles, relative deadlines and blocking rules. Never completion states, decisions, evidence or attachments.</small>
     <Button type="button" variant="outline" disabled={busy||!name.trim()} onClick={()=>void save()}>Save template</Button>{saved&&<small role="status">{saved}</small>}
    </details>}

@@ -7,6 +7,7 @@ import { OWNER_EMAIL, pageAccess } from '@/lib/access';
 import { projectGrant } from '@/lib/projects/function-access-store';
 import { studioAssetAccessFor } from '@/lib/studio/creative-access';
 import { addEvent, approvalEvents, approvalsReferencing, liveApprovals, getApproval, mightAffect, recordApprovals, updateApproval } from './store';
+import { aiTasks, syncAiApprovals } from './ai-sync';
 import { SOURCE, dueAt, isPublishing, readiness, studioHref, type Approval, type ApprovalView, type TimelineTask } from './model';
 export { SOURCE, studioHref };
 const lower = (s: string) => s.trim().toLowerCase();
@@ -74,7 +75,10 @@ export async function setTaskStatus(data: Dataset, task: string, want: 'done' | 
  * refresh, a retry or two completions at once activate a planned step exactly once.
  */
 export async function evaluateRecord(data: Dataset, type: Approval['recordType'], id: string, actor = 'system') {
-  const approvals = await recordApprovals(type, id);
+  // AI review steps follow their AI task (submitted, approved, sent back), never the timeline rules below.
+  const ai = aiTasks(data), mine = [...ai.values()].filter((t) => t.recordType === type && t.recordId === id).map((t) => t.id);
+  if (mine.length) await syncAiApprovals(data, mine).catch(() => null);
+  const approvals = (await recordApprovals(type, id)).filter((a) => !ai.has(a.task));
   const tasks = timeline(data, type, id, approvals), activated: string[] = [];
   // Recovery: a decision is authoritative; if its task status write failed earlier, finish it now.
   for (const a of approvals) {
@@ -161,12 +165,12 @@ export function view(a: Approval): ApprovalView {
   };
 }
 /** Attach approval details to approval task rows so every view (timeline, readiness, My Tasks) reads one step. */
-export async function attachApprovals(data: Dataset) {
+export async function attachApprovals(data: Dataset, taskId: (row: RecordRow) => string = (row) => row.id) {
   const rows = data.tables?.Tracker?.rows as Array<RecordRow & { approval?: ApprovalView }> | undefined;
   if (!rows?.length) return data;
   try {
     const found = new Map((await liveApprovals()).map((a) => [a.task, a]));
-    for (const row of rows) { const a = found.get(row.id); if (a && a.state !== 'cancelled') row.approval = view(a); }
+    for (const row of rows) { const a = found.get(taskId(row)); if (a && a.state !== 'cancelled') row.approval = view(a); }
   } catch { /* Approvals are additive: a storage hiccup never hides the tasks themselves. */ }
   return data;
 }

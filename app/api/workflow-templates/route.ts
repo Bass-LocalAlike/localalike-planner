@@ -8,6 +8,8 @@ import { recordAccess } from '@/lib/approvals/access';
 import { APPROVAL_STAGE, cleanDeadline, cleanMode, cleanPurpose, ordered, type Approval } from '@/lib/approvals/model';
 import { addEvent, approvalDb, ensureApprovals, insertApproval, recordApprovals } from '@/lib/approvals/store';
 import { evaluateRecord, peers, recordDeadline, reviewerRefusal, timeline } from '@/lib/approvals/engine';
+import { templateDepartments } from '@/lib/approvals/template-departments';
+import { ACCEPTANCE_DEPARTMENTS } from '@/lib/assignments/head-policy';
 import { BUILT_IN, cleanSteps, stepDate, type TemplateScope, type TemplateStep, type WorkflowTemplate } from '@/lib/approvals/templates';
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -20,10 +22,14 @@ function parseRecord(raw: unknown) {
 }
 type Row = { id: string; name: string; scope: string; scope_id: string; record_type: string; steps_json: string; created_by: string };
 const shape = (r: Row): WorkflowTemplate => ({ id: r.id, name: r.name, scope: r.scope as TemplateScope, scopeId: r.scope_id, recordType: r.record_type as WorkflowTemplate['recordType'], steps: JSON.parse(r.steps_json), createdBy: r.created_by });
-async function visible(email: string, type: string, project: string) {
+const isAdmin = async (email: string) => lower(email) === OWNER_EMAIL || ['owner', 'admin'].includes(String(await getRole(email)));
+/** Department templates follow department membership; see lib/approvals/template-departments. */
+async function visible(email: string, type: string, project: string, departments: string[] = []) {
   const db = approvalDb(); await ensureApprovals(db);
-  const rows = (await db.prepare("SELECT * FROM workflow_templates WHERE record_type=? AND (scope='organization' OR (scope='personal' AND lower(created_by)=?) OR (scope='project' AND scope_id=?)) ORDER BY name")
-    .bind(type, lower(email), project || '\u0000').all<Row>()).results;
+  // Placeholders only; department ids are bound as values.
+  const inDepartments = departments.length ? ` OR (scope='department' AND scope_id IN (${departments.map(() => '?').join(',')}))` : '';
+  const rows = (await db.prepare(`SELECT * FROM workflow_templates WHERE record_type=? AND (scope='organization' OR (scope='personal' AND lower(created_by)=?) OR (scope='project' AND scope_id=?)${inDepartments}) ORDER BY name`)
+    .bind(type, lower(email), project || '\u0000', ...departments).all<Row>()).results;
   return [...BUILT_IN.filter((t) => t.recordType === type), ...rows.map(shape)];
 }
 
@@ -33,11 +39,14 @@ export async function GET(request: Request) {
     const record = parseRecord(new URL(request.url).searchParams.get('record')); if (!record) return fail('Choose a saved record.');
     const data = await load(), access = await recordAccess(user.email, data, record.type, record.id);
     if (!access.manage) return fail('Task edit access is required to use workflow templates.', 403);
-    return NextResponse.json({ templates: await visible(user.email, record.type, access.project), project: access.project, canOrganization: lower(user.email) === OWNER_EMAIL || ['owner', 'admin'].includes(String(await getRole(user.email))) }, { headers });
+    const admin = await isAdmin(user.email), departments = access.scoped ? { member: [], manage: [] } : await templateDepartments(user.email, admin);
+    return NextResponse.json({ templates: await visible(user.email, record.type, access.project, departments.member), project: access.project, canOrganization: admin,
+      departments: ACCEPTANCE_DEPARTMENTS.filter((d) => departments.manage.includes(d.id as never)).map((d) => ({ id: d.id, label: d.label })),
+      departmentLabels: Object.fromEntries(ACCEPTANCE_DEPARTMENTS.map((d) => [d.id, d.label])) }, { headers });
   } catch (error) { return fail(error instanceof Error ? error.message : 'Templates could not be loaded.', 502); }
 }
 
-type Body = { action: 'save' | 'apply' | 'delete'; record?: string; name?: string; scope?: TemplateScope; template?: string; approvers?: Record<string, string>; requestId?: string; id?: string };
+type Body = { action: 'save' | 'apply' | 'delete'; record?: string; name?: string; scope?: TemplateScope; department?: string; template?: string; approvers?: Record<string, string>; requestId?: string; id?: string };
 export async function POST(request: Request) {
   try {
     const user = await getChatGPTUser(); if (!user) return fail('Sign in required', 401);
@@ -46,7 +55,8 @@ export async function POST(request: Request) {
     if (body.action === 'delete') {
       const row = await db.prepare('SELECT * FROM workflow_templates WHERE id=?').bind(String(body.id || '')).first<Row>();
       if (!row) return fail('Template not found.', 404);
-      if (lower(row.created_by) !== me && me !== OWNER_EMAIL) return fail('Only the person who saved this template can delete it.', 403);
+      const headOf = row.scope === 'department' && (await templateDepartments(user.email, await isAdmin(user.email))).manage.includes(row.scope_id as never);
+      if (lower(row.created_by) !== me && me !== OWNER_EMAIL && !headOf) return fail('Only the person who saved this template, or a head of its department, can delete it.', 403);
       await db.prepare('DELETE FROM workflow_templates WHERE id=?').bind(row.id).run();
       return NextResponse.json({ ok: true }, { headers });
     }
@@ -58,8 +68,10 @@ export async function POST(request: Request) {
 
     if (body.action === 'save') {
       const name = String(body.name || '').trim().slice(0, 120); if (!name) return fail('Name the template.');
-      const scope: TemplateScope = body.scope === 'organization' || body.scope === 'project' ? body.scope : 'personal';
-      if (scope === 'organization' && me !== OWNER_EMAIL && !['owner', 'admin'].includes(String(await getRole(user.email)))) return fail('Only administrators can save organization templates.', 403);
+      const scope: TemplateScope = body.scope === 'organization' || body.scope === 'project' || body.scope === 'department' ? body.scope : 'personal';
+      if (scope === 'organization' && !await isAdmin(user.email)) return fail('Only administrators can save organization templates.', 403);
+      const department = scope === 'department' ? String(body.department || '') : '';
+      if (scope === 'department' && (access.scoped || !(await templateDepartments(user.email, await isAdmin(user.email))).manage.includes(department as never))) return fail('Only a head of that department, or an administrator, can save its templates.', 403);
       if (scope === 'project' && !access.project) return fail('This record is not linked to a project.');
       const approvals = await recordApprovals(record.type, record.id), byTask = new Map(approvals.filter((a) => a.state !== 'cancelled').map((a) => [a.task, a]));
       const rows = ordered(timeline(data, record.type, record.id, approvals)).filter((t) => !t.cancelled), index = new Map(rows.map((t, i) => [t.id, i]));
@@ -74,12 +86,12 @@ export async function POST(request: Request) {
       });
       const clean = cleanSteps(steps), now = new Date().toISOString(), id = crypto.randomUUID();
       await db.prepare('INSERT INTO workflow_templates (id,name,scope,scope_id,record_type,steps_json,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .bind(id, name, scope, scope === 'project' ? access.project : '', record.type, JSON.stringify(clean), user.email, now, now).run();
+        .bind(id, name, scope, scope === 'project' ? access.project : scope === 'department' ? department : '', record.type, JSON.stringify(clean), user.email, now, now).run();
       return NextResponse.json({ ok: true, template: { id, name, scope, steps: clean } }, { headers });
     }
 
     if (body.action === 'apply') {
-      const template = (await visible(user.email, record.type, access.project)).find((t) => t.id === body.template);
+      const template = (await visible(user.email, record.type, access.project, access.scoped ? [] : (await templateDepartments(user.email, await isAdmin(user.email))).member)).find((t) => t.id === body.template);
       if (!template) return fail('Template not found for this record.', 404);
       const people = (((await callStudio({ action: 'v4.teamDirectory' })) as unknown as { people: Array<{ name: string; email: string; status?: string }> }).people || []).filter((p) => lower(p.status || 'active') === 'active');
       const pool = access.scoped ? new Set(access.project ? await projectAssignees(access.project, people) : []) : null;

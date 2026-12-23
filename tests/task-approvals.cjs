@@ -26,12 +26,14 @@ const call=async b=>{log.push(b.action);
 const access={'approver@example.test':{content:'edit',tasks:'edit',approve:true},'writer@example.test':{content:'edit',tasks:'edit',approve:false},'out@example.test':{}};
 const page=(e,key)=>{if(e===OWNER)return {view:true,edit:true};const a=access[e]||{};if(key==='marketing.content_studio')return {view:!!a.content,edit:a.content==='edit'};if(key==='marketing.tasks')return {view:!!a.tasks,edit:a.tasks==='edit'};return {view:false,edit:false};};
 let grants={};
+// Department templates: the approver heads Marketing, the writer is a Marketing member, the outsider belongs nowhere.
+const teamOf={'approver@example.test':{member:['marketing'],manage:['marketing']},'writer@example.test':{member:['marketing'],manage:[]}};
 const mocks={'server-only':{},'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>email?{email,fullName:email}:null},'@/lib/studio/server':{callStudio:call},
  '@/lib/access':{OWNER_EMAIL:OWNER,pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[]},
  '@/lib/projects/function-access-store':{projectGrant:async e=>grants[e]||null},
  '@/lib/projects/grant-studio':{projectAssignees:async()=>['Ext Editor','Approver One']},
  '@/lib/studio/creative-access':{studioAssetAccessFor:async(id,e)=>{if(e===OWNER)return {canApprove:true};if(grants[e])return {canApprove:grants[e].authority.approve};const a=access[e]||{};if(!a.content)throw Error('Content access is not assigned.');return {canApprove:!!a.approve};}},
- '@/lib/studio/project-scope':{contentProjectId:()=>'PRJ900'},'@/lib/workforce/notices':{},'@/lib/studio/destination-store':{destinationOverview:async()=>({versions:[{id:'dest-ig'},{id:'dest-fb'}]})},'@/lib/studio/destinations':{directDestination:()=>true}};
+ '@/lib/studio/project-scope':{contentProjectId:()=>'PRJ900'},'@/lib/approvals/template-departments':{templateDepartments:async(e,admin)=>admin?{member:['marketing','sales'],manage:['marketing','sales']}:teamOf[e]||{member:[],manage:[]}},'@/lib/assignments/head-policy':{ACCEPTANCE_DEPARTMENTS:[{id:'marketing',label:'Marketing'},{id:'sales',label:'Sales'}]},'@/lib/workforce/notices':{},'@/lib/studio/destination-store':{destinationOverview:async()=>({versions:[{id:'dest-ig'},{id:'dest-fb'}]})},'@/lib/studio/destinations':{directDestination:()=>true}};
 const cache=new Map();function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});const resolve=p=>fs.existsSync(p+'.ts')?p+'.ts':fs.existsSync(p)?p:p+'.ts';new Function('require','module','exports',js)(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(resolve(n.slice(2))):n.startsWith('.')?load(resolve(path.resolve(path.dirname(file),n))):require(n),mod,mod.exports);return mod.exports;}
 const origin='https://office.localalike.com';
 const req=(url,method='GET',body)=>new Request(origin+url,{method,headers:{origin,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
@@ -163,6 +165,16 @@ let engine;
  r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'save',record:'Content:M900',name:'My artwork',scope:'personal'})));assert.equal(r.status,200,JSON.stringify(r.body));
  assert.doesNotMatch(JSON.stringify(r.body.template.steps),/Completed|approved|decided/i,'no completion states or decisions in templates');
  email='writer@example.test';r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'save',record:'Content:M900',name:'Org',scope:'organization'})));assert.equal(r.status,403,'organization templates: administrators only');
+ // ---- Department templates: saved by that department's head, used by its members only ----
+ r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'save',record:'Content:M900',name:'Dept',scope:'department',department:'marketing'})));assert.equal(r.status,403,'a member who is not a head cannot save');
+ email='approver@example.test';r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'save',record:'Content:M900',name:'Sales flow',scope:'department',department:'sales'})));assert.equal(r.status,403,'a head saves only for their own department');
+ r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'save',record:'Content:M900',name:'Marketing review',scope:'department',department:'marketing'})));assert.equal(r.status,200,JSON.stringify(r.body));const deptTpl=r.body.template.id;
+ r=await read(await templates.GET(req('/api/workflow-templates?record=Content:M900')));assert.deepEqual(r.body.departments,[{id:'marketing',label:'Marketing'}]);assert.ok(r.body.templates.some(x=>x.id===deptTpl&&x.scope==='department'&&x.scopeId==='marketing'));
+ email='writer@example.test';r=await read(await templates.GET(req('/api/workflow-templates?record=Content:M900')));assert.ok(r.body.templates.some(x=>x.id===deptTpl),'members see it');assert.deepEqual(r.body.departments,[],'members cannot save for it');
+ email=OWNER;r=await read(await templates.GET(req('/api/workflow-templates?record=Content:M900')));assert.ok(r.body.templates.some(x=>x.id===deptTpl),'administrators see every department');
+ teamOf['approver@example.test']={member:[],manage:[]};email='approver@example.test';r=await read(await templates.GET(req('/api/workflow-templates?record=Content:M900')));assert.ok(!r.body.templates.some(x=>x.id===deptTpl),'leaving the department hides it');
+ r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'apply',record:'Content:M900',template:deptTpl,approvers:{}})));assert.equal(r.status,404,'and it cannot be applied');
+ teamOf['approver@example.test']={member:['marketing'],manage:['marketing']};email='writer@example.test';
 
  // ---- Readiness: approval steps are not production tasks; open blocking approvals keep content from ready ----
  const wf=load('lib/studio/workflow.ts');
