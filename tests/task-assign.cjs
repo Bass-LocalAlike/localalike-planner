@@ -1,0 +1,51 @@
+// Add step → two task types: a person (by department or active project) or an AI agent (by department).
+// Synthetic people only.
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), ts = require('typescript');
+const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const load = (file, stubs = {}) => {
+  const src = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const m = { exports: {} }; new Function('module', 'exports', 'require', src)(m, m.exports, (n) => stubs[n] ?? require(n)); return m.exports;
+};
+const policy = load('lib/work/team-policy.ts');
+const head = load('lib/assignments/head-policy.ts', new Proxy({}, { get: () => ({}) }));
+const opts = load('lib/work/assign-options.ts', { '../assignments/head-policy': head, './team-policy': policy });
+
+assert.equal(policy.departmentAlias(' Central Team '), 'central');
+assert.equal(policy.departmentAlias('operation'), 'operations');
+assert.equal(policy.departmentAlias('Unknown'), undefined);
+
+const people = opts.uniqueContacts([
+  { name: 'Ploy', email: 'ploy@example.test' }, { name: 'Ann', email: 'ann@example.test' },
+  { name: 'Same', email: 'a@example.test' }, { name: 'Same', email: 'b@example.test' }, { name: '', email: 'x@example.test' },
+]);
+assert.deepEqual(people.map((p) => p.name), ['Ploy', 'Ann'], 'a name two entries share cannot be assigned unambiguously');
+const dept = { 'ploy@example.test': 'Marketing', 'ann@example.test': 'central team' };
+const groups = opts.groupDepartments(people, (e) => dept[e] || '', { social: 'marketing', coordinator: 'central', video: 'marketing' });
+const by = Object.fromEntries(groups.map((g) => [g.id, g]));
+assert.deepEqual(by.marketing.people.map((p) => p.name), ['Ploy']);
+assert.deepEqual(by.marketing.agents, ['social', 'video'], 'AI agents sit in the same departments as staff');
+assert.deepEqual(by.central.agents, ['coordinator']);
+assert.equal(groups.length, head.ACCEPTANCE_DEPARTMENTS.length, 'one department list for people and AI');
+assert.equal(opts.activeProject('In Progress'), true);
+for (const s of ['Completed', 'Cancelled', 'Canceled', 'archived', 'ยกเลิก']) assert.equal(opts.activeProject(s), false, s);
+
+// Route: read-only, scoped accounts never list the staff directory, AI only for task editors.
+const route = read('app/api/work/assign-options/route.ts');
+assert.doesNotMatch(route, /export async function (POST|PUT|DELETE)/);
+assert.match(route, /const staff=scope===null/);
+assert.match(route, /departments:staff\?/);
+assert.match(route, /canAssignAi=staff&&marketing\.edit/);
+assert.match(route, /allowsProject\(scope,project\)/, 'project people only for projects the caller can open');
+assert.match(route, /filter\(c=>!c\.expired\)/, 'expired project access is not offered');
+
+// UI: the menu offers both types; AI goes through AI Workforce; the person path opens the usual editor with them assigned.
+const step = read('app/studio/approval-step.tsx');
+assert.match(step, /<b>Task for a person<\/b>/); assert.match(step, /<b>Task for AI<\/b>/);
+const assign = read('app/studio/task-assign.tsx');
+assert.match(assign, /fetch\('\/api\/workforce',\{method:'POST'[\s\S]{0,200}action:'assign'/);
+assert.match(assign, /AgentCharacter profile=\{id\}/, 'agents are shown with their heads');
+const editor = read('app/studio/record-editor.tsx');
+assert.match(editor, /onPick=\{name=>\{const at=taskPick\.index;setTaskPick\(null\);insertTask\(at,name\);\}\}/);
+assert.match(editor, /'Assigned To':assignee/);
+assert.match(editor, /onAiTask=\{aiParent\?/);
+console.log('task assign: ok');

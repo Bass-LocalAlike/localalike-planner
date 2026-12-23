@@ -1,0 +1,18 @@
+/* Add step → Task: choose who does the work. Uses the approval editor's form; AI choices carry the AI surface. */
+.task-assign-by{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--muted);justify-self:start}
+.task-assign-by button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted-foreground)}
+.task-assign-by button[aria-checked=true]{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.task-assign-people{display:grid;gap:8px;max-height:260px;overflow:auto;border:0;padding:0;margin:0}
+.task-assign-people legend,.task-assign-agents legend{font-size:12px;font-weight:600;color:var(--muted-foreground);margin-bottom:6px}
+.task-assign-agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;border:0;padding:0;margin:0}
+.task-assign-agent{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--task-ai-border);border-radius:12px;background:var(--card);cursor:pointer}
+.task-assign-agent input{position:absolute;opacity:0;pointer-events:none}
+.task-assign-agent span{display:grid;gap:1px;min-width:0}
+.task-assign-agent b{font-size:14px;color:var(--foreground)}
+.task-assign-agent small{font-size:12px;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-assign-agent[data-selected]{background:var(--task-ai-surface);box-shadow:0 0 0 2px var(--task-ai-ink)}
+.task-assign-agent:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.task-assign-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.task-assign-dates label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.step-menu-list .step-menu-ai>svg{color:var(--task-ai-ink)}
+@media (max-width:560px){.task-assign-dates{grid-template-columns:1fr}.task-assign-agents{grid-template-columns:1fr}}

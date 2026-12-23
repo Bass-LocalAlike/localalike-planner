@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink} from 'lucide-react';
+import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink,Sparkles} from 'lucide-react';
 import {ChevronDown} from '@/components/ui/chevron';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
@@ -30,14 +30,15 @@ export function useRecordApprovals(record:string|null,version:unknown){
 }
 
 /** Shared "+ Add step" / "+ Insert step" control: Task and Approval request share one entry point. */
-export function StepMenu({label,onTask,onApproval,onTemplate,variant='outline',compact=false,position}:{label:string;onTask:()=>void;onApproval?:()=>void;onTemplate?:()=>void;variant?:'outline'|'ghost';compact?:boolean;position?:number}){
+export function StepMenu({label,onTask,onAiTask,onApproval,onTemplate,variant='outline',compact=false,position}:{label:string;onTask:()=>void;onAiTask?:()=>void;onApproval?:()=>void;onTemplate?:()=>void;variant?:'outline'|'ghost';compact?:boolean;position?:number}){
  const [open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!open)return;const close=(event:Event)=>{if(!ref.current?.contains(event.target as Node))setOpen(false);};const key=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};},[open]);
  const pick=(fn:()=>void)=>()=>{setOpen(false);fn();};
  return <div className={'step-menu'+(compact?' step-menu-compact':'')} ref={ref}>
   <Button type="button" variant={variant} size={compact?'sm':'default'} aria-haspopup="menu" aria-expanded={open} aria-label={position?`${label} at position ${position}`:label} onClick={()=>setOpen(!open)}><Plus size={compact?13:15}/>{label}<ChevronDown size={13}/></Button>
   {open&&<div className="step-menu-list" role="menu">
-   <button type="button" role="menuitem" onClick={pick(onTask)}><ListTodo size={16}/><span><b>Task</b><small>Work someone completes</small></span></button>
+   <button type="button" role="menuitem" onClick={pick(onTask)}><ListTodo size={16}/><span><b>Task for a person</b><small>Choose a department or project, then the person</small></span></button>
+   {onAiTask&&<button type="button" role="menuitem" className="step-menu-ai" onClick={pick(onAiTask)}><Sparkles size={16}/><span><b>Task for AI</b><small>Choose a department, then its AI agent</small></span></button>}
    {onApproval&&<button type="button" role="menuitem" onClick={pick(onApproval)}><ShieldCheck size={16}/><span><b>Approval request</b><small>A decision on the work</small></span></button>}
    {onTemplate&&<button type="button" role="menuitem" onClick={pick(onTemplate)}><LayoutTemplate size={16}/><span><b>From template</b><small>Add a saved sequence</small></span></button>}
   </div>}
