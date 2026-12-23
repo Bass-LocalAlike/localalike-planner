@@ -98,4 +98,15 @@ assert.match(studioRoute, /body\.sheet==='Tracker'&&!body\.id&&body\.taskDepartm
 const tdRoute = read('app/api/work/task-department/route.ts');
 assert.match(tdRoute, /pageAccess\(user\.email,'marketing\.tasks'\)\)\.edit/, 'changing a task department needs Task Tracker edit access');
 assert.match(read('app/studio/record-editor.tsx'), /onPick=\{\(name,department\)=>/);
+// One shared picker: Department › Team › people with AI members, used for Assigned to and every approver box.
+const picker = read('app/studio/person-picker.tsx');
+assert.match(picker, /AI members/); assert.match(picker, /Not in a department yet/); assert.match(picker, /h5>\{team\}/, 'people are grouped by team inside a department');
+assert.match(picker, /aria-disabled=\{!onPickAi\}/, 'AI members are listed; they take new work only through Task for AI');
+assert.match(editor, /<PersonPicker label=\{'Assigned to for '\+row\.id\}/);
+assert.match(editor, /fetch\('\/api\/work\/task-department'/, 'reassigning by department moves the task to that department');
+assert.match(editor, /row\.aiAgent\?<div className="task-timeline-owner task-timeline-ai-owner"><small>AI member<\/small>/, 'an AI task shows its agent, with the accountable person beside it');
+const steps = read('app/studio/approval-step.tsx');
+assert.equal((steps.match(/<ApproverPicker /g) || []).length, 3, 'new approval, reassign and template approvers all use the picker');
+assert.match(steps, /allow=\{p=>allowed\.has\(p\.email\.toLowerCase\(\)\)\}/, 'only people allowed to approve are offered');
+assert.doesNotMatch(read('app/studio/approval-step.css'), /\.approval-form>label,/, 'the checkbox row is not stretched by the field style');
 console.log('task assign: ok');

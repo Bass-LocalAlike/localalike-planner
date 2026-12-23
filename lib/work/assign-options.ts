@@ -14,13 +14,13 @@ import type {WorkDepartment} from './model';
 import type {ProfileId} from '../workforce/model';
 
 export type DepartmentRole='lead'|'member'|'project';
-export type AssignPerson={name:string;email:string;role?:DepartmentRole;via?:string;external?:boolean};
+export type AssignPerson={name:string;email:string;role?:DepartmentRole;via?:string;external?:boolean;team?:string};
 export type AssignDepartment={id:WorkDepartment;label:string;people:AssignPerson[];agents:ProfileId[]};
 /** An active project; department is the one responsible for it (its settings), if set. */
 export type AssignProject={id:string;title:string;department?:WorkDepartment};
 export type AssignOptions={departments:AssignDepartment[];projects:AssignProject[];canAssignAi:boolean};
 /** One person's place in one department. `department` may be written as text ("Central Team"). */
-export type Membership={email:string;department:string;role:DepartmentRole;via?:string};
+export type Membership={email:string;department:string;role:DepartmentRole;via?:string;team?:string};
 
 const CLOSED=/^(completed?|done|cancell?ed|archived|superseded|closed|ยกเลิก|เสร็จแล้ว|เสร็จสิ้น)$/i;
 export const activeProject=(status:string)=>!CLOSED.test(status.trim());
@@ -37,7 +37,8 @@ export function groupDepartments(people:AssignPerson[],memberships:Membership[],
    const email=m.email.trim().toLowerCase(),prev=best.get(email);
    if(byEmail.has(email)&&(!prev||RANK[m.role]<RANK[prev.role]))best.set(email,{...m,email});
   }
-  const list=[...best.values()].map(m=>({...byEmail.get(m.email)!,role:m.role,...(m.role==='project'&&m.via?{via:m.via}:{})}))
+  const team=(email:string)=>memberships.find(m=>m.email.trim().toLowerCase()===email&&m.team&&(departmentAlias(m.department)===d.id||m.department===d.id))?.team;
+  const list=[...best.values()].map(m=>({...byEmail.get(m.email)!,role:m.role,...(m.role==='project'&&m.via?{via:m.via}:{}),...(team(m.email)?{team:team(m.email)}:{})}))
    .sort((a,b)=>RANK[a.role]-RANK[b.role]||a.name.localeCompare(b.name));
   return {id:d.id as WorkDepartment,label:d.label,people:list,agents:(Object.keys(agents) as ProfileId[]).filter(p=>agents[p]===d.id)};
  });

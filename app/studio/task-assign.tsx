@@ -56,7 +56,7 @@ export function TaskForAi({parent,onClose,onSaved}:{parent:{source:'Planner'|'Pr
  useEffect(()=>{load<AssignOptions>('/api/work/assign-options').then(setOptions).catch(e=>setError(e.message));},[]);
  const withAgents=options?.departments.filter(d=>d.agents.length)||[];
  const agents=withAgents.find(d=>d.id===department)?.agents||[];
- const everyone=useMemo(()=>[...new Map((options?.departments||[]).flatMap(d=>d.people).map(p=>[p.email,p])).values()].sort((a,b)=>a.name.localeCompare(b.name)),[options]);
+ const everyone=useMemo(()=>[...new Map((options?.departments||[]).flatMap(d=>d.people).filter(p=>!p.external).map(p=>[p.email,p])).values()].sort((a,b)=>a.name.localeCompare(b.name)),[options]);
  const ready=profile&&title.trim()&&start&&deadline&&start<=deadline&&assignee&&next.trim()&&(profile!=='quality'||ci.trim());
  const save=async()=>{setBusy(true);setError('');try{
   const r=await fetch('/api/workforce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'assign',requestId:requestId.current,profile,title:title.trim(),brief:brief.trim(),startDate:start,deadline,assignee,nextTaskAction:next.trim(),parentSource:parent.source,parentId:parent.id,...(profile==='quality'?{ciSourceUrl:ci.trim()}:{})})});

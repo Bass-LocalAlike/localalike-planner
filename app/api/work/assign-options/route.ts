@@ -12,7 +12,7 @@ import {activeProject,groupDepartments,uniqueContacts,withExternal,type AssignOp
 const headers={'Cache-Control':'private, no-store'};
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers});
 type Directory=Parameters<typeof directoryContacts>[0];
-type Profiles=Map<string,{displayName?:string;department?:string;otherDepartments?:string[]}>;
+type Profiles=Map<string,{displayName?:string;department?:string;otherDepartments?:string[];team?:string}>;
 
 async function contacts(email:string):Promise<AssignPerson[]>{
  const d=await callStudio({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true,currentUserEmail:email}) as unknown as Directory;
@@ -31,7 +31,7 @@ async function savedMemberships(people:Profiles):Promise<Membership[]>{
  const out:Membership[]=[];
  const old=new Map((legacy as unknown as Array<{fields:{email?:string;department?:string}}>).filter(r=>r.fields?.email).map(r=>[r.fields.email!.trim().toLowerCase(),r.fields.department||'']));
  for(const email of new Set([...people.keys(),...old.keys()])){
-  const department=people.get(email)?.department||old.get(email)||'';if(department)out.push({email,department,role:'member'});
+  const department=people.get(email)?.department||old.get(email)||'';if(department)out.push({email,department,role:'member',...(people.get(email)?.team?{team:people.get(email)!.team}:{})});
   for(const other of people.get(email)?.otherDepartments||[])out.push({email,department:other,role:'member'});
  }
  for(const head of heads)if(head.effective)for(const department of head.departments)out.push({email:head.email,department,role:'lead'});
