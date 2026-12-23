@@ -2,7 +2,7 @@ import "server-only";
 // Project-scoped Studio for project grant holders (external Google accounts and staff given one project).
 // The same /api/studio routes, the same dataset shape and the same editors as the Marketing team:
 // the project decides which records are returned; the person's levels decide what they may change.
-import { directProjects } from "@/lib/access";
+import { directProjects, getProjectScope } from "@/lib/access";
 import { projectGrant, listCollaborators, type Grant } from "./function-access-store";
 import { BUDGET_FIELD, KPI_FIELD, canChange, canSee, type Levels } from "./function-access";
 import { contentProjectId, scopeProject, taskProjectId } from "@/lib/studio/project-scope";
@@ -160,7 +160,14 @@ export async function grantWrite(email: string, body: WriteBody, loadFull: () =>
   const grants = await directProjects(email);
   if (!grants.length) return null;
   const full = await loadFull();
-  const project = body.id ? recordProject(full, body.sheet, body.id) : newRecordProject(full, body.sheet, body.changes || {});
+  let project = body.id ? recordProject(full, body.sheet, body.id) : newRecordProject(full, body.sheet, body.changes || {});
+  // New content saved with the Project field still empty: a person working in exactly one project means that project.
+  // (Without this the write fell through to ordinary page permissions and was refused as "check your access".)
+  // Only for accounts limited to their projects: staff with wider access keep choosing (or leaving out) a project.
+  if (!project && !body.id && body.sheet === "Planner" && grants.length === 1 && (await getProjectScope(email)) !== null) {
+    project = grants[0];
+    body.changes = { ...(body.changes || {}), "Preference ID": project };
+  }
   const ctx = await grantFor(email, project);
   if (!ctx) return null;
   if (body.externalAssignment) throw new GrantRefusal("Assigning work outside the project is not part of project access.");
