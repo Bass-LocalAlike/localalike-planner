@@ -128,7 +128,10 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
   if(mode!==decision){setMode(decision);setError('');return;} // Second tap confirms: no accidental decisions while scrolling.
   setBusy(true);setError('');try{await send('/api/approvals',{action:'decide',task:approval.task,decision,reason:feedback,revise,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not save the decision.');}finally{setBusy(false);}
  };
- return <section className="approval-review" aria-label={'Approval: '+approval.title}>
+ const panel=useRef<HTMLElement>(null);
+ // Review opens from a card further down the timeline: bring the panel into view so the tap visibly does something.
+ useEffect(()=>{panel.current?.scrollIntoView({block:'start',behavior:'smooth'});panel.current?.focus({preventScroll:true});},[approval.task]);
+ return <section ref={panel} tabIndex={-1} className="approval-review" aria-label={'Approval: '+approval.title}>
   <header><div><small>{canDecide?'Approval required':stateLabel(approval,approval.progress)}</small><h4><ShieldCheck size={17}/>{approval.title}</h4></div><Button type="button" variant="ghost" size="icon" aria-label="Close approval" onClick={onClose}><X size={16}/></Button></header>
   <dl><div><dt>Requested by</dt><dd>{approval.requesterName}</dd></div><div><dt>Approver</dt><dd>{approval.approverName}</dd></div>{approval.dueAt&&<div><dt>Deadline</dt><dd>{bangkok(approval.dueAt)} ICT</dd></div>}{approval.round>1&&<div><dt>Round</dt><dd>{approval.round}</dd></div>}</dl>
   {approval.message&&<p className="approval-message">{approval.message}</p>}

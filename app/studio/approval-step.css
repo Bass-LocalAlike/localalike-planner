@@ -13,9 +13,10 @@
  .step-menu-list button{padding:14px 12px}
 }
 
+.approval-review{scroll-margin-top:12px}.approval-review:focus{outline:none}
 /* Approval step inside the shared timeline card */
-.task-timeline-step[data-approval] .task-timeline-number{background:var(--background);border:1.5px solid currentColor}
-.task-timeline-step[data-approval] .task-timeline-title svg.approval-icon{vertical-align:-3px;margin-right:6px;color:var(--primary)}
+.task-timeline-step[data-approval] .task-timeline-number{background:var(--background)!important;color:var(--primary)!important;border:1.5px solid var(--primary)}
+.task-timeline-step[data-approval] .task-timeline-title svg.approval-icon{display:inline-block;vertical-align:-3px;margin-right:6px;color:var(--primary)}
 .approval-info{grid-column:1/-1;display:grid;gap:6px;margin-top:6px;padding-top:8px;border-top:1px dashed var(--border);font-size:13px}
 .approval-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
 .approval-meta>span{display:inline-flex;gap:6px;align-items:baseline}
