@@ -15,7 +15,9 @@ export async function GET(){try{
  const data=await directory(caps);
  let projects:{id:string;name:string}[]=[];
  if(caps.access){const source=await callStudio({action:'v4.studio',sheets:['Project']}) as unknown as {tables:{Project:{rows:{id:string;values:string[]}[];schema:{headers:string[]}}}},table=source.tables.Project,column=table.schema.headers.indexOf('Project Name');projects=table.rows.filter(row=>/^PRJ/.test(row.id)).map(row=>({id:row.id,name:row.values[column]||row.id}));}
- return NextResponse.json({...data,projects,me:caps.email,role:caps.role,can:{access:caps.access,org:caps.org,admin:caps.admin}},{headers});
+ // AI members sit in the same departments as people. If the saved charter cannot be read, people still load.
+ const agents=await callStudio({action:'v4.studio',sheets:['Tracker']}).then(async source=>(await import('@/lib/workforce/roster')).aiRoster(source as never)).catch(()=>[]);
+ return NextResponse.json({...data,projects,agents,me:caps.email,role:caps.role,can:{access:caps.access,org:caps.org,admin:caps.admin}},{headers});
 }catch(error){return failure(error);}}
 
 export async function POST(request:Request){try{

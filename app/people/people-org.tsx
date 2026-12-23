@@ -9,16 +9,19 @@ import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,
 import {Input} from '@/components/ui/input';
 import {departmentNames,departmentsOf,reportingLoop,shownName,unassigned,type OrgUnit,type Person} from '@/lib/people/model';
 import {PersonAvatar} from './person-avatar';
+import AgentCharacter from '@/app/workforce/agent-character';
+import {departmentAlias} from '@/lib/work/team-policy';
+import type {AiMember} from '@/lib/workforce/roster';
 import {useWords} from './words';
 
-type Node={id:string;label:string;kind:'company'|'department'|'team'|'person';person?:Person;unit?:OrgUnit;children:Node[];count:number;also?:boolean};
+type Node={id:string;label:string;kind:'company'|'department'|'team'|'person'|'agent';person?:Person;unit?:OrgUnit;agent?:AiMember;children:Node[];count:number;also?:boolean};
 type Move={person:Person;fields:Record<string,string>;from:string;to:string;what:string};
 type Next={people:Person[];units:OrgUnit[]};
 const fold=(value:string)=>value.trim().toLowerCase();
 const count=(node:Node):number=>node.kind==='person'?1+node.children.reduce((sum,child)=>sum+count(child),0):node.children.reduce((sum,child)=>sum+count(child),0);
 
 /** The organization as a tree: by department and team, or by who reports to whom. The same people as the list. */
-export default function PeopleOrg({people,all,units,query,canOrg,onOpen,onChanged}:{people:Person[];all:Person[];units:OrgUnit[];query:string;canOrg:boolean;onOpen:(person:Person)=>void;onChanged:(next:Next)=>void}){
+export default function PeopleOrg({people,all,units,query,canOrg,onOpen,onChanged,agents=[]}:{people:Person[];all:Person[];units:OrgUnit[];query:string;canOrg:boolean;onOpen:(person:Person)=>void;onChanged:(next:Next)=>void;agents?:AiMember[]}){
  const t=useWords();
  const [mode,setMode]=useState<'department'|'reporting'>('department'),[layout,setLayout]=useState<'vertical'|'horizontal'>('vertical'),[zoom,setZoom]=useState(1);
  const [closed,setClosed]=useState<Set<string>>(new Set()),[move,setMove]=useState<Move|null>(null),[naming,setNaming]=useState<{unit?:OrgUnit;parent?:OrgUnit;kind:'department'|'team'}|null>(null),[name,setName]=useState(''),[busy,setBusy]=useState(false),[over,setOver]=useState('');
@@ -43,14 +46,17 @@ export default function PeopleOrg({people,all,units,query,canOrg,onOpen,onChange
     const teamNames=[...units.filter(item=>item.kind==='team'&&!item.archived&&item.parent===unit?.id).sort((a,b)=>a.sort-b.sort).map(item=>item.name)];
     for(const person of members)if(person.team&&!teamNames.some(item=>fold(item)===fold(person.team)))teamNames.push(person.team);
     const teams=teamNames.map(team=>({id:'t:'+label+'/'+team,label:team,kind:'team' as const,unit:units.find(item=>item.kind==='team'&&item.parent===unit?.id&&fold(item.name)===fold(team)),children:members.filter(person=>fold(person.team)===fold(team)).map(person=>personNode(person)),count:0}));
-    return {id:'d:'+label,label,kind:'department' as const,unit,children:[...members.filter(person=>!person.team).map(person=>personNode(person)),...also.map(person=>({...personNode(person),id:'p:'+keyOf(person)+'@'+label,also:true})),...teams],count:0};
+    // AI members are a sub-group of the department they work for, from the same department list.
+    const ai=agents.filter(agent=>fold(agent.departmentLabel)===fold(label)||departmentAlias(label)===agent.department);
+    const aiGroup=ai.length?[{id:'ai:'+label,label:'AI members',kind:'team' as const,children:ai.map(agent=>({id:'a:'+agent.id,label:agent.name,kind:'agent' as const,agent,children:[],count:0})),count:0}]:[];
+    return {id:'d:'+label,label,kind:'department' as const,unit,children:[...members.filter(person=>!person.team).map(person=>personNode(person)),...also.map(person=>({...personNode(person),id:'p:'+keyOf(person)+'@'+label,also:true})),...teams,...aiGroup],count:0};
    });
    const loose=all.filter(person=>!departmentsOf(person).length);
    root={id:'root',label:'Local Alike',kind:'company',children:[...departments,...(loose.length?[{id:'d:',label:unassigned,kind:'department' as const,children:loose.map(person=>personNode(person)),count:0}]:[])],count:0};
   }
   const tally=(node:Node)=>{node.children.forEach(tally);node.count=count(node);};tally(root);root.count=all.length;// one person in several departments still counts once
   return root;
- },[all,units,mode]);// eslint-disable-line react-hooks/exhaustive-deps
+ },[all,units,mode,agents]);// eslint-disable-line react-hooks/exhaustive-deps
  const holds=(node:Node):boolean=>node.kind==='person'&&hits.has(keyOf(node.person!))||node.children.some(holds);
  const groups=useMemo(()=>{const out:string[]=[];const walk=(node:Node)=>{if(node.children.length&&node.id!=='root')out.push(node.id);node.children.forEach(walk);};walk(tree);return out;},[tree]);
  const fit=()=>{const box=frame.current,inner=chart.current;if(!box||!inner)return;setZoom(Math.max(.4,Math.min(1,(box.clientWidth-8)/inner.scrollWidth)));};
@@ -83,13 +89,14 @@ export default function PeopleOrg({people,all,units,query,canOrg,onOpen,onChange
  const draw=(node:Node,depth:number):React.ReactNode=>{
   if(narrowed&&node.id!=='root'&&!holds(node))return null;
   const open=narrowed||!closed.has(node.id),person=node.person,hit=!!person&&narrowed&&hits.has(keyOf(person));
-  const droppable=canOrg&&(mode==='department'?node.kind==='department'||node.kind==='team':node.kind==='person'||node.id==='t:none');
+  const droppable=canOrg&&!node.id.startsWith('ai:')&&(mode==='department'?node.kind==='department'||node.kind==='team':node.kind==='person'||node.id==='t:none');
   const toggle=node.children.length>0&&node.id!=='root'&&<button type="button" className="org-toggle" aria-expanded={open} aria-label={(open?'Collapse ':'Expand ')+node.label} onClick={()=>setClosed(now=>{const next=new Set(now);if(next.has(node.id))next.delete(node.id);else next.add(node.id);return next;})}><ChevronDown size={14}/></button>;
   return <li key={node.id} className={'org-node org-'+node.kind+(open?'':' shut')} role="treeitem" aria-expanded={node.children.length?open:undefined} aria-selected={false} aria-level={depth+1}>
    <div className={'org-card'+(hit?' hit':'')+(over===node.id?' over':'')} onDragOver={droppable?event=>{event.preventDefault();setOver(node.id);}:undefined} onDragLeave={droppable?()=>setOver(now=>now===node.id?'':now):undefined} onDrop={droppable?event=>{event.preventDefault();setOver('');if(drag.current)propose(drag.current,node);drag.current=null;}:undefined}>
     {toggle}
     {person?<button type="button" className="org-who" draggable={canOrg&&!!person.email} onDragStart={event=>{drag.current=person;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',person.email);}} onDragEnd={()=>{drag.current=null;setOver('');}} onClick={()=>onOpen(person)}><PersonAvatar person={person} size={30}/><span><strong>{node.label}</strong><small>{node.also?'Also in this department · main: '+(person.department||unassigned)+(person.position?' · '+person.position:''):person.position||'No position set'}{mode==='department'&&person.manager?' · reports to '+shownName(all.find(item=>item.email===person.manager)||{displayName:'',name:person.manager,email:person.manager}):''}</small></span></button>
-    :<span className="org-group"><strong>{node.label}</strong><small>{node.count} {node.count===1?'person':'people'}</small></span>}
+    :node.agent?<a className="org-who org-agent" href={'/ai-workforce?agent='+node.agent.id} title={'Open '+node.agent.name+' in AI Office: supervision, department and work'}><AgentCharacter profile={node.agent.id} size={30}/><span><strong>{node.label}<em className="org-ai-tag">AI</em></strong><small>{node.agent.role}{' · '}{node.agent.owner?'Supervised by '+shownName(all.find(item=>item.email===node.agent!.owner)||{displayName:'',name:node.agent.owner,email:node.agent.owner}):'Supervisor not set'}</small></span></a>
+    :<span className="org-group"><strong>{node.label}</strong><small>{node.id.startsWith('ai:')?node.children.length+' AI '+(node.children.length===1?'member':'members'):node.count+' '+(node.count===1?'person':'people')}</small></span>}
     {canOrg&&(person?.email||node.unit||node.kind==='department'&&node.id!=='d:')&&<DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="people-icon" aria-label={'Actions for '+node.label}><MoreHorizontal size={16}/></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="org-menu">
      {person?<>{targets.filter(target=>target.id!==node.id).slice(0,40).map(target=><DropdownMenuItem key={target.id} onSelect={()=>propose(person,target)}>{mode==='department'?'Move to '+(target.kind==='team'?target.id.slice(2).replace('/',' › '):target.label||unassigned):'Report to '+target.label}</DropdownMenuItem>)}{mode==='reporting'&&person.manager&&<><DropdownMenuSeparator/><DropdownMenuItem onSelect={()=>propose(person,{id:'t:none',label:'',kind:'team',children:[],count:0})}>Clear reporting manager</DropdownMenuItem></>}</>
      :node.unit?<><DropdownMenuItem onSelect={()=>{setName(node.unit!.name);setNaming({unit:node.unit,kind:node.unit!.kind});}}>{t('Rename')}</DropdownMenuItem>{node.kind==='department'&&<DropdownMenuItem onSelect={()=>{setName('');setNaming({parent:node.unit,kind:'team'});}}>{t('Add team')}</DropdownMenuItem>}<DropdownMenuItem onSelect={()=>shift(node.unit!,-1)}>{t('Move up')}</DropdownMenuItem><DropdownMenuItem onSelect={()=>shift(node.unit!,1)}>{t('Move down')}</DropdownMenuItem><DropdownMenuSeparator/><DropdownMenuItem disabled={node.count>0} onSelect={()=>void post({action:'unit',unit:{id:node.unit!.id,archived:true}},'Archived')}>{t('Archive')}{node.count>0?' (move its people first)':''}</DropdownMenuItem></>

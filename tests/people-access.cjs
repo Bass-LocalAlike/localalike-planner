@@ -136,4 +136,11 @@ for(const file of ['app/api/people/route.ts','app/api/people/me/route.ts'])asser
 const store=read('lib/people/store.ts');
 assert.ok(!/DROP |DELETE FROM (members|company_records)|ALTER TABLE/i.test(store),'storage is additive');
 assert.equal((store.match(/CREATE TABLE IF NOT EXISTS people_/g)||[]).length,4);
+// AI members share the HR system: each sits in its department's org chart and the directory, from the same department list.
+{const org=read('app/people/people-org.tsx'),ws=read('app/people/people-workspace.tsx'),route=read('app/api/people/route.ts'),roster=read('lib/workforce/roster.ts');
+ if(!/label:'AI members',kind:'team'/.test(org)||!/departmentAlias\(label\)===agent\.department/.test(org))throw Error('AI members are grouped under their department');
+ if(!/!node\.id\.startsWith\('ai:'\)/.test(org))throw Error('people cannot be dropped into the AI group');
+ if(!/<AiMembers agents=\{data\.agents\}/.test(ws)||!/href=\{'\/ai-workforce\?agent='/.test(ws))throw Error('the directory lists AI members and links to their settings');
+ if(!/aiRoster\(/.test(route)||!/\.catch\(\(\)=>\[\]\)/.test(route))throw Error('people still load if the AI roster cannot');
+ if(!/agentDepartment\(p\.id,control\)/.test(roster))throw Error('the roster uses the department AI Office saves');}
 console.log('PASS people & access: self-profile limits, reporting loops, access guards, change review, ten account kinds, directory search/filter/group, redirects, retired performance and leave form');

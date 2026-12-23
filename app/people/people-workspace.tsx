@@ -11,13 +11,14 @@ import DatabaseModulePage,{type DatabaseModule} from '../marketing/database-modu
 import {ACCESS_LABEL,accessLevel,accessSummary,departmentNames,departmentsOf,filterPeople,groupPeople,GROUPINGS,noFilters,personStatus,roleName,shownName,unassigned,type AccessLevel,type Filters,type Grouping,type OrgUnit,type Person} from '@/lib/people/model';
 import AccessPreview from './access-preview';
 import PeopleOrg from './people-org';
+import AgentCharacter from '@/app/workforce/agent-character';
 import PersonDialog,{type DialogData} from './person-dialog';
 import {PersonAvatar} from './person-avatar';
 import {useWords} from './words';
 import './people.css';
 
 type Tab='directory'|'organization'|'access'|'performance';
-type Data=DialogData&{role:string};
+type Data=DialogData&{role:string;agents?:import('@/lib/workforce/roster').AiMember[]};
 type Column='department'|'position'|'team'|'manager'|'access'|'role'|'projects'|'kind'|'employment'|'status';
 const COLUMNS:[Column,string][]=[['department','Department'],['position','Position'],['team','Team'],['manager','Manager'],['access','Access'],['role','Role'],['projects','Projects'],['kind','Type'],['employment','Employment'],['status','Status']];
 const DEFAULT_COLUMNS:Column[]=['department','position','access','status'];
@@ -90,8 +91,9 @@ export default function PeopleWorkspace({entry,sheet,canEditSheet}:{entry:Tab;sh
   :current==='performance'?<section className="people-placeholder"><span className="eyebrow">{t('Performance')}</span><h2>{t('Not set up yet.')}</h2><p>{t('The employee performance management system is being prepared for a future update.')}</p></section>
   :<>
    {toolbar}
-   {current==='organization'?<PeopleOrg people={shown} all={people} units={data.units} query={saved.filters.q} canOrg={can.org} onOpen={person=>setEditing({person,tab:'organization'})} onChanged={next=>setData(now=>now?{...now,...next}:now)}/>
+   {current==='organization'?<PeopleOrg people={shown} all={people} units={data.units} query={saved.filters.q} canOrg={can.org} agents={data.agents} onOpen={person=>setEditing({person,tab:'organization'})} onChanged={next=>setData(now=>now?{...now,...next}:now)}/>
    :<PeopleTable people={shown} columns={current==='access'?ACCESS_COLUMNS:saved.columns.filter(key=>can.access||!['access','role','projects'].includes(key))} group={saved.group} nameOf={nameOf} projectName={projectName} can={can} me={data.me} resetKey={JSON.stringify(saved.filters)+saved.group+current} onOpen={(person,to)=>setEditing({person,tab:to})} onPreview={setPreviewing} onRemove={remove}/>}
+   {current==='directory'&&!!data.agents?.length&&<AiMembers agents={data.agents} nameOf={email=>nameOf(email)}/>}
    {current==='access'&&<div className="people-panels">
     <details className="people-panel"><summary>Department head acceptance</summary><HeadSettings key={data.me} managerEmail={data.me} members={headMembers}/></details>
     {people.some(person=>!person.teamId&&person.access?.role!=='owner')&&<details className="people-panel"><summary>Access without a directory entry</summary><p className="people-note">{people.filter(person=>!person.teamId&&person.access?.role!=='owner').length} access profile(s) have no Team Directory entry. Matching adds the entry; access stays as it is.</p><Button variant="outline" size="sm" onClick={()=>void sync()}>Match access profiles to Directory</Button></details>}
@@ -137,4 +139,10 @@ function PeopleTable({people,columns,group,nameOf,projectName,can,me,resetKey,on
      </tr>];})}</tbody></table>
   <ListPager pager={pager} label="people"/>
  </div>;
+}
+
+/** AI members: a sub-category of the team, in the same departments. Settings open in AI Office. */
+function AiMembers({agents,nameOf}:{agents:import('@/lib/workforce/roster').AiMember[];nameOf:(email:string)=>string}){
+ return <section className="people-ai" aria-label="AI members"><header><h3>AI members<small>{agents.length}</small></h3><p>Each AI member works for one department and has a person who supervises it. They never get page access or approval authority.</p></header>
+  <ul>{agents.map(agent=><li key={agent.id}><a href={'/ai-workforce?agent='+agent.id}><AgentCharacter profile={agent.id} size={32}/><span><strong>{agent.name}</strong><small>{agent.role}</small></span><span><small>Department</small>{agent.departmentLabel}</span><span><small>Supervisor</small>{agent.owner?nameOf(agent.owner):'Not set'}</span><span className={'people-ai-status is-'+agent.status}>{agent.status==='active'?'Active':agent.status==='paused'?'Paused':'Setup incomplete'}</span></a></li>)}</ul></section>;
 }
