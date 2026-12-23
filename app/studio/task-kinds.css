@@ -10,7 +10,7 @@
 }
 
 .task-kind-mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:-5px;margin-right:6px}
-.task-kind-approval-mark{color:var(--task-approval-strong)}
+.task-kind-approval-mark,.task-kind-approval-mark svg:not(#task-kind-override){color:var(--task-approval-strong)}
 .task-kind-ai-mark{line-height:0}
 
 /* Studio timeline */
@@ -24,6 +24,7 @@
 .task-timeline-step[data-task-kind] :is(input,select,[data-slot=select-trigger]){background-color:var(--card)}
 
 /* List rows and calendar cards (Studio, My tasks, My team's tasks, Requests I sent, Approvals) */
-.studio-record-item[data-task-kind=approval]{background:var(--task-approval-surface);border-color:var(--task-approval-border);box-shadow:inset 3px 0 0 var(--task-approval-strong)}
-.studio-record-item[data-task-kind=ai]{background:var(--task-ai-surface);border-color:var(--task-ai-border);box-shadow:inset 3px 0 0 var(--task-ai-border)}
+/* Calendar and state styles stack [class] selectors and !important; :not(#…) lifts the type surface above them. State stays readable in the status text. */
+.studio-record-item[data-task-kind=approval]:not(#task-kind-override){--calendar-chip-surface:var(--task-approval-surface);--studio-ready-surface:var(--task-approval-surface);--studio-category-tint:var(--task-approval-surface);background:var(--task-approval-surface)!important;color:var(--foreground);border:1px solid var(--task-approval-border)!important;box-shadow:inset 3px 0 0 var(--task-approval-strong)!important}
+.studio-record-item[data-task-kind=ai]:not(#task-kind-override){--calendar-chip-surface:#e5deff;--studio-ready-surface:#e5deff;--studio-category-tint:#e5deff;background:var(--task-ai-surface)!important;color:var(--foreground);border:1px solid var(--task-ai-border)!important;box-shadow:inset 3px 0 0 var(--task-ai-border)!important}
 .studio-calendar-title .task-kind-mark{margin-right:4px;vertical-align:-4px}

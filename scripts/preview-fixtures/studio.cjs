@@ -8,7 +8,7 @@ const {ME,PEOPLE,day,pick}=require('./people.cjs');
 let lib=null;
 try{
  const out=path.join(os.tmpdir(),'localalike-preview-studio-lib.cjs');
- require('esbuild').buildSync({stdin:{contents:"export {dateWindow} from './lib/studio/date-window';export {scopeProject,projectKind} from './lib/studio/project-scope';export {workspaceOverview} from './lib/studio/workspace-overview';export {taskLinkContext} from './lib/studio/task-links';export {entries,projectCategory,value} from './lib/studio/model';export {contentPlan} from './lib/studio/content-plan';",resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'cjs',outfile:out,alias:{'@':process.cwd()},logLevel:'silent'});
+ require('esbuild').buildSync({stdin:{contents:"export {dateWindow} from './lib/studio/date-window';export {scopeProject,projectKind} from './lib/studio/project-scope';export {workspaceOverview} from './lib/studio/workspace-overview';export {taskLinkContext} from './lib/studio/task-links';export {entries,projectCategory,value} from './lib/studio/model';export {contentPlan} from './lib/studio/content-plan';export {attachAgents} from './lib/workforce/task-agent';",resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'cjs',outfile:out,alias:{'@':process.cwd()},logLevel:'silent'});
  delete require.cache[out];lib=require(out);
 }catch(error){console.error('[preview] studio helpers unavailable, serving unfiltered data:',error.message);}
 
@@ -60,6 +60,8 @@ function build(){
   task('PV-T014','PV-C001','Content',4,'Publishing','Preview · Final preparation',8,day(0),day(1),'Not Started'),
   task('PV-T016','PV-C004','Content',4,'Approval','Preview · Approve final cut',2,day(0),day(1),'Not Started'),
   task('PV-T017','PV-C004','Content',5,'Approval','Preview · Publishing approval',0,day(1),day(1),'Not Started'),
+  // An AI task in the same timeline: Milo (Social Media) drafts captions; a person stays accountable.
+  task('PV-T018','PV-C006','Content',3,'Copywriting','Preview · Draft three caption options',0,day(0),day(1),'In Progress','[AI-WORKFORCE:v1]\n'+JSON.stringify({version:1,profile:'social',state:'working',events:[{at:new Date().toISOString(),actor:'preview',action:'assigned',text:'Synthetic preview assignment'}]})),
   task('PV-T012','','',0,'Review','Preview · งานเดี่ยว ตรวจปฏิทินคอนเทนต์เดือนหน้า',0,day(2),day(5),'Not Started'),
  ]);
  const Project=table('Project',[
@@ -140,7 +142,10 @@ const withPlans=data=>{
 const creative={state:{assets:[],comments:[],approvals:[]},revision:1};
 
 exports.handle=(pathname,params)=>{
- if(pathname==='/api/studio')return withPlans(studio(params));
+ if(pathname==='/api/studio'){const data=withPlans(studio(params));
+  // Label rows as app/api/studio/route.ts does: AI tasks carry their agent, approval steps their state.
+  if(data?.tables?.Tracker){lib?.attachAgents?.(data);const live=require('./approvals.cjs').live();for(const row of data.tables.Tracker.rows){const a=live[row.id];if(a)row.approval=a;}}
+  return data;}
  const content=params.get('content')||'';
  if(pathname==='/api/studio/destinations'&&params.get('schedule')!=='1')return {versions:DESTINATIONS[content]||[],revision:1,writable:true,canApprove:false,creative};
  if(pathname==='/api/studio/destinations')return {versions:DESTINATIONS[content]||[],jobs:[]};

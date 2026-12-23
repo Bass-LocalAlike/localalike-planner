@@ -22,6 +22,8 @@ const templates=[
  {id:'builtin-video',name:'Video production',scope:'built-in',recordType:'Content',steps:[{title:'Prepare creative brief',kind:'task',offsetDays:-10},{title:'Approve concept',kind:'approval',offsetDays:-9,approval:{prerequisites:[0]}},{title:'Shortlist footage',kind:'task',offsetDays:-6},{title:'Edit video',kind:'task',offsetDays:-3},{title:'Write caption',kind:'task',offsetDays:-3},{title:'Approve final creative',kind:'approval',offsetDays:-2,approval:{prerequisites:[3,4]}},{title:'Prepare publication',kind:'task',offsetDays:-1}]},
  {id:'builtin-artwork',name:'Standard artwork',scope:'built-in',recordType:'Content',steps:[{title:'Write caption',kind:'task',offsetDays:-3},{title:'Design artwork',kind:'task',offsetDays:-2},{title:'Approve final creative',kind:'approval',offsetDays:-1,approval:{prerequisites:[0,1]}}]},
 ];
+/** Approval views by task id, for labelling preview task rows the way attachApprovals does. */
+exports.live=()=>Object.fromEntries(Object.values(approvals).flat().map(a=>[a.task,{state:a.state,title:a.title,approverName:a.approverName,dueAt:a.dueAt,round:a.round,blocking:a.blocking}]));
 exports.handle=(pathname,params)=>{
  if(pathname==='/api/approvals'){
   if(params.get('mine')){const all=Object.values(approvals).flat();return {needsDecision:all.filter(a=>a.state==='active'&&a.approver===ME.email),upcoming:all.filter(a=>a.state==='planned'&&a.approver===ME.email),sent:[]};}
