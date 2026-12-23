@@ -16,7 +16,8 @@ import type {ProfileId} from '../workforce/model';
 export type DepartmentRole='lead'|'member'|'project';
 export type AssignPerson={name:string;email:string;role?:DepartmentRole;via?:string;external?:boolean};
 export type AssignDepartment={id:WorkDepartment;label:string;people:AssignPerson[];agents:ProfileId[]};
-export type AssignProject={id:string;title:string};
+/** An active project; department is the one responsible for it (its settings), if set. */
+export type AssignProject={id:string;title:string;department?:WorkDepartment};
 export type AssignOptions={departments:AssignDepartment[];projects:AssignProject[];canAssignAi:boolean};
 /** One person's place in one department. `department` may be written as text ("Central Team"). */
 export type Membership={email:string;department:string;role:DepartmentRole;via?:string};

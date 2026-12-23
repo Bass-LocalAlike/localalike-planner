@@ -9,7 +9,7 @@ import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from './record-popup';
 import AgentCharacter from '@/app/workforce/agent-character';
 import {AGENT_IDENTITIES} from '@/app/workforce/agent-identity';
-import type {AssignOptions,AssignPerson} from '@/lib/work/assign-options';
+import type {AssignOptions,AssignPerson,AssignProject} from '@/lib/work/assign-options';
 import type {ProfileId} from '@/lib/workforce/model';
 import './approval-step.css';
 import './task-assign.css';
@@ -21,11 +21,12 @@ const today=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
 const personTag=(p:AssignPerson)=>[p.role==='lead'?'Lead':p.role==='project'?(p.via?'Project · '+p.via:'Project'):'',p.external?'External':''].filter(Boolean).join(' · ');
 
 /** Person path. onPick('') leaves the task unassigned. */
-export function TaskForPerson({project,onPick,onClose}:{project?:{id:string;title:string};onPick:(name:string)=>void;onClose:()=>void}){
+export function TaskForPerson({project,onPick,onClose}:{project?:{id:string;title:string};onPick:(name:string,department?:string)=>void;onClose:()=>void}){
  const [options,setOptions]=useState<AssignOptions|null>(null),[error,setError]=useState(''),[by,setBy]=useState<'department'|'project'>('department'),[department,setDepartment]=useState(''),[projectId,setProjectId]=useState(project?.id||''),[projectPeople,setProjectPeople]=useState<AssignPerson[]|null>(null),[person,setPerson]=useState('');
  useEffect(()=>{load<AssignOptions>('/api/work/assign-options').then(o=>{setOptions(o);if(!o.departments.length)setBy('project');}).catch(e=>setError(e.message));},[]);
  useEffect(()=>{setProjectPeople(null);setPerson('');if(by!=='project'||!projectId)return;let live=true;load<{people:AssignPerson[]}>('/api/work/assign-options?project='+encodeURIComponent(projectId)).then(r=>{if(live)setProjectPeople(r.people);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[by,projectId]);
  const projects=useMemo(()=>{const list=options?.projects||[];return project&&!list.some(p=>p.id===project.id)?[project,...list]:list;},[options,project]);
+ const projectDepartment=(projects as AssignProject[]).find(p=>p.id===projectId)?.department||'';
  const people=by==='department'?options?.departments.find(d=>d.id===department)?.people||null:projectPeople;
  return <RecordPopup onClose={onClose} className="approval-editor task-assign" aria-describedby={undefined}>
   <RecordPopupHeader><DialogTitle>Task for a person</DialogTitle><DialogDescription>Choose a department or an active project, then who does the work.</DialogDescription></RecordPopupHeader>
@@ -44,7 +45,7 @@ export function TaskForPerson({project,onPick,onClose}:{project?:{id:string;titl
    </>}
    {error&&<p role="alert" className="approval-error">{error}</p>}
   </div>
-  <footer className="approval-footer"><Button type="button" variant="ghost" onClick={()=>onPick('')}>Skip, leave unassigned</Button><Button type="button" disabled={!person} onClick={()=>onPick(person)}>Continue</Button></footer>
+  <footer className="approval-footer"><Button type="button" variant="ghost" onClick={()=>onPick('')}>Skip, leave unassigned</Button><Button type="button" disabled={!person} onClick={()=>onPick(person,by==='department'?department:projectDepartment)}>Continue</Button></footer>
  </RecordPopup>;
 }
 

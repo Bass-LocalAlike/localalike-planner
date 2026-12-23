@@ -62,6 +62,8 @@ export async function GET(request:Request){try{
  const {projectSettingsIndex}=await import('@/lib/projects/store');
  const people=await profiles();
  const [directory,saved,settings]=await Promise.all([contacts(user.email),savedMemberships(people),projectSettingsIndex(active.map(r=>({id:r.id,type:value(t!,r,'Project Type')}))).catch(()=>({settings:{} as Record<string,{department?:string}>}))]);
+ const {departmentAlias}=await import('@/lib/work/team-policy');
+ for(const p of projects){const d=departmentAlias(settings.settings[p.id]?.department);if(d)(p as {department?:string}).department=d;}
  const viaProject=(await Promise.all(projects.map(async p=>{const department=settings.settings[p.id]?.department;if(!department)return [];return (await projectPeople(p.id,false).catch(()=>[])).map(email=>({email,department,role:'project' as const,via:p.title}));}))).flat();
  const everyone=withExternal(directory,viaProject.map(m=>m.email),nameOf(people));
  const body:AssignOptions={projects,canAssignAi,departments:groupDepartments(everyone,[...saved,...viaProject],canAssignAi?agentDepartments(data):{})};

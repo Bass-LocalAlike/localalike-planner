@@ -72,7 +72,6 @@ const assign = read('app/studio/task-assign.tsx');
 assert.match(assign, /fetch\('\/api\/workforce',\{method:'POST'[\s\S]{0,200}action:'assign'/);
 assert.match(assign, /AgentCharacter profile=\{id\}/, 'agents are shown with their heads');
 const editor = read('app/studio/record-editor.tsx');
-assert.match(editor, /onPick=\{name=>\{const at=taskPick\.index;setTaskPick\(null\);insertTask\(at,name\);\}\}/);
 assert.match(editor, /'Assigned To':assignee/);
 assert.match(editor, /onAiTask=\{aiParent\?/);
 // Department templates use the same department list: heads manage theirs, admins all, project-only accounts none.
@@ -82,4 +81,21 @@ assert.deepEqual(r1.manage, ['marketing']); assert.deepEqual(r1.member.sort(), [
 assert.deepEqual(td.resolveTemplateDepartments({ admin: true, scoped: false, heads: [], affiliations: [] }).manage.length, head.ACCEPTANCE_DEPARTMENTS.length);
 assert.deepEqual(td.resolveTemplateDepartments({ admin: true, scoped: true, heads: ['marketing'], affiliations: ['sales'] }), { member: [], manage: [] });
 assert.deepEqual(td.resolveTemplateDepartments({ admin: false, scoped: false, heads: ['nope'], affiliations: ['nope'] }), { member: [], manage: [] }, 'unknown departments are ignored');
+// A task keeps the department it was assigned to: saved with the task, read by the Work hubs.
+const td2 = load('lib/work/task-departments.ts', { 'cloudflare:workers': { env: {} }, '../assignments/head-policy': head });
+assert.equal(td2.isDepartment('sales'), true); assert.equal(td2.isDepartment('nope'), false); assert.equal(td2.isDepartment(''), false);
+const saved = new Map([['T1', 'sales']]);
+const task = { department: 'marketing', source: { system: 'Marketing', table: 'Tracker', id: 'T1' } };
+assert.deepEqual(td2.withTaskDepartment(task, saved).departments, ['sales', 'marketing'], 'its own department first, and still on Marketing for marketing content');
+assert.equal(td2.withTaskDepartment(task, saved).taskDepartment, 'sales');
+const unsaved = { ...task, source: { ...task.source, id: 'T2' } };
+assert.equal(td2.withTaskDepartment(unsaved, saved), unsaved, 'a task without a saved department keeps its existing hub');
+assert.equal(td2.withTaskDepartment({ ...task, source: { system: 'Company', table: 'Tracker', id: 'T1' } }, saved).taskDepartment, undefined, 'only Task Tracker tasks');
+const read2 = read('lib/work/read.ts');
+assert.match(read2, /\(!!i\.aiAgent\|\|!!i\.taskDepartment\)&&hubs\(i\)/, 'a department hub lists tasks assigned to that department');
+const studioRoute = read('app/api/studio/route.ts');
+assert.match(studioRoute, /body\.sheet==='Tracker'&&!body\.id&&body\.taskDepartment/, 'saved only when a new task is created');
+const tdRoute = read('app/api/work/task-department/route.ts');
+assert.match(tdRoute, /pageAccess\(user\.email,'marketing\.tasks'\)\)\.edit/, 'changing a task department needs Task Tracker edit access');
+assert.match(read('app/studio/record-editor.tsx'), /onPick=\{\(name,department\)=>/);
 console.log('task assign: ok');
