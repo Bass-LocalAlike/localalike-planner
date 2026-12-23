@@ -15,11 +15,26 @@ import {companyRecords} from '@/lib/company/store';
 import {WORK_VIEWS} from './config';
 import {isTaskWork,marketingWork,masterWork,personalWork,uniqueWork,workDate,type WorkItem,type WorkSource,type WorkFeed} from './model';
 import type {PageKey} from '@/lib/page-permissions';
+import {approvalWork,readRequestsOrApprovals} from './requests-approvals';
+import type {ProfileId} from '@/lib/workforce/model';
 const root='https://planner.localalike.com';
 const masterSources:Record<string,{module:string;permission:PageKey;label:string}>={sales:{module:'pipeline',permission:'sales.pipeline',label:'Sales pipeline'},itineraries:{module:'operationsItinerary',permission:'project.operation',label:'Itineraries'},operations:{module:'operation',permission:'project.operation',label:'Tour operations & follow-ups'},projects:{module:'projects',permission:'project.performance',label:'Project operations'}};
 const companyDepartments:Record<string,'central'|'operations'|'marketing'|'finance'>={bookings:'operations',partners:'operations',incidents:'operations',budgets:'finance',expenses:'finance',leave:'central',policies:'central',documents:'central',chats:'marketing',reports:'marketing',engagement:'marketing',campaign:'marketing',outsource:'marketing',ads:'marketing',partnerships:'marketing'};
 export async function readWork(scope:string,email:string,options:{tasksOnly?:boolean;attention?:'all'|'tasks'|'followups'|'review'}={}):Promise<WorkFeed>{
  const config=Object.prototype.hasOwnProperty.call(WORK_VIEWS,scope)?WORK_VIEWS[scope]:undefined;if(!config)throw Error('Unknown work view.');
+ if(scope==='requests'||scope==='approvals'){
+  const views=await import('@/lib/assignments/request-views');
+  return readRequestsOrApprovals(scope,email,{
+   approvals:async()=>(await import('@/lib/approvals/store')).personApprovals(email),
+   requests:async()=>(await import('@/lib/assignments/request-store')).listRequests(email,null) as unknown as Promise<{requests:import('@/lib/assignments/request-views').ViewRequest[];nextCursor:unknown}>,
+   status:views.status,finished:views.finished,
+   // AI work waiting for a human decision: the same review notices the inbox shows this person.
+   aiReviews:async()=>{const response=await(await import('@/app/api/task-notifications/route')).GET();if(!response.ok)throw Error('AI reviews unavailable.');const b=await response.json() as {notices?:Array<{kind?:string;taskId:string;href:string;title?:string;profile?:ProfileId}>};
+    return (b.notices||[]).filter(n=>n.kind==='approval').map(n=>({key:'ai-review:'+n.taskId,kind:'work.approval',label:'Needs your decision',department:'marketing' as const,title:(n.title||n.taskId).replace(/^Ready for your review · /,''),status:'Needs your decision',owner:'',start:'',end:'',responsibility:'review' as const,...(n.profile?{aiAgent:n.profile,reviewProfile:n.profile}:{}),reviewHref:n.href,source:{system:'Marketing',table:'Tracker',id:n.taskId,href:n.href}}));},
+   // Company records submitted for review, in modules this person can open (the previous Approvals list).
+   companyApprovals:async()=>(await Promise.all(Object.entries(COMPANY_MODULES).filter(([,m])=>!m.readOnly&&m.approval).map(async([key,m])=>{if(!(await pageAccess(email,m.key)).view)return [];return (await companyRecords(key,email)).filter(row=>['Submitted','Needs review'].includes(row.status)).map(row=>{const date=workDate(row.fields.date||row.fields.startDate||row.fields.reviewDate||'');return {key:'company:'+key+':'+row.id,kind:'company.'+key,label:m.title,department:(companyDepartments[key]||'central') as WorkItem['department'],title:row.title,status:row.status,owner:row.fields.owner||row.createdBy||'',start:date,end:date,responsibility:'review' as const,source:{system:'Company',table:key,id:row.id,href:COMPANY_PATHS[key]+'?record='+encodeURIComponent(row.id)}};});}))).flat(),
+  });
+ }
  const teamDepartments=scope==='team'?await teamDepartmentsFor(email):undefined;
  const tasksOnly=scope==='team'||scope==='personal'&&options.tasksOnly===true;
  const sources:WorkSource[]=[],items:WorkItem[]=[];
@@ -64,6 +79,11 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
    const reviews=native.filter(t=>t.approval?.reviewer===email.trim().toLowerCase()&&t.approval.state==='submitted').map(t=>({...executionWork(t),key:'review:'+t.id,originalRef:'work.task:'+t.id,kind:'work.review',responsibility:'review' as const,label:'Review required'}));
    const sourceReviews:WorkItem[]=existingReviews.flatMap(n=>{const original=items.find(i=>i.source.system==='Marketing'&&i.source.table==='Tracker'&&i.source.id===n.taskId);return original?[{...original,key:'source-review:'+original.key,originalRef:original.key,reviewProfile:n.profile,reviewHref:n.href,kind:'work.review',responsibility:'review',label:'Review required',status:'Submitted for review'}]:[];});
    reviews.push(...sourceReviews as typeof reviews);
+   // Shared approval steps waiting for my decision sit under Needs approval, once, instead of as ordinary assigned tasks.
+   try{const me=email.trim().toLowerCase(),active=(await(await import('@/lib/approvals/store')).personApprovals(email)).filter(a=>a.approver.trim().toLowerCase()===me&&a.state==='active'),ids=new Set(active.map(a=>a.task));
+    reviews.push(...active.map(a=>({...approvalWork(a,'approver'),key:'review:approval:'+a.task,originalRef:'marketing:Tracker:'+a.task})) as typeof reviews);
+    for(let i=assigned.length-1;i>=0;i--)if(assigned[i].source.system==='Marketing'&&assigned[i].source.table==='Tracker'&&ids.has(assigned[i].source.id))assigned.splice(i,1);
+   }catch{sources.push({id:'approval-steps',label:'Approval steps',state:'unavailable',count:0});}
    const intake:WorkItem[]=directIncoming.requests.filter(r=>!r.execution.length&&!['declined','withdrawn'].includes(r.state)).map(r=>({key:'request:'+r.id,kind:'work.request',responsibility:'intake',label:'Awaiting acceptance',department:r.origin.receivingDepartment,title:r.brief.outcome,status:r.state,owner:email,ownerEmail:email,start:r.brief.requestedDate,end:r.brief.requestedDate,origin:r.origin,requestId:r.id,source:{system:'Local Alike',table:'Requests',id:r.id,href:'/my-requests?request='+encodeURIComponent(r.id)}}));
    if(process.env.EXTERNAL_COLLABORATION_ENABLED==='true')try{const external=await(await import('@/lib/sharing/work')).externalReviewWork(email);duties.push(...external);sources.push({id:'external-reviews',label:'External reviews',state:'ready',count:external.length});}catch{sources.push({id:'external-reviews',label:'External reviews',state:'unavailable',count:0});}
    assigned.push(...intake as typeof assigned);
