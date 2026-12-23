@@ -46,7 +46,7 @@ assert.match(read('lib/work/model.ts'), /department:e\.source==='Tracker'&&taskA
 const work = read('lib/work/read.ts');
 assert.match(read('lib/work/model.ts'), /departments:\[\.\.\.new Set<WorkDepartment>\(\[aiDepartments\[[^\]]+\],\.\.\.\(saved\(get\('Related Record Type'\),get\('Content Reference \/ Planner Row'\)\)\?\['marketing' as const\]/, 'linked to a saved marketing record: also on Marketing');
 assert.match(work, /const hubs=\(item:WorkItem\)=>item\.departments\|\|\[item\.department\]/);
-assert.match(work, /accept\('ai-tasks','AI tasks'/);
+assert.match(work, /accept\('ai-tasks','Tasks assigned to this department'/);
 assert.match(work, /hubs\(item\)\.includes\(config\.department!\)/);
 assert.match(work, /scope==='team'\)result=result\.filter\(item=>hubs\(item\)\.some/);
 assert.match(work, /wantsAi&&await permitted\('marketing\.tasks'\)/, 'AI tasks keep the AI office access rule');
@@ -60,7 +60,8 @@ assert.match(editor, /<TaskKindMark row=\{row\} size=\{26\}\/>/);
 const kind = read('app/studio/task-kind.tsx');
 assert.match(kind, /<AgentCharacter profile=\{row\.aiAgent\}/, 'AI cards always carry the animated agent head');
 const css = read('app/studio/task-kinds.css');
-assert.match(css, /linear-gradient\(145deg,#dcedff,#e5deff 65%,#d4f5f4\)/, 'same gradient as the AI pages');
+assert.match(css, /--task-ai-surface:linear-gradient\(135deg,#ffffff 35%,#efeaff\)/, 'AI cards use one quiet two-stop gradient');
+assert.match(css, /border:1px solid var\(--task-ai-border\)!important;box-shadow:none!important/, 'no heavy side bar on AI cards');
 assert.match(read('app/workforce/workforce.css'), /linear-gradient\(145deg,#dcedff,#e5deff 65%,#d4f5f4\)/, 'AI page gradient unchanged');
 assert.match(css, /\.studio-record-item\[data-task-kind=approval\]/);
 assert.match(css, /\.task-timeline-step\[data-task-kind=ai\]/);
