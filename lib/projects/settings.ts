@@ -14,6 +14,8 @@ export function validateProjectSettings(raw:unknown,catalog:CategoryCatalog,befo
  if(categoryId&&(!category||category.archived&&categoryId!==before.categoryId))throw Error('Choose an active project category.');
  const managerEmail=text('managerEmail').toLowerCase(),department=text('department',40),supportingDepartments=list('supportingDepartments',PROJECT_DEPARTMENTS.length);
  if(managerEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(managerEmail))throw Error('Choose a valid project manager email.');
+ // A project keeps one lead department once it has one; supporting departments are any number of others.
+ if(!department&&before.department)throw Error('Choose the lead department. A project always belongs to one.');
  if(department&&!(PROJECT_DEPARTMENTS as readonly string[]).includes(department)||supportingDepartments.some(d=>!(PROJECT_DEPARTMENTS as readonly string[]).includes(d)||d===department))throw Error('Choose distinct responsible and supporting departments.');
  const milestones=validateMilestones(input.milestones??before.milestones??[]),documents=validateDocuments(input.documents??before.documents??[]);
  const links=input.links===undefined?before.links||[]:list('links',100);
