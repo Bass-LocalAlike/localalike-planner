@@ -6,6 +6,8 @@ import {cleanProfile,emailOf,reportingLoop} from '@/lib/people/model';
 import {orderUnits,PeopleError,saveProfile,saveUnit,seedUnits} from '@/lib/people/store';
 
 const headers={'Cache-Control':'no-store'};
+// A person's profile key: their work email, or their directory ID when the directory has no email for them.
+const keyOf=(person:{email:string;teamId?:string|null})=>person.email||(person.teamId?'team:'+person.teamId:'');
 const failure=(error:unknown)=>NextResponse.json({error:error instanceof PeopleError?error.message:error instanceof Error&&/Duplicate team email/.test(error.message)?error.message:'People directory unavailable.'},{status:error instanceof PeopleError?error.status:502,headers});
 async function caller(){const user=await getChatGPTUser();if(!user)throw new PeopleError('Sign in required.',401);return {user,caps:await peopleCaps(user.email)};}
 
@@ -27,17 +29,22 @@ export async function POST(request:Request){try{
  if(!caps.org)throw new PeopleError('Only people who manage the employee directory can change the organization.',403);
  const body=await request.json().catch(()=>null) as {action?:string;email?:string;fields?:unknown;unit?:Record<string,unknown>;ids?:unknown}|null;
  if(body?.action==='organization'){
-  const email=emailOf(body.email);if(!/^\S+@\S+\.\S+$/.test(email))throw new PeopleError('Choose a person.');
+  const email=emailOf(body.email);if(!/^\S+@\S+\.\S+$/.test(email)&&!/^team:[\w.-]{1,80}$/.test(email))throw new PeopleError('Choose a person.');
   const patch=cleanProfile(body.fields,'org'),{people}=await directory(caps);
-  if(!people.some(person=>person.email===email))throw new PeopleError('Person not found.',404);
+  if(!people.some(person=>keyOf(person)===email))throw new PeopleError('Person not found.',404);
   if(patch.manager!==undefined&&patch.manager){
    if(!people.some(person=>person.email===patch.manager))throw new PeopleError('Choose a reporting manager from the directory.');
    if(reportingLoop(Object.fromEntries(people.map(person=>[person.email,person.manager])),email,patch.manager))throw new PeopleError('That would make a reporting loop: this manager already reports, directly or indirectly, to this person.',409);
   }
   await saveProfile(email,patch,caps.email,'organization');
+ }else if(body?.action==='profile'){
+  // The owner and HR can correct someone's name, contact and introduction; the person can still change them in My profile.
+  const email=emailOf(body.email),patch=cleanProfile(body.fields,'hr'),{people}=await directory(caps);
+  if(!people.some(person=>keyOf(person)===email))throw new PeopleError('Person not found.',404);
+  await saveProfile(email,patch,caps.email,'profile');
  }else if(body?.action==='unit'){await seedUnits(caps.email);await saveUnit(body.unit||{},caps.email);}
  else if(body?.action==='seed'){await seedUnits(caps.email);}
  else if(body?.action==='order'){if(!Array.isArray(body.ids)||body.ids.some(id=>typeof id!=='string'))throw new PeopleError('Check the order.');await orderUnits(body.ids as string[],caps.email);}
  else throw new PeopleError('Unknown action.');
  return NextResponse.json({ok:true,...await directory(caps)},{headers});
-}catch(error){return failure(error instanceof Error&&!(error instanceof PeopleError)&&/^(Only an administrator|Not an organization|Choose|Enter|List|Check)/.test(error.message)?new PeopleError(error.message):error);}}
+}catch(error){return failure(error instanceof Error&&!(error instanceof PeopleError)&&/^(Only an administrator|Not an organization|Not a profile|Choose|Enter|List|Check)/.test(error.message)?new PeopleError(error.message):error);}}

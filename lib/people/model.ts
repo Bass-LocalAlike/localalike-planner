@@ -10,6 +10,11 @@ export const NOTICE_KEYS=[['assigned','Work assigned to me'],['mentions','Mentio
 /** What the person may change about themselves. */
 export const SELF_FIELDS=['displayName','nickname','language','phone','workContact','intro','skills','timezone','appearance','notices'] as const;
 /** What only an authorised manager may change. Never writable through the profile form. */
+/** Profile details the owner and HR may also correct for someone (the person sets them in My profile). */
+export const HR_FIELDS=['displayName','nickname','phone','workContact','intro','skills'] as const;
+/** Account status. Inactive and Resigned remove site access (lib/access.ts). */
+export const ACCOUNT_STATUSES=['Active','On leave','Inactive','Resigned'] as const;
+export const blocksAccess=(status:string)=>status==='Inactive'||status==='Resigned';
 export const ORG_FIELDS=['employeeId','department','otherDepartments','team','position','manager','employmentType','kind','status'] as const;
 
 export type Profile={
@@ -32,11 +37,11 @@ export function emptyProfile(email:string,id=''):Profile{
 }
 
 /** Keeps only the fields the caller is allowed to set. A profile form can never carry a permission or an employment fact. */
-export function cleanProfile(input:unknown,mode:'self'|'org'):Partial<Profile>{
+export function cleanProfile(input:unknown,mode:'self'|'org'|'hr'):Partial<Profile>{
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Profile details required.');
- const raw=input as Record<string,unknown>,allowed=new Set<string>(mode==='self'?SELF_FIELDS:ORG_FIELDS),out:Record<string,unknown>={};
+ const raw=input as Record<string,unknown>,allowed=new Set<string>(mode==='self'?SELF_FIELDS:mode==='hr'?HR_FIELDS:ORG_FIELDS),out:Record<string,unknown>={};
  const refused=Object.keys(raw).filter(key=>!allowed.has(key));
- if(refused.length)throw Error(mode==='self'?'Only an administrator can change '+refused.join(', ')+'.':'Not an organization field: '+refused.join(', ')+'.');
+ if(refused.length)throw Error(mode==='self'?'Only an administrator can change '+refused.join(', ')+'.':mode==='hr'?'Not a profile field: '+refused.join(', ')+'.':'Not an organization field: '+refused.join(', ')+'.');
  for(const key of Object.keys(raw)){
   const value=raw[key];
   if(key==='skills'){if(!Array.isArray(value)||value.length>20)throw Error('List up to 20 skills.');out.skills=[...new Set(value.map(item=>text(item,40)).filter(Boolean))];}
@@ -50,6 +55,7 @@ export function cleanProfile(input:unknown,mode:'self'|'org'):Partial<Profile>{
   else if(key==='kind'){const v=text(value,10);if(v&&!(PERSON_KINDS as readonly string[]).includes(v))throw Error('Choose internal or external.');out.kind=v;}
   else if(key==='otherDepartments'){if(!Array.isArray(value)||value.length>10)throw Error('Choose up to 10 other departments.');const seen=new Set<string>();out.otherDepartments=value.map(item=>text(item,60)).filter(item=>item&&!seen.has(item.toLowerCase())&&seen.add(item.toLowerCase()));}
   else if(key==='displayName'){const v=text(value,80);out.displayName=v;}
+  else if(key==='status'){const v=text(value,20);if(v&&!(ACCOUNT_STATUSES as readonly string[]).includes(v))throw Error('Choose an account status.');out.status=v;}
   else out[key]=text(value,key==='intro'?600:key==='workContact'?160:80);
  }
  return out as Partial<Profile>;

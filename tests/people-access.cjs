@@ -143,4 +143,11 @@ assert.equal((store.match(/CREATE TABLE IF NOT EXISTS people_/g)||[]).length,4);
  if(!/<AiMembers agents=\{data\.agents\}/.test(ws)||!/href=\{'\/ai-workforce\?agent='/.test(ws))throw Error('the directory lists AI members and links to their settings');
  if(!/aiRoster\(/.test(route)||!/\.catch\(\(\)=>\[\]\)/.test(route))throw Error('people still load if the AI roster cannot');
  if(!/agentDepartment\(p\.id,control\)/.test(roster))throw Error('the roster uses the department AI Office saves');}
+// Inactive or Resigned removes site access; owner and HR may correct profile details; directory-only people can be updated.
+{const access=read('lib/access.ts'),model=read('lib/people/model.ts'),route=read('app/api/people/route.ts'),dialog=read('app/people/person-dialog.tsx');
+ if(!/json_extract\(p\.data,'\$\.status'\) IN \('Inactive','Resigned'\)/.test(access))throw Error('inactive and resigned people lose access');
+ if(!/ACCOUNT_STATUSES=\['Active','On leave','Inactive','Resigned'\]/.test(model)||!/Choose an account status/.test(model))throw Error('account status is one of the listed values');
+ if(!/HR_FIELDS=\['displayName','nickname','phone','workContact','intro','skills'\]/.test(model))throw Error('HR may correct only profile details');
+ if(!/action==='profile'/.test(route)||!/cleanProfile\(body\.fields,'hr'\)/.test(route))throw Error('profile corrections go through the HR field list');
+ if(!/\^team:\[\\w\.-\]\{1,80\}\$/.test(route)||!/'team:'\+person!\.teamId/.test(dialog))throw Error('a person without a work email can still be updated');}
 console.log('PASS people & access: self-profile limits, reporting loops, access guards, change review, ten account kinds, directory search/filter/group, redirects, retired performance and leave form');

@@ -63,7 +63,7 @@
 
 /* Assigned to: the shared picker sits where the select was, at the same size. AI rows show the agent and the accountable person. */
 .task-timeline-controls>.task-timeline-owner{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0;width:130px}
-.task-timeline-controls .task-timeline-owner .person-picker-trigger{min-height:32px;height:32px;padding:0 8px;border-radius:8px;background:var(--card);font-size:13px}
+.task-timeline-controls .task-timeline-owner .person-picker-trigger{width:100%;min-width:0;flex:1 1 auto;justify-content:space-between;min-height:32px;height:32px;padding:0 8px;border-radius:8px;background:var(--card);font-size:13px}
 .studio-linked-tasks .task-timeline-controls>.task-timeline-owner{width:100%}
 .task-timeline-ai-owner>span{display:flex;align-items:center;gap:6px;min-height:32px;font-size:13px;min-width:0}
 .task-timeline-ai-owner>span b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

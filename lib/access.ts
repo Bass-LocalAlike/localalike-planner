@@ -28,7 +28,10 @@ function memberCache(){
 function memberRow(normalized:string):Promise<MemberRow|null>{
  const cache=memberCache(),hit=cache?.get(normalized);
  if(hit)return hit;
- const row=env.DB!.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?").bind(normalized).first<MemberRow>();
+ // A person marked Inactive or Resigned in People & Access has no site access, whatever their role (the owner is handled before this).
+ const db=env.DB!,plain=()=>db.prepare("SELECT role, permissions_json AS permissionsJson FROM members WHERE email = ?").bind(normalized).first<MemberRow>();
+ const row=db.prepare("SELECT m.role, m.permissions_json AS permissionsJson FROM members m WHERE m.email = ? AND NOT EXISTS (SELECT 1 FROM people_profiles p WHERE lower(p.email) = m.email AND json_extract(p.data,'$.status') IN ('Inactive','Resigned'))").bind(normalized).first<MemberRow>()
+  .catch((error:unknown)=>/no such table/i.test(String(error))?plain():Promise.reject(error));// databases without People profiles yet
  cache?.set(normalized,row);
  row.catch(()=>cache?.delete(normalized));
  return row;
