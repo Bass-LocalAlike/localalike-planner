@@ -8,7 +8,7 @@ import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import {ListPager,usePagedList} from '@/components/list-pager';
 import HeadSettings from '../assignments/head-settings';
 import DatabaseModulePage,{type DatabaseModule} from '../marketing/database-module-page';
-import {ACCESS_LABEL,accessLevel,accessSummary,departmentNames,filterPeople,groupPeople,GROUPINGS,noFilters,personStatus,roleName,shownName,unassigned,type AccessLevel,type Filters,type Grouping,type OrgUnit,type Person} from '@/lib/people/model';
+import {ACCESS_LABEL,accessLevel,accessSummary,departmentNames,departmentsOf,filterPeople,groupPeople,GROUPINGS,noFilters,personStatus,roleName,shownName,unassigned,type AccessLevel,type Filters,type Grouping,type OrgUnit,type Person} from '@/lib/people/model';
 import AccessPreview from './access-preview';
 import PeopleOrg from './people-org';
 import PersonDialog,{type DialogData} from './person-dialog';
@@ -109,7 +109,7 @@ function PeopleTable({people,columns,group,nameOf,projectName,can,me,resetKey,on
  const ordered=useMemo(()=>group?groupPeople(people,group,nameOf).flatMap(set=>set.members.map(person=>({person,group:set.name,size:set.members.length}))):people.map(person=>({person,group:'',size:0})),[people,group,nameOf]);
  const pager=usePagedList(ordered,resetKey,25);
  const cell=(person:Person,column:Column)=>{
-  if(column==='department')return person.department||<em>{unassigned}</em>;
+  if(column==='department')return departmentsOf(person).join(', ')||<em>{unassigned}</em>;
   if(column==='position')return person.position||'—';
   if(column==='team')return person.team||'—';
   if(column==='manager')return person.manager?nameOf(person.manager):'—';

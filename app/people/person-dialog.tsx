@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {PERMISSION_GROUPS,ROLE_LABELS,ROLE_PERMISSIONS,ROLE_PRESETS,type PageKey,type PagePermission,type RolePreset} from '@/lib/page-permissions';
-import {accessChanges,accessNotes,chain,draftOf,effective,EMPLOYMENT_TYPES,LEVEL_LABEL,overridden,PERSON_KINDS,personStatus,reportingLoop,roleName,shownName,type AccessDraft,type Change,type OrgUnit,type Person} from '@/lib/people/model';
+import {accessChanges,accessNotes,chain,departmentNames,draftOf,effective,EMPLOYMENT_TYPES,LEVEL_LABEL,overridden,PERSON_KINDS,personStatus,reportingLoop,roleName,shownName,type AccessDraft,type Change,type OrgUnit,type Person} from '@/lib/people/model';
 import {PersonAvatar} from './person-avatar';
 import {useWords} from './words';
 
@@ -15,9 +15,10 @@ export type DialogData={people:Person[];units:OrgUnit[];projects:{id:string;name
 type Tab='profile'|'organization'|'permissions'|'projects'|'history';
 type Entry={id:number;at:string;actor:string;kind:string;summary:string};
 const LEVELS:PagePermission[]=['none','read','edit'];
-const ORG_KEYS=['department','team','position','manager','employmentType','kind','employeeId','status'] as const;
+const ORG_KEYS=['department','otherDepartments','team','position','manager','employmentType','kind','employeeId','status'] as const;
 type Org=Record<(typeof ORG_KEYS)[number],string>;
-const ORG_LABEL:Record<keyof Org,string>={department:'Department',team:'Team',position:'Position',manager:'Reporting manager',employmentType:'Employment type',kind:'Internal or external',employeeId:'Employee ID',status:'Account status'};
+const ORG_LABEL:Record<keyof Org,string>={department:'Department',otherDepartments:'Also in',team:'Team',position:'Position',manager:'Reporting manager',employmentType:'Employment type',kind:'Internal or external',employeeId:'Employee ID',status:'Account status'};
+const splitList=(value:string)=>value.split(',').map(item=>item.trim()).filter(Boolean);
 const when=(iso:string)=>new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
 
 /** One popup for one person: who they are, where they sit, and what they can open. */
@@ -30,7 +31,7 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
  const [tab,setTab]=useState<Tab>(initialTab&&tabs.includes(initialTab)?initialTab:tabs[0]);
  const start=useMemo(()=>draftOf(person?.access),[person]);
  const [draft,setDraft]=useState<AccessDraft>(()=>creating?{...start,enabled:true}:start);
- const orgStart=useMemo(()=>({department:person?.department||'',team:person?.team||'',position:person?.position||'',manager:person?.manager||'',employmentType:person?.employmentType||'',kind:person?.kind||'',employeeId:person?.employeeId||'',status:person?.status||''}) as Org,[person]);
+ const orgStart=useMemo(()=>({department:person?.department||'',otherDepartments:(person?.otherDepartments||[]).join(', '),team:person?.team||'',position:person?.position||'',manager:person?.manager||'',employmentType:person?.employmentType||'',kind:person?.kind||'',employeeId:person?.employeeId||'',status:person?.status||''}) as Org,[person]);
  const [org,setOrg]=useState<Org>(orgStart);
  const [query,setQuery]=useState(''),[closed,setClosed]=useState<Set<string>>(()=>new Set(PERMISSION_GROUPS.filter(group=>!group.pages.some(([key])=>start.permissions[key]!=='none')).map(group=>group.label))),[review,setReview]=useState(false),[leaving,setLeaving]=useState(false),[saving,setSaving]=useState(false);
  const [entries,setEntries]=useState<Entry[]|null>(null),[direct,setDirect]=useState('');
@@ -41,7 +42,9 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
  const orgDiff:Change[]=can.org&&!creating?ORG_KEYS.filter(key=>org[key]!==orgStart[key]).map(key=>({label:ORG_LABEL[key],before:(key==='manager'?orgStart.manager&&nameOf(orgStart.manager):orgStart[key])||'Not set',after:(key==='manager'?org.manager&&nameOf(org.manager):org[key])||'Not set'})):[];
  const dirty=accessDiff.length>0||orgDiff.length>0;
  const notes=accessNotes(draft,directProjects),eff=effective(draft);
- const departments=useMemo(()=>{const list=data.units.filter(unit=>unit.kind==='department'&&!unit.archived).map(unit=>unit.name);for(const item of data.people)if(item.department&&!list.includes(item.department))list.push(item.department);return list;},[data]);
+ const departments=useMemo(()=>departmentNames(data.units,data.people),[data]);
+ const also=splitList(org.otherDepartments);
+ const toggleAlso=(name:string,on:boolean)=>setOrg(current=>({...current,otherDepartments:(on?[...splitList(current.otherDepartments),name]:splitList(current.otherDepartments).filter(item=>item!==name)).join(', ')}));
  const teams=useMemo(()=>{const parent=data.units.find(unit=>unit.kind==='department'&&unit.name===org.department);const list=data.units.filter(unit=>unit.kind==='team'&&!unit.archived&&unit.parent===parent?.id).map(unit=>unit.name);if(org.team&&!list.includes(org.team))list.push(org.team);return list;},[data,org.department,org.team]);
  const managerOf=useMemo(()=>Object.fromEntries(data.people.map(item=>[item.email,item.manager])),[data.people]);
  const loop=!!person&&!!org.manager&&reportingLoop(managerOf,person.email,org.manager);
@@ -65,7 +68,7 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
     const body=await response.json() as {error?:string};if(!response.ok)throw Error(body.error||'Could not save access.');
    }
    if(orgDiff.length){
-    const fields=Object.fromEntries(ORG_KEYS.filter(key=>org[key]!==orgStart[key]).map(key=>[key,org[key]]));
+    const fields=Object.fromEntries(ORG_KEYS.filter(key=>org[key]!==orgStart[key]).map(key=>[key,key==='otherDepartments'?splitList(org[key]):org[key]]));
     const response=await fetch('/api/people',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'organization',email:target,fields})});
     const body=await response.json() as {error?:string;people?:Person[];units?:OrgUnit[]};if(!response.ok)throw Error(body.error||'Could not save the organization details.');
     next={people:body.people||[],units:body.units};
@@ -114,7 +117,8 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
     </section>
    :tab==='organization'&&person?<section className="people-form">
      {!can.org&&<p className="people-note">Only people who manage the employee directory can change these.</p>}
-     {field('department',can.org?<select value={org.department} onChange={event=>setOrg(current=>({...current,department:event.target.value,team:''}))}><option value="">Not set</option>{departments.map(item=><option key={item}>{item}</option>)}</select>:readOnly(org.department))}
+     {field('department',can.org?<select value={org.department} onChange={event=>setOrg(current=>({...current,department:event.target.value,team:'',otherDepartments:splitList(current.otherDepartments).filter(item=>item!==event.target.value).join(', ')}))}><option value="">Not set</option>{departments.map(item=><option key={item}>{item}</option>)}</select>:readOnly(org.department))}
+     <fieldset className="people-field people-also"><legend>{t('Also in')}</legend>{can.org?<div className="people-also-list">{departments.filter(item=>item!==org.department).map(item=><label key={item}><input type="checkbox" checked={also.includes(item)} onChange={event=>toggleAlso(item,event.target.checked)}/>{item}</label>)}</div>:readOnly(org.otherDepartments)}<small>Other departments this person works in. Their tasks there show on that department’s Work hub.</small></fieldset>
      {field('team',can.org?<select value={org.team} onChange={event=>setOrg(current=>({...current,team:event.target.value}))} disabled={!teams.length}><option value="">{teams.length?'Not set':'No teams in this department'}</option>{teams.map(item=><option key={item}>{item}</option>)}</select>:readOnly(org.team))}
      {field('position',can.org?<Input value={org.position} maxLength={80} onChange={event=>setOrg(current=>({...current,position:event.target.value}))}/>:readOnly(org.position))}
      {field('manager',can.org?<select value={org.manager} aria-invalid={loop} onChange={event=>setOrg(current=>({...current,manager:event.target.value}))}><option value="">{t('No manager')}</option>{data.people.filter(item=>item.email&&item.email!==person.email).map(item=><option key={item.email} value={item.email}>{shownName(item)}</option>)}</select>:readOnly(org.manager&&nameOf(org.manager)))}

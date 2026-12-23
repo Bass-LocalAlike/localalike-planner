@@ -7,11 +7,11 @@ import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import {Input} from '@/components/ui/input';
-import {departmentNames,reportingLoop,shownName,unassigned,type OrgUnit,type Person} from '@/lib/people/model';
+import {departmentNames,departmentsOf,reportingLoop,shownName,unassigned,type OrgUnit,type Person} from '@/lib/people/model';
 import {PersonAvatar} from './person-avatar';
 import {useWords} from './words';
 
-type Node={id:string;label:string;kind:'company'|'department'|'team'|'person';person?:Person;unit?:OrgUnit;children:Node[];count:number};
+type Node={id:string;label:string;kind:'company'|'department'|'team'|'person';person?:Person;unit?:OrgUnit;children:Node[];count:number;also?:boolean};
 type Move={person:Person;fields:Record<string,string>;from:string;to:string;what:string};
 type Next={people:Person[];units:OrgUnit[]};
 const fold=(value:string)=>value.trim().toLowerCase();
@@ -39,16 +39,16 @@ export default function PeopleOrg({people,all,units,query,canOrg,onOpen,onChange
   }else{
    const names=departmentNames(units,all);
    const departments=names.map(label=>{
-    const unit=units.find(item=>item.kind==='department'&&!item.archived&&fold(item.name)===fold(label)),members=all.filter(person=>fold(person.department)===fold(label));
+    const unit=units.find(item=>item.kind==='department'&&!item.archived&&fold(item.name)===fold(label)),members=all.filter(person=>fold(person.department)===fold(label)),also=all.filter(person=>fold(person.department)!==fold(label)&&(person.otherDepartments||[]).some(item=>fold(item)===fold(label)));
     const teamNames=[...units.filter(item=>item.kind==='team'&&!item.archived&&item.parent===unit?.id).sort((a,b)=>a.sort-b.sort).map(item=>item.name)];
     for(const person of members)if(person.team&&!teamNames.some(item=>fold(item)===fold(person.team)))teamNames.push(person.team);
     const teams=teamNames.map(team=>({id:'t:'+label+'/'+team,label:team,kind:'team' as const,unit:units.find(item=>item.kind==='team'&&item.parent===unit?.id&&fold(item.name)===fold(team)),children:members.filter(person=>fold(person.team)===fold(team)).map(person=>personNode(person)),count:0}));
-    return {id:'d:'+label,label,kind:'department' as const,unit,children:[...members.filter(person=>!person.team).map(person=>personNode(person)),...teams],count:0};
+    return {id:'d:'+label,label,kind:'department' as const,unit,children:[...members.filter(person=>!person.team).map(person=>personNode(person)),...also.map(person=>({...personNode(person),id:'p:'+keyOf(person)+'@'+label,also:true})),...teams],count:0};
    });
-   const loose=all.filter(person=>!person.department.trim());
+   const loose=all.filter(person=>!departmentsOf(person).length);
    root={id:'root',label:'Local Alike',kind:'company',children:[...departments,...(loose.length?[{id:'d:',label:unassigned,kind:'department' as const,children:loose.map(person=>personNode(person)),count:0}]:[])],count:0};
   }
-  const tally=(node:Node)=>{node.children.forEach(tally);node.count=count(node);};tally(root);
+  const tally=(node:Node)=>{node.children.forEach(tally);node.count=count(node);};tally(root);root.count=all.length;// one person in several departments still counts once
   return root;
  },[all,units,mode]);// eslint-disable-line react-hooks/exhaustive-deps
  const holds=(node:Node):boolean=>node.kind==='person'&&hits.has(keyOf(node.person!))||node.children.some(holds);
@@ -88,7 +88,7 @@ export default function PeopleOrg({people,all,units,query,canOrg,onOpen,onChange
   return <li key={node.id} className={'org-node org-'+node.kind+(open?'':' shut')} role="treeitem" aria-expanded={node.children.length?open:undefined} aria-selected={false} aria-level={depth+1}>
    <div className={'org-card'+(hit?' hit':'')+(over===node.id?' over':'')} onDragOver={droppable?event=>{event.preventDefault();setOver(node.id);}:undefined} onDragLeave={droppable?()=>setOver(now=>now===node.id?'':now):undefined} onDrop={droppable?event=>{event.preventDefault();setOver('');if(drag.current)propose(drag.current,node);drag.current=null;}:undefined}>
     {toggle}
-    {person?<button type="button" className="org-who" draggable={canOrg&&!!person.email} onDragStart={event=>{drag.current=person;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',person.email);}} onDragEnd={()=>{drag.current=null;setOver('');}} onClick={()=>onOpen(person)}><PersonAvatar person={person} size={30}/><span><strong>{node.label}</strong><small>{person.position||'No position set'}{mode==='department'&&person.manager?' · reports to '+shownName(all.find(item=>item.email===person.manager)||{displayName:'',name:person.manager,email:person.manager}):''}</small></span></button>
+    {person?<button type="button" className="org-who" draggable={canOrg&&!!person.email} onDragStart={event=>{drag.current=person;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',person.email);}} onDragEnd={()=>{drag.current=null;setOver('');}} onClick={()=>onOpen(person)}><PersonAvatar person={person} size={30}/><span><strong>{node.label}</strong><small>{node.also?'Also in this department · main: '+(person.department||unassigned)+(person.position?' · '+person.position:''):person.position||'No position set'}{mode==='department'&&person.manager?' · reports to '+shownName(all.find(item=>item.email===person.manager)||{displayName:'',name:person.manager,email:person.manager}):''}</small></span></button>
     :<span className="org-group"><strong>{node.label}</strong><small>{node.count} {node.count===1?'person':'people'}</small></span>}
     {canOrg&&(person?.email||node.unit||node.kind==='department'&&node.id!=='d:')&&<DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="people-icon" aria-label={'Actions for '+node.label}><MoreHorizontal size={16}/></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="org-menu">
      {person?<>{targets.filter(target=>target.id!==node.id).slice(0,40).map(target=><DropdownMenuItem key={target.id} onSelect={()=>propose(person,target)}>{mode==='department'?'Move to '+(target.kind==='team'?target.id.slice(2).replace('/',' › '):target.label||unassigned):'Report to '+target.label}</DropdownMenuItem>)}{mode==='reporting'&&person.manager&&<><DropdownMenuSeparator/><DropdownMenuItem onSelect={()=>propose(person,{id:'t:none',label:'',kind:'team',children:[],count:0})}>Clear reporting manager</DropdownMenuItem></>}</>

@@ -25,5 +25,5 @@ export async function templateDepartments(email:string,admin:boolean):Promise<Te
  const [heads,people,profiles,team]=await Promise.all([listHeadPolicies().catch(()=>[]),companyRecords('directory').catch(()=>[]),allProfiles().catch(()=>new Map()),teamDepartmentsFor(me).catch(()=>[])]);
  return resolveTemplateDepartments({admin,scoped:false,
   heads:heads.filter(h=>h.email===me&&h.effective).flatMap(h=>h.departments as WorkDepartment[]),
-  affiliations:[directoryDepartment(me,people as unknown as Array<{status:string;fields:Record<string,string>}>),departmentAlias((profiles as Map<string,{department?:string}>).get(me)?.department),...team]});
+  affiliations:[directoryDepartment(me,people as unknown as Array<{status:string;fields:Record<string,string>}>),departmentAlias((profiles as Map<string,{department?:string}>).get(me)?.department),...((profiles as Map<string,{otherDepartments?:string[]}>).get(me)?.otherDepartments||[]).map(departmentAlias),...team]});
 }

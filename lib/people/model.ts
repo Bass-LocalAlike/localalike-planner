@@ -10,12 +10,12 @@ export const NOTICE_KEYS=[['assigned','Work assigned to me'],['mentions','Mentio
 /** What the person may change about themselves. */
 export const SELF_FIELDS=['displayName','nickname','language','phone','workContact','intro','skills','timezone','appearance','notices'] as const;
 /** What only an authorised manager may change. Never writable through the profile form. */
-export const ORG_FIELDS=['employeeId','department','team','position','manager','employmentType','kind','status'] as const;
+export const ORG_FIELDS=['employeeId','department','otherDepartments','team','position','manager','employmentType','kind','status'] as const;
 
 export type Profile={
  id:string;email:string;
  displayName:string;nickname:string;language:string;phone:string;workContact:string;intro:string;skills:string[];timezone:string;appearance:string;notices:Record<string,boolean>;
- employeeId:string;department:string;team:string;position:string;manager:string;employmentType:string;kind:string;status:string;
+ employeeId:string;department:string;otherDepartments:string[];team:string;position:string;manager:string;employmentType:string;kind:string;status:string;
  photo:number;updatedAt:string;
 };
 export type AccessView={
@@ -28,7 +28,7 @@ export type OrgUnit={id:string;name:string;parent:string;kind:'department'|'team
 const text=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
 export const emailOf=(value:unknown)=>String(value||'').trim().toLowerCase();
 export function emptyProfile(email:string,id=''):Profile{
- return {id,email:emailOf(email),displayName:'',nickname:'',language:'',phone:'',workContact:'',intro:'',skills:[],timezone:'Asia/Bangkok',appearance:'system',notices:{},employeeId:'',department:'',team:'',position:'',manager:'',employmentType:'',kind:'',status:'',photo:0,updatedAt:''};
+ return {id,email:emailOf(email),displayName:'',nickname:'',language:'',phone:'',workContact:'',intro:'',skills:[],timezone:'Asia/Bangkok',appearance:'system',notices:{},employeeId:'',department:'',otherDepartments:[],team:'',position:'',manager:'',employmentType:'',kind:'',status:'',photo:0,updatedAt:''};
 }
 
 /** Keeps only the fields the caller is allowed to set. A profile form can never carry a permission or an employment fact. */
@@ -48,6 +48,7 @@ export function cleanProfile(input:unknown,mode:'self'|'org'):Partial<Profile>{
   else if(key==='manager'){const v=emailOf(value);if(v&&!/^\S+@\S+\.\S+$/.test(v))throw Error('Choose a reporting manager.');out.manager=v;}
   else if(key==='employmentType'){const v=text(value,20);if(v&&!(EMPLOYMENT_TYPES as readonly string[]).includes(v))throw Error('Choose an employment type.');out.employmentType=v;}
   else if(key==='kind'){const v=text(value,10);if(v&&!(PERSON_KINDS as readonly string[]).includes(v))throw Error('Choose internal or external.');out.kind=v;}
+  else if(key==='otherDepartments'){if(!Array.isArray(value)||value.length>10)throw Error('Choose up to 10 other departments.');const seen=new Set<string>();out.otherDepartments=value.map(item=>text(item,60)).filter(item=>item&&!seen.has(item.toLowerCase())&&seen.add(item.toLowerCase()));}
   else if(key==='displayName'){const v=text(value,80);out.displayName=v;}
   else out[key]=text(value,key==='intro'?600:key==='workContact'?160:80);
  }
@@ -169,10 +170,18 @@ export function accessRefusal(actor:Actor,owner:string,target:{email:string;role
 export const DEFAULT_DEPARTMENTS=['C-Levels','Marketing','Central Team','Sales','Operations','Project Teams','Finance','Local Aroi','Local Alot'] as const;
 export const unassigned='Unassigned';
 const fold=(value:string)=>value.trim().toLowerCase();
-/** Department list a workspace shows: the saved units, plus any department a person already carries. */
-export function departmentNames(units:OrgUnit[],people:Pick<Profile,'department'>[]){
- const saved=units.filter(unit=>unit.kind==='department'&&!unit.archived).sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name)).map(unit=>unit.name),seen=new Set(saved.map(fold));
- for(const person of people){const name=person.department.trim();if(name&&!seen.has(fold(name))){seen.add(fold(name));saved.push(name);}}
+/** Every department a person belongs to: their main one first, then the others. */
+export function departmentsOf(person:Pick<Profile,'department'>&{otherDepartments?:string[]}):string[]{
+ const out:string[]=[],seen=new Set<string>();
+ for(const raw of [person.department,...(person.otherDepartments||[])]){const name=String(raw||'').trim();if(name&&!seen.has(fold(name))){seen.add(fold(name));out.push(name);}}
+ return out;
+}
+/** Department list a workspace shows: the saved units, the company's default departments (listed even with nobody in them, unless archived), plus any department a person already carries. */
+export function departmentNames(units:OrgUnit[],people:Array<Pick<Profile,'department'>&{otherDepartments?:string[]}>){
+ const live=units.filter(unit=>unit.kind==='department'&&!unit.archived).sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name));
+ const saved=live.map(unit=>unit.name),seen=new Set(saved.map(fold)),archived=new Set(units.filter(unit=>unit.kind==='department'&&unit.archived).map(unit=>fold(unit.name)));
+ for(const name of DEFAULT_DEPARTMENTS)if(!seen.has(fold(name))&&!archived.has(fold(name))){seen.add(fold(name));saved.push(name);}
+ for(const person of people)for(const name of departmentsOf(person))if(!seen.has(fold(name))){seen.add(fold(name));saved.push(name);}
  return saved;
 }
 
@@ -182,6 +191,7 @@ export function groupValues(person:Person,by:Grouping,nameOf:(email:string)=>str
  if(by==='project')return person.projects.length?person.projects:['No project'];
  if(by==='access')return [roleName(person.access)];
  if(by==='manager')return [person.manager?nameOf(person.manager):'No manager set'];
+ if(by==='department'){const list=departmentsOf(person);return list.length?list:[unassigned];}
  return [String(person[by]||'').trim()||unassigned];
 }
 export function groupPeople(people:Person[],by:Grouping,nameOf:(email:string)=>string){
@@ -195,11 +205,11 @@ export const noFilters:Filters={q:'',department:'',role:'',status:'',project:'',
 export function personStatus(person:Person){return person.status||person.teamStatus||'Active';}
 export function matches(person:Person,q:string){
  const needle=q.trim().toLowerCase();
- return !needle||[person.name,person.displayName,person.nickname,person.email,person.position,person.department,person.team].some(value=>String(value||'').toLowerCase().includes(needle));
+ return !needle||[person.name,person.displayName,person.nickname,person.email,person.position,...departmentsOf(person),person.team].some(value=>String(value||'').toLowerCase().includes(needle));
 }
 export function filterPeople(people:Person[],f:Filters){
  return people.filter(person=>matches(person,f.q)
-  &&(!f.department||(person.department||unassigned)===f.department)
+  &&(!f.department||(f.department===unassigned?!departmentsOf(person).length:departmentsOf(person).includes(f.department)))
   &&(!f.role||roleName(person.access)===f.role)
   &&(!f.status||personStatus(person)===f.status)
   &&(!f.project||person.projects.includes(f.project))

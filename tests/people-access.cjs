@@ -105,7 +105,17 @@ same(M.filterPeople(people,{...M.noFilters,level:'owner'}).map(p=>p.name),['Bass
 const byDepartment=M.groupPeople(people,'department',email=>email);
 same(byDepartment.map(g=>g.name),['C-Levels','Marketing','Sales','Unassigned'],'unassigned sorts last');
 same(M.groupPeople(people,'manager',()=>'Bass').map(g=>[g.name,g.members.length]),[['Bass',1],['No manager set',3]]);
-same(M.departmentNames([{id:'1',name:'Sales',parent:'',kind:'department',sort:1,archived:false},{id:'2',name:'Old',parent:'',kind:'department',sort:0,archived:true}],people),['Sales','C-Levels','Marketing']);
+same(M.departmentNames([{id:'1',name:'Sales',parent:'',kind:'department',sort:1,archived:false},{id:'2',name:'Old',parent:'',kind:'department',sort:0,archived:true}],people),['Sales','C-Levels','Marketing','Central Team','Operations','Project Teams','Finance','Local Aroi','Local Alot'],'default departments are listed even with nobody in them');
+same(M.departmentNames([],[]),[...M.DEFAULT_DEPARTMENTS],'no saved structure still shows every default department');
+same(M.departmentNames([{id:'3',name:'Local Alot',parent:'',kind:'department',sort:0,archived:true}],[]).includes('Local Alot'),false,'an archived default stays archived');
+// One person, several departments: listed and filtered under each, counted once.
+const multi=[person('A','a@example.test',{department:'Central Team',otherDepartments:['Marketing']}),person('B','b@example.test',{department:'Marketing'})];
+same(M.departmentsOf(multi[0]),['Central Team','Marketing']);
+same(M.groupPeople(multi,'department',e=>e).map(g=>[g.name,g.members.map(p=>p.name)]),[['Central Team',['A']],['Marketing',['A','B']]]);
+same(M.filterPeople(multi,{...M.noFilters,department:'Marketing'}).map(p=>p.name),['A','B']);
+same(M.cleanProfile({otherDepartments:[' Marketing ','marketing','Sales','']},'org'),{otherDepartments:['Marketing','Sales']});
+assert.throws(()=>M.cleanProfile({otherDepartments:'Marketing'},'org'),/other departments/);
+assert.throws(()=>M.cleanProfile({otherDepartments:['x']},'self'),/Only an administrator/,'a person cannot add themselves to a department');
 assert.equal(M.initials('Bass Local'),'BL');assert.equal(M.initials('เปรม'),'เป');assert.equal(M.initials('','ab@x.t'),'AB');
 
 // --- Wiring that must not regress.
