@@ -44,9 +44,12 @@ assert.match(read('lib/work/studio-adapter.ts'), /aiAgent:item\.aiAgent/);
 // AI tasks go to their agent's department hub, and only there (Company work still shows all).
 assert.match(read('lib/work/model.ts'), /department:e\.source==='Tracker'&&taskAgent\(get\('Remarks'\)\)\?aiDepartments\[/);
 const work = read('lib/work/read.ts');
+assert.match(read('lib/work/model.ts'), /departments:\[\.\.\.new Set<WorkDepartment>\(\[aiDepartments\[[^\]]+\],\.\.\.\(saved\(get\('Related Record Type'\),get\('Content Reference \/ Planner Row'\)\)\?\['marketing' as const\]/, 'linked to a saved marketing record: also on Marketing');
+assert.match(work, /const hubs=\(item:WorkItem\)=>item\.departments\|\|\[item\.department\]/);
 assert.match(work, /accept\('ai-tasks','AI tasks'/);
+assert.match(work, /hubs\(item\)\.includes\(config\.department!\)/);
+assert.match(work, /scope==='team'\)result=result\.filter\(item=>hubs\(item\)\.some/);
 assert.match(work, /wantsAi&&await permitted\('marketing\.tasks'\)/, 'AI tasks keep the AI office access rule');
-assert.match(work, /config\.department&&scope!=='executive'\)result=result\.filter\(item=>!item\.aiAgent\|\|item\.department===config\.department\)/);
 assert.match(read('app/api/work/studio/route.ts'), /attachApprovals\(data as unknown as Dataset,row=>String\(row\.values\[at\]/);
 for (const f of ['app/studio/studio-record-card.tsx', 'app/studio/calendar-record.tsx']) {
   const s = read(f); assert.match(s, /data-task-kind=\{taskKind\(entry\.record\)/, f); assert.match(s, /<TaskKindMark row=\{entry\.record\}/, f);

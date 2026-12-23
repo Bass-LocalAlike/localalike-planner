@@ -42,12 +42,14 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
    }));
   }else{const s=masterSources[source];if(!s||!await permitted(s.permission))return;await accept(source,s.label,async()=>masterWork((await json<{tables:Record<string,MasterTable>}>(await master(new Request(root+'/api/sales-master?module='+s.module)))).tables as Record<string,MasterTable>,source as 'sales'|'itineraries'|'operations'|'projects'));}
  }));
- // AI tasks sit in the marketing timeline but belong to the hub of their agent's department (the same list staff use).
+ // AI tasks sit in the marketing timeline but belong on their agent's department hub (the same list staff use),
+ // and on Marketing too when linked to a saved marketing record.
+ const hubs=(item:WorkItem)=>item.departments||[item.department];
  const wantsAi=scope==='team'?!teamDepartments?.includes('marketing'):!config.sources.includes('marketing');
- if(wantsAi&&await permitted('marketing.tasks'))await accept('ai-tasks','AI tasks',async()=>marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))).filter(i=>!!i.aiAgent&&(scope==='team'?!!teamDepartments?.includes(i.department):i.department===config.department)));
+ if(wantsAi&&await permitted('marketing.tasks'))await accept('ai-tasks','AI tasks',async()=>marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))).filter(i=>!!i.aiAgent&&hubs(i).some(d=>scope==='team'?!!teamDepartments?.includes(d):d===config.department)));
  let result=uniqueWork(items);
- if(config.department&&scope!=='executive')result=result.filter(item=>!item.aiAgent||item.department===config.department);
- if(scope==='team')result=result.filter(item=>teamDepartments?.includes(item.department)&&isTaskWork(item));
+ if(config.department&&scope!=='executive')result=result.filter(item=>!item.aiAgent||hubs(item).includes(config.department!));
+ if(scope==='team')result=result.filter(item=>hubs(item).some(d=>teamDepartments?.includes(d))&&isTaskWork(item));
  let counts:WorkFeed['counts'];
  if(scope==='personal'){
   // Use a unique saved directory mapping, never a session display name or role.
