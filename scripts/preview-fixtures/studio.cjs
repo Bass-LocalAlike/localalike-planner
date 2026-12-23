@@ -56,6 +56,10 @@ function build(){
   task('PV-T009','PV-C008','Content',1,'Brief','Preview · Scout street food route',8,day(1),day(4),'Submitted for Review'),
   task('PV-T010','PV-P001','Project',1,'Approval','Preview · Approve launch budget',1,day(-3),day(1),'In Progress'),
   task('PV-T011','PV-P005','Project',1,'Design','Preview · Booth backdrop print file',3,day(-8),day(-2),'In Progress'),
+  task('PV-T013','PV-C001','Content',3,'Approval','Preview · Approve final creative',0,day(0),day(0),'Not Started'),
+  task('PV-T014','PV-C001','Content',4,'Publishing','Preview · Final preparation',8,day(0),day(1),'Not Started'),
+  task('PV-T016','PV-C004','Content',4,'Approval','Preview · Approve final cut',2,day(0),day(1),'Not Started'),
+  task('PV-T017','PV-C004','Content',5,'Approval','Preview · Publishing approval',0,day(1),day(1),'Not Started'),
   task('PV-T012','','',0,'Review','Preview · งานเดี่ยว ตรวจปฏิทินคอนเทนต์เดือนหน้า',0,day(2),day(5),'Not Started'),
  ]);
  const Project=table('Project',[
