@@ -10,6 +10,12 @@
   - Generic completion, cascades and group completion never decide an approval.
   - A publishing approval is completed by Save + Approve Auto-post, once per destination, and never publishes.
 - **Code and tests:** `lib/approvals/*`, `app/api/approvals`, `app/api/workflow-templates`, `app/studio/approval-step.tsx`. Tests are in `tests/task-approvals.cjs`, which is part of `npm run check`.
+- **Released 23 Dec 2026:**
+  - PR #516 went live at 100% as Worker version `863a8628-0d61-4326-98a6-b9ceefd847c7`, from main `fc8e762`. Rollback: `41ed906b-2436-48bb-a2f0-795cc38d75eb`.
+  - The candidate came from Workers Builds. Its bindings match production.
+  - Checked after promotion, signed out: `/api/approvals` and `/api/workflow-templates` return 401 (they were 404 before), `/studio`, `/signin` and `/my-approvals` return 200, and a 75-second error tail was empty.
+  - Not yet checked signed in in production.
+  - The D1 tables are created on first use (`task_approvals_v1`).
 - **Details and follow-ups:** [SHARED-TASK-APPROVALS.md](SHARED-TASK-APPROVALS.md). The My Tasks filter and the `/my-approvals` consolidation are for AI 5. Multiple approvers and other domains' adapters are still to do.
 
 ## Project access: one shared Studio, roles and publishing authority · 23 December 2026
