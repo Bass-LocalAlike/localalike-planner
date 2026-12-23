@@ -11,6 +11,9 @@
   - Department Work hubs have one Add button: Assign work (a popup, the hub's department first), Add task (saved to the hub's department), Add project, and Add content on Marketing. Website requests and Sales links are no longer drawn on the Sales Work Hub.
   - Quieter AI task card gradient; the approval "Block the following steps" checkbox is a normal-size row.
   - Live data: departments were set for 10 People profiles (10 `people_audit` rows, actor `claude-code`); the previous values were all empty.
+- **Released 24 Dec 2026:** main `01c11048`, Worker version `71dfe65d-cf75-4128-83c8-fb083ad54224` at 100% (Workers Builds candidate; bindings, compatibility date and flags identical to live). Rollback: `84af6d62-5d6e-4dab-836b-d91085608753`.
+- **Checked:** `npm run check` and CI passed. After promotion, signed out: `/api/work/assign-options`, `/api/people`, `/api/approvals` and `POST /api/work/task-department` return 401; `/sign-in`, `/studio`, `/people`, `/marketing-work`, `/sales-work`, `/ai-workforce` return 200; a 75-second error tail was empty.
+- **Not yet checked signed in in production:** the picker, approver boxes, Work hub Add menu and Assign work popup, AI members in People. No signed-in browser was available.
 - **Not in this release:** moving the Team Directory sheet into People & Access and removing the sheet (needs the owner's confirmation of exactly what is removed); Jusmine's removal and Kunkorn's site access (awaiting confirmation).
 
 ## One task ecosystem · 23 December 2026
