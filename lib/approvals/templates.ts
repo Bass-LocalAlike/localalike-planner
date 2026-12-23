@@ -9,7 +9,7 @@ export type TemplateStep = {
   title: string; kind: 'task' | 'approval'; stage: string; role: string; offsetDays: number | null;
   approval?: { purpose: ApprovalPurpose; mode: ApprovalMode; prerequisites: number[]; deadline: DeadlineRule; blocking: boolean; approver?: string };
 };
-export type TemplateScope = 'personal' | 'project' | 'organization';
+export type TemplateScope = 'personal' | 'project' | 'department' | 'organization';
 export type WorkflowTemplate = { id: string; name: string; scope: TemplateScope | 'built-in'; scopeId: string; recordType: 'Content' | 'Project'; steps: TemplateStep[]; createdBy: string };
 
 const task = (title: string, stage: string, offsetDays: number | null = null): TemplateStep => ({ title, kind: 'task', stage, role: '', offsetDays });

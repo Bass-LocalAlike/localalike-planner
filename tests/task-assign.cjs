@@ -48,4 +48,11 @@ const editor = read('app/studio/record-editor.tsx');
 assert.match(editor, /onPick=\{name=>\{const at=taskPick\.index;setTaskPick\(null\);insertTask\(at,name\);\}\}/);
 assert.match(editor, /'Assigned To':assignee/);
 assert.match(editor, /onAiTask=\{aiParent\?/);
+// Department templates use the same department list: heads manage theirs, admins all, project-only accounts none.
+const td = load('lib/approvals/template-departments.ts', { '../access': {}, '../assignments/head-policy': head, '../work/team-policy': policy });
+const r1 = td.resolveTemplateDepartments({ admin: false, scoped: false, heads: ['marketing'], affiliations: ['sales', undefined] });
+assert.deepEqual(r1.manage, ['marketing']); assert.deepEqual(r1.member.sort(), ['marketing', 'sales']);
+assert.deepEqual(td.resolveTemplateDepartments({ admin: true, scoped: false, heads: [], affiliations: [] }).manage.length, head.ACCEPTANCE_DEPARTMENTS.length);
+assert.deepEqual(td.resolveTemplateDepartments({ admin: true, scoped: true, heads: ['marketing'], affiliations: ['sales'] }), { member: [], manage: [] });
+assert.deepEqual(td.resolveTemplateDepartments({ admin: false, scoped: false, heads: ['nope'], affiliations: ['nope'] }), { member: [], manage: [] }, 'unknown departments are ignored');
 console.log('task assign: ok');
