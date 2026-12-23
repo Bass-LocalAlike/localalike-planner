@@ -15,8 +15,12 @@ export async function GET(){try{
  const {caps}=await caller();
  if(!caps.see)throw new PeopleError('The people directory is not available for your account.',403);
  const data=await directory(caps);
- let projects:{id:string;name:string}[]=[];
- if(caps.access){const source=await callStudio({action:'v4.studio',sheets:['Project']}) as unknown as {tables:{Project:{rows:{id:string;values:string[]}[];schema:{headers:string[]}}}},table=source.tables.Project,column=table.schema.headers.indexOf('Project Name');projects=table.rows.filter(row=>/^PRJ/.test(row.id)).map(row=>({id:row.id,name:row.values[column]||row.id}));}
+ // Projects for access: each with its status and lead department, so the list can show active projects by department.
+ let projects:{id:string;name:string;active:boolean;department:string}[]=[];
+ if(caps.access){const source=await callStudio({action:'v4.studio',sheets:['Project']}) as unknown as {tables:{Project:{rows:{id:string;values:string[]}[];schema:{headers:string[]}}}},table=source.tables.Project,h=table.schema.headers,column=h.indexOf('Project Name'),status=h.indexOf('Status'),type=h.indexOf('Project Type');
+  const rows=table.rows.filter(row=>/^PRJ/.test(row.id));
+  const settings=await (await import('@/lib/projects/store')).projectSettingsIndex(rows.map(row=>({id:row.id,type:type<0?'':String(row.values[type]||'')}))).then(r=>r.settings as Record<string,{department?:string}>).catch(()=>({} as Record<string,{department?:string}>));
+  projects=rows.map(row=>({id:row.id,name:row.values[column]||row.id,active:!/complete|done|cancel|archiv|closed|finished/i.test(String(status<0?'':row.values[status]||'')),department:settings[row.id]?.department||''}));}
  // AI members sit in the same departments as people. If the saved charter cannot be read, people still load.
  const agents=await callStudio({action:'v4.studio',sheets:['Tracker']}).then(async source=>(await import('@/lib/workforce/roster')).aiRoster(source as never)).catch(()=>[]);
  return NextResponse.json({...data,projects,agents,me:caps.email,role:caps.role,can:{access:caps.access,org:caps.org,admin:caps.admin}},{headers});
