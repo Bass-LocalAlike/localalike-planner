@@ -15,6 +15,7 @@ import {assertNoPendingPublishing,assertPublishingEditable} from '@/lib/studio/p
 import {workspaceOverview,type WorkspaceModule} from '@/lib/studio/workspace-overview';
 import {callStudio as call} from '@/lib/studio/server';
 import {assertNoOpenApprovals,assertNotApprovalCompletion,attachApprovals,evaluateAfterWrite} from '@/lib/approvals/engine';
+import {cancelLinkedTasks,cancelsParent} from '@/lib/studio/cancel-cascade';
 import { NextResponse } from 'next/server';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { pageAccess } from '@/lib/access';
@@ -85,5 +86,7 @@ export async function POST(request:Request){try{const user=await getChatGPTUser(
  };
  const saved=await queuedWrite(request,user.email,'studio',body,()=>call(command,1),{...recovery,confirmed});
  // Event-driven approval activation: re-evaluate the approval steps on the saved record (no polling).
+ // A cancelled content record or project leaves no task open under it: ordinary, approval and AI tasks alike.
+ if(cancelsParent(body)&&(saved as {ok?:boolean})?.ok!==false){try{const cancelled=await cancelLinkedTasks(call,body.sheet as 'Planner'|'Project',body.id!,{email:user.email,name:user.fullName||user.displayName||user.email});if(cancelled.length)(saved as Record<string,unknown>).cancelledTaskIds=cancelled;}catch(e){(saved as Record<string,unknown>).cancelWarning='The record is cancelled, but its open tasks could not all be cancelled: '+(e instanceof Error?e.message:'retry from the Tasks tab')+'.';}}
  await evaluateAfterWrite({sheet:body.sheet,id:body.id||(saved as {id?:string})?.id,placement:body.placement},user.email).catch(()=>null);
  return NextResponse.json(saved);}catch(error){return NextResponse.json({error:error instanceof Error?shown(error):'Could not save record'},{status:502});}}
