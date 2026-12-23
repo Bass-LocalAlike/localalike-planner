@@ -6,10 +6,25 @@ const load = (file, stubs = {}) => {
   const m = { exports: {} }; new Function('module', 'exports', 'require', src)(m, m.exports, (n) => stubs[n] ?? require(n)); return m.exports;
 };
 const PREFIX = '[AI-WORKFORCE:v1]\n';
-const agent = load('lib/workforce/task-agent.ts', { './model': {
-  PROFILES: [{ id: 'social' }, { id: 'coordinator' }],
+const headPolicy = load('lib/assignments/head-policy.ts');
+const supervision = load('lib/workforce/supervision.ts', { '../assignments/head-policy': headPolicy });
+const ALL = ['coordinator', 'social', 'quality', 'research', 'ads', 'join_tour', 'marketing_project', 'fund_outreach', 'proposal_fund', 'video'];
+const agent = load('lib/workforce/task-agent.ts', { './supervision': supervision, './model': {
+  PROFILES: ALL.map((id) => ({ id })),
   decode: (raw) => { if (!raw.startsWith(PREFIX)) return null; return JSON.parse(raw.slice(PREFIX.length)); },
 } });
+
+// AI agents use the staff department list: same keys, same labels, the approved homes.
+assert.deepEqual(Object.keys(supervision.AI_DEPARTMENTS), headPolicy.ACCEPTANCE_DEPARTMENTS.map((d) => d.id));
+assert.deepEqual(Object.values(supervision.AI_DEPARTMENTS), headPolicy.ACCEPTANCE_DEPARTMENTS.map((d) => d.label));
+assert.deepEqual(supervision.HOME_DEPARTMENT, { coordinator: 'central', social: 'marketing', quality: 'marketing', research: 'marketing', ads: 'marketing', join_tour: 'sales', marketing_project: 'projects', fund_outreach: 'projects', proposal_fund: 'finance', video: 'marketing' });
+assert.equal(supervision.agentDepartment('join_tour', { supervision: { join_tour: { department: 'operations' } } }), 'operations', 'a saved supervision choice wins');
+assert.equal(supervision.agentDepartment('join_tour', { supervision: { join_tour: { department: 'nowhere' } } }), 'sales', 'an unknown saved value falls back to the default');
+const charter = (dept) => ({ id: 'C' + dept, values: ['Standing charter for the AI team', PREFIX + JSON.stringify({ version: 1, profile: 'coordinator', supervision: { proposal_fund: { department: dept } } })] });
+const tracker = (rows) => ({ tables: { Tracker: { schema: { headers: ['Task Description', 'Remarks'] }, rows } } });
+assert.equal(agent.agentDepartments(tracker([])).proposal_fund, 'finance');
+assert.equal(agent.agentDepartments(tracker([charter('projects')])).proposal_fund, 'projects', 'the saved charter is read');
+assert.equal(agent.agentDepartments(tracker([charter('projects'), charter('sales')])).proposal_fund, 'finance', 'two charters: defaults, never a guess');
 assert.equal(agent.taskAgent(PREFIX + JSON.stringify({ version: 1, profile: 'social' })), 'social');
 assert.equal(agent.taskAgent('Ordinary remarks'), '');
 assert.equal(agent.taskAgent(PREFIX + '{broken'), '', 'unreadable assignment is treated as a person task, never an error');
@@ -26,6 +41,12 @@ assert.match(read('app/api/studio/route.ts'), /attachAgents\(windowed\);await at
 assert.match(read('app/api/studio/route.ts'), /attachAgents\(scoped as Dataset\);await attachApprovals/);
 assert.match(read('lib/work/model.ts'), /aiAgent:taskAgent\(get\('Remarks'\)\)/);
 assert.match(read('lib/work/studio-adapter.ts'), /aiAgent:item\.aiAgent/);
+// AI tasks go to their agent's department hub, and only there (Company work still shows all).
+assert.match(read('lib/work/model.ts'), /department:e\.source==='Tracker'&&taskAgent\(get\('Remarks'\)\)\?aiDepartments\[/);
+const work = read('lib/work/read.ts');
+assert.match(work, /accept\('ai-tasks','AI tasks'/);
+assert.match(work, /wantsAi&&await permitted\('marketing\.tasks'\)/, 'AI tasks keep the AI office access rule');
+assert.match(work, /config\.department&&scope!=='executive'\)result=result\.filter\(item=>!item\.aiAgent\|\|item\.department===config\.department\)/);
 assert.match(read('app/api/work/studio/route.ts'), /attachApprovals\(data as unknown as Dataset,row=>String\(row\.values\[at\]/);
 for (const f of ['app/studio/studio-record-card.tsx', 'app/studio/calendar-record.tsx']) {
   const s = read(f); assert.match(s, /data-task-kind=\{taskKind\(entry\.record\)/, f); assert.match(s, /<TaskKindMark row=\{entry\.record\}/, f);

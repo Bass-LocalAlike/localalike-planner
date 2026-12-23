@@ -42,7 +42,11 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
    }));
   }else{const s=masterSources[source];if(!s||!await permitted(s.permission))return;await accept(source,s.label,async()=>masterWork((await json<{tables:Record<string,MasterTable>}>(await master(new Request(root+'/api/sales-master?module='+s.module)))).tables as Record<string,MasterTable>,source as 'sales'|'itineraries'|'operations'|'projects'));}
  }));
+ // AI tasks sit in the marketing timeline but belong to the hub of their agent's department (the same list staff use).
+ const wantsAi=scope==='team'?!teamDepartments?.includes('marketing'):!config.sources.includes('marketing');
+ if(wantsAi&&await permitted('marketing.tasks'))await accept('ai-tasks','AI tasks',async()=>marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))).filter(i=>!!i.aiAgent&&(scope==='team'?!!teamDepartments?.includes(i.department):i.department===config.department)));
  let result=uniqueWork(items);
+ if(config.department&&scope!=='executive')result=result.filter(item=>!item.aiAgent||item.department===config.department);
  if(scope==='team')result=result.filter(item=>teamDepartments?.includes(item.department)&&isTaskWork(item));
  let counts:WorkFeed['counts'];
  if(scope==='personal'){
@@ -65,5 +69,5 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
   }
  }
  // Counts describe the returned scope, not another person's hidden work.
- return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='external-reviews'?item.kind==='work.external-review':s.id==='native-tasks'?item.kind==='work.task':s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,...(counts?{counts}:{}),...(teamDepartments?{teamDepartments}:{}),observedAt:new Date().toISOString()};
+ return {items:result,sources:sources.sort((a,b)=>a.label.localeCompare(b.label)).map(s=>({...s,count:result.filter(item=>s.id==='external-reviews'?item.kind==='work.external-review':s.id==='native-tasks'?item.kind==='work.task':s.id==='ai-tasks'?!!item.aiAgent:s.id==='marketing'?item.source.system==='Marketing':s.id.startsWith('company:')?item.source.table===s.id.slice(8)&&item.source.system==='Company':s.id==='sales'?item.kind==='sales-master.booking':s.id==='itineraries'?item.kind==='sales-master.itinerary':['sales-master.tour','sales-master.followup'].includes(item.kind)).length})),scope,...(counts?{counts}:{}),...(teamDepartments?{teamDepartments}:{}),observedAt:new Date().toISOString()};
 }
