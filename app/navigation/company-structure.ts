@@ -24,5 +24,8 @@ export const DEPARTMENTS=[
  {id:'sales',name:'Sales',hub:'Sales Work Hub',description:'Leads, customers, proposals and bookings.',tools:['Sales Pipeline','Bookings','Proposals & Quotations','Itinerary','Sales Performance','Leads']},
  {id:'operations',name:'Operations',hub:'Operations Work Hub',description:'Itinerary preparation, tour readiness and delivery.',tools:['Itinerary','Operations Itinerary','Operation','Bookings & Departures','Suppliers & Communities']},
  {id:'projects',name:'Project Teams',hub:'Project Work Hub',description:'Project planning, execution, milestones and handovers.',tools:['Project Performance','Project Reports','Marketing Tracks']},
-] as const;
+ {id:'finance',name:'Finance',hub:'Finance Work Hub',description:'Expenses, invoices, payments and budgets.',tools:['Invoices & Payments']},
+ {id:'local-aroi',name:'Local Aroi',hub:'Local Aroi Work Hub',description:'Local Aroi products, orders and partners.',tools:['Local Aroi products']},
+ {id:'local-alot',name:'Local Alot',hub:'Local Alot Work Hub',description:'Local Alot products, orders and partners.',tools:['Local Alot products']},
+] as const;// The same nine departments, in the same order, as ACCEPTANCE_DEPARTMENTS and the People defaults (tests/task-assign.cjs checks).
 export const isStructurePage=(page:string)=>STRUCTURE_PAGES.some(([name])=>name===page);

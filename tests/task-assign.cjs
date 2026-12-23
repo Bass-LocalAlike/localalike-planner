@@ -117,4 +117,14 @@ assert.match(hubAdd, /department==='marketing'\?\[\['content'/, 'Add content is 
 assert.match(studio, /hubDepartment\?<WorkHubAdd /);
 assert.match(studio, /taskDepartment:hubDepartment/, 'a task added in a hub belongs to that hub');
 assert.doesNotMatch(read('app/page.tsx'), /activePage==='Sales Work Hub'&&<StructureWorkspace/, 'Sales links and website requests are not drawn on the Work hub');
+// One department list: Assign work, People defaults and department-head acceptance name the same nine, in order.
+{
+  const names = (src, re) => [...src.matchAll(re)].map((m) => m[1]);
+  const acceptance = names(read('lib/assignments/head-policy.ts').split('export function')[0], /label:'([^']+)'/g);
+  const structure = names(read('app/navigation/company-structure.ts').split('export const DEPARTMENTS')[1], /name:'([^']+)'/g);
+  const people = names(read('lib/people/model.ts').match(/DEFAULT_DEPARTMENTS=\[([^\]]+)\]/)[1], /'([^']+)'/g);
+  assert.deepEqual(structure, acceptance, 'Assign work lists the same departments as acceptance');
+  assert.deepEqual(people, acceptance, 'People defaults are the same departments');
+  assert.match(read('lib/work/assign-options.ts'), /\.\.\.custom\.map\(name=>\(\{id:name,label:name\}\)\)/, 'departments added in People appear in the picker');
+}
 console.log('task assign: ok');
