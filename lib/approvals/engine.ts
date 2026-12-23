@@ -161,12 +161,12 @@ export function view(a: Approval): ApprovalView {
   };
 }
 /** Attach approval details to approval task rows so every view (timeline, readiness, My Tasks) reads one step. */
-export async function attachApprovals(data: Dataset) {
+export async function attachApprovals(data: Dataset, taskId: (row: RecordRow) => string = (row) => row.id) {
   const rows = data.tables?.Tracker?.rows as Array<RecordRow & { approval?: ApprovalView }> | undefined;
   if (!rows?.length) return data;
   try {
     const found = new Map((await liveApprovals()).map((a) => [a.task, a]));
-    for (const row of rows) { const a = found.get(row.id); if (a && a.state !== 'cancelled') row.approval = view(a); }
+    for (const row of rows) { const a = found.get(taskId(row)); if (a && a.state !== 'cancelled') row.approval = view(a); }
   } catch { /* Approvals are additive: a storage hiccup never hides the tasks themselves. */ }
   return data;
 }
