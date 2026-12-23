@@ -1,5 +1,21 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## One task ecosystem · 23 December 2026
+
+- **What changed (PR #520):**
+  - Cancelling content or a project cancels every open linked task (ordinary, approval, AI). A cancelled project also cancels the open tasks of content under it; the content keeps its status (`lib/studio/cancel-cascade.ts`). Both cancel paths list the tasks first; the save notice reports the count or what is still open.
+  - Approval steps are orange, AI tasks use the AI gradient and the agent's head (`app/studio/task-kind.tsx`, `task-kinds.css`).
+  - AI agents belong to the staff departments (`HOME_DEPARTMENT` in `lib/workforce/supervision.ts`); AI tasks show on their department's Work hub, and on Marketing's when linked to a marketing record.
+  - Requests I sent and Approvals (`/my-approvals`) render the shared Studio page (list view, completed hidden). The classic request workspace stays reachable for incoming, drafts and details.
+  - AI work returned for review becomes a shared approval step (`lib/approvals/ai-sync.ts`, approver = Marketing Lead as AI Workforce requires). Decisions go through AI Workforce first. Steps for AI work already in review are created on first read of Approvals, My tasks or the record.
+  - Add step offers Task for a person (department or active project → person) and Task for AI (department → agent). New read-only `GET /api/work/assign-options`.
+  - Workflow templates gain a `department` scope: members use, only that department's heads or admins save/delete (`lib/approvals/template-departments.ts`).
+- **Released 23 Dec 2026:** main `cebdeaa7`, Worker version `84af6d62-5d6e-4dab-836b-d91085608753` at 100% (Workers Builds candidate; bindings, compatibility date and flags identical to live). Rollback: `80f6cd37-871e-434f-9a61-9d17c9f6b3b4`.
+- **Checked:** `npm run check` and CI passed. `npm run check:cloudflare` passed every test; its local build step failed with the known `EPERM symlink` in a linked-`node_modules` worktree (the Workers Builds build succeeded).
+  - Staged at 0% first, but the version override header did not reach it through office.localalike.com (the new `/api/work/assign-options` answered 404 with the header), confirming the 22 Dec note: 0% cannot be checked through the gateway.
+  - After promotion, signed out: `/api/work/assign-options`, `/api/work/studio`, `/api/approvals`, `/api/workflow-templates`, `/api/workforce` return 401 on office and planner; `/sign-in`, `/my-approvals`, `/my-requests`, `/studio` return 200 (planner redirects to office); the shared bundle contains the new cancel notice text; sign-in page has no console errors; an 80-second error tail was empty.
+- **Not yet checked signed in in production:** the Studio screens (Add step types, AI approval card, cancel dialogs, department templates) and the AI approval step backfill. No signed-in browser was available.
+
 ## Project collaborators can create content again · 23 December 2026
 
 - **Problem:** a project collaborator who left Project on "Select…" when creating content was refused with "check your access". The server could not tell the project, so it skipped the project grant and fell back to page permissions.
