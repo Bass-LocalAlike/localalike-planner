@@ -10,10 +10,12 @@ export function contentReadiness(data:Dataset,entry:Entry){
  if(summary&&entry.record.presentation)return {...summary,posted:entry.record.presentation.label==='Published',ready:entry.record.presentation.label==='Ready to Post',available:true};
  const table=data.tables.Tracker;const posted=['posted','published'].includes(norm(entry.status));
  if(entry.source!=='Planner'||!table)return {posted,ready:!posted&&norm(entry.status)==='ready to post',completed:0,total:0,available:false};
- const tasks=linkedTasks(data,entry).filter(t=>!/^cancell?ed$/i.test(value(table,t,'Status').trim())&&!publishing.has(norm(value(table,t,'Workflow Stage')))&&!postPublicationTask(data,entry.record,t));
+ const linked=linkedTasks(data,entry),tasks=linked.filter(t=>!t.approval&&!/^cancell?ed$/i.test(value(table,t,'Status').trim())&&!publishing.has(norm(value(table,t,'Workflow Stage')))&&!postPublicationTask(data,entry.record,t));
+ // Approval steps are not production work: they never count as unfinished tasks, but an open blocking approval keeps content from being ready.
+ const awaiting=linked.filter(t=>t.approval?.blocking&&['planned','active','changes','rejected','attention'].includes(t.approval.state));
  const done=tasks.filter(t=>completed(data,value(table,t,'Status'),'Tracker')).length;
  const valid=data.tables.Planner?.rows.filter(row=>row.id===entry.record.id).length===1&&tasks.every(t=>!!t.id&&table.rows.filter(row=>row.id===t.id).length===1);
- return {posted,ready:!posted&&valid&&tasks.length>0&&done===tasks.length,completed:done,total:tasks.length,available:true};
+ return {posted,ready:!posted&&valid&&tasks.length>0&&done===tasks.length&&!awaiting.length,completed:done,total:tasks.length,available:true,approvalPending:awaiting.length};
 }
 export type WorkflowNotice={label:'Completed'|'Ready to proceed'|'Waiting for previous task'|'Previous task overdue'|'Linked record unavailable'|'Standalone task'|'Linked record not loaded'|'Linked record duplicated';previous:Entry[];conflicts:Array<{previous:Entry;next:Entry;earlierDate:string;laterDate:string}>;parent?:Entry};
 export function taskWorkflow(data:Dataset,task:Entry):WorkflowNotice{
@@ -23,7 +25,7 @@ export function taskWorkflow(data:Dataset,task:Entry):WorkflowNotice{
  const peers=linkedTasks(data,parent),all=entries(data).filter(e=>e.source==='Tracker'&&peers.some(p=>p.row===e.record.row&&p.id===e.record.id));
  const ranks=workflowRanks(peers,(row:RecordRow,name:string)=>value(table,row,name));
  const rank=(entry:Entry)=>ranks.get(entry.record.id)!;
- const previous=all.filter(e=>rank(e)<rank(task)&&!terminal(data,e.status,'Tracker')).sort((a,b)=>rank(b)-rank(a)||a.title.localeCompare(b.title));
+ const previous=all.filter(e=>rank(e)<rank(task)&&!terminal(data,e.status,'Tracker')&&!(e.record.approval&&(!e.record.approval.blocking||['approved','cancelled'].includes(e.record.approval.state)))).sort((a,b)=>rank(b)-rank(a)||a.title.localeCompare(b.title));
  const conflicts:WorkflowNotice['conflicts']=[];
  for(const a of all)for(const b of all){if(rank(a)>=rank(b)||!a.end)continue;const nextStart=b.record.rawDates?.['Start Date']?.slice(0,10)||isoDate(value(table,b.record,'Start Date')),date=nextStart||b.end;if(date&&date<a.end&&(a.key===task.key||b.key===task.key))conflicts.push({previous:a,next:b,earlierDate:a.end,laterDate:date});}
  return {parent,previous,conflicts,label:completed(data,task.status,'Tracker')?'Completed':previous.some(e=>taskLate(data,e.record))?'Previous task overdue':previous.length?'Waiting for previous task':'Ready to proceed'};

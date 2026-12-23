@@ -12,10 +12,12 @@ import {taskNotices,noticeTaskAccess} from '@/lib/workforce/notices';
 import type {TeamIdentity} from '@/lib/team-directory';
 import type {Dataset} from '@/lib/studio/model';
 import {publishingNotices} from '@/lib/studio/publishing/notices';
+import {approvalNotices} from '@/lib/approvals/notices';
+import type {TaskNotice} from '@/lib/workforce/notices';
 const headers={'Cache-Control':'no-store'};
 export async function GET(){const observedAt=Date.now();try{
  const user=await getChatGPTUser();if(!user)return NextResponse.json({error:'Sign in required'},{status:401,headers});
- if(!(await pageAccess(user.email,'marketing.tasks')).view){if(!await getRole(user.email))return NextResponse.json({error:'Company access required'},{status:403,headers});const questions=await readRespondentQuestions(user.email),active=questions.filter(q=>!q.paused&&['open','clarifying'].includes(q.status)),notices=active.map(q=>({id:q.taskId+':question:'+q.ref+':'+(q.deadline||'')+':'+(q.snoozeUntil||''),threadId:q.taskId+':question:'+q.ref,taskId:q.taskId,questionRef:q.ref,profile:q.profile,category:'needs' as const,tone:'question' as const,kind:'question' as const,title:'Needs your answer',detail:q.question.length<=180?q.question:'Open your linked question to respond.',href:'/?aiQuestions=1',overdue:!!q.deadline&&Date.parse(q.deadline)<Date.now(),deadline:q.deadline,deferredUntil:q.snoozeUntil}));try{return NextResponse.json(await syncInbox(user.email,notices,new Set(questions.map(q=>q.taskId)),observedAt),{headers});}catch{return NextResponse.json({notices,history:[],syncAvailable:false},{headers});}}
+ if(!(await pageAccess(user.email,'marketing.tasks')).view){if(!await getRole(user.email))return NextResponse.json({error:'Company access required'},{status:403,headers});const questions=await readRespondentQuestions(user.email),active=questions.filter(q=>!q.paused&&['open','clarifying'].includes(q.status)),notices=active.map(q=>({id:q.taskId+':question:'+q.ref+':'+(q.deadline||'')+':'+(q.snoozeUntil||''),threadId:q.taskId+':question:'+q.ref,taskId:q.taskId,questionRef:q.ref,profile:q.profile,category:'needs' as const,tone:'question' as const,kind:'question' as const,title:'Needs your answer',detail:q.question.length<=180?q.question:'Open your linked question to respond.',href:'/?aiQuestions=1',overdue:!!q.deadline&&Date.parse(q.deadline)<Date.now(),deadline:q.deadline,deferredUntil:q.snoozeUntil}));const allowedQ=new Set(questions.map(q=>q.taskId));const approvalAlerts=await approvalNotices(user.email,observedAt).catch(()=>[]);for(const alert of approvalAlerts)allowedQ.add(alert.taskId);(notices as TaskNotice[]).unshift(...approvalAlerts);try{return NextResponse.json(await syncInbox(user.email,notices,allowedQ,observedAt),{headers});}catch{return NextResponse.json({notices,history:[],syncAvailable:false},{headers});}}
  const [data,directory]=await Promise.all([callStudio({action:'v4.studio',sheets:['Tracker','Planner','Project'],currentUserEmail:user.email}),callStudio({action:'v4.teamDirectory',currentUserEmail:user.email})]) as unknown as [Dataset,{people:TeamIdentity[]}];
  if(!data.tables.Tracker||!Array.isArray(directory.people))throw Error('Source unavailable');
  const policy=controlTask(queue(data.tables.Tracker))?.assignment;data.tables.Tracker.rows=await accessibleTaskRows(data,user.email);
@@ -26,6 +28,7 @@ export async function GET(){const observedAt=Date.now();try{
   for(const alert of alerts)allowed.add(alert.taskId);
   notices.unshift(...alerts);
  }
+ const approvalAlerts=await approvalNotices(user.email,observedAt).catch(()=>[]);for(const alert of approvalAlerts)allowed.add(alert.taskId);notices.unshift(...approvalAlerts);
  try{return NextResponse.json(await syncInbox(user.email,notices,allowed,observedAt),{headers});}catch{return NextResponse.json({notices,history:[],syncAvailable:false},{headers});}
  }catch{return NextResponse.json({error:'Task updates could not be refreshed. Existing tasks are preserved.'},{status:502,headers});}}
 

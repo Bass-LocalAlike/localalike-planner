@@ -1,5 +1,17 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Shared approval steps and workflow templates · 23 December 2026
+
+- **What it is:** approval is now a task type in the existing timeline. Studio Tasks has `+ Add step ▾` / `+ Insert step ▾` with Task, Approval request and From template.
+- **Where it lives:** an approval is a Tracker task (Workflow Stage `Approval`) plus one D1 row in `task_approvals`, keyed by the task ID. History is in `task_approval_events`, templates in `workflow_templates`. The migration id is `task_approvals_v1` and it only adds tables.
+- **How it works:**
+  - Planned approvals activate exactly once, from task saves (compare-and-set). There is no polling.
+  - Decisions are made only by the assigned approver, on the current revision. Requesting changes reopens only the chosen tasks and starts a new round on the same step.
+  - Generic completion, cascades and group completion never decide an approval.
+  - A publishing approval is completed by Save + Approve Auto-post, once per destination, and never publishes.
+- **Code and tests:** `lib/approvals/*`, `app/api/approvals`, `app/api/workflow-templates`, `app/studio/approval-step.tsx`. Tests are in `tests/task-approvals.cjs`, which is part of `npm run check`.
+- **Details and follow-ups:** [SHARED-TASK-APPROVALS.md](SHARED-TASK-APPROVALS.md). The My Tasks filter and the `/my-approvals` consolidation are for AI 5. Multiple approvers and other domains' adapters are still to do.
+
 ## Project access: one shared Studio, roles and publishing authority · 23 December 2026
 
 Project collaborators (`__directProjects`) now use the same Studio as staff, limited to their project. `/studio/project` renders the shared `StudioPage`; reads and saves go through `/api/studio` (grant path in `lib/projects/grant-studio.ts`). The simplified project editor, `/api/project-editor` and `lib/projects/editor-policy.ts` are removed. Do not add a separate editor for collaborators: extend the grant path instead. See [PROJECT-FUNCTION-ACCESS.md](PROJECT-FUNCTION-ACCESS.md).

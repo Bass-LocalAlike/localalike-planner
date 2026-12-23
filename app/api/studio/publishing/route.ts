@@ -30,7 +30,7 @@ export async function POST(request:Request){
     video=videoFormat(version.format);
     body.drafts=[{pageId:version.pageId,platform:version.channel==='Facebook'?'facebook':'instagram',caption:version.caption,assets:version.assets}];
    }
-   let jobs;try{jobs=await preparePublishing(body.content,body.revision,body.drafts,body.versionId?{destinationId:body.versionId,scheduledAt:body.scheduledAt,replace:body.replace,video}:undefined);}catch(error){if(error instanceof Error&&error.name==='Error'&&/caption|image|video|ratio|connected|export|carousel/i.test(error.message))throw new CreativeError(error.message);throw error;}return Response.json({jobs:jobs.map(publicJob)},{headers});}
+   let jobs;try{jobs=await preparePublishing(body.content,body.revision,body.drafts,body.versionId?{destinationId:body.versionId,scheduledAt:body.scheduledAt,replace:body.replace,video}:undefined);}catch(error){if(error instanceof Error&&error.name==='Error'&&/caption|image|video|ratio|connected|export|carousel/i.test(error.message))throw new CreativeError(error.message);throw error;}const approver=jobs[0]?.payload?.approvedBy;if(approver)await (await import('@/lib/approvals/engine')).satisfyPublishingApprovals(body.content,approver,body.versionId).catch(()=>null);return Response.json({jobs:jobs.map(publicJob)},{headers});}
   if(!['advance','retry','cancel','reconcile','saveLink'].includes(body.action))throw new CreativeError('Unknown publishing action.');
   return Response.json({job:publicJob(await advancePublishingJob(body.content,body.id,body.action as 'advance'|'retry'|'cancel'|'reconcile'|'saveLink',body.url))},{headers});
  }catch(error){return failure(error);}

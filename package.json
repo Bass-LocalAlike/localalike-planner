@@ -18,7 +18,7 @@
     "migration:audit": "node scripts/migration/preflight.mjs",
     "migration:prepare": "node scripts/migration/prepare-cloudflare.mjs",
     "migration:dry-run": "node node_modules/wrangler/bin/wrangler.js deploy --config dist/server/wrangler.migration.json --dry-run --outdir dist/migration/dry-run",
-    "test:project-scope": "node tests/project-scoped-access.cjs && node tests/project-function-access.cjs",
+    "test:project-scope": "node tests/project-scoped-access.cjs && node tests/project-function-access.cjs && node tests/task-approvals.cjs",
     "test:portable": "node tests/run-typescript-test.cjs tests/portable-d1.mjs && node tests/run-typescript-test.cjs tests/portable-files.mjs",
     "build:vercel": "node scripts/migration/build-vercel.mjs",
     "migration:hobby-audit": "node scripts/migration/hobby-preflight.mjs",
