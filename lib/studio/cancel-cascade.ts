@@ -29,11 +29,32 @@ export function openLinkedTasks(tracker: Table | undefined, sheet: 'Planner' | '
   return { peers, open: peers.filter((p) => !CLOSED.test(String(p.values.Status || '').trim())).map((p) => p.id) };
 }
 
+type Book = { tables?: Record<string, Table> };
+/** Thrown when some tasks could not be cancelled; `cancelled` holds the ones that were. */
+export class CascadeError extends Error { constructor(message: string, readonly cancelled: string[]) { super(message); } }
+
 /**
  * Cancels the remaining linked tasks of a record that was just cancelled. Retries once when the task set moved
  * between the read and the write. Returns the cancelled task IDs.
+ * A cancelled project also cancels the open tasks of every content item under it (contentOf lists them);
+ * the content items themselves keep their status.
  */
-export async function cancelLinkedTasks(call: Call, sheet: 'Planner' | 'Project', id: string, actor: { email: string; name: string }) {
+export async function cancelLinkedTasks(call: Call, sheet: 'Planner' | 'Project', id: string, actor: { email: string; name: string }, contentOf?: (data: Book) => string[]) {
+  const own = await cancelGroup(call, sheet, id, actor);
+  if (sheet !== 'Project' || !contentOf) return own;
+  let data: Book;
+  try { data = (await call({ action: 'v4.studio', sheets: ['Tracker', 'Planner', 'Project'], currentUserEmail: actor.email })) as Book; }
+  catch { throw new CascadeError('the tasks of content under this project could not be read', own); }
+  const done = [...own], failed: string[] = [];
+  for (const content of contentOf(data)) {
+    if (!openLinkedTasks(data.tables?.Tracker, 'Planner', content).open.length) continue;
+    try { done.push(...await cancelGroup(call, 'Planner', content, actor)); } catch { failed.push(content); }
+  }
+  if (failed.length) throw new CascadeError('the tasks of ' + failed.length + ' content item' + (failed.length === 1 ? '' : 's') + ' under this project (' + failed.join(', ') + ') are still open', done);
+  return done;
+}
+
+async function cancelGroup(call: Call, sheet: 'Planner' | 'Project', id: string, actor: { email: string; name: string }) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const data = (await call({ action: 'v4.studio', sheets: ['Tracker', sheet], currentUserEmail: actor.email })) as { tables?: Record<string, Table> };
     const { peers, open } = openLinkedTasks(data.tables?.Tracker, sheet, id);
