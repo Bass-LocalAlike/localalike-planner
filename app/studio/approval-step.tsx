@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History} from 'lucide-react';
+import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink} from 'lucide-react';
 import {ChevronDown} from '@/components/ui/chevron';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
@@ -9,7 +9,8 @@ import {bangkok,MODES,PURPOSES,stateLabel,type Approval,type ApprovalEvent,type 
 import type {WorkflowTemplate} from '@/lib/approvals/templates';
 import './approval-step.css';
 
-export type ApprovalRecord=Approval&{effectivePrerequisites:string[];progress:Readiness;href:string};
+/** ai: the agent whose work this step reviews (AI work sent for approval); aiHref opens that work in full. */
+export type ApprovalRecord=Approval&{effectivePrerequisites:string[];progress:Readiness;href:string;ai?:import('@/lib/workforce/model').ProfileId;aiHref?:string};
 export type StepTask={id:string;title:string;index:number;done:boolean;approval?:boolean};
 type Person={name:string;email:string};
 type Loaded={approvals:ApprovalRecord[];events:ApprovalEvent[];canManage:boolean;deadline:string|null;people?:Person[]};
@@ -108,10 +109,12 @@ export function ApprovalStepInfo({approval,tasks,me,canManage,onReview,onAction}
   <div className="approval-actions">
    {approval.state==='active'&&isApprover&&<Button type="button" size="sm" onClick={onReview}><ShieldCheck size={14}/>Review</Button>}
    {approval.state!=='active'&&approval.state!=='planned'&&<Button type="button" size="sm" variant="ghost" onClick={onReview}><History size={14}/>{approval.state==='changes'?'View feedback':'Details'}</Button>}
-   {canManage&&(approval.state==='planned'&&approval.mode==='manual'||approval.state==='rejected'||approval.state==='changes'&&approval.progress.waiting.length===0)&&<Button type="button" size="sm" variant="outline" onClick={()=>onAction('send')}><Send size={14}/>{approval.state==='planned'?'Send for approval':'Resubmit'}</Button>}
+   {/* AI work: the step is re-sent when the agent returns revised work, and the AI task is managed in AI Workforce. */}
+   {canManage&&!approval.ai&&(approval.state==='planned'&&approval.mode==='manual'||approval.state==='rejected'||approval.state==='changes'&&approval.progress.waiting.length===0)&&<Button type="button" size="sm" variant="outline" onClick={()=>onAction('send')}><Send size={14}/>{approval.state==='planned'?'Send for approval':'Resubmit'}</Button>}
    {canManage&&approval.state==='active'&&!isApprover&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('remind')}><BellRing size={14}/>Remind</Button>}
-   {canManage&&['planned','active','attention','changes'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('reassign')}><UserRoundCog size={14}/>Reassign</Button>}
-   {canManage&&!['approved','cancelled'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('cancel')}><X size={14}/>Cancel request</Button>}
+   {canManage&&!approval.ai&&['planned','active','attention','changes'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('reassign')}><UserRoundCog size={14}/>Reassign</Button>}
+   {approval.ai&&approval.aiHref&&<Button asChild size="sm" variant="ghost"><a href={approval.aiHref}><ExternalLink size={14}/>Open AI work</a></Button>}
+   {canManage&&!approval.ai&&!['approved','cancelled'].includes(approval.state)&&<Button type="button" size="sm" variant="ghost" onClick={()=>onAction('cancel')}><X size={14}/>Cancel request</Button>}
   </div>
  </div>;
 }
@@ -137,7 +140,8 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
   {approval.message&&<p className="approval-message">{approval.message}</p>}
   {prereq.length>0&&<ul className="approval-prereq">{prereq.map(t=><li key={t.id} data-done={t.done}>{t.done?<Check size={13}/>:<Clock size={13}/>}<span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</li>)}</ul>}
   {canDecide&&<>
-   {approval.purpose==='publishing'?<p className="approval-note">This is the publishing approval. Check each destination in Creative and use Save + Approve Auto-post: that one decision completes this step. Approving never publishes before the scheduled time.</p>:<p className="approval-note">Check the record above (Overview, Creative, Tasks). Approving does not publish anything.</p>}
+   {approval.ai?<p className="approval-note">{approval.requesterName} returned this work for your decision. {approval.aiHref&&<a href={approval.aiHref}>Read the full work in AI Workforce</a>} before deciding. Approving does not publish, spend or contact anyone; Request changes or Reject sends it back to the agent with your note.</p>
+   :approval.purpose==='publishing'?<p className="approval-note">This is the publishing approval. Check each destination in Creative and use Save + Approve Auto-post: that one decision completes this step. Approving never publishes before the scheduled time.</p>:<p className="approval-note">Check the record above (Overview, Creative, Tasks). Approving does not publish anything.</p>}
    <label className="approval-feedback">Feedback<textarea data-plain rows={3} value={feedback} placeholder={mode==='approve'||!mode?'Add optional comments…':'Required: what needs to change, and why'} onChange={e=>setFeedback(e.target.value)}/></label>
    {mode==='changes'&&prereq.length>0&&<fieldset className="approval-depends"><legend>Return to</legend>{prereq.map(t=><label key={t.id} className="approval-check"><input type="checkbox" checked={revise.includes(t.id)} onChange={e=>setRevise(e.target.checked?[...revise,t.id]:revise.filter(id=>id!==t.id))}/><span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</label>)}<small>Only the selected tasks reopen. Other completed work stays completed.</small></fieldset>}
   </>}

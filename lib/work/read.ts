@@ -24,8 +24,11 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  const config=Object.prototype.hasOwnProperty.call(WORK_VIEWS,scope)?WORK_VIEWS[scope]:undefined;if(!config)throw Error('Unknown work view.');
  if(scope==='requests'||scope==='approvals'){
   const views=await import('@/lib/assignments/request-views');
+  let agents=new Map<string,ProfileId>();
   return readRequestsOrApprovals(scope,email,{
-   approvals:async()=>(await import('@/lib/approvals/store')).personApprovals(email),
+   // AI work sent for approval gets its shared step first (recovery for work submitted before this ran).
+   approvals:async()=>{try{const {syncAiApprovals}=await import('@/lib/approvals/ai-sync');const tasks=await syncAiApprovals(await callStudio({action:'v4.studio',sheets:['Tracker'],currentUserEmail:email}) as unknown as Dataset);agents=new Map([...tasks.values()].map(t=>[t.id,t.profile]));}catch{/* Existing steps still load. */}return (await import('@/lib/approvals/store')).personApprovals(email);},
+   agentOf:task=>agents.get(task),
    requests:async()=>(await import('@/lib/assignments/request-store')).listRequests(email,null) as unknown as Promise<{requests:import('@/lib/assignments/request-views').ViewRequest[];nextCursor:unknown}>,
    status:views.status,finished:views.finished,
    // AI work waiting for a human decision: the same review notices the inbox shows this person.
@@ -81,7 +84,9 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
    reviews.push(...sourceReviews as typeof reviews);
    // Shared approval steps waiting for my decision sit under Needs approval, once, instead of as ordinary assigned tasks.
    try{const me=email.trim().toLowerCase(),active=(await(await import('@/lib/approvals/store')).personApprovals(email)).filter(a=>a.approver.trim().toLowerCase()===me&&a.state==='active'),ids=new Set(active.map(a=>a.task));
-    reviews.push(...active.map(a=>({...approvalWork(a,'approver'),key:'review:approval:'+a.task,originalRef:'marketing:Tracker:'+a.task})) as typeof reviews);
+    // AI work with an approval step is listed once, as that step (keeping the agent's head), not also as an AI-chat review.
+    for(let i=reviews.length-1;i>=0;i--)if(reviews[i].key.startsWith('source-review:')&&ids.has(reviews[i].source.id))reviews.splice(i,1);
+    reviews.push(...active.map(a=>{const agent=items.find(i=>i.source.table==='Tracker'&&i.source.id===a.task)?.aiAgent;return {...approvalWork(a,'approver'),key:'review:approval:'+a.task,originalRef:'marketing:Tracker:'+a.task,...(agent?{aiAgent:agent}:{})};}) as typeof reviews);
     for(let i=assigned.length-1;i>=0;i--)if(assigned[i].source.system==='Marketing'&&assigned[i].source.table==='Tracker'&&ids.has(assigned[i].source.id))assigned.splice(i,1);
    }catch{sources.push({id:'approval-steps',label:'Approval steps',state:'unavailable',count:0});}
    const intake:WorkItem[]=directIncoming.requests.filter(r=>!r.execution.length&&!['declined','withdrawn'].includes(r.state)).map(r=>({key:'request:'+r.id,kind:'work.request',responsibility:'intake',label:'Awaiting acceptance',department:r.origin.receivingDepartment,title:r.brief.outcome,status:r.state,owner:email,ownerEmail:email,start:r.brief.requestedDate,end:r.brief.requestedDate,origin:r.origin,requestId:r.id,source:{system:'Local Alike',table:'Requests',id:r.id,href:'/my-requests?request='+encodeURIComponent(r.id)}}));

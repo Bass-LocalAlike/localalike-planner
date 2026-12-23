@@ -33,16 +33,21 @@ type Loaders={
  requests:()=>Promise<{requests:ViewRequest[];nextCursor:unknown}>;
  status:(r:ViewRequest)=>{label:string};finished:(r:ViewRequest)=>boolean;
  aiReviews:()=>Promise<WorkItem[]>;companyApprovals:()=>Promise<WorkItem[]>;
+ /** The AI agent behind an approval step, when the step is AI work sent for approval. */
+ agentOf?:(task:string)=>import('../workforce/model').ProfileId|undefined;
 };
 export async function readRequestsOrApprovals(scope:'requests'|'approvals',email:string,load:Loaders):Promise<WorkFeed>{
  const me=norm(email),items:WorkItem[]=[],sources:WorkSource[]=[];
  const accept=async(id:string,label:string,get:()=>Promise<WorkItem[]>)=>{try{const rows=await get();items.push(...rows);sources.push({id,label,state:'ready',count:rows.length});}catch{sources.push({id,label,state:'unavailable',count:0});}};
+ let steps:Approval[]|null=null;const all=async()=>steps??=await load.approvals();
+ const shown=(a:Approval,side:'approver'|'requester'):WorkItem=>{const agent=load.agentOf?.(a.task);return {...approvalWork(a,side),...(agent?{aiAgent:agent}:{})};};
  if(scope==='requests'){
   await accept('requests','Requests',async()=>(await load.requests()).requests.filter(r=>r.state!=='draft').map(r=>requestWork(r,load.status(r).label,load.finished(r))));
-  await accept('approvals-sent','Approvals you asked for',async()=>(await load.approvals()).filter(a=>norm(a.requester)===me&&norm(a.approver)!==me).map(a=>approvalWork(a,'requester')));
+  await accept('approvals-sent','Approvals you asked for',async()=>(await all()).filter(a=>norm(a.requester)===me&&norm(a.approver)!==me).map(a=>shown(a,'requester')));
  }else{
-  await accept('approvals','Approval steps',async()=>(await load.approvals()).filter(a=>norm(a.approver)===me).map(a=>approvalWork(a,'approver')));
-  await accept('ai-reviews','AI work to review',load.aiReviews);
+  await accept('approvals','Approval steps',async()=>(await all()).filter(a=>norm(a.approver)===me).map(a=>shown(a,'approver')));
+  // AI work with its own approval step is listed once, as that step; the AI-chat entry remains only for work without one.
+  await accept('ai-reviews','AI work to review',async()=>{const stepped=new Set((await all().catch(()=>[])).map(a=>a.task));return (await load.aiReviews()).filter(i=>!stepped.has(i.source.id));});
   await accept('company-approvals','Company records to review',load.companyApprovals);
  }
  return {items,sources,scope,observedAt:new Date().toISOString()};

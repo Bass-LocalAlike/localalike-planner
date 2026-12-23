@@ -9,6 +9,7 @@ import {
   APPROVAL_STAGE, cleanDeadline, cleanMode, cleanPurpose, deadlineConflict, dueAt, isPublishing, prerequisitesOf, readiness, validatePrerequisites, type Approval,
 } from '@/lib/approvals/model';
 import { addEvent, approvalEvents, getApproval, insertApproval, lastEvent, personApprovals, recordApprovals, updateApproval } from '@/lib/approvals/store';
+import { agentName, aiTasks } from '@/lib/approvals/ai-sync';
 import { evaluateAfterWrite, evaluateRecord, peers, recordDeadline, reviewerRefusal, setTaskStatus, studioHref, timeline } from '@/lib/approvals/engine';
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -32,10 +33,11 @@ async function candidates(email: string, scoped: boolean, project: string) {
   const names = new Set(project ? await projectAssignees(project, people) : []);
   return people.filter((p) => names.has(p.name) || lower(p.email) === OWNER_EMAIL || lower(p.email) === lower(email)).map(({ name, email }) => ({ name, email }));
 }
-function withProgress(data: Dataset, a: Approval, all: Approval[]) {
+function withProgress(data: Dataset, a: Approval, all: Approval[], ai = aiTasks(data)) {
   const tasks = timeline(data, a.recordType, a.recordId, all);
   const r = readiness(a.task, a.mode === 'immediate' ? 'selected' : a.mode, a.prerequisites, tasks);
-  return { ...a, effectivePrerequisites: prerequisitesOf(a.task, a.mode, a.prerequisites, tasks), progress: r, href: studioHref(a) };
+  const agent = ai.get(a.task);
+  return { ...a, effectivePrerequisites: prerequisitesOf(a.task, a.mode, a.prerequisites, tasks), progress: r, href: studioHref(a), ...(agent ? { ai: agent.profile, aiHref: '/ai-workforce?task=' + encodeURIComponent(a.task) } : {}) };
 }
 
 export async function GET(request: Request) {
@@ -60,7 +62,7 @@ export async function GET(request: Request) {
     const all = await recordApprovals(record.type, record.id);
     const events = await approvalEvents(all.map((a) => a.task));
     return NextResponse.json({
-      approvals: all.map((a) => withProgress(data, a, all)), events, canManage: access.manage, deadline: recordDeadline(data, record.type, record.id),
+      approvals: ((ai) => all.map((a) => withProgress(data, a, all, ai)))(aiTasks(data)), events, canManage: access.manage, deadline: recordDeadline(data, record.type, record.id),
       people: access.manage && params.get('people') ? await candidates(user.email, access.scoped, access.project) : undefined,
     }, { headers });
   } catch (error) { return fail(error instanceof Error ? error.message : 'Approvals could not be loaded.', 502); }
@@ -147,6 +149,33 @@ export async function POST(request: Request) {
       await evaluateAfterWrite({ sheet: 'Tracker', id: a.task }, actor.email).catch(() => null);
       return NextResponse.json({ ok: true, approval: await getApproval(a.task) }, { headers });
     };
+
+    // AI work sent for approval: same buttons and history, but the decision is saved through the AI workforce first,
+    // which keeps its own rules (Marketing Lead only, blocking questions resolved, exact deliverable version).
+    const aiTask = aiTasks(data).get(a.task);
+    if (aiTask) {
+      if (body.action === 'remind') { /* falls through to the shared reminder below */ }
+      else if (body.action !== 'decide') return fail('This approval follows the AI task: it is sent again when ' + agentName(aiTask.profile) + ' returns revised work, and the AI task itself is cancelled from AI Workforce.', 409);
+      else {
+        if (!isApprover) return fail('Only the assigned approver can decide. AI work is approved by the Marketing Lead.', 403);
+        if (a.state !== 'active') return fail('This approval is no longer pending.', 409);
+        const reason = String(body.reason || '').trim().slice(0, 2000);
+        if (body.decision !== 'approve' && body.decision !== 'changes' && body.decision !== 'reject') return fail('Choose Approve, Request changes or Reject.');
+        if (body.decision !== 'approve' && !reason) return fail(body.decision === 'reject' ? 'Add a reason for rejecting.' : 'Describe the changes needed.');
+        const { POST: workforce } = await import('@/app/api/workforce/route');
+        const saved = await workforce(new Request(new URL('/api/workforce', request.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+          action: body.decision === 'approve' ? 'approve' : 'revise', id: a.task, expectedRemarks: aiTask.raw, requestId: 'approval-' + a.task + '-' + a.revision,
+          text: body.decision === 'approve' ? reason || 'Approved through the approval step. Publication, spending and external actions remain separate.' : (body.decision === 'reject' ? 'Rejected: ' : '') + reason,
+        }) }));
+        if (!saved.ok) { const b = await saved.json().catch(() => ({})) as { error?: string }; return fail(b.error || 'The AI task could not record this decision.', saved.status === 409 ? 409 : 400); }
+        const state = body.decision === 'approve' ? 'approved' : body.decision === 'changes' ? 'changes' : 'rejected';
+        // The AI task has the decision; if this write loses a race, the next read re-syncs the step from the AI task.
+        await updateApproval(a.task, { revision: a.revision, state: 'active' }, { state, decidedBy: user.email, decidedAt: new Date().toISOString(), attention: null });
+        const verb = state === 'approved' ? 'Approved by ' : state === 'changes' ? 'Changes requested by ' : 'Rejected by ';
+        await addEvent({ task: a.task, round: a.round, kind: state, actor: actor.email, summary: verb + actor.name + (reason ? ' · ' + reason : '') + (state === 'approved' ? '' : ' · sent back to ' + agentName(aiTask.profile)), detail: reason ? { feedback: reason } : undefined });
+        return NextResponse.json({ ok: true, approval: await getApproval(a.task) }, { headers });
+      }
+    }
 
     if (body.action === 'decide') {
       if (!isApprover) return fail('Only the assigned approver can decide. Ask the requester to reassign it.', 403);
