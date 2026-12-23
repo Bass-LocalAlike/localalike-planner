@@ -16,7 +16,6 @@ import {WORK_VIEWS} from './config';
 import {isTaskWork,marketingWork,masterWork,personalWork,uniqueWork,workDate,type WorkItem,type WorkSource,type WorkFeed} from './model';
 import type {PageKey} from '@/lib/page-permissions';
 import {approvalWork,readRequestsOrApprovals} from './requests-approvals';
-import {taskDepartments,withTaskDepartment} from './task-departments';
 import type {ProfileId} from '@/lib/workforce/model';
 const root='https://planner.localalike.com';
 const masterSources:Record<string,{module:string;permission:PageKey;label:string}>={sales:{module:'pipeline',permission:'sales.pipeline',label:'Sales pipeline'},itineraries:{module:'operationsItinerary',permission:'project.operation',label:'Itineraries'},operations:{module:'operation',permission:'project.operation',label:'Tour operations & follow-ups'},projects:{module:'projects',permission:'project.performance',label:'Project operations'}};
@@ -46,7 +45,7 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  const accept=async(id:string,label:string,load:()=>Promise<WorkItem[]>)=>{try{const rows=await load();items.push(...rows);sources.push({id,label,state:'ready',count:rows.length});}catch{sources.push({id,label,state:'unavailable',count:0});}};
  const json=async<T,>(r:Response):Promise<T>=>{if(!r.ok)throw Error('Source unavailable.');return r.json() as Promise<T>;};
  // Marketing timeline tasks carry the department they were assigned to (saved with the task), so they also show on that department's hub.
- const stamped=async(list:WorkItem[])=>{try{const saved=await taskDepartments(list.filter(i=>i.source.system==='Marketing'&&i.source.table==='Tracker').map(i=>i.source.id));return list.map(i=>withTaskDepartment(i,saved));}catch{return list;}};
+ const stamped=async(list:WorkItem[])=>{try{const {taskDepartments,withTaskDepartment}=await import('./task-departments');const saved=await taskDepartments(list.filter(i=>i.source.system==='Marketing'&&i.source.table==='Tracker').map(i=>i.source.id));return list.map(i=>withTaskDepartment(i,saved));}catch{return list;}};
  if(scope==='team'&&!teamDepartments?.length)return {items:[],sources:[],scope,teamDepartments:[],observedAt:new Date().toISOString()};
  if(await permitted('workspace.tasks'))await accept('native-tasks','Accepted request tasks',async()=>(await taskList(email,await requestContext(email),scope==='team'?teamDepartments?.[0]:scope==='personal'||scope==='executive'?undefined:config.department,teamDepartments)).map(executionWork));
  await Promise.all(config.sources.map(async source=>{

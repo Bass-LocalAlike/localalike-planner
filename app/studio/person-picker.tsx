@@ -3,7 +3,8 @@
 // AI members beside them. Every default department is listed; a person appears under each department they belong to.
 // Picking returns the name (what Assigned To stores), the department it was chosen under, and the person.
 import {useEffect,useMemo,useState} from 'react';
-import {Check,ChevronDown,Search,Sparkles} from 'lucide-react';
+import {Check,Search,Sparkles} from 'lucide-react';
+import {ChevronDown} from '@/components/ui/chevron';
 import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import AgentCharacter from '@/app/workforce/agent-character';
 import {AGENT_IDENTITIES} from '@/app/workforce/agent-identity';
@@ -52,7 +53,7 @@ export default function PersonPicker({value,onPick,label,placeholder='Choose a p
  const [open,setOpen]=useState(false),[query,setQuery]=useState('');
  const {options,error}=useAssignOptions();
  const needle=query.trim().toLowerCase();
- const departments=useMemo(()=>(options?.departments||[]).map(d=>({...d,people:d.people.filter(p=>(!allow||allow(p))&&(!needle||p.name.toLowerCase().includes(needle)||p.email.includes(needle)||d.label.toLowerCase().includes(needle))),agents:d.agents.filter(a=>!needle||agentName(a).toLowerCase().includes(needle)||d.label.toLowerCase().includes(needle))})),[options,allow,needle]);
+ const departments=useMemo(()=>(options?.departments||[]).map(d=>({...d,people:d.people.filter(p=>(!allow||allow(p))&&(!needle||p.name.toLowerCase().includes(needle)||p.email.includes(needle)||d.label.toLowerCase().includes(needle))),agents:allow?[]:d.agents.filter(a=>!needle||agentName(a).toLowerCase().includes(needle)||d.label.toLowerCase().includes(needle))})).filter(d=>!allow||d.people.length),[options,allow,needle]);// a limited choice (approvers) shows only departments with someone to pick, and no AI
  const listed=useMemo(()=>new Set((options?.departments||[]).flatMap(d=>d.people.filter(p=>!allow||allow(p)).map(p=>p.email.toLowerCase()))),[options,allow]);
  const unplaced=options?others.filter(p=>!listed.has(p.email.toLowerCase())&&(!needle||p.name.toLowerCase().includes(needle)||p.email.toLowerCase().includes(needle))):[];
  const noDirectory=!!options&&!options.departments.length;
