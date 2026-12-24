@@ -1,17 +1,21 @@
 'use client';
 import {Fragment,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Bot,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,UserRound,X} from 'lucide-react';
+import {Bot,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,Tag,UserRound,X} from 'lucide-react';
+import type {KeyCategoryMenu} from '@/lib/projects/key-categories';
 import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
 import './compact-chrome.css';
 import {AppearanceControl} from '../appearance';
 import {MENU_ITEMS,SIDEBAR_TIERS,sidebarSectionFor,sidebarSections} from './company-menu';
 
-type Props={accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
+type Props={keyCategories?:KeyCategoryMenu;activeCategory?:string;onCategory?:(id:string)=>void;accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
+/** Project departments, by the sidebar section their key categories sit in. */
+const CATEGORY_SECTIONS:Record<string,string[]>={marketing:['Marketing'],projects:['Project'],sales:['Sales'],operations:['Operations'],finance:['Finance'],central:['Central'],products:['Local Aroi','Local Alot'],executive:['Executive']};
+const PROJECT_PAGES=['Projects & Campaigns','Project Management'];
 type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
 
 /** One sidebar for the whole back office: sections of pages, and page search. The assistant floats on its own. */
-export default function CompanyNavigation({accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
+export default function CompanyNavigation({keyCategories={},activeCategory='',onCategory,accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
  const activeSection=sidebarSectionFor(activePage);
  const [openSections,setOpenSections]=useState<Record<string,boolean>>({});
  const [search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
@@ -53,6 +57,15 @@ export default function CompanyNavigation({accountAvatar,editorProjects=[],activ
    <button type="button" className={'company-favourite'+(saved?' saved':'')} aria-label={(saved?'Remove ':'Add ')+item.label+(saved?' from favourites':' to favourites')} aria-pressed={saved} onClick={()=>toggleFavourite(item.page)}><Star aria-hidden="true"/></button>
   </li>;
  }
+ // Key categories appear by themselves under each department's projects; their sub-categories open only inside the project popup.
+ function withCategories(sectionId:string,blocks:ReactNode[],after:number){
+  if(!onCategory)return blocks;
+  const departments=CATEGORY_SECTIONS[sectionId]||[];
+  const lists=departments.flatMap(department=>{const links=keyCategories[department]||[];return links.length?[<ul key={'categories-'+department} aria-label={(departments.length>1?department+' ':'')+'project categories'}><li className="company-nav-sublabel" aria-hidden="true">{departments.length>1?department+' projects':'Project categories'}</li>{links.map(link=>{const current=activePage==='Projects & Campaigns'&&activeCategory===link.id;return <li className={'company-page-row company-category-row'+(current?' selected':'')} key={link.id}><button type="button" className="company-page-link" aria-current={current?'page':undefined} onClick={()=>{closeDrawer();onCategory(link.id);}}><Tag aria-hidden="true"/><span>{link.name}</span><em className="company-category-count" aria-label={link.count+(link.count===1?' project':' projects')}>{link.count}</em></button></li>;})}</ul>]:[];});
+  if(!lists.length)return blocks;
+  const at=after<0?blocks.length:after+1;
+  return [...blocks.slice(0,at),...lists,...blocks.slice(at)];
+ }
  const favouriteItems=favourites.map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
  const recentItems=recent.filter(page=>page!==activePage).map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
  const query=search.trim().toLowerCase();
@@ -93,7 +106,7 @@ export default function CompanyNavigation({accountAvatar,editorProjects=[],activ
      const tier=sections[index-1]?.tier!==section.tier?SIDEBAR_TIERS.find(entry=>entry.id===section.tier):undefined;
      return <Fragment key={section.id}>{tier?.label&&<p className="company-nav-tier" aria-hidden={iconOnly||undefined}>{tier.label}</p>}<section className={'company-nav-section'+(current?' current':'')}>
       <h3><button type="button" className="company-nav-toggle" aria-expanded={open} aria-controls={panel} aria-label={iconOnly?section.label:undefined} title={iconOnly?section.label:undefined} onClick={()=>toggleSection(section.id)}><section.icon aria-hidden="true"/><span>{section.label}</span><ChevronRight aria-hidden="true"/></button></h3>
-      <div id={panel} hidden={!open}>{section.blocks.map(block=><ul key={block.label||section.id} aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>)}</div>
+      <div id={panel} hidden={!open}>{withCategories(section.id,section.blocks.map(block=><ul key={block.label||section.id} aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>),section.blocks.findIndex(block=>block.items.some(item=>PROJECT_PAGES.includes(item.page))))}</div>
      </section></Fragment>;
     })}
    </nav>

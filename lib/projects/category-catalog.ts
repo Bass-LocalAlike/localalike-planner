@@ -6,6 +6,8 @@ export type ProjectCategory = {
     order: number;
     /** The department this category belongs to; empty means every department. */
     department?: string;
+    /** A sub-category names its key (top-level) category. Sub-categories show only inside project popups, never in the menu. */
+    parent?: string;
 };
 export type CategoryCatalog = {
     revision: number;
@@ -34,6 +36,7 @@ type CategoryChange = {
     id: string;
     name: string;
     department?: string;
+    parent?: string;
 } | {
     action: 'rename';
     id: string;
@@ -69,13 +72,19 @@ export function changeCategoryCatalog(current: CategoryCatalog, change: Category
     const next = structuredClone(current), category = 'id' in change ? next.categories.find(c => c.id === change.id) : undefined;
     if (change.action === 'add' || change.action === 'rename') {
         const name = change.name.trim();
-        if (!name || name.length > 100 || next.categories.some(c => c.id !== change.id && c.name.toLowerCase() === name.toLowerCase()))
+        // Names are unique among key categories, and among the sub-categories of one key category.
+        const scope = change.action === 'add' ? change.parent || '' : category?.parent || '';
+        if (!name || name.length > 100 || next.categories.some(c => c.id !== change.id && (c.parent || '') === scope && c.name.toLowerCase() === name.toLowerCase()))
             throw Error('Use a unique category name of 1–100 characters.');
         if (change.action === 'add') {
             if (!/^[a-z][a-z0-9-]{1,60}$/.test(change.id) || category)
                 throw Error('Choose a new stable category ID.');
+            const parent = change.parent ? next.categories.find(c => c.id === change.parent) : undefined;
+            if (change.parent && (!parent || parent.parent || parent.archived))
+                throw Error('Choose an active key category for the sub-category.');
+            const department = parent ? parent.department : change.department;
             next.categories.push({
-                id: change.id, name, archived: false, order: next.categories.length, ...(change.department ? { department: String(change.department).slice(0, 40) } : {})
+                id: change.id, name, archived: false, order: next.categories.length, ...(department ? { department: String(department).slice(0, 40) } : {}), ...(parent ? { parent: parent.id } : {})
             });
         }
         else {

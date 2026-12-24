@@ -1,0 +1,7 @@
+/* Sub-categories appear only here, inside the project popup, never in the menu. */
+.project-picker-subcategories{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.project-picker-subcategories button{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--secondary-foreground);font-size:13px;font-weight:500;cursor:pointer}
+.project-picker-subcategories button:hover{color:var(--foreground);background:color-mix(in oklab,var(--foreground) 5%,transparent)}
+.project-picker-subcategories button[aria-pressed="true"]{border-color:transparent;background:var(--accent);color:var(--accent-foreground)}
+.project-picker-subcategories button span{font-size:11px;font-variant-numeric:tabular-nums;color:inherit;opacity:.7}
+.project-picker-subcategories button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}

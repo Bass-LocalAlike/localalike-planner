@@ -20,7 +20,11 @@
   - `/api/studio` attaches both to Project rows. Studio cards and the calendar show the dates with their icon and colour. The progress bar shows the highlight in place of the pax columns.
   - Restricted project editors may change important dates only where they can edit the timeline. They never see the highlight.
   - Join Tour details no longer list Departure Date, Booking Deadline or Min/Max/Confirmed Pax by default. Values already filled in still show under Additional details. The sheet columns are unchanged.
-- **Not done:** key categories in the menu bar under each department's project section, with sub-categories shown only in the popup.
+- **Key categories in the menu** (follow-up, branch `feat/my-work-shared-studio`, not released yet):
+  - A key category is a top-level project category. A sub-category names its key category in `parent` (one level only) and takes its department. Names are unique among key categories, and among the sub-categories of one key category.
+  - Project settings gain `subcategoryId`; the server refuses a sub-category that is not under the project's key category, and a sub-category chosen as the project category.
+  - The sidebar lists each department's key categories under its projects ("Project categories"), with a count of the projects the person can already see: `GET /api/studio?mode=menu` uses the same `filterProjects` visibility as Studio (`lib/projects/key-categories.ts` `keyCategoryMenu`). A department's own key categories show at once; shared ones show once the department leads a project in them. Sub-categories never appear in the menu.
+  - A key category opens `/studio?types=Projects&category=<id>`: the project popup lists only that category's projects, with its sub-categories as filters. Project setup has a Sub-category select where anyone who can edit the project can type a new one. New project records offer key categories only.
 
 ## Departments, people and AI as one team · 24 December 2026
 
