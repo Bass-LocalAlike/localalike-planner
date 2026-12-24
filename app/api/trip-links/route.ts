@@ -7,6 +7,7 @@ import { goSuggestion, suggestTripType, TripLinkError, validProjectId, validTrip
 import { addDeparture, departuresForTrip, linkFor, setTripType, tripTypes, unlinkProject, updateDeparture } from "@/lib/projects/trip-links-store";
 import { autoSettings, projectTypeChoices, saveAutoSetting } from "@/lib/projects/trip-auto";
 import { callStudio } from "@/lib/studio/server";
+import { applyMigration, migrationPlan } from "@/lib/projects/trip-migration";
 
 // Trips and their Projects, for the trip editor (Website → Trips) and the Project popup. Departures are
 // operations, so changing them needs the same access as editing a Join Tour Project in Studio. The trip type
@@ -90,6 +91,12 @@ export async function POST(request: Request) {
         if (!(await pageAccess(actor, "workspace.projects")).edit) return refuse("Organisation project edit access is needed to change this switch.");
         const setting = await saveAutoSetting(body.type, { enabled: body.enabled, projectType: body.projectType }, actor, (b) => callStudio(b, 1));
         return NextResponse.json({ setting }, { headers });
+      }
+      case "migration": {
+        // Stage 4: always shows the plan; writes only with apply:true. Organisation project edit access only.
+        if (!(await pageAccess(actor, "workspace.projects")).edit) return refuse("Organisation project edit access is needed to review the migration.");
+        const all = (await readDocs()).filter((doc) => doc.kind === "trip").map((doc) => doc.data as Trip), studio = (b: Record<string, unknown>) => callStudio(b, 1);
+        return NextResponse.json(body.apply === true ? await applyMigration(all, studio, today(), actor) : { written: [], plan: await migrationPlan(all, studio, today()) }, { headers });
       }
       case "unlink":
         if (!who.editDepartures) return refuse("Join tour edit access is needed to unlink a Project.");
