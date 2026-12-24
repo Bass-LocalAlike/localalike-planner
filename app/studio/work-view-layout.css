@@ -11,7 +11,7 @@
 .studio-page .studio-calendar-mode-week .studio-progress-block small{line-height:12px}
 .studio-page .studio-calendar-mode-week .studio-calendar-overflow{padding-block:4px}
 
-.studio-page .studio-list{--work-list-columns:80px 106px minmax(220px,1fr) 120px 100px minmax(250px,300px)}
+.studio-page .studio-list{--work-list-columns:80px 128px minmax(220px,1fr) 120px 100px minmax(250px,300px)}
 .studio-page .studio-list-header,.studio-page.studio-dense-page .studio-list-row{display:grid;grid-template-columns:var(--work-list-columns);align-items:center;gap:16px;box-sizing:border-box}
 .studio-page .studio-list-header{padding:10px 16px;background:var(--card);color:var(--muted-foreground);font-size:11px;font-weight:600;border-bottom:1px solid var(--border)}
 .studio-page.studio-dense-page .studio-list-row{padding:12px 16px;min-height:76px;position:relative}
@@ -35,7 +35,7 @@
 .studio-page .studio-list-row .studio-milestone-tags{margin-top:4px;gap:4px}
 .studio-page .studio-list-row .studio-milestone-tag{font-size:10px!important;padding:1px 4px!important}
 @media(max-width:1200px){
- .studio-page .studio-list{--work-list-columns:70px 100px minmax(180px,1fr) 95px 80px minmax(180px,240px)}
+ .studio-page .studio-list{--work-list-columns:70px 116px minmax(180px,1fr) 95px 80px minmax(180px,240px)}
  .studio-page .studio-list-header,.studio-page.studio-dense-page .studio-list-row{gap:10px}
 }
 @media(max-width:950px){
