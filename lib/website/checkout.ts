@@ -10,6 +10,7 @@ import { linkOrder, travellerAccount, travellerCookie, travellerSub } from "./tr
 import { priceBooking, travelTypeOf, usesOf } from "../promotions/checkout";
 import { PromotionError } from "../promotions/model";
 import { holdBooking, releaseBooking } from "../promotions/store";
+import { affiliateFromCookie, attributeOrder } from "../promotions/affiliates";
 import { TRAVELLERS } from "./traveller-form";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
@@ -92,6 +93,9 @@ export async function buy(request: Request, choice: Choice, profile: string): Pr
       const description = [quote.optionLabel, quote.travelDate, discount ? `Discount ฿${(discount / 100).toLocaleString("en-US")}` : "", `Booking ${id}`].filter(Boolean).join(" · ");
       const session = await createCheckoutSession({ orderId: id, name: trip.title, description, unitAmount: discount ? amount : quote.unitAmount, quantity: discount || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
+      // A visitor who came through an affiliate link: the booking is credited to that affiliate. Never blocks paying.
+      const aff = affiliateFromCookie(request);
+      if (aff) await attributeOrder(aff, id, amount, sub || (await travellerSub(profile).catch(() => ""))).catch(() => undefined);
       // My trips is a convenience: if it cannot be updated, the visitor still goes on to pay.
       const traveller = profile || key(), linked = await linkOrder(traveller, id).then(() => true, () => false);
       return { location: session.url, cookies: linked ? [travellerCookie(traveller)] : [] };

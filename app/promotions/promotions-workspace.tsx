@@ -6,13 +6,14 @@ import {Plus,RefreshCw,Tags,X} from 'lucide-react';
 import {BRANDS} from '@/lib/commerce/model';
 import {MISSION_TRIGGERS,POINTS_PER_BAHT_SPENT,TRAVEL_TYPES,type Promotion,type PromotionKind} from '@/lib/promotions/model';
 import CommerceWorkspace from '@/app/commerce/commerce-workspace';
+import AffiliatesPanel from './affiliates-panel';
 import '@/app/commerce/commerce.css';
 import './promotions.css';
 
 // One Promotions page for Marketing: coupons, the points program, referrals, missions and bundles, with Sales' product
 // deals (promotional prices, tour bundles, product sets) in the last tab. Discounts come out of Local Alike's margin.
-type Tab='all'|PromotionKind|'deals';
-const TABS:[Tab,string][]=[['all','All'],['coupon','Coupons'],['points','Points'],['referral','Referrals'],['mission','Missions'],['bundle','Bundles'],['deals','Product deals']];
+type Tab='all'|PromotionKind|'affiliates'|'deals';
+const TABS:[Tab,string][]=[['all','All'],['coupon','Coupons'],['points','Points'],['referral','Referrals'],['mission','Missions'],['bundle','Bundles'],['affiliates','Affiliates'],['deals','Product deals']];
 const KIND_LABEL:Record<PromotionKind,string>={coupon:'Coupon',points:'Points program',referral:'Referral program',mission:'Mission',bundle:'Bundle'};
 const TRAVEL_LABEL:Record<string,string>={standard:'Standard trips',join:'Join tours',private:'Private tours'};
 const TRIGGER_LABEL:Record<string,string>={signup:'Signs in for the first time',profile:'Completes their profile','first-trip':'Takes their first trip',trip:'Takes a trip',review:'Reviews a trip',invite:'Invites a friend who travels','product-order':'Buys a product'};
@@ -38,10 +39,10 @@ export default function PromotionsWorkspace(){
  const list=useMemo(()=>(data?.promotions||[]).filter(p=>tab==='all'||p.kind===tab),[data,tab]);
  const waiting=(data?.promotions||[]).filter(p=>p.approval.state==='requested');
  const act=async(id:string,action:string,note='')=>{try{await api({method:'POST',body:JSON.stringify({action,id,note})});setToast(action==='request'?'Sent for approval.':action==='approve'?'Approved.':action==='decline'?'Declined.':'Approval request withdrawn.');await load();}catch(e){setError(e instanceof Error?e.message:'Could not update.');}};
- const newKind:PromotionKind=tab==='all'||tab==='deals'?'coupon':tab;
+ const newKind:PromotionKind=tab==='all'||tab==='deals'||tab==='affiliates'?'coupon':tab;
  return <section className="cm pr" aria-label="Promotions">
-  <nav className="pr-tabs" aria-label="Promotion types">{TABS.map(([k,l])=><button key={k} type="button" aria-pressed={tab===k} onClick={()=>setTab(k)}>{l}{k!=='all'&&k!=='deals'&&data?<small>{data.promotions.filter(p=>p.kind===k).length}</small>:null}</button>)}</nav>
-  {tab==='deals'?<CommerceWorkspace page="Promotions & Bundles"/>:<>
+  <nav className="pr-tabs" aria-label="Promotion types">{TABS.map(([k,l])=><button key={k} type="button" aria-pressed={tab===k} onClick={()=>setTab(k)}>{l}{k!=='all'&&k!=='deals'&&k!=='affiliates'&&data?<small>{data.promotions.filter(p=>p.kind===k).length}</small>:null}</button>)}</nav>
+  {tab==='deals'?<CommerceWorkspace page="Promotions & Bundles"/>:tab==='affiliates'?<AffiliatesPanel/>:<>
   <div className="cm-bar"><p className="cm-muted">Customers earn {POINTS_PER_BAHT_SPENT*10} points for every ฿10 spent, after their trip. Every discount comes out of Local Alike&apos;s margin, never the community&apos;s share.</p><span className="cm-gap"/>{data?.canEdit&&<button type="button" className="cm-primary" onClick={()=>setEditing(newKind)}><Plus size={16}/>New {KIND_LABEL[newKind].toLowerCase()}</button>}</div>
   {error&&<p className="cm-error" role="alert">{error}<button type="button" onClick={()=>void load()}><RefreshCw size={14}/>Try again</button></p>}
   {toast&&<p className="cm-notice-bar" role="status">{toast}<button type="button" aria-label="Dismiss" onClick={()=>setToast('')}><X size={14}/></button></p>}

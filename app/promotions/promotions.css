@@ -22,3 +22,8 @@
 .pr-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; }
 .pr-checks legend { width: 100%; margin-bottom: 4px; font-size: 12px; font-weight: 600; }
 @media (max-width: 720px) { .pr-actions { text-align: left; } }
+.pr-aff-settings { margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--border, #e6e3dc); border-radius: 14px; }
+.pr-aff-save { align-self: end; }
+.pr-aff-note { display: block; margin-top: 2px; color: var(--muted-foreground, #6b665d); }
+.pr-aff-due { margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--border, #e6e3dc); border-radius: 12px; }
+.pr-table td code { font-size: 12px; }

@@ -9,6 +9,7 @@ import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
+import { affiliateCode, trackVisit } from "@/lib/promotions/affiliates";
 
 export const dynamic = "force-dynamic";
 
@@ -66,14 +67,17 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       return new Response(null, { status: 301, headers: { Location: next.pathname + next.search, "Cache-Control": "no-store" } });
     }
   }
+  // A visitor arriving through an affiliate link is remembered for the booking they may make; a problem never breaks the page.
+  const aff = affiliateCode(url.searchParams.get("aff")), affCookie = aff && page.status === 200 ? await trackVisit(aff, today).catch(() => "") : "";
   return new Response(page.html, {
     status: page.status,
     headers: {
+      ...(affCookie ? { "Set-Cookie": affCookie } : {}),
       "Content-Type": "text/html; charset=utf-8",
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
       // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
-      "Cache-Control": live && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
+      "Cache-Control": live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });

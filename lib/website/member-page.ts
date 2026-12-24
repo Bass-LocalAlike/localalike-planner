@@ -3,7 +3,8 @@ import { acceptInvite, earnFrom, heldPoints, invitesOf, livePromotions, missionP
 import { googleLoginReady } from "./google-login";
 import { isSiteHost } from "./hosts";
 import { resolveLanguage } from "./language";
-import { renderMember, type MemberView } from "./member";
+import { renderMember, type MemberData, type MemberView } from "./member";
+import { affiliateOf, affiliateSettings, affiliateTotals, applyAffiliate, commissionsOf, settleCommissions } from "../promotions/affiliates";
 import { privateHeaders, today } from "./requests";
 import { publicSite } from "./store";
 import { travellerAccount, travellerSub } from "./traveller";
@@ -34,10 +35,22 @@ export async function memberResponse(request: Request, profile: string, view: Me
       invite: invite && { ...invite, link: `${url.origin}/my-trips?view=invite&join=${invite.code}` },
     };
   }
+  let affiliate: MemberData["affiliate"];
+  if (sub && view === "affiliate") {
+    await settleCommissions(day).catch(() => undefined);
+    const [me, settings] = await Promise.all([affiliateOf(sub), affiliateSettings()]);
+    const live = me && me.status !== "applied" && me.status !== "declined";
+    affiliate = {
+      me, ...settings, name: account?.name || "",
+      link: me ? `${url.origin}${isSiteHost(host) ? "" : "/site"}/?aff=${me.code}` : "",
+      totals: live ? await affiliateTotals(sub, me.code, day) : { clicks: 0, bookings: 0, pending: 0, earned: 0, paid: 0 },
+      commissions: live ? await commissionsOf(sub, 50) : [],
+    };
+  }
   const lang = resolveLanguage(query.get("lang"), request.headers.get("cookie")?.match(/(?:^|;\s*)la_site_lang=([a-z]{2})/)?.[1], request.headers.get("accept-language"), site.settings);
   const html = renderMember(
     { site, base: isSiteHost(host) ? "" : "/site", today: day, indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: new URLSearchParams({ view }).toString() },
-    { view, google: googleLoginReady(), account: account?.email || "", join: join && join !== data.invite?.code ? join : "", notice: query.get("notice") || "", ...data },
+    { view, google: googleLoginReady(), account: account?.email || "", join: join && join !== data.invite?.code ? join : "", notice: query.get("notice") || "", ...data, affiliate },
   );
   const headers = new Headers({ ...privateHeaders, "Content-Type": "text/html;charset=utf-8" });
   // The invite waits while the visitor signs in with Google, then brings them back here.
@@ -52,4 +65,16 @@ export async function acceptInviteFor(profile: string, code: string) {
   const day = today(), hasBooked = !!(await travelledTrips(profile, "9999-12-31")).length;
   const result = await acceptInvite(sub, cleanCode(code), hasBooked, day);
   return result.ok;
+}
+
+/** The signed-in visitor applies to the affiliate program. */
+export async function applyAsAffiliate(profile: string, input: Record<string, string>) {
+  const account = await travellerAccount(profile).catch(() => null), sub = account ? await travellerSub(profile).catch(() => "") : "";
+  if (!sub) return "signin" as const;
+  try {
+    await applyAffiliate(sub, input, account?.email || "");
+    return "ok" as const;
+  } catch {
+    return "bad" as const;
+  }
 }
