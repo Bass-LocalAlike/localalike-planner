@@ -38,7 +38,10 @@
 .studio-record-item .studio-record-status.tone-urgent,.studio-record-item .studio-record-status.tone-blocked {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--status) 35%,transparent)}
 .studio-calendar .studio-more {border:0;background:transparent;color:var(--foreground);font-weight:650;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .studio-record-item:focus-visible,.studio-more:focus-visible,.studio-view-options summary:focus-visible {outline:2px solid var(--ring);outline-offset:2px}
-.studio-list-row .studio-row-status {min-width:0;max-width:100%}
+.studio-list-row .studio-row-status {min-width:0;max-width:100%;overflow:hidden}
+/* Long statuses ("Needs your decision") wrap inside their own column instead of running over the title. */
+.studio-list-row .studio-row-status :is(.studio-status,.studio-record-status) {max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.studio-list-row .studio-row-title {min-width:0}
 .studio-list-row .studio-record-status {box-sizing:border-box}
 .studio-calendar .studio-record-item .studio-calendar-title strong {color:var(--foreground,var(--primary))}
 
