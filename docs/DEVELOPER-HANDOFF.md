@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Planner-wide popup rules · 24 December 2026
+
+- **Released 24 Dec 2026:** PR #530, main `b03f012a`, Worker version `c530a26c-0b65-4910-bff0-fb5c90610e03` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `5fac1e27-6496-4420-94a0-af2d66eb4432`.
+- Rules for the whole planner: a popup opens over the page you are on (no page switch), and the page behind it is blurred. Shared overlays blur through `components/ui/*` plus one rule in `app/design-system.css` that also covers custom backdrops.
+- Approvals open on their own task card (`ApprovalReview inCard` in `app/studio/record-editor.tsx`). Work-list and inbox record links add `item`/`tab`/`approval` to the current URL. `syncStudioLocation` in `app/page.tsx` ignores those keys, so the page under the popup stays. `openInPlace` handles inbox links.
+- Assign work is one popup: `app/assignments/assign-work-popup.tsx` (`openAssignWork(start)` fires `la-assign-work`, and the app shell mounts the popup once). `/assign-work` links open it over My Tasks.
+- Projects page: Add project opens the editor in place, and a Studio view option links to `/studio?types=Projects&all=1`. In the menu, projects with no lead department count as Marketing.
 ## Department projects by category · 24 December 2026
 
 - **Released 24 Dec 2026:** PR #528, main `5b1471bd`, Worker version `5fac1e27-6496-4420-94a0-af2d66eb4432` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `1ad4e0d4-f52e-4c06-9875-8b3615f04350`.
