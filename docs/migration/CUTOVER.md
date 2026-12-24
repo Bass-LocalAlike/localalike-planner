@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Department projects by category · 24 December 2026
+
+PR #528 went live as Worker version `5fac1e27-6496-4420-94a0-af2d66eb4432` (Workers Builds candidate) from main `5b1471bdc9d0fd454cd1b4f63562eedbf3799925`: 0% with an override-header check, then 100%. Rollback: `npx wrangler versions deploy "1ad4e0d4-f52e-4c06-9875-8b3615f04350@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed. Category icons are stored in the existing project settings catalog; a rollback ignores them.
+
 ## Member and promotions programme · 24 December 2026
 
 PR #526 went live as Worker version `1ad4e0d4-f52e-4c06-9875-8b3615f04350` (Workers Builds candidate) from main `089e3ca7ec10aebf4ae06c910c4faa868443eb95`: 0% with a check through `www2.localalike.com` using the version-override header, then 100%. Rollback: `npx wrangler versions deploy "948062b1-2c57-4ae6-b07a-1fa120bd0fb2@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed. New D1 tables (`promo_*`) are created on first use; a rollback leaves them in place, unused.
