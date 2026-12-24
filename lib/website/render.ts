@@ -1,4 +1,5 @@
 import { RTL_CODES } from "./language-names";
+import { accountMenu, megaMenu } from "./mega-menu";
 import { shopPage, type ShopData } from "../commerce/storefront";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
@@ -35,7 +36,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "42";
+export const ASSET_VERSION = "43";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -60,6 +61,8 @@ export type RenderContext = {
   reviews?: PublicReview[];
   /** Public product views for /shop, loaded only on the website preview. */
   shop?: ShopData;
+  /** Each product's brand and category, for the Local Products menu (website preview only, like the shop). */
+  menuProducts?: import("./mega-menu").MenuProduct[];
 };
 export type Rendered = { status: number; html: string };
 
@@ -339,6 +342,7 @@ export function layout(
     const isCurrent = item.code === activeLang;
     return `<a href="${langHref(ctx, item.code)}" hreflang="${item.code}" data-lang-choice="${item.code}"${isCurrent ? ' aria-current="true"' : ""}><span>${esc(textLabel)}</span><small>${meta.short}</small></a>`;
   }).join("");
+  const menu = megaMenu(ctx, esc, link, icon, page.active || "", image);
   const bodyClass = page.active === "home" ? "landing" : page.editorial ? "inner page-editorial" : "inner";
   const legalLinks = [
     `<a href="${link(ctx, "/privacy-policy")}">นโยบายความเป็นส่วนตัว (PDPA)</a>`,
@@ -354,13 +358,13 @@ ${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&f
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
-<nav class="mast-nav" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">Experiences</a><a href="${link(ctx, "/map")}">แผนที่</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/stories")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
-<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="mine" href="/my-trips" title="Log in"${page.active === "my-trips" ? ' aria-current="page"' : ""}><span class="mine-ico">${icon("user")}</span><span class="mine-text">My trips</span></a><button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
-<div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div><nav class="mobile-links" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav><div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/my-trips">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
+${menu.desktop}
+<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a>${accountMenu(page.active === "my-trips", icon)}<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
+<div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div>${menu.mobile}<div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/my-trips">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=5" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
+${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=6" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
   const localized = localize(markup, activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }

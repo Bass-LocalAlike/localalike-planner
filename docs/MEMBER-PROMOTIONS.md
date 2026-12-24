@@ -1,0 +1,46 @@
+# Website menus, member area and promotions
+
+Agreed with the business owner on 24 December 2026. This is the source of truth for the build; the handoff records what has shipped.
+
+## Website main menu
+
+Five full-width dropdown menus. On phones each becomes an expandable list.
+
+1. **Travel** — Destinations column and Experiences column (filled from live trips, each with View all), and three cards for the three ways to travel:
+   - **Standard trip**: discover, book, pay.
+   - **Join tour**: interest, minimum reached, then book and pay.
+   - **Private tour**: request, custom itinerary and quotation, then book and pay.
+2. **For Organizations** — corporate, CSR, education and government trips; Request a proposal. Replaces Group travel.
+3. **Local Products** — a Local Aroi column and a Local Alot column built from the shop's categories that have live products (each with Shop all), and cards: Gift sets, Add to your trip, Meet the makers, Corporate gifts.
+4. **Journal** — latest stories and categories.
+5. **About Us** — Our journey, Our impacts, Founder & team, News/Awards, Support community; a Communities column: Partners, Communities, Our development.
+
+## Account dropdown
+
+Profile · My Trips/Orders (trips and Aroi/Alot orders together) · To review · My Rewards (coupons) · My Missions · Affiliate · Points · Traveler Info · Settings / Help Center / Contact Us · Invite a friend (featured card). Signed out: Sign in with Google and the invite card. Our own design; the structure follows a familiar travel-app account page, not its branding.
+
+## Rules
+
+- **Earning points:** spending ฿10 earns 100 points (10 points per baht) on trips of every kind and on product orders. Points are credited only after the trip has happened (or the order is delivered), so cancellations never pay out.
+- **Past trips:** customers earn points for trips taken before launch once they review the trip.
+- **Spending points:** a point has no fixed baht value. Marketing sets the redemption rate in each promotion, scoped by period and by program, product, brand or travel type. Limits (share of a booking, per customer, total budget, uses) are set per promotion.
+- **Coupons:** created by Marketing with the same scopes and limits. One coupon and points may be used together on one booking.
+- **Referrals:** points only. Marketing sets the amounts for the invited friend and the inviter. The friend's points can be used on the booking they are making now.
+- **Affiliates:** real money, with registration. Marketing approves applications, sets commission rules and manages payouts. The system prepares the payout list; people make the bank transfers. The site never moves money by itself.
+- **Missions:** set up by Marketing; each mission awards points.
+- **Who pays:** every discount comes out of Local Alike's margin, never the community's share.
+- **Back office:** one Promotions page under Marketing, merged with Sales' Promotions & Bundles. Marketing handles everything. No automatic C-Level approval; a promotion can optionally be sent for approval when Marketing chooses.
+
+## Phases
+
+1. Menus and account dropdown using data that already exists (Profile, Trips/Orders, To review, Traveler Info, help).
+2. Promotions data model, points ledger, referrals; the Marketing Promotions page.
+3. Checkout: coupons, points and referral points applied before payment (payment path: full checks).
+4. Earning after trips, orders and reviews; missions.
+5. Affiliate registration, tracking links, commission and payout list.
+
+## Build status
+
+- **Phase 1 (built, not released):** the five website menus with photo boxes, the four ways to travel (Pick from programs, Personalized for you, Travel with others, Travel as a team) and the account dropdown. The account links that belong to later phases (points, rewards, missions, affiliate, invite) don't have their pages yet.
+- **Phase 2 (built, not released):** `lib/promotions/model.ts` (rules: earning, scope, limits, coupon plus points quote, never below ฿20 payable), `lib/promotions/store.ts` (D1 tables `promo_promotions`, `promo_ledger`, `promo_uses`, `promo_referral_codes`, `promo_referrals`; points keyed on the Google account `sub`; one ledger row per change, unique per reason and reference), `app/api/promotions/route.ts` and the Promotions page (`/promotions-bundles`, now under Marketing, permission `marketing.promotions`; Sales' product deals are its last tab). Approval is optional: Marketing sends a promotion for approval, and only the owner approves or declines it. A promotion that is waiting for approval or was declined isn't live, and Marketing editing an approved promotion clears its approval. Tests: `tests/promotions.cjs`.
+- **Access change:** the page used to need `sales.pipeline`; it now needs `marketing.promotions`, which Marketing heads and admins get by default. Sales staff keep the product deals through the product pages.

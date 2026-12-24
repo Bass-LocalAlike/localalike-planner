@@ -50,6 +50,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       reviews,
       // The product shop is shown on the website preview only until it is approved for the public site.
       shop: !main && path[0]?.toLowerCase() === "shop" ? await shopData().catch(() => ({ products: [] })) : undefined,
+      // The Local Products menu lists only categories with products on sale, where the shop is shown.
+      menuProducts: main ? undefined : (await shopData().catch(() => ({ products: [] }))).products.map((p) => ({ brand: p.brand, category: p.category })),
     },
     path.map((part) => part.toLowerCase()),
     url.searchParams,

@@ -1,0 +1,117 @@
+// Promotions, points and referrals: the rules and the D1 store, on an in-memory SQLite stand-in.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript'),{DatabaseSync}=require('node:sqlite');
+const sqlite=new DatabaseSync(':memory:');let serial=Promise.resolve();
+const stmt=(query,values=[])=>({bind(...v){return stmt(query,v);},async first(col){const row=sqlite.prepare(query).get(...values)||null;return col&&row?row[col]:row;},async all(){return {results:sqlite.prepare(query).all(...values)};},async run(){const r=sqlite.prepare(query);if(/^\s*select/i.test(query)){r.all(...values);return {meta:{changes:0}};}return {meta:{changes:Number(r.run(...values).changes)}};}});
+const db={prepare:q=>stmt(q),batch(list){const job=serial.then(async()=>{sqlite.exec('BEGIN');try{const out=[];for(const s of list)out.push(await s.run());sqlite.exec('COMMIT');return out;}catch(e){sqlite.exec('ROLLBACK');throw e;}});serial=job.catch(()=>{});return job;}};
+let actor='marketing@example.test',role='custom',view=true,edit=true;
+const mocks={'cloudflare:workers':{env:{DB:db}},'next/server':{NextResponse:{json:(body,init)=>({status:init?.status||200,body})}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{getRole:async()=>role,pageAccess:async()=>({view,edit})}};const cache=new Map();
+function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);new Function('require','module','exports',ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}))(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts'):n.startsWith('.')?load(path.resolve(path.dirname(file),n+'.ts')):require(n),m,m.exports);return m.exports;}
+(async()=>{
+const model=load('lib/promotions/model.ts'),store=load('lib/promotions/store.ts'),staff='marketing@example.test',day='2027-01-10';
+const base={status:'active',starts:'2027-01-01',ends:'2027-01-31'};
+
+// Earning: ฿10 = 100 points, whole baht only.
+assert.equal(model.pointsEarned(1000),100);assert.equal(model.pointsEarned(1099),100);assert.equal(model.pointsEarned(250000),25000);assert.equal(model.pointsEarned(-5),0);
+
+// Validation speaks to the person editing.
+assert.throws(()=>model.cleanPromotion({kind:'coupon',name:'X',code:'AB'},staff),/at least 4/);
+assert.throws(()=>model.cleanPromotion({kind:'coupon',name:'X',code:'NEWYEAR',discount:{type:'percent',value:120}},staff),/from 0 to 100/);
+assert.throws(()=>model.cleanPromotion({kind:'points',name:'X'},staff),/points take ฿1 off/);
+assert.throws(()=>model.cleanPromotion({kind:'coupon',name:'X',code:'NEWYEAR',discount:{type:'amount',value:100},starts:'2027-02-01',ends:'2027-01-01'},staff),/before the start/);
+assert.throws(()=>model.cleanPromotion({kind:'nope',name:'X'},staff),/valid promotion type/);
+const coupon=model.cleanPromotion({...base,id:'new-year',kind:'coupon',name:'New year',code:' new-year 27 ',discount:{type:'percent',value:10},scope:{on:'trips'},limits:{maxDiscount:50000,perCustomer:1}},staff);
+assert.equal(coupon.code,'NEW-YEAR27');assert.equal(coupon.approval.state,'none');
+
+// Scope: trips vs products, travel types, brands.
+const trip={kind:'trip',amount:300000,travelType:'standard',trip:'chiang-mai-tea'},join={kind:'trip',amount:200000,travelType:'join',trip:'nan-weave'},snack={kind:'product',amount:50000,brand:'local-aroi',category:'snacks',product:'banana'};
+const scope=(s)=>({on:'all',travelTypes:[],trips:[],brands:[],categories:[],products:[],...s});
+assert.ok(model.covers(scope({}),trip)&&model.covers(scope({}),snack));
+assert.ok(!model.covers(scope({on:'trips'}),snack)&&!model.covers(scope({on:'products'}),trip));
+assert.ok(model.covers(scope({travelTypes:['join']}),join)&&!model.covers(scope({travelTypes:['join']}),trip));
+assert.ok(!model.covers(scope({travelTypes:['join']}),snack),'a trip-only filter does not cover products');
+assert.ok(!model.covers(scope({brands:['local-aroi']}),trip)&&model.covers(scope({brands:['local-aroi']}),snack));
+
+// Quote: coupon then points; each capped; never below the minimum payable.
+let q=model.quote([trip,snack],day,{promotion:coupon});
+assert.equal(q.subtotal,350000);assert.equal(q.couponDiscount,30000,'10% of the covered trip only');assert.equal(q.total,320000);
+const program=model.cleanPromotion({...base,id:'points-jan',kind:'points',name:'Points in January',pointsPerBaht:100,limits:{maxShare:20}},staff);
+q=model.quote([trip],day,{promotion:coupon},{promotion:program,balance:100000,use:100000});
+assert.equal(q.couponDiscount,30000);assert.equal(q.pointsDiscount,60000,'points capped at 20% of the trip');assert.equal(q.pointsUsed,60000);assert.equal(q.total,210000);
+q=model.quote([trip],day,undefined,{promotion:program,balance:12345,use:12345});
+assert.equal(q.pointsDiscount,12300);assert.equal(q.pointsUsed,12300,'only whole baht are spent');
+q=model.quote([trip],day,undefined,{promotion:program,balance:50,use:50});
+assert.equal(q.pointsDiscount,0);assert.match(q.notes[0],/at least 100 points/);
+q=model.quote([trip],day,undefined,{promotion:program,balance:10,use:99999});
+assert.equal(q.pointsUsed,0,'cannot use more than the balance');
+const big=model.cleanPromotion({...base,id:'free',kind:'coupon',name:'Free',code:'FREEALL',discount:{type:'percent',value:100}},staff);
+q=model.quote([{kind:'trip',amount:5000,travelType:'standard'}],day,{promotion:big});
+assert.equal(q.total,model.MIN_PAYABLE,'a booking never drops below the payable minimum');
+// Limits, dates and approval.
+assert.match(model.blocked(coupon,[trip],day,{mine:1,total:1,spent:0}),/already used/);
+assert.match(model.blocked(coupon,[trip],'2027-02-02'),/isn't available/);
+assert.match(model.blocked({...coupon,limits:{...coupon.limits,minSpend:400000}},[trip],day),/at least ฿4,000/);
+assert.match(model.blocked({...coupon,limits:{...coupon.limits,budget:1000}},[trip],day,{mine:0,total:3,spent:1000}),/fully used/);
+assert.match(model.blocked({...coupon,approval:{state:'requested'}},[trip],day),/isn't available/,'waiting for approval is not live');
+assert.match(model.blocked(coupon,[snack],day),/doesn't cover/);
+q=model.quote([trip],day,{promotion:{...coupon,limits:{...coupon.limits,budget:40000}},usage:{mine:0,total:5,spent:25000}});
+assert.equal(q.couponDiscount,15000,'only what is left of the budget');
+
+// Store: promotions and coupon codes.
+await store.savePromotion(coupon,staff);await store.savePromotion(program,staff);
+await assert.rejects(store.savePromotion({...big,code:'NEW-YEAR27'},staff),/already used/);
+assert.equal((await store.findCoupon('new-year27',day)).id,'new-year');assert.equal(await store.findCoupon('NEW-YEAR27','2027-03-01'),null);
+assert.equal((await store.livePromotions('points',day))[0].id,'points-jan');
+assert.equal((await store.listPromotions()).length,2);
+
+// Ledger: credits once per reason and ref.
+const ann='google-sub-ann',bo='google-sub-bo';
+assert.equal(await store.creditPoints(ann,1000,'trip','LA-270101-AAAAAAAA','Trip to Nan'),true);
+assert.equal(await store.creditPoints(ann,1000,'trip','LA-270101-AAAAAAAA','Trip to Nan'),false);
+assert.equal(await store.pointsBalance(ann),1000);
+await assert.rejects(store.creditPoints(ann,-5,'x','y','z'),/Invalid/);
+
+// Holding points for a booking; two bookings cannot spend the same points.
+await store.holdBooking(ann,'LA-270110-BBBBBBBB',[{promotion:'points-jan',discount:800,points:800},{promotion:'new-year',discount:30000,points:0}]);
+assert.equal(await store.pointsBalance(ann),200);
+await assert.rejects(store.holdBooking(ann,'LA-270110-CCCCCCCC',[{promotion:'points-jan',discount:800,points:800}]),/enough points/);
+assert.deepEqual(await store.usageOf('new-year',ann),{mine:1,total:1,spent:30000});
+// Not paid: everything comes back, once.
+await store.releaseBooking('LA-270110-BBBBBBBB');await store.releaseBooking('LA-270110-BBBBBBBB');
+assert.equal(await store.pointsBalance(ann),1000);assert.deepEqual(await store.usageOf('new-year',ann),{mine:0,total:0,spent:0});
+// Paid: the use stays, and a late "release" gives nothing back.
+await store.holdBooking(ann,'LA-270110-DDDDDDDD',[{promotion:'points-jan',discount:500,points:500}]);
+await store.confirmBooking('LA-270110-DDDDDDDD');await store.releaseBooking('LA-270110-DDDDDDDD');
+assert.equal(await store.pointsBalance(ann),500);
+assert.equal((await store.pointsHistory(ann))[0].reason,'redeem');
+
+// Referrals: points only; the friend's are usable now, the inviter's after the friend travels.
+assert.equal((await store.acceptInvite(bo,'NOPE123',false,day)).ok,false);
+const code=await store.referralCode(ann);assert.equal(await store.referralCode(ann),code);assert.match(code,/^[A-Z2-9]{7}$/);
+assert.match((await store.acceptInvite(bo,code,false,day)).why,/aren't running/);
+await store.savePromotion(model.cleanPromotion({...base,id:'invite',kind:'referral',name:'Invite friends',friendPoints:300,inviterPoints:500},staff),staff);
+assert.match((await store.acceptInvite(ann,code,false,day)).why,/own invite/);
+assert.match((await store.acceptInvite(bo,code,true,day)).why,/first time/);
+assert.deepEqual(await store.acceptInvite(bo,code.toLowerCase(),false,day),{ok:true,points:300});
+assert.match((await store.acceptInvite(bo,code,false,day)).why,/already used/);
+assert.equal(await store.pointsBalance(bo),300);
+assert.equal(await store.rewardInviter(bo,'LA-270120-EEEEEEEE',day),true);assert.equal(await store.rewardInviter(bo,'LA-270121-FFFFFFFF',day),false);
+assert.equal(await store.pointsBalance(ann),1000);assert.deepEqual(await store.invitesOf(ann),{joined:1,travelled:1});
+// Back office: Marketing edits; only the owner decides on promotions sent for approval.
+const route=load('app/api/promotions/route.ts'),req=(body)=>({headers:{get:()=>'100'},json:async()=>body});
+assert.equal((await route.GET()).body.promotions.length,3);
+view=false;assert.equal((await route.GET()).status,403);view=true;
+edit=false;assert.equal((await route.POST(req({action:'save',promotion:{kind:'coupon',name:'Read only',code:'READONLY',discount:{type:'amount',value:100}}}))).status,403);edit=true;
+let r=await route.POST(req({action:'save',promotion:{kind:'coupon',name:'Songkran',code:'SONGKRAN',discount:{type:'amount',value:20000},approval:{state:'approved'}}}));
+assert.equal(r.status,200);assert.equal(r.body.promotion.approval.state,'none','approval cannot be set by saving');const id=r.body.promotion.id;
+assert.equal((await route.POST(req({action:'approve',id}))).status,403);
+r=await route.POST(req({action:'request',id}));assert.equal(r.body.promotion.approval.state,'requested');
+assert.equal((await store.findCoupon('SONGKRAN',day)),null,'a draft waiting for approval is not live');
+assert.equal((await route.POST(req({action:'approve',id}))).status,403,'Marketing cannot approve its own request');
+role='owner';r=await route.POST(req({action:'approve',id}));assert.equal(r.body.promotion.approval.state,'approved');assert.equal(r.body.promotion.approval.by,actor);
+assert.equal((await route.POST(req({action:'approve',id}))).status,409);
+role='custom';r=await route.POST(req({action:'save',promotion:{...r.body.promotion,name:'Songkran 2027'}}));
+assert.equal(r.body.promotion.approval.state,'none','an approved promotion changed by Marketing needs approval again');
+assert.equal((await route.POST(req({action:'save',promotion:{kind:'coupon',name:'Clash',code:'songkran',discount:{type:'amount',value:100}}}))).status,400);
+actor='';assert.equal((await route.GET()).status,401);
+console.log('promotions: ok');
+})().catch(e=>{console.error(e);process.exit(1);});

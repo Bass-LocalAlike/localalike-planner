@@ -6441,3 +6441,98 @@ html:not(.scrolled) body:not(.landing) .mast::before {
     max-height: calc(100dvh - 120px);
   }
 }
+
+/* ---------- Main menu: five full-width dropdowns ---------- */
+.mega-nav { align-self: stretch; gap: clamp(10px, 1.6vw, 28px); }
+.mega-item { display: flex; align-items: center; align-self: stretch; }
+.mega-top { display: inline-flex; align-items: center; gap: 6px; height: 100%; white-space: nowrap; color: inherit; text-decoration: none; }
+.mast .mega-top:hover { text-decoration: none; }
+.mega-top[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.mega-caret { width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; transition: transform .18s ease; }
+.mega-panel { position: absolute; top: 100%; left: 50%; width: 100vw; transform: translateX(-50%); background: #fff; color: var(--ink); border-top: 1px solid var(--line, #eceae4); box-shadow: 0 24px 48px -24px #1a1a1a40; font-weight: 400; visibility: hidden; opacity: 0; translate: 0 -6px; transition: opacity .16s ease, translate .16s ease, visibility 0s linear .16s; z-index: 20; }
+.mega-item:hover > .mega-panel, .mega-item:focus-within > .mega-panel, .mega-item.is-open > .mega-panel { visibility: visible; opacity: 1; translate: 0 0; transition-delay: .06s, .06s, 0s; }
+.mega-item:hover .mega-caret, .mega-item.is-open .mega-caret { transform: translateY(1px) rotate(225deg); }
+.mega-item.is-closed > .mega-panel { visibility: hidden; opacity: 0; }
+.mega-panel a { white-space: normal; }
+.mega-inner { width: min(91%, 1360px); margin: auto; display: flex; gap: clamp(24px, 4vw, 64px); padding: 32px 0 36px; }
+.mega-cols { display: flex; gap: clamp(24px, 3vw, 56px); flex: none; }
+.mega-col { min-width: 170px; }
+.mega-col-title, .mega-side-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-ink, var(--brand)); }
+.mega-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mega-col a { display: block; padding: 6px 0; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.mega-col a:hover { color: var(--brand-ink, var(--brand)); text-decoration: none; }
+.mega-all a { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-weight: 600; color: var(--brand-ink, var(--brand)); }
+.mega-all .ico { width: 14px; height: 14px; }
+.mega-side { flex: 1; min-width: 0; }
+.mega-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.mega-card { display: flex; flex-direction: column; gap: 6px; min-height: 150px; padding: 18px; border: 1px solid var(--line, #eceae4); border-radius: 16px; background: var(--canvas, #fbfaf7); color: var(--ink); text-decoration: none; transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.mast .mega-card:hover { text-decoration: none; border-color: var(--brand); transform: translateY(-2px); box-shadow: 0 10px 24px -16px #1a1a1a55; }
+.mega-card strong { margin-top: auto; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.mega-card > span:last-child { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.mega-card-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft, #fde9e2); color: var(--brand-ink, var(--brand)); }
+.mega-card-ico .ico { display: block; width: 18px; height: 18px; }
+.mega-card.is-brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+.mega-card.is-brand > span:last-child { color: #ffffffd9; }
+.mega-card.is-brand .mega-card-ico { background: #ffffff2e; color: #fff; }
+.mega-wide { flex: 1; }
+.mega-cards-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mega-posts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mega-post { display: grid; gap: 8px; color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.35; }
+.mega-post img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; background: #f1efe9; }
+.mast .mega-post:hover strong { text-decoration: underline; }
+@media (max-width: 1240px) { .mega-cards-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mega-col { min-width: 140px; } }
+@media (prefers-reduced-motion: reduce) { .mega-panel, .mega-card, .mega-caret { transition: none; } }
+/* Phones: each menu opens as a list. */
+.mega-mobile details { border-bottom: 1px solid #eceae4; }
+.mega-mobile summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 10px; font-size: 16px; font-weight: 600; color: var(--ink); cursor: pointer; list-style: none; }
+.mega-mobile summary::-webkit-details-marker { display: none; }
+.mega-mobile summary::after { content: ""; width: 8px; height: 8px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); transition: transform .18s ease; }
+.mega-mobile details[open] summary::after { transform: rotate(225deg); }
+.mega-mobile details > div { display: grid; padding: 0 0 10px 8px; }
+.mega-mobile details > div a { padding: 9px 10px; font-size: 15px; font-weight: 500; }
+
+/* ---------- Account dropdown ---------- */
+.acct { position: relative; display: flex; align-items: center; align-self: stretch; }
+.acct .mine { height: 100%; }
+.acct-panel { position: absolute; top: 100%; right: 0; width: 360px; max-height: calc(100vh - var(--topbar) - 16px); overflow: auto; padding: 10px; border: 1px solid var(--line, #eceae4); border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 24px 48px -20px #1a1a1a4d; font-weight: 400; visibility: hidden; opacity: 0; translate: 0 -6px; transition: opacity .16s ease, translate .16s ease, visibility 0s linear .16s; z-index: 21; }
+.acct:hover > .acct-panel, .acct:focus-within > .acct-panel, .acct.is-open > .acct-panel { visibility: visible; opacity: 1; translate: 0 0; transition-delay: .06s, .06s, 0s; }
+.acct.is-closed > .acct-panel { visibility: hidden; opacity: 0; }
+.acct-panel a { white-space: normal; text-decoration: none; color: var(--ink); }
+.mast .acct-panel a:hover { text-decoration: none; }
+.acct-group { display: grid; padding: 6px 0; border-top: 1px solid #f0eee9; }
+.acct-group a { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; }
+.acct-group a:hover { background: #f6f4ef; }
+.acct-group strong { display: block; font-size: 14px; font-weight: 600; }
+.acct-group small { display: block; font-size: 12px; color: var(--muted); }
+.acct-ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: #f4f2ed; color: var(--ink); }
+.acct-ico .ico { display: block; width: 16px; height: 16px; }
+/* The invite card is the one bright thing in the menu. */
+.acct-invite { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 16px; border-radius: 14px; overflow: hidden; isolation: isolate; color: #fff !important; background: linear-gradient(135deg, var(--brand) 0%, #e8573f 55%, #c9452f 100%); }
+.acct-invite::before { content: ""; position: absolute; inset: auto -30px -60px auto; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #ffffff40, transparent 70%); z-index: -1; }
+.acct-invite::after { content: ""; position: absolute; inset: -40px auto auto -20px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #ffd9a640, transparent 70%); z-index: -1; }
+.acct-invite strong { display: block; font-size: 15px; font-weight: 700; }
+.acct-invite small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: #ffffffe0; }
+.acct-invite-badge { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: #ffffff33; box-shadow: inset 0 0 0 1px #ffffff40; }
+.acct-invite-badge .ico, .acct-invite-go .ico { display: block; width: 18px; height: 18px; }
+.acct-invite-go { flex: none; transition: transform .15s ease; }
+.acct-invite:hover .acct-invite-go { transform: translateX(3px); }
+@media (hover: none), (max-width: 1080px) { .acct-panel { display: none; } }
+@media (prefers-reduced-motion: reduce) { .acct-panel, .acct-invite-go { transition: none; } }
+
+/* Dropdown boxes are photos: the picture fills the box, a dark fade at the bottom keeps the words readable. */
+.mega-card.has-photo { position: relative; isolation: isolate; overflow: hidden; min-height: 190px; justify-content: flex-end; border-color: transparent; background: #2a2723; color: #fff; }
+.mega-card-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .45s ease; }
+.mega-card.has-photo::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0000 25%, #0000008c 62%, #000000c7 100%); }
+.mast .mega-card.has-photo:hover { border-color: transparent; }
+.mega-card.has-photo:hover .mega-card-photo { transform: scale(1.05); }
+.mega-card.has-photo strong { margin-top: 0; color: #fff; text-shadow: 0 1px 2px #0006; }
+.mega-card.has-photo > span:last-child { color: #ffffffd9; }
+.mega-card.has-photo .mega-card-ico { position: absolute; top: 14px; left: 14px; background: #ffffff2b; color: #fff; backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px #ffffff3d; }
+.mega-card.has-photo.is-brand::after { background: linear-gradient(180deg, #0000 15%, color-mix(in oklab, var(--brand) 70%, #000) 100%); }
+.mega-card.has-photo:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mega-card-photo { transition: none; } }
+.mast .mega-card-photo, .mast .mega-post img { object-fit: cover; }
+.mega-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mega-cards-4 .mega-card.has-photo { min-height: 230px; }
+.mega-card-tag { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+@media (max-width: 1240px) { .mega-cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mega-cards-4 .mega-card.has-photo { min-height: 170px; } }
