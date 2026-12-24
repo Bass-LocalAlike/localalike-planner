@@ -78,6 +78,14 @@ export async function preparePublishing(content:string,revision:number,drafts:Pu
 }
 async function validateSnapshot(job:PublishingJob,access:Awaited<ReturnType<typeof publishingAccess>>,actor?:string){
  const content=job.contentId;
+ if(job.payload.planApproval){
+  // Conditional auto-publishing: the plan's own approval, tasks, rules and exact package are re-checked instead.
+  const {assertPlanJob}=await import('./plan-service');
+  await assertPlanJob(job);
+  const existing=value(access.data.tables.Planner!,access.record,linkField(job.payload.platform)).trim();
+  if(existing&&!(job.payload.destinationId&&await otherReceipt(content,job.payload.platform,existing,job.payload.destinationId)))throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
+  return;
+ }
  if(job.payload.scheduledAt)await requireProduction(content,access.user.email);
    const creative=await loadCreative(content);
    if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);

@@ -33,6 +33,10 @@ export async function POST(request:Request) {
    body += decoder.decode(value,{stream:true});
   }
   const {content,revision,versions,approve,markPosted,expectedCreativeRevision} = JSON.parse(body + decoder.decode());
-  return Response.json(await saveDestinations(content,revision,versions,approve,markPosted,expectedCreativeRevision),{headers});
+  const saved=await saveDestinations(content,revision,versions,approve,markPosted,expectedCreativeRevision);
+  // Same evaluation as the publishing schedule: a content edit here can invalidate a plan approval or unqueue a post.
+  const {evaluateContentPlans,hasPlans}=await import('@/lib/studio/publishing/plan-service');
+  if(await hasPlans(content).catch(()=>false))await evaluateContentPlans(content,'destination edit').catch(()=>null);
+  return Response.json(saved,{headers});
  } catch(error) { return failure(error); }
 }

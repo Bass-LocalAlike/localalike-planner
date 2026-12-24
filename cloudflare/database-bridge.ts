@@ -1,4 +1,4 @@
-import {runStudioPublishSchedule} from './studio-publish-scheduler';
+import {runPlanSweep,runStudioPublishSchedule} from './studio-publish-scheduler';
 import {runMetaSchedule,type SchedulerEnv} from './meta-scheduler';
 /** Candidate for the EXISTING Worker. Inactive until explicitly configured.
  * No CORS, arbitrary outbound destination, public sign-in or paid binding. */
@@ -27,6 +27,7 @@ export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number;cr
  if(event.cron==='* * * * *'){
   await runStudioPublishSchedule(env);
   if(Math.floor(event.scheduledTime/60000)%15===2)await checkAutomation(env,event.scheduledTime);
+  if(Math.floor(event.scheduledTime/60000)%15===7)await runPlanSweep(env,event.scheduledTime).catch(()=>null);
  }
  else await runMetaSchedule(env,event.scheduledTime);
 }};
