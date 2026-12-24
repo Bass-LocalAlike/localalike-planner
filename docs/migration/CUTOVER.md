@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Account pages in every language · 25 December 2026
+
+PR #540 went live as Worker version `f92837a5-63a9-4848-a859-57c5b7be0719` (Workers Builds candidate) from main `5b5c543f62b0d8de4c27f2a2efa81d071a9688a3`, straight to 100%. Rollback: `npx wrangler versions deploy "4bfad3a8-7cee-4746-beaf-30531b59a593@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, access, database or binding changes.
+
 ## My Approvals deadlines, 25 December 2026
 
 PR #548, main 10f50fb, Cloudflare Worker 4bfad3a8-7cee-4746-beaf-30531b59a593 at 100%. Rollback 2231b68d-6e10-4e92-8b46-e849bb7ef83e. Approval rows prefer the linked Tracker deadline and fall back to the review due date. Verified the signed-in list after reload. No database or publishing changes.

@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Account pages in every language · 25 December 2026
+
+- **Released 25 Dec 2026:** PR #540, main `5b5c543f`, Worker version `f92837a5-63a9-4848-a859-57c5b7be0719` at 100% (Workers Builds candidate, bindings and runtime identical to the version it replaced). Rollback: `4bfad3a8-7cee-4746-beaf-30531b59a593`.
+- Points, rewards, missions, invites, reviews, affiliate, help, My trips, the traveller form and the booking form's coupon and points box are translated into the 36 languages other than English and Thai. Use `words(ctx)` in `lib/website/render.ts` for sentences that contain names, dates or amounts.
+- `tests/site-language.mjs` fails if a full sentence on these pages stays in English or a number is lost in translation.
+- **Checked live, signed out:** the account pages in 7 languages and the booking form in 4. Not checked signed in, in Safari or on a real phone. Not reviewed by native speakers. The coupon and points rejection messages from `lib/promotions/checkout.ts` are still English.
+
 ## My Approvals deadlines, 25 December 2026
 
 PR #548, main 10f50fb, Cloudflare Worker 4bfad3a8-7cee-4746-beaf-30531b59a593 at 100%. Rollback 2231b68d-6e10-4e92-8b46-e849bb7ef83e. Approval rows prefer the linked Tracker deadline and fall back to the review due date. Verified the signed-in list after reload. No database or publishing changes.
