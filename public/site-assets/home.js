@@ -54,10 +54,13 @@
   let chosen = false; // the visitor pressed a province since the last tab
   const items = cards ? $$("li", cards) : [];
   const number = () => items.filter((li) => !li.hidden).forEach((li, i) => li.style.setProperty("--i", Math.min(i, 6)));
+  // The row keeps the height of its tallest card whichever kind is chosen, so nothing on the screen moves.
+  const lockCards = () => { if (!cards) return; const off = items.filter((li) => li.hidden); cards.style.minHeight = ""; off.forEach((li) => { li.hidden = false; }); const h = cards.offsetHeight; off.forEach((li) => { li.hidden = true; }); cards.style.minHeight = h + "px"; };
   const replay = () => { cards.classList.add("is-wait"); void cards.offsetWidth; cards.classList.remove("is-wait"); };
   tabs.forEach((tab) => {
     const pick = () => {
       tabs.forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
+      lockCards();
       const key = tab.dataset.tab;
       items.forEach((li) => { li.hidden = !!key && !li.dataset.acts.split(" ").includes(key); });
       cards.scrollLeft = 0; chosen = false; number(); replay(); syncRails();
@@ -137,12 +140,11 @@
 
   /* ---------- Partners and awards: always moving, and free to swipe ---------- */
   const strips = $$(".hp [data-way]").map((ul) => {
-    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0, over: false };
+    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0 };
     s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? ul.children[each].offsetLeft - ul.children[0].offsetLeft : ul.scrollWidth + gap; };
     s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
     const hold = (ms) => { s.rest = performance.now() + ms; };
-    // A mouse resting on the row does not stop it, except for someone who asked their device for less motion; a swipe, a drag or the keyboard always does.
-    ul.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") s.over = true; }); ul.addEventListener("pointerleave", () => { s.over = false; });
+    // A mouse resting on the row never stops it; a swipe, a drag or the keyboard does.
     ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(400), { passive: true }); ul.addEventListener("touchcancel", () => hold(400), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
     // A click or a tap on a logo must not park the row; only someone tabbing through it with the keyboard holds it still.
     ul.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold(1e7); }); ul.addEventListener("focusout", () => { if (s.rest - performance.now() > 5000) hold(600); });
@@ -158,8 +160,8 @@
   });
   const runStrips = (now, dt) => strips.forEach((s) => {
     if (!s.seen) return;
-    // The rows keep moving with reduced motion too: they are slow, and a mouse resting on one pauses it.
-    if (now < s.rest || (calm.matches && s.over)) { s.at = s.ul.scrollLeft; return; }
+    // The rows keep moving with reduced motion too: they are slow, and dragging or tabbing into one holds it.
+    if (now < s.rest) { s.at = s.ul.scrollLeft; return; }
     s.at += s.way * dt * s.speed;
     if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
     s.ul.scrollLeft = s.at;
@@ -175,7 +177,9 @@
   const stage = (name) => { const el = $(`[data-stage="${name}"]`); return el && { el, pin: $(".hp-pin", el) }; };
   const A = stage("hero"), B = stage("ab"), C = stage("cd");
   let vw = 0, vh = 0, arch = null;
-  const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; strips.forEach((s) => s.size()); shapes = null; arch = null; textBottom = null; ringW = 0; misted = null; jump = true; };
+  // Without the ring the hero photographs lie in one row: it starts in its middle and runs off both sides alike.
+  const centreRow = () => { const row = $(".hp-ring"); if (row && !moving()) row.scrollLeft = ((row.scrollWidth - row.clientWidth) / 2) * (getComputedStyle(row).direction === "rtl" ? -1 : 1); };
+  const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; if (items.some((li) => li.hidden)) lockCards(); else if (cards) cards.style.minHeight = ""; centreRow(); strips.forEach((s) => s.size()); shapes = null; arch = null; textBottom = null; ringW = 0; misted = null; jump = true; };
   // A link to a section lands where its stage shows it whole.
   if (moving()) for (const [id, s] of [["experiences", B], ["places", B], ["services", C]]) { const mark = document.getElementById(id); if (mark && s) s.el.append(mark); }
   // Movement is tied to the real scroll position in the same frame: nothing trails behind the finger or the wheel.
