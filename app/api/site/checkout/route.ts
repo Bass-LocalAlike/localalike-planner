@@ -1,4 +1,4 @@
-import { backToTrip, buy, choiceFrom, siteOrigin } from "@/lib/website/checkout";
+import { backToTrip, buy, choiceFrom, previewPrice, siteOrigin } from "@/lib/website/checkout";
 import { allowed } from "@/lib/website/rate";
 import { travellerOf } from "@/lib/website/traveller";
 
@@ -8,6 +8,16 @@ const redirect = (location: string, cookies: string[] = []) => {
   for (const cookie of cookies) headers.append("Set-Cookie", cookie);
   return new Response(null, { status: 303, headers });
 };
+
+/**
+ * Public: the price the booking form shows before paying, with a coupon and points. `GET ?trip=&option=&guests=&date=&count=&coupon=&points=`.
+ * It only reads; the payment form below works the price out again from stored content.
+ */
+export async function GET(request: Request) {
+  const headers = { "Cache-Control": "private, no-store" };
+  if (!(await allowed(request, "promo-quote", 60, 600_000))) return Response.json({ error: "busy" }, { status: 429, headers });
+  return Response.json(await previewPrice(choiceFrom(new URL(request.url).searchParams), travellerOf(request)), { headers });
+}
 
 /**
  * Public: a visitor submits the payment form on a trip page. The price is computed from stored trip

@@ -279,3 +279,34 @@
   mast.addEventListener("focusin", () => root.classList.remove("mast-away"));
   read();
 })();
+
+// Main menu dropdowns: hover and keyboard focus open them in CSS; this adds touch, Escape and the open state for screen readers.
+(() => {
+  const items = [...document.querySelectorAll("[data-mega]")];
+  if (!items.length) return;
+  const touch = matchMedia("(hover: none)");
+  const set = (item, open) => {
+    item.classList.toggle("is-open", open);
+    item.classList.toggle("is-closed", !open && item.contains(document.activeElement));
+    item.querySelector(".mega-top, [data-mega-top]")?.setAttribute("aria-expanded", String(open));
+  };
+  const closeAll = (except) => items.forEach((item) => item !== except && set(item, false));
+  for (const item of items) {
+    const top = item.querySelector(".mega-top, [data-mega-top]");
+    item.addEventListener("mouseenter", () => { if (!touch.matches) { closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); } });
+    item.addEventListener("mouseleave", () => { if (!touch.matches) set(item, false); });
+    item.addEventListener("focusin", () => { closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); });
+    item.addEventListener("focusout", (event) => { if (!item.contains(event.relatedTarget)) set(item, false); });
+    // On a touch screen the first tap opens the menu; a second tap follows the link.
+    top.addEventListener("click", (event) => {
+      if (!touch.matches) return;
+      if (!item.classList.contains("is-open")) { event.preventDefault(); closeAll(item); set(item, true); }
+    });
+  }
+  addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const open = items.find((item) => item.contains(document.activeElement) || item.classList.contains("is-open"));
+    if (open) { set(open, false); open.classList.add("is-closed"); open.querySelector(".mega-top, [data-mega-top]")?.focus(); }
+  });
+  document.addEventListener("click", (event) => { if (!event.target.closest("[data-mega]")) closeAll(); });
+})();

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError, type Quote } from "./model";
+import { confirmBooking, releaseBooking } from "../promotions/store";
 
 // Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
 // staff can change the handling state and their note, never the amount or payment state.
@@ -68,6 +69,8 @@ export async function markCheckoutFailed(id: string) {
 export async function cancelUnpaid(id: string) {
   const db = await database();
   const result = await db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled',handled_by='Customer',updated_at=?,revision=revision+1 WHERE id=? AND payment IN ('pending','failed','expired')").bind(new Date().toISOString(), id).run();
+  // Points and a coupon it held go back to the customer.
+  if (result.meta.changes) await releaseBooking(id).catch(() => undefined);
   return !!result.meta.changes;
 }
 
@@ -90,6 +93,8 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
   const next: PaymentState = matches ? "paid" : "review";
   await db.prepare("UPDATE website_orders SET payment=?,paid_at=?,stripe_session=?,stripe_payment_intent=?,updated_at=? WHERE id=? AND payment IN ('pending','failed','expired')").bind(next, at, event.session, event.paymentIntent, at, row.id).run();
   if (event.customer) await fillCustomer(row.id, event.customer);
+  // The coupon and points it held become used. A failure here never undoes the payment; the hold simply stays.
+  if (next === "paid") await confirmBooking(row.id).catch(() => undefined);
   return next;
 }
 /** Adds contact details to a booking that was paid before they were known. Never replaces any that are there. */

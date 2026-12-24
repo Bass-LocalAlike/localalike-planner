@@ -1,4 +1,5 @@
 import { RTL_CODES } from "./language-names";
+import { accountMenu, megaMenu } from "./mega-menu";
 import { shopPage, type ShopData } from "../commerce/storefront";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
@@ -35,7 +36,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "42";
+export const ASSET_VERSION = "46";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -60,6 +61,8 @@ export type RenderContext = {
   reviews?: PublicReview[];
   /** Public product views for /shop, loaded only on the website preview. */
   shop?: ShopData;
+  /** Each product's brand and category, for the Local Products menu (website preview only, like the shop). */
+  menuProducts?: import("./mega-menu").MenuProduct[];
 };
 export type Rendered = { status: number; html: string };
 
@@ -339,6 +342,7 @@ export function layout(
     const isCurrent = item.code === activeLang;
     return `<a href="${langHref(ctx, item.code)}" hreflang="${item.code}" data-lang-choice="${item.code}"${isCurrent ? ' aria-current="true"' : ""}><span>${esc(textLabel)}</span><small>${meta.short}</small></a>`;
   }).join("");
+  const menu = megaMenu(ctx, esc, link, icon, page.active || "", image);
   const bodyClass = page.active === "home" ? "landing" : page.editorial ? "inner page-editorial" : "inner";
   const legalLinks = [
     `<a href="${link(ctx, "/privacy-policy")}">นโยบายความเป็นส่วนตัว (PDPA)</a>`,
@@ -354,13 +358,13 @@ ${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&f
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
-<nav class="mast-nav" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a><a href="${link(ctx, "/trips")}">Experiences</a><a href="${link(ctx, "/map")}">แผนที่</a><a href="${link(ctx, "/our-story")}">รู้จักเรา</a><a href="${link(ctx, "/stories")}">เรื่องเล่า</a><a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav>
-<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="mine" href="/my-trips" title="Log in"${page.active === "my-trips" ? ' aria-current="page"' : ""}><span class="mine-ico">${icon("user")}</span><span class="mine-text">My trips</span></a><button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
-<div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div><nav class="mobile-links" aria-label="เมนูหลัก"><a href="${home}#places">จุดหมาย</a>${NAV.map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === page.active ? ' aria-current="page"' : ""}>${label}</a>`).join("")}<a href="${home}#plan">ทริปกลุ่มและองค์กร</a></nav><div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/my-trips">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
+${menu.desktop}
+<div class="mast-right"><details class="lang-picker"><summary class="language" aria-label="ภาษา">${icon("globe")}<span>${esc(currentLabel)}</span></summary><div class="lang-menu" role="menu">${langLinks}</div></details><a class="btn btn-brand mast-cta" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a>${accountMenu(page.active === "my-trips", icon)}<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="เมนู"><span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span></button></div>
+<div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div>${menu.mobile}<div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/my-trips">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=5" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
+${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=6" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
   const localized = localize(markup, activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
@@ -517,8 +521,27 @@ const BOOKING_NOTES: Record<string, string> = {
   unavailable: "ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อเราทาง LINE หรืออีเมล",
   invalid: "ส่งข้อมูลการจองไม่สำเร็จ กรุณาลองใหม่",
   login: "Sign in with Google to book. Nothing has been charged.",
+  coupon: "That coupon can't be used on this booking. Check the code or remove it. Nothing has been charged.",
+  points: "Your points couldn't be used on this booking. Remove them or try again. Nothing has been charged.",
   error: "เกิดข้อผิดพลาด ยังไม่มีการตัดเงิน กรุณาลองใหม่หรือติดต่อเรา",
 };
+/**
+ * A coupon and points on the payment form. The price shown is a preview from /api/site/checkout; paying works it out
+ * again from stored content and the customer's own points. Points show only for a signed-in customer who has some.
+ */
+function promoFields(query: URLSearchParams) {
+  const coupon = (query.get("coupon") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points = query.get("points") === "max";
+  return `<details class="book-promo"${coupon || points ? " open" : ""}><summary>Coupon or points</summary>
+<label class="field"><span>Coupon code</span><input name="coupon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(coupon)}"></label>
+<label class="book-points" data-points hidden><input type="checkbox" name="points" value="max"${points ? " checked" : ""}><span data-points-text>Use my points</span></label>
+<p class="book-promo-note" data-promo-note aria-live="polite"></p></details>
+<script>(function(){var f=document.getElementById('book');if(!f||!/checkout$/.test(f.action))return;var t=f.querySelector('[data-total]'),s=f.querySelector('[data-subtotal]'),n=f.querySelector('[data-promo-note]'),pl=f.querySelector('[data-points]'),pt=f.querySelector('[data-points-text]'),timer,seq=0;
+function b(v){return '฿'+(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function go(){clearTimeout(timer);timer=setTimeout(function(){var q=new URLSearchParams();new FormData(f).forEach(function(v,k){if(['trip','option','guests','date','count','coupon','points','lang'].indexOf(k)>-1)q.append(k,v)});if(!q.has('points'))q.set('points','');var id=++seq;fetch('/api/site/checkout?'+q,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){if(id!==seq||!d||!d.ok)return;var off=d.couponDiscount+d.pointsDiscount;s.hidden=!off;if(off){s.textContent=b(d.subtotal);t.textContent=b(d.total)}
+if(d.signedIn&&d.rate&&d.balance>=d.rate){pl.hidden=false;pt.textContent='Use my points · '+d.balance.toLocaleString('en-US')+' points'+(d.pointsUsed?' (−'+b(d.pointsDiscount)+')':'')}else pl.hidden=true;
+var msg=[];if(d.couponDiscount)msg.push('Coupon −'+b(d.couponDiscount));if(d.couponProblem)msg.push(d.couponProblem);if(d.pointsProblem&&!pl.hidden)msg.push(d.pointsProblem);n.textContent=msg.join(' · ');n.dataset.tone=d.couponProblem||d.pointsProblem?'warn':'ok'})["catch"](function(){})},350)}
+f.addEventListener('input',go);f.addEventListener('change',go);go()})()</script>`;
+}
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group){
@@ -561,7 +584,8 @@ ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span
 ${extrasField()}
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>` : ""}
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
-<p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
+${request ? "" : promoFields(query)}
+<p class="book-total">ราคารวม <s data-subtotal hidden></s> <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
 ${request ? "" : `<ol class="book-steps">${[locked ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
 ${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>Sign in with Google</span></button>
 <p class="book-fine">Sign in first, then you can book and pay.</p><p class="book-fine">${googlePolicy(ctx)}</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>

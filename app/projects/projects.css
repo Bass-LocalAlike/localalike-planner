@@ -15,3 +15,4 @@
 .project-schedule-axis{grid-template-columns:220px minmax(0,1fr);gap:12px}.project-schedule-ticks{position:relative;height:16px}.project-schedule-ticks time{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.project-schedule-ticks time:first-child{transform:none}.project-schedule-ticks time:last-child{transform:translateX(-100%)}@media(max-width:700px){.project-schedule-axis{grid-template-columns:120px minmax(0,1fr);gap:8px}.project-schedule-ticks time:nth-child(2),.project-schedule-ticks time:nth-child(4){display:none}}
 
 .project-category-new{display:flex;gap:6px;margin-top:6px}.project-category-new input{flex:1;min-width:0}.project-setup-grid label small{font-weight:400;color:var(--muted-foreground)}
+.project-category-row.is-sub{padding-left:20px}

@@ -114,6 +114,11 @@ export async function travellerAccount(profile: string) {
   if (!profile) return null;
   return (await (await database()).prepare("SELECT name,email FROM website_accounts WHERE profile=? ORDER BY updated DESC LIMIT 1").bind(profile).first<{ name: string; email: string }>()) || null;
 }
+/** The Google account (`sub`) signed in on this device, or "". Points and promotions belong to it, not to the device. */
+export async function travellerSub(profile: string) {
+  if (!profile) return "";
+  return (await (await database()).prepare("SELECT sub FROM website_accounts WHERE profile=? ORDER BY updated DESC LIMIT 1").bind(profile).first<string>("sub")) || "";
+}
 /** Opens the account's trips and brings along what this device already had, unless that belongs to another account. */
 export async function signInTraveller(person: GooglePerson, current: string) {
   const db = await database();

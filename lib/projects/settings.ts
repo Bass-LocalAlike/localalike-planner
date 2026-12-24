@@ -3,7 +3,7 @@ import { PROJECT_SECTIONS, projectSections, type CategoryCatalog, type ProjectSe
 export const PROJECT_DEPARTMENTS = ['Marketing','Project','Sales','Operations','Finance','Central','Local Aroi','Local Alot','Executive'] as const;
 export type ProjectMilestone={id:string;title:string;start:string;due:string;actual:string;status:'Planned'|'In progress'|'Done'|'Cancelled';taskRef:string;ownerEmail:string;evidence:string;deliverable:string};
 export type ProjectDocument={id:string;title:string;url:string;kind:string};
-export type ProjectSettings = {categoryId:string;managerEmail:string;department:string;supportingDepartments:string[];clientRef:string;communityRefs:string[];province:string;sections:ProjectSection[];milestones?:ProjectMilestone[];partnerNames?:string[];links?:string[];documents?:ProjectDocument[];importantDates?:ImportantDate[];kpiHighlight?:KpiHighlight|null};
+export type ProjectSettings = {categoryId:string;subcategoryId?:string;managerEmail:string;department:string;supportingDepartments:string[];clientRef:string;communityRefs:string[];province:string;sections:ProjectSection[];milestones?:ProjectMilestone[];partnerNames?:string[];links?:string[];documents?:ProjectDocument[];importantDates?:ImportantDate[];kpiHighlight?:KpiHighlight|null};
 export type ProjectSettingsRecord = {revision:number;settings:ProjectSettings;history:Array<{at:string;actor:string;requestId:string;before:ProjectSettings;after:ProjectSettings}>};
 export const defaultProjectSettings = (categoryId=''):ProjectSettings => ({categoryId,managerEmail:'',department:'',supportingDepartments:[],clientRef:'',communityRefs:[],province:'',milestones:[],links:[],documents:[],sections:[...PROJECT_SECTIONS]});
 export function validateProjectSettings(raw:unknown,catalog:CategoryCatalog,before:ProjectSettings){
@@ -13,6 +13,10 @@ export function validateProjectSettings(raw:unknown,catalog:CategoryCatalog,befo
  const list=(key:string,max=30)=>{const value=input[key];if(!Array.isArray(value)||value.length>max||value.some(v=>typeof v!=='string'||!v||v.length>180)||new Set(value).size!==value.length)throw Error('Check '+key+'.');return value as string[];};
  const categoryId=text('categoryId',80),category=catalog.categories.find(c=>c.id===categoryId);
  if(categoryId&&(!category||category.archived&&categoryId!==before.categoryId))throw Error('Choose an active project category.');
+ if(category?.parent&&categoryId!==before.categoryId)throw Error('Choose a key category, then its sub-category.');
+ // A sub-category always sits under the project's key category.
+ const subcategoryId=input.subcategoryId===undefined?(categoryId===before.categoryId?before.subcategoryId||'':''):text('subcategoryId',80),subcategory=catalog.categories.find(c=>c.id===subcategoryId);
+ if(subcategoryId&&(!subcategory||subcategory.parent!==categoryId||subcategory.archived&&subcategoryId!==before.subcategoryId))throw Error('Choose an active sub-category of the project category.');
  const managerEmail=text('managerEmail').toLowerCase(),department=text('department',40),supportingDepartments=list('supportingDepartments',PROJECT_DEPARTMENTS.length);
  if(managerEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(managerEmail))throw Error('Choose a valid project manager email.');
  // A project keeps one lead department once it has one; supporting departments are any number of others.
@@ -22,7 +26,7 @@ export function validateProjectSettings(raw:unknown,catalog:CategoryCatalog,befo
  const links=input.links===undefined?before.links||[]:list('links',100);
  const importantDates=validateImportantDates(input.importantDates??before.importantDates??[]),kpiHighlight=validateKpiHighlight(input.kpiHighlight===undefined?before.kpiHighlight:input.kpiHighlight);
  const partnerNames=input.partnerNames===undefined?before.partnerNames:list('partnerNames',100);
- return {...(partnerNames?{partnerNames}:{}),importantDates,kpiHighlight,milestones,documents,links,categoryId,managerEmail,department,supportingDepartments,clientRef:text('clientRef'),communityRefs:list('communityRefs'),province:text('province',100),sections:projectSections(list('sections',PROJECT_SECTIONS.length))};
+ return {...(partnerNames?{partnerNames}:{}),...(subcategoryId?{subcategoryId}:{}),importantDates,kpiHighlight,milestones,documents,links,categoryId,managerEmail,department,supportingDepartments,clientRef:text('clientRef'),communityRefs:list('communityRefs'),province:text('province',100),sections:projectSections(list('sections',PROJECT_SECTIONS.length))};
 }
 
 function string(value:unknown,max=500){if(typeof value!=='string'||value.length>max)throw Error('Check the project field.');return value.trim();}

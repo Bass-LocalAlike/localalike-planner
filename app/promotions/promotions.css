@@ -1,0 +1,29 @@
+/* Promotions page: builds on the commerce workspace styles (cm-*). */
+.pr-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pr-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--border, #e6e3dc); border-radius: 999px; background: var(--card, #fff); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pr-tabs button[aria-pressed="true"] { background: var(--foreground, #1f1d1a); border-color: transparent; color: var(--background, #fff); }
+.pr-tabs small { font-size: 11px; font-weight: 600; opacity: .65; }
+.pr .cm-bar .cm-muted { max-width: 70ch; margin: 0; }
+.pr-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.pr-name:hover { text-decoration: underline; }
+.pr-table td small { display: block; margin-top: 2px; color: var(--muted-foreground, #6b665d); }
+.pr-actions { text-align: right; white-space: nowrap; }
+.pr-approval { margin-left: 6px; }
+.pr-approval[data-state="requested"] { background: #fff4e0; color: #8a5300; }
+.pr-approval[data-state="approved"] { background: #e7f6ec; color: #1d6b3a; }
+.pr-approval[data-state="declined"] { background: #fdecea; color: #a3261b; }
+.pr-waiting { display: grid; gap: 8px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #f2d39b; border-radius: 14px; background: #fffaf0; }
+.pr-waiting-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.pr-h { margin: 18px 0 8px; font-size: 13px; font-weight: 700; }
+.pr-h small { font-weight: 500; color: var(--muted-foreground, #6b665d); }
+.pr-help { align-self: end; margin: 0; font-size: 12px; line-height: 1.5; }
+.pr-inline { display: flex; gap: 6px; }
+.pr-inline select { flex: 0 0 auto; width: auto; }
+.pr-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; }
+.pr-checks legend { width: 100%; margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+@media (max-width: 720px) { .pr-actions { text-align: left; } }
+.pr-aff-settings { margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--border, #e6e3dc); border-radius: 14px; }
+.pr-aff-save { align-self: end; }
+.pr-aff-note { display: block; margin-top: 2px; color: var(--muted-foreground, #6b665d); }
+.pr-aff-due { margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--border, #e6e3dc); border-radius: 12px; }
+.pr-table td code { font-size: 12px; }

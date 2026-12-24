@@ -1,6 +1,7 @@
 import { backToChoice, clearBuyCookie, waitingChoice } from "@/lib/website/checkout";
 import { clearGoogleCookie, finishGoogle } from "@/lib/website/google-login";
 import { MY_TRIPS } from "@/lib/website/my-trips";
+import { inviteOf } from "@/lib/website/member-page";
 import { privateHeaders } from "@/lib/website/requests";
 import { signInTraveller, travellerCookie, travellerOf } from "@/lib/website/traveller";
 
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     } catch { own = ""; /* storage problem: say it did not work and keep this device as it was */ }
   }
   if (choice) headers.set("Location", backToChoice(request, choice, own ? "ready" : "login"));
-  else headers.set("Location", MY_TRIPS + "?" + new URLSearchParams({ notice, ...(lang && lang !== "en" ? { lang } : {}) }));
+  // Someone who opened a friend's invite comes back to it, to accept it.
+  else headers.set("Location", MY_TRIPS + "?" + new URLSearchParams({ ...(own && inviteOf(request) ? { view: "invite" } : {}), notice, ...(lang && lang !== "en" ? { lang } : {}) }));
   return new Response(null, { status: 303, headers });
 }

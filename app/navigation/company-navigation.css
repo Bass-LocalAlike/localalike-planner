@@ -73,6 +73,10 @@
 .company-page-row.selected>.company-page-link>svg {color:var(--accent-foreground)}
 /* "Updating" is a small dot; the word stays for screen readers. */
 .company-page-link>em {flex:none;width:6px;height:6px;margin-right:2px;border-radius:50%;background:var(--subtle-foreground);font-size:0;line-height:0;color:transparent;overflow:hidden}
+.company-category-row>.company-page-link {padding-right:10px}
+/* A key category shows how many of its projects this person can see. */
+.company-category-row>.company-page-link>em.company-category-count {width:auto;height:auto;min-width:18px;margin:0;padding:0 5px;border-radius:999px;background:color-mix(in oklab,var(--foreground) 7%,transparent);color:var(--muted-foreground);font-size:11px;font-style:normal;font-weight:500;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;overflow:visible}
+.company-category-row:hover>.company-page-link>em.company-category-count {visibility:visible}
 .company-favourite {position:absolute;right:3px;top:50%;translate:0 -50%;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);opacity:0}
 .company-favourite>svg {width:13px;height:13px}
 .company-page-row:hover>.company-favourite,.company-favourite:focus-visible,.company-favourite.saved {opacity:1}
