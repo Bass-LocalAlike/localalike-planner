@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Conditional auto-publishing · 24 December 2026
+
+PR #537 went live as Worker version `e221b0e8-7b57-4456-ae39-a7ec417845b7` (Workers Builds candidate) from main `bc20ef9fd382e7b86cf01ba2862af7bcb13924e4`: 0% with an override-header check, then 100%. Rollback: `npx wrangler versions deploy "eab4c2d1-cd37-4b89-b7be-0a5a1094db4f@100%" --config cloudflare/wrangler.web.jsonc`. Scheduler Worker `localalike-planner` deployed as `09fc5369-f9e3-4fcf-93a0-d7cdb9d14688` (crons unchanged); rollback `npx wrangler versions deploy "cceeef01-2606-4728-9f17-1b32926d739a@100%" --config cloudflare/wrangler.database-bridge.jsonc`. New D1 tables are created on first use; no migration was run.
+
 ## Planner-wide popup rules · 24 December 2026
 
 PR #534 went live as Worker version `eab4c2d1-cd37-4b89-b7be-0a5a1094db4f` (Workers Builds candidate) from main `a837ed95d954d641e5df326b343f7f226566a026`: 0% with an override-header check, then 100%. Rollback: `npx wrangler versions deploy "7e182814-1dbf-45ac-8f80-ca2eec90e3d6@100%" --config cloudflare/wrangler.web.jsonc`.

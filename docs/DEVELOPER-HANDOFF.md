@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Conditional auto-publishing · 24 December 2026
+
+- **Released 24 Dec 2026:** PR #537, main `bc20ef9f`, Worker version `e221b0e8-7b57-4456-ae39-a7ec417845b7` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `eab4c2d1-cd37-4b89-b7be-0a5a1094db4f`. Scheduler Worker `localalike-planner` redeployed with `wrangler deploy` (crons unchanged) as `09fc5369-f9e3-4fcf-93a0-d7cdb9d14688`; rollback `cceeef01-2606-4728-9f17-1b32926d739a`.
+  - Publishing schedule card on content Tasks tabs; Final creative & auto-publish approval (`final_publish`), with Approve & schedule recording the exact package; queueing once required tasks are done; invalidation on material changes; Missed, 24h/4h in-app notices, 20:00 Bangkok read-only Meta history check. Rules in `lib/studio/publishing/plan.ts`, server flow in `plan-service.ts`, tests in `tests/publish-plans.cjs`.
+  - New D1 tables `studio_publish_approvals`, `studio_plan_state`, `studio_plan_events` are created on first use (none existed at release). The scheduler sends a signed `sweep:` body every 15 minutes (minute % 15 = 7); it skips until `studio_plan_state` exists. Health key: `scheduler:health:publish-plans`.
+  - Nothing existing changes on its own. Open Final creative requests get an Upgrade request button; the 12 pending Instagram reviews were not touched. Manual posts get no schedule state or notices. AI agents cannot decide approvals.
+  - Checked: new endpoints answer 401 only on the staged version, then live; unsigned sweep refused (401). Not clicked through signed in; no live post was made.
 ## Planner-wide popup rules · 24 December 2026
 
 - **Released 24 Dec 2026:** PR #534, main `a837ed95`, Worker version `eab4c2d1-cd37-4b89-b7be-0a5a1094db4f` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `7e182814-1dbf-45ac-8f80-ca2eec90e3d6`.
