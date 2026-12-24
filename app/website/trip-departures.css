@@ -38,3 +38,7 @@
   .td-fields{grid-template-columns:minmax(0,1fr)}
   .td-list li,.td-summary{grid-template-columns:minmax(0,1fr)}
 }
+.td-switches{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+.td-switches summary{cursor:pointer;font-size:13px;font-weight:550}
+.td-switches ul{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.td-switches li{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}

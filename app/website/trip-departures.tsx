@@ -130,10 +130,48 @@ export function TripOperations({ slug, title }: { slug: string; title: string })
           <a className="td-open" href={projectHref(item.projectId)}><ExternalLink aria-hidden="true"/>Open {item.projectId}</a>
         </li>)}</ul>}
       </div>}
-      {effective === "standard" && <p className="wm-hint">Standard trip: each paid booking gets its own Project once bookings create Projects (a later stage).</p>}
-      {effective === "private" && <p className="wm-hint">Private tour: each enquiry becomes a proposal Project once requests create Projects (a later stage).</p>}
+      {effective === "standard" && <p className="wm-hint">Standard trip: a paid booking gets its own Project when staff add it to Sales, if the switch below is on.</p>}
+      {effective === "private" && <p className="wm-hint">Private tour: a private request gets a proposal Project when staff add it to Sales, if the switch below is on.</p>}
+      <SalesProjectSwitches/>
     </>}
   </section>;
+}
+
+type AutoSetting = { type: "standard" | "private"; enabled: boolean; projectType: string; updatedBy: string; updatedAt: string };
+/** The two switches for Projects created from "Add to Sales". They apply to every trip. */
+function SalesProjectSwitches() {
+  const [data, setData] = useState<{ settings: Record<"standard" | "private", AutoSetting>; choices: string[]; canManage: boolean } | null>(null);
+  const [picked, setPicked] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false);
+  const load = useCallback(async () => { try { setData(await read("settings=1")); } catch { setData(null); } }, []);
+  useEffect(() => { void load(); }, [load]);
+  if (!data) return null;
+  async function save(type: "standard" | "private", enabled: boolean) {
+    setBusy(true);
+    try {
+      await post({ action: "setAutoSetting", type, enabled, projectType: picked[type] ?? data!.settings[type].projectType });
+      toast.success(enabled ? "Switched on." : "Switched off."); await load();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not save the switch."); } finally { setBusy(false); }
+  }
+  const rows: Array<["standard" | "private", string]> = [["standard", "Standard trip bookings"], ["private", "Private tour requests"]];
+  return <details className="td-switches">
+    <summary>Projects from Sales (all trips): {rows.map(([t]) => data.settings[t].enabled ? "on" : "off").join(" / ")}</summary>
+    <p className="wm-hint">When on, “Add to Sales” on a paid booking or a private request also creates its Project. Join tour bookings never create Projects: they count towards their departure.</p>
+    <ul>{rows.map(([type, label]) => { const s = data.settings[type], value = picked[type] ?? s.projectType; return <li key={type}>
+      <div className="td-when"><strong>{label}</strong><small>{s.enabled ? `On · creates “${s.projectType}” Projects` : "Off"}{s.updatedBy ? ` · changed by ${s.updatedBy}` : ""}</small></div>
+      {data.canManage ? <div className="td-actions">
+        <label className="td-inline"><span>Project type</span>
+          <select className="td-select" value={value} disabled={busy} onChange={(event) => setPicked({ ...picked, [type]: event.target.value })}>
+            <option value="">Choose from the Project Sheet</option>
+            {[...new Set([...data.choices, ...(s.projectType ? [s.projectType] : [])])].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+          </select>
+        </label>
+        {s.enabled ? <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void save(type, false)}>Switch off</Button>
+          : <Button type="button" size="sm" disabled={busy || !value} onClick={() => void save(type, true)}>Switch on</Button>}
+      </div> : null}
+    </li>; })}</ul>
+    {data.canManage && data.choices.length === 0 && <p className="wm-hint">The Project Sheet's Project Type list could not be read. Try again later.</p>}
+    {!data.canManage && <p className="wm-hint">Organisation project edit access is needed to change these switches.</p>}
+  </details>;
 }
 
 /** A Join Tour Project's popup: its departure, or a form to link it to a website trip. */

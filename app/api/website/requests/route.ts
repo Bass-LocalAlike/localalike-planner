@@ -1,6 +1,8 @@
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess, getRole } from "@/lib/access";
 import { callMaster } from "@/lib/sales-master/server";
+import { callStudio } from "@/lib/studio/server";
+import { mayCreateProjects, projectForRequest } from "@/lib/projects/trip-auto";
 import { publicSite } from "@/lib/website/store";
 import { LIST_PAGE_SIZE, pageWindow } from "@/lib/list-pager";
 import {
@@ -96,7 +98,10 @@ export async function POST(req: Request) {
       )
       .bind(id, l.id)
       .run();
-    return reply({ ok: true });
+    // A private tour request gets its proposal Project (switch on). Never blocks the Sales booking.
+    const project = l.kind !== "private" ? null : !(await mayCreateProjects(user.email)) ? { skipped: "Your account cannot create Projects, so none was created." }
+      : await projectForRequest({ id: l.id, title: l.title, name: l.name, day: l.day, guests: l.guests }, user.email, (b) => callStudio(b, 1));
+    return reply({ ok: true, project });
   }
   if (l.confirmed)
     return reply({ error: "Confirmed proposals are locked." }, 409);

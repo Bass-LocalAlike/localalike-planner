@@ -5,6 +5,8 @@ import { readDocs } from "@/lib/website/store";
 import type { Trip } from "@/lib/website/model";
 import { goSuggestion, suggestTripType, TripLinkError, validProjectId, validTripSlug } from "@/lib/projects/trip-links-model";
 import { addDeparture, departuresForTrip, linkFor, setTripType, tripTypes, unlinkProject, updateDeparture } from "@/lib/projects/trip-links-store";
+import { autoSettings, projectTypeChoices, saveAutoSetting } from "@/lib/projects/trip-auto";
+import { callStudio } from "@/lib/studio/server";
 
 // Trips and their Projects, for the trip editor (Website → Trips) and the Project popup. Departures are
 // operations, so changing them needs the same access as editing a Join Tour Project in Studio. The trip type
@@ -40,6 +42,13 @@ export async function GET(request: Request) {
     if (!who.view) return refuse("You do not have access to trips or join tours.");
     const query = new URL(request.url).searchParams, can = { editDepartures: who.editDepartures, editType: who.editType };
     const project = query.get("project"), trip = query.get("trip");
+    if (query.has("settings")) {
+      const manage = (await pageAccess(who.user.email, "workspace.projects")).edit;
+      const settings = await autoSettings();
+      // The live dropdown is read only for people who may change the switches.
+      const choices = manage ? await projectTypeChoices((b) => callStudio(b, 1)).catch(() => [] as string[]) : [];
+      return NextResponse.json({ settings, choices: choices.filter((c) => !/^join tour$/i.test(c)), canManage: manage }, { headers });
+    }
     if (project) {
       if (!validProjectId(project)) throw new TripLinkError("Unknown Project.");
       const link = await linkFor(project);
@@ -76,6 +85,11 @@ export async function POST(request: Request) {
         if (!who.editDepartures) return refuse("Join tour edit access is needed to change a departure.");
         const departure = await updateDeparture(String(body.projectId || ""), (body.changes || {}) as Record<string, unknown>, Number(body.expectedRevision), actor);
         return NextResponse.json({ departure }, { headers });
+      }
+      case "setAutoSetting": {
+        if (!(await pageAccess(actor, "workspace.projects")).edit) return refuse("Organisation project edit access is needed to change this switch.");
+        const setting = await saveAutoSetting(body.type, { enabled: body.enabled, projectType: body.projectType }, actor, (b) => callStudio(b, 1));
+        return NextResponse.json({ setting }, { headers });
       }
       case "unlink":
         if (!who.editDepartures) return refuse("Join tour edit access is needed to unlink a Project.");
