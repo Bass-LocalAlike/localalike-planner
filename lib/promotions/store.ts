@@ -111,6 +111,17 @@ export async function releaseBooking(orderId: string) {
   ]);
 }
 
+/**
+ * An unpaid booking can be paid again later, so its points stay held while that is possible. Once it is cancelled or its
+ * travel date has passed unpaid, the points come back. Runs before a customer's balance is used.
+ */
+export async function releaseStale(sub: string, day: string) {
+  const db = await ready();
+  const stale = (await db.prepare("SELECT DISTINCT u.order_id AS id FROM promo_uses u JOIN website_orders o ON o.id=u.order_id WHERE u.sub=? AND u.state='held' AND o.payment IN ('pending','failed','expired') AND (o.handling='cancelled' OR o.travel_date<?)").bind(sub, day).all<{ id: string }>()).results;
+  for (const row of stale) await releaseBooking(row.id);
+  return stale.length;
+}
+
 /* ---------- Referrals ---------- */
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 /** The customer's own invite code, made the first time it is asked for. */

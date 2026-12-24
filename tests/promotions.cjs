@@ -113,5 +113,24 @@ role='custom';r=await route.POST(req({action:'save',promotion:{...r.body.promoti
 assert.equal(r.body.promotion.approval.state,'none','an approved promotion changed by Marketing needs approval again');
 assert.equal((await route.POST(req({action:'save',promotion:{kind:'coupon',name:'Clash',code:'songkran',discount:{type:'amount',value:100}}}))).status,400);
 actor='';assert.equal((await route.GET()).status,401);
+// Checkout pricing: the coupon and points the customer asks for, checked against their own ledger.
+const checkout=load('lib/promotions/checkout.ts');
+assert.equal(checkout.travelTypeOf({}),'standard');assert.equal(checkout.travelTypeOf({minimum:6}),'join');assert.equal(checkout.travelTypeOf({kind:'Group Tour'}),'join');
+sqlite.exec("CREATE TABLE IF NOT EXISTS website_orders(id TEXT PRIMARY KEY,payment TEXT,handling TEXT,travel_date TEXT)");
+const line=[{kind:'trip',amount:300000,trip:'chiang-mai-tea',travelType:'standard'}];
+let p=await checkout.priceBooking(ann,line,{coupon:'',points:'max'},day);
+assert.equal(p.balance,1000);assert.equal(p.pointsUsed,1000);assert.equal(p.pointsDiscount,1000);assert.equal(p.total,299000);assert.equal(p.pointsProblem,'');
+p=await checkout.priceBooking('',line,{coupon:'',points:'max'},day);assert.match(p.pointsProblem,/Sign in/);
+p=await checkout.priceBooking(ann,line,{coupon:'NOPE',points:''},day);assert.match(p.couponProblem,/isn't valid/);
+p=await checkout.priceBooking('google-sub-cy',line,{coupon:'NEW-YEAR27',points:''},day);assert.equal(p.couponDiscount,30000);assert.equal(p.couponProblem,'');
+assert.deepEqual(checkout.usesOf(p),[{promotion:'new-year',discount:30000,points:0}]);
+await store.holdBooking(ann,'LA-270110-HHHHHHHH',[{promotion:'new-year',discount:30000,points:0}]);await store.confirmBooking('LA-270110-HHHHHHHH');
+p=await checkout.priceBooking(ann,line,{coupon:'NEW-YEAR27',points:''},day);assert.match(p.couponProblem,/already used/,'one use per customer');
+// A held booking that can no longer be paid gives its points back before the balance is used.
+await store.holdBooking(ann,'LA-270105-GGGGGGGG',[{promotion:'points-jan',discount:400,points:400}]);
+sqlite.prepare("INSERT INTO website_orders VALUES(?,?,?,?)").run('LA-270105-GGGGGGGG','expired','new','2027-01-12');
+assert.equal(await store.pointsBalance(ann),600);
+assert.equal(await store.releaseStale(ann,day),0,'still payable before its travel date');
+assert.equal(await store.releaseStale(ann,'2027-01-13'),1);assert.equal(await store.pointsBalance(ann),1000);
 console.log('promotions: ok');
 })().catch(e=>{console.error(e);process.exit(1);});

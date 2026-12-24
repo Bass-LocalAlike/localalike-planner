@@ -36,7 +36,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "43";
+export const ASSET_VERSION = "44";
 
 export type RenderContext = {
   /** Customers sign in with Google before paying. */
@@ -521,8 +521,27 @@ const BOOKING_NOTES: Record<string, string> = {
   unavailable: "ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อเราทาง LINE หรืออีเมล",
   invalid: "ส่งข้อมูลการจองไม่สำเร็จ กรุณาลองใหม่",
   login: "Sign in with Google to book. Nothing has been charged.",
+  coupon: "That coupon can't be used on this booking. Check the code or remove it. Nothing has been charged.",
+  points: "Your points couldn't be used on this booking. Remove them or try again. Nothing has been charged.",
   error: "เกิดข้อผิดพลาด ยังไม่มีการตัดเงิน กรุณาลองใหม่หรือติดต่อเรา",
 };
+/**
+ * A coupon and points on the payment form. The price shown is a preview from /api/site/checkout; paying works it out
+ * again from stored content and the customer's own points. Points show only for a signed-in customer who has some.
+ */
+function promoFields(query: URLSearchParams) {
+  const coupon = (query.get("coupon") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points = query.get("points") === "max";
+  return `<details class="book-promo"${coupon || points ? " open" : ""}><summary>Coupon or points</summary>
+<label class="field"><span>Coupon code</span><input name="coupon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(coupon)}"></label>
+<label class="book-points" data-points hidden><input type="checkbox" name="points" value="max"${points ? " checked" : ""}><span data-points-text>Use my points</span></label>
+<p class="book-promo-note" data-promo-note aria-live="polite"></p></details>
+<script>(function(){var f=document.getElementById('book');if(!f||!/checkout$/.test(f.action))return;var t=f.querySelector('[data-total]'),s=f.querySelector('[data-subtotal]'),n=f.querySelector('[data-promo-note]'),pl=f.querySelector('[data-points]'),pt=f.querySelector('[data-points-text]'),timer,seq=0;
+function b(v){return '฿'+(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function go(){clearTimeout(timer);timer=setTimeout(function(){var q=new URLSearchParams();new FormData(f).forEach(function(v,k){if(['trip','option','guests','date','count','coupon','points','lang'].indexOf(k)>-1)q.append(k,v)});if(!q.has('points'))q.set('points','');var id=++seq;fetch('/api/site/checkout?'+q,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){if(id!==seq||!d||!d.ok)return;var off=d.couponDiscount+d.pointsDiscount;s.hidden=!off;if(off){s.textContent=b(d.subtotal);t.textContent=b(d.total)}
+if(d.signedIn&&d.rate&&d.balance>=d.rate){pl.hidden=false;pt.textContent='Use my points · '+d.balance.toLocaleString('en-US')+' points'+(d.pointsUsed?' (−'+b(d.pointsDiscount)+')':'')}else pl.hidden=true;
+var msg=[];if(d.couponDiscount)msg.push('Coupon −'+b(d.couponDiscount));if(d.couponProblem)msg.push(d.couponProblem);if(d.pointsProblem&&!pl.hidden)msg.push(d.pointsProblem);n.textContent=msg.join(' · ');n.dataset.tone=d.couponProblem||d.pointsProblem?'warn':'ok'})["catch"](function(){})},350)}
+f.addEventListener('input',go);f.addEventListener('change',go);go()})()</script>`;
+}
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group){
@@ -565,7 +584,8 @@ ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span
 ${extrasField()}
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>` : ""}
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
-<p class="book-total">ราคารวม <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
+${request ? "" : promoFields(query)}
+<p class="book-total">ราคารวม <s data-subtotal hidden></s> <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
 ${request ? "" : `<ol class="book-steps">${[locked ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
 ${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>Sign in with Google</span></button>
 <p class="book-fine">Sign in first, then you can book and pay.</p><p class="book-fine">${googlePolicy(ctx)}</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>

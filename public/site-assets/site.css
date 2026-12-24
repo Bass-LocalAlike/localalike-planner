@@ -6536,3 +6536,18 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 .mega-cards-4 .mega-card.has-photo { min-height: 230px; }
 .mega-card-tag { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 @media (max-width: 1240px) { .mega-cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mega-cards-4 .mega-card.has-photo { min-height: 170px; } }
+/* Coupon and points on the payment form */
+.book-promo { margin: 4px 0 2px; border: 1px dashed var(--line, #e4e1da); border-radius: 12px; padding: 0 12px; }
+.book-promo > summary { padding: 10px 0; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.book-promo > summary::-webkit-details-marker { display: none; }
+.book-promo > summary::after { content: "+"; float: right; color: var(--muted); }
+.book-promo[open] > summary::after { content: "−"; }
+.book-promo .field { margin-bottom: 8px; }
+.book-promo .field input { text-transform: uppercase; letter-spacing: .04em; }
+.book-points { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; cursor: pointer; }
+.book-points[hidden] { display: none; }
+.book-promo-note { min-height: 1em; margin: 0 0 10px; font-size: 13px; color: #1d6b3a; }
+.book-promo-note[data-tone="warn"] { color: #a3261b; }
+.book-promo-note:empty { display: none; }
+.book-total s { margin-right: 6px; color: var(--muted); font-weight: 400; }
+.book-total s[hidden] { display: none; }
