@@ -111,8 +111,13 @@ assert.match(steps, /allow=\{p=>allowed\.has\(p\.email\.toLowerCase\(\)\)\}/, 'o
 assert.doesNotMatch(read('app/studio/approval-step.css'), /\.approval-form>label,/, 'the checkbox row is not stretched by the field style');
 // Work hubs: one Add button (Assign work in a popup, Add task/project, Content only on Marketing); no Sales block on hubs.
 const hubAdd = read('app/studio/work-hub-add.tsx'), studio = read('app/studio/studio-page.tsx');
-assert.match(hubAdd, /<RequestWorkspace key=\{choice\.id\+actorEmail\}/, 'Assign work opens in a popup');
-assert.match(hubAdd, /useState\(department\)/, "the hub's own department is chosen first");
+assert.match(hubAdd, /openAssignWork\(/, 'Assign work opens the one shared request popup');
+assert.doesNotMatch(hubAdd, /<Dialog|<RequestWorkspace/, 'no second popup behind the request form');
+assert.match(hubAdd, /\{department:department as Department\}/, "the hub's own department is chosen first");
+const compose = read('app/assignments/new-request-dialog.tsx');
+assert.ok(compose.indexOf('Send to department<select') < compose.indexOf('Request type<select'), 'department comes before type');
+assert.match(compose, /REQUEST_TYPES\.filter\(t=>t\.department===form\.department\|\|!t\.department/, 'types follow the department, Other always offered');
+assert.match(compose, /\['request','Request'\],\['files'/, 'the request popup uses tabs');
 assert.match(hubAdd, /department==='marketing'\?\[\['content'/, 'Add content is offered on Marketing only');
 assert.match(studio, /hubDepartment\?<WorkHubAdd /);
 assert.match(studio, /taskDepartment:hubDepartment/, 'a task added in a hub belongs to that hub');

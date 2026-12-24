@@ -137,8 +137,9 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
  // Review opens from a card further down the timeline: bring the panel into view so the tap visibly does something.
  useEffect(()=>{panel.current?.scrollIntoView({block:inCard?'center':'start',behavior:'smooth'});panel.current?.focus({preventScroll:true});},[approval.task,inCard]);
  return <section ref={panel} tabIndex={-1} className={"approval-review"+(inCard?" in-card":"")} aria-label={'Approval: '+approval.title}>
-  <header><div><small>{canDecide?'Approval required':stateLabel(approval,approval.progress)}</small><h4><ShieldCheck size={17}/>{approval.title}</h4></div><Button type="button" variant="ghost" size="icon" aria-label="Close approval" onClick={onClose}><X size={16}/></Button></header>
-  <dl><div><dt>Requested by</dt><dd>{approval.requesterName}</dd></div><div><dt>Approver</dt><dd>{approval.approverName}</dd></div>{approval.dueAt&&<div><dt>Deadline</dt><dd>{bangkok(approval.dueAt)} ICT</dd></div>}{approval.round>1&&<div><dt>Round</dt><dd>{approval.round}</dd></div>}</dl>
+  {!inCard&&<header><div><small>{canDecide?'Approval required':stateLabel(approval,approval.progress)}</small><h4><ShieldCheck size={17}/>{approval.title}</h4></div><Button type="button" variant="ghost" size="icon" aria-label="Close approval" onClick={onClose}><X size={16}/></Button></header>}
+  {/* In a task card the row above already shows the title, approver, deadline and close button. */}
+  <dl><div><dt>Requested by</dt><dd>{approval.requesterName}</dd></div>{!inCard&&<div><dt>Approver</dt><dd>{approval.approverName}</dd></div>}{approval.dueAt&&!inCard&&<div><dt>Deadline</dt><dd>{bangkok(approval.dueAt)} ICT</dd></div>}{approval.round>1&&<div><dt>Round</dt><dd>{approval.round}</dd></div>}</dl>
   {approval.message&&<p className="approval-message">{approval.message}</p>}
   {prereq.length>0&&<ul className="approval-prereq">{prereq.map(t=><li key={t.id} data-done={t.done}>{t.done?<Check size={13}/>:<Clock size={13}/>}<span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</li>)}</ul>}
   {canDecide&&<>
