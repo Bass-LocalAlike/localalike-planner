@@ -2,7 +2,8 @@
 
 ## People status, Work hub adding, project departments and important dates · 24 December 2026
 
-Not released yet. The source is on branch `feat/my-work-shared-studio`, not in production.
+- **Released 24 Dec 2026:** PR #524, main `70b3ce3f`, Worker version `948062b1-2c57-4ae6-b07a-1fa120bd0fb2` at 100% (Workers Builds candidate; bindings, compatibility date and flags identical to live). Rollback: `71dfe65d-cf75-4128-83c8-fb083ad54224`.
+- **Checked:** `npm run check` and CI passed. `npm run check:cloudflare` passed every test; its local build step failed with the known `EPERM symlink` in a linked-`node_modules` worktree (the Workers Builds build succeeded). After promotion, `office.localalike.com` `/`, `/studio`, `/people` and `/projects` returned 200; `/api/me`, `/api/studio`, `/api/people` and `/api/studio/project-settings` returned 401 signed out; a 45-second error tail was empty. Before release, 0 of 23 `people_profiles` were Inactive or Resigned, so nobody lost access. Not checked: anything behind sign-in on production.
 
 - **Assigned to picker** shows the chosen name. Inside task rows the trigger is no longer squashed to 30px. The list scrolls inside popups (the Popover is `modal`).
 - **Account status** can be Active, On leave, Inactive or Resigned. **Inactive and Resigned remove all site access**: `lib/access.ts` `memberRow` ignores the members row when `people_profiles.data.status` is one of those. The owner is not affected. A database without `people_profiles` falls back to the plain members query. People listed only in the team directory, with no work email, now save under `team:<directory id>`. This fixes the "Choose a person." error.
