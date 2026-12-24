@@ -1,5 +1,6 @@
 import {signScheduler} from '../lib/platform/scheduler-security';
 import type {SchedulerEnv} from './meta-scheduler';
+import {PLAN_SWEEP} from '../lib/studio/publishing/plan-sweep';
 
 type ScheduledRow={id:string;due:number};
 export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLISH_SIGNING_KEY?:string;PLANNER_PUBLISH_SCHEDULER_ENABLED?:string},send:typeof fetch=fetch) {
@@ -46,4 +47,24 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
    AND c.due=json_extract(p.payload_json,'$.scheduledAt') AND c.checked>CASE WHEN c.code=200 THEN ? WHEN c.code=202 THEN ? WHEN c.code=0 THEN ? ELSE ? END)
   ORDER BY due LIMIT 2`).bind(now+60000,now+86400000,now-21600000,now-50000,now-120000,now-900000).all<ScheduledRow>();
  await Promise.all(pending.results.map(job=>dispatch(job,true)));
+}
+
+/**
+ * Every 15 minutes: ask Planner to re-check publishing schedules that are due within a day (24h/4h notices, missed
+ * times) and, after 20:00 Bangkok, compare the day's posts with Meta's history once. Event-driven saves do the rest;
+ * this is the safety net. It never publishes: queued jobs still go through runStudioPublishSchedule above.
+ */
+export async function runPlanSweep(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLISH_SIGNING_KEY?:string;PLANNER_PUBLISH_SCHEDULER_ENABLED?:string},time:number,send:typeof fetch=fetch){
+ if(env.PLANNER_PUBLISH_SCHEDULER_ENABLED!=='true')return;
+ const planned=await env.DB.prepare(`SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='studio_plan_state'`).first();
+ if(!planned)return;
+ let status=0;
+ try{
+  const signed=await signScheduler(PLAN_SWEEP,env.PLANNER_PUBLISH_SIGNING_KEY||env.PLANNER_META_SCHEDULER_SECRET||'');
+  const response=await send('https://planner.localalike.com/api/internal/studio-publish',{method:'POST',redirect:'manual',body:PLAN_SWEEP,signal:AbortSignal.timeout(55000),
+   headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature}});
+  status=response.status;
+ }catch{}
+ await env.DB.prepare("INSERT INTO meta_settings(key,encrypted_value,updated_by,updated_at) VALUES (?,?,'scheduler-monitor',?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at")
+  .bind('scheduler:health:publish-plans',JSON.stringify({time,status}),new Date().toISOString()).run();
 }

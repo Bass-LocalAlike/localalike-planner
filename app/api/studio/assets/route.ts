@@ -22,6 +22,10 @@ export async function POST(request:Request){
    if(!await readPublishingDestination(body.content,body.destinationId))throw new CreativeError('Save the destination before uploading images.');
   }
   const version=body.action==='attach'?await prepareCreativeMedia(body.content,body.upload||'',access.user.email,!!body.destinationId):undefined;
-  return Response.json({...await saveCreative(body.content,body,access.user.email,access.canApprove,version),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});
+  const saved=await saveCreative(body.content,body,access.user.email,access.canApprove,version);
+  // New artwork or a new media order invalidates a plan approval for the affected destination at once.
+  const {evaluateContentPlans,hasPlans}=await import('@/lib/studio/publishing/plan-service');
+  if(await hasPlans(body.content).catch(()=>false))await evaluateContentPlans(body.content,access.user.email).catch(()=>null);
+  return Response.json({...saved,writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});
  }catch(error){return failure(error);}
 }

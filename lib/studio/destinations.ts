@@ -16,6 +16,25 @@ export type Destination = {
  manualPosted?: boolean;
  publishedAt?: string;
  autoVideo?: boolean;
+ // Conditional auto-publishing (lib/studio/publishing/plan.ts). plannedAt above is the proposed publishing time.
+ /** Auto-publish once every requirement passes. Off = manual posting. */
+ autoPublish?: boolean;
+ /** Booking or CTA link the post promotes. Material: changing it invalidates approval. */
+ ctaUrl?: string;
+ /** Last Bangkok day (YYYY-MM-DD) the promotion is valid. Expired promotions never publish. */
+ promoEndsAt?: string;
+ rightsConfirmed?: boolean;
+ rightsNote?: string;
+ /** Tasks that do not block publication. */
+ optionalTasks?: string[];
+ /** Required tasks that were cancelled and explicitly resolved, so they no longer block. */
+ resolvedTasks?: string[];
+ /** Bass allowed this content beyond the two-posts-per-day rule. */
+ dayLimitOverride?: {by: string; at: string};
+ /** Set when the planned time passed without eligibility; cleared by choosing a new time. */
+ missedAt?: string;
+ /** Publication intentionally cancelled for this destination. */
+ planCancelled?: boolean;
 };
 
 export function plannedDestinations(platforms: string, caption: string, copy = ''): Destination[] {

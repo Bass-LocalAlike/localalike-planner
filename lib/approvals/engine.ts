@@ -8,7 +8,7 @@ import { projectGrant } from '@/lib/projects/function-access-store';
 import { studioAssetAccessFor } from '@/lib/studio/creative-access';
 import { addEvent, approvalEvents, approvalsReferencing, liveApprovals, getApproval, mightAffect, recordApprovals, updateApproval } from './store';
 import { aiTasks, syncAiApprovals } from './ai-sync';
-import { SOURCE, dueAt, isPublishing, readiness, studioHref, type Approval, type ApprovalView, type TimelineTask } from './model';
+import { SOURCE, dueAt, isFinalPublish, isPublishing, readiness, studioHref, type Approval, type ApprovalView, type TimelineTask } from './model';
 export { SOURCE, studioHref };
 const lower = (s: string) => s.trim().toLowerCase();
 
@@ -45,7 +45,7 @@ export async function reviewerRefusal(email: string, a: Pick<Approval, 'recordTy
   if (a.recordType === 'Content') {
     try {
       const access = await studioAssetAccessFor(a.recordId, email, false, true);
-      if (isPublishing(a.purpose) && !access.canApprove) return 'This person has no publishing approval authority for this content.';
+      if ((isPublishing(a.purpose) || isFinalPublish(a.purpose)) && !access.canApprove) return 'This person has no publishing approval authority for this content.';
       return null;
     } catch { return 'This person cannot open this content. Give them access first, or choose someone else.'; }
   }
@@ -75,6 +75,12 @@ export async function setTaskStatus(data: Dataset, task: string, want: 'done' | 
  * refresh, a retry or two completions at once activate a planned step exactly once.
  */
 export async function evaluateRecord(data: Dataset, type: Approval['recordType'], id: string, actor = 'system') {
+  // Conditional auto-publishing reacts to the same saves: a finished task can queue an approved post, an edit can
+  // invalidate its approval. It runs first so the approval steps below see any step it reopened.
+  if (type === 'Content') {
+    const plans = await import('@/lib/studio/publishing/plan-service');
+    if (await plans.hasPlans(id).catch(() => false)) await plans.evaluateContentPlans(id, actor, { data }).catch(() => null);
+  }
   // AI review steps follow their AI task (submitted, approved, sent back), never the timeline rules below.
   const ai = aiTasks(data), mine = [...ai.values()].filter((t) => t.recordType === type && t.recordId === id).map((t) => t.id);
   if (mine.length) await syncAiApprovals(data, mine).catch(() => null);

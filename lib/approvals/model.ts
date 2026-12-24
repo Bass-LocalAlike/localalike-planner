@@ -5,7 +5,7 @@
  */
 export type ApprovalMode = 'selected' | 'previous' | 'immediate' | 'manual';
 export type ApprovalState = 'planned' | 'active' | 'approved' | 'changes' | 'rejected' | 'cancelled' | 'attention';
-export type ApprovalPurpose = 'general' | 'concept' | 'caption' | 'artwork' | 'final_creative' | 'publishing' | 'milestone' | 'deliverable' | 'quotation' | 'document';
+export type ApprovalPurpose = 'general' | 'concept' | 'caption' | 'artwork' | 'final_creative' | 'final_publish' | 'publishing' | 'milestone' | 'deliverable' | 'quotation' | 'document';
 export type DeadlineRule =
   | { kind: 'none' }
   | { kind: 'fixed'; at: string }
@@ -30,6 +30,7 @@ export const PURPOSES: Array<{ id: ApprovalPurpose; label: string; publishing?: 
   { id: 'caption', label: 'Caption' },
   { id: 'artwork', label: 'Artwork' },
   { id: 'final_creative', label: 'Final creative' },
+  { id: 'final_publish', label: 'Final creative & auto-publish', publishing: true },
   { id: 'publishing', label: 'Publishing / auto-post', publishing: true },
   { id: 'milestone', label: 'Project milestone' },
   { id: 'deliverable', label: 'Deliverable' },
@@ -50,6 +51,8 @@ export const studioHref = (a: Pick<Approval, 'recordType' | 'recordId' | 'task'>
 /** Open decisions block the steps after them; decided or withdrawn ones do not. */
 export const OPEN_STATES: ApprovalState[] = ['planned', 'active', 'changes', 'rejected', 'attention'];
 export const isPublishing = (purpose: string) => purpose === 'publishing';
+/** One decision covers final artwork, caption, destination and the planned time; it schedules once everything is ready. */
+export const isFinalPublish = (purpose: string) => purpose === 'final_publish';
 
 export function cleanPurpose(value: unknown): ApprovalPurpose {
   return PURPOSES.some((p) => p.id === value) ? (value as ApprovalPurpose) : 'general';
