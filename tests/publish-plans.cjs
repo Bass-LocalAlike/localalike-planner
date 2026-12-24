@@ -194,6 +194,12 @@ const jobs=(status)=>sql.prepare("SELECT id,platform,status,payload_json FROM st
  accessError='';
  await service.evaluateContentPlans('P1','system');
  assert.equal(jobs('ready').length,2);
+ // 18b. An existing manual post with a past time gets no schedule state and no notices.
+ setDest([...getDest(),{...fb(),id:'manual',pageId:'',autoPublish:undefined,plannedAt:now-2*HOUR}]);
+ await service.evaluateContentPlans('P1','system',{sweep:true});
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM studio_plan_state WHERE destination_id='manual'").get().n,0);
+ assert.equal(getDest().find(d=>d.id==='manual').missedAt,undefined);
+ setDest(getDest().filter(d=>d.id!=='manual'));
  // 19. Cancelling the publication withdraws the queued job; the plan and history stay.
  patchDest('fb',{planCancelled:true});
  await service.evaluateContentPlans('P1','maker@example.test');

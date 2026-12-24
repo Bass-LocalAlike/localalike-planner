@@ -191,7 +191,8 @@ export const bangkok=(at:number)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asi
 
 async function saveState(ctx:PlanContext,d:Destination,e:PlanEvaluation){
  const db=await planDb();
- if(!e.status){await db.prepare('DELETE FROM studio_plan_state WHERE content_id=? AND destination_id=?').bind(ctx.content,d.id).run();return;}
+ // Only auto-publish plans get saved state (calendar status and deadline notices). Existing manual posts are untouched.
+ if(!e.status||!d.autoPublish){await db.prepare('DELETE FROM studio_plan_state WHERE content_id=? AND destination_id=?').bind(ctx.content,d.id).run();return;}
  await db.prepare(`INSERT INTO studio_plan_state(content_id,destination_id,platform,at,status,done,total,blockers,owners,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)
   ON CONFLICT(content_id,destination_id) DO UPDATE SET platform=excluded.platform,at=excluded.at,status=excluded.status,done=excluded.done,total=excluded.total,blockers=excluded.blockers,owners=excluded.owners,updated_at=excluded.updated_at`)
   .bind(ctx.content,d.id,d.channel.toLowerCase(),d.plannedAt||0,e.status,e.progress.done,e.progress.total,JSON.stringify(e.blockers.slice(0,12)),JSON.stringify(owners(ctx,d,e)),Date.now()).run();

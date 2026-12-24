@@ -1,7 +1,8 @@
 'use client';
 // What the approver of a "Final creative & auto-publish" step decides on: the exact package per destination.
 import {useState} from 'react';
-import {AlertTriangle,Check,ChevronLeft,ChevronRight,CircleDashed} from 'lucide-react';
+import {AlertTriangle,Check,CircleDashed} from 'lucide-react';
+import {ChevronLeft,ChevronRight} from '@/components/ui/chevron';
 import {Network} from './post-card';
 import {planDate,usePublishPlans,type PlanRow} from './publish-schedule';
 import './publish-schedule.css';
