@@ -1,7 +1,7 @@
 // The visitor's own page: their bookings in one list, one booking in full, and saved details. Pure rendering.
 import { communityPhoto } from "./photo";
 import { eligible, isCancelled, today, validDay } from "./requests";
-import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, image, layout, link, optionText, pages, price, safeImage, type RenderContext } from "./render";
+import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, image, layout, link, optionText, pages, price, safeImage, words, type RenderContext } from "./render";
 import type { pageWindow } from "../list-pager";
 import { canRemove, type Details, type TravellerTrip } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
@@ -61,7 +61,7 @@ type Tone = "good" | "wait" | "off";
 type Step = [en: string, th: string];
 
 export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
-  const t = (en: string, th: string) => (ctx.thai ? th : en),
+  const t = words(ctx),
     activeLang = ctx.lang || (ctx.thai ? "th" : "en"),
     lang = activeLang !== "en" ? `&lang=${activeLang}` : "",
     tabUrl = (tab: string) => `${MY_TRIPS}?view=${tab}${lang}`,

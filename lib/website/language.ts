@@ -512,9 +512,11 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
     const safe = (found: string) => found.replace(/&(?!amp;)/g, "&amp;");
     const whole = known(plain);
     if (whole !== undefined) return safe(whole);
-    const numbers = plain.match(/\d[\d,]*/g);
-    if (numbers) {
-      const pattern = known(plain.replace(/\d[\d,]*/g, "#"));
+    // "#" stands for a number; a rate such as 7.5% counts as one.
+    for (const number of [/\d[\d,]*/g, /\d[\d,]*(?:\.\d+)?/g]) {
+      const numbers = plain.match(number);
+      if (!numbers) break;
+      const pattern = known(plain.replace(number, "#"));
       if (pattern !== undefined) { let at = 0; return safe(pattern.replace(/#/g, () => numbers[at++] ?? "")); }
     }
     const copy = contentText(text, lang);

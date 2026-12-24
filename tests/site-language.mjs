@@ -243,3 +243,20 @@ assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.i
   assert.ok(phrases.includes("Invite friends, earn points") && phrases.includes("How would you like to travel?") && phrases.length > 50);
   for (const code of LANGUAGE_CODES) if (code !== "en") { const shown = menu(code); assert.deepEqual(phrases.filter(text => shown.has(text)), [], code + " menu left in English"); }
 }
+// A short label may be the same word in both languages ("Find booking" in Danish). Every sentence of the account pages (member, My trips, traveller form) reads in the visitor's language, whatever numbers it holds.
+{
+  const { readFileSync } = await import("node:fs"), { localize } = await import("../lib/website/language.ts");
+  const said = new Set();
+  for (const file of ["member", "my-trips", "traveller-form"]) {
+    const code = readFileSync(new URL("../lib/website/" + file + ".ts", import.meta.url), "utf8"), TH = "[^\"`]*[\u0e01-\u0e3a\u0e40-\u0e7f][^\"`]*";
+    for (const m of code.matchAll(new RegExp("([\"`])([^\"`]+)\\1, [\"`]" + TH + "[\"`]", "g"))) said.add(m[2]);
+    for (const m of code.matchAll(new RegExp("th \\? \"" + TH + "\" : \"([^\"]+)\"", "g"))) said.add(m[1]);
+  }
+  const sentences = [...said].map(text => text.replace(/\$\{(?:price|baht)\([^{}]*\)\}/g, "฿1,500").replace(/\$\{pct\([^{}]*\)\}/g, "7.5%").replace(/\$\{[^{}]*\}/g, "12")).filter(text => /[a-z] .*[a-z]/i.test(text) && !/[\u0e01-\u0e3a]/.test(text));
+  assert.ok(sentences.length > 150 && sentences.some(text => text.includes("7.5%")) && sentences.includes("My enquiries"));
+  sentences.push("Coupon or points", "Coupon code", "Use my points", "That coupon can't be used on this booking. Check the code or remove it. Nothing has been charged.");
+  for (const code of LANGUAGE_CODES) if (code !== "en" && code !== "th") {
+    assert.deepEqual(sentences.filter(text => localize(text, code) === text && text.length > 20), [], code + " account pages left in English");
+    for (const text of sentences) if (/\d/.test(text)) assert.deepEqual(localize(text, code).match(/\d[\d,.]*\d|\d/g), text.match(/\d[\d,.]*\d|\d/g), code + " numbers in: " + text);
+  }
+}
