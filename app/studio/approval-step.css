@@ -67,9 +67,9 @@
 }
 
 /* Review panel: shown at the top of the record's Tasks tab, record content stays one tab away */
-.approval-review{display:grid;gap:10px;margin:0 0 12px;padding:14px 16px 0;border:1px solid #f3dca5;border-radius:14px;background:linear-gradient(#fffbf1,var(--background) 70%)}
+.approval-review{display:grid;gap:10px;margin:0 0 12px;padding:14px 16px 0;border:1px solid var(--warning-border);border-radius:14px;background:var(--warning-soft);color:var(--foreground)}
 .approval-review>header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.approval-review>header small{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#8a5a00}
+.approval-review>header small{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--warning)}
 .approval-review h4{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:16px}
 .approval-review dl{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;font-size:13px}
 .approval-review dl div{display:grid;gap:1px}
@@ -87,3 +87,7 @@
 .approval-decision{position:sticky;bottom:0;display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--background);border-radius:0 0 14px 14px}
 .approval-review:not(:has(.approval-decision)){padding-bottom:14px}
 @media(max-width:600px){.approval-decision{grid-template-columns:1fr 1fr 1fr}.approval-decision button{min-height:44px;padding-inline:6px;font-size:13px}.approval-history li{grid-template-columns:1fr}}
+
+/* The decision opens inside its own task card, not in a separate area above the timeline. */
+.approval-review.in-card{margin:8px 0 0;border-radius:12px}
+.approval-review.in-card>header h4{font-size:15px}

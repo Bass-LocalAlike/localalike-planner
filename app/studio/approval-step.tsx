@@ -122,7 +122,7 @@ export function ApprovalStepInfo({approval,tasks,me,canManage,onReview,onAction}
 }
 
 /** Decision panel in the same record popup: the approver sees the record itself, not a copy. */
-export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCreative}:{approval:ApprovalRecord;events:ApprovalEvent[];tasks:StepTask[];me:string;onClose:()=>void;onDone:()=>void;onOpenCreative?:()=>void}){
+export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCreative,inCard=false}:{approval:ApprovalRecord;events:ApprovalEvent[];tasks:StepTask[];me:string;onClose:()=>void;onDone:()=>void;onOpenCreative?:()=>void;inCard?:boolean}){
  const [feedback,setFeedback]=useState(''),[revise,setRevise]=useState<string[]>([]),[mode,setMode]=useState<'approve'|'changes'|'reject'|''>(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const canDecide=approval.state==='active'&&approval.approver.toLowerCase()===me.toLowerCase();
  const prereq=approval.effectivePrerequisites.map(id=>tasks.find(t=>t.id===id)).filter((t):t is StepTask=>!!t);
@@ -135,8 +135,8 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
  };
  const panel=useRef<HTMLElement>(null);
  // Review opens from a card further down the timeline: bring the panel into view so the tap visibly does something.
- useEffect(()=>{panel.current?.scrollIntoView({block:'start',behavior:'smooth'});panel.current?.focus({preventScroll:true});},[approval.task]);
- return <section ref={panel} tabIndex={-1} className="approval-review" aria-label={'Approval: '+approval.title}>
+ useEffect(()=>{panel.current?.scrollIntoView({block:inCard?'center':'start',behavior:'smooth'});panel.current?.focus({preventScroll:true});},[approval.task,inCard]);
+ return <section ref={panel} tabIndex={-1} className={"approval-review"+(inCard?" in-card":"")} aria-label={'Approval: '+approval.title}>
   <header><div><small>{canDecide?'Approval required':stateLabel(approval,approval.progress)}</small><h4><ShieldCheck size={17}/>{approval.title}</h4></div><Button type="button" variant="ghost" size="icon" aria-label="Close approval" onClick={onClose}><X size={16}/></Button></header>
   <dl><div><dt>Requested by</dt><dd>{approval.requesterName}</dd></div><div><dt>Approver</dt><dd>{approval.approverName}</dd></div>{approval.dueAt&&<div><dt>Deadline</dt><dd>{bangkok(approval.dueAt)} ICT</dd></div>}{approval.round>1&&<div><dt>Round</dt><dd>{approval.round}</dd></div>}</dl>
   {approval.message&&<p className="approval-message">{approval.message}</p>}

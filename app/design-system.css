@@ -1230,3 +1230,12 @@ html:has(.company-shell) body[data-scroll-locked][data-scroll-locked] {margin-ri
 .company-shell .meta-head-actions>span {min-width:118px;text-align:right;font-variant-numeric:tabular-nums}
 .company-shell .meta-filters label {min-width:0}
 .company-shell .meta-filters button {width:100%;min-width:0}
+
+/* Every popup blurs what is behind it, so the popup reads as the one thing in focus. */
+:is([data-slot=dialog-overlay],[data-slot=alert-dialog-overlay],[data-slot=sheet-overlay],[data-slot=drawer-overlay],.cm-sheet-backdrop,.company-search-dismiss,.company-mobile-backdrop){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+@media (prefers-reduced-transparency:reduce){:is([data-slot=dialog-overlay],[data-slot=alert-dialog-overlay],[data-slot=sheet-overlay],[data-slot=drawer-overlay],.cm-sheet-backdrop,.company-search-dismiss,.company-mobile-backdrop){-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Assign work controls open the shared request popup; they keep the look of the links they replaced. */
+button.project-assign-link{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:550;color:var(--primary);cursor:pointer}
+button.project-assign-link:hover{text-decoration:underline;text-underline-offset:3px}
+.assign-work-toast{position:fixed;left:50%;bottom:88px;z-index:80;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:10px 16px;border-radius:10px;background:var(--foreground);color:var(--background);font-size:13px;box-shadow:0 8px 24px rgb(0 0 0/.18)}

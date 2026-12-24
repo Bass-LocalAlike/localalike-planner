@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {FolderOpen,LayoutGrid,List,Plus,Search,Settings2,Store,TicketsPlane} from 'lucide-react';
+import {CalendarRange,FolderOpen,LayoutGrid,List,Plus,Search,Settings2,Store,TicketsPlane} from 'lucide-react';
 import {toast} from 'sonner';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -14,7 +14,7 @@ type Category={id:string;name:string;order:number;parent?:string;department?:str
 type Folder={id:string;name:string;icon?:string;projects:Entry[];href:string;kind?:ProjectKind;category?:Category};
 
 /** Each department's own projects, by category: folders or one list. A folder opens the category's project popup; a project opens its Studio. */
-export default function ProjectsHome({department,entries,loading,error,onOpenCategory,onOpenProject,onChanged}:{department:string;entries:Entry[];loading:boolean;error:string;onOpenCategory:(id:string)=>void;onOpenProject:(entry:Entry)=>void;onChanged:()=>void}){
+export default function ProjectsHome({department,entries,loading,error,onOpenCategory,onOpenProject,onChanged,onAddProject,onStudio}:{department:string;entries:Entry[];loading:boolean;error:string;onOpenCategory:(id:string)=>void;onOpenProject:(entry:Entry)=>void;onChanged:()=>void;onAddProject?:()=>void;onStudio:()=>void}){
  const [view,setView]=useState<'folders'|'list'>(()=>{try{return localStorage.getItem('projects-home-view')==='list'?'list':'folders';}catch{return 'folders';}});
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(''),[showAll,setShowAll]=useState(false);
  const [catalog,setCatalog]=useState<{revision:number;categories:Category[]}|null>(null),[rights,setRights]=useState({canAdd:false,canManage:false});
@@ -51,7 +51,8 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
    <div><h2 id="projects-home-title">{department} projects</h2><p>Every project {department} leads, by category. Open a category to choose a project and work in its Studio.</p></div>
    <div className="projects-home-actions">
     {rights.canAdd&&<Button variant="outline" onClick={()=>setEditing('new')}><Plus/>New category</Button>}
-    <div className="projects-home-switch" role="group" aria-label="View"><button type="button" aria-pressed={view==='folders'} onClick={()=>setView('folders')}><LayoutGrid aria-hidden="true"/>Folders</button><button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')}><List aria-hidden="true"/>List</button></div>
+    {onAddProject&&<Button onClick={onAddProject}><Plus/>Add project</Button>}
+    <div className="projects-home-switch" role="group" aria-label="View"><button type="button" aria-pressed={view==='folders'} onClick={()=>setView('folders')}><LayoutGrid aria-hidden="true"/>Folders</button><button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')}><List aria-hidden="true"/>List</button><button type="button" title="Every project on the Studio calendar" onClick={onStudio}><CalendarRange aria-hidden="true"/>Studio</button></div>
    </div>
   </header>
   <div className="projects-home-tools">
@@ -64,7 +65,7 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
    {folders.map(f=>{const live=visible(f.projects).length;return <article key={f.id} className="projects-home-folder">
     <button type="button" className="projects-home-folder-open" onClick={()=>openFolder(f)}>
      <span className="projects-home-icon">{f.kind==='Exhibitions'?<Store aria-hidden="true"/>:f.kind==='Join-Tour'?<TicketsPlane aria-hidden="true"/>:f.id==='none'?<FolderOpen aria-hidden="true"/>:<CategoryIcon icon={f.icon}/>}</span>
-     <strong>{f.name}</strong>
+     <strong title={f.name}>{f.name}</strong>
      <small>{live} {showAll?'':'ongoing · '}{showAll?(live===1?'project':'projects'):f.projects.length+' in all'}</small>
     </button>
     {f.category&&rights.canManage&&<button type="button" className="projects-home-folder-settings" aria-label={'Category settings for '+f.name} title="Category settings" onClick={()=>setEditing(f.category!)}><Settings2 aria-hidden="true"/></button>}
