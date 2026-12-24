@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Website menus in every language, account pages and search bar · 24 December 2026
+
+- **Released 24 Dec 2026:** PR #536, main `00781348`, Worker version `91673420-1a51-4e11-9abf-880a21ee5c9e` at 100% (Workers Builds candidate, bindings identical to the version it replaced). Rollback: `e221b0e8-7b57-4456-ae39-a7ec417845b7`.
+  - Main and account menu wording is in `lib/website/languages/*.json`, `translations-more.ts` and the Thai list in `language.ts`. New menu text needs all of them: `tests/site-language.mjs` fails if a menu phrase stays in English.
+  - Account pages have no side menu on computers; `.member-nav` is a drop-down shown only where `.acct-panel` is not (touch, or 1080px and narrower).
+  - Checked live: every menu in th, de, fr, ja, ru and ar, the search bar and the invite page. Not checked in Safari or on a real phone; translations are not reviewed by native speakers.
+
 ## Conditional auto-publishing · 24 December 2026
 
 - **Released 24 Dec 2026:** PR #537, main `bc20ef9f`, Worker version `e221b0e8-7b57-4456-ae39-a7ec417845b7` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `eab4c2d1-cd37-4b89-b7be-0a5a1094db4f`. Scheduler Worker `localalike-planner` redeployed with `wrangler deploy` (crons unchanged) as `09fc5369-f9e3-4fcf-93a0-d7cdb9d14688`; rollback `cceeef01-2606-4728-9f17-1b32926d739a`.

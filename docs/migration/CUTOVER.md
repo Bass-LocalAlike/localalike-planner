@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Website menus in every language, account pages and search bar · 24 December 2026
+
+PR #536 went live as Worker version `91673420-1a51-4e11-9abf-880a21ee5c9e` (Workers Builds candidate) from main `007813488b910731208f8bd330178fef91278f60`, straight to 100%. Rollback: `npx wrangler versions deploy "e221b0e8-7b57-4456-ae39-a7ec417845b7@100%" --config cloudflare/wrangler.web.jsonc`. No database, DNS or access changes.
+
 ## Conditional auto-publishing · 24 December 2026
 
 PR #537 went live as Worker version `e221b0e8-7b57-4456-ae39-a7ec417845b7` (Workers Builds candidate) from main `bc20ef9fd382e7b86cf01ba2862af7bcb13924e4`: 0% with an override-header check, then 100%. Rollback: `npx wrangler versions deploy "eab4c2d1-cd37-4b89-b7be-0a5a1094db4f@100%" --config cloudflare/wrangler.web.jsonc`. Scheduler Worker `localalike-planner` deployed as `09fc5369-f9e3-4fcf-93a0-d7cdb9d14688` (crons unchanged); rollback `npx wrangler versions deploy "cceeef01-2606-4728-9f17-1b32926d739a@100%" --config cloudflare/wrangler.database-bridge.jsonc`. New D1 tables are created on first use; no migration was run.
