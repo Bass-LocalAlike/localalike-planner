@@ -3,7 +3,6 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
 import {Paperclip,Camera,X,Send,Save,AlertCircle} from 'lucide-react';
-import {ChevronDown} from '@/components/ui/chevron';
 import {ACCEPTANCE_DEPARTMENTS} from '@/lib/assignments/head-policy';
 import {REQUEST_TYPES,requestType} from '@/lib/assignments/request-types';
 import type {Department} from '@/lib/assignments/model';
@@ -35,7 +34,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
   if(draft)return fromRequest(draft,actorEmail);if(start.again)return fromRequest(start.again,actorEmail,true);
   const f=blank(actorEmail);if(start.department)f.department=start.department;if(start.source){f.sourceKind=start.source.system+'|'+start.source.kind;f.sourceId=start.source.id;}if(start.title)f.title=start.title;return f;
  },[]);// eslint-disable-line react-hooks/exhaustive-deps
- const [form,setForm]=useState<Form>(initial),[recovered,setRecovered]=useState(false),[files,setFiles]=useState<File[]>([]),[fileError,setFileError]=useState(''),[canUpload,setCanUpload]=useState<boolean|null>(null),[more,setMore]=useState(false),[busy,setBusy]=useState<''|'draft'|'send'>(''),[error,setError]=useState(''),[confirmClose,setConfirmClose]=useState(false),[templates,setTemplates]=useState<Template[]>([]),[drag,setDrag]=useState(false);
+ const [form,setForm]=useState<Form>(initial),[recovered,setRecovered]=useState(false),[files,setFiles]=useState<File[]>([]),[fileError,setFileError]=useState(''),[canUpload,setCanUpload]=useState<boolean|null>(null),[tab,setTab]=useState<'request'|'files'|'more'>('request'),[busy,setBusy]=useState<''|'draft'|'send'>(''),[error,setError]=useState(''),[confirmClose,setConfirmClose]=useState(false),[templates,setTemplates]=useState<Template[]>([]),[drag,setDrag]=useState(false);
  const saved=useRef<{id:string;revision:number;stored:string}|null>(draft?{id:draft.id,revision:draft.revision,stored:JSON.stringify(fromRequest(draft,actorEmail))}:null),composeId=useRef(draft?.id||newId()),steps=useRef<Record<string,SaveBody>>({}),lastTemplate=useRef(requestType(initial.type)?.template||''),deptTouched=useRef(!!initial.department),fileInput=useRef<HTMLInputElement>(null),cameraInput=useRef<HTMLInputElement>(null);
  const type=requestType(form.type),dirty=JSON.stringify(form)!==JSON.stringify(initial)||files.length>0;
  useEffect(()=>{void uploadsEnabled().then(setCanUpload);try{setTemplates(JSON.parse(localStorage.getItem(templatesKey)||'[]'));}catch{}
@@ -54,6 +53,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
  async function step(name:string,make:()=>SaveBody){const body=steps.current[name]??=make();const result=await saveRequest(actorEmail,body);delete steps.current[name];return result;}
  async function persist(send:boolean){
   if(busy)return;if(!form.title.trim()||!form.department){setError('Add a title and choose a department before saving.');return;}
+  if(send&&missing.length)setTab('request');
   if(send&&(missing.length||routing)){setError(missing.length?'Add '+missing.join(', ')+' before sending.':routing);return;}
   setBusy(send?'send':'draft');setError('');
   try{
@@ -69,14 +69,17 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
  }
  function requestClose(){if(busy)return;if(dirty&&!confirmClose){setConfirmClose(true);return;}try{localStorage.removeItem(recoveryKey);}catch{}onClose();}
  function saveTemplate(){const name=prompt('Template name',form.title||type?.label||'My request');if(!name)return;const {requestedDate:_d,recipient:_r,...rest}=form;const next=[...templates.filter(t=>t.name!==name),{name:name.slice(0,60),form:rest}].slice(-20);setTemplates(next);try{localStorage.setItem(templatesKey,JSON.stringify(next));}catch{}}
- const groups=[...new Set(REQUEST_TYPES.map(t=>t.group))];
+ const deptTypes=REQUEST_TYPES.filter(t=>t.department===form.department||!t.department||t.id===form.type);
+ const tabs:[typeof tab,string][]=[['request','Request'],['files','Attachments'+(files.length?' · '+files.length:'')],['more','More options']];
  return <RecordPopup onClose={requestClose} className="studio-task-editor request-popup request-compose" aria-describedby={undefined} onPaste={e=>{const pasted=Array.from(e.clipboardData.files);if(pasted.length){e.preventDefault();addFiles(pasted);}}} onEscapeKeyDown={e=>{if(busy){e.preventDefault();}}}>
   <RecordPopupHeader><DialogTitle>{draft?'Edit draft':'New request'}</DialogTitle><DialogDescription className="sr-only">Send a request to another department</DialogDescription></RecordPopupHeader>
+  <nav className="studio-detail-tabs popup-nav popup-nav-secondary popup-nav-local request-tabs" aria-label="Request sections">{tabs.map(([id,label])=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
   <div className="studio-editor-scroll request-form" onDragOver={e=>{if(canUpload&&e.dataTransfer.types.includes('Files')){e.preventDefault();setDrag(true);}}} onDragLeave={()=>setDrag(false)} onDrop={e=>{if(!canUpload)return;e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files);}}>
    {recovered&&<p className="request-banner" role="status">We restored what you were typing.<button type="button" onClick={()=>{setForm(initial);setRecovered(false);try{localStorage.removeItem(recoveryKey);}catch{}}}>Start over</button></p>}
-   <fieldset disabled={!!busy} className="request-grid">
-    <label>Request type<select autoFocus={!draft&&!start.again} value={form.type} onChange={e=>chooseType(e.target.value)}><option value="">Choose a type</option>{groups.map(g=><optgroup key={g} label={g}>{REQUEST_TYPES.filter(t=>t.group===g).map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</optgroup>)}</select></label>
-    <label>Send to department<select value={form.department} disabled={!!draft} onChange={e=>{deptTouched.current=true;setForm(f=>({...f,department:e.target.value as Department,recipient:''}));}}><option value="">Choose a department</option>{ACCEPTANCE_DEPARTMENTS.map(d=><option key={d.id} value={d.id}>{d.label}{type?.department===d.id?' · suggested':''}</option>)}</select></label>
+   <fieldset disabled={!!busy} className="request-grid" hidden={tab!=='request'}>
+    <label>Send to department<select autoFocus={!draft&&!start.again&&!start.department} value={form.department} disabled={!!draft} onChange={e=>{const department=e.target.value as Department;deptTouched.current=true;setForm(f=>({...f,department,recipient:''}));if(form.type&&requestType(form.type)?.department&&requestType(form.type)?.department!==department)chooseType('');}}><option value="">Choose a department</option>{ACCEPTANCE_DEPARTMENTS.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
+    {/* Types follow the chosen department; Other (a general request) is always available. */}
+    <label>Request type<select autoFocus={!draft&&!start.again&&!!start.department} value={form.type} disabled={!form.department} onChange={e=>chooseType(e.target.value)}><option value="">{form.department?'Choose a type':'Choose a department first'}</option>{deptTypes.map(t=><option key={t.id} value={t.id}>{t.department?t.label:'Other'}</option>)}</select></label>
     <label className="span-2">Request title<input autoFocus={!!draft||!!start.again} maxLength={200} value={form.title} placeholder="What do you need?" onChange={e=>set('title',e.target.value)}/></label>
     <label className="span-2">Request details<textarea maxLength={4000} rows={6} value={form.details} placeholder="Describe what you need, who it is for and what “done” looks like." onChange={e=>set('details',e.target.value)}/></label>
     {type?.fields.map(field=><label key={field.key}>{field.label}{field.options?<select value={form.fields[field.key]||''} onChange={e=>set('fields',{...form.fields,[field.key]:e.target.value})}><option value="">Not set</option>{field.options.map(o=><option key={o}>{o}</option>)}</select>:<input maxLength={300} value={form.fields[field.key]||''} placeholder={field.placeholder} onChange={e=>set('fields',{...form.fields,[field.key]:e.target.value})}/>}</label>)}
@@ -86,7 +89,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
     <label>Responsible person<select value={form.recipient} disabled={!form.department} onChange={e=>set('recipient',e.target.value)}><option value="">Department routing</option>{owners.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label>
     {form.sourceKind&&<label className="span-2">Record ID<input maxLength={180} value={form.sourceId} disabled={!!draft} placeholder="The existing record ID, e.g. PRJ-0012" onChange={e=>set('sourceId',e.target.value)}/></label>}
    </fieldset>
-   <section className={'request-drop'+(drag?' is-dragging':'')} aria-label="Attachments">
+   <section className={'request-drop'+(drag?' is-dragging':'')} aria-label="Attachments" hidden={tab!=='files'}>
     {canUpload===false?<p className="request-muted"><Paperclip size={15}/>Attachments are not available yet. Paste links in the details instead.</p>:<>
      <div className="request-drop-target"><Paperclip size={16}/><span>Drop files here, paste a screenshot, or</span><button type="button" disabled={!!busy||!canUpload} onClick={()=>fileInput.current?.click()}>upload</button><button type="button" className="request-camera" disabled={!!busy||!canUpload} onClick={()=>cameraInput.current?.click()}><Camera size={15}/>Take photo</button></div>
      <input ref={fileInput} hidden type="file" multiple accept={FILE_TYPES} onChange={e=>{addFiles(e.target.files);e.target.value='';}}/><input ref={cameraInput} hidden type="file" accept="image/*" capture="environment" onChange={e=>{addFiles(e.target.files);e.target.value='';}}/>
@@ -94,9 +97,8 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
      {fileError&&<p className="request-error" role="alert">{fileError}</p>}
     </>}
    </section>
-   <section className="request-more">
-    <button type="button" className="request-more-toggle" aria-expanded={more} onClick={()=>setMore(v=>!v)}>Additional options<ChevronDown size={16}/></button>
-    {more&&<fieldset disabled={!!busy} className="request-grid">
+   <section className="request-more" hidden={tab!=='more'}>
+    {<fieldset disabled={!!busy} className="request-grid">
      <label className="span-2">Background and references<textarea maxLength={4000} rows={3} value={form.background} onChange={e=>set('background',e.target.value)}/></label>
      <label>Requested by<select value={form.requester==='self'?'self':'other'} onChange={e=>set('requester',e.target.value==='self'?'self':'')}><option value="self">Me</option><option value="other">Someone else</option></select></label>
      {form.requester!=='self'&&<label>Their company email<input type="email" value={form.requester} onChange={e=>set('requester',e.target.value)}/></label>}

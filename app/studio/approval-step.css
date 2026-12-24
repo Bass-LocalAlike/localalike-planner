@@ -89,5 +89,7 @@
 @media(max-width:600px){.approval-decision{grid-template-columns:1fr 1fr 1fr}.approval-decision button{min-height:44px;padding-inline:6px;font-size:13px}.approval-history li{grid-template-columns:1fr}}
 
 /* The decision opens inside its own task card, not in a separate area above the timeline. */
-.approval-review.in-card{margin:8px 0 0;border-radius:12px}
+.approval-review.in-card{margin:6px 0 0;padding:0;border:0;border-radius:0;background:transparent}
+.approval-review.in-card:not(:has(.approval-decision)){padding-bottom:0}
+.approval-review.in-card .approval-decision{margin:0;padding:12px 0 4px;border-top:1px solid var(--warning-border);border-radius:0;background:var(--warning-soft)}
 .approval-review.in-card>header h4{font-size:15px}
