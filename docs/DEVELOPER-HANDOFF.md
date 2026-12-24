@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Member and promotions programme · 24 December 2026
+
+- **Released 24 Dec 2026:** PR #526, main `089e3ca7`, Worker version `1ad4e0d4-f52e-4c06-9875-8b3615f04350` at 100% (Workers Builds candidate, tested at 0% through `www2.localalike.com` with the `Cloudflare-Workers-Version-Overrides` header). Rollback: `948062b1-2c57-4ae6-b07a-1fa120bd0fb2`.
+- Contents: key categories in each department's menu; website mega menus, account dropdown and the Marketing Promotions page; one coupon plus points at checkout; earning points, missions and member pages; the affiliate program. Spec and rules: `docs/MEMBER-PROMOTIONS.md`. Tests: `node tests/promotions.cjs`.
+- New D1 tables `promo_*` are created on first use (`oncePerDatabase`); no migration step.
+- Affiliate payouts are a prepared list only. The site moves no money, stores no bank details and sends no emails.
+- Not yet checked after release: the back-office Affiliates tab on screen, and a signed-in customer flow on the live site.
+
 ## People status, Work hub adding, project departments and important dates · 24 December 2026
 
 - **Released 24 Dec 2026:** PR #524, main `70b3ce3f`, Worker version `948062b1-2c57-4ae6-b07a-1fa120bd0fb2` at 100% (Workers Builds candidate; bindings, compatibility date and flags identical to live). Rollback: `71dfe65d-cf75-4128-83c8-fb083ad54224`.
