@@ -2,6 +2,7 @@
 import { ExternalLink } from "lucide-react";
 import ProgramPicker from '@/app/programs/picker';
 import {WebsiteSource} from '@/app/website/source';
+import { showProjectResult, type ProjectResult } from '@/app/website/project-notice';
 import { useState, useEffect, useRef } from "react";
 import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/list-pager";
@@ -98,11 +99,9 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
                 msg("");
                 try {
                   const r = await fetch(path, { method: "POST", body: form });
-                  if (!r.ok)
-                    throw Error(
-                      ((await r.json()) as { error?: string }).error ||
-                        "Save failed",
-                    );
+                  const saved = (await r.json().catch(() => ({}))) as { error?: string; project?: ProjectResult };
+                  if (!r.ok) throw Error(saved.error || "Save failed");
+                  if (action === "accept") showProjectResult(saved.project);
                   await load();
                   refresh();
                   msg(

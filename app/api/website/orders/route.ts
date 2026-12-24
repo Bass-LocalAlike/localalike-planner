@@ -6,6 +6,8 @@ import { ContentError } from "@/lib/website/model";
 import { listOrders, pageOrders, updateHandling, type Order } from "@/lib/website/orders";
 import { paymentStatus } from "@/lib/website/payment-keys";
 import { readTravellers } from "@/lib/website/travellers";
+import { callStudio } from "@/lib/studio/server";
+import { mayCreateProjects, projectForOrder } from "@/lib/projects/trip-auto";
 
 const headers = { "Cache-Control": "no-store" };
 /** Bookings hold customer contact details and payments, so they have their own permission. */
@@ -50,7 +52,12 @@ export async function POST(request: Request) {
     const body=JSON.parse(text)
     if(body.action==="accept"){
       if(!(await pageAccess(user.email,"sales.pipeline")).edit)throw new ContentError("Pipeline edit access required.",403)
-      return NextResponse.json({booking:await acceptOrder(user.email,body.id)},{headers})
+      const booking=await acceptOrder(user.email,body.id)
+      // The order's Project (Standard trip, switch on) or its join-tour departure. Never blocks the Sales booking.
+      const order=(await listOrders(1,body.id))[0]
+      const project=!order?{skipped:"Order not found."}:!(await mayCreateProjects(user.email))?{skipped:"Your account cannot create Projects, so none was created."}
+        :await projectForOrder({id:order.id,tripSlug:order.tripSlug,tripTitle:order.tripTitle,travelDate:order.travelDate,quantity:order.quantity,customerName:order.customerName},user.email,(b)=>callStudio(b,1))
+      return NextResponse.json({booking,project},{headers})
     }
     return NextResponse.json({ order: await updateHandling(user.email, body) }, { headers });
   } catch (error) { return failure(error); }
