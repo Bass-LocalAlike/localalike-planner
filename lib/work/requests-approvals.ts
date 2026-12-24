@@ -9,12 +9,13 @@ const day=(iso:string|null|undefined)=>iso?new Intl.DateTimeFormat('en-CA',{time
 const href=(a:Pick<Approval,'recordType'|'recordId'|'task'>)=>'/studio?item='+encodeURIComponent((a.recordType==='Project'?'Project':'Planner')+':'+a.recordId)+'&tab=Tasks&approval='+encodeURIComponent(a.task);
 
 /** One approval step, from the approver's or the requester's side. Decided steps read as Completed so "Hide completed" tucks them away. */
-export function approvalWork(a:Approval,side:'approver'|'requester'):WorkItem{
+export function approvalWork(a:Approval,side:'approver'|'requester',deadline?:string):WorkItem{
  const decided=a.state==='approved'||a.state==='cancelled'||side==='approver'&&a.state==='rejected';
  const label=side==='approver'
   ?{active:'Needs your decision',planned:'Planned approval',changes:'Changes requested',rejected:'You rejected this',approved:'You approved this',cancelled:'Approval cancelled',attention:'Needs attention'}[a.state]
   :{active:'Waiting for '+(a.approverName||a.approver),planned:'Planned · '+(a.approverName||a.approver),changes:'Changes requested',rejected:'Rejected',approved:'Approved',cancelled:'Approval cancelled',attention:'Needs attention'}[a.state];
- const date=day(a.dueAt)||day(a.activatedAt)||day(a.createdAt);
+ // Studio edits the Tracker deadline independently of the initial review timer.
+ const date=deadline||day(a.dueAt);
  return {key:'approval:'+side+':'+a.task,kind:'work.approval',label,department:'marketing',title:a.title||a.task,status:decided?'Completed':label,approvalState:a.state,
   owner:side==='approver'?a.requesterName||a.requester:a.approverName||a.approver,ownerEmail:side==='approver'?a.requester:a.approver,
   responsibility:side==='approver'?'review':'execution',start:date,end:date,source:{system:'Marketing',table:'Tracker',id:a.task,href:href(a)}};
@@ -34,13 +35,14 @@ type Loaders={
  status:(r:ViewRequest)=>{label:string};finished:(r:ViewRequest)=>boolean;
  aiReviews:()=>Promise<WorkItem[]>;companyApprovals:()=>Promise<WorkItem[]>;
  /** The AI agent behind an approval step, when the step is AI work sent for approval. */
+ deadlineOf?:(task:string)=>string|undefined;
  agentOf?:(task:string)=>import('../workforce/model').ProfileId|undefined;
 };
 export async function readRequestsOrApprovals(scope:'requests'|'approvals',email:string,load:Loaders):Promise<WorkFeed>{
  const me=norm(email),items:WorkItem[]=[],sources:WorkSource[]=[];
  const accept=async(id:string,label:string,get:()=>Promise<WorkItem[]>)=>{try{const rows=await get();items.push(...rows);sources.push({id,label,state:'ready',count:rows.length});}catch{sources.push({id,label,state:'unavailable',count:0});}};
  let steps:Approval[]|null=null;const all=async()=>steps??=await load.approvals();
- const shown=(a:Approval,side:'approver'|'requester'):WorkItem=>{const agent=load.agentOf?.(a.task);return {...approvalWork(a,side),...(agent?{aiAgent:agent}:{})};};
+ const shown=(a:Approval,side:'approver'|'requester'):WorkItem=>{const agent=load.agentOf?.(a.task);return {...approvalWork(a,side,load.deadlineOf?.(a.task)),...(agent?{aiAgent:agent}:{})};};
  if(scope==='requests'){
   await accept('requests','Requests',async()=>(await load.requests()).requests.filter(r=>r.state!=='draft').map(r=>requestWork(r,load.status(r).label,load.finished(r))));
   await accept('approvals-sent','Approvals you asked for',async()=>(await all()).filter(a=>norm(a.requester)===me&&norm(a.approver)!==me).map(a=>shown(a,'requester')));

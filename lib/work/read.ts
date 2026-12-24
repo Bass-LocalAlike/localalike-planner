@@ -8,7 +8,7 @@ import {GET as master} from '@/app/api/sales-master/route';
 import {pageAccess} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import type {TeamIdentity} from '@/lib/team-directory';
-import type {Dataset} from '@/lib/studio/model';
+import {isoDate,value,type Dataset} from '@/lib/studio/model';
 import type {MasterTable} from '@/lib/sales-master/model';
 import {COMPANY_MODULES,COMPANY_PATHS} from '@/lib/company/modules';
 import {companyRecords} from '@/lib/company/store';
@@ -24,10 +24,25 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  const config=Object.prototype.hasOwnProperty.call(WORK_VIEWS,scope)?WORK_VIEWS[scope]:undefined;if(!config)throw Error('Unknown work view.');
  if(scope==='requests'||scope==='approvals'){
   const views=await import('@/lib/assignments/request-views');
+  const deadlines=new Map<string,string>();
   let agents=new Map<string,ProfileId>();
   return readRequestsOrApprovals(scope,email,{
    // AI work sent for approval gets its shared step first (recovery for work submitted before this ran).
-   approvals:async()=>{try{const {syncAiApprovals}=await import('@/lib/approvals/ai-sync');const tasks=await syncAiApprovals(await callStudio({action:'v4.studio',sheets:['Tracker'],currentUserEmail:email}) as unknown as Dataset);agents=new Map([...tasks.values()].map(t=>[t.id,t.profile]));}catch{/* Existing steps still load. */}return (await import('@/lib/approvals/store')).personApprovals(email);},
+   approvals:async()=>{
+    try{
+     const data=await callStudio({action:'v4.studio',sheets:['Tracker'],currentUserEmail:email}) as unknown as Dataset;
+     const tracker=data.tables?.Tracker;
+     if(tracker)for(const row of tracker.rows){
+      const deadline=isoDate(value(tracker,row,'Deadline'));
+      if(deadline)deadlines.set(row.id,deadline);
+     }
+     const {syncAiApprovals}=await import('@/lib/approvals/ai-sync');
+     const tasks=await syncAiApprovals(data);
+     agents=new Map([...tasks.values()].map(t=>[t.id,t.profile]));
+    }catch{/* Existing steps still load. */}
+    return (await import('@/lib/approvals/store')).personApprovals(email);
+   },
+   deadlineOf:task=>deadlines.get(task),
    agentOf:task=>agents.get(task),
    requests:async()=>(await import('@/lib/assignments/request-store')).listRequests(email,null) as unknown as Promise<{requests:import('@/lib/assignments/request-views').ViewRequest[];nextCursor:unknown}>,
    status:views.status,finished:views.finished,
