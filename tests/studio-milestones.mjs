@@ -9,6 +9,8 @@ assert.equal(windows.overlaps(entry,'2026-11-01','2026-11-30'),true);assert.equa
 const markers=model.milestoneEntries([entry]);assert.equal(markers.length,2);assert.equal(markers[0].milestones[0].label,'Booking closes');assert.equal(markers[1].dateField,'Start Date');assert.equal(markers[1].record,row);
 row.values[6]='2026-11-01';const same=model.milestoneEntries(model.entries(data));assert.equal(same.length,1);assert.equal(same[0].milestones.length,2);
 assert.equal(actions.attention(data,entry,'2026-12-01').ownLate,false);
-const pax=load('lib/studio/participants.ts',()=>model).participantProgress;
+const paxOf=load('lib/studio/participants.ts',()=>model).participantProgress;
+assert.equal(paxOf(data,entry),null,'projects show only their chosen KPI highlight, never the pax columns');
+const exhibitions={tables:{Exhibition:data.tables.Project}},pax=(_d,e)=>paxOf(exhibitions,{...e,source:'Exhibition'});
 assert.equal(pax(data,entry).percent,8/15*100);assert.equal(pax(data,entry).state,'2 more to minimum');row.values[9]='10';assert.equal(pax(data,entry).state,'Minimum reached');row.values[9]='15';assert.equal(pax(data,entry).state,'Full');row.values[9]='16';assert.equal(pax(data,entry).state,'Over capacity');row.values[7]='';row.values[8]='';assert.equal(pax(data,entry),null);row.values[7]='10';assert.equal(pax(data,entry).target,10);row.values[8]='5';assert.equal(pax(data,entry).invalid,true);
 console.log('PASS tour span plus independent milestones, range visibility, same-day grouping, shared record identity, past-date notices and participant targets');

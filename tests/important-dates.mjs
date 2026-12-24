@@ -23,6 +23,9 @@ assert.throws(()=>validateKpiHighlight({label:'Views',current:-1}),/0 or more/);
 const entry={source:'Project',record:{id:'PRJ-T1',row:2,values:[],kpiHighlight:{label:'Registrations',current:40,target:100,unit:''}}};
 const p=participantProgress({tables:{}},entry);
 assert.equal(p.label,'Registrations');assert.equal(Math.round(p.percent),40);assert.equal(p.state,'60 to target');
+const paxTable={schema:{headers:['Minimum Pax','Maximum Pax','Confirmed Pax']},rows:[]};
+const paxOnly={source:'Project',record:{id:'PRJ-T2',row:3,values:['10','20','0']}};
+assert.equal(participantProgress({tables:{Project:paxTable}},paxOnly),null,'a project with no chosen highlight shows tasks only, not the pax columns');
 
 const read=f=>fs.readFileSync(f,'utf8');
 assert.match(read('app/studio/record-editor.tsx'),/tour\.fields=\['Booking \/ CTA Link'\]/,'Join Tour details no longer default to fixed date and pax fields');
