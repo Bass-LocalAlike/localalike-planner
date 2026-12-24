@@ -90,6 +90,11 @@
 .company-favourite:hover {color:var(--foreground)}
 .company-favourite.saved>svg {fill:currentColor}
 .company-page-row:has(.company-favourite.saved)>.company-page-link>em,.company-page-row:hover>.company-page-link>em {visibility:hidden}
+/* One right-hand column for every trailing marker: section chevrons, favourite stars, unread dots and project counts
+   all centre 16px from the row's right edge. Rows may not grow wider than the menu, so counts are never clipped. */
+.company-nav-section ul>li {min-width:0}
+.company-page-link,.company-category-row>.company-page-link {position:relative;padding-right:36px}
+.company-page-link>em,.company-category-row>.company-page-link>em.company-category-count {position:absolute;right:16px;top:50%;translate:50% -50%;margin:0}
 .company-sidebar-foot {flex:none;display:grid;gap:8px;padding:12px;border-top:1px solid var(--border)}
 .company-sidebar-links {display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 2px}
 .company-sidebar-links>a {display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted-foreground);text-decoration:none}
@@ -168,6 +173,9 @@
  .company-nav-toggle,.company-nav-label {height:40px;font-size:13px}
  .company-page-link {min-height:44px;font-size:15px;padding-right:44px}
  .company-favourite {width:40px;height:40px;right:2px;opacity:.5}
+ .company-page-link>em,.company-category-row>.company-page-link>em.company-category-count {right:22px}
+ .company-page-link,.company-category-row>.company-page-link {padding-right:48px}
+ .company-navigation:not(.collapsed) .company-nav-section>h3>.company-nav-toggle {padding-right:16px}
  .company-search-results {top:8px}
  .company-shell>.workspace,.company-shell.sales-active>.sales-pipeline-page,.company-shell.sales-active>.itinerary-page,.company-shell.comments-active>.comments-page {margin-left:0!important;padding:calc(var(--company-header) + 16px) 16px 40px!important}
  .company-shell>.link-tracker-overlay {left:0!important;padding:16px!important}

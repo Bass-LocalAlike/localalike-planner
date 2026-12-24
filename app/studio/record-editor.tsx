@@ -379,7 +379,8 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
    const mine=isMyTask(read('Assigned Email'),read('Assigned To'),data.currentUser?.email||'',data.assigneeNames||[]);
    const deadline=dateLabel(row.rawDates?.Deadline||read('Deadline'))||'No deadline';
    const approval=approvalFor(row.id),approvalRow=!!(approval||row.approval);
-   const editTask=()=>toggleTask(row.id);
+   // An open approval review closes from the same expand control: the card has one close action, not two.
+     const editTask=()=>{if(approval&&reviewing===approval.task){setReviewing(null);return;}toggleTask(row.id);};
    const statusControl=<select className={done?'is-completed':''} aria-label={'Status for '+row.id} title={approvalRow?'Approval steps change status through Review':undefined} disabled={approvalRow||shared||!!taskBusy||!data.permissions.Tracker?.edit||!taskStatusField?.editable||taskStatusField.formulaControlled} value={status} onChange={event=>void updateTask(row,event.target.value)}>{Array.from(new Set([status,...(taskStatusField?.options||[])])).map(option=><option key={option} value={option}>{option||'No status'}</option>)}</select>;
    const linked=all.find(e=>e.source==='Tracker'&&e.record.id===row.id&&e.record.row===row.row),flow=linked?taskWorkflow(data,linked):undefined;
    const ready=flow?.label==='Ready to proceed',state=done?'done':quiet?'cancelled':ready?'ready':'blocked';
