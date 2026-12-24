@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Member and promotions programme · 24 December 2026
+
+PR #526 went live as Worker version `1ad4e0d4-f52e-4c06-9875-8b3615f04350` (Workers Builds candidate) from main `089e3ca7ec10aebf4ae06c910c4faa868443eb95`: 0% with a check through `www2.localalike.com` using the version-override header, then 100%. Rollback: `npx wrangler versions deploy "948062b1-2c57-4ae6-b07a-1fa120bd0fb2@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed. New D1 tables (`promo_*`) are created on first use; a rollback leaves them in place, unused.
+
 ## Website in 38 languages · 22 December 2026
 
 PR #494 went live as Worker version `2a5f4055-0379-4d9b-a6a6-8a8455f4b83d` from main `20cd6c9d42eb3d3ebf783ff19036ec1c5b1a1b08`, checked live after 100%. Rollback: `npx wrangler versions deploy "e127b150-4516-42e4-85f8-c0194feb0fbf@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway or secret changed. A 0% stage cannot be checked through the gateway hostnames; see docs/DEVELOPER-HANDOFF.md.
