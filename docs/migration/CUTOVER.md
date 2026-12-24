@@ -2,6 +2,8 @@
 
 ## Planner-wide popup rules · 24 December 2026
 
+PR #532 (website only) went live as Worker version `7e182814-1dbf-45ac-8f80-ca2eec90e3d6` (Workers Builds candidate) from main `72f35136a24786e05f708b0149bb1534efcdd06e` at 100%. Rollback: `npx wrangler versions deploy "c530a26c-0b65-4910-bff0-fb5c90610e03@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, gateway, secret, data or permission change.
+
 PR #530 went live as Worker version `c530a26c-0b65-4910-bff0-fb5c90610e03` (Workers Builds candidate) from main `b03f012a74e27710196206dbe1ae519698efdad4`: 0% with an override-header check (new stylesheet served only with the header), then 100%. Rollback: `npx wrangler versions deploy "5fac1e27-6496-4420-94a0-af2d66eb4432@100%" --config cloudflare/wrangler.web.jsonc`. Front-end only: no DNS, gateway, secret, data or permission change.
 ## Department projects by category · 24 December 2026
 
