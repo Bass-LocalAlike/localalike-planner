@@ -67,7 +67,7 @@ function Status({ item }: { item: DepartureRow }) {
 
 /** Website → Trips: the trip's type and, for a join tour, its departures with Add date. */
 export function TripOperations({ slug, title }: { slug: string; title: string }) {
-  const [data, setData] = useState<{ type: TripType | null; suggested: TripType | null; departures: DepartureRow[]; editDepartures: boolean; editType: boolean } | null>(null);
+  const [data, setData] = useState<{ type: TripType | null; suggested: TripType | null; departures: DepartureRow[]; liveSeats: boolean; editDepartures: boolean; editType: boolean } | null>(null);
   const [error, setError] = useState(""), [type, setType] = useState<TripType | "">(""), [adding, setAdding] = useState(false), [draft, setDraft] = useState<Draft>(emptyDraft()), [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setError("");
@@ -81,6 +81,11 @@ export function TripOperations({ slug, title }: { slug: string; title: string })
     setBusy(true);
     try { await post({ action: "setType", tripSlug: slug, type }); toast.success(`Saved as ${TRIP_TYPE_LABEL[type]}.`); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Could not save the type."); } finally { setBusy(false); }
+  }
+  async function toggleLive(enabled: boolean) {
+    setBusy(true);
+    try { await post({ action: "setLiveSeats", tripSlug: slug, enabled }); toast.success(enabled ? "Seats now show on the trip page." : "The trip page is back to its options."); await load(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Could not change this."); } finally { setBusy(false); }
   }
   async function addDate(event: React.FormEvent) {
     event.preventDefault();
@@ -123,6 +128,10 @@ export function TripOperations({ slug, title }: { slug: string; title: string })
           <p className="wm-hint">Creates a Join Tour Project named “{title} · {draft.date ? day(draft.date) : "date"}” and links it to this trip.</p>
           <div className="td-actions"><Button type="submit" size="sm" disabled={busy || !draft.date}>{busy ? "Adding…" : "Add date"}</Button><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setAdding(false); setDraft(emptyDraft()); }}>Cancel</Button></div>
         </form>}
+        <div className="td-live">
+          <div className="td-when"><strong>Seats on the website: {data.liveSeats ? "On" : "Off"}</strong><small>{data.liveSeats ? "The trip page shows seats left for dates that are departures, and checkout refuses a full or closed one." : "The trip page shows its options as it always has."}</small></div>
+          {data.editType && <Button type="button" size="sm" variant={data.liveSeats ? "outline" : "default"} disabled={busy} onClick={() => void toggleLive(!data.liveSeats)}>{data.liveSeats ? "Turn off" : "Turn on"}</Button>}
+        </div>
         {data.departures.length === 0 && !adding && <p className="wm-hint">No departures yet. Until one is added, the trip page keeps its current dates and options.</p>}
         {data.departures.length > 0 && <ul className="td-list">{data.departures.map((item) => <li key={item.projectId}>
           <div className="td-when"><strong>{day(item.date)}</strong><small>Booking closes {day(item.deadline)}</small></div>

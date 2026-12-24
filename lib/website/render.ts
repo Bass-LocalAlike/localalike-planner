@@ -39,6 +39,8 @@ const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
 export const ASSET_VERSION = "48";
 
 export type RenderContext = {
+  /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
+  departures?: Array<{ date: string; left: number | null; open: boolean }> | null;
   /** Customers sign in with Google before paying. */
   signIn?: boolean;
   /** This visitor is signed in, so the trip can be bought. */
@@ -575,7 +577,8 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   return `<form id="book" class="book-form" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
 <input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="lang" value="${esc(ctx.lang || "en")}">
-<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}</option>`).join("")}</select></label>
+<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => { const seat = seatNote(ctx, o.date); return `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${seat.closed ? " disabled" : String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>
+${ctx.departures && choices.every((o) => seatNote(ctx, o.date).closed) ? `<p class="book-note" role="status">${ctx.thai ? "ทุกรอบเต็มหรือปิดรับจองแล้ว กรุณาติดต่อเราทาง LINE หรืออีเมล" : "Every date is full or closed. Contact us on LINE or by email."}</p>` : ""}
 ${needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"${/^\d{4}-\d\d-\d\d$/.test(chosen.date) ? ` value="${chosen.date}"` : ""}></label>` : ""}
 ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${chosen.counts.length === trip.rates!.length && whole(chosen.counts[i], 0, 20) ? chosen.counts[i] : i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="${whole(chosen.guests, 1, MAX_GUESTS) ? chosen.guests : 1}" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
@@ -591,6 +594,14 @@ ${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>
 <p class="book-fine">Sign in first, then you can book and pay.</p><p class="book-fine">${googlePolicy(ctx)}</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
 <p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : request ? "No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>`}
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
+}
+/** Seats for one dated option, from its departure Project (Stage 5). No live seats, or no departure on that date: nothing changes. */
+function seatNote(ctx: RenderContext, date: string | null | undefined): { text: string; closed: boolean } {
+  const departure = date ? ctx.departures?.find((d) => d.date === date) : undefined;
+  if (!departure) return { text: "", closed: false };
+  if (!departure.open) return { text: departure.left === 0 ? (ctx.thai ? "เต็มแล้ว" : "Full") : (ctx.thai ? "ปิดรับจอง" : "Booking closed"), closed: true };
+  if (departure.left === null) return { text: "", closed: false };
+  return { text: ctx.thai ? `เหลือ ${departure.left} ที่นั่ง` : `${departure.left} ${departure.left === 1 ? "seat" : "seats"} left`, closed: false };
 }
 function bookingSuccess(ctx: RenderContext, query: URLSearchParams): Rendered {
   const order = query.get("order") || "",

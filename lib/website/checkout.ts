@@ -12,6 +12,7 @@ import { PromotionError } from "../promotions/model";
 import { holdBooking, releaseBooking } from "../promotions/store";
 import { affiliateFromCookie, attributeOrder } from "../promotions/affiliates";
 import { TRAVELLERS } from "./traveller-form";
+import { seatCheck } from "../projects/trip-live-seats";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
 // customer is at Google. It is only a choice: the price always comes from the stored trip.
@@ -74,6 +75,8 @@ export async function buy(request: Request, choice: Choice, profile: string): Pr
     const trip = site.trips.find((item) => item.slug === choice.trip);
     if (!trip || (trip.minimum ?? 1) > 1) return back("invalid");
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));
+    // A join tour with live seats: a full or closed departure is refused before any payment. Otherwise unchanged.
+    if ((await seatCheck(trip.slug, quote.travelDate, quote.quantity, today).catch(() => "ok")) !== "ok") return back("gone");
     const account = await travellerAccount(profile).catch(() => null);
     if (!account && googleLoginReady()) {
       const start = await startGoogle(new URL(request.url).origin, choice.lang);
