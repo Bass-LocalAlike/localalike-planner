@@ -1,5 +1,6 @@
 "use client";
 import {WebsiteSource} from '@/app/website/source';
+import { showProjectResult, type ProjectResult } from "./project-notice";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ListPager } from "@/components/list-pager";
 import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
@@ -73,9 +74,9 @@ export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean
     setSaving(true);
     try{
       const r=await fetch("/api/website/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"accept",id})})
-      const data=await r.json() as {error?:string,booking?:string}
+      const data=await r.json() as {error?:string,booking?:string,project?:ProjectResult}
       if(!r.ok || !data.booking)throw Error(data.error||"Check the pipeline before retrying.")
-      setPicked(o=>o?.id===id?{...o,booking:data.booking}:o);reload()
+      setPicked(o=>o?.id===id?{...o,booking:data.booking}:o);reload();showProjectResult(data.project)
     }catch(e){toast.error(e instanceof Error?e.message:"Check the pipeline before retrying.")}
     finally{setSaving(false)}
   }

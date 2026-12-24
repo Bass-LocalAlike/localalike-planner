@@ -1,5 +1,18 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Trip types on shared Projects (Stages 1–5) · 24 December 2026
+
+- **Released 24 Dec 2026:** PRs #541–#545, main `0f3addc3`, Worker version `2231b68d-6e10-4e92-8b46-e849bb7ef83e` at 100%. It's a Workers Builds candidate, staged at 0% and tested through `www2.localalike.com` with the version-override header. Its bindings, compatibility date and flags are identical to the version it replaced. Rollback: `91673420-1a51-4e11-9abf-880a21ee5c9e`.
+  - **#541:** link tables. `lib/projects/trip-links-*.ts`.
+  - **#542:** Operations in Website → Trips (trip type, departures, Add date) and the Departure panel in the Join Tour Project popup. `app/website/trip-departures.tsx`, `app/api/trip-links/route.ts`.
+  - **#543:** Add to Sales can create a Project. `lib/projects/trip-auto.ts`. The Standard and Private switches start off.
+  - **#544:** "Bring existing trips onto Projects" review. `lib/projects/trip-migration.ts`. It's a dry run until Apply, and Apply saves only the decided trip types.
+  - **#545:** live seats on the trip page with a per-trip switch, off by default. `lib/projects/trip-live-seats.ts`. Checkout refuses a full or closed departure before any order.
+  - **New D1 tables, created on first use:** `project_trip_links`, `project_departures`, `project_proposals`, `trip_types`, `trip_project_settings`, `trip_live_seats`. No Sheet column, formula or existing row changes. Older code ignores these tables. Keep them on rollback.
+  - **Nothing changes on its own.** Every switch is off, no trip type is saved until staff press Apply, and no Projects or links are made automatically.
+  - **Workers Builds didn't produce candidates for #543 and #544.** `tests/site-journey.cjs` (part of `check:cloudflare`) couldn't load the Studio server module the requests route now imports. #545 stubs it.
+  - **Testing tip:** in Windows PowerShell 5.1, pass the override header to `curl.exe` from a config file (`-K`). The inline form loses its inner quotes and silently reaches the live version.
+  - **Checked:** the new API answers 401 signed out (404 on the old version), a cross-site POST is refused (403), and trip pages differ from the old version by one blank line. After promotion, the API answers 401 on www2, planner and office. Not clicked through signed in, and no switch was turned on.
 ## Website menus in every language, account pages and search bar · 24 December 2026
 
 - **Released 24 Dec 2026:** PR #536, main `00781348`, Worker version `91673420-1a51-4e11-9abf-880a21ee5c9e` at 100% (Workers Builds candidate, bindings identical to the version it replaced). Rollback: `e221b0e8-7b57-4456-ae39-a7ec417845b7`.

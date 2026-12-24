@@ -10,6 +10,7 @@ import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
 import { affiliateCode, trackVisit } from "@/lib/promotions/affiliates";
+import { publicDepartures } from "@/lib/projects/trip-live-seats";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       cookieLang,
       acceptLanguage,
       reviews,
+      // Seats left from departure Projects, only for a trip that has live seats switched on; a problem shows the page as before.
+      departures: parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicDepartures(parts[2], today).catch(() => null) : null,
       // The product shop is shown on the website preview only until it is approved for the public site.
       shop: !main && path[0]?.toLowerCase() === "shop" ? await shopData().catch(() => ({ products: [] })) : undefined,
       // The Local Products menu lists only categories with products on sale, where the shop is shown.

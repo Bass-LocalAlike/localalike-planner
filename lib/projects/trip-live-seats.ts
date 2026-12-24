@@ -1,0 +1,57 @@
+import "server-only";
+import { env } from "cloudflare:workers";
+import { oncePerDatabase } from "@/lib/once-per-database";
+import { TripLinkError, validDay, validTripSlug } from "./trip-links-model";
+import { departureAt, departuresForTrip, ensureTripLinks } from "./trip-links-store";
+
+// Stage 5: a join tour's public page shows seats left from its departure Projects, trip by trip, once staff
+// switch it on. Off by default. With it off, or for a date that has no departure, the page and checkout behave
+// exactly as before. A storage problem never blocks a booking: the page falls back to today's display.
+
+type Db = NonNullable<typeof env.DB>;
+export type PublicDeparture = { date: string; left: number | null; open: boolean };
+export type SeatCheck = "ok" | "full" | "closed";
+
+function database(): Db {
+  if (!env.DB) throw new TripLinkError("Trip link storage is unavailable.");
+  return env.DB;
+}
+function ensure(db: Db) {
+  return oncePerDatabase(db, "trip_live_seats_v1", async () => {
+    await ensureTripLinks(db);
+    await db.prepare("CREATE TABLE IF NOT EXISTS trip_live_seats (trip_slug TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, updated_by TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  });
+}
+
+export async function liveSeatsOn(tripSlug: string, db: Db = database()) {
+  if (!validTripSlug(tripSlug)) return false;
+  await ensure(db);
+  const row = await db.prepare("SELECT enabled FROM trip_live_seats WHERE trip_slug=?").bind(tripSlug).first<{ enabled: number }>();
+  return !!row?.enabled;
+}
+export async function setLiveSeats(tripSlug: string, enabled: boolean, actor: string, db: Db = database()) {
+  if (!validTripSlug(tripSlug)) throw new TripLinkError("Unknown trip.");
+  await ensure(db);
+  await db.prepare("INSERT INTO trip_live_seats (trip_slug, enabled, updated_by, updated_at) VALUES (?,?,?,?) ON CONFLICT(trip_slug) DO UPDATE SET enabled=excluded.enabled, updated_by=excluded.updated_by, updated_at=excluded.updated_at")
+    .bind(tripSlug, enabled ? 1 : 0, actor, new Date().toISOString()).run();
+  return enabled;
+}
+
+/** Whether a departure can still be booked today: open or going ahead, deadline not passed, travel date ahead. */
+export const bookable = (d: { goStatus: string; deadline: string; date: string }, today: string) => (d.goStatus === "open" || d.goStatus === "go") && today <= d.deadline && today < d.date;
+
+/** Departures for the public page, or null when the switch is off (the page then shows what it always has). */
+export async function publicDepartures(tripSlug: string, today: string, db: Db = database()): Promise<PublicDeparture[] | null> {
+  if (!(await liveSeatsOn(tripSlug, db))) return null;
+  return (await departuresForTrip(tripSlug, db)).filter((d) => d.date >= today).map((d) => ({ date: d.date, left: d.left, open: bookable(d, today) && d.left !== 0 }));
+}
+
+/** Checkout's last check. Only a date that has a departure, on a trip with the switch on, can be refused. */
+export async function seatCheck(tripSlug: string, date: string, travellers: number, today: string, db: Db = database()): Promise<SeatCheck> {
+  if (!validDay(date) || !(await liveSeatsOn(tripSlug, db))) return "ok";
+  const departure = await departureAt(tripSlug, date, db);
+  if (!departure) return "ok";
+  if (!bookable(departure, today)) return "closed";
+  const counted = (await departuresForTrip(tripSlug, db)).find((d) => d.projectId === departure.projectId);
+  return counted && counted.left !== null && counted.left < travellers ? "full" : "ok";
+}
