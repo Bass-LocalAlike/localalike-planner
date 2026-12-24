@@ -42,3 +42,7 @@
 .td-switches summary{cursor:pointer;font-size:13px;font-weight:550}
 .td-switches ul{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .td-switches li{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.td-plan{display:flex;flex-direction:column;gap:8px}
+.td-plan h4{font-size:13px;font-weight:600;margin-top:6px}
+.td-plan li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px}
+.td-plan li small{color:var(--muted-foreground)}
