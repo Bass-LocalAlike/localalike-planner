@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## My Approvals deadlines, 25 December 2026
+
+PR #548, main 10f50fb, Cloudflare Worker 4bfad3a8-7cee-4746-beaf-30531b59a593 at 100%. Rollback 2231b68d-6e10-4e92-8b46-e849bb7ef83e. Approval rows prefer the linked Tracker deadline and fall back to the review due date. Verified the signed-in list after reload. No database or publishing changes.
+
 ## Trip types on shared Projects (Stages 1–5) · 24 December 2026
 
 - **Released 24 Dec 2026:** PRs #541–#545, main `0f3addc3`, Worker version `2231b68d-6e10-4e92-8b46-e849bb7ef83e` at 100%. It's a Workers Builds candidate, staged at 0% and tested through `www2.localalike.com` with the version-override header. Its bindings, compatibility date and flags are identical to the version it replaced. Rollback: `91673420-1a51-4e11-9abf-880a21ee5c9e`.

@@ -12,6 +12,7 @@ const step = (task, state, approver, requester) => ({ task, recordType: 'Content
 const approvals = [step('T1', 'active', ME, BOSS), step('T2', 'approved', ME, BOSS), step('T3', 'active', BOSS, ME), step('T4', 'rejected', BOSS, ME), step('T5', 'planned', ME, ME)];
 const request = (id, state, done) => ({ id, state, origin: { receivingDepartment: 'sales', submittedBy: ME, representation: { kind: 'self' } }, brief: { outcome: 'Request ' + id, requestedDate: '2026-12-30' }, currentTask: done ? { status: 'Done', ownerEmail: BOSS } : undefined, execution: [], events: [] });
 const loaders = {
+  deadlineOf: task => task === 'T1' ? '2027-01-12' : undefined,
   approvals: async () => approvals,
   requests: async () => ({ requests: [request('R1', 'submitted'), request('R2', 'accepted', true), request('R3', 'draft')], nextCursor: null }),
   status: (r) => ({ label: r.state === 'submitted' ? 'Waiting for acceptance' : 'In progress' }),
@@ -28,6 +29,9 @@ const loaders = {
   assert.equal(sent.items[3].status, 'Rejected', 'a rejection stays open for the requester');
   const mine = await feeds.readRequestsOrApprovals('approvals', ME, loaders);
   assert.deepEqual(mine.items.map((i) => i.key), ['approval:approver:T1', 'approval:approver:T2', 'approval:approver:T5', 'ai-review:T9']);
+  assert.deepEqual([mine.items[0].start, mine.items[0].end], ['2027-01-12', '2027-01-12'], 'edited task deadline overrides review timer');
+  assert.equal(mine.items[1].start, '2026-12-24', 'timer fallback when task has no deadline');
+  assert.equal(feeds.approvalWork({...approvals[0], dueAt:null}, 'approver').start, '', 'creation is not a deadline');
   assert.equal(mine.items[0].status, 'Needs your decision');
   assert.equal(mine.items[0].source.href, '/studio?item=' + encodeURIComponent('Planner:C1') + '&tab=Tasks&approval=T1', 'opens the decision on the record timeline');
   assert.equal(mine.items[0].source.id, 'T1', 'Original ID is the task, so the card gets the approval look');
