@@ -1,5 +1,8 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Trip types on shared Projects (Stages 1–5) · 24 December 2026
+
+PRs #541–#545 went live as Worker version `2231b68d-6e10-4e92-8b46-e849bb7ef83e` (Workers Builds candidate) from main `0f3addc373422c4a1c1d4f0231657e018de330fc`, after testing at 0%. Rollback: `npx wrangler versions deploy "91673420-1a51-4e11-9abf-880a21ee5c9e@100%" --config cloudflare/wrangler.web.jsonc`. There are new D1 tables, created on first use; keep them on rollback. No DNS, access or Sheet changes. Every new switch starts off.
 ## Website menus in every language, account pages and search bar · 24 December 2026
 
 PR #536 went live as Worker version `91673420-1a51-4e11-9abf-880a21ee5c9e` (Workers Builds candidate) from main `007813488b910731208f8bd330178fef91278f60`, straight to 100%. Rollback: `npx wrangler versions deploy "e221b0e8-7b57-4456-ae39-a7ec417845b7@100%" --config cloudflare/wrangler.web.jsonc`. No database, DNS or access changes.
