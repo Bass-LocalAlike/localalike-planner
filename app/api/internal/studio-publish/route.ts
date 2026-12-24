@@ -2,9 +2,11 @@ import {verifyScheduler} from '@/lib/platform/scheduler-security';
 import {advancePublishingJob,schedulingAvailable,checkSchedule} from '@/lib/studio/publishing/service';
 import {getPublishingJob} from '@/lib/studio/publishing/database';
 import {CreativeError} from '@/lib/studio/creative-access';
+import {PLAN_SWEEP} from '@/lib/studio/publishing/plan-sweep';
 
 export const maxDuration=60;
 const headers={'Cache-Control':'no-store'};
+
 
 export async function POST(request:Request) {
  if(!schedulingAvailable())return new Response('Unavailable',{status:503,headers});
@@ -24,6 +26,14 @@ export async function POST(request:Request) {
  if(!await verifyScheduler(request,body,process.env.PLANNER_PUBLISH_SIGNING_KEY||process.env.PLANNER_META_SCHEDULER_SECRET||''))return new Response('Unauthorized',{status:401,headers});
  if(body==='health:'+'studio-publish'.padEnd(29,'.'))return new Response(null,{status:204,headers:{...headers,'X-Planner-Probe':'studio-publish'}});
  try {
+  // Publishing schedules: deadline checks, missed times and (from 20:00 Bangkok, once a day) the Meta history check.
+  if(body===PLAN_SWEEP){
+   const plans=await import('@/lib/studio/publishing/plan-service');
+   const swept=await plans.sweepPlans();
+   const hour=Number(new Date(Date.now()+25200000).toISOString().slice(11,13));
+   const reconciled=hour>=20&&!await plans.reconciledToday()?(await plans.reconcileDay()).report.length:null;
+   return Response.json({checked:swept.checked,reconciled},{headers});
+  }
   if(body.startsWith('check:')){
    return Response.json({status:await checkSchedule(await getPublishingJob(body.slice(6)))},{headers});
   }

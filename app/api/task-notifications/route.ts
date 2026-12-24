@@ -10,7 +10,7 @@ import {callStudio} from '@/lib/studio/server';
 import {syncInbox,updateInbox} from '@/lib/workforce/inbox-store';
 import {taskNotices,noticeTaskAccess} from '@/lib/workforce/notices';
 import type {TeamIdentity} from '@/lib/team-directory';
-import type {Dataset} from '@/lib/studio/model';
+import {value,type Dataset} from '@/lib/studio/model';
 import {publishingNotices} from '@/lib/studio/publishing/notices';
 import {approvalNotices} from '@/lib/approvals/notices';
 import type {TaskNotice} from '@/lib/workforce/notices';
@@ -27,6 +27,12 @@ export async function GET(){const observedAt=Date.now();try{
   const alerts=await publishingNotices(data.tables.Planner,user.email,observedAt).catch(()=>[]);
   for(const alert of alerts)allowed.add(alert.taskId);
   notices.unshift(...alerts);
+  // Publishing schedules: in-app notices only, for the people whose step blocks a planned post (24h, 4h, missed).
+  const {planNotices}=await import('@/lib/studio/publishing/plan-service');
+  const planner=data.tables.Planner,titleOf=(id:string)=>{const row=planner.rows.find(r=>r.id===id);return row?value(planner,row,'Content Title'):'';};
+  const plans=(await planNotices(user.email,observedAt).catch(()=>[])).map(n=>({...n,title:titleOf(n.taskId)?titleOf(n.taskId)+' ('+n.taskId+')'+n.title.slice(n.taskId.length):n.title}));
+  for(const alert of plans)allowed.add(alert.taskId);
+  notices.unshift(...plans);
  }
  const approvalAlerts=await approvalNotices(user.email,observedAt).catch(()=>[]);for(const alert of approvalAlerts)allowed.add(alert.taskId);notices.unshift(...approvalAlerts);
  try{return NextResponse.json(await syncInbox(user.email,notices,allowed,observedAt),{headers});}catch{return NextResponse.json({notices,history:[],syncAvailable:false},{headers});}

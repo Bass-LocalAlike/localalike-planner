@@ -55,6 +55,7 @@ import {ShieldCheck} from 'lucide-react';
 import {stateLabel} from '@/lib/approvals/model';
 import {ContentDeadline,TaskDeadlineField,TaskDeadlineRule} from './publishing-schedule';
 import {requiresExplicitTaskAction} from '@/lib/studio/workflow-order.mjs';
+import PublishSchedule,{AutoPublishSteps} from './publish-schedule';
 import type {StudioData} from './use-studio';
 const PROJECT_TAB_ICONS:Record<string,typeof Eye>={Details:Info,Team:Users,Creators:Megaphone,KPIs:Target,Tasks:ListChecks,Timeline:CalendarDays,Budget:Wallet,Partners:Handshake,Documents:FileText,History};
 // Project grant holders see only the sections their access includes. Sections stay the same shared components.
@@ -364,6 +365,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const finalTaskCard=entry&&entry.source!=='Tracker'&&<TaskDeadlineRow title={entry.source==='Planner'?'Content deadline':'Project deadline'} subtitle={entry.title} owner={finalOwnerField?renderField(finalOwnerField):<label>Owner<span>Unassigned</span></label>} date={entry.source==='Planner'&&entry.record.id?<ContentDeadline fallback={<label>Date<time>{entry.end?dateLabel(entry.end):'Unscheduled'}</time></label>}/>:finalDateField?renderField(finalDateField):<label>Date<time>{dateLabel(entry.end)}</time></label>} status={<label>Status{statusField?<StudioStatusSelect value={form[statusField.name]||entry.status} options={statusField.options||[]} disabled={entry.source==='Planner'||!canEdit||!statusField.editable||statusField.formulaControlled||saving} label="Final milestone status" onChange={next=>set(statusField.name,next)}/>:<span>{entry.status}</span>}</label>} disabled={!canEdit||!data.permissions.Tracker?.edit||!taskStatusField?.editable||!!taskStatusField.formulaControlled||!activeTaskRows.length||!!taskBusy} completeDisabled={activeTaskRows.some(row=>!!row.workforceRevision)} shared={shared} onComplete={()=>startGroup('complete')} onCancel={()=>startGroup('cancel')} reason={activeTaskRows.some(row=>!!row.workforceRevision)?'Open AI tasks are accepted one by one, so they must be finished before completing the rest. Cancelling remaining tasks still cancels all of them.':undefined}/>;
  const linkedTaskContent=entry&&entry.source!=='Tracker'&&<section ref={taskList} className="studio-linked-tasks">
   <div className="content-timeline-toolbar"><div><h3>{isContentWorkspace?'Production tasks':'Linked tasks'}</h3>{isContentWorkspace&&<p>Assignments, deadlines and workflow order</p>}</div>{!!target.record&&data.permissions.Tracker?.edit&&!duplicate&&<div className="content-timeline-actions"><StepMenu label="Add step" onTask={()=>setTaskPick({mode:'person',index:taskRows.length})} onAiTask={aiParent?()=>setTaskPick({mode:'ai',index:taskRows.length}):undefined} onApproval={approvalState.data?.canManage?()=>requestApproval({}):undefined} onTemplate={approvalState.data?.canManage?()=>setApprovalDialog({kind:'templates'}):undefined}/><Button type="button" variant="ghost" aria-expanded={linkingTask} onClick={()=>setLinkingTask(!linkingTask)}><Link2 size={15}/>Link existing</Button></div>}</div>
+  {isContentWorkspace&&!!target.record&&!duplicate&&<PublishSchedule content={entry.record.id} version={approvalVersion+':'+String(data.syncedAt||'')} onOpenTask={id=>{const row=taskRows.find(task=>task.id===id);if(row)openTask({source:'Tracker',record:row} as EditTarget);}}/>}
   {attachTaskControls}{approvalPanel}
   {insertion(0)}{taskTable&&taskRows.map(row=>{
    const index=visibleTaskRows.findIndex(task=>task.id===row.id);
@@ -406,7 +408,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
      </div>}
     </TaskCard>{insertion(index+1)}</div>;
   })}
-  {!taskRows.length&&<p>{target.record?'No linked tasks.':'Save the content before assigning or linking tasks.'}</p>}{finalTaskCard}</section>;
+  {!taskRows.length&&<p>{target.record?'No linked tasks.':'Save the content before assigning or linking tasks.'}</p>}{isContentWorkspace&&!!target.record&&!duplicate&&<AutoPublishSteps content={entry.record.id} version={approvalVersion+':'+String(data.syncedAt||'')}/>}{finalTaskCard}</section>;
  const selectTaskSection=(section:string)=>{setTaskSection(section);if(section==='My follow-up')setFollowupVisited(true);};
  const taskNavigation=!shared&&<TaskSectionTabs value={taskSection} onChange={selectTaskSection}/>;
  const taskWorkspace=<><div hidden={!shared&&taskSection!=='Linked tasks'}>{linkedTaskContent}</div>{!shared&&followupVisited&&entry&&<div className="task-followup-content" hidden={taskSection!=='My follow-up'}><FollowupPanel initialOpen reference={'marketing:'+entry.source+':'+entry.record.id} onSaved={onSaved}/></div>}</>;

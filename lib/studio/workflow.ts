@@ -5,6 +5,15 @@ import {entries,linkedTasks,value,isoDate,type Dataset,type Entry,type RecordRow
 import {completed,parentOf,taskLate,terminal} from './actions';
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const publishing=new Set(['publish','publishing','post','posting','publish content','post content','publish promotion']);
+/** The content's task flow before publication: approval steps and cancelled tasks included, publishing and after-publication work left out. */
+export function preparationTasks(data:Dataset,entry:Entry){
+ const table=data.tables.Tracker;if(!table||entry.source!=='Planner')return [];
+ return linkedTasks(data,entry).filter(t=>!publishing.has(norm(value(table,t,'Workflow Stage')))&&!postPublicationTask(data,entry.record,t)).map(t=>{
+  const status=value(table,t,'Status');
+  return {id:t.id,title:value(table,t,'Task Description')||t.id,owner:value(table,t,'Assigned To'),ownerEmail:value(table,t,'Assigned Email').toLowerCase(),
+   done:completed(data,status,'Tracker'),cancelled:/^cancell?ed$/i.test(status.trim()),approval:!!t.approval||norm(value(table,t,'Workflow Stage'))==='approval'};
+ });
+}
 export function contentReadiness(data:Dataset,entry:Entry){
  const summary=entry.source==='Planner'?entry.record.taskProgress:undefined;
  if(summary&&entry.record.presentation)return {...summary,posted:entry.record.presentation.label==='Published',ready:entry.record.presentation.label==='Ready to Post',available:true};

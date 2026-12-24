@@ -72,10 +72,28 @@ export async function saveDestinations(content: string, revision: number, input:
    if(!Number.isSafeInteger(raw.plannedAt)||raw.plannedAt<1||raw.plannedAt>253402214399999)throw new CreativeError('Invalid planned time.');
    item.plannedAt=raw.plannedAt;
   }
+  // Conditional auto-publishing plan fields. The day-limit override is set only by an approver at approval time,
+  // and "missed" is cleared only by choosing a new future time.
+  if(raw.autoPublish===true)item.autoPublish=true;
+  if(raw.ctaUrl!==undefined&&field('ctaUrl',2000)){if(!destinationUrl(field('ctaUrl',2000)))throw new CreativeError('Use a valid CTA or booking link.');item.ctaUrl=field('ctaUrl',2000);}
+  if(raw.promoEndsAt!==undefined&&raw.promoEndsAt!==''){if(typeof raw.promoEndsAt!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(raw.promoEndsAt))throw new CreativeError('Invalid promotion end date.');item.promoEndsAt=raw.promoEndsAt;}
+  if(raw.rightsConfirmed===true)item.rightsConfirmed=true;
+  if(raw.rightsNote!==undefined&&field('rightsNote',500))item.rightsNote=field('rightsNote',500);
+  for(const key of ['optionalTasks','resolvedTasks'] as const){
+   const list=raw[key];
+   if(list===undefined)continue;
+   if(!Array.isArray(list)||list.length>100||list.some((id:unknown)=>typeof id!=='string'||!/^[\w:.-]{1,100}$/.test(id)))throw new CreativeError('Invalid task selection.');
+   if(list.length)item[key]=[...new Set(list as string[])];
+  }
+  if(raw.planCancelled===true)item.planCancelled=true;
+  const before=versions.find(v=>v.id===item.id);
+  if(before?.dayLimitOverride)item.dayLimitOverride=before.dayLimitOverride;
+  if(before?.missedAt&&!(item.plannedAt&&item.plannedAt!==before.plannedAt&&item.plannedAt>Date.now()))item.missedAt=before.missedAt;
   if (markPosted === item.id && (!item.liveUrl || directDestination(item))) throw new CreativeError('Add the live link for this manual post.');
   item.manualPosted = markPosted === item.id || (!!item.liveUrl && item.liveUrl === prior?.liveUrl && prior.manualPosted !== false);
   item.publishedAt = markPosted === item.id ? (prior?.liveUrl===item.liveUrl?prior?.publishedAt:undefined) || new Date().toISOString() : prior?.publishedAt;
-  const fingerprint = ({approvedRevision,liveUrl,manualPosted,...draft}:Destination) => JSON.stringify(draft);
+  // Plan administration (mode, optional or resolved tasks, missed state, override) is not part of the approved content.
+  const fingerprint = ({approvedRevision,liveUrl,manualPosted,autoPublish,optionalTasks,resolvedTasks,missedAt,dayLimitOverride,planCancelled,...draft}:Destination) => JSON.stringify(draft);
   if (prior && fingerprint(prior) === fingerprint(item) && prior.approvedRevision !== undefined) item.approvedRevision = prior.approvedRevision;
   if (approve === item.id) {
    if(item.pageId&&(!directDestination(item)||!item.caption.trim()||!item.assets.length))throw new CreativeError('Check format, caption and uploaded media.');

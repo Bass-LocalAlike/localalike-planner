@@ -9,6 +9,8 @@ import {bangkok,MODES,PURPOSES,stateLabel,type Approval,type ApprovalEvent,type 
 import type {WorkflowTemplate} from '@/lib/approvals/templates';
 import './approval-step.css';
 import PersonPicker from './person-picker';
+import FinalPublishPackage from './final-publish-package';
+import {PLAN_CHANGE} from './publish-schedule';
 
 /** ai: the agent whose work this step reviews (AI work sent for approval); aiHref opens that work in full. */
 export type ApprovalRecord=Approval&{effectivePrerequisites:string[];progress:Readiness;href:string;ai?:import('@/lib/workforce/model').ProfileId;aiHref?:string};
@@ -124,6 +126,10 @@ export function ApprovalStepInfo({approval,tasks,me,canManage,onReview,onAction}
 /** Decision panel in the same record popup: the approver sees the record itself, not a copy. */
 export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCreative,inCard=false}:{approval:ApprovalRecord;events:ApprovalEvent[];tasks:StepTask[];me:string;onClose:()=>void;onDone:()=>void;onOpenCreative?:()=>void;inCard?:boolean}){
  const [feedback,setFeedback]=useState(''),[revise,setRevise]=useState<string[]>([]),[mode,setMode]=useState<'approve'|'changes'|'reject'|''>(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [rights,setRights]=useState(false),[extra,setExtra]=useState(false);
+ const finalPublish=approval.purpose==='final_publish'&&approval.recordType==='Content';
+ const upgradable=approval.purpose==='final_creative'&&approval.recordType==='Content'&&['planned','active','changes','attention'].includes(approval.state)&&!approval.ai&&(approval.approver.toLowerCase()===me.toLowerCase()||approval.requester.toLowerCase()===me.toLowerCase());
+ const upgrade=async()=>{if(!window.confirm('Upgrade this request to Final creative & auto-publish? The approver will then decide on the artwork, caption, account and publishing time together. Nothing is published or scheduled by this change.'))return;setBusy(true);setError('');try{await send('/api/approvals',{action:'upgrade_publish',task:approval.task,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not upgrade.');}finally{setBusy(false);}};
  const canDecide=approval.state==='active'&&approval.approver.toLowerCase()===me.toLowerCase();
  const prereq=approval.effectivePrerequisites.map(id=>tasks.find(t=>t.id===id)).filter((t):t is StepTask=>!!t);
  const history=events.filter(e=>e.task===approval.task);
@@ -131,7 +137,7 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
   if(decision!=='approve'&&!feedback.trim()){setMode(decision);setError(decision==='reject'?'Add a reason for rejecting.':'Describe the changes needed.');return;}
   if(decision==='changes'&&prereq.length&&!revise.length){setMode('changes');setError('Choose which tasks need revision.');return;}
   if(mode!==decision){setMode(decision);setError('');return;} // Second tap confirms: no accidental decisions while scrolling.
-  setBusy(true);setError('');try{await send('/api/approvals',{action:'decide',task:approval.task,decision,reason:feedback,revise,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not save the decision.');}finally{setBusy(false);}
+  setBusy(true);setError('');try{await send('/api/approvals',{action:'decide',task:approval.task,decision,reason:feedback,revise,expectedRevision:approval.revision,...(finalPublish?{rightsConfirmed:rights,allowExtraPost:extra}:{})});if(finalPublish)window.dispatchEvent(new Event(PLAN_CHANGE));onDone();}catch(e){setError(e instanceof Error?e.message:'Could not save the decision.');}finally{setBusy(false);}
  };
  const panel=useRef<HTMLElement>(null);
  // Review opens from a card further down the timeline: bring the panel into view so the tap visibly does something.
@@ -140,9 +146,12 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
   <header><div><small>{canDecide?'Approval required':stateLabel(approval,approval.progress)}</small><h4><ShieldCheck size={17}/>{approval.title}</h4></div><Button type="button" variant="ghost" size="icon" aria-label="Close approval" onClick={onClose}><X size={16}/></Button></header>
   <dl><div><dt>Requested by</dt><dd>{approval.requesterName}</dd></div><div><dt>Approver</dt><dd>{approval.approverName}</dd></div>{approval.dueAt&&<div><dt>Deadline</dt><dd>{bangkok(approval.dueAt)} ICT</dd></div>}{approval.round>1&&<div><dt>Round</dt><dd>{approval.round}</dd></div>}</dl>
   {approval.message&&<p className="approval-message">{approval.message}</p>}
+  {finalPublish&&<FinalPublishPackage content={approval.recordId} destinations={approval.destinations} version={approval.revision} rights={rights} extra={extra} onRights={setRights} onExtra={setExtra}/>}
+  {upgradable&&<p className="approval-note">This creative review can become a single Final creative &amp; auto-publish approval, so the post schedules itself once production is done. <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void upgrade()}>Upgrade request</Button></p>}
   {prereq.length>0&&<ul className="approval-prereq">{prereq.map(t=><li key={t.id} data-done={t.done}>{t.done?<Check size={13}/>:<Clock size={13}/>}<span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</li>)}</ul>}
   {canDecide&&<>
    {approval.ai?<p className="approval-note">{approval.requesterName} returned this work for your decision. {approval.aiHref&&<a href={approval.aiHref}>Read the full work in AI Workforce</a>} before deciding. Approving does not publish, spend or contact anyone; Request changes or Reject sends it back to the agent with your note.</p>
+   :finalPublish?<p className="approval-note">Check the package above. Approve &amp; schedule records this exact version; it publishes only at the planned time, after every required task is done and the checks pass.</p>
    :approval.purpose==='publishing'?<p className="approval-note">This is the publishing approval. Check each destination in Creative and use Save + Approve Auto-post: that one decision completes this step. Approving never publishes before the scheduled time.</p>:<p className="approval-note">Check the record above (Overview, Creative, Tasks). Approving does not publish anything.</p>}
    <label className="approval-feedback">Feedback<textarea data-plain rows={3} value={feedback} placeholder={mode==='approve'||!mode?'Add optional comments…':'Required: what needs to change, and why'} onChange={e=>setFeedback(e.target.value)}/></label>
    {mode==='changes'&&prereq.length>0&&<fieldset className="approval-depends"><legend>Return to</legend>{prereq.map(t=><label key={t.id} className="approval-check"><input type="checkbox" checked={revise.includes(t.id)} onChange={e=>setRevise(e.target.checked?[...revise,t.id]:revise.filter(id=>id!==t.id))}/><span className="approval-num">{String(t.index+1).padStart(2,'0')}</span>{t.title}</label>)}<small>Only the selected tasks reopen. Other completed work stays completed.</small></fieldset>}
@@ -153,7 +162,7 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
    <Button type="button" variant={mode==='reject'?'destructive':'ghost'} disabled={busy} onClick={()=>void decide('reject')}><Ban size={15}/>{mode==='reject'?'Confirm reject':'Reject'}</Button>
    <Button type="button" variant={mode==='changes'?'secondary':'outline'} disabled={busy} onClick={()=>void decide('changes')}><Undo2 size={15}/>{mode==='changes'?'Send changes':'Request changes'}</Button>
    {approval.purpose==='publishing'?<Button type="button" disabled={busy||!onOpenCreative} onClick={onOpenCreative}>Open Creative to approve</Button>
-    :<Button type="button" disabled={busy} onClick={()=>void decide('approve')}><Check size={15}/>{mode==='approve'?'Confirm approve':'Approve'}</Button>}
+    :<Button type="button" disabled={busy} onClick={()=>void decide('approve')}><Check size={15}/>{finalPublish?(mode==='approve'?'Confirm approve & schedule':'Approve & schedule'):mode==='approve'?'Confirm approve':'Approve'}</Button>}
   </footer>}
  </section>;
 }

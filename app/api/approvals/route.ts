@@ -6,10 +6,11 @@ import { value, type Dataset } from '@/lib/studio/model';
 import { projectAssignees } from '@/lib/projects/grant-studio';
 import { recordAccess } from '@/lib/approvals/access';
 import {
-  APPROVAL_STAGE, cleanDeadline, cleanMode, cleanPurpose, deadlineConflict, dueAt, isPublishing, prerequisitesOf, readiness, validatePrerequisites, type Approval,
+  APPROVAL_STAGE, cleanDeadline, cleanMode, cleanPurpose, deadlineConflict, dueAt, isFinalPublish, isPublishing, prerequisitesOf, readiness, validatePrerequisites, type Approval,
 } from '@/lib/approvals/model';
 import { addEvent, approvalEvents, getApproval, insertApproval, lastEvent, personApprovals, recordApprovals, updateApproval } from '@/lib/approvals/store';
 import { agentName, aiTasks } from '@/lib/approvals/ai-sync';
+import { isAgentRequest } from '@/lib/workforce/principal';
 import { evaluateAfterWrite, evaluateRecord, peers, recordDeadline, reviewerRefusal, setTaskStatus, studioHref, timeline } from '@/lib/approvals/engine';
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -69,10 +70,12 @@ export async function GET(request: Request) {
 }
 
 type Body = {
-  action: 'create' | 'convert' | 'update' | 'decide' | 'cancel' | 'reassign' | 'remind' | 'send';
+  action: 'create' | 'convert' | 'update' | 'decide' | 'cancel' | 'reassign' | 'remind' | 'send' | 'upgrade_publish';
   record?: string; task?: string; title?: string; approver?: string; purpose?: string; mode?: string; prerequisites?: string[]; deadline?: unknown;
   blocking?: boolean; message?: string; destinations?: string[]; before?: string; after?: string; requestId?: string; expectedRevision?: number;
   decision?: 'approve' | 'changes' | 'reject'; reason?: string; revise?: string[];
+  /** Final creative & auto-publish: the approver confirms media rights / allows a third post that day. */
+  rightsConfirmed?: boolean; allowExtraPost?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -178,12 +181,34 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'decide') {
+      // A human decision is never made by an AI agent, whatever identity it acts for.
+      if (isAgentRequest(request)) return fail('Approval decisions are made by people. An AI agent can submit work but cannot approve it.', 403);
       if (!isApprover) return fail('Only the assigned approver can decide. Ask the requester to reassign it.', 403);
       if (a.state !== 'active') return fail(a.state === 'planned' ? 'This approval is still waiting for its prerequisites.' : 'This approval is no longer pending.', 409);
       const refusal = await reviewerRefusal(user.email, a); if (refusal) return fail(refusal, 403);
       const reason = String(body.reason || '').trim().slice(0, 2000);
       if (body.decision === 'approve') {
         if (isPublishing(a.purpose)) return fail('Publishing approval is given with Save + Approve Auto-post in Creative, so each destination is checked. It completes this step automatically.', 409);
+        if (isFinalPublish(a.purpose)) {
+          // Approve & schedule: records approval of this exact package (media, caption, account, time, links, rights)
+          // for each covered destination. Publication is queued only when every other requirement also passes.
+          const { prepareFinalPublish, evaluateContentPlans } = await import('@/lib/studio/publishing/plan-service');
+          let commit: () => Promise<string[]>;
+          try { commit = await prepareFinalPublish(a, actor, { rightsConfirmed: body.rightsConfirmed === true, allowExtraPost: body.allowExtraPost === true }); }
+          catch (e) { return fail(e instanceof Error ? e.message : 'This package cannot be approved yet.', 409); }
+          if (!await updateApproval(a.task, { revision: a.revision, state: 'active' }, { state: 'approved', decidedBy: user.email, decidedAt: new Date().toISOString(), attention: null })) return fail('Someone else decided first. Refresh to see the result.', 409);
+          let recorded: string[] = [];
+          try { recorded = await commit(); }
+          catch (e) {
+            await updateApproval(a.task, { revision: a.revision + 1, state: 'approved' }, { state: 'active', decidedBy: null, decidedAt: null, attention: e instanceof Error ? e.message : 'Approval could not be recorded.' });
+            return fail(e instanceof Error ? e.message : 'Approval could not be recorded. Try again.', 409);
+          }
+          try { await setTaskStatus(data, a.task, 'done', actor); }
+          catch { await addEvent({ task: a.task, round: a.round, kind: 'attention', actor: actor.email, summary: 'Approved; the task status will be updated on the next refresh' }); }
+          await addEvent({ task: a.task, round: a.round, kind: 'approved', actor: actor.email, summary: 'Approved & scheduled by ' + actor.name + ' · ' + recorded.join(' / ') + (reason ? ' · ' + reason : ''), detail: { destinations: recorded, ...(reason ? { feedback: reason } : {}) } });
+          await evaluateContentPlans(a.recordId, actor.email).catch(() => null);
+          return NextResponse.json({ ok: true, approval: await getApproval(a.task) }, { headers });
+        }
         if (!await updateApproval(a.task, { revision: a.revision, state: 'active' }, { state: 'approved', decidedBy: user.email, decidedAt: new Date().toISOString(), attention: null })) return fail('Someone else decided first. Refresh to see the result.', 409);
         try { await setTaskStatus(data, a.task, 'done', actor); }
         catch { await addEvent({ task: a.task, round: a.round, kind: 'attention', actor: actor.email, summary: 'Approved; the task status will be updated on the next refresh' }); }
@@ -202,6 +227,18 @@ export async function POST(request: Request) {
         return done((state === 'changes' ? 'Changes requested by ' : 'Rejected by ') + actor.name + ' · ' + reason + (revise.length ? ' · returned: ' + revise.join(', ') : ''), state, { feedback: reason, revise });
       }
       return fail('Choose Approve, Request changes or Reject.');
+    }
+    if (body.action === 'upgrade_publish') {
+      // Explicit, per-request upgrade of a pending creative review. Nothing decided is widened: only open requests qualify,
+      // and the approver still sees and decides the full package, including the proposed publishing schedule.
+      if (!manager && !isApprover) return fail('Only the requester, a task manager or the approver can upgrade this request.', 403);
+      if (a.recordType !== 'Content' || a.purpose !== 'final_creative' || !['planned', 'active', 'changes', 'attention'].includes(a.state)) return fail('Only open Final creative requests on content can be upgraded.', 409);
+      const { loadPlanContext, bangkok } = await import('@/lib/studio/publishing/plan-service');
+      const { approvalTargets } = await import('@/lib/studio/publishing/plan');
+      const ctx = await loadPlanContext(a.recordId);
+      const proposed = approvalTargets(ctx.versions, a.destinations).map((d) => d.channel + ' · ' + (d.account || 'account not chosen') + ' · ' + bangkok(d.plannedAt!));
+      if (!await updateApproval(a.task, { revision: a.revision, state: a.state }, { purpose: 'final_publish' })) return fail('This approval changed. Refresh and try again.', 409);
+      return done('Upgraded to Final creative & auto-publish by ' + actor.name + '. ' + (proposed.length ? 'Proposed: ' + proposed.join(' / ') : 'No publishing time is planned yet') + '. The decision still has to be made on the full package.', 'upgraded', { proposed });
     }
     if (!manager) return fail('Only the requester or someone who manages this record’s tasks can change this request.', 403);
     if (body.action === 'cancel') {
