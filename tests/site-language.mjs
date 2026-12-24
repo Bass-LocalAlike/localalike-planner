@@ -235,3 +235,11 @@ assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.i
   }
   assert.equal(keepThaiWords("<p>ร่วมกิจกรรมกับหมู่บ้านม้ง</p>"), "<p><la-t>ร่วม<la-w>กิจกรรม</la-w><wbr>กับ<la-w>หมู่บ้าน</la-w><wbr>ม้ง</la-t></p>");
 }
+// The main menu and the account menu are on every page: no phrase in them may stay in English.
+{
+  const menuCtx = { ...ctx, base: "", menuProducts: [{ brand: "local-aroi", category: "snacks" }, { brand: "local-alot", category: "textiles" }] };
+  const menu = lang => { const html = renderSite(menuCtx, [], new URLSearchParams("lang=" + lang)).html, head = html.slice(0, html.indexOf("</header>")).replace(/<div class="(?:lang-menu|mobile-langs)"[\s\S]*?<\/div>|<div class="mega-cards mega-posts">[\s\S]*?<\/div>/g, ""); return new Set([...head.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<\/?la-[tw]>|<wbr>/g, "").matchAll(/>([^<>]+)</g)].map(m => m[1].trim())); };
+  const phrases = [...menu("en")].filter(text => /[a-z].* .*[a-z]/i.test(text) && !/^Local (Alike|Aroi|Alot)$|^(Chiang|Samut|Udon|Phang|Surat|Nakhon|Mae) /.test(text));
+  assert.ok(phrases.includes("Invite friends, earn points") && phrases.includes("How would you like to travel?") && phrases.length > 50);
+  for (const code of LANGUAGE_CODES) if (code !== "en") { const shown = menu(code); assert.deepEqual(phrases.filter(text => shown.has(text)), [], code + " menu left in English"); }
+}

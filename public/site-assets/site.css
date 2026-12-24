@@ -2208,6 +2208,19 @@ main {
 .finder .date-shown {
   background-image: none;
 }
+/* The browser's own list arrow covers the end of the example text; the list still opens on click and while typing. */
+.finder input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+.finder label:first-of-type {
+  flex-grow: 1.7;
+}
+/* A line under the box in use, instead of a frame that cuts through its label. */
+.finder :is(input, select):focus-visible {
+  outline: 0;
+  border-radius: 0;
+  box-shadow: 0 2px 0 var(--brand);
+}
 .date-shown::placeholder,
 .finder input::placeholder {
   color: #1a1a1aa6;
@@ -6222,6 +6235,7 @@ html:not(.scrolled) body:not(.landing) .mast::before {
   right: 8px;
 }
 /* One-sided gaps beside icons and labels swap sides. */
+[dir="rtl"] .page-head.my-head h1 { text-align: right; }
 [dir="rtl"] .finder .ico { margin-right: 0; margin-left: 7px; }
 [dir="rtl"] .block > small:before { margin-right: 0; margin-left: 10px; }
 [dir="rtl"] .folds summary::after { margin-right: 0; margin-left: 4px; }
@@ -6504,7 +6518,7 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 /* ---------- Account dropdown ---------- */
 .acct { position: relative; display: flex; align-items: center; align-self: stretch; }
 .acct .mine { height: 100%; }
-.acct-panel { position: absolute; top: 100%; right: 0; width: 360px; max-height: calc(100vh - var(--topbar) - 16px); overflow: auto; padding: 10px; border: 1px solid var(--line, #eceae4); border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 24px 48px -20px #1a1a1a4d; font-weight: 400; visibility: hidden; opacity: 0; translate: 0 -6px; transition: opacity .16s ease .2s, translate .16s ease .2s, visibility 0s linear .36s; z-index: 21; }
+.acct-panel { position: absolute; top: 100%; inset-inline-end: 0; width: 360px; max-height: calc(100vh - var(--topbar) - 16px); overflow: auto; padding: 10px; border: 1px solid var(--line, #eceae4); border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 24px 48px -20px #1a1a1a4d; font-weight: 400; visibility: hidden; opacity: 0; translate: 0 -6px; transition: opacity .16s ease .2s, translate .16s ease .2s, visibility 0s linear .36s; z-index: 21; }
 .acct:hover > .acct-panel, .acct:focus-within > .acct-panel, .acct.is-open > .acct-panel { visibility: visible; opacity: 1; translate: 0 0; transition-delay: .06s, .06s, 0s; }
 .acct.is-closed > .acct-panel { visibility: hidden; opacity: 0; }
 .acct-panel a { white-space: normal; text-decoration: none; color: var(--ink); }
@@ -6562,10 +6576,18 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 .book-total s { margin-right: 6px; color: var(--muted); font-weight: 400; }
 .book-total s[hidden] { display: none; }
 /* ---------- Member pages: points, rewards, missions, invite, review ---------- */
-.member { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.member { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .member > *, .member-main > * { min-width: 0; box-sizing: border-box; }
-.member-nav { position: sticky; top: calc(var(--topbar, 72px) + 16px); display: grid; gap: 2px; }
-.member-nav a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
+/* Only where the account menu in the header is not available (see .acct-panel). */
+.member-nav { display: none; }
+@media (hover: none), (max-width: 1080px) { .member-nav { display: block; } }
+.member-nav { border-radius: 16px; background: #fff; }
+.member-nav summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 16px; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.member-nav summary::-webkit-details-marker { display: none; }
+.member-nav summary .mega-caret { margin-inline-start: auto; }
+.member-nav[open] summary .mega-caret { rotate: 180deg; }
+.member-nav nav { display: grid; gap: 2px; padding: 0 8px 8px; }
+.member-nav a { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
 .member-nav a:hover { background: #f4f2ed; }
 .member-nav a[aria-current="page"] { background: var(--ink); color: #fff; }
 .member-nav .ico { width: 16px; height: 16px; }
@@ -6617,9 +6639,6 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 .member-empty { margin: 0; color: var(--muted); }
 .member-fine { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 860px) {
-  .member { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .member-nav { position: static; display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
-  .member-nav a { flex: none; border: 1px solid #ebe8e1; }
   .member-invite { grid-template-columns: 1fr; padding: 20px; }
 }
 .member-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }

@@ -207,6 +207,28 @@ const en: Record<string, string> = {
   "ธ.ค.": "Dec",
 };
 const th: Record<string, string> = {
+  // Account menu (mega-menu.ts)
+  "Invite friends, earn points": "ชวนเพื่อน รับคะแนน",
+  "Your friend gets points to use on their first booking. You get points when they travel.": "เพื่อนได้คะแนนไว้ใช้ในการจองครั้งแรก คุณได้คะแนนเมื่อเพื่อนเดินทาง",
+  "Profile": "โปรไฟล์",
+  "Name, sign-in and contact": "ชื่อ การเข้าสู่ระบบ และข้อมูลติดต่อ",
+  "My trips & orders": "ทริปและคำสั่งซื้อของฉัน",
+  "Bookings and product orders": "การจองทริปและสินค้า",
+  "To review": "รอรีวิว",
+  "Trips waiting for your review": "ทริปที่รอรีวิวจากคุณ",
+  "My rewards": "รางวัลของฉัน",
+  "Coupons you can use now": "คูปองที่ใช้ได้ตอนนี้",
+  "Points": "คะแนน",
+  "Balance and history": "ยอดคงเหลือและประวัติ",
+  "My missions": "ภารกิจของฉัน",
+  "Complete missions, earn points": "ทำภารกิจ รับคะแนน",
+  "Affiliate": "พันธมิตร",
+  "Earn money sharing Local Alike": "แชร์ Local Alike แล้วรับรายได้",
+  "Traveller info": "ข้อมูลผู้เดินทาง",
+  "Saved traveller details": "ข้อมูลผู้เดินทางที่บันทึกไว้",
+  "Settings & help": "การตั้งค่าและความช่วยเหลือ",
+  "Preferences, help center and contact us": "การตั้งค่า ศูนย์ช่วยเหลือ และติดต่อเรา",
+  "My account": "บัญชีของฉัน",
   // Main menu (mega-menu.ts)
   Travel: "ท่องเที่ยว",
   "For Organizations": "สำหรับองค์กร",
@@ -509,6 +531,9 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
       return value.replace(key, () => plain(overrides[key]));
     if (thai) {
       if (Object.hasOwn(th, key)) return value.replace(key, () => th[key]);
+      // Page text holds "&" as "&amp;".
+      const unescaped = key.replaceAll("&amp;", "&");
+      if (unescaped !== key && Object.hasOwn(th, unescaped)) return value.replace(key, () => th[unescaped].replace(/&(?!amp;)/g, "&amp;"));
       const inThai = (part: string) => {
         if (Object.hasOwn(th, part)) return th[part];
         const numbers = part.match(/\d[\d,]*/g), shape = part.replace(/\d[\d,]*/g, "#");
