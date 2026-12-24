@@ -1,5 +1,15 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Department projects by category · 24 December 2026
+
+- **Released 24 Dec 2026:** PR #528, main `5b1471bd`, Worker version `5fac1e27-6496-4420-94a0-af2d66eb4432` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `1ad4e0d4-f52e-4c06-9875-8b3615f04350`.
+- Each department's Projects page (`/studio?types=Projects`, other departments add `&department=<name>`; `app/studio/projects-home.tsx`) shows its categories as folders or all projects as a list. A department sees projects it leads; projects with no lead department count as Marketing's.
+- Categories carry an `icon` (one of `CATEGORY_ICONS` in `lib/projects/category-catalog.ts`). Catalog action `icon` is Owner/Admin only; `add` may include an icon. Page-level catalog changes use `/api/projects/categories` (`writeCategoryCatalog` in `lib/projects/store.ts`, same lock, receipts and audit as project saves; admin = `canManageRoles`).
+- Marketing menu: one Projects block (All projects, key categories, then Exhibitions & booths and Join tours as category rows with counts from `GET /api/studio?mode=menu` `kinds`). Exhibitions and join tours stay their own Project Types, pages and permissions. Task Management left the menu (route kept).
+- Inside a focused project, New Record offers Content and Tasks only, linked to that project.
+- Project progress: the second bar is the chosen KPI only; no pax fallback for projects (`lib/studio/participants.ts`). Exhibitions keep pax.
+- Not checked signed-in on screen after release.
+
 ## Member and promotions programme · 24 December 2026
 
 - **Released 24 Dec 2026:** PR #526, main `089e3ca7`, Worker version `1ad4e0d4-f52e-4c06-9875-8b3615f04350` at 100% (Workers Builds candidate, tested at 0% through `www2.localalike.com` with the `Cloudflare-Workers-Version-Overrides` header). Rollback: `948062b1-2c57-4ae6-b07a-1fa120bd0fb2`.
