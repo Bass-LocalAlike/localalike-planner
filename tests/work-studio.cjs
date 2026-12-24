@@ -28,7 +28,7 @@ const {recordPresentation}=load('lib/studio/record-presentation.ts');
 assert.equal(recordPresentation(projected,content).label,'Ready to Post');
 assert.deepEqual(content.record.taskProgress,{completed:1,total:1},'publishing itself is not a production prerequisite');
 assert.deepEqual(tour.record.taskProgress,{completed:0,total:1});
-assert.equal(tour.record.participants.count,6);assert.equal(tour.record.participants.percent,60);
+assert.equal(tour.record.participants,null,'a project with no chosen KPI highlight shows tasks only');
 assert.equal(content.record.values[projected.tables.Planner.schema.headers.indexOf('Original ID')],'content-test','editor identity remains the original ID');
 assert.equal(source.tables.Planner.rows[0].values[2],'Drafting','presentation does not overwrite business data');
 console.log('PASS Work Hub preserves computed status, production task totals, customer progress and source identity.');

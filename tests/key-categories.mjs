@@ -55,4 +55,21 @@ assert.match(nav,/project categories/,'the menu lists key categories under each 
 assert.match(picker,/project-picker-subcategories/,'sub-categories are offered inside the project popup');
 assert.match(route,/params\.get\('mode'\)==='menu'/,'the menu has its own light request');
 assert.match(route,/filterProjects\(await call\(\{action:'v4\.studio',sheets:\['Project'\]\}\)/,'menu counts use the same project visibility as Studio');
+
+// Category icons: chosen when adding, changed later by the Owner or an Admin only, and carried into the menu.
+add({id:'trips',name:'Community trips',department:'Marketing',icon:'mountain'});
+assert.equal(catalog.categories.find(c=>c.id==='trips').icon,'mountain');
+assert.throws(()=>add({id:'bad-icon',name:'Bad icon',department:'Marketing',icon:'skull'}),/category icons/,'only listed icons are stored');
+assert.throws(()=>changeCategoryCatalog(catalog,{requestId:'request-icon-1',expectedRevision:catalog.revision,action:'icon',id:'trips',icon:'leaf'},editor),/Owner or Admin/,'an editor cannot change an icon');
+catalog=changeCategoryCatalog(catalog,{requestId:'request-icon-2',expectedRevision:catalog.revision,action:'icon',id:'trips',icon:'leaf'},owner);
+assert.equal(catalog.categories.find(c=>c.id==='trips').icon,'leaf');
+assert.throws(()=>changeCategoryCatalog(catalog,{requestId:'request-icon-3',expectedRevision:catalog.revision,action:'icon',id:'trips',icon:'<svg>'},owner),/category icons/);
+assert.equal(keyCategoryMenu(catalog.categories,[]).Marketing.find(l=>l.id==='trips').icon,'leaf','the menu shows each category\u2019s icon');
+
+// Menu structure: Marketing's Tasks page lives in My Work only; exhibitions and join tours sit under Projects as categories.
+const menuSource=fs.readFileSync('app/navigation/company-menu.ts','utf8');
+assert.ok(!/\['Task Management','Tasks'/.test(menuSource),'Marketing has no separate Tasks page in the menu');
+assert.match(menuSource,/\{label:'Projects',pages:\['Projects & Campaigns','Exhibitions & Booths','Join Tour'\]\}/);
+assert.match(nav,/KIND_OF_PAGE/,'exhibitions and join tours show as Marketing categories with counts');
+assert.match(fs.readFileSync('app/studio/studio-page.tsx','utf8'),/'Add to '\+selectedProject\.title/,'a new record inside a project is added to that project');
 console.log('key categories: ok');

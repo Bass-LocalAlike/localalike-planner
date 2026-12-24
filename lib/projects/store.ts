@@ -45,6 +45,29 @@ export async function writeProjectSettings(id:string,type:string,body:Record<str
  });
 }
 
+export async function readCategoryCatalog(){const sql=marketingDatabase();const [control]=await sql`select properties from marketing_runtime.datasets where id='live' and ready=true`;if(!control)throw Error('Project storage unavailable.');return decode(control.properties).catalog;}
+/** A category change made from a department's Projects page, outside any one project. Same lock, receipts and audit as project saves. */
+export async function writeCategoryCatalog(change:Record<string,unknown>,actor:string,admin:boolean){
+ const requestId=change.requestId;if(typeof requestId!=='string'||!/^[-a-zA-Z0-9._:]{8,100}$/.test(requestId))throw Error('A permanent request ID is required.');
+ if(!admin&&change.action!=='add')throw Error('Category administration requires an Owner or Admin.');
+ const sql=marketingDatabase(),hash=fingerprint({change,actor}),receiptId='project-categories:'+requestId;
+ return sql.begin(async tx=>{
+  await tx`set local lock_timeout='5s'`;await tx`set local statement_timeout='20s'`;
+  const [control]=await tx`select properties,ready,writes_enabled from marketing_runtime.datasets where id='live' for update`;
+  if(!control?.ready||!control.writes_enabled)throw Error('Project saves are temporarily unavailable. Keep this request.');
+  const [receipt]=await tx`select actor,fingerprint,result from marketing_runtime.receipts where dataset_id='live' and request_id=${receiptId}`;
+  if(receipt){if(receipt.actor!==actor||receipt.fingerprint!==hash)throw Error('Retry the original category change unchanged.');return receipt.result;}
+  const state=decode(control.properties),at=new Date().toISOString(),before=structuredClone(state.catalog);
+  state.catalog=changeCategoryCatalog(state.catalog,change as Parameters<typeof changeCategoryCatalog>[1],{email:actor,role:admin?'Admin':'Editor'});
+  state.catalogHistory.push({at,actor,requestId,action:String(change.action),before:before.categories,after:structuredClone(state.catalog.categories)});
+  const result={catalog:state.catalog},encoded=JSON.stringify(state);if(encoded.length>4000000)throw Error('Project configuration history needs an archival review. Existing history is retained.');
+  await tx`update marketing_runtime.datasets set properties=${tx.json({...control.properties,[KEY]:encoded})},updated_at=now() where id='live'`;
+  await tx`insert into marketing_runtime.receipts(dataset_id,request_id,actor,fingerprint,result) values('live',${receiptId},${actor},${hash},${tx.json(result)})`;
+  await tx`insert into marketing_runtime.audit(dataset_id,request_id,actor,action,changes) values('live',${receiptId},${actor},${'project.categories.'+String(change.action)},${tx.json([{configurationDigest:createHash('sha256').update(encoded).digest('hex')}])})`;
+  return result;
+ });
+}
+
 export async function projectSettingsIndex(projects:Array<{id:string;type:string}>){
  const sql=marketingDatabase();const [control]=await sql`select properties from marketing_runtime.datasets where id='live' and ready=true`;if(!control)throw Error('Project storage unavailable.');
  const state=decode(control.properties);return {categories:state.catalog.categories,settings:Object.fromEntries(projects.map(project=>[project.id,state.projects[project.id]?.settings||defaultProjectSettings(resolveProjectCategory(project.type,undefined,state.catalog).category?.id||'')]))};

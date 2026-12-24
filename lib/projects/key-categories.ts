@@ -1,6 +1,6 @@
 import type {ProjectCategory} from './category-catalog';
 
-export type KeyCategoryLink={id:string;name:string;count:number};
+export type KeyCategoryLink={id:string;name:string;count:number;icon?:string};
 export type KeyCategoryMenu=Record<string,KeyCategoryLink[]>;
 
 /** A key category is a top-level project category. Sub-categories name a key category as their parent. */
@@ -33,7 +33,7 @@ export function keyCategoryMenu(categories:readonly ProjectCategory[],projects:R
  for(const department of departments){
   const links=keys.flatMap(c=>{
    const count=counts.get(department+'\u0000'+c.id)||0;
-   return c.department===department||!c.department&&count>0?[{id:c.id,name:c.name,count}]:[];
+   return c.department===department||!c.department&&count>0?[{id:c.id,name:c.name,count,...(c.icon?{icon:c.icon}:{})}]:[];
   });
   if(links.length)menu[department]=links;
  }

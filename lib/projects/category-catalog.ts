@@ -8,7 +8,13 @@ export type ProjectCategory = {
     department?: string;
     /** A sub-category names its key (top-level) category. Sub-categories show only inside project popups, never in the menu. */
     parent?: string;
+    /** One of CATEGORY_ICONS, shown beside the category in the menu and on the Projects page. */
+    icon?: string;
 };
+/** Icons a category can use. Stored as these names; the page maps them to drawings. */
+export const CATEGORY_ICONS = ['folder', 'target', 'megaphone', 'store', 'ticket', 'map', 'mountain', 'leaf', 'users', 'handshake', 'heart', 'graduation', 'building', 'landmark', 'camera', 'calendar', 'globe', 'gift', 'utensils', 'briefcase', 'sparkles', 'flag'] as const;
+export type CategoryIcon = typeof CATEGORY_ICONS[number];
+const validIcon = (icon: unknown) => typeof icon === 'string' && (CATEGORY_ICONS as readonly string[]).includes(icon);
 export type CategoryCatalog = {
     revision: number;
     categories: ProjectCategory[];
@@ -37,6 +43,11 @@ type CategoryChange = {
     name: string;
     department?: string;
     parent?: string;
+    icon?: string;
+} | {
+    action: 'icon';
+    id: string;
+    icon: string;
 } | {
     action: 'rename';
     id: string;
@@ -57,7 +68,7 @@ export function changeCategoryCatalog(current: CategoryCatalog, change: Category
     // Anyone who can edit a project may type a new category for a department; only the Owner or an Admin renames, archives or reorders.
     if (!(['Owner', 'Admin'].includes(authority.role) || authority.role === 'Editor' && change.action === 'add') || !/^\S+@\S+\.\S+$/.test(authority.email))
         throw Error('Category administration requires an Owner or Admin.');
-    if (!['add', 'rename', 'archive', 'reorder'].includes(change.action))
+    if (!['add', 'icon', 'rename', 'archive', 'reorder'].includes(change.action))
         throw Error('Unknown category action.');
     if (!/^[A-Za-z0-9._:-]{8,100}$/.test(change.requestId))
         throw Error('A permanent request ID is required.');
@@ -83,8 +94,10 @@ export function changeCategoryCatalog(current: CategoryCatalog, change: Category
             if (change.parent && (!parent || parent.parent || parent.archived))
                 throw Error('Choose an active key category for the sub-category.');
             const department = parent ? parent.department : change.department;
+            if (change.icon !== undefined && !validIcon(change.icon))
+                throw Error('Choose one of the category icons.');
             next.categories.push({
-                id: change.id, name, archived: false, order: next.categories.length, ...(department ? { department: String(department).slice(0, 40) } : {}), ...(parent ? { parent: parent.id } : {})
+                id: change.id, name, archived: false, order: next.categories.length, ...(department ? { department: String(department).slice(0, 40) } : {}), ...(parent ? { parent: parent.id } : {}), ...(change.icon ? { icon: change.icon } : {})
             });
         }
         else {
@@ -92,6 +105,13 @@ export function changeCategoryCatalog(current: CategoryCatalog, change: Category
                 throw Error('Category unavailable.');
             category.name = name;
         }
+    }
+    else if (change.action === 'icon') {
+        if (!category)
+            throw Error('Category unavailable.');
+        if (!validIcon(change.icon))
+            throw Error('Choose one of the category icons.');
+        category.icon = change.icon;
     }
     else if (change.action === 'archive') {
         if (!category || typeof change.archived !== 'boolean')

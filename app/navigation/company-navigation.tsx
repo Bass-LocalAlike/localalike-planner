@@ -1,6 +1,7 @@
 'use client';
 import {Fragment,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Bot,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,Tag,UserRound,X} from 'lucide-react';
+import {Bot,FolderOpen,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,UserRound,X} from 'lucide-react';
+import {CategoryIcon} from '../projects/category-icon';
 import type {KeyCategoryMenu} from '@/lib/projects/key-categories';
 import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
@@ -8,14 +9,16 @@ import './compact-chrome.css';
 import {AppearanceControl} from '../appearance';
 import {MENU_ITEMS,SIDEBAR_TIERS,sidebarSectionFor,sidebarSections} from './company-menu';
 
-type Props={keyCategories?:KeyCategoryMenu;activeCategory?:string;onCategory?:(id:string)=>void;accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
+type Props={keyCategories?:KeyCategoryMenu;kinds?:Record<string,number>;activeCategory?:string;activeDepartment?:string;onCategory?:(id:string)=>void;onProjects?:(department:string)=>void;accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
 /** Project departments, by the sidebar section their key categories sit in. */
 const CATEGORY_SECTIONS:Record<string,string[]>={marketing:['Marketing'],projects:['Project'],sales:['Sales'],operations:['Operations'],finance:['Finance'],central:['Central'],products:['Local Aroi','Local Alot'],executive:['Executive']};
 const PROJECT_PAGES=['Projects & Campaigns','Project Management'];
+/** Exhibitions and join tours are Marketing project categories kept as their own pages, so their records, links and access stay as they are. */
+const KIND_OF_PAGE:Record<string,string>={'Exhibitions & Booths':'Exhibitions','Join Tour':'Join-Tour'};
 type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
 
 /** One sidebar for the whole back office: sections of pages, and page search. The assistant floats on its own. */
-export default function CompanyNavigation({keyCategories={},activeCategory='',onCategory,accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
+export default function CompanyNavigation({keyCategories={},kinds={},activeCategory='',activeDepartment='',onCategory,onProjects,accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
  const activeSection=sidebarSectionFor(activePage);
  const [openSections,setOpenSections]=useState<Record<string,boolean>>({});
  const [search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
@@ -50,21 +53,37 @@ export default function CompanyNavigation({keyCategories={},activeCategory='',on
  function toggleSection(id:string){if(iconOnly){setOpenSections(current=>({...current,[id]:true}));onCollapse();return;}setOpenSections(current=>({...current,[id]:!isOpen(id)}));}
  function trapFocus(event:React.KeyboardEvent<HTMLElement>){if(event.key!=='Tab'||!mobileOpen)return;const nodes=Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button,a[href]')||[]).filter(node=>node.offsetParent!==null),first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
 
- function row(item:Item,context=false){
-  const updating=isUpdating(item.page),saved=favourites.includes(item.page),current=activePage===item.page;
-  return <li className={'company-page-row'+(current?' selected':'')+(updating?' updating':'')} key={item.page}>
-   <button type="button" className="company-page-link" onClick={()=>go(item.page)} aria-current={current?'page':undefined}><item.icon aria-hidden="true"/><span>{item.label}{context&&<small>{item.groupLabel}</small>}</span>{updating&&<em>Updating</em>}</button>
+ function row(item:Item,context=false,projects:number|null=null){
+  const updating=isUpdating(item.page),saved=favourites.includes(item.page),current=activePage===item.page&&!(PROJECT_PAGES.includes(item.page)&&(activeCategory||activeDepartment&&activeDepartment!=='Marketing'));
+  return <li className={'company-page-row'+(projects!==null?' company-category-row':'')+(current?' selected':'')+(updating?' updating':'')} key={item.page}>
+   <button type="button" className="company-page-link" onClick={()=>go(item.page)} aria-current={current?'page':undefined}><item.icon aria-hidden="true"/><span>{item.label}{context&&<small>{item.groupLabel}</small>}</span>{updating?<em>Updating</em>:projects!==null&&count(projects)}</button>
    <button type="button" className={'company-favourite'+(saved?' saved':'')} aria-label={(saved?'Remove ':'Add ')+item.label+(saved?' from favourites':' to favourites')} aria-pressed={saved} onClick={()=>toggleFavourite(item.page)}><Star aria-hidden="true"/></button>
   </li>;
  }
- // Key categories appear by themselves under each department's projects; their sub-categories open only inside the project popup.
- function withCategories(sectionId:string,blocks:ReactNode[],after:number){
-  if(!onCategory)return blocks;
-  const departments=CATEGORY_SECTIONS[sectionId]||[];
-  const lists=departments.flatMap(department=>{const links=keyCategories[department]||[];return links.length?[<ul key={'categories-'+department} aria-label={(departments.length>1?department+' ':'')+'project categories'}><li className="company-nav-sublabel" aria-hidden="true">{departments.length>1?department+' projects':'Project categories'}</li>{links.map(link=>{const current=activePage==='Projects & Campaigns'&&activeCategory===link.id;return <li className={'company-page-row company-category-row'+(current?' selected':'')} key={link.id}><button type="button" className="company-page-link" aria-current={current?'page':undefined} onClick={()=>{closeDrawer();onCategory(link.id);}}><Tag aria-hidden="true"/><span>{link.name}</span><em className="company-category-count" aria-label={link.count+(link.count===1?' project':' projects')}>{link.count}</em></button></li>;})}</ul>]:[];});
-  if(!lists.length)return blocks;
-  const at=after<0?blocks.length:after+1;
-  return [...blocks.slice(0,at),...lists,...blocks.slice(at)];
+ const count=(n:number)=><em className="company-category-count" aria-label={n+(n===1?' project':' projects')}>{n}</em>;
+ // A key category of a department: opens the project popup for that category. Sub-categories open only inside the popup.
+ function categoryRow(link:{id:string;name:string;count:number;icon?:string}){
+  const current=activePage==='Projects & Campaigns'&&activeCategory===link.id;
+  return <li className={'company-page-row company-category-row'+(current?' selected':'')} key={'category-'+link.id}><button type="button" className="company-page-link" aria-current={current?'page':undefined} onClick={()=>{closeDrawer();onCategory?.(link.id);}}><CategoryIcon icon={link.icon}/><span>{link.name}</span>{count(link.count)}</button></li>;
+ }
+ /** Each department's projects sit together: All projects, then its categories, each with its own icon. Exhibitions and join tours are Marketing categories. */
+ function sectionBlocks(section:ReturnType<typeof sidebarSections>[number]){
+  const departments=onCategory?CATEGORY_SECTIONS[section.id]||[]:[];
+  const lists:ReactNode[]=section.blocks.map(block=>{
+   const projectBlock=block.items.some(item=>PROJECT_PAGES.includes(item.page));
+   if(!projectBlock)return <ul key={block.label||section.id} aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>;
+   const pages=block.items.filter(item=>PROJECT_PAGES.includes(item.page)),kindPages=block.items.filter(item=>KIND_OF_PAGE[item.page]),other=block.items.filter(item=>!PROJECT_PAGES.includes(item.page)&&!KIND_OF_PAGE[item.page]);
+   // A block that also holds other pages (Project Teams) keeps them together, with the categories listed after it.
+   if(other.length){const links=departments.flatMap(d=>keyCategories[d]||[]);return <Fragment key={'projects-'+section.id}><ul aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>{links.length>0&&<ul aria-label="Project categories"><li className="company-nav-sublabel" aria-hidden="true">Categories</li>{links.map(categoryRow)}</ul>}</Fragment>;}
+   return <ul key={'projects-'+section.id} aria-label="Projects">{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{pages.map(item=>row(item))}{departments.flatMap(d=>(keyCategories[d]||[]).map(categoryRow))}{kindPages.map(item=>row(item,false,kinds[KIND_OF_PAGE[item.page]]??null))}</ul>;
+  });
+  // A department without a projects page of its own still lists its projects here.
+  if(onProjects&&!section.blocks.some(block=>block.items.some(item=>PROJECT_PAGES.includes(item.page))))for(const department of departments){
+   const links=keyCategories[department]||[];if(!links.length)continue;
+   const current=activePage==='Projects & Campaigns'&&!activeCategory&&activeDepartment===department;
+   lists.push(<ul key={'projects-'+department} aria-label={department+' projects'}><li className="company-nav-sublabel" aria-hidden="true">{departments.length>1?department+' projects':'Projects'}</li><li className={'company-page-row'+(current?' selected':'')}><button type="button" className="company-page-link" aria-current={current?'page':undefined} onClick={()=>{closeDrawer();onProjects(department);}}><FolderOpen aria-hidden="true"/><span>All projects</span></button></li>{links.map(categoryRow)}</ul>);
+  }
+  return lists;
  }
  const favouriteItems=favourites.map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
  const recentItems=recent.filter(page=>page!==activePage).map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
@@ -106,7 +125,7 @@ export default function CompanyNavigation({keyCategories={},activeCategory='',on
      const tier=sections[index-1]?.tier!==section.tier?SIDEBAR_TIERS.find(entry=>entry.id===section.tier):undefined;
      return <Fragment key={section.id}>{tier?.label&&<p className="company-nav-tier" aria-hidden={iconOnly||undefined}>{tier.label}</p>}<section className={'company-nav-section'+(current?' current':'')}>
       <h3><button type="button" className="company-nav-toggle" aria-expanded={open} aria-controls={panel} aria-label={iconOnly?section.label:undefined} title={iconOnly?section.label:undefined} onClick={()=>toggleSection(section.id)}><section.icon aria-hidden="true"/><span>{section.label}</span><ChevronRight aria-hidden="true"/></button></h3>
-      <div id={panel} hidden={!open}>{withCategories(section.id,section.blocks.map(block=><ul key={block.label||section.id} aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>),section.blocks.findIndex(block=>block.items.some(item=>PROJECT_PAGES.includes(item.page))))}</div>
+      <div id={panel} className="company-nav-panel" hidden={!open}>{sectionBlocks(section)}</div>
      </section></Fragment>;
     })}
    </nav>
