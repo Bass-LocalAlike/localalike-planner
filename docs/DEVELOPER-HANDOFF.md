@@ -2,6 +2,12 @@
 
 ## Planner-wide popup rules · 24 December 2026
 
+- **Released 24 Dec 2026:** PR #534, main `a837ed95`, Worker version `eab4c2d1-cd37-4b89-b7be-0a5a1094db4f` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `7e182814-1dbf-45ac-8f80-ca2eec90e3d6`.
+  - Review on My Approvals and other work views opens the record popup over the page, on the approval's card (`app/studio/studio-page.tsx`), instead of navigating to `/studio`.
+  - Work hub › Add › Assign work opens the shared request popup with the hub's department set; the old dialog with a second popup is gone. The request form asks for the department first, lists that department's types plus Other, and has Request / Attachments / More options tabs.
+  - Menu: chevrons, stars, unread dots and project counts centre 16px from the row's right edge (22px on phones); menu rows can no longer grow wider than the menu.
+  - Approval decision inside a task card: no repeated title, approver, deadline or close button, and no inner border; the card's expand control closes it.
+  - Checked: staged stylesheet carries the new rules only with the override header; live serves it after promotion. Not clicked through signed in, and not checked on a real phone.
 - **Released 24 Dec 2026:** PR #532, main `72f35136`, Worker version `7e182814-1dbf-45ac-8f80-ca2eec90e3d6` at 100% (Workers Builds candidate, bindings identical to the previous version, not staged at 0%). Rollback: `c530a26c-0b65-4910-bff0-fb5c90610e03`.
   - Website only, `ASSET_VERSION` 47. Partner, award and review rows keep moving under the mouse with reduced motion on. Experience cards and Services panels keep one height when the choice changes. The main menu stays open on the way down to its panel. Without the ring, the hero photographs run off both sides.
   - Checked live in Edge at 1615 and 375 wide: rows, every category, no sideways scrolling. Menus checked at 1366, 1500 (Arabic) and 1900 wide. My Trips, office, planner and `go.localalike.com/prj035survey` answer. Not checked in Safari or on a real phone.
