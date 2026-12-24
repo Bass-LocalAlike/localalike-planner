@@ -1,5 +1,5 @@
 // The page a customer sees straight after paying: who is travelling. Pure rendering.
-import { dayLabel, esc, icon, layout, optionText, type RenderContext } from "./render";
+import { dayLabel, esc, icon, layout, optionText, words, type RenderContext } from "./render";
 import { extrasField } from "./sections";
 import { MAX_TRAVELLERS, travellerCount, type Person, type TravellerForm, type TravellerLink, type TravellerOrder } from "./travellers";
 
@@ -51,7 +51,7 @@ function groupPanel(ctx: RenderContext, order: TravellerOrder, group: GroupLinks
 <div class="group-copy"><input readonly value="${esc(group.fresh)}" aria-label="${th ? "ลิงก์สำหรับผู้เดินทาง" : "Link for the traveller"}" onfocus="this.select()"><button type="button" class="btn btn-brand" data-copy>${th ? "คัดลอก" : "Copy"}</button></div></div>` : "";
   return `<section class="group-links"><h3>${icon("users")}${th ? "เดินทางเป็นกลุ่ม?" : "Travelling as a group?"}</h3><p>${th ? "ส่งลิงก์ส่วนตัวให้แต่ละคนกรอกชื่อ อาหาร และสุขภาพของตัวเอง คุณจะเห็นเพียงชื่อของเขา" : "Send each traveller a private link to fill in their own name, food and health notes. You will see only their name."}</p>
 ${fresh}${rows ? `<ul>${rows}</ul>` : ""}${live.length < MAX_TRAVELLERS ? `<form method="post" action="${TRAVELLERS_POST}">${hidden}<button class="btn btn-soft" name="action" value="link-new">${icon("users")}${th ? "สร้างลิงก์สำหรับผู้เดินทาง 1 คน" : "Create a link for one traveller"}</button></form>` : ""}
-<script>document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var i=b.previousElementSibling;i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy')});b.textContent=${JSON.stringify(th ? "คัดลอกแล้ว" : "Copied")}})})</script></section>`;
+<script>document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var i=b.previousElementSibling;i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy')});b.textContent=${JSON.stringify(words(ctx)("Copied", "คัดลอกแล้ว"))}})})</script></section>`;
 }
 
 export type JoinNotice = "saved" | "invalid" | "";

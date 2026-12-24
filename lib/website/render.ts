@@ -81,6 +81,13 @@ export const image = (src: string, width: number) =>
     : /^https:\/\/images\.squarespace-cdn\.com\//.test(src)
       ? `${src.split("?")[0]}?format=${width}w`
       : src;
+/**
+ * One sentence in the visitor's language, for pages that join sentences with names, dates and amounts:
+ * the whole-page pass in layout() only knows complete texts.
+ */
+export const words = (ctx: RenderContext) => (en: string, th: string) =>
+  ctx.thai ? th : ctx.lang && ctx.lang !== "en" ? localize(en, ctx.lang, ctx.site.settings) : en;
+
 /** The web fonts load beside the page instead of holding its first paint; the text shows in the system font until they arrive. */
 const fontSheet = (href: string) => `<link rel="preload" as="style" href="${href}"><link rel="stylesheet" href="${href}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${href}"></noscript>`;
 const PHOTO_SIZES = photoSizes as Record<string, number[]>;
@@ -535,11 +542,11 @@ function promoFields(query: URLSearchParams) {
 <label class="field"><span>Coupon code</span><input name="coupon" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(coupon)}"></label>
 <label class="book-points" data-points hidden><input type="checkbox" name="points" value="max"${points ? " checked" : ""}><span data-points-text>Use my points</span></label>
 <p class="book-promo-note" data-promo-note aria-live="polite"></p></details>
-<script>(function(){var f=document.getElementById('book');if(!f||!/checkout$/.test(f.action))return;var t=f.querySelector('[data-total]'),s=f.querySelector('[data-subtotal]'),n=f.querySelector('[data-promo-note]'),pl=f.querySelector('[data-points]'),pt=f.querySelector('[data-points-text]'),timer,seq=0;
+<script>(function(){var f=document.getElementById('book');if(!f||!/checkout$/.test(f.action))return;var t=f.querySelector('[data-total]'),s=f.querySelector('[data-subtotal]'),n=f.querySelector('[data-promo-note]'),pl=f.querySelector('[data-points]'),pt=f.querySelector('[data-points-text]'),use=pt.textContent,code=f.querySelector('[name=coupon]').previousElementSibling.textContent,timer,seq=0;
 function b(v){return '฿'+(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}
 function go(){clearTimeout(timer);timer=setTimeout(function(){var q=new URLSearchParams();new FormData(f).forEach(function(v,k){if(['trip','option','guests','date','count','coupon','points','lang'].indexOf(k)>-1)q.append(k,v)});if(!q.has('points'))q.set('points','');var id=++seq;fetch('/api/site/checkout?'+q,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){if(id!==seq||!d||!d.ok)return;var off=d.couponDiscount+d.pointsDiscount;s.hidden=!off;if(off){s.textContent=b(d.subtotal);t.textContent=b(d.total)}
-if(d.signedIn&&d.rate&&d.balance>=d.rate){pl.hidden=false;pt.textContent='Use my points · '+d.balance.toLocaleString('en-US')+' points'+(d.pointsUsed?' (−'+b(d.pointsDiscount)+')':'')}else pl.hidden=true;
-var msg=[];if(d.couponDiscount)msg.push('Coupon −'+b(d.couponDiscount));if(d.couponProblem)msg.push(d.couponProblem);if(d.pointsProblem&&!pl.hidden)msg.push(d.pointsProblem);n.textContent=msg.join(' · ');n.dataset.tone=d.couponProblem||d.pointsProblem?'warn':'ok'})["catch"](function(){})},350)}
+if(d.signedIn&&d.rate&&d.balance>=d.rate){pl.hidden=false;pt.textContent=use+' · '+d.balance.toLocaleString('en-US')+(d.pointsUsed?' (−'+b(d.pointsDiscount)+')':'')}else pl.hidden=true;
+var msg=[];if(d.couponDiscount)msg.push(code+' −'+b(d.couponDiscount));if(d.couponProblem)msg.push(d.couponProblem);if(d.pointsProblem&&!pl.hidden)msg.push(d.pointsProblem);n.textContent=msg.join(' · ');n.dataset.tone=d.couponProblem||d.pointsProblem?'warn':'ok'})["catch"](function(){})},350)}
 f.addEventListener('input',go);f.addEventListener('change',go);go()})()</script>`;
 }
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
