@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { getChatGPTUser } from "@/app/chatgpt-auth";
+import { pageAccess } from "@/lib/access";
+import { readDocs } from "@/lib/website/store";
+import type { Trip } from "@/lib/website/model";
+import { goSuggestion, suggestTripType, TripLinkError, validProjectId, validTripSlug } from "@/lib/projects/trip-links-model";
+import { addDeparture, departuresForTrip, linkFor, setTripType, tripTypes, unlinkProject, updateDeparture } from "@/lib/projects/trip-links-store";
+
+// Trips and their Projects, for the trip editor (Website → Trips) and the Project popup. Departures are
+// operations, so changing them needs the same access as editing a Join Tour Project in Studio. The trip type
+// is website content, so confirming it needs website edit access.
+
+const headers = { "Cache-Control": "no-store" };
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function access() {
+  const user = await getChatGPTUser();
+  if (!user) throw new TripLinkError("Sign in required.");
+  const [website, joinTour, projects] = await Promise.all([pageAccess(user.email, "marketing.website"), pageAccess(user.email, "marketing.join_tour"), pageAccess(user.email, "workspace.projects")]);
+  return { user, view: website.view || joinTour.view || projects.view, editDepartures: joinTour.edit || projects.edit, editType: website.edit };
+}
+function failure(error: unknown, status = 400) {
+  const known = error instanceof TripLinkError;
+  const message = known ? error.message : "Trip links are unavailable. Try again.";
+  return NextResponse.json({ error: message }, { status: known ? (message === "Sign in required." ? 401 : status) : 503, headers });
+}
+const refuse = (message: string) => NextResponse.json({ error: message }, { status: 403, headers });
+
+async function trips() {
+  const docs = (await readDocs()).filter((doc) => doc.kind === "trip");
+  return docs.map((doc) => doc.data as Trip).map((trip) => ({ slug: trip.slug, title: trip.title, published: trip.published, suggested: suggestTripType(trip) }));
+}
+async function withSuggestion(slug: string) {
+  return (await departuresForTrip(slug)).map((item) => ({ ...item, suggestion: goSuggestion(item, item.paid, today()) }));
+}
+
+export async function GET(request: Request) {
+  try {
+    const who = await access();
+    if (!who.view) return refuse("You do not have access to trips or join tours.");
+    const query = new URL(request.url).searchParams, can = { editDepartures: who.editDepartures, editType: who.editType };
+    const project = query.get("project"), trip = query.get("trip");
+    if (project) {
+      if (!validProjectId(project)) throw new TripLinkError("Unknown Project.");
+      const link = await linkFor(project);
+      const departure = link?.type === "join" ? (await withSuggestion(link.tripSlug)).find((item) => item.projectId === project) || null : null;
+      const all = await trips(), title = link?.tripSlug ? all.find((item) => item.slug === link.tripSlug)?.title || link.tripSlug : "";
+      const types = await tripTypes();
+      return NextResponse.json({ link, departure, tripTitle: title, trips: all.map((item) => ({ ...item, type: types[item.slug] || null })), ...can }, { headers });
+    }
+    if (trip) {
+      if (!validTripSlug(trip)) throw new TripLinkError("Unknown trip.");
+      const types = await tripTypes(), info = (await trips()).find((item) => item.slug === trip);
+      return NextResponse.json({ type: types[trip] || null, suggested: info?.suggested || null, departures: await withSuggestion(trip), ...can }, { headers });
+    }
+    throw new TripLinkError("Ask for a trip or a Project.");
+  } catch (error) { return failure(error); }
+}
+
+export async function POST(request: Request) {
+  try {
+    if (request.headers.get("origin") !== new URL(request.url).origin) return refuse("Open this from Planner.");
+    const who = await access();
+    const body = (await request.json()) as Record<string, unknown>, actor = who.user.email;
+    switch (body.action) {
+      case "setType":
+        if (!who.editType) return refuse("Website edit access is needed to set a trip's type.");
+        await setTripType(String(body.tripSlug || ""), body.type, actor);
+        return NextResponse.json({ ok: true, types: await tripTypes() }, { headers });
+      case "addDeparture": {
+        if (!who.editDepartures) return refuse("Join tour edit access is needed to add a departure.");
+        const result = await addDeparture({ projectId: body.projectId, tripSlug: body.tripSlug, date: body.date, seatsMax: body.seatsMax, seatsMin: body.seatsMin, deadline: body.deadline }, actor);
+        return NextResponse.json(result, { headers });
+      }
+      case "updateDeparture": {
+        if (!who.editDepartures) return refuse("Join tour edit access is needed to change a departure.");
+        const departure = await updateDeparture(String(body.projectId || ""), (body.changes || {}) as Record<string, unknown>, Number(body.expectedRevision), actor);
+        return NextResponse.json({ departure }, { headers });
+      }
+      case "unlink":
+        if (!who.editDepartures) return refuse("Join tour edit access is needed to unlink a Project.");
+        return NextResponse.json({ removed: await unlinkProject(String(body.projectId || "")) }, { headers });
+      default:
+        throw new TripLinkError("Unknown action.");
+    }
+  } catch (error) {
+    return failure(error instanceof SyntaxError ? new TripLinkError("Invalid request.") : error, /changed this departure/.test(String((error as Error)?.message)) ? 409 : 400);
+  }
+}

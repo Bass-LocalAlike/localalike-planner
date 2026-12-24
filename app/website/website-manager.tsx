@@ -19,6 +19,7 @@ import {WebsiteSource} from "./source";
 import WebsiteBookings, { shortDate } from "./website-bookings";
 import WebsitePayments from "./website-payments";
 import WebsiteChats from "./website-chats";
+import { TripOperations } from "./trip-departures";
 import "./website.css";
 
 type Tab = DocKind;
@@ -143,6 +144,7 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
             {draft.kind === "post" && <PostForm value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "page" && <PageForm value={draft.data as Page} isNew={draft.isNew} onChange={change}/>}
           </fieldset>
+          {draft.kind === "trip" && !draft.isNew && draft.id.startsWith("trip:") && <TripOperations slug={draft.id.slice(5)} title={(draft.data as Trip).title}/>}
           {!canEdit && <p className="wm-hint">You can view this content. Ask an admin for edit access to change it.</p>}
         </>}
       </section>}
