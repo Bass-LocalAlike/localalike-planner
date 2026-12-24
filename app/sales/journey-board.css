@@ -1,0 +1,24 @@
+/* Sales › Trips & requests. Shared semantic tokens only. */
+.sj-insight{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:0}
+.sj-insight div{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.sj-insight dt{font-size:12px;color:var(--muted-foreground)}
+.sj-insight dd{margin:2px 0 0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.sj-flow{margin:0;font-size:13px;color:var(--muted-foreground)}
+.sj-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.sj-row{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.sj-row.sj-act{border-color:color-mix(in oklab,var(--primary) 45%,var(--border))}
+.sj-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+.sj-head>div{display:flex;flex-direction:column;min-width:0}
+.sj-head strong{font-size:15px;font-weight:600;line-height:1.35}
+.sj-head small,.sj-facts{font-size:13px;color:var(--muted-foreground)}
+.sj-facts{font-variant-numeric:tabular-nums}
+.sj-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.sj-steps li{padding:3px 9px;border-radius:999px;font-size:12px;color:var(--muted-foreground);background:var(--muted)}
+.sj-steps li.done{color:var(--foreground)}
+.sj-steps li.done::before{content:"✓ "}
+.sj-steps li.now{color:var(--primary-foreground);background:var(--primary);font-weight:600}
+.sj-next{margin:0;font-size:14px;line-height:1.5}
+.sj-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sj-publish{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;width:100%;padding:12px;border-radius:12px;background:var(--muted)}
+.sj-publish .wide,.sj-publish .sj-actions{grid-column:1/-1}
+.sj-publish input,.sj-publish textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);font:inherit}

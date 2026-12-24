@@ -18,7 +18,7 @@ export default function StructureWorkspace({page,canView,onNavigate,onInbox,acto
  // Website requests and the Sales page links belong to Sales pages only, never to a Work hub.
  if(['Bookings','Proposals & Quotations'].includes(page))return <section className="website-manager">
    <div className="wm-horizon wm-horizon-links">
-     <div style={{flexWrap:'wrap'}}>{['Sales Work Hub','Sales Pipeline','Bookings','Proposals & Quotations','Itinerary'].filter(t=>t!==page&&canView(t)).map(t=><button key={t} onClick={()=>onNavigate(t)}>{t==='Proposals & Quotations'?'Proposals':t}</button>)}</div>
+     <div style={{flexWrap:'wrap'}}>{['Sales Pipeline','Bookings','Proposals & Quotations','Sales Work Hub'].filter(t=>t!==page&&canView(t)).map(t=><button key={t} onClick={()=>onNavigate(t)}>{t==='Proposals & Quotations'?'Proposals':t==='Sales Pipeline'?'Trips & requests':t}</button>)}</div>
    </div>
    <WebsiteRequests key={page} expanded={page==='Proposals & Quotations'} refresh={()=>{}}/>
    {page==='Bookings' && <div className="website-manager"><div className="wm-tabs" role="tablist" aria-label="Website bookings and chats">{[false,true].map(on=><button key={String(on)} role="tab" aria-selected={chats===on} className={chats===on?'active':''} onClick={()=>setChats(on)}>{on?'Website chats':'Website bookings'}</button>)}</div>{chats?<WebsiteChats/>:<WebsiteBookings sales/>}</div>}

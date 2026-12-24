@@ -208,6 +208,29 @@ async function test() {
   assert.equal((await post(confirm, "a".repeat(32))).status, 409);
   assert.equal((await post(confirm, token)).status, 303);
   assert.equal(get().confirmed, 1);
+  // Sales sees the same join-tour date in its one list: the second customer took it past the minimum.
+  {
+    const board = load("app/api/sales/journey/route.ts");
+    const view = async () => (await board.GET()).json();
+    const group = (v) => v.rows.find((r) => r.key === "join:" + trip.slug + "|" + day);
+    let v = await view();
+    assert.equal(group(v).flow, "join");
+    assert.equal(group(v).people, 4);
+    assert.equal(group(v).action, "publish-group", "one customer still waits for the price");
+    const publish = (values, from = origin) => board.POST(new Request(origin, { method: "POST", headers: { origin: from, "content-type": "application/json" }, body: JSON.stringify(values) }));
+    assert.equal((await publish({ action: "publish-group", slug: trip.slug, day, title: "Group", price: 500 }, "https://elsewhere.invalid")).status, 403);
+    assert.equal((await publish({ action: "publish-group", slug: trip.slug, day, title: "Group", price: 5 })).status, 400);
+    assert.equal((await publish({ action: "publish-group", slug: trip.slug, day: "2099-01-02", title: "Group", price: 500 })).status, 409);
+    const sent = await (await publish({ action: "publish-group", slug: trip.slug, day, title: "Group", price: 500 })).json();
+    assert.equal(sent.published, 1, "only the customer still waiting; the confirmed one is left alone");
+    const second = db.prepare("SELECT amount,share,title FROM website_requests WHERE email='second@example.invalid'").get();
+    assert.equal(second.amount, 100000); assert.match(second.share, /^[0-9a-f]{32}$/); assert.equal(second.title, "Group");
+    assert.ok(db.prepare("SELECT 1 FROM website_proposal_links WHERE share=?").get(second.share), "the link's 90 days start");
+    assert.equal(get().amount, 120000, "the confirmed customer's price is unchanged");
+    v = await view();
+    assert.equal(group(v).action, undefined);
+    assert.equal(group(v).step, 2);
+  }
   assert.equal(
     (
       await post(
@@ -231,6 +254,13 @@ async function test() {
     303,
   );
   assert.equal((await sales.GET()).status, 200);
+  // Private and business requests wait in the private flow until someone takes them.
+  {
+    const rows = (await (await load("app/api/sales/journey/route.ts").GET()).json()).rows.filter((r) => r.flow === "private");
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((r) => r.action === "take-request" && r.step === 0));
+    assert.ok(rows.some((r) => /business/.test(r.trip)));
+  }
   assert.equal((await post({action:"transfer"},token)).status,200);
   const code=db.prepare("SELECT code FROM website_transfer").get().code
   // My trips opens on one device at a time: the code works once, moves everything and signs the first device out.
@@ -641,31 +671,9 @@ async function test() {
   const handled=await orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"contacted",staffNote:"follow up"})
   assert.equal(handled.handling,"contacted")
   await assert.rejects(()=>orders.updateHandling("sales@example.invalid",{id:order,revision:0,handling:"cancelled"}))
-  // Carry this same customer-confirmed enquiry through the existing department engine.
+  // Taking a request records who owns it; the retired Sales pipeline is never written.
+  assert.equal(booking,"test@example.invalid")
   let step=0
-  const run=(module,action,body={},actor="test@example.invalid",role="sales_staff")=>{
-    const result=executeDatabaseAction(state,{module,action,actor,role,requestId:"journey-website-step-"+(++step),...body})
-    for(const [n,t] of Object.entries(result.state)){t.rowRevisions??=[];for(let i=0;i<t.rows.length;i++){const a=JSON.stringify(t.rows[i].map(String)),b=JSON.stringify(state[n]?.rows[i]?.map(String));t.rowRevisions[i]=Number(state[n]?.rowRevisions?.[i]||0)+(a===b?0:1);}}
-    state=result.state
-    return result.result
-  }
-  const original=run("pipeline","read").tables["SALES PIPELINE"].rows.find(r=>r.id===booking)
-  assert.equal(original.values.Client,brief.name)
-  run("pipeline","booking.save",{id:booking,expectedVersion:original.version,changes:{Status:"Winning: Confirmed","Winning Confirmed Date":"2026-12-04","Approved Winning Value (THB)":"1200","Confirmation Evidence":"https://example.invalid/confirmation"}})
-  const ops="ops@example.invalid"
-  let itin=run("salesItinerary","itinerary.request",{bookingId:booking,changes:{"Itinerary Title":"Fixture","Draft Owner":ops,"Draft Due":"2026-12-05","Brief / Requirements":"Group visit"}}).item
-  for(const [action,extra] of [["accept",{}],["save",{version:{itineraryLink:"https://example.invalid/trip",comment:"Draft"}}],["submit",{}]]){
-    itin=run("operationsItinerary","itinerary."+action,{id:itin.id,expectedVersion:itin.version,...extra},ops,"project_staff").item
-  }
-  itin=run("salesItinerary","itinerary.review",{id:itin.id,expectedVersion:itin.version,decision:"approve"}).item
-  assert.equal(itin.values["Booking ID"],booking)
-  const finance=(action,changes)=>run("finance",action,{changes},"finance@example.invalid","admin")
-  const inv=finance("invoice.save",{"Booking ID":booking,"Invoice Number":"TEST","Invoice Date":"2026-12-04","Invoice Amount (THB)":"1200"}).item
-  finance("payment.save",{"Booking ID":booking,"Invoice ID (optional)":inv.id,"Payment Date":"2026-12-04","Amount Received (THB)":"1200","Transaction Reference":"TEST-TXN","Reconciliation Status":"Reconciled"})
-  const view=finance("read",{}).tables
-  await annotateWebsite(view)
-  assert.equal(view.INVOICES.rows[0].values["Balance Due (THB)"],"0")
-  assert.equal(view.PAYMENTS.rows[0].website,"shared")
   const access=load(path.resolve("lib/access.ts"))
   db.exec("CREATE TABLE members(email TEXT,role TEXT,permissions_json TEXT)")
   for(const [role,level,extra,expected] of [["sales_staff","edit",{},"edit"],["sales_head","read",{},"read"],["sales_staff","edit",{"website.bookings":"none"},"none"],["sales_staff","edit",{__projectIds:[]},"none"]]){
@@ -675,7 +683,7 @@ async function test() {
     assert.equal(perms["website.bookings"],expected)
     assert.equal(perms["finance.invoices"],"none")
   }
-  console.log("PASS shared website booking through Sales, Operations, invoice, payment, role overrides and project isolation")
+  console.log("PASS website request and booking taken by Sales without the retired pipeline, role overrides and project isolation")
   const group={...brief,trip:sample.slug,kind:"private",guests:3,amount:1}
   assert.equal((await post({...group,guests:5})).status,400)
   assert.equal((await post(group)).status,303)
