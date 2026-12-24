@@ -24,3 +24,6 @@
 .person-picker-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .person-picker-ai h5{color:var(--task-ai-ink,var(--muted-foreground))}
 .person-picker-note{margin:2px 8px 4px 16px;font-size:12px;color:var(--muted-foreground)}
+
+.person-picker-trigger>span{flex:1 1 auto;min-width:0}.person-picker-placeholder{color:var(--muted-foreground)}
+.person-picker-list{-webkit-overflow-scrolling:touch;touch-action:pan-y}

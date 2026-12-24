@@ -30,7 +30,8 @@ export async function directory(caps:Caps){
  try{legacy=await (await import('../company/store')).companyRecords('directory') as unknown as Legacy[];}catch{}
  const fallback=new Map(legacy.filter(row=>row.fields?.email).map(row=>[emailOf(row.fields.email),row.fields]));
  const people:Person[]=matched.map(member=>{
-  const email=emailOf(member.email),profile=profiles.get(email)||emptyProfile(email),old=fallback.get(email),access=accessView(member),self=email===caps.email;
+  // Someone listed without a work email keeps their organization details under their directory ID.
+  const email=emailOf(member.email),key=email||(member.teamId?'team:'+member.teamId:''),profile=profiles.get(key)||emptyProfile(email),old=fallback.get(email),access=accessView(member),self=email===caps.email;
   const person:Person={...profile,department:profile.department||old?.department||'',position:profile.position||old?.role||'',phone:profile.phone||old?.phone||'',
    name:email===OWNER_EMAIL&&member.name===member.email?'Owner':member.name,teamId:member.teamId,teamStatus:member.teamStatus,
    projects:[...new Set([...(access.projectIds||[]),...access.directProjects,...access.projectOwners])],access};

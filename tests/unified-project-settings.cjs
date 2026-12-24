@@ -38,6 +38,12 @@ const {createHash}=require('node:crypto');
  const index=await store.projectSettingsIndex([{id:'PRJTEST',type:'Marketing Project'}]);assert.equal(Object.keys(index.settings).length,1);assert(!('history'in index.settings.PRJTEST));
  await pg.exec('RESET ROLE;SET ROLE authenticated');await assert.rejects(()=>pg.query('select properties from marketing_runtime.datasets'),/permission denied/);
  assert.throws(()=>model.validateProjectSettings({...command.settings,supportingDepartments:['Project']},renamed.catalog,saved.record.settings),/distinct/);
- console.log('PASS project setup: restricted-role Postgres persistence/history, exact retries, atomic rollback, stale denial, authenticated UI/API access boundaries, admin spoof rejection, manager validation, original-row preservation and redacted portfolio projection. Synthetic data only.');
+ // Lead department: required once set, only its own people may choose it, any number of shared departments, typed categories per department.
+{const fs=require('fs'),read=f=>fs.readFileSync(require('path').join(__dirname,'..',f),'utf8');const settings=read('lib/projects/settings.ts'),route=read('app/api/studio/project-settings/route.ts'),catalog=read('lib/projects/category-catalog.ts'),setup=read('app/projects/project-setup.tsx');
+ if(!/!department&&before\.department\)throw Error\('Choose the lead department/.test(settings))throw Error('a project keeps its lead department');
+ if(!/!c\.admin&&!await inDepartment\(c\.user\.email,incoming\.department\)/.test(route))throw Error('only department members choose it as lead');
+ if(!/authority\.role === 'Editor' && change\.action === 'add'/.test(catalog)||!/department\?: string/.test(catalog))throw Error('editors may type a department category; only admins rename or archive');
+ if(!/Type a new category/.test(setup)||!/Lead department/.test(setup)||!/Shared with departments/.test(setup))throw Error('setup shows lead, shared departments and typed categories');}
+console.log('PASS project setup: restricted-role Postgres persistence/history, exact retries, atomic rollback, stale denial, authenticated UI/API access boundaries, admin spoof rejection, manager validation, original-row preservation and redacted portfolio projection. Synthetic data only.');
  }finally{await pg.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

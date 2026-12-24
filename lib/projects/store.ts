@@ -10,7 +10,8 @@ function decode(properties:Record<string,string>):State{if(!properties[KEY])retu
 export async function readProjectSettings(id:string,type:string){const sql=marketingDatabase();const [control]=await sql`select properties from marketing_runtime.datasets where id='live' and ready=true`;if(!control)throw Error('Project storage unavailable.');const state=decode(control.properties);const category=resolveProjectCategory(type,undefined,state.catalog).category?.id||'';return {catalog:state.catalog,record:state.projects[id]||{revision:0,settings:defaultProjectSettings(category),history:[]}};}
 /** Existing dataset lock, receipts and audit journal; no parallel project table or source row rewrite. */
 export async function writeProjectSettings(id:string,type:string,body:Record<string,unknown>,actor:string,admin:boolean){
- if(body.action==='catalog'&&!admin)throw Error('Category administration requires an Owner or Admin.');
+ const adding=body.action==='catalog'&&(body.change as {action?:unknown}|undefined)?.action==='add';
+ if(body.action==='catalog'&&!admin&&!adding)throw Error('Category administration requires an Owner or Admin.');
  const requestId=body.requestId;if(typeof requestId!=='string'||!/^[-a-zA-Z0-9._:]{8,100}$/.test(requestId))throw Error('A permanent request ID is required.');
  const sql=marketingDatabase(),hash=fingerprint({id,type,body,actor}),receiptId='project-settings:'+requestId;
  return sql.begin(async tx=>{
@@ -24,9 +25,9 @@ export async function writeProjectSettings(id:string,type:string,body:Record<str
   if(matches.length!==1)throw Error('Project unavailable or duplicated.');
   const state=decode(control.properties),at=new Date().toISOString();let result;
   if(body.action==='catalog'){
-   if(!admin)throw Error('Category administration requires an Owner or Admin.');
+   if(!admin&&!adding)throw Error('Category administration requires an Owner or Admin.');
    if(!body.change||typeof body.change!=='object'||(body.change as {requestId?:unknown}).requestId!==requestId)throw Error('Use the original category request ID.');
-   const before=structuredClone(state.catalog);state.catalog=changeCategoryCatalog(state.catalog,body.change as Parameters<typeof changeCategoryCatalog>[1],{email:actor,role:'Admin'});
+   const before=structuredClone(state.catalog);state.catalog=changeCategoryCatalog(state.catalog,body.change as Parameters<typeof changeCategoryCatalog>[1],{email:actor,role:admin?'Admin':'Editor'});
    state.catalogHistory.push({at,actor,requestId,action:String((body.change as {action?:unknown}).action),before:before.categories,after:structuredClone(state.catalog.categories)});result={catalog:state.catalog};
   }else if(body.action==='save'){
    const category=resolveProjectCategory(type,undefined,state.catalog).category?.id||'';

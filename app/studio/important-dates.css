@@ -1,0 +1,39 @@
+/* Important-date colours: named tints that hold contrast in light and dark. */
+[data-color]{--date-fg:#1d4ed8;--date-bg:#dbeafe}
+[data-color=green]{--date-fg:#15803d;--date-bg:#dcfce7}
+[data-color=amber]{--date-fg:#a16207;--date-bg:#fef3c7}
+[data-color=red]{--date-fg:#b91c1c;--date-bg:#fee2e2}
+[data-color=purple]{--date-fg:#7e22ce;--date-bg:#f3e8ff}
+[data-color=teal]{--date-fg:#0f766e;--date-bg:#ccfbf1}
+[data-color=pink]{--date-fg:#be185d;--date-bg:#fce7f3}
+[data-color=slate]{--date-fg:#334155;--date-bg:#e2e8f0}
+.dark [data-color]{--date-fg:#93c5fd;--date-bg:#1e3a8a66}
+.dark [data-color=green]{--date-fg:#86efac;--date-bg:#14532d66}
+.dark [data-color=amber]{--date-fg:#fcd34d;--date-bg:#78350f66}
+.dark [data-color=red]{--date-fg:#fca5a5;--date-bg:#7f1d1d66}
+.dark [data-color=purple]{--date-fg:#d8b4fe;--date-bg:#581c8766}
+.dark [data-color=teal]{--date-fg:#5eead4;--date-bg:#134e4a66}
+.dark [data-color=pink]{--date-fg:#f9a8d4;--date-bg:#83184366}
+.dark [data-color=slate]{--date-fg:#cbd5e1;--date-bg:#33415566}
+
+.important-dates{display:grid;gap:8px;margin-bottom:20px}
+.important-dates header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.important-dates h3{margin:0;font-size:15px;font-weight:600}
+.important-dates ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.important-dates-empty{margin:0;font-size:13px;color:var(--muted-foreground)}
+.important-date-row{display:grid;grid-template-columns:32px minmax(140px,1fr) 150px 130px auto 36px;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-left:3px solid var(--date-fg);border-radius:10px;background:var(--card)}
+.important-date-row select{min-height:36px;width:100%;padding:6px 8px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font-size:14px}
+.important-date-chip{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--date-bg);color:var(--date-fg)}
+.important-date-chip svg{width:17px;height:17px}
+.important-date-colors{display:flex;gap:4px;flex-wrap:wrap}
+.important-date-colors button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;background:var(--date-fg);cursor:pointer;padding:0}
+.important-date-colors button[aria-checked=true]{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--date-fg)}
+.important-date-colors button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+@media(max-width:760px){.important-date-row{grid-template-columns:32px 1fr 36px}.important-date-row>label,.important-date-colors{grid-column:2/3}}
+@media(max-width:600px){.important-date-row select{font-size:16px}}
+.kpi-highlight-editor{margin:16px 0 0;padding:0;border:0}
+.kpi-highlight-editor legend{font-weight:600;font-size:15px;margin-bottom:4px}
+
+/* Studio cards: important-date tags and the KPI bar beside task progress. */
+.studio-milestone-tag[data-color]{background:var(--date-bg);color:var(--date-fg)}
+.studio-kpi-highlight .studio-participant-track span{background:var(--primary)}

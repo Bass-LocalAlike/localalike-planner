@@ -4,6 +4,8 @@ export type ProjectCategory = {
     name: string;
     archived: boolean;
     order: number;
+    /** The department this category belongs to; empty means every department. */
+    department?: string;
 };
 export type CategoryCatalog = {
     revision: number;
@@ -31,6 +33,7 @@ type CategoryChange = {
     action: 'add';
     id: string;
     name: string;
+    department?: string;
 } | {
     action: 'rename';
     id: string;
@@ -48,7 +51,8 @@ export function changeCategoryCatalog(current: CategoryCatalog, change: Category
     email: string;
     role: string;
 }) {
-    if (!['Owner', 'Admin'].includes(authority.role) || !/^\S+@\S+\.\S+$/.test(authority.email))
+    // Anyone who can edit a project may type a new category for a department; only the Owner or an Admin renames, archives or reorders.
+    if (!(['Owner', 'Admin'].includes(authority.role) || authority.role === 'Editor' && change.action === 'add') || !/^\S+@\S+\.\S+$/.test(authority.email))
         throw Error('Category administration requires an Owner or Admin.');
     if (!['add', 'rename', 'archive', 'reorder'].includes(change.action))
         throw Error('Unknown category action.');
@@ -71,7 +75,7 @@ export function changeCategoryCatalog(current: CategoryCatalog, change: Category
             if (!/^[a-z][a-z0-9-]{1,60}$/.test(change.id) || category)
                 throw Error('Choose a new stable category ID.');
             next.categories.push({
-                id: change.id, name, archived: false, order: next.categories.length
+                id: change.id, name, archived: false, order: next.categories.length, ...(change.department ? { department: String(change.department).slice(0, 40) } : {})
             });
         }
         else {

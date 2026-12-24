@@ -57,6 +57,8 @@ async function grantStudioGet(email:string,params:URLSearchParams){
   Object.assign(dataset,{projectCategories:categories.filter(projectTeamCategory)});
   if(!params.get('project')){delete dataset.tables.Planner;delete dataset.tables.Tracker;}
  }
+ // Each project carries its important dates and progress highlight, so every department's Studio shows them.
+ const shown=dataset.tables.Project;if(shown?.rows.length){const index=await projectSettingsIndex(shown.rows.map(row=>({id:row.id,type:value(shown,row,'Project Type')}))).catch(()=>null);if(index)for(const row of shown.rows){const s=index.settings[row.id] as {importantDates?:import('@/lib/projects/important-dates').ImportantDate[];kpiHighlight?:import('@/lib/projects/important-dates').KpiHighlight|null}|undefined;if(s?.importantDates?.length)row.importantDates=s.importantDates;if(s?.kpiHighlight)row.kpiHighlight=s.kpiHighlight;}}
  return dataset;};if(!allowed.length&&!(assigning&&assignAccess.edit))return NextResponse.json({error:'You do not have access to Studio sources'},{status:403});if(params.get('mode')==='team'){
   if(!permissions.find(p=>p.source==='Tracker')?.access.edit)return NextResponse.json({error:'Task assignment is not available for your account'},{status:403});
   const result=await call({action:'v4.teamDirectory'}) as unknown as {people:{name:string;email:string;status:string}[]};

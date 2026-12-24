@@ -8,3 +8,5 @@
 .work-hub-assign-department{display:grid;gap:5px;max-width:320px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
 .work-hub-assign-department select{min-height:36px;padding:6px 10px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font-size:14px;font-weight:400}
 @media(max-width:600px){.work-hub-assign-department select{font-size:16px}}
+
+.studio-hub-opening{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:10px 16px;border-radius:999px;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);box-shadow:0 6px 24px rgb(0 0 0/.18);font-size:14px}.studio-hub-opening button{margin-left:6px;text-decoration:underline;font:inherit;background:none;border:0;color:var(--primary);cursor:pointer}

@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import type {ProjectSettings,ProjectMilestone} from '@/lib/projects/settings';
 import type {ProjectLinkOption} from '@/lib/projects/link-options';
+import {ImportantDatesEditor} from './important-dates-editor';
 import {MilestoneTimeline,milestoneStatus,shortDate} from './project-visuals';
 export type ProjectPanel='setup'|'timeline'|'links'|'documents'|'history';
 const linkIcon=(kind:string)=>/partner|community|client|funder/i.test(kind)?Users:/content|artwork/i.test(kind)?Image:/task/i.test(kind)?CheckCircle2:/report|document/i.test(kind)?FileText:/KPI/i.test(kind)?Target:FolderKanban;
@@ -17,6 +18,7 @@ export default function ProjectExtraFields({mode,draft,change,options,disabled}:
  const milestone=(id:string,patch:Partial<ProjectMilestone>)=>change({milestones:milestones.map(value=>value.id===id?{...value,...patch}:value)});
  const visibleOptions=options.filter(option=>(!selectedOnly||links.includes(option.ref))&&(!kind||option.kind===kind)&&(!query||[option.title,option.kind,option.status].join(' ').toLowerCase().includes(query.toLowerCase())));
  return <div className="project-extra-fields"><div hidden={mode!=='timeline'}>
+ <ImportantDatesEditor rows={draft.importantDates||[]} onChange={rows=>change({importantDates:rows})} disabled={disabled}/>
  <header><h3><CalendarDays size={18}/>Timeline & milestones</h3><Button variant="outline" disabled={disabled} onClick={()=>{const id=crypto.randomUUID();setEditingMilestone(id);change({milestones:[...milestones,{id,title:'',start:'',due:'',actual:'',status:'Planned',taskRef:'',ownerEmail:'',evidence:'',deliverable:''}]});}}><Plus size={16}/>Milestone</Button></header>
  <MilestoneTimeline rows={milestones} options={options}/>
  {!milestones.length&&<div className="project-section-empty"><CalendarDays size={28}/><p>No milestones yet</p><small>Add a delivery date or link an existing task.</small></div>}

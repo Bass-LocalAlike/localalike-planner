@@ -268,3 +268,7 @@
 .people-ai a>span{display:flex;flex-direction:column;min-width:0}.people-ai a small{font-size:11px;color:var(--muted-foreground)}.people-ai strong{font-weight:600}
 .people-ai-status{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--muted);white-space:nowrap}.people-ai-status.is-active{background:color-mix(in oklab,#16a34a 16%,transparent);color:#15803d}
 @media(max-width:700px){.people-ai a{grid-template-columns:32px 1fr auto}.people-ai a>span:nth-of-type(2),.people-ai a>span:nth-of-type(3){display:none}}
+
+.people-profile-edit{margin-top:16px}.people-profile-edit textarea{width:100%;min-height:72px;padding:8px 10px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px;resize:vertical}@media(max-width:600px){.people-profile-edit textarea{font-size:16px}}
+
+.people-project-groups{display:grid;gap:12px}.people-project-group{margin:0;padding:0;border:0;display:grid;gap:6px}.people-project-group legend{display:flex;gap:6px;align-items:baseline;margin-bottom:4px;font-size:12px;font-weight:700;color:var(--foreground)}.people-project-group legend small{font-weight:500;color:var(--muted-foreground)}

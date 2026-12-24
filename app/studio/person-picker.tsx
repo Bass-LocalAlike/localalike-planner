@@ -59,8 +59,9 @@ export default function PersonPicker({value,onPick,label,placeholder='Choose a p
  const noDirectory=!!options&&!options.departments.length;
  const loose=(noDirectory||error?fallback:[]).filter(name=>!needle||name.toLowerCase().includes(needle));
  const pick=(name:string,department:string,person:AssignPerson|null)=>{onPick(name,department,person);setOpen(false);setQuery('');};
- return <Popover open={open} onOpenChange={setOpen}>
-  <PopoverTrigger asChild><button type="button" className={'person-picker-trigger '+(className||'')} aria-label={label} title={title} disabled={disabled}><span>{value||placeholder}</span><ChevronDown size={16} aria-hidden="true"/></button></PopoverTrigger>
+ // modal: the list is portalled out of the surrounding dialog; without its own scroll lock the dialog's lock blocks wheel and touch scrolling.
+ return <Popover modal open={open} onOpenChange={setOpen}>
+  <PopoverTrigger asChild><button type="button" className={'person-picker-trigger '+(className||'')} aria-label={label} title={title} disabled={disabled}><span className={value?undefined:'person-picker-placeholder'}>{value||placeholder}</span><ChevronDown size={16} aria-hidden="true"/></button></PopoverTrigger>
   <PopoverContent align="start" className="person-picker" onOpenAutoFocus={e=>{e.preventDefault();(e.currentTarget as HTMLElement).querySelector('input')?.focus();}}>
    <label className="person-picker-search"><Search size={15} aria-hidden="true"/><input type="search" placeholder="Search people, AI or departments" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search people"/></label>
    <div className="person-picker-list" role="listbox" aria-label={label}>
