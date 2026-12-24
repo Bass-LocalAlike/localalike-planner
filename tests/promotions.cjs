@@ -132,5 +132,40 @@ sqlite.prepare("INSERT INTO website_orders VALUES(?,?,?,?)").run('LA-270105-GGGG
 assert.equal(await store.pointsBalance(ann),600);
 assert.equal(await store.releaseStale(ann,day),0,'still payable before its travel date');
 assert.equal(await store.releaseStale(ann,'2027-01-13'),1);assert.equal(await store.pointsBalance(ann),1000);
+// Earning: after the trip, 100 points per ฿10 paid; trips before earning started pay out once reviewed; missions; inviters.
+sqlite.exec("ALTER TABLE website_orders ADD COLUMN amount INTEGER NOT NULL DEFAULT 0;ALTER TABLE website_orders ADD COLUMN trip_title TEXT NOT NULL DEFAULT '';CREATE TABLE website_order_profiles(order_id TEXT,profile TEXT,claimed INTEGER,created INTEGER);CREATE TABLE website_requests(id TEXT,profile TEXT,order_id TEXT);CREATE TABLE website_accounts(sub TEXT PRIMARY KEY,profile TEXT,email TEXT,name TEXT,updated INTEGER);CREATE TABLE website_profiles(profile TEXT PRIMARY KEY);CREATE TABLE survey_responses(participant TEXT,completed INTEGER)");
+assert.equal(await store.earnFrom(),'2027-01-01','earning starts with the first live points program');
+const earn=load('lib/promotions/earn.ts'),dee='google-sub-dee';
+const order=(id,payment,handling,dayOf,amount,profile)=>{sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date,amount,trip_title) VALUES(?,?,?,?,?,?)").run(id,payment,handling,dayOf,amount,'Trip '+id);sqlite.prepare("INSERT INTO website_order_profiles VALUES(?,?,0,0)").run(id,profile);};
+sqlite.prepare("INSERT INTO website_accounts VALUES(?,?,?,?,0)").run(dee,'profile-dee','dee@example.test','Dee');
+order('LA-261201-AAAAAAA1','paid','new','2026-12-01',150000,'profile-dee');
+order('LA-270105-AAAAAAA2','paid','confirmed','2027-01-05',200000,'profile-dee');
+order('LA-270120-AAAAAAA3','paid','new','2027-01-20',90000,'profile-dee');
+order('LA-270106-AAAAAAA4','paid','cancelled','2027-01-06',90000,'profile-dee');
+order('LA-270107-AAAAAAA5','review','new','2027-01-07',90000,'profile-dee');
+await store.savePromotion(model.cleanPromotion({...base,id:'review-mission',kind:'mission',name:'Review',mission:{trigger:'review',points:500,times:1,description:'Review a trip'}},staff),staff);
+await earn.earnFor(dee,day);
+assert.equal(await store.pointsBalance(dee),20000,'only the travelled, paid trip since earning began');
+await earn.earnFor(dee,day);assert.equal(await store.pointsBalance(dee),20000,'nothing twice');
+sqlite.prepare("INSERT INTO survey_responses VALUES(?,1)").run('order:LA-261201-AAAAAAA1');
+await earn.earnFor(dee,day);
+assert.equal(await store.pointsBalance(dee),20000+15000+500,'a past trip pays once reviewed, and the review mission once');
+sqlite.prepare("INSERT INTO survey_responses VALUES(?,1)").run('order:LA-270105-AAAAAAA2');
+await earn.earnFor(dee,day);assert.equal(await store.pointsBalance(dee),35500,'the review mission pays only as many times as allowed');
+assert.deepEqual(await store.missionProgress(dee),{'review-mission':1});
+assert.equal((await earn.travelledTrips('profile-dee',day)).length,2);
+// The inviter is rewarded when the friend travels, from either side's account page.
+const cy='google-sub-cy',eve='google-sub-eve';const cyCode=await store.referralCode(cy);
+sqlite.prepare("INSERT INTO website_accounts VALUES(?,?,?,?,0)").run(eve,'profile-eve','eve@example.test','Eve');
+assert.equal((await store.acceptInvite(eve,cyCode,false,day)).ok,true);assert.equal(await store.pointsBalance(eve),300);
+await earn.earnFor(cy,day);assert.equal(await store.pointsBalance(cy),0,'not before the friend travels');
+order('LA-270108-AAAAAAA6','paid','new','2027-01-08',100000,'profile-eve');
+await earn.earnFor(cy,day);assert.equal(await store.pointsBalance(cy),500);
+await earn.earnFor(eve,day);assert.equal(await store.pointsBalance(cy),500,'once');assert.equal(await store.pointsBalance(eve),300+10000);
+// Rewards list only coupons marked to show that the customer can still use.
+await store.savePromotion(model.cleanPromotion({...base,id:'show-me',kind:'coupon',name:'For members',code:'MEMBERS',discount:{type:'percent',value:5},showInRewards:true,limits:{perCustomer:1}},staff),staff);
+assert.deepEqual((await store.rewardsFor(dee,day)).map(p=>p.id),['show-me']);
+await store.holdBooking(dee,'LA-270110-JJJJJJJJ',[{promotion:'show-me',discount:100,points:0}]);
+assert.deepEqual(await store.rewardsFor(dee,day),[]);assert.equal(await store.heldPoints(dee),0);
 console.log('promotions: ok');
 })().catch(e=>{console.error(e);process.exit(1);});

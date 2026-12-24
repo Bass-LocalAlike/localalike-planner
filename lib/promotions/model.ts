@@ -38,6 +38,8 @@ export type Promotion = {
   /** coupon */
   code?: string;
   discount?: { type: "percent" | "amount"; value: number };
+  /** coupon: listed in signed-in customers' My rewards. Otherwise only people given the code can use it. */
+  showInRewards?: boolean;
   /** points: how many points take ฿1 off in this program. */
   pointsPerBaht?: number;
   /** referral: points for the invited friend (usable on the booking they are making) and for the inviter (after the friend's trip). */
@@ -102,7 +104,7 @@ export function cleanPromotion(input: Record<string, unknown>, actor: string, no
     const d = (input.discount || {}) as Record<string, unknown>, type = oneOf(d.type, ["percent", "amount"] as const, "discount type");
     const value = whole(d.value, type === "percent" ? "Discount percent" : "Discount amount", type === "percent" ? 100 : 1e12);
     if (!value) throw new PromotionError("Set how much the coupon takes off.");
-    promotion.code = code; promotion.discount = { type, value };
+    promotion.code = code; promotion.discount = { type, value }; promotion.showInRewards = input.showInRewards === true;
   }
   if (kind === "points") {
     promotion.pointsPerBaht = whole(input.pointsPerBaht, "Points for ฿1", 1e6);

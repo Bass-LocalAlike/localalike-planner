@@ -38,6 +38,8 @@ import { clearBuyCookie } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { withExtras } from "@/lib/website/extras";
+import { MEMBER_VIEWS, type MemberView } from "@/lib/website/member";
+import { acceptInviteFor, inviteCookie, memberResponse } from "@/lib/website/member-page";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
@@ -77,6 +79,8 @@ export async function GET(req: NextRequest) {
   // The booking form asks for these to fill in a returning visitor's name, email and phone.
   if (query.has("contact")) return Response.json((p && (await travellerDetails(p))) || {}, { headers: privateHeaders });
   const view = query.get("view");
+  if ((MEMBER_VIEWS as readonly string[]).includes(view || "")) return memberResponse(req, p, view as MemberView);
+  if (view === "profile") return page(req, p, "details");
   // Home is the landing page; links to a list page (pagination, older bookmarks) still name "upcoming".
   if (view === "booking" || view === "details" || view === "upcoming") return page(req, p, view);
   return page(req, p, view === "history" || query.has("page") ? "upcoming" : "home");
@@ -120,6 +124,12 @@ export async function POST(req: NextRequest) {
     if (v("action") === "forget") {
       await forgetDetails(p);
       return back(p, "forgotten", thai, "details");
+    }
+    if (v("action") === "invite") {
+      const ok = (await allowed(req, "invite", 10, 3_600_000)) && (await acceptInviteFor(profile(req), v("code")));
+      const response = back(profile(req), ok ? "invite-ok" : "invite-bad", thai, "invite");
+      response.headers.append("Set-Cookie", inviteCookie("", 0));
+      return response;
     }
     if (v("action") === "claim") {
       const result = (await allowed(req, "claim", 12, 3_600_000)) ? await claimOrder(p, v("order"), v("email")) : ("busy" as const);

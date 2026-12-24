@@ -99,12 +99,12 @@ export function megaMenu(ctx: RenderContext, esc: Esc, link: Link, icon: Icon, a
 /** The account dropdown. The page is shared between visitors, so it lists the same places for everyone; each one asks for sign-in when needed. */
 export function accountMenu(current: boolean, icon: Icon) {
   const row = (view: string, glyph: string, label: string, hint: string) =>
-    `<a href="/my-trips${view ? "?view=" + view : ""}"><span class="acct-ico">${icon(glyph)}</span><span><strong>${label}</strong><small>${hint}</small></span></a>`;
+    `<a href="${view.startsWith("/") ? view : "/my-trips" + (view ? "?view=" + view : "")}"><span class="acct-ico">${icon(glyph)}</span><span><strong>${label}</strong><small>${hint}</small></span></a>`;
   return `<div class="acct" data-mega><a class="mine" href="/my-trips" data-mega-top aria-haspopup="true" aria-expanded="false" aria-controls="acct-menu"${current ? ' aria-current="page"' : ""}><span class="mine-ico">${icon("user")}</span><span class="mine-text">My trips</span><span class="mega-caret" aria-hidden="true"></span></a>`
     + `<div class="acct-panel" id="acct-menu" role="region" aria-label="My account">`
     + `<a class="acct-invite" href="/my-trips?view=invite"><span class="acct-invite-badge">${icon("spark")}</span><span><strong>Invite friends, earn points</strong><small>Your friend gets points to use on their first booking. You get points when they travel.</small></span><span class="acct-invite-go">${icon("arrow")}</span></a>`
-    + `<div class="acct-group">${row("profile", "user", "Profile", "Name, sign-in and contact")}${row("upcoming", "bag", "My trips & orders", "Bookings and product orders")}${row("review", "note", "To review", "Trips waiting for your review")}</div>`
+    + `<div class="acct-group">${row("details", "user", "Profile", "Name, sign-in and contact")}${row("upcoming", "bag", "My trips & orders", "Bookings and product orders")}${row("review", "note", "To review", "Trips waiting for your review")}</div>`
     + `<div class="acct-group">${row("rewards", "award", "My rewards", "Coupons you can use now")}${row("points", "coins", "Points", "Balance and history")}${row("missions", "spark", "My missions", "Complete missions, earn points")}${row("affiliate", "wallet", "Affiliate", "Earn money sharing Local Alike")}</div>`
-    + `<div class="acct-group">${row("travellers", "users", "Traveller info", "Saved traveller details")}${row("help", "chat", "Settings & help", "Preferences, help center and contact us")}</div>`
+    + `<div class="acct-group">${row("/my-trips/travellers", "users", "Traveller info", "Saved traveller details")}${row("help", "chat", "Settings & help", "Preferences, help center and contact us")}</div>`
     + `</div></div>`;
 }

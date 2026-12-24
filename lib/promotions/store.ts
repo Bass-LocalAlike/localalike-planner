@@ -22,6 +22,7 @@ async function ready() {
     "CREATE TABLE IF NOT EXISTS promo_referral_codes(sub TEXT PRIMARY KEY,code TEXT NOT NULL UNIQUE,created INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS promo_referrals(friend TEXT PRIMARY KEY,inviter TEXT NOT NULL,code TEXT NOT NULL,created INTEGER NOT NULL,rewarded TEXT NOT NULL DEFAULT '')",
     "CREATE INDEX IF NOT EXISTS promo_referrals_inviter ON promo_referrals(inviter)",
+    "CREATE TABLE IF NOT EXISTS promo_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)",
   ].map((sql) => db.prepare(sql))));
   return db;
 }
@@ -44,7 +45,13 @@ export async function savePromotion(input: Record<string, unknown>, actor: strin
   }
   await db.prepare("INSERT OR REPLACE INTO promo_promotions(id,kind,status,code,data,updated) VALUES(?,?,?,?,?,?)")
     .bind(promotion.id, promotion.kind, promotion.status, promotion.code ?? null, JSON.stringify(promotion), Date.now()).run();
+  // Trips earn points automatically from the day the first points program goes live; earlier trips earn after a review.
+  if (promotion.kind === "points" && promotion.status === "active") await db.prepare("INSERT OR IGNORE INTO promo_settings(key,value) VALUES('earn_from',?)").bind(promotion.starts || new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10)).run();
   return promotion;
+}
+/** The day trips started earning points by themselves, or "" before any points program has gone live. */
+export async function earnFrom() {
+  return (await (await ready()).prepare("SELECT value FROM promo_settings WHERE key='earn_from'").first<string>("value")) || "";
 }
 /** The live coupon with this code, or null. */
 export async function findCoupon(code: string, day: string) {
@@ -165,4 +172,26 @@ export async function rewardInviter(friend: string, orderId: string, day: string
 export async function invitesOf(inviter: string) {
   const rows = (await (await ready()).prepare("SELECT created,rewarded FROM promo_referrals WHERE inviter=? ORDER BY created DESC LIMIT 100").bind(inviter).all<{ created: number; rewarded: string }>()).results;
   return { joined: rows.length, travelled: rows.filter((r) => r.rewarded).length };
+}
+
+/** Coupons listed in a customer's My rewards: live, marked to show, and not used up by them. */
+export async function rewardsFor(sub: string, day: string) {
+  const coupons = (await livePromotions("coupon", day)).filter((p) => p.showInRewards);
+  const out: Promotion[] = [];
+  for (const p of coupons) {
+    const usage = await usageOf(p.id, sub);
+    if ((p.limits.perCustomer && usage.mine >= p.limits.perCustomer) || (p.limits.totalUses && usage.total >= p.limits.totalUses) || (p.limits.budget && usage.spent >= p.limits.budget)) continue;
+    out.push(p);
+  }
+  return out;
+}
+/** Points held by unpaid bookings, which come back if they are never paid. */
+export async function heldPoints(sub: string) {
+  return Number((await (await ready()).prepare("SELECT coalesce(sum(points),0) AS n FROM promo_uses WHERE sub=? AND state='held'").bind(sub).first<number>("n")) || 0);
+}
+/** How many times the customer has completed each mission. */
+export async function missionProgress(sub: string) {
+  const list = (await (await ready()).prepare("SELECT ref FROM promo_ledger WHERE sub=? AND reason='mission'").bind(sub).all<{ ref: string }>()).results, done: Record<string, number> = {};
+  for (const { ref } of list) { const id = ref.split(":")[0]; done[id] = (done[id] || 0) + 1; }
+  return done;
 }
