@@ -17,6 +17,9 @@ function prepare(sql, args = []) {
 }
 const cache = new Map(),
   stubs = {
+    "server-only": {},
+    // Accepting a booking may create a Project in the Studio Sheet (off by default); the journey never reaches it.
+    "@/lib/studio/server": { callStudio: async () => { throw new Error("Studio is not part of the site journey"); } },
     "cloudflare:workers": {
       env: {
         DB: { prepare, batch: (xs) => Promise.all(xs.map((x) => x.run())) },

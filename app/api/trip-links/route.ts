@@ -8,6 +8,7 @@ import { addDeparture, departuresForTrip, linkFor, setTripType, tripTypes, unlin
 import { autoSettings, projectTypeChoices, saveAutoSetting } from "@/lib/projects/trip-auto";
 import { callStudio } from "@/lib/studio/server";
 import { applyMigration, migrationPlan } from "@/lib/projects/trip-migration";
+import { liveSeatsOn, setLiveSeats } from "@/lib/projects/trip-live-seats";
 
 // Trips and their Projects, for the trip editor (Website → Trips) and the Project popup. Departures are
 // operations, so changing them needs the same access as editing a Join Tour Project in Studio. The trip type
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
     if (trip) {
       if (!validTripSlug(trip)) throw new TripLinkError("Unknown trip.");
       const types = await tripTypes(), info = (await trips()).find((item) => item.slug === trip);
-      return NextResponse.json({ type: types[trip] || null, suggested: info?.suggested || null, departures: await withSuggestion(trip), ...can }, { headers });
+      return NextResponse.json({ type: types[trip] || null, suggested: info?.suggested || null, departures: await withSuggestion(trip), liveSeats: await liveSeatsOn(trip), ...can }, { headers });
     }
     throw new TripLinkError("Ask for a trip or a Project.");
   } catch (error) { return failure(error); }
@@ -91,6 +92,11 @@ export async function POST(request: Request) {
         if (!(await pageAccess(actor, "workspace.projects")).edit) return refuse("Organisation project edit access is needed to change this switch.");
         const setting = await saveAutoSetting(body.type, { enabled: body.enabled, projectType: body.projectType }, actor, (b) => callStudio(b, 1));
         return NextResponse.json({ setting }, { headers });
+      }
+      case "setLiveSeats": {
+        // What the public trip page shows, so it needs website edit access.
+        if (!who.editType) return refuse("Website edit access is needed to show seats on the website.");
+        return NextResponse.json({ liveSeats: await setLiveSeats(String(body.tripSlug || ""), body.enabled === true, actor) }, { headers });
       }
       case "migration": {
         // Stage 4: always shows the plan; writes only with apply:true. Organisation project edit access only.
