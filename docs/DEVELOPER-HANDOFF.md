@@ -2,6 +2,11 @@
 
 ## Planner-wide popup rules · 24 December 2026
 
+- **Released 24 Dec 2026:** PR #532, main `72f35136`, Worker version `7e182814-1dbf-45ac-8f80-ca2eec90e3d6` at 100% (Workers Builds candidate, bindings identical to the previous version, not staged at 0%). Rollback: `c530a26c-0b65-4910-bff0-fb5c90610e03`.
+  - Website only, `ASSET_VERSION` 47. Partner, award and review rows keep moving under the mouse with reduced motion on. Experience cards and Services panels keep one height when the choice changes. The main menu stays open on the way down to its panel. Without the ring, the hero photographs run off both sides.
+  - Checked live in Edge at 1615 and 375 wide: rows, every category, no sideways scrolling. Menus checked at 1366, 1500 (Arabic) and 1900 wide. My Trips, office, planner and `go.localalike.com/prj035survey` answer. Not checked in Safari or on a real phone.
+  - Open: the text of the five main menu dropdowns is mostly English in the 29 added languages.
+
 - **Released 24 Dec 2026:** PR #530, main `b03f012a`, Worker version `c530a26c-0b65-4910-bff0-fb5c90610e03` at 100% (Workers Builds candidate, tested at 0% with the version-override header). Rollback: `5fac1e27-6496-4420-94a0-af2d66eb4432`.
 - Rules for the whole planner: a popup opens over the page you are on (no page switch), and the page behind it is blurred. Shared overlays blur through `components/ui/*` plus one rule in `app/design-system.css` that also covers custom backdrops.
 - Approvals open on their own task card (`ApprovalReview inCard` in `app/studio/record-editor.tsx`). Work-list and inbox record links add `item`/`tab`/`approval` to the current URL. `syncStudioLocation` in `app/page.tsx` ignores those keys, so the page under the popup stays. `openInPlace` handles inbox links.
