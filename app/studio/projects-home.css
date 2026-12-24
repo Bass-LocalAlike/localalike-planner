@@ -1,0 +1,53 @@
+/* A department's Projects page: its categories as folders, or every project in one list. */
+.projects-home{display:grid;gap:16px;padding:4px 0 32px}
+.projects-home-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.projects-home-head h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em;color:var(--foreground)}
+.projects-home-head p{margin:4px 0 0;max-width:62ch;color:var(--muted-foreground);font-size:14px;line-height:1.5}
+.projects-home-actions{display:flex;align-items:center;gap:8px}
+.projects-home-switch{display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--background)}
+.projects-home-switch button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font-size:13px;font-weight:500;cursor:pointer}
+.projects-home-switch button svg{width:15px;height:15px}
+.projects-home-switch button[aria-pressed="true"]{background:var(--accent);color:var(--accent-foreground)}
+.projects-home-switch button:focus-visible,.projects-home-folder button:focus-visible,.projects-home-filters button:focus-visible,.projects-home-icons button:focus-visible,.projects-home-list td button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.projects-home-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.projects-home-search{position:relative;flex:0 1 340px;min-width:220px}
+.projects-home-search>svg{position:absolute;left:11px;top:50%;width:15px;height:15px;translate:0 -50%;color:var(--muted-foreground);pointer-events:none}
+.projects-home-search input{padding-left:33px}
+.projects-home-check{display:inline-flex;align-items:center;gap:8px;color:var(--secondary-foreground);font-size:13px}
+.projects-home-note{margin:0;color:var(--muted-foreground);font-size:14px}
+.projects-home-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.projects-home-folder{position:relative}
+.projects-home-folder-open{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:2px;align-items:center;width:100%;min-height:84px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--card,var(--background));color:var(--foreground);text-align:left;cursor:pointer;transition:border-color .15s ease-out,background-color .15s ease-out}
+.projects-home-folder-open:hover{border-color:color-mix(in oklab,var(--foreground) 22%,var(--border));background:color-mix(in oklab,var(--foreground) 2.5%,var(--card,var(--background)))}
+.projects-home-icon{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--accent);color:var(--accent-foreground)}
+.projects-home-icon svg{width:20px;height:20px;stroke-width:1.75}
+.projects-home-folder-open strong{padding-right:28px;font-size:14.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projects-home-folder-open small{color:var(--muted-foreground);font-size:12.5px;font-variant-numeric:tabular-nums}
+.projects-home-folder-settings{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);cursor:pointer}
+.projects-home-folder-settings:hover{background:color-mix(in oklab,var(--foreground) 6%,transparent);color:var(--foreground)}
+.projects-home-folder-settings svg{width:16px;height:16px}
+.projects-home-list{display:grid;gap:12px;overflow-x:auto}
+.projects-home-filters{display:flex;flex-wrap:wrap;gap:6px}
+.projects-home-filters button{min-height:30px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--secondary-foreground);font-size:13px;font-weight:500;cursor:pointer}
+.projects-home-filters button[aria-pressed="true"]{border-color:transparent;background:var(--accent);color:var(--accent-foreground)}
+.projects-home-list table{width:100%;min-width:640px;border-collapse:collapse;font-size:13.5px}
+.projects-home-list th{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--muted-foreground);font-size:12px;font-weight:600;text-align:left}
+.projects-home-list td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.projects-home-list tbody tr{cursor:pointer}
+.projects-home-list tbody tr:hover{background:color-mix(in oklab,var(--foreground) 3%,transparent)}
+.projects-home-list td button{display:grid;gap:1px;padding:0;border:0;background:transparent;color:var(--foreground);text-align:left;cursor:pointer}
+.projects-home-list td button strong{font-weight:600}
+.projects-home-list td button small{color:var(--muted-foreground);font-size:12px}
+.projects-home-cat{display:inline-flex;align-items:center;gap:6px;color:var(--secondary-foreground)}
+.projects-home-cat svg{width:15px;height:15px;color:var(--muted-foreground)}
+.projects-home-dates{color:var(--secondary-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
+.projects-home-dialog{max-width:440px}
+.projects-home-field{display:grid;gap:6px;font-size:13px;font-weight:500}
+.projects-home-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin:0;padding:0;border:0}
+.projects-home-icons legend{margin-bottom:6px;font-size:13px;font-weight:500}
+.projects-home-icons button{display:grid;place-items:center;height:40px;border:1px solid var(--border);border-radius:9px;background:transparent;color:var(--secondary-foreground);cursor:pointer}
+.projects-home-icons button svg{width:18px;height:18px}
+.projects-home-icons button[aria-pressed="true"]{border-color:transparent;background:var(--accent);color:var(--accent-foreground)}
+.projects-home-dialog-actions{display:flex;justify-content:flex-end;gap:8px}
+@media (max-width:640px){.projects-home-head{align-items:stretch}.projects-home-actions{justify-content:space-between}.projects-home-folders{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.projects-home-folder-open{transition:none}}

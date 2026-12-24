@@ -61,6 +61,13 @@
 .company-nav-section ul {display:grid;gap:1px;margin:0;padding:0 0 6px;list-style:none}
 .company-nav-sublabel {padding:10px 10px 4px;color:var(--subtle-foreground);font-size:11px;font-weight:500;line-height:1.4}
 .company-nav-section ul:first-child>.company-nav-sublabel {padding-top:2px}
+/* Hierarchy: a section heading carries its icon and reads as a heading; its pages sit indented beneath it on a quiet guide line, so every level lines up. */
+.company-navigation:not(.collapsed) .company-nav-section>h3>.company-nav-toggle {height:36px;padding:0 10px;color:var(--secondary-foreground);font-size:13.5px;font-weight:600}
+.company-navigation:not(.collapsed) .company-nav-section>h3>.company-nav-toggle>svg:first-child {display:block;width:16px;height:16px;color:var(--muted-foreground)}
+.company-navigation:not(.collapsed) .company-nav-section.current>h3>.company-nav-toggle,.company-navigation:not(.collapsed) .company-nav-section.current>h3>.company-nav-toggle>svg:first-child {color:var(--foreground)}
+.company-nav-panel {margin:0 0 4px 17px;padding-left:6px;border-left:1px solid var(--border)}
+.company-nav-panel .company-page-link {padding-left:9px}
+.company-nav-panel .company-nav-sublabel {padding-left:9px}
 .company-page-row {position:relative;display:flex;align-items:stretch;border-radius:8px}
 .company-page-link {display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:34px;padding:6px 30px 6px 10px;border:0;border-radius:8px;background:transparent;color:var(--secondary-foreground);font-size:13.5px;font-weight:500;line-height:1.35;text-align:left}
 .company-page-link>svg {flex:none;width:16px;height:16px;stroke-width:1.75;color:var(--muted-foreground)}
