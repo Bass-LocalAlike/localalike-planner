@@ -52,10 +52,36 @@ export function planStates(posts:ReturnType<typeof contentPlan>['posts']|undefin
 }
 
 export const urgentWindow=24*60*60*1000;
-export function calendarSignal(posts:ReturnType<typeof contentPlan>['posts'],now:number){
- const active=posts.filter(p=>p.auto&&!p.posted);
- const error=active.some(p=>p.error||p.at>0&&p.at<=now);
- const urgent=active.some(p=>!p.ready&&p.at>0&&p.at-now<=urgentWindow);
- const tone=!active.length?null:error?'error':urgent?'urgent':active.every(p=>p.ready)?'ready':'pending';
- return {tone,label:active.map(p=>p.channel+' · '+(p.at>0&&p.at<=now?'Overdue · ':'')+p.reason).join(' / ')};
+/**
+ * The calendar indicator for a content item's posts. A destination with a saved server evaluation (auto-publish)
+ * already counts its own tasks and approval, so it is never overridden; only destinations without one fall back to
+ * the content's production progress.
+ */
+export function contentSignal(posts:ReturnType<typeof contentPlan>['posts'],productionComplete:boolean,now:number){
+ return calendarSignal(productionComplete?posts:posts.map(p=>p.display?p:{...p,ready:false,reason:'Production tasks incomplete'}),now);
+}
+/** A scheduled job is picked up by the minute scheduler; only after this grace is a still-unpublished post overdue. */
+export const OVERDUE_GRACE=10*60*1000;
+export type SignalTone='error'|'urgent'|'approval'|'pending'|'publishing'|'ready'|'published';
+/**
+ * One calendar indicator for a day's auto-publish destinations, the least advanced deciding. A destination with a saved
+ * server evaluation (display) is read from it: an approved, scheduled post stays blue however close its time is, and
+ * only a real missing requirement turns orange inside 24 hours. Each label names what is missing and where to fix it.
+ */
+export function calendarSignal(posts:ReturnType<typeof contentPlan>['posts'],now:number):{tone:SignalTone|null;label:string}{
+ const auto=posts.filter(p=>p.auto),active=auto.filter(p=>!p.posted);
+ if(!auto.length)return {tone:null,label:''};
+ if(!active.length)return {tone:'published',label:auto.map(p=>p.channel+' · Published').join(' / ')};
+ const key=(p:typeof active[number])=>p.display?.key;
+ const queued=(p:typeof active[number])=>p.display?['scheduled','publishing'].includes(key(p)!):p.ready;
+ const overdue=(p:typeof active[number])=>p.at>0&&p.at<=now-(queued(p)?OVERDUE_GRACE:0);
+ const soon=(p:typeof active[number])=>p.at>0&&p.at-now<=urgentWindow;
+ const waitingApproval=(p:typeof active[number])=>key(p)==='waiting_approval'||key(p)==='reapproval';
+ const tone:SignalTone=active.some(p=>p.error||overdue(p))?'error'
+  :active.some(p=>!queued(p)&&soon(p))?'urgent'
+  :active.some(waitingApproval)?'approval'
+  :!active.every(queued)?'pending'
+  :active.some(p=>key(p)==='publishing')?'publishing':'ready';
+ const where=(p:typeof active[number])=>waitingApproval(p)?' · approve in Tasks':key(p)==='waiting_tasks'?' · finish in Tasks':key(p)==='blocked'||p.reason.startsWith('Missing')?' · fix in Publishing schedule':'';
+ return {tone,label:active.map(p=>p.channel+' · '+(overdue(p)?'Overdue · ':'')+p.reason+(queued(p)||p.error?'':where(p))).join(' / ')};
 }

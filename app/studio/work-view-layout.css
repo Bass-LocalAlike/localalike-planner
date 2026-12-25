@@ -114,6 +114,13 @@
 .auto-signal.ready{color:var(--primary)}
 .auto-signal.error{color:var(--destructive)}
 .auto-signal.urgent{color:light-dark(#b54a00,#ffab52)}
+/* Awaiting approval is purple, publishing spins in blue, published is a green check. */
+.auto-signal.approval{color:light-dark(#6d3fc0,#b99cff)}
+.auto-signal.publishing{color:var(--primary)}
+.auto-signal.publishing svg{animation:auto-signal-spin 1.6s linear infinite}
+.auto-signal.published{color:light-dark(#1f7a3d,#5fd38a)}
+@keyframes auto-signal-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.auto-signal.publishing svg{animation:none}}
 .linked-post-card .post-copy,.studio-page .studio-record-item .post-copy{flex:1 1 0;min-width:0;display:grid;gap:3px;text-align:start}
 .studio-page .studio-calendar .studio-record-item .post-copy .studio-calendar-title{width:100%!important;min-width:0;max-height:none!important;height:auto!important}
 .post-copy .post-networks{display:flex;flex-wrap:wrap;gap:3px 9px;align-items:center}

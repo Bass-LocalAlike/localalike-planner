@@ -3,7 +3,7 @@ import type {WorkItem} from '@/lib/work/model';
 import {useEffect,useState,type ReactNode} from 'react';
 import {RefreshCw,Check,Globe} from 'lucide-react';
 import {value,type Dataset,type Entry} from '@/lib/studio/model';
-import {bangkokTime,bangkokDay,calendarSignal,urgentWindow} from '@/lib/studio/content-plan';
+import {bangkokTime,bangkokDay,contentSignal,urgentWindow} from '@/lib/studio/content-plan';
 import {contentReadiness} from '@/lib/studio/workflow';
 import {destinationFor,milestone} from '@/lib/studio/publishing-schedule';
 import type {EditTarget} from './record-editor';
@@ -23,7 +23,7 @@ function usePostDetails(record:Omit<PostInfo,'platform'>,platform:string,status:
  const alerts=record.plan?.alerts;
  const posts=record.plan?.posts??record.unscheduledPosts;
  const daily=posts?.filter(p=>allDays||!p.at||bangkokDay(p.at)===day).sort((a,b)=>a.at-b.at)||[];
- const signal=calendarSignal(!complete?daily.map(p=>({...p,ready:false,reason:'Production tasks incomplete'})):daily,now);
+ const signal=contentSignal(daily,complete,now);
  const channels=isPost?[...new Set(daily.length?daily.map(p=>p.channel):platform.split(',').map(s=>s.split(/[:·]/).pop()!.trim()).filter(Boolean))]:[];
  useEffect(()=>{
   const at=[...(alerts||[]).map(a=>a.at),...(posts||[]).filter(p=>p.auto&&!p.posted).flatMap(p=>[p.at-urgentWindow,p.at])].filter(at=>at>now).sort((a,b)=>a-b)[0];
@@ -42,7 +42,7 @@ function usePostDetails(record:Omit<PostInfo,'platform'>,platform:string,status:
    return <span key={index} className={tone} data-destination={id||undefined} title={described} aria-label={described} role="img"><Network channel={channel}/>{at>0&&<time dateTime={new Date(at).toISOString()}>{allDays&&record.plan&&record.plan.dates.length>1?bangkokDay(at).slice(5).split('-').reverse().join('/')+' ':''}{bangkokTime(at)}</time>}</span>;
   })}</span>}
  </span>:title;
- const indicator=signal.tone?<span className={'auto-signal '+signal.tone} role="img" aria-label={'Auto-publish · '+signal.label} title={'Auto-publish · '+signal.label}><RefreshCw size={17}/>{signal.tone==='ready'?<Check size={9} strokeWidth={4}/>:signal.tone!=='pending'?<b>!</b>:null}</span>:<RecordStatus status={status}/>;
+ const indicator=signal.tone?<span className={'auto-signal '+signal.tone} role="img" aria-label={'Auto-publish · '+signal.label} title={'Auto-publish · '+signal.label}>{signal.tone==='published'?<Check size={17} strokeWidth={3}/>:<RefreshCw size={17}/>}{signal.tone==='ready'?<Check size={9} strokeWidth={4}/>:['error','urgent'].includes(signal.tone)?<b>!</b>:null}</span>:<RecordStatus status={status}/>;
  return {indicator,copy,status,now,alerts,signal,daily:daily.filter(post=>post.id).map(post=>({post,state:milestone(post,now,{tasksReady:complete?undefined:false})}))};
 }
 

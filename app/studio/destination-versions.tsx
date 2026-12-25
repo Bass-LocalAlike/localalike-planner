@@ -10,7 +10,7 @@ import {autoPublishFormats,autoPublishSettings,canAutoPublish,destinationUrl,dir
 import {creativeApproved,currentVersion,type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount} from '@/lib/studio/publishing/model';
 
-type Snapshot = {versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number}};
+type Snapshot = {versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number;finalApproval?:{by:string;at:string}|null};finalApprovals?:Record<string,{by:string;at:string}>};
 const channels = ['Facebook','Instagram','TikTok','YouTube','LinkedIn','Other'];
 
 export function useDestinationDraft(content:string,enabled:boolean) {
@@ -98,7 +98,8 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
   setVersions(list=>[...list,item]);setSelected(item.id);setChoice('');setCustom('');setAdding(false);
  };
  const locked=!canEdit||busy||assetBusy||!snapshot?.writable;
- const approved=current?.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision&&!dirty;
+ // Approved by either record: the older version approval, or a final approval (Approve & schedule) still matching this package.
+ const approved=!!current&&!dirty&&(current.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision||!!snapshot?.finalApprovals?.[current.id]);
  const savedCurrent=snapshot?.versions.find(item=>item.id===current?.id);
  const modeChanged=!!current&&!!savedCurrent&&current.pageId!==savedCurrent.pageId;
  const discard=()=>{if(snapshot)setVersions(snapshot.versions);setSelected('');setAutoSetup('');setError('');};
@@ -108,7 +109,7 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
  const publishingInProgress=!!current&&!!modeBlocked?.(current);
  const routingLocked=locked||!!(savedCurrent&&routingBlocked?.(savedCurrent));
  const accountAvailable=!!current&&connectedAccounts.some(account=>account.pageId===current.pageId);
- const mediaReady=!!current&&!!snapshot&&creativeApproved(snapshot.creative.state)&&
+ const mediaReady=!!current&&!!snapshot&&(creativeApproved(snapshot.creative.state)||!!snapshot.creative.finalApproval)&&
   (videoFormat(current.format)||current.format==='Photo'?current.assets.length===1:current.assets.length>=2)&&
   current.assets.every(id=>snapshot.creative.state.assets.some(asset=>asset.id===id&&Boolean(currentVersion(asset).mediaType)===videoFormat(current.format)));
  const label=current&&[current.channel,current.account].filter(Boolean).join(' · ');

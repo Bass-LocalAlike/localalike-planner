@@ -22,6 +22,8 @@ export default function CreativeReview({projectOnly=false,content,canEdit,onBusy
  },[endpoint]);
  useEffect(()=>{const abort=new AbortController();void reload(abort.signal).catch(reason=>{if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:'Could not load images.');});return()=>abort.abort();},[reload]);
  const state=snapshot?.state;
+ // A final approval (Approve & schedule) of this exact media also counts; media it did not cover still needs approving.
+ const mediaDone=!!state&&(creativeApproved(state)||!!snapshot?.finalApproval);
  const types=video?(mp4Only?['video/mp4']:['video/mp4','video/webm']):['image/jpeg','image/png','image/webp'];
  const fileHelp=video?(mp4Only?'MP4 · up to 20 MB each.':'MP4 or WebM · up to 20 MB each.'):'JPEG, PNG or WebP · up to 20 MB each.';
  const noun=video?'video':'image';
@@ -113,7 +115,7 @@ export default function CreativeReview({projectOnly=false,content,canEdit,onBusy
     {comments.map((comment,index)=><article tabIndex={-1} id={'creative-comment-'+comment.id} className={comment.resolved?'is-resolved':''} key={comment.id}><strong>{index+1} · {comment.resolved?'Resolved':comment.by}</strong><p>{comment.text}</p><small>{new Date(comment.at).toLocaleString()}</small>{canEdit&&<Button type="button" size="sm" variant="ghost" disabled={!editable} onClick={()=>void run('Saving feedback…',async()=>{await mutate({action:'resolve',comment:comment.id,resolved:!comment.resolved});})}>{comment.resolved?'Reopen':'Resolve'}</Button>}</article>)}
    </aside></div>
    </div>
-   <footer className="creative-review-footer"><p>Approval covers the uploaded media and its order.</p>{snapshot?.canApprove&&<Button type="button" size="sm" variant={creativeApproved(state)?'outline':'default'} disabled={!editable||creativeApproved(state)} onClick={()=>void run('Approving graphics…',async()=>{await mutate({action:'approve'});})}><Check size={16}/>{creativeApproved(state)?'Media approved':'Approve media'}</Button>}</footer>
+   <footer className="creative-review-footer"><p>Approval covers the uploaded media and its order.</p>{snapshot?.canApprove&&<Button type="button" size="sm" variant={mediaDone?'outline':'default'} disabled={!editable||mediaDone} title={!creativeApproved(state)&&snapshot.finalApproval?'Approved & scheduled by '+snapshot.finalApproval.by:undefined} onClick={()=>void run('Approving graphics…',async()=>{await mutate({action:'approve'});})}><Check size={16}/>{mediaDone?'Media approved':'Approve media'}</Button>}</footer>
   </>}
  </section>;
 }

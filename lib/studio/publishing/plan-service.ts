@@ -297,6 +297,18 @@ export async function prepareFinalPublish(a:Approval,approver:{email:string;name
 }
 
 // ---- Read models ------------------------------------------------------------------------------
+/**
+ * Final approvals that still cover each destination's saved package, and whether they cover all the creative's media.
+ * Read-only: screens use it to show approval consistently; nothing here schedules, cancels or publishes.
+ */
+export async function finalApprovalState(content:string,versions?:Destination[],creative?:Awaited<ReturnType<typeof loadCreative>>){
+ const [saved,loaded,db]=await Promise.all([versions?null:readDestinations(content),creative?null:loadCreative(content),planDb()]);
+ const list=versions??saved!.versions,state=(creative??loaded!).state;
+ const rows=(await db.prepare("SELECT * FROM studio_publish_approvals WHERE content_id=? AND state='valid' ORDER BY approved_at DESC").bind(content).all<ApprovalRow>()).results.map(toApproval);
+ const {finalApprovals,mediaFinalApproval}=await import('./final-approval');
+ const destinations=finalApprovals(rows,list,state);
+ return {destinations,media:mediaFinalApproval(state,list,destinations)};
+}
 export type PlanRow={
  id:string;channel:string;account:string;pageId:string;format:string;at:number;autoPublish:boolean;
  status:string|null;label:string;tone:string;reason:string;base:string|null;blockers:PlanEvaluation['blockers'];checks:PlanEvaluation['checks'];
