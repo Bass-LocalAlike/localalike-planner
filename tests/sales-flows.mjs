@@ -67,7 +67,10 @@ assert.equal(j.rows[0].done, true, "a trip leaves the to-do list two weeks after
 assert.equal(j.counts.standard, 0);
 // Join-type trips booked directly, cancelled and failed bookings.
 assert.equal(buildJourney({ requests: [], orders: [ord({})], types: { "doi-tung": "join" }, today }).rows[0].flow, "join");
-assert.equal(buildJourney({ requests: [], orders: [ord({ handling: "cancelled" }), ord({ id: "LA-270101-BBBBBBBB", payment: "failed" })], types: {}, today }).rows.length, 0);
+// A paid booking that was cancelled stays until it is refunded; a failed checkout on its own leaves the list.
+j = buildJourney({ requests: [], orders: [ord({ handling: "cancelled" }), ord({ id: "LA-270101-BBBBBBBB", payment: "failed" })], types: {}, today });
+assert.equal(j.rows.length, 1); assert.match(j.rows[0].next, /Refund the payment/);
+assert.equal(buildJourney({ requests: [], orders: [ord({ handling: "cancelled", payment: "failed" })], types: {}, today }).rows.length, 0);
 // Insight: paid this month only.
 j = buildJourney({ requests: [], orders: [ord({}), ord({ id: "LA-270101-CCCCCCCC", paid_at: "2026-12-30T00:00:00Z" })], types: {}, today });
 assert.equal(j.insight.paidThisMonth, 300000);

@@ -94,8 +94,9 @@ globalThis.fetch = async (url, init = {}) => {
 const obstacles = [];
 /** Records a place where the product blocks or confuses the journey. When `broken` is false it was fixed. */
 function obstacle(n, broken, text) {
-  if (broken) { obstacles.push(n); console.log(`OBSTACLE ${n}: ${text}`); }
-  else console.log(`(obstacle ${n} no longer reproduces: ${text})`);
+  // Each one was found by this walk and fixed; it stays as a regression check.
+  if (broken) obstacles.push(n);
+  assert.ok(!broken, `obstacle ${n} is back: ${text}`);
 }
 
 async function main() {
@@ -386,7 +387,7 @@ async function main() {
   r = await deliver(sessionEvent("checkout.session.expired", privId, { status: "expired", payment_status: "unpaid" }));
   assert.equal(r.status, 200); assert.equal(orderRow(privId).payment, "expired");
   html = await myTrips(pp);
-  assert.equal(status(html, idP), "Booking confirmed"); assert.match(card(html, idP), /No payment was taken\. You can pay again below/);
+  assert.equal(status(html, idP), "Not paid"); assert.match(card(html, idP), /No payment was taken\. You can pay again below/);
   assert.ok(card(html, idP).includes('name="action" value="repay"') && card(html, idP).includes("Pay again"), "a pay-again button");
   money = await fin();
   // OBSTACLE 8: while the quote's booking waits for a new payment, Sales and Finance lose it. After the checkout
@@ -453,15 +454,11 @@ async function main() {
     // the request card (lib/website/traveller.ts MINE hides the order behind its request), the request card has
     // no feedback button at all (lib/website/my-trips.ts row(), request branch), and /survey/trip/<booking>
     // answers 404 because lib/surveys/site.ts only accepts a My trips item whose source is "order".
-    const direct = await surveyPage(p, ["survey", "trip", orderId]);
+    const direct = await surveyPage(p, ["survey", "trip", id]); // the address the card's button opens
     obstacle(5, !card(html, id).includes("/survey/trip/") && direct.status === 404, `${label} customer: no feedback button on the card and /survey/trip/${orderId} answers ${direct.status}`);
     let token;
-    if (direct.status === 303) token = direct.headers.get("location").split("/").pop().split("?")[0];
-    else {
-      // Workaround: give the customer the personal invite the survey page would have made for this booking.
-      const ord = orderRow(orderId), instance = await surveys.ensureInstance({ tripSlug: ord.trip_slug, tripTitle: ord.trip_title, startDate: ord.travel_date });
-      token = await surveys.personalInvite(instance, "order:" + orderId);
-    }
+    assert.equal(direct.status, 303); assert.ok(card(html, id).includes("/survey/trip/" + id), "a feedback button on the request card");
+    token = direct.headers.get("location").split("/").pop().split("?")[0];
     r = await submitSurvey(token, { overall: 4, nps: 8 }); assert.equal(r.status, 200, await r.clone().text());
     assert.match(await (await surveyPage("", ["survey", "i", token])).text(), /You have already shared your feedback/);
   }
@@ -470,7 +467,8 @@ async function main() {
   const kinds = db.prepare("SELECT trip_slug,kind FROM survey_instances").all();
   // OBSTACLE 6 (minor): every survey opened from a booking uses the join-tour template (lib/surveys/site.ts calls
   // ensureInstance without a kind), and all custom private tours on one date share one survey ("private" + date).
-  obstacle(6, kinds.every((k) => k.kind === "join-tour"), `survey kinds: ${kinds.map((k) => k.trip_slug + "=" + k.kind).join(", ")}`);
+  assert.equal(kinds.find((k) => k.trip_slug === "private-" + privId.toLowerCase())?.kind, "private-tour", "a private tour has its own survey");
+  obstacle(6, kinds.every((k) => k.kind === "join-tour"),`survey kinds: ${kinds.map((k) => k.trip_slug + "=" + k.kind).join(", ")}`);
 
   // The day after: Feedback in Sales and Operations; My trips calls the standard booking travelled.
   setDay("2027-03-23");
@@ -490,6 +488,6 @@ async function main() {
   money = await fin(); for (const id of [stdId, joinIds.A, joinIds.B, privId]) assert.equal(money.received.find((x) => x.id === id)?.state, "paid");
   assert.equal(money.awaiting.length, 0);
 
-  console.log(`PASS three flows: standard, join and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (${new Set(obstacles).size} obstacles documented: ${[...new Set(obstacles)].join(", ")})`);
+  console.log(`PASS three flows: standard, join and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });
