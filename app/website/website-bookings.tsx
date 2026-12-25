@@ -5,12 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ListPager } from "@/components/list-pager";
 import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
 import { pageWindow } from "@/lib/list-pager";
-import { ArrowLeft, RefreshCw, Save } from "lucide-react";
+import { RefreshCw, Save } from "lucide-react";
 import type { PaymentDetail } from "@/lib/website/stripe-money";
 import type { PaymentStatus } from "@/lib/website/payment-keys";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { DialogTitle } from "@/components/ui/dialog";
+import RecordPopup from "@/app/studio/record-popup";
 import { Badge } from "@/components/ui/badge";
 import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
 import type { TravellerForm } from "@/lib/website/travellers";
@@ -69,7 +71,8 @@ function Payment({ order }: { order: string }) {
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
 type Order=RawOrder & {booking?:string}
 type ListReply={orders:Order[];total:number;canLink?:boolean;canEdit?:boolean;payments?:PaymentStatus}
-export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean;onPayments?:()=>void}) {
+/** popupOnly: the Sales Bookings tab lists bookings by flow; this opens the one booking asked for (order) over it. */
+export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=false,onClose}:{sales?:boolean;onPayments?:()=>void;order?:string;popupOnly?:boolean;onClose?:()=>void}) {
   const [search,query]=useState("");
   async function accept(id:string){
     setSaving(true);
@@ -90,18 +93,19 @@ export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean
   const show = useCallback((order: Order) => { setPicked(order); setHandling(order.handling); setNote(order.staffNote); }, []);
   // A link from Sales opens one booking, whichever page it is on.
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get("order");
-    if (!id) return;
+    const id = order ?? new URLSearchParams(location.search).get("order");
+    if (!id) { if (popupOnly) setPicked(null); return; }
     const controller = new AbortController();
     void fetch("/api/website/orders?order=" + encodeURIComponent(id), { cache: "no-store", signal: controller.signal })
       .then(async (response) => { const reply = await response.json() as { order?: Order; error?: string }; if (!response.ok || !reply.order) throw new Error(reply.error || "Try again."); if (!controller.signal.aborted) show(reply.order); })
       .catch((problem) => { if (!controller.signal.aborted) toast.error("Booking not opened", { description: problem instanceof Error ? problem.message : "Try again." }); });
     return () => controller.abort();
-  }, [show]);
+  }, [show, order, popupOnly]);
 
   // The open booking stays open when the list moves on. Payment news for the same revision shows at once.
   const fresh = orders.find((order) => order.id === picked?.id), current = fresh && fresh.revision === picked?.revision ? fresh : picked;
   const dirty = !!current && (handling !== current.handling || note !== current.staffNote);
+  function closeBooking() { if (!dirty || window.confirm("Discard the changes you have not saved?")) { setPicked(null); if (new URLSearchParams(location.search).has("order")) history.replaceState(history.state, "", location.pathname); onClose?.(); } }
   function open(order: Order) { if (dirty && (order.id === picked?.id || !window.confirm("Discard the changes you have not saved?"))) return; show(order); }
 
   async function save() {
@@ -117,23 +121,24 @@ export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean
     finally { setSaving(false); }
   }
 
-  if (!body) return error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading bookings…</div>;
+  if (!body) return popupOnly ? null : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading bookings…</div>;
   return <>
     {setup && (setup.mode !== "live" || !setup.ready || setup.webhookSecret === "invalid") && <section className="wm-notice wm-setup warn" aria-label="Online payment">
       <strong>{!setup.ready ? "Online payment is off" : setup.webhookSecret === "invalid" ? "Check the webhook signing secret" : "Online payment is on in test mode"}</strong>
       <p>{!setup.ready ? "The website shows each trip’s booking link instead of the payment form." : setup.webhookSecret === "invalid" ? "Payments can start, but bookings will not be marked Paid until the signing secret is corrected." : "Only Stripe test payments work and no real money moves."}{onPayments ? <> <button type="button" className="wp-link" onClick={onPayments}>Open Payments</button></> : " Keys and the mode are under Website › Payments."}</p>
     </section>}
     <div className="wm-grid single">
-      {!current && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label="Bookings">
+      {!popupOnly && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label="Bookings">
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
         <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
         {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName || "Name not given yet"}</strong><small>{order.tripTitle}</small><small>{shortDate(order.travelDate) || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
         {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
         <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
       </aside>}
-      {current && <section className="wm-editor">
+      {/* A booking opens over the list, which stays where it was. */}
+      {current && <RecordPopup onClose={closeBooking} className="studio-task-editor wm-booking-popup"><section className="wm-editor">
         {<>
-          <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={() => { if (!dirty || window.confirm("Discard the changes you have not saved?")) setPicked(null); }}><ArrowLeft/> All bookings</Button><div><h2>{current.customerName || "Name not given yet"}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
+          <header className="wm-editor-head"><div><DialogTitle asChild><h2>{current.customerName || "Name not given yet"}</h2></DialogTitle><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
           {current.booking?<span className="la-web-source">Taken by {ownerName(current.booking)}</span>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Take it</Button>}
@@ -157,7 +162,7 @@ export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean
           </fieldset>
           <p className="wm-hint">{current.handledBy ? `Last updated by ${current.handledBy}. ` : ""}Refunds and payment changes are made in the Stripe dashboard; cancelling here does not refund the customer.</p>
         </>}
-      </section>}
+      </section></RecordPopup>}
     </div>
   </>;
 }

@@ -29,7 +29,7 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
  const sections=sidebarSections(visibleItems as unknown as readonly (typeof MENU_ITEMS)[number][]);
  const iconOnly=collapsed&&!mobileOpen;
  // A section is open when the person opened it, or by default when it holds the current page.
- const isOpen=(id:string)=>openSections[id]??(id===activeSection.id||id==='my-work');
+ const isOpen=(id:string)=>openSections[id]??(id===activeSection.id||id==='my-work'||id==='favourites');
 
  // Only one floating panel at a time: page search, account menu, notifications.
  const announce=(name:string)=>window.dispatchEvent(new CustomEvent('la-overlay',{detail:name}));
@@ -79,7 +79,8 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
   });
   // A department without a projects page of its own still lists its projects here.
   if(onProjects&&!section.blocks.some(block=>block.items.some(item=>PROJECT_PAGES.includes(item.page))))for(const department of departments){
-   const links=keyCategories[department]||[];if(!links.length)continue;
+   // Every department has its own Projects page, with its categories listed when it has some.
+   const links=keyCategories[department]||[];
    const current=activePage==='Projects & Campaigns'&&!activeCategory&&activeDepartment===department;
    lists.push(<ul key={'projects-'+department} aria-label={department+' projects'}><li className="company-nav-sublabel" aria-hidden="true">{departments.length>1?department+' projects':'Projects'}</li><li className={'company-page-row'+(current?' selected':'')}><button type="button" className="company-page-link" aria-current={current?'page':undefined} onClick={()=>{closeDrawer();onProjects(department);}}><FolderOpen aria-hidden="true"/><span>All projects</span></button></li>{links.map(categoryRow)}</ul>);
   }
@@ -118,7 +119,9 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
    </div>
    <button type="button" className="company-sidebar-search" onClick={()=>{closeDrawer();setSearchOpen(true);}} aria-label="Search pages" title={iconOnly?'Search pages':undefined}><Search aria-hidden="true"/><span>Search pages</span><kbd>Ctrl K</kbd></button>
    <nav className="company-sidebar-scroll" aria-label="Pages">
-    {favouriteItems.length>0&&!iconOnly&&<section className="company-nav-section" aria-label="Favourites"><h3 className="company-nav-label"><Star aria-hidden="true"/>Favourites</h3><ul>{favouriteItems.map(item=>row(item,true))}</ul></section>}
+    {/* Favourites is a section like the others: one row per page, folded the same way. A department name shows only when two favourites share a label. */}
+    {favouriteItems.length>0&&!iconOnly&&<section className="company-nav-section company-nav-favourites"><h3><button type="button" className="company-nav-toggle" aria-expanded={isOpen('favourites')} aria-controls="company-section-favourites" onClick={()=>toggleSection('favourites')}><Star aria-hidden="true"/><span>Favourites</span><ChevronRight aria-hidden="true"/></button></h3>
+     <div id="company-section-favourites" className="company-nav-panel" hidden={!isOpen('favourites')}><ul aria-label="Favourites">{favouriteItems.map(item=>row(favouriteItems.filter(other=>other.label===item.label).length>1?{...item,label:item.label+' · '+item.groupLabel}:item))}</ul></div></section>}
     {sections.map((section,index)=>{
      const open=isOpen(section.id)&&!iconOnly,current=section.id===activeSection.id,panel='company-section-'+section.id;
      // Each part of the menu is named once, above its first section.

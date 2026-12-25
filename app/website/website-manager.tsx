@@ -14,15 +14,14 @@ import type { DocPage, DocSummary } from "@/lib/website/store";
 import { ListPager } from "@/components/list-pager";
 import { useFilteredPage, useServerPage, useSettled } from "@/components/use-server-page";
 import { pageWindow } from "@/lib/list-pager";
-import WebsiteRequests from "../pipeline/website-requests";
 import {WebsiteSource} from "./source";
-import WebsiteBookings, { shortDate } from "./website-bookings";
-import WebsitePayments from "./website-payments";
-import WebsiteChats from "./website-chats";
+import { shortDate } from "./website-bookings";
 import { TripOperations } from "./trip-departures";
 import "./website.css";
 
 type Tab = DocKind;
+/** Each part of the website is its own menu item; they share this one page. */
+export type WebsiteView = "overview" | Tab;
 type Draft = { id: string; kind: DocKind; revision: number; data: DocData; isNew: boolean; wasPublished: boolean };
 const TABS: { key: Tab; label: string; one: string }[] = [
   { key: "settings", label: "Home & contact", one: "home page" },
@@ -42,18 +41,17 @@ function blank(kind: Exclude<DocKind, "settings">): DocData {
   return { slug: "", title: "", group: "main", sections: [[]], published: false, order: 0 } satisfies Page;
 }
 
-type ListReply = DocPage & { canBookings?: boolean; canRequests?: boolean; chatsWaiting?: number };
+type ListReply = DocPage;
 const rowPath = (d: DocSummary) => d.kind === "settings" ? SITE_PREVIEW : d.kind === "trip" ? `${SITE_PREVIEW}/trips/p/${d.slug}` : d.kind === "attraction" ? `${SITE_PREVIEW}/attractions/${d.slug}` : d.kind === "post" ? `${SITE_PREVIEW}/update/${d.slug}` : `${SITE_PREVIEW}/${d.slug}`;
 const published = (d: Pick<SiteDoc,"kind"|"data">) => d.kind==="settings" || ("published" in d.data && d.data.published);
-export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
-  const [overview,show]=useState(true), [tab, setTab] = useState<Tab>("trip"), [bookings, setBookings] = useState<false | "bookings" | "chats" | "payments">(false), [waiting, setWaiting] = useState<number | null>(null);
+export default function WebsiteManager({ canEdit, view = "overview", onView }: { canEdit: boolean; view?: WebsiteView; onView?: (view: WebsiteView) => void }) {
+  const [overview,show]=useState(view === "overview"), [tab, setTab] = useState<Tab>(view === "overview" ? "trip" : view);
   const [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
   const [search,query]=useState(""), [status,filter]=useState("All"), [source,choose]=useState(""), q=useSettled(search.trim());
   // Overview lists everything; a tab lists its own kind. Both read twenty rows at a time.
   const filters = new URLSearchParams(overview ? { q, status, source } : { kind: tab, q }).toString();
   const [page, setPage] = useFilteredPage(filters), { body, error, loading, reload } = useServerPage<ListReply>("/api/website?" + filters + "&page=" + page, "Website content could not be loaded.");
   const [opening, setOpening] = useState(""), openTurn = useRef(0), listTop = useRef<HTMLDivElement & HTMLElement>(null);
-  const canBookings = !!body?.canBookings, requests = !!body?.canRequests;
   // Rows of the tab just left must not show under the new one while its own page loads.
   const rows = (body?.items || []).filter((doc) => overview || doc.kind === tab), pager = { ...pageWindow(body?.total || 0, page), total: body?.total || 0, setPage };
   useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => event.preventDefault(); window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
@@ -75,10 +73,18 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   }
   function open(id: string) { if ((opening || draft?.id) === id || !leave()) return; void fetchDoc(id); }
   function create() { if (tab === "settings" || !leave()) return; close(); setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true, wasPublished: false }); }
-  function openBookings(next: "bookings" | "chats" | "payments") { if (bookings === next || !leave()) return; show(false); setBookings(next); close(); }
-  function switchTab(next: Tab) { if ((!overview && next === tab && !bookings) || !leave()) return; show(false); setBookings(false); query(""); setTab(next); close(); if (next === "settings") void fetchDoc("settings:main"); }
-  function select(doc: DocSummary) { show(false); query(""); setTab(doc.kind); close(); void fetchDoc(doc.id); }
-  function refresh() { if (!leave()) return; close(); reload(); if (!overview && !bookings && tab === "settings") void fetchDoc("settings:main"); }
+  function switchTab(next: Tab) { if ((!overview && next === tab) || !leave()) return false; show(false); query(""); setTab(next); close(); if (next === "settings") void fetchDoc("settings:main"); return true; }
+  function showOverview() { if (overview || !leave()) return false; close(); query(""); show(true); return true; }
+  function select(doc: DocSummary) { show(false); query(""); setTab(doc.kind); close(); void fetchDoc(doc.id); onView?.(doc.kind); }
+  // The menu item chosen decides the part shown. With unsaved changes kept, the menu goes back to the part still open.
+  const shown: WebsiteView = overview ? "overview" : tab, first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; if (view === "settings") void fetchDoc("settings:main"); return; }
+    if (view === shown) return;
+    if (!(view === "overview" ? showOverview() : switchTab(view))) onView?.(shown);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+  function refresh() { if (!leave()) return; close(); reload(); if (!overview && tab === "settings") void fetchDoc("settings:main"); }
   const change = (data: DocData) => { setDraft((current) => current && { ...current, data }); setDirty(true); };
   const toTop = () => listTop.current?.scrollTo({ top: 0 });
 
@@ -100,16 +106,14 @@ export default function WebsiteManager({ canEdit }: { canEdit: boolean }) {
   const failure = error && <p className="wm-notice" role="alert">{error} <Button variant="outline" size="sm" onClick={reload}>Try again</Button></p>;
   return <div className="website-manager">
     <div className="wm-bar"><a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a>
-      <div className="wm-tabs" role="tablist" aria-label="Website content" onKeyDown={(event) => { if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return; const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")], at = tabs.indexOf(document.activeElement as HTMLButtonElement); if (at < 0) return; event.preventDefault(); tabs[(at + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].focus(); }}><button role="tab" aria-selected={overview} className={overview?"active":""} onClick={()=>{if(!overview&&leave()){close();query("");show(true);setBookings(false)}}}>Overview</button>{TABS.map((item) => <button key={item.key} role="tab" aria-selected={!overview && !bookings && tab === item.key} className={!overview && !bookings && tab === item.key ? "active" : ""} onClick={() => switchTab(item.key)}>{item.label}{item.key !== "settings" && <span>{body?.counts[item.key] ?? (body ? 0 : "")}</span>}</button>)}{canBookings && ([["bookings", "Bookings"], ["chats", "Chats"], ["payments", "Payments"]] as const).map(([key, label]) => <button key={key} role="tab" aria-selected={bookings === key} className={bookings === key ? "active" : ""} onClick={() => openBookings(key)}>{label}{key === "chats" && !!(waiting ?? body?.chatsWaiting) && <span>{waiting ?? body?.chatsWaiting}</span>}</button>)}</div>
       <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
     </div>
-    {bookings === "chats" ? <WebsiteChats onWaiting={setWaiting}/> : bookings === "payments" ? <WebsitePayments onOrder={(id) => { history.replaceState(null, "", location.pathname + "?order=" + encodeURIComponent(id)); setBookings("bookings"); }}/> : bookings ? <WebsiteBookings onPayments={() => openBookings("payments")}/> : !body ? error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading website content…</div> :
+    {!body ? error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading website content…</div> :
     overview ? <>
       <section className="wm-horizon">
         <div><h2>Website overview</h2><p>Publishing to /site</p></div>
         <div>{["All","Published","Hidden"].map((s,i)=><button key={s} aria-pressed={s===status} onClick={()=>filter(s)}><b>{[body.all,body.published,body.all-body.published][i]}</b>{s}</button>)}</div>
       </section>
-      {requests && <WebsiteRequests refresh={()=>{}}/>}
       {failure}
       <section className="wm-index">
         <div className="wm-tools">{searchBox}

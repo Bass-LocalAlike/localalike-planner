@@ -7,6 +7,8 @@ import {call,post,mutation,baht,type Catalog,type Row,type Order,type Capabiliti
 import ProductEditor from './product-editor';
 import StockDialog from './stock-dialog';
 import './commerce.css';
+import '../website/website.css';
+import '../sales/sales-desk.css';
 export const COMMERCE_PAGES=['Product Overview','Local Aroi Products','Local Alot Products','Product Inventory','Product Orders','Promotions & Bundles','Product Preparation'] as const;
 export type CommercePage=typeof COMMERCE_PAGES[number];
 type Scope=''|BrandId;
@@ -17,8 +19,18 @@ const cap=(m:Record<string,string>,k:string)=>m[k]||k;
 const CHANNEL:Record<string,string>={website:'Website','tour-addon':'Tour add-on','qr-reorder':'QR reorder',corporate:'Corporate',marketplace:'Marketplace',manual:'Manual'};
 const prefKey='la-commerce-prefs';
 const brandName=(id:string)=>brandOf(id)?.name||id;
+/** Local Aroi and Local Alot each keep products and inventory on one page, as two tabs. */
 export default function CommerceWorkspace({page}:{page:CommercePage}){
- const fixed:Scope|undefined=page==='Local Aroi Products'?'local-aroi':page==='Local Alot Products'?'local-alot':undefined;
+ const brand:Scope|undefined=page==='Local Aroi Products'?'local-aroi':page==='Local Alot Products'?'local-alot':undefined;
+ const [inventory,setInventory]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(location.search).get('view')==='inventory');
+ if(!brand)return <CommerceView page={page}/>;
+ return <>
+  <div className="wm-tabs cm-brand-tabs" role="tablist" aria-label={brandName(brand)}>{([[false,'Products'],[true,'Inventory']] as const).map(([on,label])=><button key={label} type="button" role="tab" aria-selected={inventory===on} className={inventory===on?'active':''} onClick={()=>setInventory(on)}>{label}</button>)}</div>
+  <CommerceView key={inventory?'inventory':'products'} page={inventory?'Product Inventory':page} brand={brand}/>
+ </>;
+}
+function CommerceView({page,brand}:{page:CommercePage;brand?:Scope}){
+ const fixed:Scope|undefined=brand??(page==='Local Aroi Products'?'local-aroi':page==='Local Alot Products'?'local-alot':undefined);
  const [prefs,setPrefs]=useState<{scope:Scope;layout:'list'|'cards';filter:string}>(()=>{const base={scope:'' as Scope,layout:'list' as 'list'|'cards',filter:'all'};if(typeof window==='undefined')return base;let saved={};try{saved=JSON.parse(localStorage.getItem(prefKey)||'null')||{};}catch{}const f=new URLSearchParams(location.search).get('filter');return {...base,...saved,...(f?{filter:f}:{})};});
  useEffect(()=>{try{localStorage.setItem(prefKey,JSON.stringify(prefs));}catch{}},[prefs]);
  const scope:Scope=fixed??prefs.scope;
@@ -49,7 +61,7 @@ export default function CommerceWorkspace({page}:{page:CommercePage}){
   return <section className="cm" aria-label="Product Overview"><div className="cm-bar"><Scope/><span className="cm-muted">From {o?.from||'…'} · paid orders only</span></div>{errorBox}
    {loading&&!o?<div className="cm-skeleton"><span/><span/><span/></div>:o&&s&&a&&<>
    <div className="cm-tiles">{tile('Revenue',baht(s.revenue))}{tile('Orders',String(s.orders),'/product-orders')}{tile('Units sold',String(s.units))}{tile('Average order',baht(s.average))}</div>
-   <div className="cm-tiles">{tile('Low stock',String(a.low.length),'/product-inventory',a.low.length?'orange':undefined)}{tile('Out of stock',String(a.out.length),'/product-inventory',a.out.length?'red':undefined)}{tile('Expiring in 30 days',String(a.expiring.filter(x=>!x.expired).length),'/product-inventory',a.expiring.length?'orange':undefined)}{tile('To fulfil',String(s.toFulfil),'/product-orders',s.toFulfil?'blue':undefined)}</div>
+   <div className="cm-tiles">{tile('Low stock',String(a.low.length),'/local-aroi-products?view=inventory',a.low.length?'orange':undefined)}{tile('Out of stock',String(a.out.length),'/local-aroi-products?view=inventory',a.out.length?'red':undefined)}{tile('Expiring in 30 days',String(a.expiring.filter(x=>!x.expired).length),'/local-aroi-products?view=inventory',a.expiring.length?'orange':undefined)}{tile('To fulfil',String(s.toFulfil),'/product-orders',s.toFulfil?'blue':undefined)}</div>
    <div className="cm-panels">
     <section className="cm-panel"><h3>Sales by channel</h3>{s.byChannel.length?<ul className="cm-bars">{s.byChannel.map(c=><li key={c.key}><span>{CHANNEL[c.key]||c.key}</span><i style={{width:Math.max(4,c.revenue/Math.max(...s.byChannel.map(x=>x.revenue))*100)+'%'}}/><b>{baht(c.revenue)}</b></li>)}</ul>:<p className="cm-muted">No paid orders in this period.</p>}</section>
     <section className="cm-panel"><h3>Sales by brand</h3>{s.byBrand.length?<ul className="cm-bars">{s.byBrand.map(c=><li key={c.key}><span>{brandName(c.key)}</span><i data-brand={c.key} style={{width:Math.max(4,c.revenue/Math.max(...s.byBrand.map(x=>x.revenue))*100)+'%'}}/><b>{baht(c.revenue)}</b></li>)}</ul>:<p className="cm-muted">No paid orders in this period.</p>}</section>

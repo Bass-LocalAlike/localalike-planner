@@ -1,4 +1,4 @@
-import {Compass,Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot,Package,Boxes,ShoppingBag,Tags,PackageCheck,Soup,Gift,Star} from 'lucide-react';
+import {Compass,Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot,Package,Boxes,ShoppingBag,Tags,PackageCheck,Soup,Gift,Star,House,Newspaper,FileText,CreditCard} from 'lucide-react';
 import {STRUCTURE_PAGES} from './company-structure';
 export const futurePages=[
  ...STRUCTURE_PAGES,
@@ -15,6 +15,15 @@ export const futurePages=[
  ['Surveys & Insights','/surveys-insights','marketing.performance','Customer surveys, feedback cases, satisfaction analytics and public review approval.'],
  ['Advertisement','/advertisement','marketing.advertisement','Plan and monitor advertising campaigns.'],
  ['Website','/website','marketing.website','Manage the trips, pages and articles shown on the public website.'],
+ // The website's parts are menu items of their own on the one Website page.
+ ['Website Home','/website?view=settings','marketing.website','The public home page and contact details.'],
+ ['Website Trips','/website?view=trip','marketing.website','Trips shown on the public website.'],
+ ['Website Attractions','/website?view=attraction','marketing.website','Attractions shown on the public website.'],
+ ['Website Articles','/website?view=post','marketing.website','Articles shown on the public website.'],
+ ['Website Pages','/website?view=page','marketing.website','Other pages of the public website.'],
+ ['Sales Overview','/sales-overview','sales.pipeline','Requests, bookings, payments and product sales at a glance.'],
+ ['Sales Payments','/payments','website.bookings','Online payments for trip bookings.'],
+ ['Customer Chats','/customer-chats','website.bookings','Chats with customers from the website.'],
  ['Bookings & Departures','/bookings-departures','operations.bookings','Coordinate bookings, departures and delivery readiness.'],
  ['Suppliers & Communities','/suppliers-communities','operations.partners','Manage operational partners and community relationships.'],
  ['Issues & Incidents','/issues-incidents','operations.incidents','Track company operational issues and their resolution.'],
@@ -22,10 +31,8 @@ export const futurePages=[
  ['Expenses & Reimbursements','/expenses-reimbursements','finance.expenses','Submit, review and track business expense claims.'],
  ['Invoices & Payments','/invoices-payments','finance.invoices','Track invoices and payment status alongside your accounting system.'],
  ['Bank Transfers','/bank-transfers','website.bookings','See what online payments brought in and send the balance to the company bank account.'],
- ['Product Overview','/product-overview','sales.pipeline','Sales, stock and attention items for Local Aroi and Local Alot products.'],
- ['Local Aroi Products','/local-aroi-products','sales.pipeline','Local Aroi food products, prices, stock and channels.'],
- ['Local Alot Products','/local-alot-products','sales.pipeline','Local Alot souvenir products, prices, stock and channels.'],
- ['Product Inventory','/product-inventory','sales.pipeline','Stock by location for every product option.'],
+ ['Local Aroi Products','/local-aroi-products','sales.pipeline','Local Aroi food products, prices and channels, with inventory.'],
+ ['Local Alot Products','/local-alot-products','sales.pipeline','Local Alot souvenir products, prices and channels, with inventory.'],
  ['Product Orders','/product-orders','sales.pipeline','Product orders from the website, tour add-ons, reorders and marketplaces.'],
  ['Promotions & Bundles','/promotions-bundles','marketing.promotions','Coupons, points, referrals, missions, promotional prices and bundles.'],
  ['Product Preparation','/product-preparation','operations.bookings','Products to pack and hand over for upcoming departures.'],
@@ -40,10 +47,10 @@ export const COMPANY_MENU=[
  {id:'assign',label:'Assign Work',icon:ClipboardPlus,description:'Send work to a department',items:[['Assign Work','Assign work',ClipboardPlus]]},
  {id:'inbox',label:'Inbox',icon:MessagesSquare,description:'Notifications & handovers',items:[['Inbox','Inbox',MessagesSquare]]},
  {id:'executive',label:'C-Levels',icon:Crown,description:'Company direction & priorities',items:[['Personalized Dashboard','Company overview',ChartNoAxesCombined],['Executive Work Hub','Work hub',ClipboardList],['Executive Decisions','Executive decisions',FileCheck2]]},
- {id:'marketing',label:'Marketing',icon:Megaphone,description:'Plan, create & coordinate',items:[['Marketing Overview','Overview',LayoutDashboard],['Marketing Direction','Direction',Compass],['Marketing Work Hub','Work hub',ClipboardList],['Studio','Studio',CalendarDays],['Projects & Campaigns','All projects',FolderOpen],['Exhibitions & Booths','Exhibitions & booths',Store],['Join Tour','Join tours',TicketsPlane],['Long-Term Partnerships','Partnerships',Handshake],['Assets','Assets',Images],['Advertisement','Advertising',Megaphone],['Chats','Chats',MessagesSquare],['Comments','Comments',MessageSquareText],['Operation Log','Operation log',History],['Performance','Performance',ChartColumn],['Surveys & Insights','Surveys & insights',Star],['KPI Performance','KPI performance',Target],['Reports','Reports',FileChartColumn],['UGC Management','Creators & UGC',Camera],['Competition','Competition',ScanSearch],['Website','Website manager',Globe],['Promotions & Bundles','Promotions',Tags],['Engagement','Engagement',HeartHandshake]]},
+ {id:'marketing',label:'Marketing',icon:Megaphone,description:'Plan, create & coordinate',items:[['Marketing Overview','Overview',LayoutDashboard],['Marketing Direction','Direction',Compass],['Marketing Work Hub','Work hub',ClipboardList],['Studio','Studio',CalendarDays],['Projects & Campaigns','All projects',FolderOpen],['Exhibitions & Booths','Exhibitions & booths',Store],['Join Tour','Join tours',TicketsPlane],['Long-Term Partnerships','Partnerships',Handshake],['Assets','Assets',Images],['Advertisement','Advertising',Megaphone],['Chats','Chats',MessagesSquare],['Comments','Comments',MessageSquareText],['Operation Log','Operation log',History],['Performance','Performance',ChartColumn],['Surveys & Insights','Surveys & insights',Star],['KPI Performance','KPI performance',Target],['Reports','Reports',FileChartColumn],['UGC Management','Creators & UGC',Camera],['Competition','Competition',ScanSearch],['Website','Overview',Globe],['Website Home','Home & contact',House],['Website Trips','Trips',Route],['Website Attractions','Attractions',MapPinned],['Website Articles','Articles',Newspaper],['Website Pages','Pages',FileText],['Promotions & Bundles','Promotions',Tags],['Engagement','Engagement',HeartHandshake]]},
  {id:'central',label:'Central Team',icon:Users,description:'Company support & shared services',items:[['Central Overview','Overview',LayoutDashboard],['Central Work Hub','Work hub',ClipboardList],['Company Support','Company support',HeartHandshake],['HR Management','HR management',CalendarCheck],['Team Management','Team management ↗',Users],['Employee Directory','Employee directory',ContactRound],['SOPs & Policies','SOPs & policies',ShieldCheck],['Shared Documents','Shared documents',FolderOpen]]},
- {id:'sales',label:'Sales',icon:ChartNoAxesCombined,description:'Customers, opportunities & bookings',items:[['Sales Pipeline','Trips & requests',Workflow],['Sales Work Hub','Work hub',ClipboardList],['Leads','Leads',ContactRound],['Customers & Contacts','Customers & contacts',ContactRound],['Proposals & Quotations','Proposals & quotations',FileCheck2],['Bookings','Bookings',TicketsPlane],['Product Overview','Products & commerce',Package],['Local Aroi Products','Local Aroi products',Soup],['Local Alot Products','Local Alot products',Gift],['Product Inventory','Inventory',Boxes],['Product Orders','Product orders',ShoppingBag]]},
- {id:'operations',label:'Operations',icon:Building2,description:'Itineraries, tours & delivery',items:[['Operations Overview','Overview',LayoutDashboard],['Operations Work Hub','Work hub',ClipboardList],['Tour Calendar','Tour calendar',CalendarDays],['Operation','Tour operations',PlaneTakeoff],['Bookings & Departures','Bookings & departures',PlaneTakeoff],['Product Preparation','Product preparation',PackageCheck],['Suppliers & Communities','Suppliers & communities',MapPinned],['Issues & Incidents','Issues & incidents',TriangleAlert]]},
+ {id:'sales',label:'Sales',icon:ChartNoAxesCombined,description:'Customers, opportunities & bookings',items:[['Sales Overview','Overview',LayoutDashboard],['Sales Work Hub','Work hub',ClipboardList],['Sales Pipeline','New trips & requests',Workflow],['Bookings','Bookings',TicketsPlane],['Sales Payments','Payments',CreditCard],['Customer Chats','Chats',MessagesSquare],['Product Orders','Product orders',ShoppingBag],['Customers & Contacts','Customers & contacts',ContactRound],['Proposals & Quotations','Proposals & quotations',FileCheck2],['Operation','Tour operation',PlaneTakeoff],['Local Aroi Products','Local Aroi',Soup],['Local Alot Products','Local Alot',Gift]]},
+ {id:'operations',label:'Operations',icon:Building2,description:'Itineraries, tours & delivery',items:[['Operations Overview','Overview',LayoutDashboard],['Operations Work Hub','Work hub',ClipboardList],['Tour Calendar','Tour calendar',CalendarDays],['Bookings & Departures','Bookings & departures',PlaneTakeoff],['Product Preparation','Product preparation',PackageCheck],['Suppliers & Communities','Suppliers & communities',MapPinned],['Issues & Incidents','Issues & incidents',TriangleAlert]]},
  {id:'finance',label:'Finance',icon:Wallet,description:'Budgets, expenses & payments',items:[['Finance Work Hub','Work hub',ClipboardList],['Budgets','Budgets',Wallet],['Expenses & Reimbursements','Expenses & reimbursements',Receipt],['Invoices & Payments','Invoices & payments',NotebookPen],['Bank Transfers','Bank transfers',Banknote]]},
  {id:'local-aroi',label:'Local Aroi',icon:Store,description:'Product work & coordination',items:[['Local Aroi Work Hub','Work hub',ClipboardList]]},
  {id:'local-alot',label:'Local Alot',icon:Store,description:'Product work & coordination',items:[['Local Alot Work Hub','Work hub',ClipboardList]]},
@@ -55,19 +62,29 @@ export const COMPANY_MENU=[
 export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
 export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
 
-/** Page identities stay unchanged; categories only organize the Marketing menu. */
+/** Page identities stay unchanged; categories only organize a department's menu. */
 export const MARKETING_MENU_CATEGORIES=[
  {label:'Work & planning',pages:['Marketing Overview','Marketing Direction','Marketing Work Hub','Studio']},
  {label:'Projects',pages:['Projects & Campaigns','Exhibitions & Booths','Join Tour']},
  {label:'Content & creative',pages:['Assets','UGC Management']},
- {label:'Promotion & engagement',pages:['Advertisement','Website','Promotions & Bundles','Engagement','Long-Term Partnerships']},
+ {label:'Website',pages:['Website','Website Home','Website Trips','Website Attractions','Website Articles','Website Pages']},
+ {label:'Promotion & engagement',pages:['Advertisement','Promotions & Bundles','Engagement','Long-Term Partnerships']},
  {label:'Insights & performance',pages:['Performance','Surveys & Insights','KPI Performance','Reports','Competition']},
  {label:'Team & activity',pages:['Chats','Comments','Operation Log']},
 ] as const;
+/** Sales: overview and work first, then customers, trips and products. */
+export const SALES_MENU_CATEGORIES=[
+ {label:'',pages:['Sales Overview','Sales Work Hub']},
+ {label:'Customers',pages:['Sales Pipeline','Bookings','Sales Payments','Customer Chats','Product Orders','Customers & Contacts']},
+ {label:'Trip Manager',pages:['Proposals & Quotations','Operation']},
+ {label:'Product Manager',pages:['Local Aroi Products','Local Alot Products']},
+] as const;
+const MENU_CATEGORIES:Record<string,readonly {label:string;pages:readonly string[]}[]>={marketing:MARKETING_MENU_CATEGORIES,sales:SALES_MENU_CATEGORIES};
 export function menuSections(groupId:string,items:typeof MENU_ITEMS){
  const groupItems=items.filter(item=>item.groupId===groupId);
- if(groupId!=='marketing')return [{label:'',items:groupItems}];
- return MARKETING_MENU_CATEGORIES.map(category=>({label:category.label,items:category.pages.flatMap(page=>groupItems.filter(item=>item.page===page))})).filter(section=>section.items.length>0);
+ const categories=MENU_CATEGORIES[groupId];
+ if(!categories)return [{label:'',items:groupItems}];
+ return categories.map(category=>({label:category.label,items:category.pages.flatMap(page=>groupItems.filter(item=>item.page===page))})).filter(section=>section.items.length>0);
 }
 
 /** The sidebar shows one list in three parts: the person's own work, the departments, and running the company. Page identities, routes and permissions are unchanged. */
@@ -78,7 +95,6 @@ export const SIDEBAR_SECTIONS=[
  {id:'my-work',tier:'my',label:'My Work',icon:UserRound,groups:['workspace','assign','inbox']},
  {id:'tools',tier:'tools',label:'Tools',icon:Wrench,groups:['tools']},
  {id:'marketing',tier:'departments',label:'Marketing',icon:Megaphone,groups:['marketing']},
- {id:'website',tier:'departments',label:'Website',icon:Globe,groups:[]},
  {id:'sales',tier:'departments',label:'Sales',icon:ChartNoAxesCombined,groups:['sales']},
  {id:'operations',tier:'departments',label:'Operations',icon:Building2,groups:['operations']},
  {id:'finance',tier:'departments',label:'Finance',icon:Wallet,groups:['finance']},
@@ -93,7 +109,7 @@ export const SIDEBAR_SECTIONS=[
 const MY_WORK_ORDER=['My Tasks','My Team Tasks','Inbox','My Requests','Assign Work','My Approvals'];
 type MenuItem=(typeof MENU_ITEMS)[number];
 /** Pages shown under a section other than their department's. */
-const SIDEBAR_PAGE_SECTION:Record<string,string>={Website:'website','Team Management':'people','Employee Directory':'people','HR Management':'people'};
+const SIDEBAR_PAGE_SECTION:Record<string,string>={'Team Management':'people','Employee Directory':'people','HR Management':'people'};
 export function sidebarSectionId(item:{page:string;groupId:string}){return SIDEBAR_PAGE_SECTION[item.page]||SIDEBAR_SECTIONS.find(section=>(section.groups as readonly string[]).includes(item.groupId))?.id||'workspace';}
 export function sidebarSectionFor(page:string){const item=MENU_ITEMS.find(entry=>entry.page===page);return SIDEBAR_SECTIONS.find(section=>section.id===(item?sidebarSectionId(item):'marketing'))!;}
 export function sidebarSections(items:readonly MenuItem[]){
@@ -101,7 +117,7 @@ export function sidebarSections(items:readonly MenuItem[]){
   const own=items.filter(item=>sidebarSectionId(item)===section.id);
   if(section.id==='my-work')own.sort((a,b)=>MY_WORK_ORDER.indexOf(a.page)-MY_WORK_ORDER.indexOf(b.page));
   // A product has one page, so the row carries the product's name.
-  const blocks=section.id==='marketing'?menuSections('marketing',own as typeof MENU_ITEMS):[{label:'',items:own.map(item=>section.id==='products'?{...item,label:item.groupLabel as string}:item)}];
+  const blocks=MENU_CATEGORIES[section.id]?menuSections(section.id,own as typeof MENU_ITEMS):[{label:'',items:own.map(item=>section.id==='products'?{...item,label:item.groupLabel as string}:item)}];
   return {id:section.id as string,tier:section.tier as string,label:section.label as string,icon:section.icon,blocks:blocks.filter(block=>block.items.length)};
  }).filter(section=>section.blocks.length);
 }

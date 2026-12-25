@@ -1,0 +1,16 @@
+/* One Sales page: requests, bookings and proposals as tabs; the overview's tiles; the brand pages' tabs. */
+.sales-desk-tabs,.cm-brand-tabs{margin-bottom:12px}
+.sales-desk-next{margin:8px 0 0}
+.sales-desk-link{border:0;background:none;padding:0;color:var(--primary);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.sj-search{min-width:0;width:220px;max-width:100%;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);font-size:13px}
+.sales-overview-title{margin:4px 0 8px;font-size:15px;font-weight:600}
+.sales-overview .wm-bar .sales-overview-title{margin:0}
+.sales-overview-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.sales-overview-tiles>li>*{display:flex;flex-direction:column;gap:2px;width:100%;height:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);text-align:left;font:inherit;color:inherit}
+.sales-overview-tiles>li>button{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.sales-overview-tiles>li>button:hover{border-color:var(--primary)}
+.sales-overview-tiles>li>button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sales-overview-tiles span{font-size:12px;color:var(--muted-foreground)}
+.sales-overview-tiles strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.sj-search{width:100%}}
+.sales-desk-tabs,.cm-brand-tabs{width:fit-content;max-width:100%}
