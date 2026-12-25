@@ -15,7 +15,8 @@ export const DESK_TABS=[['Sales Pipeline','New trips & requests'],['Bookings','B
 export type DeskPage=typeof DESK_TABS[number][0];
 export const isDeskPage=(page:string):page is DeskPage=>DESK_TABS.some(([id])=>id===page);
 const PATH_TAB:Record<string,DeskPage>={'/pipeline':'Sales Pipeline','/bookings':'Bookings','/quotations':'Proposals & Quotations'};
-const orderOf=()=>typeof window==='undefined'?'':new URLSearchParams(location.search).get('order')||'';
+/** The booking to open: ?order=, or ?booking= when it names a website booking (older links used ?booking=). */
+const orderOf=()=>{if(typeof window==='undefined')return '';const q=new URLSearchParams(location.search),booking=q.get('booking')||'';return q.get('order')||(/^LA-\d{6}-[0-9A-F]{8}$/.test(booking)?booking:'');};
 
 export default function SalesDesk({page,canView,onNavigate,onTourOperation}:{page:DeskPage;canView:(page:string)=>boolean;onNavigate:(page:DeskPage,search?:string)=>void;onTourOperation?:()=>void}){
  const [order,setOrder]=useState(orderOf),[recording,setRecording]=useState(false),[turn,setTurn]=useState(0);

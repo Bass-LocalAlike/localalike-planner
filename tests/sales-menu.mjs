@@ -35,6 +35,12 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const desk=read('app/sales/sales-desk.tsx');
 assert.match(desk,/'Sales Pipeline'.*'Bookings'.*'Proposals & Quotations'/s);
 assert.match(desk,/<WebsiteBookings sales popupOnly/);
+// The old booking workspace (read the retired Sales store) is gone; a ?booking= link to a website booking opens its popup.
+for(const f of ['app/sales-master/booking-workspace.tsx','app/sales-master/customer-panel.tsx','app/pipeline/unified-sales-pipeline.tsx'])assert(!(()=>{try{read(f);return true}catch{return false}})(),f+' should be removed');
+const orderOf=new Function('location','URLSearchParams','window','return ('+desk.match(/const orderOf=(\(\)=>\{[\s\S]*?\});/)[1]+')();');
+assert.equal(orderOf({search:'?booking=LA-251225-0A1B2C3D'},URLSearchParams,{}),'LA-251225-0A1B2C3D');
+assert.equal(orderOf({search:'?order=LA-251225-0A1B2C3D&booking=x'},URLSearchParams,{}),'LA-251225-0A1B2C3D');
+assert.equal(orderOf({search:'?booking=BOOK-OLD-1'},URLSearchParams,{}),'');
 const bookings=read('app/website/website-bookings.tsx');
 assert.match(bookings,/<RecordPopup onClose=\{closeBooking\}/);
 // The website page no longer carries bookings, chats or payments.
