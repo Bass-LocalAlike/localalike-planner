@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Releases · 26 December 2026
+
+The same procedure as below: candidate staged at 0%, compared with live, then promoted. No DNS, binding, secret or access change.
+
+| PR | Change | Version | Previous (rollback) |
+|---|---|---|---|
+| #577 | Shared CRM foundation: Sales › Customers & Contacts, `/api/crm`, D1 `crm_*` tables created on first use (main `b92ee5d`). Comparison: only `/api/crm` changed (404 → 403 when signed out); homepage HTML identical. Live 04:41 Bangkok | `3ef18aed-c6ce-4b3f-8bc6-5659978cb7c6` | `13044cef-a537-49a7-9e4c-ec5088dd6509` |
+| #578 | "Trip type not confirmed" flag on the Sales and Ops boards; `docs/integration/` (main `b2510bd`). Comparison: no differences; homepage HTML identical. Live 04:52 Bangkok | `fcf0119d-f854-4463-9ac5-831304a65509` | `3ef18aed-c6ce-4b3f-8bc6-5659978cb7c6` |
+
+Live after these: `fcf0119d`. Production `trip_types` is still empty; the 24 Dec decided types are applied with Website › Trips › Apply, not by a release.
+
 ## Follow-up releases · 25 December 2026
 
 Each was a Workers Builds candidate, staged at 0%, compared with live through `www2.localalike.com` using the version-override header, then promoted. None changed DNS, access, bindings or schema. Roll back to the previous version with `npx wrangler versions deploy "<previous>@100%" --config cloudflare/wrangler.web.jsonc`.

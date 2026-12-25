@@ -1,5 +1,22 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Shared CRM, trip-type flag and integration docs · 26 December 2026
+
+**CRM foundation** (PR #577)
+- One customer or organisation record (`CUS-`/`ORG-` + 10 characters, permanent) in new D1 `crm_*` tables, created on first use.
+- The records fill themselves by reading website sign-ins, devices, requests and orders. Throttled to once every 20 s.
+- Never merges automatically: a shared email or phone with a different name becomes a "Possible duplicate". Merges keep a snapshot and can be undone.
+- Opened from Sales › Customers & Contacts (`app/crm/*`, API `/api/crm`, page key `sales.crm`).
+- Money is sent only to viewers with `website.bookings` or `finance.invoices`. Merging needs Sales head or admin.
+- Contract: `docs/CRM-INTEGRATION.md`.
+
+**Trip-type flag** (PR #578)
+- Production `trip_types` is empty, so the Back Office showed every trip as Standard while the website lists 14 as Join Tour. That is the Chulabhorn Phatthana 9 mismatch.
+- Unconfirmed types now show "Trip type not confirmed" on the Sales and Ops boards.
+- The data fix is the existing audited step: Website › Trips › "Bring existing trips onto Projects" › Apply. It needs a signed-in Sales or admin user and has **not been run yet**.
+
+**Integration docs:** `docs/integration/` holds the index, ownership, contracts for each module, release status and the Join Tours consolidation report. All six briefs (CRM, Program Master, Booking & Ops, Finance, Customer Experience, Marketing) are handled by one session, with one release process.
+
 ## Sales, Operations and Finance on the three trip flows · 25 December 2026
 
 - **Later on 25 Dec 2026:** PRs #553–#559, #561 and #563 + #564 released one after another; then #566, #568, #571 and #573; live is `13044cef` (#573), rollback `5dbbfd02`.
