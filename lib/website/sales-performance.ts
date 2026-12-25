@@ -53,20 +53,3 @@ export async function saveTarget(actor:string,input:{id?:unknown;expectedVersion
  if(r.meta.changes!==1)throw new TargetError('A target for that month and owner already exists. Choose it to change it.',409);
 }
 
-/**
- * Copy the targets kept in the retired Sales store, once, before that store is deleted. Only rows not already in D1
- * are added; nothing in the old store is changed. Run by a person from the page, never automatically.
- */
-export async function importOldTargets(actor:string){
- const {callMaster}=await import('@/lib/sales-master/server');
- const {getRole}=await import('@/lib/access');
- const r=await callMaster({action:'read',module:'performance',sheets:['TARGETS'],actor,role:await getRole(actor)},{fresh:true}) as {tables?:Record<string,{rows:{values:Record<string,string>}[]}>};
- const old=r.tables?.TARGETS?.rows||[],d=await db(),now=new Date().toISOString();let added=0,skipped=0;
- for(const row of old){
-  let t;try{t=parseTarget(row.values);}catch{skipped++;continue;}
-  const done=await d.prepare('INSERT OR IGNORE INTO sales_targets(year,month,owner_key,owner_team,winning_goal,pipeline_goal,notes,updated_by,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
-   .bind(t.year,t.month,t.owner_team.toLowerCase(),t.owner_team,t.winning_goal,t.pipeline_goal,(t.notes?t.notes+' · ':'')+'Copied from the old Sales store',actor,now).run();
-  if(done.meta.changes===1)added++;else skipped++;
- }
- return {found:old.length,added,skipped};
-}

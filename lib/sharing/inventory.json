@@ -3143,19 +3143,7 @@
       "kind": "API"
     },
     {
-      "file": "app/api/sales-master/automation/route.ts",
-      "kind": "API"
-    },
-    {
       "file": "app/api/sales-master/files/route.ts",
-      "kind": "API"
-    },
-    {
-      "file": "app/api/sales-master/route.ts",
-      "kind": "API"
-    },
-    {
-      "file": "app/api/sales-master/runner/route.ts",
       "kind": "API"
     },
     {
@@ -3313,10 +3301,6 @@
     {
       "file": "app/mcp/route.ts",
       "kind": "API"
-    },
-    {
-      "file": "app/migration-check/page.tsx",
-      "kind": "page"
     },
     {
       "file": "app/page.tsx",

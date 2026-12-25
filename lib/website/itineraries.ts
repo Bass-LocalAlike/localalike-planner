@@ -67,38 +67,6 @@ export async function itineraryAction(workspace:Workspace,actor:string,manager:b
  return {item:saved?itineraryRow(saved,0):null};
 }
 
-/**
- * Copy itinerary requests and their history from the retired Sales store, once, before it is deleted. Keeps their
- * IDs, so uploaded documents stay reachable. Requests already here (same ID or booking) are kept as they are; the old
- * store is not changed. Run by a person from the page, never automatically.
- */
-export async function importOldItineraries(actor:string,role:string|null){
- const {callMaster}=await import('@/lib/sales-master/server');
- type Old={id:string;version:string;values:Record<string,string>};
- const r=await callMaster({action:'read',module:'salesItinerary',sheets:['ITINERARY BOARD','STATUS EVENTS'],actor,role},{fresh:true}) as {tables?:Record<string,{rows:Old[]}>};
- const rows=(r.tables?.['ITINERARY BOARD']?.rows||[]).filter(x=>!/^ITIN-DEMO-|^DEMO-/i.test(x.id)&&!/^(yes|true)$/i.test(x.values['Is Demo']||'')),events=r.tables?.['STATUS EVENTS']?.rows||[];
- const d=await db(),now=new Date().toISOString();let added=0,skipped=0,history=0;
- for(const x of rows){
-  const v=x.values,booking=v['Booking ID']||'old:'+x.id;
-  const done=await d.prepare(`INSERT OR IGNORE INTO itineraries(id,booking_id,title,destination,trip_start,trip_end,pax,brief_owner,draft_owner,draft_due,client_feedback_due,final_due,brief,notes,stage,version,itinerary_link,quotation_link,client_approved,created_at,updated_at)
-   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(x.id,booking,v['Itinerary Title']||'',v.Destination||'',(v['Trip Start']||'').slice(0,10),(v['Trip End']||'').slice(0,10),v.Pax||'',
-   (v['Brief Owner']||'').toLowerCase(),(v['Draft Owner']||'').toLowerCase(),(v['Draft Due']||'').slice(0,10),(v['Client Feedback Due']||'').slice(0,10),(v['Final Due']||'').slice(0,10),
-   v['Brief / Requirements']||'',v.Notes||'',v['Current Stage']||'Assigned',Number(v.Version)||1,v['Itinerary Link']||'',v['Quotation Link']||'',v['Client Approved']||'Pending',now,now).run();
-  if(done.meta.changes!==1){skipped++;continue;}
-  added++;
-  for(const e of events){
-   let audit:{recordId?:string;comment?:string;after?:Record<string,string>}={};try{audit=JSON.parse(e.values.Reason||'{}');}catch{continue;}
-   if(audit.recordId!==x.id)continue;
-   const at=Date.parse(e.values['Recorded At']||'');
-   await d.prepare('INSERT OR IGNORE INTO itinerary_events(id,itinerary_id,at,actor,action,comment,version,itinerary_link) VALUES (?,?,?,?,?,?,?,?)')
-    .bind('old:'+e.id,x.id,Number.isFinite(at)?new Date(at).toISOString():now,e.values.Owner||'',e.values['Event Type']||'Recorded',audit.comment||'',Number(audit.after?.Version)||0,audit.after?.['Itinerary Link']||'').run();
-   history++;
-  }
-  await d.prepare("INSERT INTO itinerary_events(id,itinerary_id,at,actor,action) VALUES (?,?,?,?,'itinerary.import')").bind(crypto.randomUUID(),x.id,now,actor).run();
- }
- return {found:rows.length,added,skipped,history};
-}
-
 /** One itinerary for record sharing: only the shareable fields, with the revision as its version. */
 export async function itineraryForSharing(id:string){
  const d=await db();

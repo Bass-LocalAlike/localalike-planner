@@ -36,9 +36,9 @@ export function sourceAdapters(){
   if(policy.classification==='Internal only'||!policy.proposedFields.length)continue;
   const permission=policy.permission.match(/[a-z]+\.[a-z_]+/)?.[0];
   if(!permission||!PAGE_KEYS.includes(permission as PageKey))continue;
-  if(policy.module==='marketing'||policy.module==='sales'){
+  if(policy.module==='marketing'){
    const table=policy.recordType.includes('(Project category)')?'Project':policy.recordType;
-   const schema=policy.module==='marketing'?'marketing_runtime':'sales_runtime';
+   const schema='marketing_runtime';
    // A fixed schema/table pair comes from the reviewed registry, never a request.
    adapters.set(policy.type,{fields:[...policy.proposedFields],publicFields:[],capabilities:['comment','review','contribute','assignment'],authorize:(actor)=>permitted(actor,permission as PageKey),async read(_actor,id,tx){
     const sql=tx||marketingDatabase();const rows=await sql.unsafe(`SELECT r.cell_values,r.revision,d.definition FROM ${schema}.records r JOIN ${schema}.table_definitions d ON d.dataset_id=r.dataset_id AND d.table_name=r.table_name WHERE r.dataset_id='live' AND r.table_name=$1 AND r.record_id=$2`,[table,id]);if(rows.length!==1)return null;
