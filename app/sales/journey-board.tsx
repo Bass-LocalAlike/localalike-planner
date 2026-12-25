@@ -12,10 +12,11 @@ type Reply = Journey & { revisions: Record<string, number>; edit: boolean };
 const money = (amount: number) => (amount / 100).toLocaleString("en-US", { maximumFractionDigits: 0 });
 const day = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : value || "Date to agree");
 
-/** Sales: every website request and booking in its flow, with the one next thing to do. */
-export default function JourneyBoard() {
+/** Sales: website and team requests not booked yet, each with the one next thing to do. Once the customer books (even before paying) the row leaves this list and shows under Bookings. */
+export default function JourneyBoard({ stage = "requests", onOpen }: { stage?: "requests" | "bookings"; onOpen?: (href: string) => void }) {
   const [data, setData] = useState<Reply>(), [error, setError] = useState(""), [loading, setLoading] = useState(false);
-  const [flow, setFlow] = useState<Flow>("standard"), [showDone, setShowDone] = useState(false), [busy, setBusy] = useState("");
+  const [flow, setFlow] = useState<Flow>("standard"), [showDone, setShowDone] = useState(false), [busy, setBusy] = useState(""), [search, setSearch] = useState("");
+  const ours = useCallback((row: JourneyRow) => (stage === "bookings" ? !!row.orderId : !row.orderId), [stage]);
   const turn = useRef(0);
   const load = useCallback(async () => {
     const mine = ++turn.current;
@@ -27,10 +28,11 @@ export default function JourneyBoard() {
       const next = (await response.json()) as Reply;
       setData(next); setError("");
       // Open on the first flow that has something to do.
-      setFlow((current) => (next.counts[current] ? current : (Object.keys(FLOWS) as Flow[]).find((f) => next.counts[f]) || current));
+      const waiting = (f: Flow) => next.rows.some((row) => row.flow === f && ours(row) && !row.done);
+      setFlow((current) => (waiting(current) ? current : (Object.keys(FLOWS) as Flow[]).find(waiting) || current));
     } catch (problem) { if (mine === turn.current) setError(problem instanceof Error ? problem.message : "Try again."); }
     finally { if (mine === turn.current) setLoading(false); }
-  }, []);
+  }, [ours]);
   useEffect(() => { void load(); }, [load]);
 
   async function take(row: JourneyRow) {
@@ -58,25 +60,23 @@ export default function JourneyBoard() {
   }
 
   if (!data) return <section className="website-manager">{error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : <div className="wm-empty" role="status">Loading trips…</div>}</section>;
-  const rows = data.rows.filter((row) => row.flow === flow && (showDone || !row.done));
-  const doneCount = data.rows.filter((row) => row.flow === flow && row.done).length;
+  const needle = search.trim().toLowerCase();
+  const open = data.rows.filter((row) => ours(row) && (!needle || `${row.who} ${row.trip} ${row.orderId || ""}`.toLowerCase().includes(needle)));
+  const rows = open.filter((row) => row.flow === flow && (showDone || !row.done));
+  const doneCount = open.filter((row) => row.flow === flow && row.done).length;
+  const count = (key: Flow) => open.filter((row) => row.flow === key && !row.done).length;
   return <section className="website-manager sj">
-    <dl className="sj-insight">
-      <div><dt>To take</dt><dd>{data.insight.waiting}</dd></div>
-      <div><dt>Travelling in 7 days</dt><dd>{data.insight.startingSoon}</dd></div>
-      <div><dt>Paid this month</dt><dd>THB {money(data.insight.paidThisMonth)}</dd></div>
-      <div><dt>Travellers paid this month</dt><dd>{data.insight.travellersThisMonth}</dd></div>
-    </dl>
     <div className="wm-bar">
-      <div className="wm-tabs" role="tablist" aria-label="Ways to travel">{(Object.keys(FLOWS) as Flow[]).map((key) => <button key={key} role="tab" aria-selected={flow === key} className={flow === key ? "active" : ""} onClick={() => setFlow(key)}>{FLOWS[key].label} <span>{data.counts[key]}</span></button>)}</div>
+      <div className="wm-tabs" role="tablist" aria-label="Ways to travel">{(Object.keys(FLOWS) as Flow[]).map((key) => <button key={key} role="tab" aria-selected={flow === key} className={flow === key ? "active" : ""} onClick={() => setFlow(key)}>{FLOWS[key].label} <span>{count(key)}</span></button>)}</div>
       <div className="wm-bar-actions">
+        <input type="search" className="sj-search" aria-label={stage === "bookings" ? "Search bookings" : "Search requests"} placeholder="Customer, trip or order" value={search} onChange={(event) => setSearch(event.target.value)} />
         {doneCount > 0 && <Button variant="ghost" size="sm" aria-pressed={showDone} onClick={() => setShowDone((v) => !v)}>{showDone ? "Hide finished" : `Show finished · ${doneCount}`}</Button>}
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> Reload</Button>
       </div>
     </div>
     <p className="sj-flow" aria-label="Steps in this flow">{FLOWS[flow].steps.join("  ›  ")}</p>
     {error && <p className="wm-notice" role="alert">{error}</p>}
-    {!rows.length && <div className="wm-empty"><strong>Nothing to do here.</strong><span className="wm-hint">New {FLOWS[flow].label.toLowerCase()} from the website appear here on their own.</span></div>}
+    {!rows.length && <div className="wm-empty"><strong>{needle ? "Nothing matches." : "Nothing to do here."}</strong><span className="wm-hint">{stage === "bookings" ? "A request moves here by itself once the customer books, even before paying. Paid trips go on to Tour Operation." : `New ${FLOWS[flow].label.toLowerCase()} from the website appear here on their own.`}</span></div>}
     <ul className="sj-list">{rows.map((row) => <li key={row.key} className={row.action ? "sj-row sj-act" : "sj-row"}>
       <div className="sj-head">
         <div><strong>{row.who}</strong><small>{row.trip}</small></div>
@@ -87,7 +87,7 @@ export default function JourneyBoard() {
       <div className="sj-actions">
         {data.edit && (row.action === "take-request" || row.action === "take-order") && <Button size="sm" disabled={!!busy} onClick={() => void take(row)}>{busy === row.key ? "Taking…" : "Take it"}</Button>}
         {row.action === "publish-group" && data.edit && <PublishGroup row={row} onDone={load} />}
-        <Button size="sm" variant="outline" onClick={() => window.location.assign(row.open.href)}>{row.open.label}</Button>
+        <Button size="sm" variant="outline" onClick={() => (onOpen ? onOpen(row.open.href) : window.location.assign(row.open.href))}>{row.open.label}</Button>
       </div>
     </li>)}</ul>
   </section>;

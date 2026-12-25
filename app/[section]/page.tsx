@@ -21,7 +21,6 @@ const sections = {
   "outsource-team": "Outsource Team",
   calendar: "Marketing Calendar",
   "join-tour": "Join Tour",
-  leads: "Leads",
   ideation: "Ideation",
   competition: "Competition",
   "get-reports": "Get Reports",
@@ -58,6 +57,10 @@ export default async function DashboardSection({
   if(section==="roles")redirect("/people?tab=access");
   if(section==="team")redirect("/people");
   if(section==="leave-requests")redirect("/hr-management");
+  // Sales menu: Leads is retired; product overview and inventory live in Sales overview and each brand's page.
+  if(section==="leads")redirect("/pipeline");
+  if(section==="product-overview")redirect("/sales-overview");
+  if(section==="product-inventory")redirect("/local-aroi-products?view=inventory");
   const initialPage = sections[section as keyof typeof sections] || futurePages.find(([,path])=>path==="/"+section)?.[0];
   if (!initialPage) notFound();
   return <Dashboard initialPage={initialPage} />;

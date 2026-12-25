@@ -11,7 +11,7 @@ import type {CompanyRecord} from '@/lib/company/modules';
 type Row={post?:WorkItem;title:string;detail:string;href:string;progress?:number;date?:string};
 type Meta={trend:{date:string;reach:number;interactions:number}[];totals:{reach:number;interactions:number;clicks:number};adSpend:{status:string;amount:number|null;currency:string};warnings?:string[]};
 type Log={rows:{values:string[]}[];headers?:string[];schema?:{headers:string[]};total:number};
-type Data={restricted?:boolean;work?:WorkFeed;requests?:SavedRequest[];issues?:Log;budgets?:CompanyRecord[];expenses?:CompanyRecord[];meta?:Meta;leads?:number};
+type Data={restricted?:boolean;work?:WorkFeed;requests?:SavedRequest[];issues?:Log;budgets?:CompanyRecord[];expenses?:CompanyRecord[];meta?:Meta};
 type Inbox={notices:InboxNotice[];error:string;loading:boolean;refresh:()=>void};
 const views=['Overview','Performance','Budget','Campaigns','Production'];
 const colors=['#df545e','#e38d32','#237ad6','#9066d8','#c88e18','#748ba1'];
@@ -77,7 +77,6 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
       if(!issues.rows.length||rows.length>=issues.total||!Number.isFinite(issues.total)||page===19){update({issues:{...issues,rows}});break}
      }
     })(),
-    can('marketing.leads')&&read<Log>('/api/marketing-operations?module=leads&sheet=Leads&limit=1').then(l=>update({leads:l.total})),
     can('finance.budgets')&&read<{records:CompanyRecord[]}>('/api/company?module=budgets').then(x=>{if(Array.isArray(x.records))update({budgets:x.records})}),
     can('finance.expenses')&&read<{records:CompanyRecord[]}>('/api/company?module=expenses').then(x=>{if(Array.isArray(x.records))update({expenses:x.records})}),
     can('marketing.performance')&&read<Meta>('/api/meta/overview?days='+days).then(meta=>{if(Array.isArray(meta.trend)&&meta.totals)update({meta})})
@@ -135,7 +134,7 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  });
  const series=report?.trend.map(p=>({date:p.date,amount:p[metric]}));
  const noAccess=drawer==='New requests'&&data.restricted;
- const stats=[['Active campaigns',fmt(projects?.length),'Campaigns'],['Open tasks',fmt(tasks?.length),'Open tasks'],['Content',fmt(posts?.length),'Production'],['Leads · all time',fmt(data.leads),'Leads'],['Meta spend · '+days+'d',report?.adSpend?.status==='complete'&&report.adSpend.amount!=null?fmt(report.adSpend.amount)+' '+report.adSpend.currency:'Unavailable','Performance']];
+ const stats=[['Active campaigns',fmt(projects?.length),'Campaigns'],['Open tasks',fmt(tasks?.length),'Open tasks'],['Content',fmt(posts?.length),'Production'],['Meta spend · '+days+'d',report?.adSpend?.status==='complete'&&report.adSpend.amount!=null?fmt(report.adSpend.amount)+' '+report.adSpend.currency:'Unavailable','Performance']];
  const sections=[
  <article key="attention"><header><h3>Needs attention</h3><small>All dates{inbox.error||missing.some(Boolean)?' · Partial':''}</small></header><div className="mo-queue">{groups.map((g,i)=><button key={g} onClick={()=>show(g)}><i style={{background:colors[i]}}/>{g}<b>{buckets[i].length?buckets[i].length+(missing[i]?'+':''):i===2&&data.restricted?'Restricted':missing[i]?loading?'…':'—':'0'}</b>›</button>)}</div></article>,
  <article key="performance"><header><h3>{report?'Meta performance':'Publishing activity'}</h3><select aria-label="Reporting period" value={days} onChange={e=>period(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></header>{report?<><div className="mo-metrics">{(['reach','interactions'] as const).map(m=><button key={m} aria-pressed={metric===m} onClick={()=>choose(m)}>{m==='reach'?'Post reach':'Interactions'} <b>{fmt(report?.totals[m])}</b></button>)}</div>{chart(series||[])}{report.warnings?.length?<small>Partial Meta results</small>:null}</>:posts?<><div className="mo-metrics"><b>{activity.reduce((a,b)=>a+b.amount,0)} published</b><small>By Planner publish date</small></div>{chart(activity)}<small>{loading?'Checking Meta…':'Meta performance unavailable'}</small></>:<p>{loading?'Loading…':'No performance source available'}</p>}</article>,
@@ -145,7 +144,7 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  ];
  return <section ref={root} className="mo-board" aria-label="Marketing Overview"><style>{styles}</style>
  <nav>{views.map((v,i)=><button key={v} aria-pressed={view===i} onClick={()=>tab(i)}>{v}</button>)}<button aria-label="Refresh overview" onClick={()=>{refresh(x=>x+1);inbox.refresh()}}><RefreshCw size={16}/>{loading?'Updating…':'Refresh'}</button></nav>
- <div className="mo-stats">{stats.map(([s,n,g])=><button key={s} disabled={g==='Leads'&&!allowed('marketing.leads')} onClick={()=>g==='Leads'?openRecord('/leads'):g==='Performance'?tab(1):show(g)}>{s}<strong>{loading&&n==='Unavailable'?'…':n}</strong></button>)}</div>
+ <div className="mo-stats">{stats.map(([s,n,g])=><button key={s} onClick={()=>g==='Performance'?tab(1):show(g)}>{s}<strong>{loading&&n==='Unavailable'?'…':n}</strong></button>)}</div>
  <div className={'mo-grid'+(view?' mo-one':'')}>{view?[sections[[0,1,4,2,3][view]]]:sections.slice(0,4)}</div>
  <dialog ref={dialog} aria-label={drawer} onClick={e=>{if(e.target===dialog.current&&e.clientX<dialog.current.getBoundingClientRect().left)show('')}} onClose={()=>show('')}><header><h3>{drawer}</h3><button aria-label="Close details" onClick={()=>show('')}>✕</button></header>{noAccess?<p>Your account does not have Marketing intake access. A manager can confirm the department head in Roles &amp; Access.</p>:<>{missing[groups.indexOf(drawer)]&&<p>Some sources are unavailable or restricted.</p>}<List rows={lists[drawer]} empty="No matching items loaded"/></>}{drawer==='New requests'&&data.requests&&<button onClick={()=>openRecord('/my-requests?view=incoming&department=marketing')}>Open incoming requests ›</button>}</dialog>
  </section>

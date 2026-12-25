@@ -44,7 +44,7 @@ export const PERMISSION_GROUPS=[
   ["marketing.exhibitions","Exhibitions & Booths"],["marketing.join_tour","Join Tours"],["marketing.content_studio","Content Studio"],
   ["marketing.calendar","Calendar"],["marketing.assets","Assets"],["marketing.ideation","Ideation"],["marketing.tasks","Task Management"],
   ["marketing.team","Team directory"],["marketing.chats","Chats"],["marketing.comments","Comments"],["marketing.operation_log","Operation Log"],
-  ["marketing.leads","Leads"],["marketing.competition","Competition"],["marketing.link_tracker","Link Tracker"],["marketing.engagement","Engagement"],
+  ["marketing.competition","Competition"],["marketing.link_tracker","Link Tracker"],["marketing.engagement","Engagement"],
   ["marketing.performance","Performance"],["marketing.reports","Reports"],["marketing.campaign","Legacy Campaign"],["marketing.outsource","Legacy Outsource Team"],
   ["marketing.post_today","Post Today"],["marketing.website","Website"],["marketing.promotions","Promotions, points & referrals"],
  ]},

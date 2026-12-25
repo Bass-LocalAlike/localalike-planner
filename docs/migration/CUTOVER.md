@@ -1,5 +1,18 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Follow-up releases · 25 December 2026
+
+Each was a Workers Builds candidate, staged at 0%, compared with live through `www2.localalike.com` using the version-override header, then promoted. None changed DNS, access, bindings or schema. Roll back to the previous version with `npx wrangler versions deploy "<previous>@100%" --config cloudflare/wrangler.web.jsonc`.
+
+| PR | Change | Version | Previous (rollback) |
+|---|---|---|---|
+| #553 | Three-flow journey fixes | `9a787168` | `522d3e20` |
+| #554 | One publishing status everywhere; Tasks tab merge; progress on completed charters | `96096d90` | `9a787168` |
+| #555 | One schedule card, inside the content deadline | `a2fcd408` | `96096d90` |
+| #556 | Overview readiness for scheduled posts; status for content without destinations (main `28fb65a`) | `3de35ac0-a436-4afb-8706-d35f4c69b11d` | `a2fcd408-ed48-4c01-b455-8d389d453643` |
+
+The Projects page fixes (#557) and the Sales menu change are recorded in the handoff once live.
+
 ## Sales, Operations and Finance on the three trip flows · 25 December 2026
 
 PR #551 went live as Worker version `522d3e20-3bc1-4228-bd31-376a8e176507` (Workers Builds candidate) from main `c4ab18450fb971280e0243eb05a66a312ccd5e5e`, after testing at 0% through `www2.localalike.com`. Rollback: `npx wrangler versions deploy "530915a2-5a17-42f8-be12-cbd05fa59469@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, access, binding or schema changes. The Planner no longer writes the Supabase Sales master. The manual deletion script `supabase/manual/retire-sales-records-2026-12-25.sql` has not been run.
