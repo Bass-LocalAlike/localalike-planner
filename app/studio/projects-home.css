@@ -1,15 +1,16 @@
 /* A department's Projects page: its categories as folders, or every project in one list. */
-.projects-home{display:grid;gap:16px;padding:4px 0 32px}
-.projects-home-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
-.projects-home-head h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em;color:var(--foreground)}
-.projects-home-head p{margin:4px 0 0;max-width:62ch;color:var(--muted-foreground);font-size:14px;line-height:1.5}
-.projects-home-actions{display:flex;align-items:center;gap:8px}
+.projects-home{display:grid;gap:12px;padding:0 0 32px}
+/* One tight block: title and actions on one row, a one-line description under the title, then search. */
+.projects-home-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "desc actions";align-items:center;gap:0 20px}
+.projects-home-head h2{grid-area:title;margin:0;font-size:20px;font-weight:650;line-height:1.25;letter-spacing:-.01em;color:var(--foreground)}
+.projects-home-head p{grid-area:desc;margin:2px 0 0;min-width:0;color:var(--muted-foreground);font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projects-home-actions{grid-area:actions;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
 .projects-home-switch{display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--background)}
 .projects-home-switch button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font-size:13px;font-weight:500;cursor:pointer}
 .projects-home-switch button svg{width:15px;height:15px}
 .projects-home-switch button[aria-pressed="true"]{background:var(--accent);color:var(--accent-foreground)}
 .projects-home-switch button:focus-visible,.projects-home-folder button:focus-visible,.projects-home-filters button:focus-visible,.projects-home-icons button:focus-visible,.projects-home-list td button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.projects-home-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.projects-home-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .projects-home-search{position:relative;flex:0 1 340px;min-width:220px}
 .projects-home-search>svg{position:absolute;left:11px;top:50%;width:15px;height:15px;translate:0 -50%;color:var(--muted-foreground);pointer-events:none}
 .projects-home-search input{padding-left:33px}
@@ -42,6 +43,10 @@
 .projects-home-list td button small{color:var(--muted-foreground);font-size:12px}
 .projects-home-cat{display:inline-flex;align-items:center;gap:6px;color:var(--secondary-foreground)}
 .projects-home-cat svg{width:15px;height:15px;color:var(--muted-foreground)}
+.projects-home-cat select{max-width:220px;min-height:30px;padding:2px 26px 2px 8px;border:1px solid transparent;border-radius:7px;background-color:transparent;color:inherit;font:inherit;cursor:pointer}
+.projects-home-cat select:hover{border-color:var(--border)}
+.projects-home-cat select:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.projects-home-cat small{color:var(--muted-foreground);font-size:12px}
 .projects-home-dates{color:var(--secondary-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
 .projects-home-dialog{max-width:440px}
 .projects-home-field{display:grid;gap:6px;font-size:13px;font-weight:500}
@@ -51,5 +56,6 @@
 .projects-home-icons button svg{width:18px;height:18px}
 .projects-home-icons button[aria-pressed="true"]{border-color:transparent;background:var(--accent);color:var(--accent-foreground)}
 .projects-home-dialog-actions{display:flex;justify-content:flex-end;gap:8px}
-@media (max-width:640px){.projects-home-head{align-items:stretch}.projects-home-actions{justify-content:space-between}.projects-home-folders{grid-template-columns:1fr}}
+@media (max-width:760px){.projects-home-head{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "desc" "actions";row-gap:8px}.projects-home-head p{margin:0;white-space:normal}.projects-home-actions{justify-content:flex-start}.projects-home-search{flex:1 1 100%}}
+@media (max-width:640px){.projects-home-actions{justify-content:space-between}.projects-home-folders{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.projects-home-folder-open{transition:none}}

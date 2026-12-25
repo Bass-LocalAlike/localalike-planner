@@ -608,7 +608,7 @@ details[open]>summary.site-native-chevron::before{transform:rotate(90deg)}
  .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.structure-header) :is(button,[data-slot=button]) {padding-inline:14px;gap:6px;font-weight:550}
  .company-shell .workspace :is(.module-page-head,.request-tools,.sales-head-buttons,.structure-header) :is(button,[data-slot=button]) svg {width:15px;height:15px}
  .company-shell .workspace select:not(.studio-view-select>select) {padding:0 32px 0 12px}
- .company-shell .workspace :is([data-slot=input],input:is([type=text],[type=search],:not([type]))):not(.sales-page-search input,.search-box input) {padding-inline:12px}
+ .company-shell .workspace :is([data-slot=input],input:is([type=text],[type=search],:not([type]))):not(.sales-page-search input,.search-box input,.projects-home-search input,.meta-search input,.planner-platform-search input,.assignee-input input,.ugc-search input,.cm-search input,.cm-scan input) {padding-inline:12px}
  .company-shell .sales-attention-bar .sales-attention-strip>button {min-height:32px!important;height:32px!important}
 }
 .company-shell .request-workspace>details {margin:0!important}
