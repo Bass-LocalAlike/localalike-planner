@@ -1,0 +1,58 @@
+/* Sales › Customers & Contacts (CRM). Shared semantic tokens only; reuses website-manager (wm-*) and sj-* patterns. */
+.crm-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.crm-table{width:100%;border-collapse:collapse;font-size:14px}
+.crm-table th{position:sticky;top:0;z-index:1;text-align:left;font-weight:600;font-size:12px;color:var(--muted-foreground);background:var(--card);padding:10px 12px;border-bottom:1px solid var(--border)}
+.crm-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+.crm-table tbody tr{cursor:pointer}
+.crm-table tbody tr:hover,.crm-table tbody tr:focus-visible{background:var(--muted);outline:none}
+.crm-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.crm-stage{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--muted);color:var(--foreground)}
+.crm-first-time,.crm-returned,.crm-repeat,.crm-loyal,.crm-reactivated{background:color-mix(in oklab,var(--primary) 16%,transparent)}
+.crm-opportunity{background:color-mix(in oklab,var(--chart-4,var(--primary)) 18%,transparent)}
+.crm-inactive{color:var(--muted-foreground)}
+.crm-chip{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border)}
+.crm-pager{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;color:var(--muted-foreground)}
+.crm-inline-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:12px;border-radius:12px;background:var(--muted)}
+.crm-inline-form .wide,.crm-inline-form .sj-actions{grid-column:1/-1}
+.crm-inline-form input,.crm-inline-form textarea,.crm-inline-form select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:var(--foreground);font:inherit}
+.crm-check{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.crm-checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.crm-link{padding:0;border:0;background:none;color:var(--foreground);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font:inherit}
+.crm-dup{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.crm-dup-side{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+.crm-dup-side ul{margin:0;padding-left:18px;font-size:13px}
+.crm-dup-side small{font-size:12px;color:var(--muted-foreground)}
+/* Customer 360 popup */
+.crm-profile{width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.crm-subtitle{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--muted-foreground)}
+.crm-summary{margin:4px 0 0}
+.crm-summary dd.crm-small{font-size:15px}
+.crm-tabs{overflow-x:auto;flex-wrap:nowrap}
+.crm-body{padding:4px 0 8px}
+.crm-stack{display:flex;flex-direction:column;gap:14px}
+.crm-lines{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.crm-lines li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:14px}
+.crm-lines li span{color:var(--muted-foreground);font-size:13px}
+.crm-lines li.crm-ended{opacity:.65}
+.crm-timeline{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.crm-ev{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:14px}
+.crm-ev time{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;padding-top:2px}
+.crm-ev>div{display:flex;flex-direction:column;gap:2px;padding-left:10px;border-left:2px solid var(--border)}
+.crm-ev-payment>div,.crm-ev-booking>div{border-left-color:var(--primary)}
+.crm-ev-cancelled>div{border-left-color:var(--destructive)}
+.crm-ev span,.crm-ev small{color:var(--muted-foreground);font-size:13px}
+.crm-alert{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in oklab,var(--destructive) 40%,var(--border));font-size:13px}
+.crm-note{margin:0;font-size:14px}
+.crm-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0}
+.crm-facts dt{font-size:12px;color:var(--muted-foreground)}
+.crm-facts dd{margin:2px 0 0}
+@media (max-width:720px){
+  .crm-table thead{display:none}
+  .crm-table,.crm-table tbody,.crm-table tr,.crm-table td{display:block;width:100%}
+  .crm-table tr{padding:8px 0;border-bottom:1px solid var(--border)}
+  .crm-table td{border:0;padding:3px 12px}
+  .crm-table td::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted-foreground)}
+  .crm-table .num{text-align:left}
+  .crm-ev{grid-template-columns:1fr}
+  .crm-profile{width:100vw;max-height:100dvh;border-radius:0}
+}

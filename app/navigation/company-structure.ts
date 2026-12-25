@@ -9,7 +9,6 @@ export const STRUCTURE_PAGES=[
  ['Central Work Hub','/central-work','resources.documents','Receive and coordinate company support requests.'],
  ['Company Support','/company-support','resources.documents','Company-wide support requests and handovers.'],
  ['Sales Work Hub','/sales-work','sales.pipeline','Receive enquiries and coordinate sales work.'],
- ['Customers & Contacts','/customers','sales.pipeline','Customer and contact workspace.'],
  ['Proposals & Quotations','/quotations','sales.pipeline','Prepare and review customer proposals.'],
  ['Bookings','/bookings','sales.pipeline','Confirmed booking workspace and downstream handovers.'],
  ['Operations Overview','/operations-overview','operations.bookings','Tour preparation and delivery overview.'],
