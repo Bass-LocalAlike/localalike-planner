@@ -198,6 +198,8 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
    {renderField(field)}
   </div>;
  };
+ const awaitingApproval=savedSchedule.some(m=>m.kind==='approval'),allScheduled=savedSchedule.length>0&&savedSchedule.every(m=>m.kind==='scheduled'||m.kind==='published');
+ const next:{label:string;tab:ContentTab}=production.posted?{label:'Update published post links',tab:'Creative'}:awaitingApproval?{label:'Open the approval',tab:'Tasks'}:allScheduled?{label:'Publishes automatically · view schedule',tab:'Tasks'}:production.ready?{label:'Review publishing',tab:'Creative'}:linked.length?{label:'Continue production',tab:'Tasks'}:{label:'Review creative brief',tab:'Creative'};
  const readiness=production.posted||/^published$/i.test(savedStatus)?'Published':/^cancell?ed$/i.test(savedStatus)?'Cancelled':!production.available?'Production status unavailable':!production.total?'No production tasks':production.ready?'Production complete':'Production in progress';
  const link=(label:string,url:string)=>safeLink(url)?<a key={label} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>{label}</a>:null;
  const assetField=fields.find(field=>field.name==='Final URL');
@@ -229,8 +231,10 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
        <h3>Publishing readiness</h3>
        <div className={"content-production-status tone-"+status.tone}><strong>Production status</strong><span>{readiness}</span></div>
 
+       {/* Each destination's publishing status, from the same saved evaluation as the header and the Tasks tab. */}
+       {savedSchedule.map(m=><div key={m.id} className={"content-production-status tone-"+m.tone}><strong>{m.channel}{m.account?' · '+m.account:''}</strong><span>{m.label}{m.at&&m.kind!=='published'?' · '+bangkokLabel(m.at):''}</span></div>)}
        <div className="content-workspace-links">{link('Facebook post',form['FB Post'])}{link('Instagram post',form['IG Post'])}</div>
-      <div className="content-next-action"><h4>Next action</h4><Button type="button" variant="outline" onClick={()=>selectTab(production.posted||production.ready?'Creative':linked.length?'Tasks':'Creative')}>{production.posted?'Update published post links':production.ready?'Review publishing':linked.length?'Continue production':'Review creative brief'}</Button></div>
+      <div className="content-next-action"><h4>Next action</h4><Button type="button" variant="outline" onClick={()=>selectTab(next.tab)}>{next.label}</Button></div>
       </section>
 
       <section className="content-card content-quick-navigation"><h3>Workspace</h3>{(['Creative','Tasks','Performance'] as ContentTab[]).filter(name=>(!scoped||name!=="Performance")&&(name!=='Performance'||!grantHidesKpis)).map(name=><button type="button" key={name} onClick={()=>selectTab(name)}>{name==='Tasks'?`Linked tasks · ${progressText}`:name==='Creative'?'Creative and publishing':name}</button>)}</section>
