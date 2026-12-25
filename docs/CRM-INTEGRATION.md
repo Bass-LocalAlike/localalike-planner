@@ -72,3 +72,19 @@ New: `lib/crm/*`, `app/api/crm/route.ts`, `app/crm/*`, `tests/crm-*.cjs`. Change
 ## Restrictions kept
 
 No homepage change, no emails, LINE or SMS, no automatic merges, no test data in production, no Supabase Sales, no Vercel or DNS changes.
+
+## Customer Performance (brief of 26 Dec 2026): not built
+
+What already exists for it, live from PR 577:
+- one customer record (`CUS-`/`ORG-`) with contact points and relations;
+- a duplicate review, and merges that can be undone;
+- a timeline built from requests and orders;
+- money shown only to `website.bookings` or `finance.invoices` viewers.
+
+Still needed before a Performance tab:
+- Finance-approved revenue per customer: verified payments only, never unpaid value;
+- attribution from Marketing;
+- survey results;
+- the agreed definitions of first-time, returning, retention and cohorts.
+
+Until then, the Customer 360 money tab shows paid totals only, and no lifetime value or prediction is shown.
