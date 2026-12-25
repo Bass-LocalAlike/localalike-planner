@@ -9,7 +9,8 @@ import MultiFilter from './multi-filter';
 import './project-picker.css';
 type CatalogEntry={id:string;name:string;parent?:string};
 export type PickerCategory={id:string;name:string;catalog:CatalogEntry[];subcategories:CatalogEntry[]};
-export default function ProjectPicker({kind,items,loading,error,onSelect,onAll,onClose,keyCategory}:{kind:ProjectKind;items:Entry[];loading:boolean;error:string;onSelect:(entry:Entry)=>void;onAll:()=>void;onClose:()=>void;keyCategory?:PickerCategory}){
+/** A category's (or kind's) projects in a popup over the page: choose one, or view them all in Studio. */
+export default function ProjectPicker({kind,items,loading,error,onSelect,onAll,onClose,keyCategory,allLabel,action}:{kind:ProjectKind;items:Entry[];loading:boolean;error:string;onSelect:(entry:Entry)=>void;onAll:()=>void;onClose:()=>void;keyCategory?:PickerCategory;allLabel?:string;action?:React.ReactNode}){
  const [query,setQuery]=useState(''),[statuses,setStatuses]=useState<string[]|null|undefined>(undefined),[sub,setSub]=useState('');
  const tours=kind==='Join-Tour',exhibitions=kind==='Exhibitions',singular=exhibitions?'exhibition or booth':tours?'join tour':'project',plural=exhibitions?'exhibitions and booths':tours?'tours':'projects';
  // A project filed under a sub-category still belongs to its key category.
@@ -25,7 +26,8 @@ export default function ProjectPicker({kind,items,loading,error,onSelect,onAll,o
   {keyCategory&&keyCategory.subcategories.length>0&&<div className="project-picker-subcategories" role="group" aria-label="Sub-categories"><button type="button" aria-pressed={!sub} onClick={()=>setSub('')}>All<span>{inCategory.length}</span></button>{keyCategory.subcategories.map(s=><button type="button" key={s.id} aria-pressed={sub===s.id} onClick={()=>setSub(sub===s.id?'':s.id)}>{s.name}<span>{subCounts.get(s.id)||0}</span></button>)}</div>}
   <div className="project-picker-tools"><Input aria-label={"Search "+plural} placeholder={'Search '+plural+'…'} value={query} onChange={e=>setQuery(e.target.value)}/><MultiFilter label={exhibitions?"Exhibition status":"Project status"} shortLabel="Status" options={options} selected={statuses===undefined?options.filter(ongoing):statuses} onChange={setStatuses}/><Button variant="ghost" onClick={()=>setStatuses(undefined)}>Ongoing</Button></div>
   {loading&&<p role="status">Refreshing {plural}…</p>}{error&&<p role="alert">{error}</p>}
-  <div className="project-picker-list">{shown.map(e=><button key={e.key} onClick={()=>onSelect(e)}><span><strong>{e.title}</strong><small>{e.record.id}</small></span><span className="studio-status">{e.status||'No status'}</span></button>)}{!loading&&!shown.length&&<p>{keyCategory&&!inCategory.length?'No '+plural+' in this category yet. Choose it as the category in a project’s setup to list the project here.':'No matching '+plural+'. Change the status filter to see more.'}</p>}</div>
-  <Button variant="outline" onClick={onAll}>All {plural}</Button>
+  <div className="project-picker-list">{shown.map(e=><button key={e.key} onClick={()=>onSelect(e)}><span><strong>{e.title}</strong><small>{e.record.id}</small></span><span className="project-picker-meta"><span className="studio-status">{e.status||'No status'}</span><small>{pickerDates(e)}</small></span></button>)}{!loading&&!shown.length&&<p>{keyCategory&&!inCategory.length?'No '+plural+' in this category yet. Choose it as the category in a project’s setup to list the project here.':'No matching '+plural+'. Change the status filter to see more.'}</p>}</div>
+  <div className="project-picker-actions">{action}<Button variant="outline" onClick={onAll}>{allLabel||'All '+plural}</Button></div>
  </DialogContent></Dialog>;
 }
+const pickerDates=(e:Entry)=>{const f=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});return !e.start?'No dates':e.end&&e.end!==e.start?f(e.start)+' – '+f(e.end):f(e.start);};

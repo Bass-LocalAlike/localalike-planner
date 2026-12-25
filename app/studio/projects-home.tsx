@@ -7,21 +7,29 @@ import {Input} from '@/components/ui/input';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {ongoing,projectHref,type ProjectKind} from '@/lib/studio/project-scope';
 import type {Entry} from '@/lib/studio/model';
+import {projectsPageTitle,saveProjectCategory} from '@/lib/projects/department-categories';
+import {subcategoriesOf} from '@/lib/projects/key-categories';
 import {CATEGORY_ICON_NAMES,CategoryIcon} from '../projects/category-icon';
+import ProjectPicker from './project-picker';
 import './projects-home.css';
 
 type Category={id:string;name:string;order:number;parent?:string;department?:string;icon?:string;archived?:boolean};
 type Folder={id:string;name:string;icon?:string;projects:Entry[];href:string;kind?:ProjectKind;category?:Category};
 
-/** Each department's own projects, by category: folders or one list. A folder opens the category's project popup; a project opens its Studio. */
-export default function ProjectsHome({department,entries,loading,error,onOpenCategory,onOpenProject,onChanged,onAddProject,onStudio}:{department:string;entries:Entry[];loading:boolean;error:string;onOpenCategory:(id:string)=>void;onOpenProject:(entry:Entry)=>void;onChanged:()=>void;onAddProject?:()=>void;onStudio:()=>void}){
+/**
+ * One shared Projects page for every department: its own categories as folders, or every project in one list.
+ * A folder opens a popup of its projects over the page (pick one, or View all in Studio); a project opens its Studio.
+ */
+export default function ProjectsHome({department,entries,loading,error,onOpenCategory,onOpenProject,onChanged,onAddProject,onStudio,canEditProjects=false}:{department:string;entries:Entry[];loading:boolean;error:string;onOpenCategory:(id:string)=>void;onOpenProject:(entry:Entry)=>void;onChanged:()=>void;onAddProject?:(categoryId?:string)=>void;onStudio:()=>void;canEditProjects?:boolean}){
  const [view,setView]=useState<'folders'|'list'>(()=>{try{return localStorage.getItem('projects-home-view')==='list'?'list':'folders';}catch{return 'folders';}});
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(''),[showAll,setShowAll]=useState(false);
  const [catalog,setCatalog]=useState<{revision:number;categories:Category[]}|null>(null),[rights,setRights]=useState({canAdd:false,canManage:false});
- const [editing,setEditing]=useState<Category|'new'|null>(null);
+ const [editing,setEditing]=useState<Category|'new'|null>(null),[picked,setPicked]=useState<Folder|null>(null),[moving,setMoving]=useState('');
  useEffect(()=>{try{localStorage.setItem('projects-home-view',view);}catch{/* The view still works without remembering it. */}},[view]);
  const loadCatalog=()=>fetch('/api/projects/categories',{cache:'no-store'}).then(r=>r.ok?r.json() as Promise<{catalog?:{revision:number;categories:Category[]};canAdd?:boolean;canManage?:boolean}>:null).then(json=>{if(json?.catalog){setCatalog(json.catalog);setRights({canAdd:!!json.canAdd,canManage:!!json.canManage});}}).catch(()=>{/* Folders still show from the project list. */});
  useEffect(()=>{void loadCatalog();},[]);
+ // Choosing the department's projects in the menu again returns to its folders, with nothing open.
+ useEffect(()=>{const reset=()=>{setView('folders');setFilter('');setQuery('');setPicked(null);setEditing(null);};window.addEventListener('projects:home',reset);return()=>window.removeEventListener('projects:home',reset);},[]);
 
  const categories=catalog?.categories||[];
  const keyOf=(id='')=>categories.find(c=>c.id===id)?.parent||id;
@@ -44,16 +52,26 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
  },[categories,entries,department]);
  const q=query.trim().toLowerCase();
  const rows=folders.flatMap(f=>f.projects.map(e=>({entry:e,folder:f}))).filter(({entry,folder})=>(!filter||folder.id===filter)&&(showAll||ongoing(entry.status))&&(!q||`${entry.title} ${entry.record.id} ${folder.name}`.toLowerCase().includes(q))).sort((a,b)=>a.entry.title.localeCompare(b.entry.title));
- function openFolder(f:Folder){if(f.kind){window.history.pushState({},'',f.href);window.dispatchEvent(new PopStateEvent('popstate'));}else if(f.id==='none'){setFilter('none');setView('list');}else onOpenCategory(f.id);}
+ // View all: the category (or kind) in Studio. Projects outside any category have no Studio of their own, so they open as the list.
+ function viewAll(f:Folder){setPicked(null);if(f.kind){window.history.pushState({},'',projectHref(f.kind,'',true));window.dispatchEvent(new PopStateEvent('popstate'));}else if(f.id==='none'){setFilter('none');setView('list');}else onOpenCategory(f.id);}
+ // A project's category can be changed straight from the list: the department's own and shared folders.
+ const choices=folders.flatMap(f=>f.category?[f.category]:[]);
+ async function move(entry:Entry,id:string){
+  const to=choices.find(c=>c.id===id);if(!to||moving)return;
+  setMoving(entry.key);
+  try{await saveProjectCategory(entry.record.id,entry.category,id);toast.success(entry.title+' moved to '+to.name+'.');window.dispatchEvent(new Event('projects:changed'));onChanged();}
+  catch(e){toast.error(e instanceof Error?e.message:'Category could not be changed.');}finally{setMoving('');}
+ }
 
  return <section className="projects-home" aria-labelledby="projects-home-title">
   <header className="projects-home-head">
-   <div><h2 id="projects-home-title">{department} projects</h2><p>Every project {department} leads, by category. Open a category to choose a project and work in its Studio.</p></div>
+   <h2 id="projects-home-title">{projectsPageTitle(department)}</h2>
    <div className="projects-home-actions">
     {rights.canAdd&&<Button variant="outline" onClick={()=>setEditing('new')}><Plus/>New category</Button>}
-    {onAddProject&&<Button onClick={onAddProject}><Plus/>Add project</Button>}
+    {onAddProject&&<Button onClick={()=>onAddProject()}><Plus/>Add project</Button>}
     <div className="projects-home-switch" role="group" aria-label="View"><button type="button" aria-pressed={view==='folders'} onClick={()=>setView('folders')}><LayoutGrid aria-hidden="true"/>Folders</button><button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')}><List aria-hidden="true"/>List</button><button type="button" title="Every project on the Studio calendar" onClick={onStudio}><CalendarRange aria-hidden="true"/>Studio</button></div>
    </div>
+   <p>Every project the department leads, by category. Open a folder to pick a project.</p>
   </header>
   <div className="projects-home-tools">
    <label className="projects-home-search"><Search aria-hidden="true"/><Input aria-label="Search projects" placeholder="Search projects…" value={query} onChange={e=>{setQuery(e.target.value);if(e.target.value&&view==='folders')setView('list');}}/></label>
@@ -63,7 +81,7 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
   {error&&<p role="alert" className="projects-home-note">{error}</p>}
   {view==='folders'?<div className="projects-home-folders">
    {folders.map(f=>{const live=visible(f.projects).length;return <article key={f.id} className="projects-home-folder">
-    <button type="button" className="projects-home-folder-open" onClick={()=>openFolder(f)}>
+    <button type="button" className="projects-home-folder-open" aria-haspopup="dialog" onClick={()=>setPicked(f)}>
      <span className="projects-home-icon">{f.kind==='Exhibitions'?<Store aria-hidden="true"/>:f.kind==='Join-Tour'?<TicketsPlane aria-hidden="true"/>:f.id==='none'?<FolderOpen aria-hidden="true"/>:<CategoryIcon icon={f.icon}/>}</span>
      <strong title={f.name}>{f.name}</strong>
      <small>{live} {showAll?'':'ongoing · '}{showAll?(live===1?'project':'projects'):f.projects.length+' in all'}</small>
@@ -74,10 +92,11 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
   </div>:<div className="projects-home-list">
    <div className="projects-home-filters" role="group" aria-label="Category"><button type="button" aria-pressed={!filter} onClick={()=>setFilter('')}>All</button>{folders.map(f=><button type="button" key={f.id} aria-pressed={filter===f.id} onClick={()=>setFilter(filter===f.id?'':f.id)}>{f.name}</button>)}</div>
    <table><thead><tr><th scope="col">Project</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Dates</th></tr></thead><tbody>
-    {rows.map(({entry,folder})=><tr key={entry.key} onClick={()=>onOpenProject(entry)}><td><button type="button" onClick={event=>{event.stopPropagation();onOpenProject(entry);}}><strong>{entry.title}</strong><small>{entry.record.id}</small></button></td><td><span className="projects-home-cat">{folder.kind==='Exhibitions'?<Store aria-hidden="true"/>:folder.kind==='Join-Tour'?<TicketsPlane aria-hidden="true"/>:<CategoryIcon icon={folder.icon}/>}{folder.name}</span></td><td><span className="studio-status">{entry.status||'No status'}</span></td><td className="projects-home-dates">{dates(entry)}</td></tr>)}
+    {rows.map(({entry,folder})=><tr key={entry.key} onClick={()=>onOpenProject(entry)}><td><button type="button" onClick={event=>{event.stopPropagation();onOpenProject(entry);}}><strong>{entry.title}</strong><small>{entry.record.id}</small></button></td><td>{canEditProjects&&!folder.kind&&entry.category==='Projects'&&choices.length?<span className="projects-home-cat"><CategoryIcon icon={folder.icon}/><select aria-label={'Category of '+entry.title} value={folder.category?.id||''} disabled={!!moving} onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()} onChange={event=>void move(entry,event.target.value)}>{!folder.category&&<option value="" disabled>Not in a category</option>}{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>{moving===entry.key&&<small role="status">Saving…</small>}</span>:<span className="projects-home-cat">{folder.kind==='Exhibitions'?<Store aria-hidden="true"/>:folder.kind==='Join-Tour'?<TicketsPlane aria-hidden="true"/>:<CategoryIcon icon={folder.icon}/>}{folder.name}</span>}</td><td><span className="studio-status">{entry.status||'No status'}</span></td><td className="projects-home-dates">{dates(entry)}</td></tr>)}
    </tbody></table>
    {!rows.length&&!loading&&<p className="projects-home-note">No matching projects.{showAll?'':' Include finished and cancelled projects to see more.'}</p>}
   </div>}
+  {picked&&<ProjectPicker kind={picked.kind||'Projects'} items={picked.projects} loading={loading} error={error} keyCategory={picked.category?{id:picked.category.id,name:picked.category.name,catalog:categories,subcategories:subcategoriesOf(categories.map(c=>({...c,archived:!!c.archived})),picked.category.id)}:undefined} allLabel="View all" onSelect={entry=>{setPicked(null);onOpenProject(entry);}} onAll={()=>viewAll(picked)} onClose={()=>setPicked(null)} action={onAddProject&&picked.category?<Button variant="ghost" onClick={()=>{const id=picked.category!.id;setPicked(null);onAddProject(id);}}><Plus/>Add project here</Button>:undefined}/>}
   {editing&&<CategoryDialog department={department} category={editing==='new'?null:editing} canManage={rights.canManage} revision={catalog?.revision??0} onClose={()=>setEditing(null)} onSaved={async()=>{setEditing(null);await loadCatalog();window.dispatchEvent(new Event('projects:changed'));onChanged();}}/>}
  </section>;
 }
