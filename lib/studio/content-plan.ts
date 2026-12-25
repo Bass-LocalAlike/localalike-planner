@@ -1,4 +1,5 @@
 import type {Destination} from './destinations';
+import {publishDisplay,type Blocker,type PublishDisplay} from './publishing/plan';
 export const bangkokTime=(at:number)=>new Date(at+25200000).toISOString().slice(11,16);
 export const bangkokDay=(at:number)=>new Date(at+25200000).toISOString().slice(0,10);
 export function missingForPost(v:Destination){
@@ -10,10 +11,9 @@ export function missingForPost(v:Destination){
  return missing;
 }
 /** Saved conditional auto-publishing state for one destination (studio_plan_state). */
-export type PlanState={status:string;done:number;total:number;blocker?:string};
-const PLAN_LABEL:Record<string,string>={planned:'Planned',in_production:'In production',awaiting_approval:'Awaiting approval',approved:'Approved',scheduled:'Scheduled',at_risk:'At risk',publishing:'Publishing',published:'Published',failed:'Failed',missed:'Missed',cancelled:'Cancelled'};
+export type PlanState={status:string;done:number;total:number;blocker?:string;blockers?:Array<Pick<Blocker,'kind'|'label'|'owner'>>};
 export function contentPlan(versions:Destination[],jobs:{id:string;at:number;status:string;approved?:number}[],revision?:number,states?:Map<string,PlanState>){
- const posts:{id:string;account:string;channel:string;at:number;auto:boolean;approved?:boolean;ready:boolean;error:boolean;posted:boolean;reason:string;status?:string;progress?:string}[]=[];
+ const posts:{id:string;account:string;channel:string;at:number;auto:boolean;approved?:boolean;ready:boolean;error:boolean;posted:boolean;reason:string;status?:string;progress?:string;display?:PublishDisplay;blockers?:PlanState['blockers']}[]=[];
  const dates=new Set<string>(),alerts:{at:number;message:string}[]=[];
  for(const v of versions){
   const job=jobs.find(j=>j.id===v.id),at=job?.at||v.plannedAt||0;
@@ -27,11 +27,13 @@ export function contentPlan(versions:Destination[],jobs:{id:string;at:number;sta
   if(state){
    // Conditional auto-publishing: one status shared with the Tasks tab, plus step progress and what blocks it.
    if(state.status==='cancelled'||v.planCancelled)continue;
-   const done=state.status==='published'||posted,failed=state.status==='failed'||state.status==='missed';
-   posts.push({id:v.id,account:v.account||'',channel:v.channel,at,auto:true,posted:done,approved:['approved','scheduled','publishing','published'].includes(state.status),
-    ready:state.status==='scheduled'||state.status==='publishing',error:failed,status:state.status,progress:state.total?state.done+'/'+state.total:undefined,
-    reason:PLAN_LABEL[state.status]+(state.total&&!done?' · '+state.done+'/'+state.total+' steps':'')+(state.blocker&&!done&&state.status!=='scheduled'?' · '+state.blocker:'')});
-   if(at&&!done&&(failed||state.status==='at_risk'))alerts.push({at,message:v.channel+' · '+PLAN_LABEL[state.status]+(state.blocker?' · '+state.blocker:'')});
+   // The same status the Tasks tab shows (publishDisplay), read from the saved server evaluation, never re-derived here.
+   const display=publishDisplay(state.status,state.blockers||(state.blocker?[{kind:'check',label:state.blocker}]:[]));
+   const done=display.key==='published'||posted,failed=display.key==='failed';
+   posts.push({id:v.id,account:v.account||'',channel:v.channel,at,auto:true,posted:done,approved:!['waiting_approval','reapproval'].includes(display.key),
+    ready:display.key==='scheduled'||display.key==='publishing',error:failed,status:state.status,display,blockers:state.blockers,progress:state.total?state.done+'/'+state.total:undefined,
+    reason:display.label+(display.reason&&!done?' · '+display.reason:'')});
+   if(at&&!done&&(failed||state.status==='at_risk'))alerts.push({at,message:v.channel+' · '+display.label+(display.reason?' · '+display.reason:'')});
    continue;
   }
   posts.push({id:v.id,account:v.account||'',channel:v.channel,at,auto:Boolean(v.pageId||job),posted,approved,ready,error,
@@ -40,6 +42,13 @@ export function contentPlan(versions:Destination[],jobs:{id:string;at:number;sta
   if(missing.length||job?.status==='failed'||!job)alerts.push({at,message:v.channel+' · '+(job?.status==='failed'?'Publishing failed':missing.length?'Missing '+missing.join(', '):'Planned time passed. Check publishing')});
  }
  return {dates:[...dates].sort(),alerts,posts};
+}
+
+/** The saved server states behind a plan the server built, so a page can recalculate without losing them. */
+export function planStates(posts:ReturnType<typeof contentPlan>['posts']|undefined){
+ const states=new Map<string,PlanState>();
+ for(const p of posts||[])if(p.id&&p.status){const [done,total]=(p.progress||'0/0').split('/').map(Number);states.set(p.id,{status:p.status,done:done||0,total:total||0,blockers:p.blockers||[]});}
+ return states;
 }
 
 export const urgentWindow=24*60*60*1000;

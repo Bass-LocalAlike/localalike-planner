@@ -17,6 +17,19 @@ export function recordPresentation(data: Dataset, entry: Entry) {
  if (workflow?.previous.length) return {label: 'Blocked', tone: 'blocked', quiet: false};
  if(readiness){
   const pending=(entry.record.plan?.posts??entry.record.unscheduledPosts??[]).filter(p=>p.auto&&!p.posted);
+  // Auto-publish content takes its status from its destinations' saved evaluations, so nobody sets it by hand and it
+  // cannot disagree with the schedule. The least advanced destination decides.
+  const shown=pending.map(p=>p.display?.key).filter(Boolean);
+  if(shown.length&&shown.length===pending.length){
+   if(shown.includes('failed'))return {label:'Publishing failed',tone:'urgent',quiet:false};
+   if(shown.includes('reapproval'))return {label:'Reapproval required',tone:'urgent',quiet:false};
+   if(shown.includes('waiting_approval'))return {label:'Needs Approval',tone:'urgent',quiet:false};
+   if(shown.includes('blocked'))return {label:'Blocked',tone:'blocked',quiet:false};
+   if(shown.includes('waiting_tasks')||shown.includes('planned'))return {label:'In production',tone:'normal',quiet:false};
+   if(shown.includes('approved'))return {label:'Approved',tone:'ready',quiet:false};
+   if(shown.includes('publishing'))return {label:'Publishing',tone:'publish',quiet:false};
+   return {label:'Scheduled',tone:'publish',quiet:false};
+  }
   if(readiness.available&&readiness.ready){
    if(pending.some(p=>!p.approved))return pending.some(p=>p.reason.startsWith('Missing'))?
     {label:'In production',tone:'normal',quiet:false}:{label:'Needs Approval',tone:'urgent',quiet:false};

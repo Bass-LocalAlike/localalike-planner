@@ -15,7 +15,7 @@ import {publishingPage} from './meta';
 import {publishingMediaUrl,verifyPublishingVideo} from './media';
 import {validateDraft,type PublishingJob,type PublishingPayload,type SocialPlatform} from './model';
 import {
- approvable,approvalTargets,deadlineStage,evaluatePlan,fingerprint,packageSnapshot,PLAN_STATUS_LABEL,PLAN_STATUS_TONE,taskState,
+ approvable,approvalTargets,deadlineStage,evaluatePlan,fingerprint,packageSnapshot,PLAN_STATUS_LABEL,PLAN_STATUS_TONE,publishDisplay,taskState,
  type DayPost,type PlanApproval,type PlanEvaluation,type PlanTask,
 } from './plan';
 import type {Approval} from '@/lib/approvals/model';
@@ -299,7 +299,7 @@ export async function prepareFinalPublish(a:Approval,approver:{email:string;name
 // ---- Read models ------------------------------------------------------------------------------
 export type PlanRow={
  id:string;channel:string;account:string;pageId:string;format:string;at:number;autoPublish:boolean;
- status:string|null;label:string;tone:string;base:string|null;blockers:PlanEvaluation['blockers'];checks:PlanEvaluation['checks'];
+ status:string|null;label:string;tone:string;reason:string;base:string|null;blockers:PlanEvaluation['blockers'];checks:PlanEvaluation['checks'];
  progress:{done:number;total:number};approval:{by:string;at:string}|null;approvalStep:{task:string;state:string;approver:string}|null;
  job:{status:string;scheduledAt?:number;error?:string;permalink?:string}|null;
  ctaUrl:string;promoEndsAt:string;rightsConfirmed:boolean;rightsNote:string;optionalTasks:string[];resolvedTasks:string[];
@@ -309,7 +309,7 @@ export function planRows(ctx:PlanContext,results:Array<{destination:Destination;
  return results.map(({destination:d,evaluation:e})=>{
   const job=jobFor(ctx,d),approval=ctx.approvals.find(a=>a.destinationId===d.id&&a.state==='valid'&&e.approvalValid),step=stepFor(ctx,d);
   return {id:d.id,channel:d.channel,account:d.account,pageId:d.pageId,format:d.format,at:d.plannedAt||0,autoPublish:!!d.autoPublish,
-   status:e.status,base:e.base,label:e.status?PLAN_STATUS_LABEL[e.status]:'Not planned',tone:e.status?PLAN_STATUS_TONE[e.status]:'draft',
+   status:e.status,base:e.base,...(({label,tone,reason})=>({label,tone,reason}))(publishDisplay(e.status,e.blockers)),
    blockers:e.blockers,checks:e.checks,progress:e.progress,approval:approval?{by:approval.approvedBy,at:approval.approvedAt}:null,
    approvalStep:step?{task:step.task,state:step.state,approver:step.approverName}:null,
    job:job?{status:job.status,scheduledAt:job.payload.scheduledAt,...(job.checkpoint.error?{error:job.checkpoint.error}:{}),...(job.checkpoint.permalink?{permalink:job.checkpoint.permalink}:{})}:null,
