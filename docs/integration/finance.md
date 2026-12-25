@@ -28,3 +28,12 @@ Owner: Finance assignment.
 - A handover-eligibility service for Booking.
 - Per-departure and per-program profitability.
 - The duplicate older model `financial-summary.ts`.
+
+## Shared Booking, Operations and Financial Performance (brief of 26 Dec 2026)
+
+Not built. What it needs first:
+- one Finance calculation service: verified payments from `website_orders` (paid via the signed webhook) and costs from `PROJECT-FINANCE-V1`;
+- a cost line per departure (fixed, per participant, per booking) linked to the existing ledger;
+- documented allocation, tax and recognition rules, which must come from the business, not be invented.
+
+Until then, the Performance tab must show "Not available" for revenue recognition, net profit and break-even. Never derive these from unpaid booking value.
