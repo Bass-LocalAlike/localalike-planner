@@ -108,6 +108,11 @@ export function buildPayments(input: { orders: DeliveryOrder[]; requests: Paymen
       key: "order:" + o.id, customer: o.customer_name || "Name not given yet", trip: o.trip_title, travel: o.travel_date, amount: o.amount,
       state: "Paying now on the website.", href: "/bookings?order=" + encodeURIComponent(o.id),
     })),
+    // A confirmed join or private booking whose payment did not go through is still wanted until its date.
+    ...orders.filter((o) => ["failed", "expired"].includes(o.payment) && o.request_id && o.handling !== "cancelled" && (!o.travel_date || o.travel_date >= today)).map((o) => ({
+      key: "order:" + o.id, customer: o.customer_name || "Name not given yet", trip: o.trip_title, travel: o.travel_date, amount: o.amount,
+      state: "The payment did not go through. The customer can pay again from My trips.", href: "/bookings?order=" + encodeURIComponent(o.id),
+    })),
   ];
   const month = today.slice(0, 7), paid = received.filter((r) => r.state === "paid");
   return {

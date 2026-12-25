@@ -99,7 +99,8 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   const remove = (id: string) => `<details class="cancel-trip"><summary>${t("Remove from my list", "ลบรายการนี้")}</summary><div><p>${t("Remove this booking from your list? It was not paid for. This cannot be undone.", "ต้องการลบรายการนี้ออกจากรายการของคุณใช่ไหม รายการนี้ไม่ได้ชำระเงิน ลบแล้วย้อนกลับไม่ได้")}</p>${form("remove", `<input type="hidden" name="id" value="${esc(id)}"><button class="btn btn-brand">${t("Yes, remove it", "ยืนยันลบ")}</button>`)}</div></details>`;
   /** From 00:00 Bangkok on the trip date the survey page is the authority on whether feedback is still open. */
   const feedback = (order: { id: string; payment: string; handling?: string; day: string }) => {
-    const day = order.day, now = today(), until = validDay(day) ? new Date(Date.parse(day + "T00:00:00Z") + 37 * 86400_000).toISOString().slice(0, 10) : "";
+    // A plain date check: validDay() only accepts dates still ahead, and feedback opens on the trip date.
+    const day = order.day, now = today(), until = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day + "T00:00:00Z")) ? new Date(Date.parse(day + "T00:00:00Z") + 37 * 86400_000).toISOString().slice(0, 10) : "";
     if (order.handling === "cancelled" || !["paid", "review"].includes(order.payment) || !day || day > now || now > until) return "";
     const to = link(ctx, "/survey/trip/" + encodeURIComponent(order.id));
     return `<a class="btn btn-brand" href="${to}${lang ? "?" + lang.slice(1) : ""}">${t("Give feedback", "ให้ความคิดเห็น")}</a><a class="btn btn-soft" href="${to}?qr=1${lang}">${t("Show QR for my group", "แสดง QR ให้กลุ่ม")}</a>`;
@@ -118,8 +119,12 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   }
   function leadState(item: Extract<TravellerTrip, { source: "request" }>): [Step, Tone, number] {
     const l = item.lead, paid = item.payment, short = item.people < l.minimum;
-    return (isCancelled(l) ? [["Cancelled", "ยกเลิกแล้ว"], "off", 0]
+    // Once paid, the booking's own state leads, as it does for a standard booking.
+    return (isCancelled(l) || item.handling === "cancelled" ? [["Cancelled", "ยกเลิกแล้ว"], "off", 0]
+      : paid === "paid" && l.day && l.day < today() ? [["Travelled", "เดินทางแล้ว"], "good", 5]
+      : paid === "paid" && item.handling === "confirmed" ? [["Confirmed by our team", "ทีมงานยืนยันแล้ว"], "good", 5]
       : paid === "paid" ? [["Payment received", "ชำระเงินแล้ว"], "good", 4]
+      : paid === "failed" || paid === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", 3]
       : paid === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", 3]
       : !validDay(l.day) ? [["Departure closed", "รอบเดินทางนี้ปิดแล้ว"], "off", 1]
       : short ? [["Waiting for more travellers", "รอผู้ร่วมเดินทาง"], "wait", 1]
@@ -143,9 +148,9 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
       : paid === "failed" || paid === "expired" ? (active && data.payments ? t("No payment was taken. You can pay again below.", "ยังไม่มีการตัดเงิน กดชำระเงินอีกครั้งได้ด้านล่าง") : t("Contact Local Alike to restart payment.", "ติดต่อ Local Alike เพื่อชำระเงินอีกครั้ง"))
       : !l.share && validDay(l.day) && !short ? t("Our team is preparing your itinerary and price.", "ทีมงานกำลังเตรียมแผนการเดินทางและราคาให้คุณ") : "";
     const action = !active ? "" : !l.confirmed ? "confirm" : data.payments && !paid ? "pay" : "";
-    const actions = (active && l.order_id && ["pending", "failed", "expired"].includes(paid) ? payAgain(l.id, paid === "pending") : "") + (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent)) + (action ? `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
+    const actions = (active && l.order_id && ["pending", "failed", "expired"].includes(paid) ? payAgain(l.id, paid === "pending") : "") + (isCancelled(l) ? "" : travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent) + (l.order_id ? feedback({ id: l.id, payment: paid, handling: item.handling, day: l.day }) : "")) + (action ? `<form method="post" action="${MY_TRIPS_POST}">${hidden}<input type="hidden" name="id" value="${esc(l.id)}"><input type="hidden" name="revision" value="${l.revision}"><button class="btn btn-brand" name="action" value="${action}">${action === "confirm" ? t("Confirm booking", "ยืนยันการจอง") : t("Pay securely", "ชำระเงิน")}</button></form>` : "")
       + (l.share ? `<a class="btn btn-soft" href="/proposal/${esc(l.share)}">${t("View itinerary or quotation", "ดูแผนการเดินทางหรือใบเสนอราคา")}</a>` : "");
-    return card({ id: l.id, made: madeOn(l.created), contact: [l.name, l.email, l.phone], slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"]], done, actions, cancel: !past && paid !== "paid" && paid !== "review" ? cancel(l.id) : paid !== "pending" && canRemove(paid, isCancelled(l) || !validDay(l.day)) && (isCancelled(l) || !validDay(l.day)) ? remove(l.id) : "", past });
+    return card({ id: l.id, made: madeOn(l.created), contact: [l.name, l.email, l.phone], slug: l.slug, title: l.title, photo: photoFor(l.slug, l.images), day: l.day, guests: String(l.guests), reference: l.id.slice(0, 8).toUpperCase(), option: "", amount: l.amount, status, tone, hint, steps: [["Request sent", "ส่งคำขอแล้ว"], ["Proposal", "รับข้อเสนอ"], ["You confirm", "คุณยืนยัน"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions, cancel: !past && paid !== "paid" && paid !== "review" ? cancel(l.id) : paid !== "pending" && canRemove(paid, isCancelled(l) || !validDay(l.day)) && (isCancelled(l) || !validDay(l.day)) ? remove(l.id) : "", past });
   }
 
   /**
@@ -166,8 +171,6 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
           todo.push({ id: o.id, title: o.tripTitle, text: o.payment === "pending" ? t("Waiting for payment", "รอการชำระเงิน") : t("Payment needed to keep this booking", "ต้องชำระเงินเพื่อยืนยันการจองนี้"), action: payAgain(o.id, o.payment === "pending") });
         const who = travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent);
         if (who && !o.sent) todo.push({ id: o.id, title: o.tripTitle, text: t("Traveller details are still missing", "ยังไม่ได้กรอกข้อมูลผู้เดินทาง"), action: who });
-        const say = feedback({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate });
-        if (say) todo.push({ id: o.id, title: o.tripTitle, text: t("How was your trip?", "ทริปเป็นอย่างไรบ้าง"), action: say });
         continue;
       }
       const l = item.lead, paid = item.payment;
@@ -181,6 +184,12 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
         todo.push({ id: l.id, title: l.title, text: t("Payment needed to keep this booking", "ต้องชำระเงินเพื่อยืนยันการจองนี้"), action: payAgain(l.id, paid === "pending") });
       const who = travellers({ id: l.order_id, payment: paid, day: l.day }, item.sent);
       if (who && !item.sent) todo.push({ id: l.id, title: l.title, text: t("Traveller details are still missing", "ยังไม่ได้กรอกข้อมูลผู้เดินทาง"), action: who });
+    }
+    // Feedback is asked from the trip date for five weeks, so it looks at trips already travelled too, in every flow.
+    for (const item of data.trips) {
+      const say = item.source === "order" ? feedback({ id: item.order.id, payment: item.order.payment, handling: item.order.handling, day: item.order.travelDate })
+        : item.lead.order_id && !isCancelled(item.lead) ? feedback({ id: item.lead.id, payment: item.payment, handling: item.handling, day: item.lead.day }) : "";
+      if (say) todo.push({ id: item.source === "order" ? item.order.id : item.lead.id, title: item.source === "order" ? item.order.tripTitle : item.lead.title, text: t("How was your trip?", "ทริปเป็นอย่างไรบ้าง"), action: say });
     }
     // The next trip: the soonest one still going ahead (the list is already soonest first).
     const next = ahead.find((item) => item.source === "order" ? item.order.handling !== "cancelled" && ["paid", "review", "pending"].includes(item.order.payment) : !isCancelled(item.lead) && validDay(item.lead.day) && (item.lead.confirmed || ["paid", "review"].includes(item.payment)));
