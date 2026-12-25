@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales, Operations and Finance on the three trip flows · 25 December 2026
+
+PR #551 went live as Worker version `522d3e20-3bc1-4228-bd31-376a8e176507` (Workers Builds candidate) from main `c4ab18450fb971280e0243eb05a66a312ccd5e5e`, after testing at 0% through `www2.localalike.com`. Rollback: `npx wrangler versions deploy "530915a2-5a17-42f8-be12-cbd05fa59469@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, access, binding or schema changes. The Planner no longer writes the Supabase Sales master. The manual deletion script `supabase/manual/retire-sales-records-2026-12-25.sql` has not been run.
+
+## Join-tour date seats · 25 December 2026
+
+PR #547 went live as Worker version `530915a2-5a17-42f8-be12-cbd05fa59469` (Workers Builds candidate) from main `b2f8986`, after testing at 0%. Rollback: `npx wrangler versions deploy "f92837a5-63a9-4848-a859-57c5b7be0719@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, access, database or binding changes.
+
 ## Account pages in every language · 25 December 2026
 
 PR #540 went live as Worker version `f92837a5-63a9-4848-a859-57c5b7be0719` (Workers Builds candidate) from main `5b5c543f62b0d8de4c27f2a2efa81d071a9688a3`, straight to 100%. Rollback: `npx wrangler versions deploy "4bfad3a8-7cee-4746-beaf-30531b59a593@100%" --config cloudflare/wrangler.web.jsonc`. No DNS, access, database or binding changes.

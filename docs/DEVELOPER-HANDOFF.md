@@ -1,5 +1,14 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales, Operations and Finance on the three trip flows · 25 December 2026
+
+- **Released 25 Dec 2026:** PR #551, main `c4ab1845`, Worker version `522d3e20-3bc1-4228-bd31-376a8e176507` at 100%. Workers Builds candidate, staged at 0% and tested through `www2.localalike.com` with the version-override header. Pages, trip pages and auth refusals matched live; the new APIs answered 401/403 signed out. Rollback: `530915a2-5a17-42f8-be12-cbd05fa59469`.
+- **Sales › Trips & requests** (`app/sales/journey-board.tsx`, `/api/sales/journey`, model `lib/website/journey-model.ts`) replaces the Sales Pipeline page. It lists Standard, Join and Private flows with one "Next" line each. "Take it" stores the owner's email in D1 (`website_requests.booking`, `website_order_links`) and never writes the Supabase Sales master. Join dates that reach their minimum publish one price to everyone waiting.
+- **Operations › Tour operations, Project portfolio, Project reports** (`app/operations/trips-board.tsx`, `/api/operations/trips`) and **Finance › Invoices & Payments** (`app/finance/payments-board.tsx`, `/api/finance/payments`) read paid website bookings, their requests and linked Projects. One read lives in `lib/website/delivery.ts` and the rules in `lib/website/delivery-model.ts`. They write nothing and add no tables. Project finance receipts are paid bookings (`ORDER:<id>`).
+- Itinerary pages and Sales Performance left the menus; they and the booking workspace still read the retired store. `supabase/manual/retire-sales-records-2026-12-25.sql` is the owner-approved deletion of the old Sales master rows, for a Supabase admin to run once (the app's login has no DELETE). **Not run yet.**
+- **Not checked signed in.** Project receipts linked to old pipeline payments show "Source unavailable".
+- **Earlier the same day:** PR #547 (join-tour date picker shows seats left), main `b2f8986`, Worker `530915a2-5a17-42f8-be12-cbd05fa59469`, staged at 0% and then 100%. Rollback: `f92837a5-63a9-4848-a859-57c5b7be0719`.
+
 ## Account pages in every language · 25 December 2026
 
 - **Released 25 Dec 2026:** PR #540, main `5b5c543f`, Worker version `f92837a5-63a9-4848-a859-57c5b7be0719` at 100% (Workers Builds candidate, bindings and runtime identical to the version it replaced). Rollback: `4bfad3a8-7cee-4746-beaf-30531b59a593`.
