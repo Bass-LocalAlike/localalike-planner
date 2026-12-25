@@ -10,8 +10,11 @@ Each was a Workers Builds candidate, staged at 0%, compared with live through `w
 | #554 | One publishing status everywhere; Tasks tab merge; progress on completed charters | `96096d90` | `9a787168` |
 | #555 | One schedule card, inside the content deadline | `a2fcd408` | `96096d90` |
 | #556 | Overview readiness for scheduled posts; status for content without destinations (main `28fb65a`) | `3de35ac0-a436-4afb-8706-d35f4c69b11d` | `a2fcd408-ed48-4c01-b455-8d389d453643` |
+| #557 | Projects page: one shared page per department, folder popup, category changes in place (main `cbe57fa`) | `e76dff49-b455-4aa4-8b2c-02c655ddf3bb` | `3de35ac0-a436-4afb-8706-d35f4c69b11d` |
+| #558 | Sales menu by how the team works; Website under Marketing; one shared Sales page; Leads removed (main `81596c7`) | `564c25fe-717f-4221-a407-c13b77316b62` | `e76dff49-b455-4aa4-8b2c-02c655ddf3bb` |
+| #559 | Booking popup styled inside the popup (main `46198d7`) | `dcf5540e-8286-4ea8-92eb-5850ed65f4cc` | `564c25fe-717f-4221-a407-c13b77316b62` |
 
-The Projects page fixes (#557) and the Sales menu change are recorded in the handoff once live.
+Live after these: `dcf5540e` (PR #559).
 
 ## Sales, Operations and Finance on the three trip flows · 25 December 2026
 
