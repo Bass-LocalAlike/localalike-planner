@@ -13,6 +13,7 @@
 | [marketing-attribution.md](marketing-attribution.md) | Marketing | Current services mapped; no tracking added |
 | [join-tours-migration.md](join-tours-migration.md) | Marketing | Audit and mapping proposal; nothing migrated |
 | [program-analytics.md](program-analytics.md) | Marketing analytics | Audit and contract proposal; nothing built |
+| [performance/README.md](performance/README.md) | Marketing analytics (coordinator) | Phase 1 contract, metric dictionary, fixtures |
 | [release-status.md](release-status.md) | Release coordinator | Updated each release |
 
 ## Shared identifiers (existing, never renamed)

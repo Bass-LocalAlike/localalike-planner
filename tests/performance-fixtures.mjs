@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { bookingCounts, occupancy, remainingSeats, grossProfit, grossMargin, breakEvenParticipants, aggregate, outstanding } from "../lib/performance/metrics.ts";
+
+// Shared integration fixtures A/B/C (docs/integration/performance/reconciliation-tests.md). Money in satang.
+const B = 100; // baht -> satang
+
+// Test A: Standard trip, 1 booking x 10 pax at 2,000; products 2,000; tour cost 12,000; product cost 1,000.
+const a = bookingCounts([{ id: "A1", participants: 10, status: "confirmed" }]);
+assert.deepEqual(a, { bookings: 1, participants: 10, payingParticipants: 10 });
+const aRev = (10 * 2000 + 2000) * B, aCost = (12000 + 1000) * B;
+assert.equal(aRev, 22000 * B);
+assert.equal(grossProfit(aRev, aCost), 9000 * B);
+assert.equal(grossMargin(aRev, aCost), 40.91);
+
+// Test B: Join tour, capacity 20, minimum 10, 5 bookings / 15 pax at 3,000; fixed 15,000; variable 1,000 pp.
+const b = bookingCounts([
+  { id: "B1", participants: 3, status: "confirmed" }, { id: "B2", participants: 3, status: "confirmed" },
+  { id: "B3", participants: 3, status: "confirmed" }, { id: "B4", participants: 3, status: "confirmed" },
+  { id: "B5", participants: 3, status: "confirmed" },
+  { id: "B6", participants: 4, status: "expired" },   // expired hold: not counted
+  { id: "B7", participants: 2, status: "cancelled" }, // cancelled: not counted
+  { id: "B1", participants: 3, status: "confirmed" }, // duplicate notification: counted once
+]);
+assert.deepEqual(b, { bookings: 5, participants: 15, payingParticipants: 15 });
+assert.equal(occupancy(b.participants, 20), 75);
+assert.equal(remainingSeats(b.participants, 20), 5);
+const bRev = 15 * 3000 * B, bCost = (15000 + 15 * 1000) * B;
+assert.equal(bRev, 45000 * B);
+assert.equal(bCost, 30000 * B);
+assert.equal(grossProfit(bRev, bCost), 15000 * B);
+assert.equal(grossMargin(bRev, bCost), 33.33);
+const breakEven = breakEvenParticipants(15000 * B, 3000 * B, 1000 * B);
+assert.equal(breakEven, 8);
+assert.notEqual(breakEven, 10, "financial break-even stays separate from the commercial minimum");
+
+// Test C: Corporate, 1 booking x 30 pax, quotation 150,000, deposit 75,000, cost 95,000.
+const c = bookingCounts([{ id: "C1", participants: 30, status: "confirmed" }]);
+assert.deepEqual(c, { bookings: 1, participants: 30, payingParticipants: 30 });
+assert.equal(outstanding(150000 * B, 75000 * B), 75000 * B);
+const cRev = 150000 * B, cCost = 95000 * B; // revenue is the booking value, not multiplied by participants
+assert.equal(grossProfit(cRev, cCost), 55000 * B);
+assert.equal(grossMargin(cRev, cCost), 36.67);
+
+// Consolidated: sum amounts, then margin (never the average of 40.91, 33.33, 36.67).
+const total = aggregate([
+  { ...a, revenue: aRev, directCost: aCost },
+  { ...b, revenue: bRev, directCost: bCost },
+  { ...c, revenue: cRev, directCost: cCost },
+]);
+assert.equal(total.bookings, 7);
+assert.equal(total.participants, 55);
+assert.equal(total.revenue, 217000 * B);
+assert.equal(total.directCost, 138000 * B);
+assert.equal(total.grossProfit, 79000 * B);
+assert.equal(total.grossMargin, 36.41);
+
+// Unavailable is never zero.
+assert.equal(grossMargin(0, 0), null);
+assert.equal(grossMargin(null, 100), null);
+assert.equal(occupancy(5, null), null);
+assert.equal(breakEvenParticipants(1000, 500, 500), null, "price at or below variable cost cannot break even");
+assert.equal(aggregate([{ bookings: 1, participants: 2, revenue: 100, directCost: null }]).grossProfit, null);
+// Complimentary seats travel but do not pay.
+assert.deepEqual(bookingCounts([{ id: "D1", participants: 4, complimentary: 1, status: "confirmed" }]), { bookings: 1, participants: 4, payingParticipants: 3 });
+
+console.log("performance-fixtures: ok");
