@@ -118,3 +118,15 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
     },
   };
 }
+
+export type SourceRow = { id: string; title: string; status: string; owner?: string; date?: string; href: string; source: string };
+/**
+ * Company pages' "sales" and "bookings" sources, from the website's own records (they read the retired Sales store
+ * before): sales is every open trip in Sales' list; bookings is every paid booking that is not cancelled.
+ */
+export function journeySources(kind: "sales" | "bookings", journey: Journey, orders: JourneyOrder[]): SourceRow[] {
+  if (kind === "sales") return journey.rows.filter((r) => !r.done).map((r) => ({ id: r.key, title: r.trip || r.who || r.key, status: r.next, owner: r.owner, date: r.date, href: r.open.href, source: "Sales" }));
+  return orders.filter((o) => (o.payment === "paid" || o.payment === "review") && o.handling !== "cancelled").map((o) => ({
+    id: o.id, title: o.trip_title || o.id, status: o.payment === "review" ? "Paid · in review" : "Paid", owner: o.owner, date: o.travel_date, href: "/bookings?order=" + encodeURIComponent(o.id), source: "Website booking",
+  }));
+}

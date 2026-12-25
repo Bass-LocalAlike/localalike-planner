@@ -98,3 +98,9 @@ export async function importOldItineraries(actor:string,role:string|null){
  }
  return {found:rows.length,added,skipped,history};
 }
+
+/** One itinerary for record sharing: only the shareable fields, with the revision as its version. */
+export async function itineraryForSharing(id:string){
+ const d=await db();
+ return d.prepare('SELECT id,title,destination,trip_start,trip_end,pax,version,stage,revision FROM itineraries WHERE id=?').bind(id).first<{id:string;title:string;destination:string;trip_start:string;trip_end:string;pax:string;version:number;stage:string;revision:number}>();
+}

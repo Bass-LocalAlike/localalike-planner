@@ -90,6 +90,11 @@ const reject = async (promise, pattern, status) => { await assert.rejects(promis
   assert.equal(board.tables["ITINERARY BOARD"].rows.length, 1);
   assert.equal(await store.itineraryExists(item.id), true);
   assert.equal(await store.itineraryExists("ITN-NOPE"), false);
+  // Sharing reads only the shareable fields, with the revision as its version.
+  const shared = await store.itineraryForSharing(item.id);
+  assert.deepEqual(Object.keys(shared).sort(), ['destination','id','pax','revision','stage','title','trip_end','trip_start','version']);
+  assert.equal(shared.title, 'Chiang Mai 3D2N'); assert.equal(String(shared.revision), board.tables['ITINERARY BOARD'].rows[0].version);
+  assert.ok(!(await store.itineraryForSharing('ITN-NOPE')));
 
   // Sales Performance on the same database: a paid booking, a target, and the month's pipeline snapshot.
   const perf = load(path.resolve("lib/website/sales-performance.ts"));
