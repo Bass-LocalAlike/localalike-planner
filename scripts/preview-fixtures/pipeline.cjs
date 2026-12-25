@@ -132,7 +132,26 @@ function websiteRequests(params){
  return {items,page:Math.max(0,Math.min(0,Number(params&&params.get('page'))||0)),total:items.length,fresh:items.filter(l=>!l.booking).length,library:[{name:'Preview community (no photos in preview)',images:[]}],edit:true};
 }
 
+// Operations and Invoices & Payments (paid website bookings). Invented records only.
+function deliveryDay(offset){return new Date(Date.now()+offset*86400000).toISOString().slice(0,10);}
+function operationsTrips(){
+ const b=(id,customer,people,confirmed,owner,amount,check=false)=>({id,customer,people,confirmed,check,owner,amount});
+ return {today:deliveryDay(0),trips:[
+  {key:'standard:chiang-rai-tea|',flow:'standard',slug:'chiang-rai-tea',title:'Chiang Rai tea village day',date:'',people:2,amount:360000,currency:'thb',bookings:[b('LA-PREVIEW-01','Preview Guest A',2,false,'sale1',360000)],owners:['sale1'],projectId:'',seatsMax:null,stage:'confirm',next:'Agree the travel date with the customer, then set it on the booking.'},
+  {key:'join:doi-tung-stars|'+deliveryDay(3),flow:'join',slug:'doi-tung-stars',title:'Doi Tung stargazing',date:deliveryDay(3),people:9,amount:1710000,currency:'thb',bookings:[b('LA-PREVIEW-02','Preview Guest B',4,true,'sale1',760000),b('LA-PREVIEW-03','Preview Guest C',3,false,'sale2',570000),b('LA-PREVIEW-04','Preview Guest D',2,true,'sale2',380000)],owners:['sale1','sale2'],projectId:'PRJ-PREVIEW-1',seatsMax:12,stage:'confirm',next:'Confirm 1 booking with the customer, then set the booking\'s Follow-up to Confirmed.'},
+  {key:'private:LA-PREVIEW-05',flow:'private',slug:'private',title:'Family tour, Chiang Mai',date:deliveryDay(9),people:5,amount:4850000,currency:'thb',bookings:[b('LA-PREVIEW-05','Preview Guest E',5,true,'sale1',4850000)],owners:['sale1'],projectId:'PRJ-PREVIEW-2',seatsMax:null,stage:'ready',next:'Confirmed. Book the guide, transport and suppliers in the Project\'s tasks.'},
+  {key:'standard:bangkok-canal|'+deliveryDay(-4),flow:'standard',slug:'bangkok-canal',title:'Bangkok canal community walk',date:deliveryDay(-4),people:2,amount:240000,currency:'thb',bookings:[b('LA-PREVIEW-06','Preview Guest F',2,true,'sale2',240000)],owners:['sale2'],projectId:'',seatsMax:null,stage:'feedback',next:'Trip done. Customers can leave feedback from My trips. Record supplier costs in the Project.'},
+ ]};
+}
+function financePayments(){
+ const r=(id,date,customer,trip,travel,amount,state,projectId)=>({id,date,customer,trip,travel,amount,currency:'thb',state,projectId});
+ const received=[r('LA-PREVIEW-05',deliveryDay(-1)+'T04:00:00Z','Preview Guest E','Family tour, Chiang Mai',deliveryDay(9),4850000,'paid','PRJ-PREVIEW-2'),r('LA-PREVIEW-03',deliveryDay(-2)+'T04:00:00Z','Preview Guest C','Doi Tung stargazing',deliveryDay(3),570000,'check','PRJ-PREVIEW-1'),r('LA-PREVIEW-01',deliveryDay(-3)+'T04:00:00Z','Preview Guest A','Chiang Rai tea village day','',360000,'paid','')];
+ return {today:deliveryDay(0),received,awaiting:[{key:'request:preview-q1',customer:'Preview Company',trip:'Team retreat, Nan',travel:deliveryDay(30),amount:12000000,state:'Quote sent. Waiting for the customer.',href:'/quotations'}],totals:{thisMonth:5210000,awaiting:12000000,toCheck:1,noProject:1}};
+}
+
 exports.handle=(pathname,params)=>{
+ if(pathname==='/api/operations/trips')return operationsTrips();
+ if(pathname==='/api/finance/payments')return financePayments();
  if(pathname==='/api/sales-pipeline')return pipeline();
  if(pathname==='/api/sales-performance')return master('performance');
  if(pathname==='/api/sales-master')return master((params&&params.get('module'))||'pipeline');

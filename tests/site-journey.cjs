@@ -418,6 +418,15 @@ async function test() {
   assert.equal(await links.acceptOrder("sales@example.invalid",order),savedId)
   assert.equal((await links.orderLinks([order]))[order],savedId)
   assert.deepEqual(await links.orderLinks([]),{})
+  // Operations, Invoices & Payments and project receipts read this same paid booking from the database.
+  {
+    const delivery=load(path.resolve("lib/website/delivery.ts"))
+    const {trips}=await delivery.deliveryTrips(),mine=trips.find(t=>t.bookings.some(b=>b.id===order))
+    assert.ok(mine,"the paid booking is a trip in Operations");assert.equal(mine.people,2);assert.equal(mine.owners[0],"sales")
+    const money=await delivery.deliveryPayments(),paidRow=money.received.find(r=>r.id===order)
+    assert.equal(paidRow.state,"paid");assert.equal(paidRow.amount,20000)
+    assert.deepEqual((await delivery.paidReceipts()).find(s=>s.source==="ORDER:"+order).amountSatang,20000)
+  }
   // Lists are cut to twenty, filtered and counted by the database.
   const insert=db.prepare("INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note) VALUES (?,?,'',?,?,'t','Trip','','',1,1,1,'thb',?,'','','')")
   for(let i=0;i<45;i++)insert.run("P"+String(i).padStart(2,"0"),"2000-01-01T00:00:"+String(i).padStart(2,"0"),i%3?"paid":"pending",i%2?"new":"confirmed",i===7?"Needle สมชาย":"Other")
