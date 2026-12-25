@@ -18,8 +18,11 @@ export async function acceptOrder(actor:string,id:string){
   const db=await requests()
   const source=await db.prepare("SELECT booking FROM website_requests WHERE order_id=?").bind(id).first<{booking:string}>()
   if(source){
-    if(!source.booking) throw new ContentError("Take the original website request first.",409)
-    return source.booking
+    if(source.booking) return source.booking
+    // A booking paid from a request nobody took yet (a join-tour interest, say): taking the booking takes the
+    // request it came from, so there is one owner for both. The first owner stays.
+    await db.prepare("UPDATE website_requests SET booking=?,revision=revision+1 WHERE order_id=? AND booking=''").bind(actor,id).run()
+    return await db.prepare("SELECT booking FROM website_requests WHERE order_id=?").bind(id).first<string>("booking") || actor
   }
   const prior=await db.prepare("SELECT booking FROM website_order_links WHERE order_id=?").bind(id).first<string>("booking")
   if(prior) return prior

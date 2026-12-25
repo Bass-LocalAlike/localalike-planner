@@ -17,12 +17,17 @@ export async function surveySitePage(request:Request,parts:string[],url:URL,cook
   if(kind==='trip'){
    // Only the signed-in owner of this booking reaches it; nothing about the booking goes into the links.
    const trip=await travellerTrip(travellerOf(request),parts[2]||'');
-   if(!trip||trip.source!=='order'||trip.order.handling==='cancelled'||!['paid','review'].includes(trip.order.payment))return new Response(surveyPage(view),{status:404,headers:noStore});
-   const o=trip.order,instance=await ensureInstance({tripSlug:o.tripSlug,tripTitle:o.tripTitle,startDate:o.travelDate});
+   // A join tour or private tour is paid from its request, so My trips shows the request; its booking is the order it made.
+   const o=trip?.source==='order'?{id:trip.order.id,listId:trip.order.id,tripSlug:trip.order.tripSlug,tripTitle:trip.order.tripTitle,travelDate:trip.order.travelDate,handling:trip.order.handling,payment:trip.order.payment,kind:''}
+    :trip?.source==='request'&&trip.lead.order_id&&!trip.lead.kind.startsWith('cancelled-')?{id:trip.lead.order_id,listId:trip.lead.id,tripSlug:trip.lead.slug||trip.lead.kind,tripTitle:trip.lead.title,travelDate:trip.lead.day,handling:trip.handling,payment:trip.payment,kind:trip.lead.kind}:null;
+   if(!o||o.handling==='cancelled'||!['paid','review'].includes(o.payment))return new Response(surveyPage(view),{status:404,headers:noStore});
+   // Each flow gets its own template. A private or business tour is its own departure, never shared with another group on the same date.
+   const surveyKind=o.kind==='corporate'?'corporate-csr':o.kind==='private'?'private-tour':'join-tour';
+   const instance=await ensureInstance({tripSlug:surveyKind==='join-tour'?o.tripSlug:'private-'+o.id.toLowerCase(),tripTitle:o.tripTitle,startDate:o.travelDate,kind:surveyKind});
    const st=await instanceState(instance),origin=url.origin,shared=`${origin}${base}/survey/s/${instance.shareToken}`;
    if(url.searchParams.get('qr')==='1'){
     const svg=st.state==='active'?qrSvg(drawQr(shared,QR_DEFAULT),QR_LOGO_PATH,900):'';
-    return new Response(qrPage({lang,tripTitle:instance.tripTitle,startDate:instance.startDate,state:st.state,opensOn:st.opensOn,url:shared,svg,back:`${base}/my-trips?view=booking&id=${encodeURIComponent(o.id)}`}),{headers:noStore});
+    return new Response(qrPage({lang,tripTitle:instance.tripTitle,startDate:instance.startDate,state:st.state,opensOn:st.opensOn,url:shared,svg,back:`${base}/my-trips?view=booking&id=${encodeURIComponent(o.listId)}`}),{headers:noStore});
    }
    const invite=await personalInvite(instance,'order:'+o.id);
    return new Response(null,{status:303,headers:{Location:`${base}/survey/i/${invite}${lang==='th'?'?lang=th':''}`,'Cache-Control':'no-store'}});

@@ -12,7 +12,7 @@ const ORDERS = `SELECT o.id,o.payment,o.handling,o.trip_slug,o.trip_title,o.trav
 async function read(withPending: boolean) {
   const db = await requests();
   await Promise.all([orderTable(), ensureTripLinks(db)]);
-  const where = withPending ? "o.payment IN ('paid','review','pending')" : "o.payment IN ('paid','review')";
+  const where = withPending ? "o.payment IN ('paid','review','pending','failed','expired')" : "o.payment IN ('paid','review')";
   const [orders, links, departures, types] = await Promise.all([
     db.prepare(`${ORDERS} WHERE ${where} ORDER BY o.created_at DESC LIMIT 3000`).all<DeliveryOrder>(),
     db.prepare("SELECT project_id,type,trip_slug,travel_date,request_id FROM project_trip_links").all<DeliveryLink>(),
