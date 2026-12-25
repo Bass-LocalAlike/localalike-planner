@@ -4,7 +4,7 @@ import {useCallback,useEffect,useId,useImperativeHandle,useRef,useState,type Rea
 import {directDestination} from '@/lib/studio/destinations';
 import {bangkokDay,contentPlan,planStates} from '@/lib/studio/content-plan';
 import {bangkokLabel,milestones,nextDeadline,publishedCount,recalculate,type DeadlineRule} from '@/lib/studio/publishing-schedule';
-import PublishingSchedule,{TaskDeadlineContext,destinationName} from './publishing-schedule';
+import {TaskDeadlineContext,destinationName} from './publishing-schedule';
 import {Tabs} from 'radix-ui';
 import {FolderOpen,ExternalLink,Maximize2,Minimize2,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -163,7 +163,6 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
   }catch(reason){setRuleError(reason instanceof Error?reason.message:'Could not save the deadline rule.');throw reason;}
   finally{setRuleBusy('');}
  };
- const editSchedule=(id:string)=>{if(id)draft.setSelected(id);selectTab('Creative');};
  const deadlineSlot=<label>Date<span className="publish-deadline">{owed?bangkokLabel(owed.at):published.complete?'Published':cancelled?'Cancelled':'Unscheduled'}<small>{owed?destinationName(owed)+' · from the schedule':published.complete?published.published+'/'+published.total+' destinations':'Set a time in Creative'}</small></span></label>;
  const blocked=entries(data).filter(task=>linkedKeys.has(task.key)&&!terminal(data,task.status,'Tracker')&&taskWorkflow(data,task).previous.length).length;
  const selectTab=(next:ContentTab)=>{if(creativeBusy)return;positions.current[tab]=scroll.current?.scrollTop||0;onTab(next);requestAnimationFrame(()=>scroll.current?.scrollTo(0,positions.current[next]||0));};
@@ -254,7 +253,6 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
    <Tabs.Content forceMount value="Tasks" className="content-workspace-panel">
     {(overdue>0||blocked>0)&&<p className="content-task-warning">{[overdue&&`${overdue} overdue`,blocked&&`${blocked} waiting on earlier tasks`].filter(Boolean).join(' · ')}</p>}
      <TaskDeadlineContext.Provider value={{enabled:!!deadlines&&!!entry.record.id,deadline:entry.record.id?deadlineSlot:undefined,rules:deadlines?.rules||[],list:savedPosts?savedSchedule:schedule,writable:!!deadlines?.writable&&canEdit,busy:ruleBusy,save:saveRule}}>
-      {entry.record.id&&<PublishingSchedule list={schedule} canEdit={canEdit} legacyDate={form['Publish Date']} onEdit={editSchedule}/>}
       {ruleError&&<p className="studio-error" role="alert">{ruleError}</p>}
       {moved.length>0&&<div className="publish-change is-quiet" role="status"><strong>Task deadlines recalculated from the new publishing time</strong><ul>{moved.map(change=><li key={change.id} className={change.overdue?'is-overdue':undefined}>{change.title} · {change.from?dateLabel(change.from):'No date'} → {dateLabel(change.to)}{change.overdue?' · now overdue':''}</li>)}</ul></div>}
       {pending.length>0&&!applying&&<div className="publish-change" role="status"><strong>{pending.length} task {pending.length===1?'deadline no longer matches':'deadlines no longer match'} the publishing schedule</strong><ul>{pending.map(change=><li key={change.id} className={change.overdue?'is-overdue':undefined}>{change.title} · {change.from?dateLabel(change.from):'No date'} → {dateLabel(change.to)}{change.overdue?' · would be overdue':''}</li>)}</ul><div className="publish-change-actions">{canEditTasks?<Button type="button" size="sm" variant="outline" onClick={()=>void applyDeadlines()}>Update task deadlines</Button>:<span>Ask someone who can edit tasks to update them.</span>}</div></div>}
