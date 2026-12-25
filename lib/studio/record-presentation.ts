@@ -36,6 +36,11 @@ export function recordPresentation(data: Dataset, entry: Entry) {
    return {label:'Ready to Post',tone:'publish',quiet:false};
   }
   if(/^ready to post$/i.test(entry.status.trim()))return {label:'In production',tone:'normal',quiet:false};
+  // Without a status set by hand, content still gets one from its own work: open tasks mean production; no destination yet means not planned.
+  if(!entry.status.trim()){
+   if(readiness.available&&readiness.total>readiness.completed)return {label:'In production',tone:'normal',quiet:false};
+   if(!(entry.record.plan?.posts??entry.record.unscheduledPosts??[]).length)return {label:'Not planned',tone:'normal',quiet:true};
+  }
  }
  if (/^urgent$/i.test(entry.status.trim())) return {label:'Urgent',tone:'priority',quiet:false};
  if (workflow?.label === 'Linked record unavailable'||workflow?.label==='Linked record duplicated') return {label: 'Link Issue', tone: 'urgent', quiet: false};
