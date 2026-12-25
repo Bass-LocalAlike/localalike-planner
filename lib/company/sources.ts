@@ -1,5 +1,4 @@
 import {GET as studio} from '@/app/api/studio/route';
-import {GET as master} from '@/app/api/sales-master/route';
 import {GET as marketing} from '@/app/api/marketing-operations/route';
 import {GET as workforce} from '@/app/api/workforce/route';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
@@ -13,7 +12,7 @@ import {pendingQuestions} from '@/lib/workforce/controls';
 import {isRoutineTask} from '@/lib/workforce/review';
 import type {Assignment} from '@/lib/workforce/model';
 import type {MasterTable} from '@/lib/sales-master/model';
-import {demo} from '@/lib/sales-master/model';
+import {journeySources} from '@/lib/website/journey-model';
 import {companyRecords} from './store';
 import {COMPANY_MODULES,COMPANY_PATHS,type SourceRecord} from './modules';
 type Reply={error?:string;schema?:{headers:string[]};headers?:string[];rows?:Array<{id?:string;row:number;values:string[]}>;sheet?:string;tables?:Record<string,MasterTable>;canControl?:boolean;tasks?:Array<{id:string;title:string;assignment:Assignment}>};
@@ -28,7 +27,11 @@ export async function companySources(module:string){const kinds=COMPANY_MODULES[
  }else if(kind==='workforce'){
  r=await workforce(new Request('https://planner.localalike.com/api/workforce'));const b=await r.json() as Reply;if(!r.ok)throw Error(b.error);if(b.canControl)rows=(b.tasks||[]).filter((t:{title:string;assignment:Assignment;id:string})=>!isRoutineTask(t)&&(t.assignment.state==='review'||pendingQuestions(t.assignment).length>0)).map((t:{id:string;title:string;assignment:Assignment})=>({id:t.id,title:t.title,status:t.assignment.state==='review'?'Needs approval':'Needs your answer',href:'/ai-workforce?task='+encodeURIComponent(t.id),source:'AI Workforce'}));
  }else if(['sales','bookings'].includes(kind)){
- r=await master(new Request('https://planner.localalike.com/api/sales-master?module='+(kind==='sales'?'pipeline':'operation')));const b=await r.json() as Reply;if(!r.ok)throw Error(b.error);const tables=b.tables as Record<string,MasterTable>;rows=(tables['SALES PIPELINE']?.rows||[]).filter(row=>!demo(row)).map(row=>({id:row.id,title:row.values['Project / Inquiry']||row.values['Inquiry / Project']||row.values.Client||row.id,status:row.values.Status,owner:row.values['Sales Owner'],date:row.values['Travel Start']||row.values['Trip Start']||row.values['Travel Date'],href:'/pipeline?booking='+encodeURIComponent(row.id),source:'Sales master'}));if(kind==='bookings'){rows=rows.filter(row=>/^Winning/.test(row.status));rows.push(...(tables['TOUR OPERATIONS']?.rows||[]).filter(row=>!demo(row)).map(row=>({id:row.id,title:row.values['Project / Inquiry']||row.values['Booking ID']||row.id,status:row.values['Operation Stage']||row.values.Status||'',owner:row.values['Operation Owner']||'',date:row.values['Trip Start']||'',href:'/operation?booking='+encodeURIComponent(row.values['Booking ID']||row.id),source:'Tour operations'})));}
+ // The website's own records (D1): Sales' open trips, or paid bookings. Same page access the old Sales modules needed.
+ const user=await getChatGPTUser();if(!user)throw Error('Sign in required');
+ const keys=kind==='sales'?(['sales.pipeline','website.bookings'] as const):(['project.operation'] as const);
+ if(!(await Promise.all(keys.map(k=>pageAccess(user.email,k)))).every(p=>p.view))throw Error('This workspace is not available for your account');
+ const {readJourney}=await import('@/lib/website/journey');const {journey,orders}=await readJourney();rows=journeySources(kind as 'sales'|'bookings',journey,orders);
  }else{
  const name=kind==='team'?'team':kind==='assets'?'assets':kind==='incidents'?'operationLog':'leads';const result=await marketing(new Request('https://planner.localalike.com/api/marketing-operations?module='+name+'&limit=100'));if(!result)throw Error('Source unavailable');r=result;const b=await r.json() as Reply;if(!r.ok)throw Error(b.error);const h=b.schema?.headers||b.headers||[];rows=(b.rows||[]).map((row:{id?:string;row:number;values:string[]})=>{const pick=(names:string[])=>{for(const n of names){const i=h.indexOf(n);if(i>=0&&row.values[i])return row.values[i];}return '';};return {id:row.id||String(row.row),title:pick(['Name','Member Name','Asset Name','Lead Name','Company','Issue','Description'])||row.id||String(row.row),status:pick(['Status']),owner:pick(['Email','Owner','Assigned To']),href:kind==='team'?'/team':kind==='assets'?'/assets':kind==='incidents'?'/operation-log':'/leads',source:b.sheet||name};});
  }

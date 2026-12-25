@@ -1217,7 +1217,7 @@
       "module": "sales",
       "recordType": "ITINERARY BOARD",
       "route": "/itinerary; /operations-itinerary",
-      "database": "sales_runtime.records (dataset_id=live; table_name=ITINERARY BOARD)",
+      "database": "D1 itineraries + itinerary_events",
       "identifier": "Itinerary ID",
       "permission": "sales.itinerary / project.operation",
       "classification": "Shareable with restrictions",
@@ -1259,7 +1259,7 @@
         "comment",
         "request-changes"
       ],
-      "evidence": "lib/sales-master/database.ts"
+      "evidence": "lib/website/itineraries.ts; lib/sharing/adapters.ts"
     },
     {
       "type": "sales.MONTH-END SNAPSHOTS",

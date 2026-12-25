@@ -43,3 +43,13 @@ assert.throws(()=>parseTarget({Year:'2026',Month:'1','Owner / Team':''}));
 assert.throws(()=>parseTarget({Year:'2026',Month:'1','Owner / Team':'x','Monthly Winning Goal (THB)':'-5'}));
 console.log('sales-performance-d1 ok');
 assert.equal(performanceRows([],[request({id:'r9',kind:'cancelled-private',created:1796083200000})])[0].values['Closed Date'],'2026-12-01');
+
+// Company pages' sales and bookings sources come from the website's records.
+const {journeySources}=await import('../lib/website/journey-model.ts');
+const journey={rows:[{key:'r:1',flow:'private',step:1,next:'Send a proposal',who:'Ann',trip:'Chiang Mai',date:'2027-01-10',people:2,amount:0,currency:'thb',owner:'s@x',done:false,extras:false,open:{href:'/pipeline?request=1',label:'Open'},created:''},{key:'o:2',flow:'standard',step:4,next:'',who:'Bo',trip:'Done trip',date:'2026-01-01',people:1,amount:0,currency:'thb',owner:'',done:true,extras:false,open:{href:'/bookings?order=2',label:'Open'},created:''}],counts:{},insight:{}};
+const ord=(o)=>({id:'LA-261225-0000000A',payment:'paid',handling:'new',trip_slug:'t',trip_title:'River day',travel_date:'2027-02-01',quantity:2,amount:1,currency:'thb',customer_name:'C',customer_note:'',created_at:'',paid_at:'',owner:'s@x',...o});
+assert.deepEqual(journeySources('sales',journey,[]).map(r=>[r.id,r.status,r.href,r.source]),[['r:1','Send a proposal','/pipeline?request=1','Sales']]);
+const booked=journeySources('bookings',journey,[ord({}),ord({id:'LA-261225-0000000B',payment:'review'}),ord({id:'LA-261225-0000000C',payment:'pending'}),ord({id:'LA-261225-0000000D',handling:'cancelled'})]);
+assert.deepEqual(booked.map(r=>[r.id,r.status]),[['LA-261225-0000000A','Paid'],['LA-261225-0000000B','Paid · in review']]);
+assert.equal(booked[0].href,'/bookings?order=LA-261225-0000000A');
+console.log('company sources from D1 ok');
