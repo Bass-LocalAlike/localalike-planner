@@ -199,3 +199,8 @@
   .wp-tr>.wp-what{grid-column:1/-1}
   .wp-seg{display:grid;width:100%}.wp-seg button{min-width:0;padding:0 8px}
 }
+/* A booking opened over the Sales list: the popup is the frame, so the editor drops its own card and leaves room for the popup's expand and close buttons. */
+.wm-booking-popup .wm-editor{gap:14px;padding:0 0 20px;border:0;border-radius:0;background:none}
+.wm-booking-popup .wm-editor-head{padding-right:104px;border-radius:0}
+.wm-booking-popup .wm-editor>:not(.wm-editor-head){margin-inline:20px}
+.wm-booking-popup .wm-editor>.wm-facts{margin-bottom:0}

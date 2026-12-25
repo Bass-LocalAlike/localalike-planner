@@ -136,7 +136,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
         <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
       </aside>}
       {/* A booking opens over the list, which stays where it was. */}
-      {current && <RecordPopup onClose={closeBooking} className="studio-task-editor wm-booking-popup"><section className="wm-editor">
+      {current && <RecordPopup onClose={closeBooking} className="studio-task-editor wm-booking-popup"><section className="wm-editor website-manager">
         {<>
           <header className="wm-editor-head"><div><DialogTitle asChild><h2>{current.customerName || "Name not given yet"}</h2></DialogTitle><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
