@@ -11,7 +11,7 @@ import {scheduleStatus} from './schedule-status';
 import DestinationVersions,{type DestinationDraft} from './destination-versions';
 import {directDestination,type Destination} from '@/lib/studio/destinations';
 type PublicJob=Omit<PublishingJob,'lease'|'leaseUntil'>;
-type Overview={schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingAccount[];canPublish:boolean;canConnect:boolean};
+type Overview={finalApprovals?:Record<string,{by:string;at:string}>;schedulingAvailable:boolean;jobs:PublicJob[];accounts:PublishingAccount[];canPublish:boolean;canConnect:boolean};
 async function json<T>(response:Response){const body=await response.json() as T&{error?:string};if(!response.ok)throw Error(body.error||'Publishing could not continue. Refresh before retrying.');return body;}
 export default function MetaPublishing({content,publishDate,contentDirty,onBusyChange,onPermission,onSchedule,draft,canEdit,originalBrief='',postLinkFields,active=true}:{onPermission?:(allowed:boolean)=>void;onSchedule?:(dates:{id:string;at:number;status:string;approved?:number}[])=>void;active?:boolean;originalBrief?:string;postLinkFields?:React.ComponentProps<typeof DestinationVersions>['postLinkFields'];content:string;publishDate:string;contentDirty:boolean;onBusyChange:(busy:boolean)=>void;draft:DestinationDraft;canEdit:boolean}){
  const [audit,setAudit]=useState<string[]>([]);
@@ -136,7 +136,7 @@ export default function MetaPublishing({content,publishDate,contentDirty,onBusyC
    <Button type="button" variant="ghost" onClick={()=>setConfirm('')}>Back</Button></DialogContent>
   </Dialog>}
   {error&&<p className="meta-publishing-error" role="alert">{error}</p>}
-  {active&&<DestinationVersions content={content} schedule={item=>data&&<PostSchedule current={item.id} key={item.id} versions={draft.versions} jobs={data.jobs} accounts={data.accounts}
+  {active&&<DestinationVersions content={content} schedule={item=>data&&<PostSchedule current={item.id} key={item.id} approved={data.finalApprovals} versions={draft.versions} jobs={data.jobs} accounts={data.accounts}
    available={data.schedulingAvailable} canPublish={canPublish} date={publishDate} revision={creativeRevision}
    dirty={contentDirty||versionDirty} busy={!!busy||draft.assetBusy||draft.busy} save={schedule}/>} connections={data&&<details><summary className="site-native-chevron">Manage accounts</summary><div className="destination-actions">
    {data.canConnect&&<a className="meta-publishing-connect" href="/api/meta/connect?mode=publishing" target="_blank" rel="noopener noreferrer">Authorize Meta publishing</a>}

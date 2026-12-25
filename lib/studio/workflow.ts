@@ -14,9 +14,14 @@ export function preparationTasks(data:Dataset,entry:Entry){
    done:completed(data,status,'Tracker'),cancelled:/^cancell?ed$/i.test(status.trim()),approval:!!t.approval||norm(value(table,t,'Workflow Stage'))==='approval'};
  });
 }
+/**
+ * Statuses that come after production. Ready to Post is set before scheduling; an auto-publish post then moves on to
+ * Approved (approval valid, no open task), Scheduled and Publishing. All of them mean production is complete.
+ */
+export const PRODUCTION_DONE=new Set(['Ready to Post','Approved','Scheduled','Publishing']);
 export function contentReadiness(data:Dataset,entry:Entry){
  const summary=entry.source==='Planner'?entry.record.taskProgress:undefined;
- if(summary&&entry.record.presentation)return {...summary,posted:entry.record.presentation.label==='Published',ready:entry.record.presentation.label==='Ready to Post',available:true};
+ if(summary&&entry.record.presentation)return {...summary,posted:entry.record.presentation.label==='Published',ready:PRODUCTION_DONE.has(entry.record.presentation.label),available:true};
  const table=data.tables.Tracker;const posted=['posted','published'].includes(norm(entry.status));
  if(entry.source!=='Planner'||!table)return {posted,ready:!posted&&norm(entry.status)==='ready to post',completed:0,total:0,available:false};
  const linked=linkedTasks(data,entry),tasks=linked.filter(t=>!t.approval&&!/^cancell?ed$/i.test(value(table,t,'Status').trim())&&!publishing.has(norm(value(table,t,'Workflow Stage')))&&!postPublicationTask(data,entry.record,t));

@@ -30,7 +30,11 @@ export async function readPublishingDestination(content: string, id: string, act
 
 export async function destinationOverview(content: string) {
  const {access,versions,revision} = await read(content);
- return {versions,revision,writable:access.writable,canApprove:access.canApprove,creative:await loadCreative(content)};
+ const creative=await loadCreative(content);
+ // Destinations whose final approval (Approve & schedule) still covers the saved package. Read-only.
+ const {finalApprovalState}=await import('./publishing/plan-service');
+ const final=await finalApprovalState(content,versions,creative).catch(()=>null);
+ return {versions,revision,writable:access.writable,canApprove:access.canApprove,creative:{...creative,finalApproval:final?.media??null},finalApprovals:final?.destinations??{}};
 }
 
 export async function saveDestinations(content: string, revision: number, input: unknown, approve?: string, markPosted?: string, expectedCreativeRevision?:number) {

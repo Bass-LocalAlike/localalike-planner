@@ -11,6 +11,8 @@ export type Selection={destination:Destination;time:number;job?:Job};
 type Props={
  current:string;versions:Destination[];jobs:Job[];accounts:PublishingAccount[];date:string;revision?:number;
  available:boolean;canPublish:boolean;dirty:boolean;busy:boolean;save:(items:Selection[])=>void;
+ /** Destinations whose final approval (Approve & schedule) still covers the saved package. */
+ approved?:Record<string,unknown>;
 };
 export default function PostSchedule(p:Props){
  const [day,setDay]=useState<string>(),[clock,setClock]=useState<string>();
@@ -21,7 +23,7 @@ export default function PostSchedule(p:Props){
   const reason=job&&job.status!=='ready'?'Locked':destination.liveUrl?'Posted':
    job&&job.payload.destinationId!==destination.id?'Review existing draft':
    !p.accounts.some(a=>a.pageId===destination.pageId&&a[platform])?'Check connection':
-   p.revision===undefined||destination.approvedRevision!==p.revision?'Approve media and destination':'';
+   !p.approved?.[destination.id]&&(p.revision===undefined||destination.approvedRevision!==p.revision)?'Approve media and destination':'';
   return {destination,job,reason};
  });
  const row=rows.find(r=>r.destination.id===p.current);

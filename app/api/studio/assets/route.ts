@@ -5,7 +5,9 @@ import {directUploadsEnabled} from '@/lib/platform/direct-upload';
 import type {CreativeCommand} from '@/lib/studio/creative-model';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 function failure(error:unknown){return Response.json({error:error instanceof CreativeError?error.message:'Could not save this review. Refresh to check whether your change was saved.'},{status:error instanceof CreativeError?error.status:502,headers});}
-export async function GET(request:Request){try{const id=new URL(request.url).searchParams.get('content')||'',access=await studioAssetAccess(id);return Response.json({...await loadCreative(id),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});}catch(error){return failure(error);}}
+// A final approval (Approve & schedule) of the current exact media counts as media approval too; read-only.
+const finalApproval=async(id:string,creative:Awaited<ReturnType<typeof loadCreative>>)=>{const {finalApprovalState}=await import('@/lib/studio/publishing/plan-service');return (await finalApprovalState(id,undefined,creative).catch(()=>null))?.media??null;};
+export async function GET(request:Request){try{const id=new URL(request.url).searchParams.get('content')||'',access=await studioAssetAccess(id),creative=await loadCreative(id);return Response.json({...creative,finalApproval:await finalApproval(id,creative),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});}catch(error){return failure(error);}}
 export async function POST(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'Open this review from Planner.'},{status:403,headers});
  try{
@@ -26,6 +28,6 @@ export async function POST(request:Request){
   // New artwork or a new media order invalidates a plan approval for the affected destination at once.
   const {evaluateContentPlans,hasPlans}=await import('@/lib/studio/publishing/plan-service');
   if(await hasPlans(body.content).catch(()=>false))await evaluateContentPlans(body.content,access.user.email).catch(()=>null);
-  return Response.json({...saved,writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});
+  return Response.json({...saved,finalApproval:await finalApproval(body.content,saved),writable:access.writable,canApprove:access.canApprove,uploadsEnabled:directUploadsEnabled()},{headers});
  }catch(error){return failure(error);}
 }
