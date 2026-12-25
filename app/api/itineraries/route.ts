@@ -3,7 +3,7 @@
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {getRole,pageAccess} from '@/lib/access';
-import {importOldItineraries,itineraryAction,itineraryBoard} from '@/lib/website/itineraries';
+import {itineraryAction,itineraryBoard} from '@/lib/website/itineraries';
 import {ItineraryError,type Workspace} from '@/lib/website/itinerary-model';
 
 const headers={'Cache-Control':'private, no-store'};
@@ -29,7 +29,6 @@ export async function POST(request:Request){
   if(request.headers.get('origin')!==new URL(request.url).origin)throw new ItineraryError('Open this action from Planner.',403);
   if(Number(request.headers.get('content-length')||0)>40000)throw new ItineraryError('Request too large.',413);
   const {user,workspace,manager,role}=await access(request,true),body=await request.json().catch(()=>({})) as Record<string,unknown>;
-  if(body.action==='itinerary.import'){if(workspace!=='salesItinerary')throw new ItineraryError('Copy itineraries from Sales.',403);return NextResponse.json(await importOldItineraries(user.email,role),{headers});}
   return NextResponse.json(await itineraryAction(workspace,user.email,manager,body),{headers});
  }catch(e){return failure(e);}
 }

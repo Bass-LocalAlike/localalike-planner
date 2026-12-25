@@ -1,7 +1,6 @@
 {
   "enabledAtDestination": false,
   "sourceSiteSchedules": [{"id":"Automation_3a127041c0708191bb6708e2ba7a063b","title":"Refresh approved Meta KPI reports","enabled":true,"timezone":"Asia/Bangkok","schedule":"BEGIN:VEVENT\nDTSTART:20261105T124438Z\nRRULE:FREQ=HOURLY;BYMINUTE=0;BYSECOND=0\nEND:VEVENT","handler":"/mcp tools/call sync_approved_meta_kpis","proposedCloudflareCron":"0 * * * *","preserve":"approvedOnly, current project opt-in, source approval bindings, batch size and remaining continuation","migrationStatus":"pending portable service identity and Free-plan profiling"}],
-  "optionalRunner":{"path":"/api/sales-master/runner","configuredAtSource":false,"migrationStatus":"Do not activate an unconfigured automation during migration."},
   "externalAppsScriptTriggers":"Remain in their existing Google projects. Inventory actual triggers before cutover; do not recreate or disable them.",
   "cutover":"Never run both hourly schedulers concurrently. Switch only after the final data snapshot and explicit production approval."
 }

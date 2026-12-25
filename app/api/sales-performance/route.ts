@@ -3,7 +3,7 @@
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {getRole,pageAccess} from '@/lib/access';
-import {importOldTargets,salesPerformance,saveTarget,TargetError} from '@/lib/website/sales-performance';
+import {salesPerformance,saveTarget,TargetError} from '@/lib/website/sales-performance';
 
 const headers={'Cache-Control':'private, no-store'};
 async function access(edit:boolean){
@@ -27,7 +27,6 @@ export async function POST(request:Request){
   if(Number(request.headers.get('content-length')||0)>4000)throw new TargetError('Request too large.',413);
   const {user}=await access(true),body=await request.json().catch(()=>({})) as Record<string,unknown>;
   if(body.action==='target.save'){await saveTarget(user.email,body);return NextResponse.json({ok:true},{headers});}
-  if(body.action==='target.import')return NextResponse.json(await importOldTargets(user.email),{headers});
   throw new TargetError('Choose an action.');
  }catch(e){return failure(e);}
 }

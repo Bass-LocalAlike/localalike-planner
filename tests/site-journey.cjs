@@ -136,16 +136,7 @@ async function test() {
     email: "mock@example.invalid",
     phone: "0812345678",
   };
-  const {executeDatabaseAction}=await import("../lib/sales-master/database-engine.mjs")
-  const headers=JSON.parse(fs.readFileSync("tests/sales-master-headers.json"))
-  let state=Object.fromEntries(Object.entries(headers).filter(([,h])=>h.length).map(([name,h])=>[name,{headers:h,rows:[Array(h.length).fill("")],columnValidations:{},calculatedFields:[]}]))
-  for(const [name,h] of Object.entries({CUSTOMERS:["Customer ID","Customer / Organization"],CONTACTS:["Contact ID","Customer ID","Full Name"],SETTINGS:["Setting","Value"]}))state[name]??={headers:h,rows:[],columnValidations:{},calculatedFields:[]}
   stubs["@/lib/access"].getRole=async()=>"sales_staff"
-  stubs["@/lib/sales-master/server"].callMaster=async body=>{
-    const run=executeDatabaseAction(state,body)
-    state=run.state
-    return run.result
-  }
   db.exec(fs.readFileSync("db/tour-programs.sql","utf8"))
   const tours=load(path.resolve("lib/website/programs.ts"))
   const sample={slug:"group-01",title:"Fixture",place:"Town",region:"North",images:[],description:"Walk",start:"2020-01-01",end:"2099-12-31",variants:[{label:"Walk",bands:["1","2-4"],prices:[555,333]}]}
