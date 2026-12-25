@@ -6,7 +6,7 @@ export type PlanPost=ReturnType<typeof contentPlan>['posts'][number];
 export type MilestoneKind='published'|'cancelled'|'unscheduled'|'failed'|'overdue'|'missing'|'approval'|'production'|'scheduled'|'draft';
 // Tones follow the Planner status palette: ready blue, done green, urgent orange, danger red, draft grey, review purple.
 export type MilestoneTone='ready'|'done'|'urgent'|'danger'|'draft'|'review';
-export type Milestone={id:string;channel:string;account:string;at:number;auto:boolean;kind:MilestoneKind;tone:MilestoneTone;label:string;outstanding:boolean};
+export type Milestone={id:string;channel:string;account:string;at:number;auto:boolean;kind:MilestoneKind;tone:MilestoneTone;label:string;outstanding:boolean;reason?:string};
 
 const capital=(text:string)=>text.charAt(0).toUpperCase()+text.slice(1);
 
@@ -16,6 +16,11 @@ export const outstanding=(post:PlanPost,cancelled=false)=>!cancelled&&!post.post
 export function milestone(post:PlanPost,now:number,options:{tasksReady?:boolean;cancelled?:boolean}={}):Milestone{
  const base={id:post.id||'',channel:post.channel,account:post.account||'',at:post.at,auto:post.auto};
  const soon=post.at>0&&post.at-now<=urgentWindow;
+ // Auto-publish destinations: the saved server evaluation decides, exactly as on the Tasks tab and in My Approvals.
+ if(post.display&&!post.posted&&!options.cancelled){
+  const d=post.display,kind:MilestoneKind=({published:'published',cancelled:'cancelled',failed:'failed',scheduled:'scheduled',publishing:'scheduled',waiting_approval:'approval',reapproval:'approval',waiting_tasks:'production',blocked:'missing',approved:'draft',planned:'draft'} as const)[d.key];
+  return {...base,kind,tone:d.tone,label:d.label,reason:d.reason,outstanding:!['published','cancelled'].includes(d.key)};
+ }
  if(post.posted)return {...base,kind:'published',tone:'done',label:'Published',outstanding:false};
  if(options.cancelled)return {...base,kind:'cancelled',tone:'draft',label:'Cancelled',outstanding:false};
  if(!post.at)return {...base,kind:'unscheduled',tone:'draft',label:'Unscheduled',outstanding:true};

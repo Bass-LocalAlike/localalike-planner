@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useId,useImperativeHandle,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {directDestination} from '@/lib/studio/destinations';
-import {bangkokDay,contentPlan} from '@/lib/studio/content-plan';
+import {bangkokDay,contentPlan,planStates} from '@/lib/studio/content-plan';
 import {bangkokLabel,milestones,nextDeadline,publishedCount,recalculate,type DeadlineRule} from '@/lib/studio/publishing-schedule';
 import PublishingSchedule,{TaskDeadlineContext,destinationName} from './publishing-schedule';
 import {Tabs} from 'radix-ui';
@@ -49,7 +49,10 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  },[draft.snapshot]);
  const [jobs,setScheduled]=useState<{id:string;at:number;status:string;approved?:number}[]>();
  const scheduled=Object.fromEntries([...(jobs||[])].reverse().map(j=>[j.id,j.at]));
- const alerts=jobs&&draft.snapshot?contentPlan(draft.snapshot.versions,jobs).alerts:entry.record.plan?.alerts;
+ // The server's saved plan evaluation (approval, tasks, checks, job) for each auto-publish destination. Every
+ // recalculation below keeps it, so this card always agrees with the Tasks tab, My Approvals and the calendar.
+ const serverStates=planStates(entry.record.plan?.posts??entry.record.unscheduledPosts);
+ const alerts=jobs&&draft.snapshot?contentPlan(draft.snapshot.versions,jobs,draft.snapshot.creative.revision,serverStates).alerts:entry.record.plan?.alerts;
  // The content deadline is the earliest publishing time still owed; once every destination is published it stays on the first.
  const planned=draft.versions.filter(v=>scheduled[v.id]||v.plannedAt).map(v=>({at:(scheduled[v.id]||v.plannedAt)!,posted:!!(v.liveUrl||v.manualPosted)||!!jobs?.some(j=>j.id===v.id&&j.status==='published')})).sort((a,b)=>a.at-b.at);
  const owedAt=(planned.find(p=>!p.posted)||planned[0])?.at;
@@ -88,7 +91,9 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const [canPublish,setCanPublish]=useState(false);
  const current=draft.current;
  const versionChanged=(v:typeof current)=>JSON.stringify(v)!==JSON.stringify(draft.snapshot?.versions.find(s=>s.id===v.id));
- const preview=draft.snapshot?contentPlan(draft.versions.map(v=>versionChanged(v)?{...v,approvedRevision:undefined}:v),jobs||[],draft.snapshot.creative.revision):null;
+ // An unsaved change to an approved package reads as needing a new approval until it is saved and re-checked.
+ const previewStates=new Map([...serverStates].map(([id,state])=>{const v=draft.versions.find(item=>item.id===id);return [id,v&&versionChanged(v)&&!['published','publishing','cancelled'].includes(state.status)?{...state,status:'awaiting_approval',blockers:[{kind:'approval' as const,label:'Approval invalidated: unsaved changes'}]}:state];}));
+ const preview=draft.snapshot?contentPlan(draft.versions.map(v=>versionChanged(v)?{...v,approvedRevision:undefined}:v),jobs||[],draft.snapshot.creative.revision,previewStates):null;
  const displayStatus=preview?recordPresentation(data,{...entry,record:{...entry.record,plan:preview}}):status;
  const eligible=canPublish&&production.available&&production.ready&&draft.snapshot?.canApprove&&draft.snapshot.writable&&
   !['cancelled','done'].includes(status.tone)&&current&&directDestination(current)&&current.caption.trim()&&current.assets.length&&
@@ -109,7 +114,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const owed=nextDeadline(livePosts,cancelled);
  const published=publishedCount(schedule);
  // Task deadline rules are checked against the saved schedule only, never against unsaved edits.
- const savedPosts=!scoped&&draft.snapshot&&jobs?contentPlan(draft.snapshot.versions,jobs,draft.snapshot.creative.revision).posts:undefined;
+ const savedPosts=!scoped&&draft.snapshot&&jobs?contentPlan(draft.snapshot.versions,jobs,draft.snapshot.creative.revision,serverStates).posts:undefined;
  const savedSchedule=milestones(savedPosts,now,{cancelled});
  const [deadlines,setDeadlines]=useState<{rules:DeadlineRule[];writable:boolean}>();
  const [ruleBusy,setRuleBusy]=useState(''),[ruleError,setRuleError]=useState(''),[ruleVersion,setRuleVersion]=useState(0);

@@ -9,6 +9,32 @@ export const PLAN_STATUS_LABEL:Record<PlanStatus,string>={planned:'Planned',in_p
 /** Planner status palette: ready blue, done green, urgent orange, danger red, draft grey, review purple. */
 export const PLAN_STATUS_TONE:Record<PlanStatus,'ready'|'done'|'urgent'|'danger'|'draft'|'review'>={planned:'draft',in_production:'draft',awaiting_approval:'review',approved:'review',scheduled:'ready',at_risk:'urgent',publishing:'ready',published:'done',failed:'danger',missed:'danger',cancelled:'draft'};
 
+/**
+ * The one publishing status every screen shows for a destination (Studio overview, Creative, Tasks, calendar, content
+ * list, My Approvals, AI Workforce). It reads only the server's saved evaluation: its status and its blockers. An
+ * outstanding approval comes before unfinished tasks, a changed package reads "Reapproval required", and a missing
+ * check (media, rights, account) names its reason. Facebook and Instagram are each given their own.
+ */
+export type PublishDisplay={key:'waiting_approval'|'reapproval'|'waiting_tasks'|'blocked'|'approved'|'planned'|'scheduled'|'publishing'|'published'|'failed'|'cancelled';label:string;tone:'ready'|'done'|'urgent'|'danger'|'draft'|'review';reason:string};
+export function publishDisplay(status:string|null|undefined,blockers:Array<Pick<Blocker,'kind'|'label'|'owner'>>=[]):PublishDisplay{
+ const first=(kind:Blocker['kind'][])=>blockers.find(b=>kind.includes(b.kind));
+ const who=(b?:{label:string;owner?:string})=>b?b.label+(b.owner?' ('+b.owner+')':''):'';
+ if(!status)return {key:'planned',label:'Not planned',tone:'draft',reason:''};
+ if(status==='published')return {key:'published',label:'Published',tone:'done',reason:''};
+ if(status==='publishing')return {key:'publishing',label:'Publishing',tone:'ready',reason:''};
+ if(status==='scheduled')return {key:'scheduled',label:'Scheduled',tone:'ready',reason:''};
+ if(status==='cancelled')return {key:'cancelled',label:'Cancelled',tone:'draft',reason:''};
+ if(status==='failed'||status==='missed'){const b=first(['check']);return {key:'failed',label:status==='missed'?'Missed':'Failed',tone:'danger',reason:b?.label||(status==='missed'?'The planned time passed. Choose a new time.':'Publishing failed.')};}
+ const urgent=status==='at_risk',approval=first(['approval']),task=first(['task','cancelled_task']),check=first(['check']);
+ if(approval&&/^Approval invalidated/i.test(approval.label))return {key:'reapproval',label:'Reapproval required',tone:urgent?'urgent':'review',reason:approval.label.replace(/^Approval invalidated:\s*/i,'')};
+ if(approval)return {key:'waiting_approval',label:'Waiting for approval',tone:urgent?'urgent':'review',reason:who(approval)};
+ if(task)return {key:'waiting_tasks',label:'Waiting for tasks',tone:urgent?'urgent':'draft',reason:who(task)};
+ if(check)return {key:'blocked',label:'Blocked',tone:urgent?'danger':'urgent',reason:check.label};
+ if(first(['mode']))return {key:'planned',label:'Manual posting',tone:'draft',reason:''};
+ if(status==='approved')return {key:'approved',label:'Approved',tone:'review',reason:'Scheduling at the next check'};
+ return {key:'planned',label:status==='in_production'?'Waiting for tasks':'Planned',tone:'draft',reason:''};
+}
+
 export const DAY_LIMIT=2;
 export const OVERLAP_MS=15*60000;
 export const AT_RISK_MS=24*3600000;

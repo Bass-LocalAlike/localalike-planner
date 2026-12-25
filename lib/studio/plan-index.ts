@@ -12,7 +12,7 @@ export async function applyPlans(data:Dataset){
  const hasState=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_plan_state'").first();
  const saved=hasState?(await db.prepare('SELECT content_id,destination_id,status,done,total,blockers FROM studio_plan_state WHERE content_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify([...index.keys()])).all<{content_id:string;destination_id:string;status:string;done:number;total:number;blockers:string}>()).results:[];
  const states=new Map<string,Map<string,PlanState>>();
- for(const s of saved){const first=(JSON.parse(s.blockers) as {label:string;owner?:string}[]).find(b=>b.label);(states.get(s.content_id)||states.set(s.content_id,new Map()).get(s.content_id)!).set(s.destination_id,{status:s.status,done:s.done,total:s.total,...(first?{blocker:first.label+(first.owner?' ('+first.owner+')':'')}:{})});}
+ for(const s of saved){const list=(JSON.parse(s.blockers) as NonNullable<PlanState["blockers"]>).filter(b=>b&&b.label);(states.get(s.content_id)||states.set(s.content_id,new Map()).get(s.content_id)!).set(s.destination_id,{status:s.status,done:s.done,total:s.total,blockers:list});}
  for(const r of records.results){
   const row=index.get(r.content_id);if(!row)continue;
   const plan=contentPlan(JSON.parse(r.versions),jobs.results.filter(j=>j.content_id===row.id),r.revision||0,states.get(row.id));

@@ -42,6 +42,7 @@ function PackageRow({row,media,cta}:{row:PlanRow;media:Parameters<typeof Carouse
  return <section className="pub-package-row" aria-label={row.channel+' package'}>
   <header><span className="pub-dest"><span className="pub-net"><Network channel={row.channel}/></span><strong>{row.channel}</strong><span>· {row.account} · {row.format}</span></span><b className="pub-chip" data-tone={row.tone}>{row.label}</b></header>
   <Carousel items={media} label={row.channel+' media'}/>
+  <div className="pub-package-text">
   <dl className="pub-facts">
    <div><dt>Publish</dt><dd>{planDate(row.at)} Bangkok · {row.autoPublish?'Auto-publish':'Manual'}</dd></div>
    <div><dt>Caption</dt><dd className="pub-caption">{row.caption||'—'}</dd></div>
@@ -51,5 +52,6 @@ function PackageRow({row,media,cta}:{row:PlanRow;media:Parameters<typeof Carouse
    <div><dt>Required tasks</dt><dd>{row.progress.done}/{row.progress.total} completed{tasks.length>0&&' · open: '+tasks.map(t=>t.label+(t.owner?' ('+t.owner+')':'')).join(', ')}</dd></div>
   </dl>
   <ul className="pub-checks" aria-label={'Checks for '+row.channel}>{checks.map(c=><li key={c.id} data-ok={c.ok}>{c.ok?<Check size={14} aria-label="Passed"/>:c.id==='daily'||c.id==='overlap'?<AlertTriangle size={14} aria-label="Conflict"/>:<CircleDashed size={14} aria-label="Not passed"/>}<span>{c.label}{c.detail&&<small> · {c.detail}</small>}</span></li>)}</ul>
+  </div>
  </section>;
 }
