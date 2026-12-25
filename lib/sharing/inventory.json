@@ -3163,10 +3163,6 @@
       "kind": "API"
     },
     {
-      "file": "app/api/sales-pipeline/route.ts",
-      "kind": "API"
-    },
-    {
       "file": "app/api/shared-project/[token]/route.ts",
       "kind": "API"
     },

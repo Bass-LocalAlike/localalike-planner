@@ -4,16 +4,15 @@ import {taskList,taskResponsibilities} from '@/lib/assignments/task-store';
 import {requestContext} from '@/lib/assignments/request-context';
 import {executionWork} from './execution';
 import {GET as studio} from '@/app/api/studio/route';
-import {GET as master} from '@/app/api/sales-master/route';
+import {salesWork} from '@/lib/website/sales-work';
 import {pageAccess} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import type {TeamIdentity} from '@/lib/team-directory';
 import {isoDate,value,type Dataset} from '@/lib/studio/model';
-import type {MasterTable} from '@/lib/sales-master/model';
 import {COMPANY_MODULES,COMPANY_PATHS} from '@/lib/company/modules';
 import {companyRecords} from '@/lib/company/store';
 import {WORK_VIEWS} from './config';
-import {isTaskWork,marketingWork,masterWork,personalWork,uniqueWork,workDate,type WorkItem,type WorkSource,type WorkFeed} from './model';
+import {isTaskWork,marketingWork,personalWork,uniqueWork,workDate,type WorkItem,type WorkSource,type WorkFeed} from './model';
 import type {PageKey} from '@/lib/page-permissions';
 import {approvalWork,readRequestsOrApprovals} from './requests-approvals';
 import type {ProfileId} from '@/lib/workforce/model';
@@ -75,7 +74,7 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
     if(!await permitted(c.key))return;
     await accept('company:'+key,c.title,async()=>(await companyRecords(key,email)).map(row=>{const start=workDate(row.fields.date||row.fields.startDate||row.fields.reviewDate||''),end=workDate(row.fields.endDate||'');return {key:'company:'+key+':'+row.id,kind:'company.'+key,label:c.title,department:companyDepartments[key],title:row.title,status:row.status,owner:row.fields.owner||row.fields.employee||'',start,end:start&&(end>=start?end:start)||'',source:{system:'Company',table:key,id:row.id,href:COMPANY_PATHS[key]+'?record='+encodeURIComponent(row.id)}};}));
    }));
-  }else{const s=masterSources[source];if(!s||!await permitted(s.permission))return;await accept(source,s.label,async()=>masterWork((await json<{tables:Record<string,MasterTable>}>(await master(new Request(root+'/api/sales-master?module='+s.module)))).tables as Record<string,MasterTable>,source as 'sales'|'itineraries'|'operations'|'projects'));}
+  }else{const s=masterSources[source];if(!s||!await permitted(s.permission))return;await accept(source,s.label,()=>salesWork(source as 'sales'|'itineraries'|'operations'|'projects'));}
  }));
  // AI tasks sit in the marketing timeline but belong on their agent's department hub (the same list staff use),
  // and on Marketing too when linked to a saved marketing record.

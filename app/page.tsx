@@ -24,7 +24,6 @@ import ItineraryBoard from "./sales-master/itinerary-board";
 import TripsBoard from "./operations/trips-board";
 import PaymentsBoard from "./finance/payments-board";
 import MarketingTracks from "./sales-master/marketing-tracks";
-import ItineraryPage from "./itinerary-page";
 import SurveysWorkspace from './surveys/surveys-workspace';
 import MarketingDirection from './marketing-direction/workspace';
 import LinksWorkspace from "./tools/links/links-workspace";
