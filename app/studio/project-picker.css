@@ -5,3 +5,7 @@
 .project-picker-subcategories button[aria-pressed="true"]{border-color:transparent;background:var(--accent);color:var(--accent-foreground)}
 .project-picker-subcategories button span{font-size:11px;font-variant-numeric:tabular-nums;color:inherit;opacity:.7}
 .project-picker-subcategories button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* Each project shows its status and dates; the popup's actions sit together at the end. */
+.project-picker-meta{display:grid;justify-items:end;gap:4px;flex:none;text-align:right}
+.project-picker-meta small{margin:0!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.project-picker-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}

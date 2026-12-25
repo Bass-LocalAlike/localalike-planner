@@ -16,3 +16,5 @@
 
 .project-category-new{display:flex;gap:6px;margin-top:6px}.project-category-new input{flex:1;min-width:0}.project-setup-grid label small{font-weight:400;color:var(--muted-foreground)}
 .project-category-row.is-sub{padding-left:20px}
+/* The project's category on its Overview: the same draft as Project setup, saved with the editor. Kinds show read-only. */
+.project-overview-category-slot{margin:0 0 14px}.project-overview-category-slot[hidden]{display:none}.project-overview-category{display:grid;gap:6px;max-width:360px;margin:0;font-size:13px;font-weight:500;color:var(--foreground)}.project-overview-category select{min-height:36px;padding:0 32px 0 12px;border:1px solid var(--input);border-radius:8px;background-color:var(--background);color:var(--foreground);font-size:14px}.project-overview-category span{font-size:14px;font-weight:400;color:var(--secondary-foreground)}
