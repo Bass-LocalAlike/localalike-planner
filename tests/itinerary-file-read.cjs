@@ -5,7 +5,7 @@ const mocks={'@/lib/shown-error':{shown:(e,f)=>(e&&e.message)||f||''},
  'cloudflare:workers':{env:{BUCKET:{async get(){assert.equal(checked,true,'Storage must open only after record authorization');opened++;return {body:new ReadableStream({start(c){c.enqueue(bytes);c.close();},cancel(){cancelled=true;}}),customMetadata:{itineraryId:metadataId},httpMetadata:{contentType:'application/pdf'}};}}}},
  '@/app/chatgpt-auth':{getChatGPTUser:async()=>signedIn?{email:'member@example.com'}:null},
  '@/lib/access':{getRole:async()=> 'project_staff',pageAccess:async()=>({view,edit:false})},
- '@/lib/sales-master/server':{callMaster:async input=>{assert.ok(input.sheets.includes('ITINERARY BOARD'));await Promise.resolve();checked=record;return {tables:{'ITINERARY BOARD':{rows:record?[{id:'I1'}]:[]}}};}},
+ '@/lib/website/itineraries':{itineraryExists:async id=>{await Promise.resolve();checked=record;return record&&id==='I1';}},
  '@/lib/platform/legacy-files':{legacyFileRedirect:()=>null},'next/server':{NextResponse:Response},
 };
 const moduleUnderTest={exports:{}};

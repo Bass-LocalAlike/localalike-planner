@@ -1,4 +1,6 @@
 -- Retire the old Sales pipeline data. PERMANENT: there is no undo. Not a migration; run once by hand.
+-- BEFORE RUNNING: in the Planner, open Sales Performance and Itinerary and use "Copy ... from the old store" on each,
+-- so sales targets and itinerary requests (with their history) are kept in D1. They are deleted below otherwise.
 -- Decided by the project owner on 2026-12-25 ("Delete permanently"; their own backup exists). The Planner's Sales
 -- list now runs on the website's own records (D1), and nothing writes to these tables any more.
 --

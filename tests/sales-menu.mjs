@@ -12,9 +12,9 @@ const {MENU_ITEMS,menuSections,sidebarSectionFor,futurePages}=load('app/navigati
 const plain=v=>JSON.parse(JSON.stringify(v)); // values from another VM context
 const sales=plain(menuSections('sales',MENU_ITEMS).map(b=>[b.label,b.items.map(i=>i.page)]));
 assert.deepEqual(sales,[
- ['',['Sales Overview','Sales Work Hub']],
+ ['',['Sales Overview','Sales Performance','Sales Work Hub']],
  ['Customers',['Sales Pipeline','Bookings','Sales Payments','Customer Chats','Product Orders','Customers & Contacts']],
- ['Trip Manager',['Proposals & Quotations','Operation']],
+ ['Trip Manager',['Proposals & Quotations','Itinerary','Operation']],
  ['Product Manager',['Local Aroi Products','Local Alot Products']],
 ]);
 assert.equal(MENU_ITEMS.find(i=>i.page==='Sales Pipeline').label,'New trips & requests');
