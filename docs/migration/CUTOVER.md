@@ -15,8 +15,9 @@ Each was a Workers Builds candidate, staged at 0%, compared with live through `w
 | #559 | Booking popup styled inside the popup (main `46198d7`) | `dcf5540e-8286-4ea8-92eb-5850ed65f4cc` | `564c25fe-717f-4221-a407-c13b77316b62` |
 | #561 | Record a booking by hand; customer payment link and QR (`/pay/<token>`, new D1 table `website_pay_links`, created on first use) (main `bbe22a1`) | `ab546c6c-5e1f-417d-ad54-4911908e7dc4` | `dcf5540e-8286-4ea8-92eb-5850ed65f4cc` |
 | #563 + #564 | One publishing status everywhere and final approval recognised for media (main `c6d14f7`); Itinerary and Sales Performance on D1, back in the menus (main `71aebaa`; new D1 tables `itineraries`, `itinerary_events`, `sales_targets`, `sales_month_snapshots`, created on first use). One candidate, released after M305 published naturally (Instagram 18:30 Bangkok, postId 18379716661209245) | `14b5f141-ea34-4a3b-8b01-4b7014a58479` | `ab546c6c-5e1f-417d-ad54-4911908e7dc4` |
+| #566 | Booking workspace off the retired Sales store: old workspace and its unmounted pipeline page removed; the D1 booking popup also opens from `?booking=<order id>` (main `c7584d0`) | `cc88fbaa-be3c-4a2c-bc3a-74e33f0d2a39` | `14b5f141-ea34-4a3b-8b01-4b7014a58479` |
 
-Live after these: `14b5f141` (PRs #563 + #564). Rolling back leaves `website_pay_links` and the four Sales tables in D1 unused; open pay links then return 404, and Itinerary and Sales Performance read the old store again (the 4 itinerary requests and the targets copied on 25 Dec stay in D1).
+Live after these: `cc88fbaa` (PR #566); before it `14b5f141` (PRs #563 + #564). Rolling back leaves `website_pay_links` and the four Sales tables in D1 unused; open pay links then return 404, and Itinerary and Sales Performance read the old store again (the 4 itinerary requests and the targets copied on 25 Dec stay in D1).
 
 Publishing jobs across the #563 release: 73 before and after, same IDs, same scheduled times; the only status change is M305 ready → published by its own schedule. No job was created, cancelled, retried or rescheduled.
 
