@@ -14,3 +14,5 @@
 .sales-overview-tiles strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.sj-search{width:100%}}
 .sales-desk-tabs,.cm-brand-tabs{width:fit-content;max-width:100%}
+.sales-desk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sales-desk-head .sales-desk-tabs{margin-bottom:0}

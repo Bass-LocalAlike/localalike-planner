@@ -58,10 +58,13 @@ export function proxy(request: NextRequest) {
   // My trips has a plain address. The page itself is made by the website's API route, so the address is handed
   // to it here, and anyone who opens the old address in a tab is sent to the plain one.
   if (SITE_HOSTS.has(host) || LOCAL_HOSTS.has(host)) {
-    const plain = pathname === "/my-trips" ? "/api/site/requests" : pathname === "/my-trips/travellers" ? "/api/site/travellers" : "";
+    // A payment link (/pay/<link>) is shown by the website's payment route the same way.
+    const payLink = /^\/pay\/([A-Za-z0-9_-]{32})$/.exec(pathname)?.[1];
+    const plain = pathname === "/my-trips" ? "/api/site/requests" : pathname === "/my-trips/travellers" ? "/api/site/travellers" : payLink ? "/api/site/pay" : "";
     if (plain && (request.method === "GET" || request.method === "HEAD")) {
       const destination = request.nextUrl.clone();
       destination.pathname = plain;
+      if (payLink) destination.searchParams.set("t", payLink);
       const response = NextResponse.rewrite(destination);
       for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
       return response;

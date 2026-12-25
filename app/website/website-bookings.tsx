@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DialogTitle } from "@/components/ui/dialog";
 import RecordPopup from "@/app/studio/record-popup";
+import PaymentLink, { canTakePayment } from "./payment-link";
 import { Badge } from "@/components/ui/badge";
 import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
 import type { TravellerForm } from "@/lib/website/travellers";
@@ -154,6 +155,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
             {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
             {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
           </dl>
+          {canTakePayment(current) && <PaymentLink key={"link" + current.id} order={current} canEdit={canEdit}/>}
           {(current.payment === "paid" || current.payment === "review") && !!current.stripePaymentIntent && <Payment key={"p" + current.id} order={current.id}/>}
           {(current.payment === "paid" || current.payment === "review") && <Travellers key={current.id} order={current.id}/>}
           <fieldset disabled={!canEdit || saving} className="wm-form">

@@ -43,7 +43,7 @@
     "test:unified-project-ui": "node tests/unified-project-ui.mjs",
     "test:kpi-records-ui": "node tests/kpi-records-ui.mjs",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
-    "check:cloudflare": "npm run check && node tests/site-journey.cjs && node tests/api-guard.mjs && node tests/payment-modes.cjs && node tests/slug-move.cjs && node tests/marketing-request-reads.mjs && node tests/run-typescript-test.cjs tests/shown-error.mjs && node tests/studio-project-sharing.mjs && npm run build:cloudflare",
+    "check:cloudflare": "npm run check && node tests/site-journey.cjs && node tests/api-guard.mjs && node tests/payment-modes.cjs && node tests/payment-links.cjs && node tests/slug-move.cjs && node tests/marketing-request-reads.mjs && node tests/run-typescript-test.cjs tests/shown-error.mjs && node tests/studio-project-sharing.mjs && npm run build:cloudflare",
     "precheck:cloudflare": "node -e \"require('fs').mkdirSync('node_modules/.cache',{recursive:true})\""
   },
   "dependencies": {

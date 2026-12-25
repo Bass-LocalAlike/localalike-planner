@@ -7,6 +7,9 @@ import { listOrders, pageOrders, updateHandling, type Order } from "@/lib/websit
 import { paymentStatus } from "@/lib/website/payment-keys";
 import { readTravellers } from "@/lib/website/travellers";
 import { callStudio } from "@/lib/studio/server";
+import { bookableTrips, currentPayLink, notPayable, payLink, recordOrder, PAY_PATH } from "@/lib/website/pay-links";
+import { WEBSITE_ORIGIN } from "@/lib/website/hosts";
+import { today } from "@/lib/website/requests";
 import { mayCreateProjects, projectForOrder } from "@/lib/projects/trip-auto";
 
 const headers = { "Cache-Control": "no-store" };
@@ -19,6 +22,7 @@ async function access(edit: boolean) {
   if (edit && !page.edit) throw new ContentError("You can view bookings but not change them.", 403);
   return { user, canEdit: page.edit };
 }
+const payLinkView=(link:{token:string;createdAt:string;createdBy:string})=>({url:WEBSITE_ORIGIN+PAY_PATH+link.token,createdAt:link.createdAt,createdBy:link.createdBy});
 function failure(error: unknown) {
   const known = error instanceof ContentError;
   return NextResponse.json({ error: known ? error.message : error instanceof SyntaxError ? "Invalid booking request." : "Booking storage is unavailable. Try again." }, { status: known ? error.status : error instanceof SyntaxError ? 400 : 503, headers });
@@ -30,11 +34,15 @@ export async function GET(req: Request) {
     const query=new URL(req.url).searchParams, id=query.get("order");
     // Names, food and health notes are read one booking at a time, never with the list.
     if(query.has("travellers")) return NextResponse.json({travellers:await readTravellers(query.get("travellers")||"")},{headers});
+    // The trips a booking can be recorded for, with today's options and prices.
+    if(query.has("trips")) return NextResponse.json({trips:await bookableTrips()},{headers});
     const linked=async(orders:Order[])=>{const links=pipeline.view?await orderLinks(orders.map(o=>o.id)):{};return orders.map(o=>({...o,booking:links[o.id]}))};
     if(id){
       const [order]=await linked(await listOrders(1,id));
       if(!order) throw new ContentError("This booking was not found.",404);
-      return NextResponse.json({order},{headers});
+      // An unpaid booking shows its open payment link, so the same QR code can be shown again.
+      const link=notPayable(order,today())?null:await currentPayLink(order.id);
+      return NextResponse.json({order,payLink:link&&payLinkView(link)},{headers});
     }
     const list=await pageOrders({filter:query.get("filter")||"all",q:query.get("q")||"",page:Number(query.get("page"))||0});
     const [orders,setup,role]=await Promise.all([linked(list.orders),paymentStatus(),getRole(user.email)]);
@@ -50,6 +58,10 @@ export async function POST(request: Request) {
     const text = await request.text();
     if (text.length > 8000) throw new ContentError("Request is too large.", 413);
     const body=JSON.parse(text)
+    // A booking taken by the team: it waits for payment, then follows the same flow as a website booking.
+    if(body.action==="record") return NextResponse.json({order:await recordOrder(user.email,body)},{headers});
+    // The customer's payment link. fresh: replace it, so a QR code shown before stops working.
+    if(body.action==="pay-link") return NextResponse.json({payLink:payLinkView(await payLink(user.email,body.id,body.fresh===true))},{headers});
     if(body.action==="accept"){
       if(!(await pageAccess(user.email,"sales.pipeline")).edit)throw new ContentError("Pipeline edit access required.",403)
       const booking=await acceptOrder(user.email,body.id)
