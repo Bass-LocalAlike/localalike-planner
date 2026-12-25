@@ -8,6 +8,7 @@ import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/list-pager";
 import { communityPhoto } from "@/lib/website/photo";
 import type { Lead } from "@/lib/website/requests";
+import { ownerName } from "@/lib/website/journey-model";
 import { Button } from "@/components/ui/button";
 type Library = { name: string; images: string[] };
 const path = "/api/website/requests";
@@ -58,7 +59,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
               : l.share
                 ? "Shared"
                 : l.booking
-                  ? "Pipeline"
+                  ? "Taken"
                   : "New"}
           </summary>
           <p>
@@ -66,7 +67,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
             {l.kind === "interest" && `· ${l.people} / ${l.minimum} interested`}
           </p>
           <p>{l.note}</p>
-          {l.booking && <a className="la-web-source" href={"/pipeline?booking="+encodeURIComponent(l.booking)}>Open booking · {l.booking}</a>}
+          {l.booking && <span className="la-web-source">Taken by {ownerName(l.booking)}</span>}
           {l.order_id && <a className="la-web-source" href={"/bookings?order="+encodeURIComponent(l.order_id)}>Check order</a>}
           {l.share && (
             <p>
@@ -122,7 +123,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
               <input type="hidden" name="revision" value={l.revision} />
               {!l.booking && (
                 <Button type="submit" formNoValidate value="accept" disabled={busy}>
-                  Add to Sales pipeline
+                  Take it
                 </Button>
               )}
               {!l.confirmed && (

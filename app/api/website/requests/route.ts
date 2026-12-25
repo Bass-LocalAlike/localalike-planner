@@ -1,6 +1,5 @@
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { pageAccess, getRole } from "@/lib/access";
-import { callMaster } from "@/lib/sales-master/server";
+import { pageAccess } from "@/lib/access";
 import { callStudio } from "@/lib/studio/server";
 import { mayCreateProjects, projectForRequest } from "@/lib/projects/trip-auto";
 import { publicSite } from "@/lib/website/store";
@@ -67,39 +66,16 @@ export async function POST(req: Request) {
   if (v("action")==="accept" && l.booking) return reply({ok:true});
   if (!["accept","publish","draft"].includes(v("action"))) return reply({},400);
   if (v("action") === "accept" && !l.booking) {
-    const clean = (s: string) => s.replace(/^[=+@-]/, "'$&");
-    const result = await callMaster({
-      action: "booking.save",
-      module: "pipeline",
-      actor: user.email,
-      role: await getRole(user.email),
-      requestId: "website-" + l.id,
-      changes: {
-        "Project / Inquiry": clean(l.title),
-        Client: clean(l.name),
-        Status: "Pipeline: New",
-        "Travel Start": l.day,
-        Notes: [
-          "Website " + l.kind + " · " + l.id,
-          l.guests + " travellers",
-          l.email,
-          l.phone,
-          ...(l.slug.startsWith("group-")?[l.slug,"Estimate THB "+l.amount/100]:[]),
-          l.note,
-        ].join(" · "),
-      },
-    });
-    const id = (result.item as { id?: string })?.id;
-    if (!id)
-      return reply({ error: "Check the pipeline before retrying." }, 409);
+    // Taking a request records who owns it. The old Sales pipeline is retired, so nothing is written there.
     await db
       .prepare(
         "UPDATE website_requests SET booking=?,revision=revision+1 WHERE id=? AND booking=''",
       )
-      .bind(id, l.id)
+      .bind(user.email, l.id)
       .run();
     // A private tour request gets its proposal Project (switch on). Never blocks the Sales booking.
-    const project = l.kind !== "private" ? null : !(await mayCreateProjects(user.email)) ? { skipped: "Your account cannot create Projects, so none was created." }
+    // Corporate, school and agency requests follow the private tour flow too.
+    const project = !["private", "corporate"].includes(l.kind) ? null : !(await mayCreateProjects(user.email)) ? { skipped: "Your account cannot create Projects, so none was created." }
       : await projectForRequest({ id: l.id, title: l.title, name: l.name, day: l.day, guests: l.guests }, user.email, (b) => callStudio(b, 1));
     return reply({ ok: true, project });
   }

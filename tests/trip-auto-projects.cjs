@@ -59,7 +59,7 @@ const ME='admin@example.test';
  // ---- Wiring ----
  const orders=fs.readFileSync('app/api/website/orders/route.ts','utf8'),requests=fs.readFileSync('app/api/website/requests/route.ts','utf8'),links=fs.readFileSync('app/api/trip-links/route.ts','utf8');
  assert.match(orders,/const booking=await acceptOrder\(user\.email,body\.id\)[\s\S]*mayCreateProjects\(user\.email\)[\s\S]*projectForOrder\(/,'the order Project follows the Sales booking, for people who may create Projects');
- assert.match(requests,/l\.kind !== "private" \? null : !\(await mayCreateProjects\(user\.email\)\)[\s\S]*projectForRequest\(/,'only private requests get a proposal Project');
+ assert.match(requests,/!\["private", "corporate"\]\.includes\(l\.kind\) \? null : !\(await mayCreateProjects\(user\.email\)\)[\s\S]*projectForRequest\(/,'only private and business requests get a proposal Project');
  assert.doesNotMatch(fs.readFileSync('lib/website/orders.ts','utf8'),/trip-auto|projectFor/,'payments never create Projects');
  assert.doesNotMatch(fs.readFileSync('app/api/site/requests/route.ts','utf8'),/trip-auto|projectFor/,'public forms never create Projects');
  assert.match(links,/case "setAutoSetting": \{\s*if \(!\(await pageAccess\(actor, "workspace\.projects"\)\)\.edit\) return refuse/,'switches need organisation project edit access');

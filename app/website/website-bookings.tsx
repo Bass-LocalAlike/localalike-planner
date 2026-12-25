@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
 import type { TravellerForm } from "@/lib/website/travellers";
 import { EXTRAS } from "@/lib/website/extras";
+import { ownerName } from "@/lib/website/journey-model";
 
 const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
@@ -75,9 +76,9 @@ export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean
     try{
       const r=await fetch("/api/website/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"accept",id})})
       const data=await r.json() as {error?:string,booking?:string,project?:ProjectResult}
-      if(!r.ok || !data.booking)throw Error(data.error||"Check the pipeline before retrying.")
+      if(!r.ok || !data.booking)throw Error(data.error||"Reload and try again.")
       setPicked(o=>o?.id===id?{...o,booking:data.booking}:o);reload();showProjectResult(data.project)
-    }catch(e){toast.error(e instanceof Error?e.message:"Check the pipeline before retrying.")}
+    }catch(e){toast.error(e instanceof Error?e.message:"Reload and try again.")}
     finally{setSaving(false)}
   }
   const [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open"), q = useSettled(search.trim());
@@ -135,7 +136,7 @@ export default function WebsiteBookings({sales=false,onPayments}:{sales?:boolean
           <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={() => { if (!dirty || window.confirm("Discard the changes you have not saved?")) setPicked(null); }}><ArrowLeft/> All bookings</Button><div><h2>{current.customerName || "Name not given yet"}</h2><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
-          {current.booking?<a className="la-web-source" href={"/pipeline?booking="+encodeURIComponent(current.booking)}>Open Sales booking · {current.booking}</a>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Add paid order to pipeline</Button>}
+          {current.booking?<span className="la-web-source">Taken by {ownerName(current.booking)}</span>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Take it</Button>}
           <dl className="wm-facts">
             <div><dt>Source</dt><dd><WebsiteSource label="Website · Order"/></dd></div><div><dt>Trip</dt><dd>{["corporate","private"].includes(current.tripSlug)?current.tripTitle:<a href={`/site/trips/p/${current.tripSlug}` } target="_blank" rel="noreferrer">{current.tripTitle}</a>}</dd></div>
             <div><dt>Option</dt><dd>{current.optionLabel || "-"}</dd></div>
