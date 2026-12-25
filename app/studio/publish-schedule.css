@@ -106,3 +106,7 @@
 :is(.pub-frame button,.pub-order button):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 @media (max-width:720px){.pub-package-row{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'media' 'text'}}
 @media (max-width:640px){.pub-facts>div{grid-template-columns:1fr;gap:2px}.pub-frame,.pub-frame :is(img,video){max-height:320px}}
+
+/* The publishing schedule sits inside the final content card: one place for destinations, times and status. */
+.task-final-body{grid-column:1/-1;width:100%;margin-top:12px}
+.task-final-body>*{margin:0}
