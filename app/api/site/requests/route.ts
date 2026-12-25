@@ -198,8 +198,10 @@ export async function POST(req: NextRequest) {
           id,
           { slug: l.slug || l.kind, title: l.title },
           {
-            quantity: 1,
-            unitAmount: l.amount,
+            // The booking holds the real group size, so seats, Operations and reports count people. The total stays
+            // exactly the quoted amount; Stripe is charged that one total (below).
+            quantity: Math.max(1, Number(l.guests) || 1),
+            unitAmount: Math.round(l.amount / Math.max(1, Number(l.guests) || 1)),
             amount: l.amount,
             currency: "thb",
             travelDate: l.day,

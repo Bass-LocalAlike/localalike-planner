@@ -152,7 +152,7 @@ export async function retireProfile(profile: string) {
 
 /** `past`: travelled, cancelled or not paid. These come after the trips still ahead. */
 export type TravellerTrip =
-  | { source: "request"; past: boolean; lead: Lead; people: number; payment: string; sent: boolean }
+  | { source: "request"; past: boolean; lead: Lead; people: number; payment: string; handling: string; sent: boolean }
   | { source: "order"; past: boolean; order: Pick<Order, "id" | "createdAt" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling" | "customerName" | "customerEmail" | "customerPhone"> & { sent?: number; own?: number } };
 const MINE = `WITH mine AS (
   SELECT 'request' AS source,id,day,created,CASE WHEN day>=?2 AND kind NOT LIKE 'cancelled-%' THEN 1 ELSE 0 END AS ahead FROM website_requests WHERE profile=?1
@@ -202,12 +202,13 @@ async function fill(profile: string, rows: Mine[]) {
   const leads = asked.length ? (await db.prepare(`SELECT r.id,r.kind,r.slug,r.day,r.guests,r.minimum,r.name,r.email,r.phone,r.created,r.title,r.images,r.amount,r.share,r.confirmed,r.revision,r.order_id,
     CASE WHEN r.kind='interest' THEN (SELECT sum(o.guests) FROM website_requests o WHERE o.kind='interest' AND o.slug=r.slug AND o.day=r.day) ELSE r.guests END AS people,
     coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment,
-    EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=r.order_id) AS sent FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead & { sent: number }>()).results : [];
+    coalesce((SELECT handling FROM website_orders w WHERE w.id=r.order_id),'') AS handling,
+    EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=r.order_id) AS sent FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead & { sent: number; handling: string }>()).results : [];
   const orders = paid.length ? (await db.prepare(`SELECT id,created_at AS createdAt,customer_name AS customerName,customer_email AS customerEmail,customer_phone AS customerPhone,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent,EXISTS(SELECT 1 FROM website_order_profiles p WHERE p.order_id=website_orders.id AND p.profile=? AND p.claimed=0) AS own FROM website_orders WHERE id IN (${marks(paid)})`).bind(profile, ...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
   return rows.flatMap((row): TravellerTrip[] => {
     const past = !row.ahead;
     if (row.source === "order") { const order = orders.find((o) => o.id === row.id); return order ? [{ source: "order", past, order }] : []; }
     const lead = leads.find((l) => l.id === row.id);
-    return lead ? [{ source: "request", past, lead, people: Number(lead.people), payment: lead.payment || "", sent: !!lead.sent }] : [];
+    return lead ? [{ source: "request", past, lead, people: Number(lead.people), payment: lead.payment || "", handling: lead.handling || "", sent: !!lead.sent }] : [];
   });
 }

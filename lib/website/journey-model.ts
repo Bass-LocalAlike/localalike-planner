@@ -32,9 +32,15 @@ function orderRow(o: JourneyOrder, flow: Flow, today: string): JourneyRow {
   const steps = FLOWS[flow].steps, at = (name: string) => steps.indexOf(name);
   const date = o.travel_date, owner = ownerName(o.owner);
   let step = at("Pay"), next = "Waiting for the customer to pay.", done = false, action: Action | undefined;
-  if (o.payment === "review") next = "Stripe reported a different amount. Check it in Stripe before confirming.";
+  if (o.handling === "cancelled") { next = "Cancelled after the customer paid. Refund the payment in Stripe, then tell the customer."; done = !!date && addDays(date, FEEDBACK_DAYS) < today; }
+  else if (o.payment === "review") next = "Stripe reported a different amount. Check it in Stripe before confirming.";
+  else if (o.payment === "failed" || o.payment === "expired") {
+    done = !!date && date < today;
+    next = done ? "The payment never went through and the date has passed." : "The payment did not go through. Remind the customer to pay again from My trips.";
+  }
   else if (o.payment === "paid") {
-    if (!date || date >= today) {
+    if (date === today) { step = at("Travel"); next = "Travelling today. Keep your phone on for the guide and the customers."; }
+    else if (!date || date > today) {
       step = at("Travel");
       next = !o.owner ? "Paid. Take it, then confirm the trip with the customer."
         : o.handling !== "confirmed" ? "Paid. Confirm the details with the customer, then set the booking's Follow-up to Confirmed."
@@ -88,8 +94,12 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
 
   // Bookings, in whichever flow they came from.
   for (const o of orders) {
-    if (o.handling === "cancelled" || !["pending", "paid", "review"].includes(o.payment)) continue;
     const source = fromRequest.get(o.id);
+    // A cancelled booking stays only while money may be owed back; a failed payment stays when it came from a
+    // request the customer confirmed, because that booking is still wanted. Abandoned checkouts do not.
+    const keep = o.handling === "cancelled" ? ["paid", "review"].includes(o.payment)
+      : ["pending", "paid", "review"].includes(o.payment) || (!!source && ["failed", "expired"].includes(o.payment));
+    if (!keep) continue;
     const flow: Flow = source ? (source.kind.replace("cancelled-", "") === "interest" ? "join" : "private")
       : types[o.trip_slug] === "join" ? "join" : ["private", "corporate"].includes(o.trip_slug) || types[o.trip_slug] === "private" ? "private" : "standard";
     rows.push(orderRow(o, flow, today));
@@ -104,7 +114,7 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
     insight: {
       paidThisMonth: paid.reduce((sum, o) => sum + o.amount, 0), travellersThisMonth: paid.reduce((sum, o) => sum + o.quantity, 0),
       waiting: active.filter((r) => r.action === "take-request" || r.action === "take-order").length,
-      startingSoon: active.filter((r) => r.orderId && r.date >= today && r.date <= soon).length,
+      startingSoon: active.filter((r) => r.orderId && FLOWS[r.flow].steps[r.step] === "Travel" && r.date >= today && r.date <= soon).length,
     },
   };
 }
