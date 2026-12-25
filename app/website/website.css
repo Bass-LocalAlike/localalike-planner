@@ -204,3 +204,23 @@
 .wm-booking-popup .wm-editor-head{padding-right:104px;border-radius:0}
 .wm-booking-popup .wm-editor>:not(.wm-editor-head){margin-inline:20px}
 .wm-booking-popup .wm-editor>.wm-facts{margin-bottom:0}
+/* Payment link of an unpaid booking: the QR code beside the link and its actions. */
+.wm-pay-link{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--muted)}
+.wm-pay-link h3{margin:0;font-size:14px;font-weight:600}
+.wm-pay-body{display:flex;gap:16px;align-items:flex-start}
+.wm-pay-qr{flex:none;width:168px;height:168px;padding:8px;border-radius:10px;background:#fff}
+.wm-pay-qr svg{display:block;width:100%;height:100%}
+.wm-pay-text{display:flex;flex-direction:column;gap:8px;min-width:0}
+.wm-pay-url{display:block;padding:6px 8px;border-radius:6px;background:var(--background);font-size:12px;overflow-wrap:anywhere}
+.wm-pay-actions{display:flex;flex-wrap:wrap;gap:6px}
+.wm-pay-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+@media(max-width:560px){.wm-pay-body{flex-direction:column}.wm-pay-qr{width:200px;height:200px}}
+/* Recording a booking by hand: the trip price, an optional different total, and the actions. */
+.wm-booking-popup .wm-form{display:flex;flex-direction:column;gap:14px}
+.wm-record-total{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--muted)}
+.wm-record-total p{display:flex;align-items:baseline;gap:10px;margin:0}
+.wm-record-total p span{font-size:13px;color:var(--muted-foreground)}
+.wm-record-total p strong{font-size:18px;font-variant-numeric:tabular-nums}
+.wm-record-total p small{font-size:12px;color:var(--muted-foreground)}
+.wm-check{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.wm-record-actions{display:flex;justify-content:flex-end;gap:8px}

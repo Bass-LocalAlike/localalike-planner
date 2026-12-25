@@ -1,8 +1,11 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {Plus} from 'lucide-react';
+import {Button} from '@/components/ui/button';
 import JourneyBoard from './journey-board';
 import WebsiteBookings from '../website/website-bookings';
 import WebsiteRequests from '../pipeline/website-requests';
+import RecordBooking from './record-booking';
 import '../website/website.css';
 import './journey-board.css';
 import './sales-desk.css';
@@ -15,7 +18,9 @@ const PATH_TAB:Record<string,DeskPage>={'/pipeline':'Sales Pipeline','/bookings'
 const orderOf=()=>typeof window==='undefined'?'':new URLSearchParams(location.search).get('order')||'';
 
 export default function SalesDesk({page,canView,onNavigate,onTourOperation}:{page:DeskPage;canView:(page:string)=>boolean;onNavigate:(page:DeskPage,search?:string)=>void;onTourOperation?:()=>void}){
- const [order,setOrder]=useState(orderOf);
+ const [order,setOrder]=useState(orderOf),[recording,setRecording]=useState(false),[turn,setTurn]=useState(0);
+ /** A recorded booking opens on the Bookings tab, ready for its payment QR; the list reads again so it shows there. */
+ function recorded(id:string){setRecording(false);setTurn(t=>t+1);onNavigate('Bookings','?order='+encodeURIComponent(id));setOrder(id);}
  // Back and forward keep the open booking in step with the address.
  useEffect(()=>{const sync=()=>setOrder(orderOf());window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync);},[]);
  /** A row's link opens its tab here, and a booking opens in a popup over the list: no page change. */
@@ -26,10 +31,12 @@ export default function SalesDesk({page,canView,onNavigate,onTourOperation}:{pag
   onNavigate(tab,id?'?order='+encodeURIComponent(id):'');setOrder(id);
  }
  return <section className="website-manager sales-desk">
-  <div className="wm-tabs sales-desk-tabs" role="tablist" aria-label="Customers and trips">{DESK_TABS.filter(([id])=>canView(id)).map(([id,label])=><button key={id} role="tab" aria-selected={page===id} className={page===id?'active':''} onClick={()=>{if(page!==id){setOrder('');onNavigate(id);}}}>{label}</button>)}</div>
-  {page==='Sales Pipeline'&&<JourneyBoard key="requests" stage="requests" onOpen={open}/>}
+  <div className="sales-desk-head"><div className="wm-tabs sales-desk-tabs" role="tablist" aria-label="Customers and trips">{DESK_TABS.filter(([id])=>canView(id)).map(([id,label])=><button key={id} role="tab" aria-selected={page===id} className={page===id?'active':''} onClick={()=>{if(page!==id){setOrder('');onNavigate(id);}}}>{label}</button>)}</div>
+   {page!=='Proposals & Quotations'&&canView('Bookings')&&<Button size="sm" onClick={()=>setRecording(true)}><Plus/> Record a booking</Button>}</div>
+  {recording&&<RecordBooking onClose={()=>setRecording(false)} onRecorded={recorded}/>}
+  {page==='Sales Pipeline'&&<JourneyBoard key={'requests'+turn} stage="requests" onOpen={open}/>}
   {page==='Bookings'&&<>
-   <JourneyBoard key="bookings" stage="bookings" onOpen={open}/>
+   <JourneyBoard key={'bookings'+turn} stage="bookings" onOpen={open}/>
    {onTourOperation&&<p className="wm-hint sales-desk-next">Paid trips are prepared in <button type="button" className="sales-desk-link" onClick={onTourOperation}>Tour Operation</button>.</p>}
    <WebsiteBookings sales popupOnly order={order||undefined} onClose={()=>setOrder('')}/>
   </>}

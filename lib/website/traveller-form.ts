@@ -1,5 +1,5 @@
 // The page a customer sees straight after paying: who is travelling. Pure rendering.
-import { dayLabel, esc, icon, layout, optionText, words, type RenderContext } from "./render";
+import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, layout, optionText, words, type RenderContext } from "./render";
 import { extrasField } from "./sections";
 import { MAX_TRAVELLERS, travellerCount, type Person, type TravellerForm, type TravellerLink, type TravellerOrder } from "./travellers";
 
@@ -10,7 +10,15 @@ export type TravellerNotice = "saved" | "deleted" | "invalid" | "link-off" | "li
 /** The owner's group links: who sent their own details, and a link made just now (shown once). */
 export type GroupLinks = { list: TravellerLink[]; names: { link: string; name: string }[]; fresh?: string };
 
-export function renderTravellerForm(ctx: RenderContext, order: TravellerOrder, data: { form: TravellerForm | null; stored: boolean; notice: TravellerNotice; locked?: boolean; group?: GroupLinks }) {
+/**
+ * Someone who paid by a link from the team has no account yet. Signing in moves this booking into their
+ * Google account, so it is in My trips on any device, and reminders, the review request and member offers reach them.
+ */
+function keepTrip(ctx: RenderContext, lang: string) {
+  const t = (en: string, th: string) => ctx.thai ? th : en;
+  return `<section class="panel my-google keep-trip"><div><h2>${t("Keep this trip in your account", "เก็บทริปนี้ไว้ในบัญชีของคุณ")}</h2><p>${t("Sign in with Google to see this booking in My trips on any device, and to get trip reminders, a review request after your trip and member offers.", "เข้าสู่ระบบด้วย Google เพื่อดูการจองนี้ในทริปของฉันได้ทุกอุปกรณ์ และรับการแจ้งเตือนทริป คำขอรีวิวหลังเดินทาง และสิทธิพิเศษสำหรับสมาชิก")} ${googlePolicy(ctx)}</p></div><form method="post" action="/api/site/requests"><input type="hidden" name="action" value="google"><input type="hidden" name="lang" value="${esc(lang)}"><button class="btn google-button">${GOOGLE_MARK}<span>${t("Sign in with Google", "เข้าสู่ระบบด้วย Google")}</span></button></form></section>`;
+}
+export function renderTravellerForm(ctx: RenderContext, order: TravellerOrder, data: { form: TravellerForm | null; stored: boolean; notice: TravellerNotice; locked?: boolean; group?: GroupLinks; signIn?: boolean }) {
   const lang = ctx.lang || "en", later = "/my-trips" + (lang === "en" ? "" : "?lang=" + lang), { form } = data;
   const blank: Person = { first: "", last: "", diet: "", health: "" };
   const joined = data.group?.names.length || 0;
@@ -22,7 +30,7 @@ ${field("Dietary restrictions or food allergies (if any)", `<input name="diet" m
   const hidden = `<input type="hidden" name="lang" value="${esc(lang)}"><input type="hidden" name="order" value="${esc(order.id)}">`;
   const notice = data.notice === "saved" ? "Traveller details received. You can change them until the day before the trip." : data.notice === "deleted" ? "Traveller details deleted." : data.notice === "invalid" ? "Check the names, email and phone number, and tick the agreement." : data.notice === "link-off" ? (ctx.thai ? "ปิดลิงก์แล้ว และลบข้อมูลที่ผู้เดินทางคนนั้นส่งมา" : "Link closed. What that traveller sent has been removed.") : data.notice === "link-full" ? (ctx.thai ? "การจองนี้มีลิงก์ครบจำนวนสูงสุดแล้ว" : "This booking already has the most links it can have.") : "";
   const first = !data.stored && !data.notice;
-  const body = `<header class="page-head my-head">${first ? `<p class="travellers-done">${icon("shield")}<span>${order.payment === "paid" ? "Payment received. One more step:" : "We are confirming your payment. You can fill this in now:"}</span></p>` : ""}<h1>Traveller details</h1><p>Your guide and the travel insurance need these details before the trip.</p></header>
+  const body = `<header class="page-head my-head">${first ? `<p class="travellers-done">${icon("shield")}<span>${order.payment === "paid" ? "Payment received. One more step:" : "We are confirming your payment. You can fill this in now:"}</span></p>` : ""}<h1>Traveller details</h1><p>Your guide and the travel insurance need these details before the trip.</p></header>${data.signIn ? keepTrip(ctx, lang) : ""}
 ${notice ? `<p class="notice${data.notice === "invalid" ? " notice-bad" : ""}" role="status">${notice}</p>` : ""}
 <div class="travellers"><aside class="panel travellers-trip"><h2>${esc(order.title)}</h2><dl><div><dt>วันเดินทาง</dt><dd>${esc(dayLabel(order.day, lang))}</dd></div>${order.option ? `<div><dt>ตัวเลือก</dt><dd>${esc(optionText(order.option, lang))}</dd></div>` : ""}<div><dt>${ctx.thai ? "หมายเลขการจอง" : "Booking number"}</dt><dd>${esc(order.id)}</dd></div></dl>${data.group ? groupPanel(ctx, order, data.group, hidden) : ""}</aside>
 ${data.locked ? `<div class="panel travellers-form"><p class="notice">Traveller details were already sent for this booking. Only the person who made the booking can change them.</p><p>To change a name, or food and health details, sign in with the account that made the booking, or contact us and we will update them for you.</p><div class="btn-row"><a class="btn btn-brand" href="${later}">My trips</a><a class="btn btn-soft" href="${ctx.base}/contact${lang === "en" ? "" : "?lang=" + lang}">Contact us</a></div></div></div>` : `<form method="post" action="${TRAVELLERS_POST}" class="travellers-form">${hidden}

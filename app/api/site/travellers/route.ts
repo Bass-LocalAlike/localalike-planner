@@ -4,7 +4,8 @@ import { resolveLanguage } from "@/lib/website/language";
 import { ContentError } from "@/lib/website/model";
 import { privateHeaders, today } from "@/lib/website/requests";
 import { publicSite } from "@/lib/website/store";
-import { travellerOf } from "@/lib/website/traveller";
+import { travellerAccount, travellerOf } from "@/lib/website/traveller";
+import { googleLoginReady } from "@/lib/website/google-login";
 import { TRAVELLERS, renderJoinClosed, renderTravellerForm, renderTravellerJoin, type GroupLinks, type JoinNotice, type TravellerNotice } from "@/lib/website/traveller-form";
 import { MAX_TRAVELLERS, createTravellerLink, deleteTravellers, linkOrder, linkToken, linkedNames, ownerView, readTravellers, revokeTravellerLink, saveLinkedPerson, saveTravellers, travellerLinks, travellerOrder, travellersOpen, typedTravellers, validatePerson, validateTravellers, withLinked, type Person, type TravellerForm, type TravellerOrder } from "@/lib/website/travellers";
 
@@ -21,13 +22,13 @@ async function context(request: Request, lang: string | null, queryBase: string)
   return { site, base: baseOf(request), today: today(), indexable: false, origin: url.origin, lang: code, thai: code === "th", queryBase };
 }
 async function show(request: Request, order: TravellerOrder, lang: string | null, notice: TravellerNotice, typed?: TravellerForm, fresh?: string) {
-  const [ctx, saved] = await Promise.all([context(request, lang, new URLSearchParams({ order: order.id }).toString()), readTravellers(order.id)]);
+  const [ctx, saved, account] = await Promise.all([context(request, lang, new URLSearchParams({ order: order.id }).toString()), readTravellers(order.id), googleLoginReady() ? travellerAccount(travellerOf(request)).catch(() => undefined) : undefined]);
   // Group links belong to the one who made the booking; a booking added with its number and email gets none.
   const group: GroupLinks | undefined = order.claimed ? undefined : { list: await travellerLinks(order.id), names: linkedNames(saved), fresh: fresh && `${ctx.origin}${ctx.base}${TRAVELLERS}?join=${fresh}` };
   const page = renderTravellerForm(ctx,
     // A booking added with its number and email can be filled in, but what was sent before is not shown there.
     // The owner sees travellers' own entries by name only, never their food or health notes.
-    order, { form: typed || (order.claimed ? null : ownerView(saved)), stored: !!saved?.people.some((p) => !p.link), notice, locked: !!order.claimed && !!saved, group },
+    order, { form: typed || (order.claimed ? null : ownerView(saved)), stored: !!saved?.people.some((p) => !p.link), notice, locked: !!order.claimed && !!saved, group, signIn: account === null },
   );
   return html(page, notice === "invalid" ? 400 : 200);
 }
