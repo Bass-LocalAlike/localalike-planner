@@ -6,10 +6,9 @@ import {readTask} from './task-store';
 import {teamDepartmentsFor} from '@/lib/work/team';
 import {executionWork} from '@/lib/work/execution';
 import {GET as studio} from '@/app/api/studio/route';
-import {GET as master} from '@/app/api/sales-master/route';
-import {marketingWork,masterWork,finishedWork,type WorkItem} from '@/lib/work/model';
+import {salesWork} from '@/lib/website/sales-work';
+import {marketingWork,finishedWork,type WorkItem} from '@/lib/work/model';
 import type {Dataset} from '@/lib/studio/model';
-import type {MasterTable} from '@/lib/sales-master/model';
 import {pageAccess} from '@/lib/access';
 import {scheduleInput,nextFollowup,reconcileFollowup,type Followup} from './followup-policy';
 import type {WorkDatabase} from './database-types';
@@ -30,7 +29,7 @@ export async function referenceWork(ref:string,email:string,cache:ReferenceCache
  if(ref.startsWith('work.task:'))return executionWork(await readTask(ref.slice(10),actor,await context(),await team()));
  if(ref.startsWith('request:')){const id=ref.slice(8),request=await readRequest(id,requestAuthority(await context())),db=await database(),linked=await db.prepare('SELECT id FROM execution_tasks WHERE request_id=?').bind(id).first<{id:string}>();if(linked)return executionWork(await readTask(linked.id,actor,await context(),await team()));return {key:ref,kind:'work.request',label:'Assignment request',title:request.brief.outcome,status:request.state,department:request.origin.receivingDepartment,owner:request.acceptance?.ownerEmail||'',ownerEmail:request.acceptance?.ownerEmail,start:request.acceptance?.agreedDate||request.brief.requestedDate,end:request.acceptance?.agreedDate||request.brief.requestedDate,origin:request.origin,requestId:id,source:{system:'Local Alike',table:'Requests',id,href:'/my-requests?request='+encodeURIComponent(id)}};}
  if(ref.startsWith('marketing:')){cache.marketing??=(async()=>{const response=await studio(new Request('https://planner.localalike.com/api/studio'));if(!response.ok)throw new RequestError('Original source access is unavailable.',404);return marketingWork(await response.json() as Dataset);})();const item=(await cache.marketing).find(i=>i.key===ref);if(item)return item;}
- else if(ref.startsWith('sales-master:')){const source=ref.includes('TASKS & FOLLOWUPS:')?'operations':ref.includes('TOUR OPERATIONS:')?'operations':ref.includes('ITINERARY BOARD:')?'itineraries':'sales',permission=source==='sales'?'sales.pipeline':'project.operation';if((await pageAccess(actor,permission)).view){const response=await master(new Request('https://planner.localalike.com/api/sales-master?module='+(source==='sales'?'pipeline':source==='itineraries'?'operationsItinerary':'operation')));if(response.ok){const item=masterWork((await response.json() as {tables:Record<string,MasterTable>}).tables,source).find(i=>i.key===ref);if(item)return item;}}}
+ else if(ref.startsWith('sales-master:')){const source=ref.includes('TASKS & FOLLOWUPS:')?'operations':ref.includes('TOUR OPERATIONS:')?'operations':ref.includes('ITINERARY BOARD:')?'itineraries':'sales',permission=source==='sales'?'sales.pipeline':'project.operation';if((await pageAccess(actor,permission)).view){cache.masters??=new Map();if(!cache.masters.has(source))cache.masters.set(source,salesWork(source as 'sales'|'itineraries'|'operations'));const item=(await cache.masters.get(source)!).find(i=>i.key===ref);if(item)return item;}}
  throw new RequestError('The original work record is unavailable for your account.',404);
 }
 export async function registerReference(db:WorkDatabase,ref:string,item:WorkItem){

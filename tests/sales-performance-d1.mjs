@@ -53,3 +53,14 @@ const booked=journeySources('bookings',journey,[ord({}),ord({id:'LA-261225-00000
 assert.deepEqual(booked.map(r=>[r.id,r.status]),[['LA-261225-0000000A','Paid'],['LA-261225-0000000B','Paid · in review']]);
 assert.equal(booked[0].href,'/bookings?order=LA-261225-0000000A');
 console.log('company sources from D1 ok');
+
+// Work items for the work feed, follow-ups and request sources come from the website's records, keyed as before.
+const {salesWorkItems}=await import('../lib/website/sales-work-model.ts');
+journey.rows[0].requestId='REQ1';
+const sales=salesWorkItems('sales',journey,[],{REQ1:'s@x.test'},'2026-12-25');
+assert.deepEqual(sales.map(i=>[i.key,i.status,i.source.href,i.ownerEmail]),[['sales-master:SALES PIPELINE:REQ1','Send a proposal','/pipeline?request=1','s@x.test'],['sales-master:SALES PIPELINE:o:2','Completed','/bookings?order=2',undefined]]);
+const tours=salesWorkItems('operations',journey,[ord({owner:'op@x.test'}),ord({id:'LA-261225-0000000E',travel_date:'2026-01-01'}),ord({id:'LA-261225-0000000C',payment:'pending'}),ord({id:'LA-261225-0000000D',handling:'cancelled'})],{},'2026-12-25');
+assert.deepEqual(tours.map(i=>[i.source.id,i.status,i.department]),[['LA-261225-0000000A','Paid','operations'],['LA-261225-0000000E','Completed','operations'],['LA-261225-0000000D','Cancelled','operations']]);
+assert.equal(tours[0].key,'sales-master:TOUR OPERATIONS:LA-261225-0000000A');assert.equal(tours[0].ownerEmail,'op@x.test');
+assert.equal(salesWorkItems('projects',journey,[ord({})],{},'2026-12-25')[0].department,'projects');
+console.log('sales work from D1 ok');
