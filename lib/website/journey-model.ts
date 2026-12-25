@@ -20,6 +20,8 @@ export type JourneyRow = {
   key: string; flow: Flow; step: number; next: string; who: string; trip: string; date: string; people: number;
   amount: number; currency: string; owner: string; done: boolean; extras: boolean; action?: Action;
   open: { href: string; label: string }; requestId?: string; orderId?: string; slug?: string; minimum?: number; created: string;
+  /** True when the trip has no confirmed type yet, so "standard" is only the fallback. */
+  unconfirmed?: boolean;
 };
 export type Journey = { rows: JourneyRow[]; counts: Record<Flow, number>; insight: { paidThisMonth: number; travellersThisMonth: number; waiting: number; startingSoon: number } };
 
@@ -102,7 +104,7 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
     if (!keep) continue;
     const flow: Flow = source ? (source.kind.replace("cancelled-", "") === "interest" ? "join" : "private")
       : types[o.trip_slug] === "join" ? "join" : ["private", "corporate"].includes(o.trip_slug) || types[o.trip_slug] === "private" ? "private" : "standard";
-    rows.push(orderRow(o, flow, today));
+    rows.push({ ...orderRow(o, flow, today), ...(!source && !types[o.trip_slug] && !["private", "corporate"].includes(o.trip_slug) ? { unconfirmed: true } : {}) });
   }
 
   rows.sort((a, b) => Number(!!b.action) - Number(!!a.action) || (a.date || "9999").localeCompare(b.date || "9999") || b.created.localeCompare(a.created));
