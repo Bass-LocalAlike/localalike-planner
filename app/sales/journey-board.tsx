@@ -79,7 +79,7 @@ export default function JourneyBoard({ stage = "requests", onOpen }: { stage?: "
     {!rows.length && <div className="wm-empty"><strong>{needle ? "Nothing matches." : "Nothing to do here."}</strong><span className="wm-hint">{stage === "bookings" ? "A request moves here by itself once the customer books, even before paying. Paid trips go on to Tour Operation." : `New ${FLOWS[flow].label.toLowerCase()} from the website appear here on their own.`}</span></div>}
     <ul className="sj-list">{rows.map((row) => <li key={row.key} className={row.action ? "sj-row sj-act" : "sj-row"}>
       <div className="sj-head">
-        <div><strong>{row.who}</strong><small>{row.trip}</small></div>
+        <div><strong>{row.who}</strong><small>{row.trip}</small>{row.unconfirmed && <small className="sj-warn" title="This trip has no confirmed type in Website › Trips, so it is shown as a standard trip.">Trip type not confirmed</small>}</div>
         <small className="sj-facts">{day(row.date)} · {row.people} traveller{row.people === 1 ? "" : "s"}{row.minimum ? ` of ${row.minimum} needed` : ""}{row.amount ? ` · THB ${money(row.amount)}` : ""}{row.owner ? ` · ${row.owner}` : ""}</small>
       </div>
       <ol className="sj-steps">{FLOWS[row.flow].steps.map((name, index) => <li key={name} className={index < row.step || row.done ? "done" : index === row.step ? "now" : ""} aria-current={index === row.step ? "step" : undefined}>{name}</li>)}</ol>

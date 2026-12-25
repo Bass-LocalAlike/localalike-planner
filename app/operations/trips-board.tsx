@@ -74,7 +74,7 @@ export default function TripsBoard({ view = "operation" }: { view?: View }) {
     {!trips.length && <div className="wm-empty"><strong>No trips here.</strong><span className="wm-hint">{view === "projects" ? "Trips appear here once they have a Project." : "Paid bookings from the website appear here on their own."}</span></div>}
     <ul className="sj-list">{trips.map((t) => <li key={t.key} className={t.stage === "confirm" || t.stage === "today" ? "sj-row sj-act" : "sj-row"}>
       <div className="sj-head">
-        <div><strong>{t.title}</strong><small>{FLOWS[t.flow].label} · {STAGES[t.stage]}</small></div>
+        <div><strong>{t.title}</strong><small>{FLOWS[t.flow].label}{t.unconfirmed ? " (type not confirmed)" : ""} · {STAGES[t.stage]}</small></div>
         <small className="sj-facts">{day(t.date)} · {t.people}{t.seatsMax ? ` of ${t.seatsMax}` : ""} traveller{t.people === 1 ? "" : "s"} · THB {money(t.amount)}{t.owners.length ? ` · ${t.owners.join(", ")}` : ""}</small>
       </div>
       <ul className="sj-bookings">{t.bookings.map((b) => <li key={b.id}><a href={"/bookings?order=" + encodeURIComponent(b.id)}>{b.customer}</a> · {b.people} · {b.check ? "check payment" : b.confirmed ? "confirmed" : "to confirm"}</li>)}</ul>

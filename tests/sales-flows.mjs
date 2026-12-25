@@ -47,6 +47,11 @@ j = buildJourney({ requests: [interest("a", 2, { share: "s1", order_id: "LA-2701
 assert.equal(row(j, "order:LA-270101-AAAAAAAA").flow, "join");
 assert.equal(row(j, "join:doi-tung|2027-02-14").who, "1 customer interested");
 
+// A trip with no confirmed type is shown as standard but flagged; a confirmed type or a request clears the flag.
+assert.equal(row(buildJourney({ requests: [], orders: [ord({})], types: {}, today }), "order:LA-270101-AAAAAAAA").unconfirmed, true);
+assert.equal(row(buildJourney({ requests: [], orders: [ord({})], types: { "doi-tung": "standard" }, today }), "order:LA-270101-AAAAAAAA").unconfirmed, undefined);
+assert.equal(row(j, "order:LA-270101-AAAAAAAA").unconfirmed, undefined, "a booking that came from a request is never flagged");
+
 // Standard trip: Book > Pay > Travel > Feedback.
 j = buildJourney({ requests: [], orders: [ord({ payment: "pending", paid_at: "" })], types: {}, today });
 assert.equal(stepName(j.rows[0]), "Pay");

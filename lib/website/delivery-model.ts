@@ -15,6 +15,8 @@ export type TripBooking = { id: string; customer: string; people: number; confir
 export type DeliveryTrip = {
   key: string; flow: Flow; slug: string; title: string; date: string; people: number; amount: number; currency: string;
   bookings: TripBooking[]; owners: string[]; projectId: string; seatsMax: number | null; stage: TripStage; next: string;
+  /** No confirmed trip type: "standard" is only the fallback. */
+  unconfirmed?: boolean;
 };
 export const STAGES: Record<TripStage, string> = { confirm: "To confirm", ready: "Ready", today: "Travelling today", feedback: "Feedback", done: "Finished" };
 
@@ -59,7 +61,7 @@ export function buildTrips(input: { orders: DeliveryOrder[]; links: DeliveryLink
       : "Confirmed. No Project yet: Projects for this trip type are switched off in Website › Trips. Arrange the guide and transport from the booking."];
     else [stage, next] = ["ready", "Confirmed. Book the guide, transport and suppliers in the Project's tasks."];
     trips.push({
-      key, flow, slug: first.trip_slug, title: first.trip_title, date, people: orders.reduce((n, o) => n + o.quantity, 0),
+      key, flow, ...(flow === "standard" && !first.source_kind && !types[first.trip_slug] ? { unconfirmed: true } : {}), slug: first.trip_slug, title: first.trip_title, date, people: orders.reduce((n, o) => n + o.quantity, 0),
       amount: orders.reduce((n, o) => n + o.amount, 0), currency: first.currency, bookings,
       owners: [...new Set(bookings.map((b) => b.owner).filter(Boolean))], projectId: link?.project_id || "", seatsMax: departure?.seats_max ?? null, stage, next,
     });
