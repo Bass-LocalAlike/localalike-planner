@@ -1,3 +1,4 @@
+-- RUN on 26 Dec 2026, including the optional sales_private part: every count below read back as 0. Do not run again.
 -- Retire the old Sales pipeline data. PERMANENT: there is no undo. Not a migration; run once by hand.
 -- BEFORE RUNNING: in the Planner, open Sales Performance and Itinerary and use "Copy ... from the old store" on each,
 -- so sales targets and itinerary requests (with their history) are kept in D1. They are deleted below otherwise.
