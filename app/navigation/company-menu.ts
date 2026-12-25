@@ -22,6 +22,7 @@ export const futurePages=[
  ['Website Articles','/website?view=post','marketing.website','Articles shown on the public website.'],
  ['Website Pages','/website?view=page','marketing.website','Other pages of the public website.'],
  ['Sales Overview','/sales-overview','sales.pipeline','Requests, bookings, payments and product sales at a glance.'],
+ ['Customers & Contacts','/customers','sales.crm','Customers, organisations, contacts and their history (CRM).'],
  ['Sales Payments','/payments','website.bookings','Online payments for trip bookings.'],
  ['Customer Chats','/customer-chats','website.bookings','Chats with customers from the website.'],
  ['Bookings & Departures','/bookings-departures','operations.bookings','Coordinate bookings, departures and delivery readiness.'],

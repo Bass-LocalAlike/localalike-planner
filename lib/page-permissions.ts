@@ -8,7 +8,7 @@ export const PAGE_KEYS = [
   "marketing.exhibitions","marketing.tasks","marketing.team","marketing.operation_log","marketing.engagement",
   "marketing.assign","marketing.post_today","marketing.link_tracker","marketing.comments",
   "marketing.performance","marketing.assets","marketing.website","marketing.promotions","website.bookings",
-  "sales.performance","sales.pipeline","sales.itinerary",
+  "sales.performance","sales.pipeline","sales.itinerary","sales.crm",
   "project.performance","project.operation","project.reports","project.marketing_tracks",
   "settings.roles","settings.connections",
 ] as const;
@@ -50,20 +50,20 @@ export const PERMISSION_GROUPS=[
  ]},
  {label:"Website",pages:[["website.bookings","Website bookings, customer details and payments"]]},
  {label:"UGC",pages:[["marketing.ugc","UGC Management"],["ugc.approve","UGC approvals"],["ugc.finance","UGC financial details"]]},
- {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"]]},
+ {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"],["sales.crm","Customers & organisations (CRM)"]]},
  {label:"Project",pages:[["project.performance","Project Performance"],["project.operation","Operation"],["project.reports","Reports"],["project.marketing_tracks","Marketing Tracks"]]},
  {label:"Settings",pages:[["settings.roles","People & access (manage access)"],["settings.connections","Connection & Sources"]]},
 ] as const satisfies ReadonlyArray<{label:string;pages:ReadonlyArray<readonly [PageKey,string]>}>;
 
 export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={
   admin:all("edit"),
-  marketing_head:preset({...grant(marketingAll,"edit"),"project.marketing_tracks":"read"}),
+  marketing_head:preset({...grant(marketingAll,"edit"),"project.marketing_tracks":"read","sales.crm":"read"}),
   marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.content_studio","marketing.calendar","marketing.leads","marketing.comments","marketing.engagement","marketing.reports"],"edit")}),
   marketing_outsource:preset({...grant(["marketing.content_studio","marketing.calendar","marketing.assets","marketing.tasks"],"edit"),"marketing.projects":"read","marketing.team":"read"}),
   marketing_internal:preset({"marketing.ugc":"edit",...grant(["marketing.overview","marketing.projects","marketing.exhibitions","marketing.content_studio","marketing.calendar","marketing.join_tour","marketing.ideation","marketing.tasks","marketing.team","marketing.operation_log","marketing.leads","marketing.competition","marketing.assets"],"edit"),"project.marketing_tracks":"read"}),
-  sales_head:preset({"website.bookings":"edit","marketing.ugc":"edit",...grant(["sales.performance","sales.pipeline","sales.itinerary","marketing.leads","marketing.join_tour"],"edit")}),
-  sales_staff:preset({"website.bookings":"edit","marketing.ugc":"edit","sales.performance":"read","sales.pipeline":"edit","sales.itinerary":"edit","marketing.leads":"read","marketing.join_tour":"read"}),
-  project_head:preset({...grant(projectAll,"edit"),"marketing.calendar":"read","marketing.join_tour":"read"}),
+  sales_head:preset({"website.bookings":"edit","marketing.ugc":"edit",...grant(["sales.performance","sales.pipeline","sales.itinerary","sales.crm","marketing.leads","marketing.join_tour"],"edit")}),
+  sales_staff:preset({"website.bookings":"edit","marketing.ugc":"edit","sales.performance":"read","sales.pipeline":"edit","sales.itinerary":"edit","sales.crm":"edit","marketing.leads":"read","marketing.join_tour":"read"}),
+  project_head:preset({...grant(projectAll,"edit"),"marketing.calendar":"read","marketing.join_tour":"read","sales.crm":"read"}),
   project_staff:preset({"project.performance":"read","project.operation":"edit","project.reports":"read","project.marketing_tracks":"edit","marketing.calendar":"read"}),
   custom:preset({}),
 };
