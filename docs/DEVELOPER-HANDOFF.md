@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Trip Manager in Planner · 26 December 2026
+
+PR #604 main 5208c15 deployed at 13:05 UTC to localalike-planner-web, 100% version 50933530-a36e-4cd5-a05d-d52bc431ea3d. Previous version for rollback 30fabafa-6670-40de-a865-b9a159325a7b.
+Sales → Trip Manager uses Planner navigation and shared dialogs at /programs and /programs/departures. Cloudflare checks and CI passed. Verified live program task prefill, departure dialog, phone calendar and timeline. Read-only comparison matched 10 departures, 13 program links, 3 live seat settings and 15 order summaries. Seven draft dates remain closed and the 23 January departure selectable. No payment or production record changes required.
+
+
 ## Sales owns Join Tour departures · 26 December 2026
 
 PR #602, main `a4992b2`, Worker `30fabafa-6670-40de-a865-b9a159325a7b` at 100% from 12:43 UTC. Rollback version `409987e3-0532-49f0-95e4-371b3311078e`. All 26 bindings and runtime settings matched.
