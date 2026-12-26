@@ -46,6 +46,17 @@ export async function publicDepartures(tripSlug: string, today: string, db: Db =
   return (await departuresForTrip(tripSlug, db)).filter((d) => d.date >= today).map((d) => ({ date: d.date, left: d.left, open: bookable(d, today) && d.left !== 0 }));
 }
 
+/**
+ * The most seats bookings may hold on this date, or null when nothing limits them: switch off, no departure, or no
+ * maximum. The booking insert itself enforces it in one statement (lib/website/orders.ts), so two customers paying
+ * for the last seat at the same moment cannot both get it.
+ */
+export async function seatLimit(tripSlug: string, date: string, db: Db = database()): Promise<number | null> {
+  if (!validDay(date) || !(await liveSeatsOn(tripSlug, db))) return null;
+  const departure = await departureAt(tripSlug, date, db);
+  return departure && departure.seatsMax !== null ? departure.seatsMax : null;
+}
+
 /** Checkout's last check. Only a date that has a departure, on a trip with the switch on, can be refused. */
 export async function seatCheck(tripSlug: string, date: string, travellers: number, today: string, db: Db = database()): Promise<SeatCheck> {
   if (!validDay(date) || !(await liveSeatsOn(tripSlug, db))) return "ok";

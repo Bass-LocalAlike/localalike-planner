@@ -48,11 +48,27 @@ export const validOrderId = (value: unknown): value is string => typeof value ==
 
 const RECENT_LIMIT = 40; // unpaid checkouts started in the last ten minutes, across all visitors
 /** Stores a pending order before the visitor is sent to pay. */
-export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null) {
+/** The departure has no seat left for this many travellers. Nothing was stored. */
+export class SeatsFull extends ContentError {
+  constructor() { super("This departure is full. Please choose another date or contact us.", 409); }
+}
+/**
+ * With `seatsMax`, the booking is stored only if it still fits: seats are counted as lib/projects/trip-links-model.ts
+ * seatsFor counts them (paid, in review, or checkout open; never cancelled), inside the same statement as the insert.
+ */
+export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null) {
   const db = await database(), at = new Date().toISOString();
   const recent = await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
   if ((recent?.total || 0) >= RECENT_LIMIT) throw new ContentError("Too many bookings are being started right now. Please try again in a few minutes.", 429);
-  await db.prepare("INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,attribution) VALUES (?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id, at, at, trip.slug, trip.title, quote.optionLabel, quote.travelDate, quote.quantity, quote.unitAmount, quote.amount, quote.currency, customer.name, customer.email, customer.phone, customer.note, storeAttribution(attribution)).run();
+  const values = [id, at, at, trip.slug, trip.title, quote.optionLabel, quote.travelDate, quote.quantity, quote.unitAmount, quote.amount, quote.currency, customer.name, customer.email, customer.phone, customer.note, storeAttribution(attribution)];
+  const insert = "INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,attribution) ";
+  if (seatsMax === null) {
+    await db.prepare(insert + "VALUES (?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...values).run();
+    return;
+  }
+  const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending')";
+  const stored = await db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${held}) + ? <= ?`).bind(...values, trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax).run();
+  if (!stored.meta.changes) throw new SeatsFull();
 }
 export async function attachSession(id: string, session: string) {
   const db = await database();
