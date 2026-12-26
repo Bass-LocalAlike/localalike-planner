@@ -2,7 +2,7 @@
 
 ## Shared program itinerary
 
-Sales and website trips share the timeline parser and HTML renderer. The original description remains authoritative. No database migration is needed. The previous Worker version is ec598913-7cca-473b-a891-af3d603deac8.
+Sales and website trips share the timeline parser and activity markup. Sales edits one activity in place. Done returns to the timeline and Save program persists changes. The original description remains authoritative. No database migration is needed. The previous Worker version is 1f67e36c-4910-4592-b045-cbacd0209eb6.
 
 ## Optional Standard group program availability
 
