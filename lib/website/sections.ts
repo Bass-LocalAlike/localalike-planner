@@ -5,23 +5,9 @@ import { EXTRAS } from "./extras";
 import { topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
 export { topicOf, type Topic };
 import { esc, icon, image, link, lite, safeImage, tripCard, type RenderContext } from "./render";
-import { parseProgram, type Extra } from "./trip-program";
-
-const inline = (ctx: RenderContext, text: string) => lite(ctx, text.replace(/^[-•]\s+/, "").replace(/([^.])\.\.$/, "$1.")).replace(/^<(?:p|ul><li|h3)>|<\/(?:p|li><\/ul|h3)>$/g, "");
-const list = (ctx: RenderContext, lines: string[], cls = "") => `<ul${cls ? ` class="${cls}"` : ""}>${lines.map((line) => `<li>${inline(ctx, line)}</li>`).join("")}</ul>`;
-const EXTRA_NAMES: Record<Extra["kind"], string> = { included: "What's included", excluded: "What's not included", advice: "Before you go", note: "Good to know", other: "" };
-
-/** Overview and highlights, then a timeline, then the practical parts folded. Unstructured text is shown as written. */
-export function tripProgram(ctx: RenderContext, description: string) {
-  const program = parseProgram(description);
-  if (!program) return `<div class="panel prose">${lite(ctx, description).replace(/<(\/?)h3>/g, "<$1h2>") || "<p>รายละเอียดทริปกำลังจะมาเร็ว ๆ นี้</p>"}</div>`;
-  const { overview, highlights, facts, days, extras } = program;
-  const stops = (day: (typeof days)[number]) => `${day.text.length ? list(ctx, day.text) : ""}<ol class="timeline">${day.stops.map((stop) =>
-    `<li><span class="timeline-time">${esc(stop.time)}</span><div><h4>${inline(ctx, stop.title)}</h4>${stop.text.length > 2 ? list(ctx, stop.text) : stop.text.map((line) => `<p>${inline(ctx, line)}</p>`).join("")}</div></li>`).join("")}</ol>`;
-  const order: Extra["kind"][] = ["included", "excluded", "advice", "other", "note"];
-  return `<section class="panel prose program-intro">${highlights.length ? `<h2>What you will experience</h2>${list(ctx, highlights, "ticks")}` : ""}${overview.length ? `<h2>The story of this place</h2>${overview.map((line) => lite(ctx, line)).join("")}` : ""}${facts.length ? `<dl class="program-facts">${facts.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>` : ""}</section>
-${days.some((d) => d.stops.length) ? `<section class="panel program"><h2>Itinerary</h2>${days.length > 1 ? days.map((day, i) => `<details class="fold"${i ? "" : " open"}><summary>${esc(day.title)}</summary>${stops(day)}</details>`).join("") : `${days[0].title ? `<h3>${esc(days[0].title)}</h3>` : ""}${stops(days[0])}`}</section>` : ""}
-${extras.length ? `<section class="panel program">${[...extras].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).map((part) => `<details class="fold"><summary>${EXTRA_NAMES[part.kind] ? EXTRA_NAMES[part.kind].replace("'", "&#39;") : esc(part.title)}</summary>${part.text.length > 1 ? list(ctx, part.text, part.kind === "included" ? "ticks" : "") : part.text.map((line) => `<p>${inline(ctx, line)}</p>`).join("")}</details>`).join("")}</section>` : ""}`;
+import {programHTML} from "./program-html";
+export function tripProgram(ctx: RenderContext,description:string){
+ return programHTML(value=>lite(ctx,value),description);
 }
 
 /** Food, transport, rooms, a guide in another language: asked for after paying, or with a request; priced by the team. */

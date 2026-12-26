@@ -69,14 +69,8 @@ export type RenderContext = {
 };
 export type Rendered = { status: number; html: string };
 
-export const esc = (value: unknown) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
+import {esc,formattedText} from "./program-html";
+export {esc};
 /** Squarespace images accept a width hint; other hosts are used as given. */
 export const image = (src: string, width: number) =>
   communityPhoto(src) !== src
@@ -171,32 +165,8 @@ export const price = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
 /** "Lite" text: blank line = paragraph, "- " = list item, "## " = heading, **bold**, [label](url). */
-export function lite(ctx: RenderContext, source: string) {
-  const inline = (text: string) =>
-    esc(text)
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(
-        /\[([^\]]+)\]\(([^)\s]+)\)/g,
-        (_all, label: string, url: string) => {
-          const raw = url.replace(/&amp;/g, "&");
-          return `<a href="${link(ctx, raw)}"${external(raw)}>${label}</a>`;
-        },
-      );
-  return source
-    .split(/\n{2,}/)
-    .map((chunk) => {
-      const lines = chunk
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-      if (!lines.length) return "";
-      if (lines.every((line) => /^[-•]\s+/.test(line)))
-        return `<ul>${lines.map((line) => `<li>${inline(line.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
-      if (lines.length === 1 && /^##\s+/.test(lines[0]))
-        return `<h3>${inline(lines[0].replace(/^##\s+/, ""))}</h3>`;
-      return `<p>${lines.map(inline).join("<br>")}</p>`;
-    })
-    .join("");
+export function lite(ctx:RenderContext,source:string){
+  return formattedText(source,(raw,label)=>`<a href="${link(ctx, raw)}"${external(raw)}>${label}</a>`);
 }
 export const plain = (source: string, max: number) => {
   const text = source

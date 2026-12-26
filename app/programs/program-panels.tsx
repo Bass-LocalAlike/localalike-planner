@@ -25,14 +25,7 @@ export function PartnerPanel({children,action}:{children:ReactNode;action:(f:For
  }}><fieldset disabled={busy}>{children}<Button>Save partner access</Button></fieldset><p role="status">{message}</p></form>
 }
 
-export function ItineraryEditor({initial,edit}:{initial:string;edit:boolean}){
- const [value,set]=useState(initial);
- return <div className="pm-split"><label>Itinerary<textarea className="block w-full rounded-xl border p-3" rows={12} name="description" value={value} onChange={e=>set(e.target.value)} readOnly={!edit}/></label>
- <section className="pm-box"><b>Guest preview</b>{value.split(/\n+/).filter(Boolean).map((line,i)=>{
- const time=line.match(/^\s*(\d{1,2}[:.]\d{2})\s+/);
- return <div key={i} className="pm-stop">{time&&<strong>{time[1].replace(".",":")}</strong>}<p>{line.slice(time?.[0].length||0)}</p></div>
- })}</section></div>
-}
+export {default as ItineraryEditor} from "./itinerary-editor";
 
 function LinkedStudio({projects,marketing}:{projects:string[];marketing:boolean}){
  const base=useStudio();

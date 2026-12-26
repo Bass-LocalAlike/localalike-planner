@@ -190,6 +190,11 @@ console.log("Public language and form checks passed",paths.length,"pages per lan
     assert.ok(html.includes('class="timeline"'), "timeline " + trip.slug);
     assert.ok(html.includes('name="extra"'), "extras " + trip.slug);
   }
+  const plainSchedule = parseProgram("Travel daily\r\n\r\n7.00 Meet the host\r\n8:30 - 10.00 Boat trip\nBring a hat");
+  assert.deepEqual(plainSchedule.overview, ["Travel daily"]);
+  assert.deepEqual(plainSchedule.days[0].stops.map(s=>s.time), ["07:00","08:30–10:00"]);
+  assert.deepEqual(plainSchedule.days[0].stops[1].text, ["Bring a hat"]);
+  assert.equal(parseProgram("Day 1\n7.30 Arrive\nDay 2\n8:00 Depart").days.length,2);
   assert.equal(parseProgram("Just a short note."), null);
   // Each trip is listed once among the next departures.
   const next = upcomingDepartures(site.trips, "2026-12-18", 9);

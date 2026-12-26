@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Shared program itinerary
+
+Sales and website trips share the timeline parser and HTML renderer. The original description remains authoritative. No database migration is needed. The previous Worker version is ec598913-7cca-473b-a891-af3d603deac8.
+
 ## Optional Standard group program availability
 
 PR #632 main 24e04cfb live 100% c9c58270-32c9-42c2-87e6-2ca57863f9b1. Previous 46ea7968-2cdc-42fc-b0c0-ac1476f9be9a ignores optional restrictions. Use confirmation before rollback if restrictions are set.
