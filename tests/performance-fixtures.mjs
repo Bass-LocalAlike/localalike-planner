@@ -99,3 +99,41 @@ visits.exec(visitSchema);
 for(const seconds of [20,40])visits.prepare(recordVisit).run("2027-01-01","north",seconds,Number(seconds>20));
 assert.deepEqual(Object.values(visits.prepare("select views,seconds,deep from performance_program_day").get()),[2,60,1]);
 visits.close();
+
+import {trafficSchema,countView,outcomesSQL} from "../lib/performance/visits.ts";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+const counters=new DatabaseSync(":memory:");
+counters.exec(trafficSchema);
+counters.exec(`CREATE TABLE website_orders(trip_slug,created_at,payment,handling);
+ CREATE TABLE website_requests(slug,created,kind);
+ INSERT INTO website_orders VALUES ('north','2026-12-01','paid','ok'),('north','2027-02-01','paid','ok'),('north','2027-02-01','paid','cancelled');
+ INSERT INTO website_requests VALUES ('north',0,'individual'),('north',1800000000000,'individual');`);
+const script=readFileSync("public/site-assets/program-visit.js","utf8");
+for(const mode of ["plain","google","private","dnt","bot","opt-in","revoked","unknown"]){
+ const listeners={},sent=[],addEventListener=(key,fn)=>(listeners[key]??=[]).push(fn);
+ const fire=key=>listeners[key]?.forEach(fn=>fn());
+ const control={dataset:{slug:"north"},parentElement:{},addEventListener};
+ const document={visibilityState:"hidden",hidden:true,querySelector:()=>control,addEventListener,
+   referrer:mode==="google"?"https://www.google.com/private?email=ignored":"",documentElement:{scrollHeight:900}};
+ const navigator={webdriver:mode==="bot",globalPrivacyControl:mode==="private",doNotTrack:mode==="dnt"?"1":"0"};
+ runInNewContext(script,{window:{addEventListener},document,navigator,URL,URLSearchParams,location:{search:mode==="unknown"?"?utm_source=private-name":""},
+   scrollY:0,innerHeight:600,performance:{now:()=>50},fetch:async(path,options)=>sent.push([path,options])});
+ assert.equal(sent.length,0);
+ document.hidden=false;document.visibilityState="visible";fire("visibilitychange");fire("visibilitychange");
+ if(["private","dnt","bot"].includes(mode)){assert.equal(sent.length,0);continue}
+ assert.equal(sent.length,1);
+ const [path,options]=sent[0];
+ assert.equal(path,"/api/site/program-visit");assert.equal(options.credentials,"omit");assert.equal(options.referrerPolicy,"origin");
+ const source=mode==="google"?"Google":mode==="unknown"?"Other campaign":"Direct / unknown";
+ assert.deepEqual(JSON.parse(options.body),{event:"view",slug:"north",source});
+ counters.prepare(countView).run("2027-01-01","north",source,"2027-01-01T00:00:00.000Z");
+ if(mode==="opt-in"||mode==="revoked"){control.checked=true;fire("change")}
+ if(mode==="revoked"){control.checked=false;fire("change")}
+ document.hidden=true;fire("visibilitychange");fire("pagehide");
+ assert.equal(sent.length,mode==="opt-in"?2:1);
+}
+assert.equal(counters.prepare("SELECT sum(views) n FROM program_traffic_day").get().n,5);
+assert.deepEqual({...counters.prepare(outcomesSQL).get()},{slug:"north",requests:1,paid:1});
+counters.close();
+console.log("PASS visible load, repeat events, source privacy, opt-out, engagement and matched conversion periods");

@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Automatic program traffic
+
+Visible page loads increment program_traffic_day by Bangkok day, slug and coarse source. First-view timestamp sets the conversion baseline per slug. No attribution to individual visitors. Privacy signals suppress counting. Reading activity is still optional and separate. Existing endpoint abuse limits apply independently. Schema created on demand. Prior Worker 7cb49784-613d-454f-b24b-f9484e299a56.
+
 ## Program performance
 
 The popup requests only its program and explicitly linked trips. Campaign filters requests and payments. Travel date also filters departures. Visits are all-time. Missing denominators display a dash. No data migration. Prior Worker 324d3376-de82-4330-9f89-edfebbd4a0b5.
@@ -197,7 +201,7 @@ Bass approved these rules on 26 Dec 2026. Planner records only; refunds and paym
 - `lib/performance/report.ts` (`reportSQL`, `totals`): one read-only aggregate over `website_orders`, `website_requests` and `trip_types`, grouped by program key, travel date, flow and booking-page campaign. Paid means `payment='paid'` and not cancelled; payments in review are counted apart; a type nobody confirmed stays "Type unconfirmed". A request without a program key uses its kind, the same key its booking gets.
 - `/api/performance` returns it to anyone with Sales, Operations, Marketing or Finance access; amounts only with `finance.invoices`. `app/performance/panel.tsx` shows it, collapsed, on Sales journey and targets, Marketing Overview, Operations trips and Finance payments.
 - CRM: Performance tab; verified spend and lifecycle no longer count payments in review.
-- Trip pages: an unticked opt-in line ("Allow statistics for this visit"); `public/site-assets/program-visit.js` sends one beacon per opted-in view to `/api/site/program-visit` (refused for another site, `Sec-GPC`, no opt-in, unknown trip). Daily aggregates only in `performance_program_day`; no identity.
+- Optional reading activity uses performance_program_day. Automatic counts use program_traffic_day as documented above.
 - `tests/three-flow-journey.cjs` now checks the report against the three flows and against Finance's received money.
 ## Booking attribution (booking-page touch) · 26 December 2026
 

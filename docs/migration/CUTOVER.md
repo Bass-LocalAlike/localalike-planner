@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Automatic program traffic
+
+Visible page loads increment program_traffic_day by Bangkok day, slug and coarse source. First-view timestamp sets the conversion baseline per slug. No attribution to individual visitors. Privacy signals suppress counting. Reading activity is still optional and separate. Existing endpoint abuse limits apply independently. Schema created on demand. Prior Worker 7cb49784-613d-454f-b24b-f9484e299a56.
+
 ## Program performance
 
 The popup requests only its program and explicitly linked trips. Campaign filters requests and payments. Travel date also filters departures. Visits are all-time. Missing denominators display a dash. No data migration. Prior Worker 324d3376-de82-4330-9f89-edfebbd4a0b5.
