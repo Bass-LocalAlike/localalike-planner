@@ -138,3 +138,28 @@ export function allowedTotal(
       (!deal.save || deal.stack || total >= deal.amount))
   );
 }
+
+// Contract bands are exact, bounded rates. Optional promotions apply once, after markup.
+export const retailRate = (net: number) => Math.round(net * 120) / 100;
+export function contractPrice(
+  v: { bands: string[]; prices: number[] },
+  guests: number,
+  day: string,
+  policy?: Policy,
+) {
+  if (!Number.isSafeInteger(guests) || guests < 1) return;
+  const index = v.bands.findIndex((b) => {
+    const [from, to = from] = b.split("-").map(Number);
+    return guests >= from && guests <= to;
+  });
+  const unit = Math.round(v.prices[index] * 100);
+  if (
+    !Number.isSafeInteger(unit) ||
+    unit <= 0 ||
+    !Number.isSafeInteger(unit * guests)
+  )
+    return;
+  const base = unit * guests;
+  const deal = groupPrice(policy, day, guests, base);
+  return { index, amount: deal?.amount ?? base, deal };
+}

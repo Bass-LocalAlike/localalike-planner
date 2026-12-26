@@ -1,4 +1,4 @@
-import {groupPrice,type Policy} from "./group-price";
+import {contractPrice,retailRate,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";
 export type Variant = { label: string; bands: string[]; prices: number[] };
@@ -40,7 +40,7 @@ export function retail(p: Program): Trip {
   const variants = p.variants.map((v) => ({
     label: v.label,
     bands: v.bands,
-    prices: v.prices.map((x) => Math.round(x * 120) / 100),
+    prices: v.prices.map(retailRate),
   }));
   return {
     ...(p.pricing?{pricing:p.pricing}:{}),
@@ -79,16 +79,12 @@ export function groupQuote(
     return;
   const v = t.group.variants[Number(option)];
   if (!v) return;
-  const i = v.bands.findIndex((b) => {
-    const [a, z = a] = b.split("-").map(Number);
-    return a <= guests && guests <= z;
-  });
-  if (i < 0 || !(v.prices[i] > 0)) return;
-  const base=Math.round(v.prices[i]*100)*guests;
-  const deal=groupPrice(t.pricing,day,guests,base);
+  const result=contractPrice(v,guests,day,t.pricing);
+  if(!result)return;
+  const {index:i,deal,amount}=result;
   return {
     ...(deal?{deal}:{}),
-    amount: deal?.amount??base,
+    amount,
     label: v.label + " · THB " + (deal?deal.amount/guests/100:v.prices[i]) + " per person"+(deal?.label||""),
   };
 }

@@ -1,4 +1,5 @@
 "use client";
+import {contractPrice} from "@/lib/website/group-price";
 import { useState } from "react";
 import type { Trip } from "@/lib/website/model";
 export default function ProgramPicker({
@@ -57,11 +58,10 @@ export default function ProgramPicker({
               status("Check travel date and group size.");
               return;
             }
-            const i = v.bands.findIndex((s) => {
-              const [lo, hi = lo] = s.split("-").map(Number);
-              return guests >= lo && guests <= hi;
-            });
-            if (i < 0) {
+            let quote;
+            try { quote=contractPrice(v,guests,day,t.pricing); }
+            catch { status("Custom quotation required for this group.");return; }
+            if (!quote) {
               status("Group size outside program capacity.");
               return;
             }
@@ -74,7 +74,7 @@ export default function ProgramPicker({
             for (const [name, value] of Object.entries({
               title: t.title,
               body: v.label + "\n\n" + t.description,
-              amount: String(v.prices[i] * guests),
+              amount: String(quote.amount / 100),
             })) {
               const field = form.elements.namedItem(name) as HTMLInputElement;
               field.value = value;

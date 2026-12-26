@@ -12,17 +12,19 @@ export default function GroupPricing({
   initial,
   onChange,
   mixed = false,
+  contract = false,
 }: {
   initial?: Policy;
   onChange?: (value: Policy | undefined) => void;
   mixed?: boolean;
+  contract?: boolean;
 }) {
   const [local, update] = useState(initial),
     [cost, setCost] = useState(""),
     [margin, setMargin] = useState("");
   const value = onChange ? initial : local;
   const set = onChange ?? update;
-  const limit = onChange ? 20 : 10000;
+  const limit = onChange && !contract ? 20 : 10000;
   const change = (part: Partial<Policy>) => value && set({ ...value, ...part });
   const tier = (i: number, part: Partial<Tier>) =>
     change({
@@ -40,8 +42,8 @@ export default function GroupPricing({
   }
   return (
     <fieldset className="wide space-y-3 rounded-xl border p-4 text-sm">
-      <legend className="px-1 font-semibold">Group pricing</legend>
-      {!onChange && (
+      <legend className="px-1 font-semibold">{contract ? "Additional pricing rules" : "Group pricing"}</legend>
+      {(!onChange || contract) && (
         <input
           type="hidden"
           name="pricing"
@@ -222,7 +224,7 @@ export default function GroupPricing({
           >
             Add tier
           </Button>
-          {onChange && (
+          {onChange && !contract && (
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
