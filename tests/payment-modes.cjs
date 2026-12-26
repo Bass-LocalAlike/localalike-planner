@@ -8,6 +8,7 @@ function prepare(sql, args = []) {
   return { bind: (...values) => prepare(sql, values), run: async () => ({ meta: query().run(...args) }), all: async () => ({ results: query().all(...args) }), first: async () => query().get(...args) };
 }
 const stubs = {
+  "server-only": {},
   "cloudflare:workers": { env: { DB: { prepare, batch: (list) => Promise.all(list.map((item) => item.run())) } } },
   [path.resolve("lib/secure-value.ts")]: { encryptValue: async (value) => "sealed:" + value, decryptValue: async (value) => { if (!value.startsWith("sealed:")) throw Error("unreadable"); return value.slice(7); } },
 };
