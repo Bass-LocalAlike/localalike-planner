@@ -55,7 +55,7 @@ export async function readDocs(): Promise<SiteDoc[]> {
 
 /** What a staff list shows about a document, without its text and photos. */
 export type DocSummary = { id: string; kind: DocKind; revision: number; updatedAt: string; title: string; slug: string; published: boolean; tripKind: string; region: string; date: string };
-export type DocPage = { items: DocSummary[]; total: number; page: number; all: number; published: number; counts: Record<string, number> };
+export type DocPage = { regions?:string[]; journeys?:Record<string,string>; items: DocSummary[]; total: number; page: number; all: number; published: number; counts: Record<string, number> };
 // Unreadable rows become empty objects, so one bad row cannot stop the whole list.
 const LISTED = `WITH d AS (SELECT id,kind,revision,updated_at,CASE WHEN json_valid(data_json) THEN data_json ELSE '{}' END AS j FROM website_content),
  l AS (SELECT id,kind,revision,updated_at,
@@ -63,21 +63,25 @@ const LISTED = `WITH d AS (SELECT id,kind,revision,updated_at,CASE WHEN json_val
   coalesce(json_extract(j,'$.slug'),'') AS slug,
   CASE WHEN kind='settings' OR json_extract(j,'$.published')=1 THEN 1 ELSE 0 END AS live,
   coalesce(json_extract(j,'$.order'),0) AS ord,coalesce(json_extract(j,'$.date'),'') AS day,
-  coalesce(json_extract(j,'$.kind'),'') AS trip_kind,coalesce(json_extract(j,'$.region'),json_extract(j,'$.province'),'') AS region FROM d)`;
+  coalesce(json_extract(j,'$.kind'),'') AS trip_kind,coalesce(json_extract(j,'$.place'),'') AS place,coalesce(json_extract(j,'$.region'),json_extract(j,'$.province'),'') AS region FROM d)`;
 /** One page of documents, filtered and counted in the database. */
-export async function listDocs(query: { kind?: string; q?: string; source?: string; status?: string; page?: number }): Promise<DocPage> {
+export async function listDocs(query: { journeys?:Record<string,string>; region?:string; journey?:string; kind?: string; q?: string; source?: string; status?: string; page?: number }): Promise<DocPage> {
   const db = await database(), kind = (DOC_KINDS as string[]).includes(query.kind || "") ? query.kind! : "", search = (query.q || "").trim().toLowerCase().slice(0, 120);
-  const where = `(?1='' OR kind=?1) AND (?2='' OR instr(lower(title||' /site'||CASE kind WHEN 'trip' THEN '/trips/p/' WHEN 'attraction' THEN '/attractions/' WHEN 'post' THEN '/update/' WHEN 'page' THEN '/' ELSE '' END||slug),?2)>0) AND (?3='' OR (revision>0)=(?3='Planner'))`;
+  const catalog=kind==="trip"&&query.journeys;
+  const args: (string|number)[]=catalog?[query.region||"",query.journey||"",JSON.stringify(catalog)]:[];
+  const where = `(?1='' OR kind=?1) AND (?2='' OR instr(lower(title||' /site'||CASE kind WHEN 'trip' THEN '/trips/p/' WHEN 'attraction' THEN '/attractions/' WHEN 'post' THEN '/update/' WHEN 'page' THEN '/' ELSE '' END||slug${catalog?"||' '||place||' '||region||' '||trip_kind":""}),?2)>0) AND (?3='' OR (revision>0)=(?3='Planner'))${catalog?` AND (?4='' OR region=?4) AND (?5='' OR coalesce((SELECT value FROM json_each(?6) WHERE key=l.slug),'unclassified')=?5)`:""}`;
   const source = query.source === "Planner" || query.source === "Imported" ? query.source : "", status = query.status === "Published" ? 1 : query.status === "Hidden" ? 0 : -1;
-  const [kinds, sums] = await Promise.all([
+  const [kinds, sums, regions] = await Promise.all([
     db.prepare("SELECT kind,COUNT(*) AS total FROM website_content GROUP BY kind").all<{ kind: string; total: number }>(),
-    db.prepare(`${LISTED} SELECT COUNT(*) AS total,coalesce(SUM(live),0) AS live FROM l WHERE ${where}`).bind(kind, search, source).first<{ total: number; live: number }>(),
+    db.prepare(`${LISTED} SELECT COUNT(*) AS total,coalesce(SUM(live),0) AS live FROM l WHERE ${where}`).bind(kind, search, source,...args).first<{ total: number; live: number }>(),
+    catalog?db.prepare(`${LISTED} SELECT DISTINCT region FROM l WHERE kind='trip' AND region<>'' ORDER BY region`).all<{region:string}>():null,
   ]);
   const all = sums?.total || 0, live = sums?.live || 0, total = status === 1 ? live : status === 0 ? all - live : all, view = pageWindow(total, query.page || 0);
   const order = kind === "post" ? "day DESC,id" : kind ? "ord,title,id" : "id";
-  const rows = await db.prepare(`${LISTED} SELECT id,kind,revision,updated_at,title,slug,live,trip_kind,region,day FROM l WHERE ${where} AND (?4=-1 OR live=?4) ORDER BY ${order} LIMIT ?5 OFFSET ?6`).bind(kind, search, source, status, LIST_PAGE_SIZE, view.start)
+  const rows = await db.prepare(`${LISTED} SELECT id,kind,revision,updated_at,title,slug,live,trip_kind,region,day FROM l WHERE ${where} AND (?${4+args.length}=-1 OR live=?${4+args.length}) ORDER BY ${order} LIMIT ?${5+args.length} OFFSET ?${6+args.length}`).bind(kind, search, source,...args, status, LIST_PAGE_SIZE, view.start)
     .all<{ id: string; kind: DocKind; revision: number; updated_at: string; title: string; slug: string; live: number; trip_kind: string; region: string; day: string }>();
   return {
+    regions:regions?.results.map(r=>r.region),
     items: rows.results.map((row) => ({ id: row.id, kind: row.kind, revision: row.revision, updatedAt: row.updated_at, title: row.title, slug: row.slug, published: !!row.live, tripKind: row.trip_kind, region: row.region, date: row.day })),
     total, page: view.page, all, published: live, counts: Object.fromEntries(kinds.results.map((row) => [row.kind, row.total])),
   };

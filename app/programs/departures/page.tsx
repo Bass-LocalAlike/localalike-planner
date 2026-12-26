@@ -3,7 +3,7 @@ import { pageAccess } from "@/lib/access";
 import { readDocs } from "@/lib/website/store";
 import type { Trip } from "@/lib/website/model";
 import { salesDates, tripTypes } from "@/lib/projects/trip-links-store";
-import Home from "@/app/page";
+import Home from "@/app/sales/sales-shell";
 import {DepartureWorkspace} from "../workspace";
 import { notFound, redirect } from "next/navigation";
 

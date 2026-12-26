@@ -1,6 +1,7 @@
+import Link from "next/link";
 import RateSheet from "./rate-sheet";
 import {validatePolicy} from "@/lib/website/group-price";
-import Home from "@/app/page";
+import Home from "@/app/sales/sales-shell";
 import {ProgramRecord, TripBar} from "./workspace";
 import { salesDates } from "@/lib/projects/trip-links-store";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -176,7 +177,7 @@ async function save(f: FormData) {
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; catalog?: string; trip?: string; create?:string }>;
+  searchParams: Promise<{ region?:string; rates?:string; status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; catalog?: string; trip?: string; create?:string }>;
 }) {
   const a = await access(),
     params = await searchParams,
@@ -185,8 +186,8 @@ export default async function Library({
       .toLowerCase();
   const showTrips = a.catalog && params.catalog!=="groups"&&!params.at&&!params.page&&!params.q&&!params.status&&!params.saved&&!params.conflict;
   const nav = a.catalog && <nav className="trip-tabs" aria-label="Program type">
-    <a href="/programs" aria-current={showTrips?"page":undefined}>Trips</a>
-    <a href="/programs?catalog=groups" aria-current={!showTrips?"page":undefined}>Group programs & rates</a>
+    <Link prefetch={false} href="/programs" aria-current={showTrips?"page":undefined}>Trips</Link>
+    <Link prefetch={false} href="/programs?catalog=groups" aria-current={!showTrips?"page":undefined}>Group programs & rates</Link>
   </nav>;
   if (showTrips) {
     return <Home initialPage="Tour Programs"><div className="trip-work">
@@ -199,12 +200,13 @@ export default async function Library({
   const dates = a.sales ? await salesDates() : [];
   const state = (t:(typeof all)[number]) => t.end < dateTH() ? "Expired" : t.published && rated(t) ? "Published" : "Draft";
   const list = all.filter((t) => (!params.status || params.status===state(t)) &&
-    (t.title + " " + t.place).toLowerCase().includes(q),
+    (!params.region||t.region===params.region)&&(!params.rates||rated(t)===(params.rates==="ready"))&&
+    ([t.title,t.place,t.region,t.slug,...t.variants.map(v=>v.label)].join(" ")).toLowerCase().includes(q),
   );
   // After a save, `at` finds the page that holds the saved program.
   const at = params.at ? list.findIndex((t) => t.slug === params.at) : -1,
     view = pageWindow(list.length, at >= 0 ? Math.floor(at / 20) : Number(params.page) - 1),
-    to = (page: number) => "/programs?" + new URLSearchParams({ ...(q ? { q } : {}), ...(params.status?{status:params.status}:{}), page: String(page + 1) });
+    to = (page: number) => "/programs?" + new URLSearchParams({ catalog:"groups",region:params.region||"",rates:params.rates||"",...(q ? { q } : {}), ...(params.status?{status:params.status}:{}), page: String(page + 1) });
   const keys=[...new Set(list.slice(view.start,view.end).flatMap(t=>programKeys(t.slug,links)))];
   const orders=a.bookings&&keys.length?(await env.DB!.prepare("SELECT id, trip_slug, travel_date, quantity, payment FROM website_orders WHERE trip_slug IN (SELECT value FROM json_each(?)) ORDER BY travel_date DESC").bind(JSON.stringify(keys)).all<{id:string;trip_slug:string;travel_date:string;quantity:number;payment:string}>()).results:undefined;
   const grants = a.owner
@@ -222,7 +224,9 @@ export default async function Library({
       <form className="trip-controls"><input type="hidden" name="catalog" value="groups"/>
         <input aria-label="Search programs" type="search" name="q" placeholder="Search programs or destinations" defaultValue={q}/>
         <select name="status" aria-label="Program status" defaultValue={params.status||""}><option value="">All statuses</option>{["Draft","Published","Expired"].map(v=><option key={v}>{v}</option>)}</select>
-        <Button>Search</Button>
+        <select name="region" aria-label="Region" defaultValue={params.region||""}><option value="">All regions</option>{Array.from(new Set(all.map(t=>t.region).filter(Boolean))).sort().map(v=><option key={v}>{v}</option>)}</select>
+        <select name="rates" aria-label="Rate availability" defaultValue={params.rates||""}><option value="">All rates</option><option value="ready">Has rates</option><option value="missing">Needs rates</option></select>
+        <Button>Search</Button><span>{list.length} of {all.length}</span>
         <a href="/programs?catalog=groups">Reset</a>
         <a href="/site/trips?kind=Group%20Tour" target="_blank" rel="noreferrer">Group tours ↗</a>
       </form>

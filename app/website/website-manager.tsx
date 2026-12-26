@@ -51,9 +51,12 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
   const [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
   const [search,query]=useSalesFilter(catalog?.account?catalog.account+":programSearch":"",""), [status,filter]=useState("All"), [source,choose]=useState(""), q=useSettled(search.trim());
   const canEdit = allowed && (!catalog || catalog.publish || !draft?.wasPublished);
+  const key=catalog?.account;
+  const [journey,setJourney]=useSalesFilter(key?key+":journey":"",""),[region,setRegion]=useSalesFilter(key?key+":region":"",""),[visibility,setVisibility]=useSalesFilter(key?key+":visibility":"","");
+  const labels:Record<string,string>={standard:"Standard trip",join:"Join tour",private:"Private tour",unclassified:"Unclassified"};
   const endpoint = catalog ? "/api/website?catalog=trips&" : "/api/website?";
   // Overview lists everything; a tab lists its own kind. Both read twenty rows at a time.
-  const filters = new URLSearchParams(overview ? { q, status, source } : { kind: tab, q }).toString();
+  const filters = new URLSearchParams(overview ? { q, status, source } : { kind: tab, q,...(catalog?{journey,region,status:visibility}:{}) }).toString();
   const [page, setPage] = useFilteredPage(filters), { body, error, loading, reload } = useServerPage<ListReply>(endpoint + filters + "&page=" + page, "Website content could not be loaded.");
   const [opening, setOpening] = useState(""), openTurn = useRef(0), listTop = useRef<HTMLDivElement & HTMLElement>(null);
   // Rows of the tab just left must not show under the new one while its own page loads.
@@ -110,7 +113,7 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
     finally { setSaving(false); }
   }
 
-  const searchBox = <Input type="search" aria-label="Search website" placeholder="Search titles or addresses" value={search} onChange={(event) => query(event.target.value)}/>;
+  const searchBox = <Input type="search" aria-label="Search website" placeholder={catalog?"Search programs or destinations":"Search titles or addresses"} value={search} onChange={(event) => query(event.target.value)}/>;
   const failure = error && <p className="wm-notice" role="alert">{error} <Button variant="outline" size="sm" onClick={reload}>Try again</Button></p>;
   return <div className="website-manager">
     <div className="wm-bar">{catalog ? <strong>Standard, Join & Private tours</strong> : <a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a>}
@@ -140,9 +143,16 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
     <div className="wm-grid single">
       {tab !== "settings" && !draft && !opening && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
         {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
-        {searchBox}{failure}
+        {catalog?<div className="trip-controls mx-3 my-3">
+          {searchBox}
+          <select aria-label="Trip category" value={journey} onChange={e=>setJourney(e.target.value)}><option value="">All categories</option>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+          <select aria-label="Region" value={region} onChange={e=>setRegion(e.target.value)}><option value="">All regions</option>{Array.from(new Set([...(body.regions||[]),region])).filter(Boolean).map(r=><option key={r}>{r}</option>)}</select>
+          <select aria-label="Visibility" value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="">All statuses</option><option>Published</option><option>Hidden</option></select>
+          <Button variant="ghost" size="sm" onClick={()=>{query("");setJourney("");setRegion("");setVisibility("")}}>Reset</Button>
+          <span role="status">{loading?"Filtering…":body.total+" programs"}</span>
+        </div>:searchBox}{failure}
         {tab === "trip" && <TripTypeReview/>}
-        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
+        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [catalog?labels[body.journeys?.[doc.slug]||"unclassified"]:doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
         {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
         <ListPager pager={pager} label="items" onChange={toTop}/>
       </aside>}
