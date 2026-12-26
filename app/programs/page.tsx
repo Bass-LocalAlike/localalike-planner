@@ -1,3 +1,8 @@
+import {catalog as partnerCatalog, update as updateAccess} from "./partners/access";
+import {rules} from "@/lib/promotions/channels";
+import {Selection} from "./partners/selection";
+import {activitiesOf, ACTIVITIES} from "@/lib/website/search";
+import {ItineraryEditor,PartnerPanel} from "./program-panels";
 import OffDates from "./off-dates";
 import Link from "next/link";
 import {Catalog,type Offer} from "./catalog";
@@ -227,6 +232,13 @@ export default async function Library({
   const related=rows.find(r=>r.some(o=>o.slug===slug))?.map(({title,slug,group})=>({title,slug,group}));
   const keys=selected?programKeys(selected.slug,links):trip?[slug]:[];
   const initial=Object.fromEntries(["q","status","rates","region","page"].flatMap(k=>{const v=params[k as keyof typeof params];return typeof v==="string"&&v?[[k,v]]:[]}));
+  const partners=async (key:string)=>{
+    if(!a.owner)return null;
+    const [{people},allowed]=await Promise.all([partnerCatalog(),rules()]);
+    return <PartnerPanel action={updateAccess}><input type="hidden" name="inline" value="1"/><input type="hidden" name="slug" value={key}/><Selection people={people} saved={allowed.get(key)}/></PartnerPanel>
+  };
+  const projectIds=a.studio&&keys.length?(await env.DB!.prepare("SELECT DISTINCT project_id FROM project_trip_links WHERE trip_slug IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all<{project_id:string}>()).results.map(row=>row.project_id):[];
+  const partnerPanel=keys.length?await partners(selected?.slug||slug):null;
   const orders=a.bookings&&keys.length?(await env.DB!.prepare("SELECT id, trip_slug, travel_date, quantity, payment FROM website_orders WHERE trip_slug IN (SELECT value FROM json_each(?)) ORDER BY travel_date DESC").bind(JSON.stringify(keys)).all<{id:string;trip_slug:string;travel_date:string;quantity:number;payment:string}>()).results:undefined;
   return (
     <Home initialPage="Tour Programs"><div className="trip-work">
@@ -240,13 +252,13 @@ export default async function Library({
       {params.saved && <p>Saved · Published changes sync automatically.</p>}
 {a.owner&&<Link prefetch={false} className="inline-block font-medium text-blue-600" href="/programs/partners">Manage partners →</Link>}
       <Catalog rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
-      {(trip||fresh)&&<ProgramRecord methods={methods} key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
+      {(trip||fresh)&&<ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
         title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}
         sales={a.sales} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}
         trip={{data:trip?.data,fresh,revision:trip?.revision||0,edit:a.draft&&(a.publish||!trip?.data.published),publish:a.publish}}
         performance={a.report&&trip&&<Performance program={slug} trips={[]}/>}/>}
       {all.filter(t=>t===selected).map((t) => (
-        <ProgramRecord methods={methods} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
+        <ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} rename={a.edit} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
           overview={<>
@@ -259,7 +271,7 @@ export default async function Library({
             </select></label>
             <Button variant="outline">Save trip type</Button>
           </form>}
-          <div className="my-4 flex flex-wrap gap-3">
+          <div className="pm-overview">
             {t.images[0] && (
               <img
                 src={t.images[0]}
@@ -268,18 +280,21 @@ export default async function Library({
                 className="h-24 w-36 rounded-xl object-cover"
               />
             )}
-            {t.start} – {t.end}{" "}
+            <div><small>Rate period</small><h3>{t.start} – {t.end}</h3>
+            <p>{t.variants.length} service options · {t.travelDays?.length??7} travel days per week</p>
+            <p>{t.offDates?.length||0} dates off · {t.dailyCap? t.dailyCap+" travellers per day":"No daily limit"}</p>
+            <p>{orders?orders.length+" bookings · ":""}{dates.filter(d=>keys.includes(d.slug)).length} scheduled departures</p>
             {state(t)==="Published" && (
               <a target="_blank" href={"/site/trips/p/" + t.slug}>
                 View trip ↗
               </a>
             )}
-          </div>
+          </div></div>
           <p className="text-sm">{state(t)==="Published" ? "Website updates automatically when you save." : "Only published programs with current rates appear on the website."}</p>
           {a.catalog && programKeys(t.slug,links).slice(1).map(slug=><a key={slug} className="block underline" href={"/programs?trip="+encodeURIComponent(slug)}>Related trip · {slug.replaceAll("-"," ")}</a>)}
           </>}>
-          <form action={save} className="space-y-3">
-          <section className="rate-sheet mb-4 space-y-2 rounded-xl border p-3">
+          <form id="program-edit" action={save} className="space-y-3">
+          <details className="rate-sheet pm-availability space-y-3"><summary>Booking & availability · {t.travelDays?.length??7} days a week</summary>
             <div className="flex flex-wrap gap-x-6 text-sm"><span>Trip type · <b>{category(t.slug)}</b></span><span>Pricing · <b>Group rates per person</b></span></div>
             {types[t.slug]==="standard"?<>
               <label className="block text-sm">Booking method
@@ -314,46 +329,26 @@ export default async function Library({
               </fieldset>
               <p className="text-sm text-muted-foreground">Confirm dates before payment, take enquiries for a quote, or allow immediate payment for guaranteed dates only. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
-          </section>
+          </details>
             <RateSheet variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
             <div className="program-details space-y-3">
             <input type="hidden" name="slug" value={t.slug} />
             <input type="hidden" name="revision" value={t.revision} />
-            <input
-              aria-label="Title"
-              name="title"
-              className="w-full rounded border bg-transparent p-2"
-              defaultValue={t.title}
-              readOnly={!a.edit}
-            />
-            <label className="block text-sm">
-              Web address: /trips/p/
-              <input
-                name="address"
-                className="mt-1 w-full rounded border bg-transparent p-2"
-                defaultValue={t.slug}
-                maxLength={140}
-                pattern="[a-z0-9][a-z0-9-]*"
-                readOnly={!a.edit}
-              />
-              <span className="text-xs text-muted-foreground">Lowercase letters, numbers and hyphens. If you change it, the earlier address forwards to the new one.</span>
+            <label className="pm-address">Web address · /trips/p/
+              <input name="address" defaultValue={t.slug} maxLength={140} pattern="[a-z0-9][a-z0-9-]*" readOnly={!a.edit}/>
+              <small>Previous links redirect automatically.</small>
             </label>
-            <textarea
-              aria-label="Itinerary"
-              className="w-full rounded border bg-transparent p-3"
-              rows={8}
-              name="description"
-              defaultValue={t.description}
-              readOnly={!a.edit}
-            />
+            <ItineraryEditor initial={t.description} edit={a.edit}/>
+            <p className="text-sm">Website experiences · Auto-detected on save</p>
+            <div className="flex flex-wrap gap-2">{ACTIVITIES.filter(x=>activitiesOf(retail(t)).has(x.id)).map(x=><span className="rounded-full bg-muted px-3 py-1 text-sm" key={x.id}>{x.names.en}</span>)}</div>
             {a.owner && (
-              <details>
+              <details className="pm-location">
                 <summary className="cursor-pointer">
                   Location and cover
                 </summary>
                 {(["region", "place", "photo"] as const).map((k) => (
                   <label key={k} className="block">
-                    {k}
+                    {{region:"Region",place:"Destination",photo:"Cover image URL"}[k]}
                     <input
                       className="w-full rounded border bg-transparent p-2"
                       name={k}

@@ -28,7 +28,7 @@ export async function salesSourceExists(kind: string, id: string) {
   const [{ getChatGPTUser }, { pageAccess }] = await Promise.all([import("@/app/chatgpt-auth"), import("@/lib/access")]);
   const user = await getChatGPTUser();
   if (!user || !(await pageAccess(user.email, permission)).view) return false;
-  if (kind === "Tour program") return (await (await import("./programs")).programs(true)).some(p=>p.slug===id);
+  if (kind === "Tour program") return (await (await import("./programs")).programs(true)).some(p=>p.slug===id) || (await (await import("./store")).readDocs("trip")).some(d=>d.kind==="trip"&&"slug" in d.data&&d.data.slug===id);
   if (kind === "ITINERARY BOARD") return (await import("./itineraries")).itineraryExists(id);
   return (await salesWork(kind === "SALES PIPELINE" ? "sales" : "operations")).some((item) => item.source.id === id);
 }

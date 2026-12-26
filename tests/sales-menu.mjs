@@ -62,7 +62,12 @@ for (const [path,page] of [['app/programs/page.tsx','Tour Programs'],['app/progr
 }
 const tripWorkspace=readFileSync('app/programs/workspace.tsx','utf8');
 assert.match(tripWorkspace,/import RecordPopup.*studio\/record-popup/);
-assert.match(tripWorkspace,/openAssignWork.*Tour program/);
+assert.match(tripWorkspace,/<ProgramWork /);
+const panels=readFileSync("app/programs/program-panels.tsx","utf8");
+assert.match(panels,/openAssignWork.*Tour program/);
+assert.match(tripWorkspace,/<WebsiteBookings sales popupOnly/);
+assert.match(panels,/contentProjectId/);
+assert.doesNotMatch(tripWorkspace,/href="\/(studio|my-tasks|my-approvals)/);
 assert.match(tripWorkspace,/TripOperations sales/);
 
 const tabs=[...readFileSync('app/sales/workspace-nav.tsx','utf8').matchAll(/^  \["([^"]+)", "/gm)].map(m=>m[1]);

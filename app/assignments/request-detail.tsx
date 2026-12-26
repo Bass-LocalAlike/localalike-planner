@@ -16,7 +16,7 @@ type FileRow={key:string;name:string;size:number;type:string;owner:string;at:str
 export const when=(iso:string)=>iso?new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 export const dateText=(d:string)=>d?new Date(d+'T12:00:00+07:00').toLocaleDateString('en-GB',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'}):'Not set';
 const EVENT:Record<string,string>={create:'Draft created',edit_draft:'Draft edited',submit:'Request sent',prepare:'Reviewed by the receiving team',respond:'Requester answered',accept:'Accepted',decline:'Declined',withdraw:'Withdrawn',execute:'Linked task created',link_execution:'Linked task created',follow_up:'Requester followed up'};
-export default function RequestDetail({id,actorEmail,context,names,onClose,onChanged,onEdit,onAgain}:{id:string;actorEmail:string;context:RequestContext|null;names:(email:string)=>string;onClose:()=>void;onChanged:(id:string)=>void;onEdit:(r:ViewRequest)=>void;onAgain:(r:ViewRequest)=>void}){
+export default function RequestDetail({onTask,id,actorEmail,context,names,onClose,onChanged,onEdit,onAgain}:{onTask?:(id:string)=>void;id:string;actorEmail:string;context:RequestContext|null;names:(email:string)=>string;onClose:()=>void;onChanged:(id:string)=>void;onEdit:(r:ViewRequest)=>void;onAgain:(r:ViewRequest)=>void}){
  const [r,setR]=useState<Full|null>(null),[error,setError]=useState(''),[tab,setTab]=useState<'overview'|'work'|'related'>('overview'),[panel,setPanel]=useState<Panel>(''),[menu,setMenu]=useState(false),[busy,setBusy]=useState(false),[actionError,setActionError]=useState(''),[notice,setNotice]=useState(''),[files,setFiles]=useState<FileRow[]>([]),[canUpload,setCanUpload]=useState(false),[uploading,setUploading]=useState('');
  const [text,setText]=useState(''),[owner,setOwner]=useState(''),[date,setDate]=useState(''),[scope,setScope]=useState('');
  const panelRef=useRef<HTMLElement>(null),steps=useRef<Record<string,SaveBody>>({}),fileInput=useRef<HTMLInputElement>(null),cameraInput=useRef<HTMLInputElement>(null);
@@ -70,7 +70,7 @@ export default function RequestDetail({id,actorEmail,context,names,onClose,onCha
    </>}
    {tab==='related'&&<ul className="request-related">
     {source&&<li><Link2 size={15}/><span><strong>Original record</strong><small>{sourceLabel}</small></span></li>}
-    {r.execution.map(x=><li key={x.domain+x.id}><ArrowUpRight size={15}/><a href={'/my-tasks?task='+encodeURIComponent(x.id)}><strong>Linked task</strong><small>{x.id}</small></a></li>)}
+    {r.execution.map(x=><li key={x.domain+x.id}><ArrowUpRight size={15}/><a onClick={onTask?e=>{e.preventDefault();onTask(x.id)}:undefined} href={'/my-tasks?task='+encodeURIComponent(x.id)}><strong>Linked task</strong><small>{x.id}</small></a></li>)}
     {!source&&!r.execution.length&&<li className="request-muted">No linked records yet. A task is linked when the receiving team accepts.</li>}
    </ul>}
    {panel&&<section ref={panelRef} className="request-panel" aria-label="Action">
