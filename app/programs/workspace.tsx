@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {ChevronRight,ChevronLeft} from "@/components/ui/chevron";
 import {SalesNav,useSalesFilter} from "../sales/workspace-nav";
 import {useRouter} from "next/navigation";
@@ -55,10 +56,10 @@ export function ProgramRecord(p:ProgramProps){
  {p.trip.edit?<Button disabled={saving||!dirty} onClick={saveTrip}>{saving?"Saving…":"Save program"}</Button>:<p>View only</p>}</div></div>}
  <div className="program-form" data-tab={tab} hidden={tab!=="Itinerary"&&tab!=="Pricing"} onChange={()=>setDirty(true)}>{p.children}</div>
  {tab==="Departures"&&p.trip&&<TripOperations sales slug={p.slug} title={p.title}/> }
- {tab==="Departures"&&!p.trip&&<>{p.dates.map(d=><a className="trip-line" key={d.slug+d.date} href={dateUrl(d)}>{format(d.date)} · {d.stage} · Booking closes {format(d.deadline)} ↗</a>)}{!p.dates.length&&<p>No departures linked to this program.</p>}<a className="trip-line" href="/programs/departures">Manage departures →</a></>}
- {tab==="Bookings"&&<>{p.orders?.map(o=><a className="trip-line" key={o.id} href={"/bookings?order="+encodeURIComponent(o.id)}>{format(o.travel_date)} · {o.quantity} guests · {o.payment} · {o.id} ↗</a>)}{!p.orders?.length&&<p>No linked website bookings.</p>}</>}
- {tab==="Tasks"&&<div className="trip-controls"><Button onClick={()=>openAssignWork({title:p.title,...(p.sales?{source:{system:"Sales & Operations",kind:"Tour program",id:p.slug}}:{})})}>Assign work</Button><a href="/my-tasks">My tasks ↗</a><a href="/my-approvals">Approvals ↗</a></div>}
- {tab==="Marketing"&&<><a className="trip-line" href="/studio?departures=1">Open Studio calendar ↗</a>{p.dates.map(d=><a className="trip-line" key={d.slug+d.date} href={"/studio?"+new URLSearchParams({departures:"1",tour:d.slug,departure:d.date})}>Studio · {format(d.date)} ↗</a>)}{p.trips.map(s=><a key={s} className="trip-line" href={"/site/trips/p/"+s} target="_blank" rel="noreferrer">{s} ↗</a>)}</>}
+ {tab==="Departures"&&!p.trip&&<>{p.dates.map(d=><Link prefetch={false} className="trip-line" key={d.slug+d.date} href={dateUrl(d)}>{format(d.date)} · {d.stage} · Booking closes {format(d.deadline)} ↗</Link>)}{!p.dates.length&&<p>No departures linked to this program.</p>}<Link prefetch={false} className="trip-line" href="/programs/departures">Manage departures →</Link></>}
+ {tab==="Bookings"&&<>{p.orders?.map(o=><Link prefetch={false} className="trip-line" key={o.id} href={"/bookings?order="+encodeURIComponent(o.id)}>{format(o.travel_date)} · {o.quantity} guests · {o.payment} · {o.id} ↗</Link>)}{!p.orders?.length&&<p>No linked website bookings.</p>}</>}
+ {tab==="Tasks"&&<div className="trip-controls"><Button onClick={()=>openAssignWork({title:p.title,...(p.sales?{source:{system:"Sales & Operations",kind:"Tour program",id:p.slug}}:{})})}>Assign work</Button><Link prefetch={false} href="/my-tasks">My tasks ↗</Link><Link prefetch={false} href="/my-approvals">Approvals ↗</Link></div>}
+ {tab==="Marketing"&&<><Link prefetch={false} className="trip-line" href="/studio?departures=1">Open Studio calendar ↗</Link>{p.dates.map(d=><Link prefetch={false} className="trip-line" key={d.slug+d.date} href={"/studio?"+new URLSearchParams({departures:"1",tour:d.slug,departure:d.date})}>Studio · {format(d.date)} ↗</Link>)}{p.trips.map(s=><a key={s} className="trip-line" href={"/site/trips/p/"+s} target="_blank" rel="noreferrer">{s} ↗</a>)}</>}
  {tab==="Performance"&&p.performance}
  </div></Frame>
 }

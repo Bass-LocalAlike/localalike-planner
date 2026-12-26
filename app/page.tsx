@@ -1,4 +1,5 @@
 "use client";
+import {useRouter} from "next/navigation";
 import CommerceWorkspace,{COMMERCE_PAGES,type CommercePage} from './commerce/commerce-workspace';
 import {adSpendLabel,adSpendDescription,type AdSpendSummary} from "@/lib/meta/ad-spend";
 
@@ -7,7 +8,7 @@ import TaskInbox from "./notifications/task-inbox";
 import AssignWorkPopup,{openAssignWork,startFromSearch} from './assignments/assign-work-popup';
 import {useTaskNotices} from "./notifications/task-notifications";
 import SaveNotifications,{useSaveJobs} from "./save-queue/notifications";
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {ArrowUpDown, BarChart3, Bell, BriefcaseBusiness, Cable, CalendarDays, Camera, CheckCircle2, CircleDot, ClipboardPlus, Clock3, Eye, EyeOff, FileDown, FileImage, Filter, LayoutDashboard, Library, Link2, LogOut, Mail, MessageCircle, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, RefreshCw, Search, Send, ShieldCheck, Sparkles, Target, TrendingUp, Trophy, Users, X} from "lucide-react";
 import {ChevronRight} from "@/components/ui/chevron";
 import { toast } from "sonner";
@@ -114,11 +115,10 @@ const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","
 
 // The app opens on My Tasks. The 3D AI Office is one click away and is only built when opened.
 export default function Home({initialPage="My Tasks",children}:{initialPage?:ActivePage;children?:React.ReactNode}){
+ const router=useRouter();
  const [editorProjects,setEditorProjects]=useState<string[]>([]);
  const seed=useSalesAccess();
  const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(seed?.user??null),[role,setRole]=useState<SiteRole>(seed?.role??"custom"),[permissions,setPermissions]=useState<PermissionMap>(seed?.permissions??permissionsFor("custom")),[accessReady,setAccessReady]=useState(!!seed),[notificationsOpen,setNotificationsOpen]=useState(false);
- // A page chosen from the menu fades in, so the change reads as a page opening rather than a jump.
- useEffect(()=>{if(["Tour Programs","Join Tour","Sales Pipeline","Bookings","Proposals & Quotations"].includes(activePage))return;document.querySelector('.company-shell .workspace')?.animate?.([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});},[activePage]);
  const [accessFailed,setAccessFailed]=useState(false);
  const [studioPreset,setStudioPreset]=useState<Category[]|undefined>(undefined);
  const [studioProject,setStudioProject]=useState({kind:null as import("@/lib/studio/project-scope").ProjectKind|null,id:"",all:false,category:"",department:""});
@@ -161,8 +161,8 @@ export default function Home({initialPage="My Tasks",children}:{initialPage?:Act
  }
  setEditorProjects(projects);setCurrentUser(data.user);setRole(data.role);setPermissions(data.permissions||permissionsFor(data.role));setAccessReady(true);if(!children&&!isStructurePage(initialPage)&&!["AI Workforce","Project Management","Studio","Assign to Marketing","Task Management","Projects & Campaigns","Exhibitions & Booths","Join Tour"].includes(initialPage)&&canView(data.permissions||permissionsFor(data.role),"marketing.content_studio"))void loadPlanner(false);}).catch(()=>{if(active)setAccessFailed(true);}).finally(()=>window.clearTimeout(timeout));return()=>{active=false;window.clearTimeout(timeout);controller.abort();};},[]);
  useEffect(()=>{if(!accessReady||canViewPage(activePage))return;const fallback=(Object.keys(PAGE_PATHS) as ActivePage[]).find(page=>canViewPage(page))||"Overview";setActivePage(fallback);window.history.replaceState({page:fallback},"",PAGE_PATHS[fallback])},[accessReady,activePage,permissions]);
- useEffect(()=>{syncStudioLocation();},[]);
- useEffect(()=>{try{if(localStorage.getItem("la-sidebar")!=="collapsed"&&window.matchMedia("(min-width:1024px)").matches)setSidebarCollapsed(false);}catch{/* The sidebar simply starts as icons. */}},[]);
+ useLayoutEffect(()=>{syncStudioLocation();},[]);
+ useLayoutEffect(()=>{try{if(localStorage.getItem("la-sidebar")!=="collapsed"&&window.matchMedia("(min-width:1024px)").matches)setSidebarCollapsed(false);}catch{/* The sidebar simply starts as icons. */}},[]);
  useEffect(()=>{window.addEventListener("popstate",syncStudioLocation);return()=>window.removeEventListener("popstate",syncStudioLocation)},[]);
  useEffect(()=>{const ctx=(document as Document&{modelContext?:{registerTool?:(tool:unknown)=>void|Promise<void>}}).modelContext;if(!ctx?.registerTool)return;try{void Promise.resolve(ctx.registerTool({name:"find_content_items",title:"Find content items",description:"Search the visible content planner by topic, project, or platform.",inputSchema:{type:"object",properties:{query:{type:"string"}},required:["query"],additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:false},execute:(input:unknown)=>{const value=String((input as {query?:string}).query||"");setQuery(value);return {query:value,message:"The dashboard search has been updated."}}})).catch(()=>{})}catch{}},[]);
  async function loadPlanner(notify=true){setSyncing(true);try{const response=await fetch("/api/planner",{cache:"no-store"});if(!response.ok)throw new Error("Sync failed");const data=await response.json() as {items:ContentItem[];dropdowns?:PlannerDropdowns;dropdownsReady?:boolean};setItems(data.items);if(notify)toast.success("Planner refreshed",{description:"Content rows are up to date. Editing uses the shared Studio field settings."});return true}catch{if(notify)toast.error("Couldn’t refresh the records",{description:"The current dashboard view is still available."});return false}finally{setSyncing(false)}}
@@ -174,7 +174,7 @@ export default function Home({initialPage="My Tasks",children}:{initialPage?:Act
  useEffect(()=>{setMobileNav(false);},[activePage]);
  useEffect(()=>{if(notificationsOpen)window.dispatchEvent(new CustomEvent("la-overlay",{detail:"notifications"}));},[notificationsOpen]);
  useEffect(()=>{const other=(event:Event)=>{if((event as CustomEvent<string>).detail!=="notifications")setNotificationsOpen(false);};window.addEventListener("la-overlay",other);return()=>window.removeEventListener("la-overlay",other);},[]);
- function navigatePage(page:ActivePage,search=""){if(page==="Assign Work"||page==="Assign to Marketing"){openAssignWork();return;}if(!canViewPage(page))return;if(children||page==="Join Tour"||page==="Tour Programs"){window.location.assign(PAGE_PATHS[page]+search);return;}const path=PAGE_PATHS[page]+search;if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);if(page==="Projects & Campaigns"){returnToProjects();return;}startTransition(syncStudioLocation);}
+ function navigatePage(page:ActivePage,search=""){if(page==="Assign Work"||page==="Assign to Marketing"){openAssignWork();return;}if(!canViewPage(page))return;if(children||page==="Join Tour"||page==="Tour Programs"){startTransition(()=>router.push(PAGE_PATHS[page]+search));return;}const path=PAGE_PATHS[page]+search;if(window.location.pathname+window.location.search!==path)window.history.pushState({page},"",path);if(page==="Projects & Campaigns"){returnToProjects();return;}startTransition(syncStudioLocation);}
   // Choosing a department's projects again, from inside a category, project or open popup, returns to its folders.
   function returnToProjects(){try{localStorage.setItem("projects-home-view","folders");}catch{/* The page still opens on folders when it mounts fresh. */}window.dispatchEvent(new PopStateEvent("popstate"));window.dispatchEvent(new Event("projects:home"));}
  // Key categories in the menu open the project list filtered to that category.

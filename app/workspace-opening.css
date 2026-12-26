@@ -10,8 +10,6 @@
 .workspace-opening--content .workspace-opening-center {max-width:280px}
 .workspace-opening.is-still .workspace-loading-icon {color:var(--danger,#c62828)}
 .workspace-opening.is-still .workspace-loading-ring {animation:none}
-.company-shell {animation:workspace-reveal .16s ease-out}
 @keyframes workspace-loading-turn {to{transform:rotate(360deg)}}
-@keyframes workspace-reveal {from{opacity:0}to{opacity:1}}
 @media(max-width:760px) {.workspace-opening-brand {top:18px;left:18px}}
 @media(prefers-reduced-motion:reduce) {.workspace-loading-ring,.company-shell {animation:none!important}}

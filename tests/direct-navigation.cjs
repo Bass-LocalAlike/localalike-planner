@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript'),React=require('react');
 function localRequire(n){if(n==='./company-structure'){const m={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-structure.ts','utf8'),{module:ts.ModuleKind.CommonJS}),{exports:m.exports,require});return m.exports;}return require(n)}
 const menuModule={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-menu.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),{exports:menuModule.exports,require:localRequire});
-const hooks={...React,useState:v=>[v,()=>{}],useEffect:()=>{},useRef:()=>({current:null})};
+const hooks={...React,useState:v=>[v,()=>{}],useEffect:()=>{},useLayoutEffect:()=>{},useRef:()=>({current:null})};
 let opened=0;
 const mod={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync('app/navigation/company-navigation.tsx','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}),{exports:mod.exports,require:n=>n==='react'?hooks:n.endsWith('.css')?{}:n==='./company-menu'?menuModule.exports:n.includes('coordinator-chat-provider')?{useCoordinatorChat:()=>({available:true,openChat:()=>{opened++;}})}:n.includes('chevron')?{ChevronRight:()=>null}:n.includes('category-icon')?{CategoryIcon:()=>null}:n.includes('appearance')?{AppearanceControl:()=>null}:require(n),clearTimeout,setTimeout});
 function nodes(node,out=[]){if(Array.isArray(node)){node.forEach(c=>nodes(c,out));return out;}if(!node||typeof node!=='object')return out;out.push(node);React.Children.forEach(node.props?.children,c=>nodes(c,out));return out;}
@@ -33,3 +33,10 @@ const allowed=menuModule.exports.MENU_ITEMS.filter(i=>['Studio','Assets'].includ
 assert.equal(scoped.length,2);assert.ok(scoped.every(s=>s.items.length));assert.deepEqual(Array.from(scoped.flatMap(s=>s.items.map(i=>i.page))),['Studio','Assets']);
 assert.equal(menuModule.exports.menuSections('sales',menuModule.exports.MENU_ITEMS)[0].label,'');
 console.log('PASS every Marketing page categorized once, denied pages and empty headings excluded, other departments unchanged');
+
+// Planner navigation must not blank the shell or restart the browser.
+const source=file=>fs.readFileSync('app/'+file,'utf8');
+assert.doesNotMatch(source('page.tsx'),/workspace['"]\)\?\.animate|location\.assign\(PAGE_PATHS/);
+assert.doesNotMatch(source('workspace-opening.css'),/workspace-reveal/);
+assert.doesNotMatch(source('studio/content-workspace.css'),/content-panel-in/);
+assert.doesNotMatch(source('design-system.css'),/page-fade-in/);

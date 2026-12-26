@@ -1054,10 +1054,7 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
  .company-shell .wm-editor .wm-rows>* {width:100%}
 }
 /* Changing page: the new rows fade in briefly and the list returns to its top, so the change is visible */
-@keyframes page-fade-in {from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none}}
-.company-shell .page-fade {animation:page-fade-in .14s ease-out}
 .company-shell :is(.sales-pipeline-table-wrap,.master-queue) {scroll-margin-top:calc(var(--company-header) + 16px)}
-@media(prefers-reduced-motion:reduce) {.company-shell .page-fade {animation:none}}
 .company-shell .list-pager {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}
 .company-shell .list-pager>span:first-child {margin-right:auto}
 /* Calendar chips: titles wrap inside the day cell and are shown in full, never cut with an ellipsis */
@@ -1100,8 +1097,6 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .structure-workspace>section h2 {font-size:16px!important;font-weight:650;margin:0 0 6px!important;letter-spacing:0}
 @media(max-width:760px) {.company-shell .structure-workspace[class] {padding:16px 16px 48px!important}}
 /* Page change reads as a short load: current rows dim, a spinner shows, then the new rows fade in */
-.company-shell .page-fade {animation:page-fade-in .24s ease-out;transition:opacity .12s ease-out}
-.company-shell .page-fade[data-busy] {opacity:.35;pointer-events:none}
 .company-shell .list-pager-spinner {display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;vertical-align:-2px;animation:list-pager-spin .7s linear infinite}
 @keyframes list-pager-spin {to {transform:rotate(360deg)}}
 /* Table headings: the count is a quiet badge beside the name */
@@ -1134,7 +1129,6 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .ai-workbench .ai-team-list>div.is-selected>button.ai-member {background:var(--accent)!important}
 .company-shell .ai-workbench .ai-team-list button.ai-member {border-radius:8px!important;box-shadow:none!important}
 /* Page change: the hold is clearly visible — rows dim further and the pager shows the spinner in the primary colour */
-.company-shell .page-fade[data-busy] {opacity:.22}
 .company-shell .list-pager[aria-busy] >span:first-child {color:var(--foreground);font-weight:600}
 .company-shell .list-pager-spinner {width:14px;height:14px}.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 24px 0 calc(var(--office-rail) + 38px)}
 @media(max-width:760px) {.company-shell .ai-workbench.ai-stable-shell .ai-view-content>.ai-load-failed {margin:72px 16px 0}}
@@ -1239,3 +1233,4 @@ html:has(.company-shell) body[data-scroll-locked][data-scroll-locked] {margin-ri
 button.project-assign-link{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:550;color:var(--primary);cursor:pointer}
 button.project-assign-link:hover{text-decoration:underline;text-underline-offset:3px}
 .assign-work-toast{position:fixed;left:50%;bottom:88px;z-index:80;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:10px 16px;border-radius:10px;background:var(--foreground);color:var(--background);font-size:13px;box-shadow:0 8px 24px rgb(0 0 0/.18)}
+.company-shell .page-fade[data-busy] {pointer-events:none;cursor:progress}

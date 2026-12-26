@@ -161,8 +161,6 @@
 .studio-content-editor .content-asset-editor .studio-link-field>a{display:none}
 .studio-content-editor .content-asset-editor .studio-link-field input{padding-right:10px!important}
 .studio-content-editor .content-task-warning{padding:0;background:transparent;color:var(--warning);font-size:12px;margin-bottom:12px}
-.studio-content-editor .content-workspace-panel[data-state=active]{animation:content-panel-in .16s ease-out}
-@keyframes content-panel-in{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 /* Keep the insertion target separate from both neighboring cards. */
 .studio-content-editor .content-task-insert{min-height:50px;padding-block:9px;align-items:center}
 .studio-content-editor .content-task-insert button{display:inline-flex;align-items:center;gap:5px;min-height:30px;height:30px;padding:5px 10px;border-radius:8px;line-height:1.3}
