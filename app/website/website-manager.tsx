@@ -44,13 +44,15 @@ function blank(kind: Exclude<DocKind, "settings">): DocData {
 type ListReply = DocPage;
 const rowPath = (d: DocSummary) => d.kind === "settings" ? SITE_PREVIEW : d.kind === "trip" ? `${SITE_PREVIEW}/trips/p/${d.slug}` : d.kind === "attraction" ? `${SITE_PREVIEW}/attractions/${d.slug}` : d.kind === "post" ? `${SITE_PREVIEW}/update/${d.slug}` : `${SITE_PREVIEW}/${d.slug}`;
 const published = (d: Pick<SiteDoc,"kind"|"data">) => d.kind==="settings" || ("published" in d.data && d.data.published);
-export default function WebsiteManager({ canEdit, view = "overview", onView }: { canEdit: boolean; view?: WebsiteView; onView?: (view: WebsiteView) => void }) {
+export default function WebsiteManager({ catalog, canEdit: allowed, view = "overview", onView }: { catalog?: {publish:boolean;trip?:string;create:boolean}; canEdit: boolean; view?: WebsiteView; onView?: (view: WebsiteView) => void }) {
   const [overview,show]=useState(view === "overview"), [tab, setTab] = useState<Tab>(view === "overview" ? "trip" : view);
   const [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
   const [search,query]=useState(""), [status,filter]=useState("All"), [source,choose]=useState(""), q=useSettled(search.trim());
+  const canEdit = allowed && (!catalog || catalog.publish || !draft?.wasPublished);
+  const endpoint = catalog ? "/api/website?catalog=trips&" : "/api/website?";
   // Overview lists everything; a tab lists its own kind. Both read twenty rows at a time.
   const filters = new URLSearchParams(overview ? { q, status, source } : { kind: tab, q }).toString();
-  const [page, setPage] = useFilteredPage(filters), { body, error, loading, reload } = useServerPage<ListReply>("/api/website?" + filters + "&page=" + page, "Website content could not be loaded.");
+  const [page, setPage] = useFilteredPage(filters), { body, error, loading, reload } = useServerPage<ListReply>(endpoint + filters + "&page=" + page, "Website content could not be loaded.");
   const [opening, setOpening] = useState(""), openTurn = useRef(0), listTop = useRef<HTMLDivElement & HTMLElement>(null);
   // Rows of the tab just left must not show under the new one while its own page loads.
   const rows = (body?.items || []).filter((doc) => overview || doc.kind === tab), pager = { ...pageWindow(body?.total || 0, page), total: body?.total || 0, setPage };
@@ -61,9 +63,10 @@ export default function WebsiteManager({ canEdit, view = "overview", onView }: {
   /** Loads the whole document only when someone opens it. */
   async function fetchDoc(id: string) {
     const turn = ++openTurn.current;
+    if (!catalog && id.startsWith("trip:")) { window.location.assign("/programs?trip="+encodeURIComponent(id.slice(5))); return; }
     setOpening(id);
     try {
-      const response = await fetch("/api/website?id=" + encodeURIComponent(id), { cache: "no-store" }), reply = await response.json() as { doc?: SiteDoc; error?: string };
+      const response = await fetch(endpoint + "id=" + encodeURIComponent(id), { cache: "no-store" }), reply = await response.json() as { doc?: SiteDoc; error?: string };
       if (turn !== openTurn.current) return;
       if (!response.ok || !reply.doc) throw new Error(reply.error || "This item could not be opened.");
       const doc = reply.doc;
@@ -72,14 +75,17 @@ export default function WebsiteManager({ canEdit, view = "overview", onView }: {
     finally { if (turn === openTurn.current) setOpening(""); }
   }
   function open(id: string) { if ((opening || draft?.id) === id || !leave()) return; void fetchDoc(id); }
-  function create() { if (tab === "settings" || !leave()) return; close(); setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true, wasPublished: false }); }
+  function create() { if (tab === "settings" || !leave()) return; if (!catalog && tab==="trip") { window.location.assign("/programs?create=1"); return; } close(); setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true, wasPublished: false }); }
   function switchTab(next: Tab) { if ((!overview && next === tab) || !leave()) return false; show(false); query(""); setTab(next); close(); if (next === "settings") void fetchDoc("settings:main"); return true; }
   function showOverview() { if (overview || !leave()) return false; close(); query(""); show(true); return true; }
   function select(doc: DocSummary) { show(false); query(""); setTab(doc.kind); close(); void fetchDoc(doc.id); onView?.(doc.kind); }
   // The menu item chosen decides the part shown. With unsaved changes kept, the menu goes back to the part still open.
   const shown: WebsiteView = overview ? "overview" : tab, first = useRef(true);
   useEffect(() => {
-    if (first.current) { first.current = false; if (view === "settings") void fetchDoc("settings:main"); return; }
+    if (first.current) { first.current = false;
+      if (catalog?.create && allowed) create();
+      else if (catalog?.trip) void fetchDoc("trip:"+catalog.trip);
+      if (view === "settings") void fetchDoc("settings:main"); return; }
     if (view === shown) return;
     if (!(view === "overview" ? showOverview() : switchTab(view))) onView?.(shown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,12 +98,12 @@ export default function WebsiteManager({ canEdit, view = "overview", onView }: {
     if (!draft || saving) return;
     setSaving(true);
     try {
-      const response = await fetch("/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: draft.kind, revision: draft.revision, data: draft.data, ...(draft.isNew || draft.kind === "settings" ? {} : { previous: draft.id.slice(draft.kind.length + 1) }) }) });
+      const response = await fetch(catalog ? "/api/website?catalog=trips" : "/api/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: draft.kind, revision: draft.revision, data: draft.data, ...(draft.isNew || draft.kind === "settings" ? {} : { previous: draft.id.slice(draft.kind.length + 1) }) }) });
       const reply = await response.json() as { doc?: SiteDoc; error?: string };
       if (!response.ok || !reply.doc) throw new Error(reply.error || "The change could not be saved.");
       const saved = reply.doc;
       setDraft({ id: saved.id, kind: saved.kind, revision: saved.revision, data: saved.data, isNew: false, wasPublished: published(saved) }); setDirty(false); reload();
-      toast.success("Saved", { description: !published(saved) ? "Hidden from the public website." : "The public website shows the change within about two minutes." });
+      toast.success("Saved", { description: !published(saved) ? "Hidden from the public website." : "The website updates automatically." });
     } catch (problem) { toast.error("Not saved", { description: problem instanceof Error ? problem.message : "Try again." }); }
     finally { setSaving(false); }
   }
@@ -105,7 +111,7 @@ export default function WebsiteManager({ canEdit, view = "overview", onView }: {
   const searchBox = <Input type="search" aria-label="Search website" placeholder="Search titles or addresses" value={search} onChange={(event) => query(event.target.value)}/>;
   const failure = error && <p className="wm-notice" role="alert">{error} <Button variant="outline" size="sm" onClick={reload}>Try again</Button></p>;
   return <div className="website-manager">
-    <div className="wm-bar"><a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a>
+    <div className="wm-bar">{catalog ? <strong>Standard, Join & Private tours</strong> : <a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a>}
       <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={refresh} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button><Button variant="outline" size="sm" asChild><a href={SITE_PREVIEW} target="_blank" rel="noreferrer"><ExternalLink/> Open website</a></Button></div>
     </div>
     {!body ? error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={reload}>Try again</Button></div> : <div className="wm-empty" role="status">Loading website content…</div> :
@@ -144,13 +150,13 @@ export default function WebsiteManager({ canEdit, view = "overview", onView }: {
             <div className="wm-bar-actions">{!draft.isNew && !dirty && published(draft) && <Button variant="outline" size="sm" asChild><a href={previewPath(draft.kind, draft.data)} target="_blank" rel="noreferrer"><ExternalLink/> View page</a></Button>}{canEdit && <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : published(draft) ? "Save & publish" : draft.wasPublished?"Save & hide":"Save hidden"}</Button>}</div></header>
           <fieldset disabled={!canEdit || saving || !!opening} className="wm-form">
             {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
-            {draft.kind === "trip" && <TripForm value={draft.data as Trip} isNew={draft.isNew} onChange={change}/>}
+            {draft.kind === "trip" && <TripForm canPublish={catalog?.publish ?? true} value={draft.data as Trip} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "attraction" && <AttractionForm value={draft.data as Attraction} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "post" && <PostForm value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "page" && <PageForm value={draft.data as Page} isNew={draft.isNew} onChange={change}/>}
           </fieldset>
-          {draft.kind === "trip" && !draft.isNew && draft.id.startsWith("trip:") && <TripOperations slug={draft.id.slice(5)} title={(draft.data as Trip).title}/>}
-          {!canEdit && <p className="wm-hint">You can view this content. Ask an admin for edit access to change it.</p>}
+          {draft.kind === "trip" && !draft.isNew && draft.id.startsWith("trip:") && <TripOperations slug={draft.id.slice(5)} sales={!!catalog} title={(draft.data as Trip).title}/>}
+          {!canEdit && <p className="wm-hint">{catalog && draft.wasPublished ? "Website publishing access is required to change a live trip." : "You have view access."}</p>}
         </>}
       </section>}
     </div>}
@@ -176,18 +182,18 @@ function Rows<T>({ label, items, onChange, make, addLabel, render }: { label: st
     <Button type="button" variant="outline" size="sm" onClick={() => onChange([...items, make()])}><Plus/> {addLabel}</Button></div>;
 }
 function Photo({ src }: { src: string }) { return /^https:\/\//.test(src) ? <img className="wm-thumb" src={src.includes("squarespace-cdn.com") ? `${src.split("?")[0]}?format=300w` : src} alt="" loading="lazy"/> : <span className="wm-thumb empty"/>; }
-function Identity<T extends { title: string; slug: string; published: boolean }>({ value, isNew, prefix, onChange }: { value: T; isNew: boolean; prefix: string; onChange: (next: T) => void }) {
+function Identity<T extends { title: string; slug: string; published: boolean }>({ value, isNew, prefix, onChange, canPublish=true }: { canPublish?:boolean; value: T; isNew: boolean; prefix: string; onChange: (next: T) => void }) {
   return <>
     <Field label="Title" wide><Input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value, slug: isNew && (!value.slug || value.slug === slugify(value.title)) ? slugify(event.target.value) : value.slug })}/></Field>
-    <Field label="Web address" hint={`${prefix}${value.slug || "…"} — lowercase letters, numbers and hyphens.${isNew ? "" : " If you change it, the earlier address forwards here."}`}><Input value={value.slug} maxLength={140} onChange={(event) => onChange({ ...value, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}/></Field>
-    <label className="wm-check"><input type="checkbox" checked={value.published} onChange={(event) => onChange({ ...value, published: event.target.checked })}/> Show on the website</label>
+    <Field label="Web address" hint={`${prefix}${value.slug || "…"} — lowercase letters, numbers and hyphens.${isNew ? "" : " If you change it, the earlier address forwards here."}`}><Input disabled={!canPublish && !isNew} value={value.slug} maxLength={140} onChange={(event) => onChange({ ...value, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}/></Field>
+    <label className="wm-check"><input type="checkbox" disabled={!canPublish} checked={value.published} onChange={(event) => onChange({ ...value, published: event.target.checked })}/> Show on the website</label>
   </>;
 }
 
-function TripForm({ value, isNew, onChange }: { value: Trip; isNew: boolean; onChange: (next: Trip) => void }) {
+function TripForm({ value, isNew, onChange, canPublish }: { canPublish:boolean; value: Trip; isNew: boolean; onChange: (next: Trip) => void }) {
   const set = <K extends keyof Trip>(key: K, next: Trip[K]) => onChange({ ...value, [key]: next });
   return <>
-    <Group title="Trip"><Identity value={value} isNew={isNew} prefix="/trips/p/" onChange={onChange}/>
+    <Group title="Trip"><Identity value={value} isNew={isNew} canPublish={canPublish} prefix="/trips/p/" onChange={onChange}/>
       <Field label="Type" hint="For example Join Tour or Private Tour."><Input value={value.kind} onChange={(event) => set("kind", event.target.value)}/></Field>
       <Field label="Region" hint="Used for the filter on the trips page."><Input value={value.region} onChange={(event) => set("region", event.target.value)}/></Field>
       <Field label="Community or place"><Input value={value.place} onChange={(event) => set("place", event.target.value)}/></Field>
