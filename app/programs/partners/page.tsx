@@ -56,7 +56,7 @@ export default async function Partners({searchParams}:{searchParams:Promise<{vie
 return <Home initialPage="Tour Programs"><section className="mx-auto max-w-6xl space-y-5 p-4">
 <a href="/programs">← Programs</a><h1 className="text-2xl font-semibold">Partners</h1>
 <nav className="flex flex-wrap gap-2">{["Resellers","Affiliates"].map((label,i)=><a key={label} className={"rounded-lg px-4 py-2 "+(affiliates===!!i?"bg-blue-600 text-white":"bg-muted")} href={i?"/programs/partners?view=affiliates":"/programs/partners"}>{label}</a>)}</nav>
-{affiliates?<div className="cm pr"><a href="https://www.localalike.com/my-trips?view=affiliate">Creator dashboard ↗</a><AffiliatesPanel/></div>:<>
+{affiliates?<div className="cm pr"><a href="https://www2.localalike.com/my-trips?view=affiliate">Creator dashboard ↗</a><AffiliatesPanel/></div>:<>
       {a.owner && (
         <details open id="partners" className="rounded-xl border p-4">
           <summary className="cursor-pointer">
