@@ -190,8 +190,8 @@ export default async function Library({
   </nav>;
   if (showTrips) {
     return <Home initialPage="Tour Programs"><div className="trip-work">
-      <TripBar sales={a.sales}/>{nav}
-      <WebsiteManager view="trip" canEdit={a.draft} catalog={{publish:a.publish,trip:params.trip,create:params.create==="1"}}/>
+      <TripBar account={a.email} sales={a.sales}/>{nav}
+      <WebsiteManager view="trip" canEdit={a.draft} catalog={{account:a.email,publish:a.publish,trip:params.trip,create:params.create==="1"}}/>
     </div></Home>;
   }
   const links = a.sales || a.report || a.catalog ? await programTripLinks(env.DB!) : [];
@@ -218,7 +218,7 @@ export default async function Library({
     : [];
   return (
     <Home initialPage="Tour Programs"><div className="trip-work">
-      <TripBar sales={a.sales} />{nav}
+      <TripBar account={a.email} groups sales={a.sales} />{nav}
       <form className="trip-controls"><input type="hidden" name="catalog" value="groups"/>
         <input aria-label="Search programs" type="search" name="q" placeholder="Search programs or destinations" defaultValue={q}/>
         <select name="status" aria-label="Program status" defaultValue={params.status||""}><option value="">All statuses</option>{["Draft","Published","Expired"].map(v=><option key={v}>{v}</option>)}</select>

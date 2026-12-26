@@ -45,10 +45,11 @@ function blank(kind: Exclude<DocKind, "settings">): DocData {
 type ListReply = DocPage;
 const rowPath = (d: DocSummary) => d.kind === "settings" ? SITE_PREVIEW : d.kind === "trip" ? `${SITE_PREVIEW}/trips/p/${d.slug}` : d.kind === "attraction" ? `${SITE_PREVIEW}/attractions/${d.slug}` : d.kind === "post" ? `${SITE_PREVIEW}/update/${d.slug}` : `${SITE_PREVIEW}/${d.slug}`;
 const published = (d: Pick<SiteDoc,"kind"|"data">) => d.kind==="settings" || ("published" in d.data && d.data.published);
-export default function WebsiteManager({ catalog, canEdit: allowed, view = "overview", onView }: { catalog?: {publish:boolean;trip?:string;create:boolean}; canEdit: boolean; view?: WebsiteView; onView?: (view: WebsiteView) => void }) {
+import {useSalesFilter} from "../sales/workspace-nav";
+export default function WebsiteManager({ catalog, canEdit: allowed, view = "overview", onView }: { catalog?: {account?:string;publish:boolean;trip?:string;create:boolean}; canEdit: boolean; view?: WebsiteView; onView?: (view: WebsiteView) => void }) {
   const [overview,show]=useState(view === "overview"), [tab, setTab] = useState<Tab>(view === "overview" ? "trip" : view);
   const [draft, setDraft] = useState<Draft | null>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
-  const [search,query]=useState(""), [status,filter]=useState("All"), [source,choose]=useState(""), q=useSettled(search.trim());
+  const [search,query]=useSalesFilter(catalog?.account?catalog.account+":programSearch":"",""), [status,filter]=useState("All"), [source,choose]=useState(""), q=useSettled(search.trim());
   const canEdit = allowed && (!catalog || catalog.publish || !draft?.wasPublished);
   const endpoint = catalog ? "/api/website?catalog=trips&" : "/api/website?";
   // Overview lists everything; a tab lists its own kind. Both read twenty rows at a time.
