@@ -23,7 +23,7 @@ function Frame({title,detail,close,children}:{title:string;detail:string;close:(
  return <RecordPopup className="trip-dialog" onClose={close}><RecordPopupHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{detail}</DialogDescription></RecordPopupHeader>{children}</RecordPopup>
 }
 type TripDraft={data?:Trip;revision:number;edit:boolean;publish:boolean;fresh:boolean};
-type ProgramProps={slug:string;title:string;place:string;state:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
+type ProgramProps={slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
 export function ProgramRecord(p:ProgramProps){
  const router=useRouter();
  const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":"Overview"),[dirty,setDirty]=useState(false);
@@ -43,7 +43,7 @@ export function ProgramRecord(p:ProgramProps){
 
   }catch(e){fail(e instanceof Error?e.message:"Save failed");busy(false)}
  }
- return <Frame title={p.title} detail={[p.place,p.state].filter(Boolean).join(" · ")} close={close}>
+ return <Frame title={p.title} detail={[p.place,p.state,p.methods].filter(Boolean).join(" · ")} close={close}>
  {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
  <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</nav>
  <div className="trip-scroll">

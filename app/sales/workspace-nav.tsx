@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Map, CalendarDays, Inbox, FileText, TicketsPlane } from "lucide-react";
 import "./workspace-nav.css";
 
@@ -16,7 +16,7 @@ type Section = (typeof sections)[number][0];
 // Per-tab preferences only. Never use remembered state for access or order selection.
 export function useSalesFilter(key: string, initial: string) {
   const [state, set] = useState({ key: "", value: initial });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!key) return;
     try {
       const saved = sessionStorage.getItem("sales:" + key);
@@ -51,7 +51,7 @@ export function SalesNav({
     account ? account + ":catalog" : "",
     "",
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (page !== "Tour Programs" || !account) return;
     const params = new URLSearchParams();
     if (groups) {

@@ -63,6 +63,15 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
   const fromRequest = new Map(requests.filter((r) => r.order_id).map((r) => [r.order_id, r]));
   const iso = (ms: number) => new Date(ms).toISOString();
 
+  // Availability is a standard booking step even when Sales must confirm the date.
+  for(const r of requests){
+    if(r.kind!=="individual"||r.order_id)continue;
+    rows.push({key:"request:"+r.id,flow:"standard",step:0,who:r.name,trip:r.title,date:r.day,people:r.guests,
+      next:!r.booking?"Take request and check availability.":!r.share?"Confirm the date and send the price.":r.confirmed?"Waiting for payment.":"Waiting for confirmation.",
+      amount:r.amount,currency:"thb",owner:ownerName(r.booking),done:false,extras:false,action:r.booking?undefined:"take-request",
+      open:{href:"/quotations",label:"Review availability"},requestId:r.id,created:iso(r.created)});
+  }
+
   // Private tours and business requests, until they become a booking.
   for (const r of requests) {
     if (isCancelled(r.kind) || r.order_id || !["private", "corporate"].includes(r.kind)) continue;
@@ -102,7 +111,7 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
     const keep = o.handling === "cancelled" ? ["paid", "review"].includes(o.payment)
       : ["pending", "paid", "review"].includes(o.payment) || (!!source && ["failed", "expired"].includes(o.payment));
     if (!keep) continue;
-    const flow: Flow = source ? (source.kind.replace("cancelled-", "") === "interest" ? "join" : "private")
+    const flow: Flow = source ? (source.kind.replace("cancelled-", "") === "interest" ? "join" : source.kind.replace("cancelled-", "")==="individual"?"standard":"private")
       : types[o.trip_slug] === "join" ? "join" : ["private", "corporate"].includes(o.trip_slug) || types[o.trip_slug] === "private" ? "private" : "standard";
     rows.push({ ...orderRow(o, flow, today), ...(!source && !types[o.trip_slug] && !["private", "corporate"].includes(o.trip_slug) ? { unconfirmed: true } : {}) });
   }

@@ -248,7 +248,7 @@ export async function POST(req: NextRequest) {
       });
     }
     if (v("company")) return error("Invalid form");
-    const kind = v("kind"),
+    let kind = v("kind"),
       slug = v("trip");
     let lockedMinimum:number|undefined;
     let day = v("date"),
@@ -270,12 +270,14 @@ export async function POST(req: NextRequest) {
       let q;
       try {q=groupQuote(trip,v("option"),guests,day);}
       catch(e){if(!(e instanceof QuoteRequired))throw e; q={amount:0,label:"Custom quote requested · "+trip.group.variants[Number(v("option"))].label};}
-      if(!q||kind!=="private")return error("Check group size, service and travel date.");
+      if(!q||!["individual","private"].includes(kind))return error("Check group size, service and travel date.");
+      // Old open forms submit private. New requests for fixed programmes use the standard availability flow.
+      kind="individual";
       amount=q.amount;
       if("deal" in q && q.deal) lockedMinimum=q.deal.minimum;
       customer.note=[q.label,customer.note].join(" · ").slice(0,1000);
     }
-    if (kind === "interest" || kind === "individual") {
+    else if (kind === "interest" || kind === "individual") {
       if (
         !trip ||
         (kind === "interest") !== (trip.minimum ?? 1) > 1 ||

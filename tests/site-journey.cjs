@@ -791,8 +791,8 @@ async function test() {
   const group={...brief,trip:sample.slug,kind:"private",guests:3,amount:1}
   assert.equal((await post({...group,guests:5})).status,400)
   assert.equal((await post(group)).status,303)
-  const snapshot=db.prepare("SELECT amount,body FROM website_requests WHERE slug=?").get(sample.slug)
-  assert.equal(snapshot.amount,113886)
+  const snapshot=db.prepare("SELECT amount,body,kind FROM website_requests WHERE slug=?").get(sample.slug)
+  assert.equal(snapshot.kind,"individual");assert.equal(snapshot.amount,113886)
   assert.equal(snapshot.body,"Walk")
   stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})
   const groupId=db.prepare("SELECT id FROM website_requests WHERE slug=?").get(sample.slug).id
@@ -812,6 +812,7 @@ async function test() {
   const response=await partnerPage.GET(req)
   assert.match(response.headers.get("cache-control"),/no-store/)
   assert.match(await response.text(),/333/)
+  assert.match(await (await partnerPage.GET(new Request(origin+"/partner-rates?guests=3"))).text(),/999 total/)
   db.exec("DELETE FROM tour_partners")
   assert.equal((await partnerPage.GET(req)).status,403)
   console.log("Local SQLite journey passed");

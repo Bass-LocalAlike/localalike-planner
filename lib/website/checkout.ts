@@ -58,7 +58,7 @@ export async function previewPrice(choice: Choice, profile: string) {
   try {
     const { site } = await publicSite(), trip = site.trips.find((item) => item.slug === choice.trip);
     if (!trip) return { ok: false as const };
-    if(trip.group && trip.pricing){
+    if(trip.group){
       const {groupQuote}=await import("./programs");
       const q=groupQuote(trip,choice.option,Number(choice.guests),choice.date);
       return q?{ok:true as const,total:q.amount,subtotal:q.amount,groupSaving:q.deal?.save||0,hint:q.deal?.hint}:{ok:false as const};

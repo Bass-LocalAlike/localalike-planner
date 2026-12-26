@@ -63,7 +63,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
                   : "New"}
           </summary>
           <p>
-            {l.email} · {l.phone} · {l.guests} travellers · {l.kind.replace("cancelled-", "")}{" "}
+            {l.email} · {l.phone} · {l.guests} travellers · {l.kind.replace("cancelled-", "")==="individual"?"Standard · Check availability":l.kind.replace("cancelled-", "")}{" "}
             {l.kind === "interest" && `· ${l.people} / ${l.minimum} interested`}
           </p>
           <p>{l.note}</p>

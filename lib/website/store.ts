@@ -146,6 +146,13 @@ export async function publicSite(): Promise<{ site: Site; live: boolean }> {
   if (cache && Date.now() - cache.at < CACHE_MS) return { site: cache.site, live: true };
   try {
     const site = assembleSite(await readDocs());
+    // Prefer Sales classifications to legacy marketing labels. Never change the pricing or checkout fields.
+    const confirmed=await env.DB!.prepare("SELECT trip_slug,type FROM trip_types").all<{trip_slug:string;type:string}>().catch(()=>null);
+    const kinds=new Map(confirmed?.results.map(t=>[t.trip_slug,t.type]));
+    for(const t of site.trips){
+      const type=kinds.get(t.slug);
+      if(type)t.kind=type==="join"?"Join Tour":type==="private"?"Private Tour":"Standard trip";
+    }
     const {programs,retail}=await import("./programs");
     // If only the group programs cannot be read, keep the last ones shown and ask again soon.
     const groups=await programs().then(list=>list.map(retail),()=>null);
