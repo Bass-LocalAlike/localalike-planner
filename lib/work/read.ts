@@ -5,7 +5,7 @@ import {requestContext} from '@/lib/assignments/request-context';
 import {executionWork} from './execution';
 import {GET as studio} from '@/app/api/studio/route';
 import {salesWork} from '@/lib/website/sales-work';
-import {pageAccess,OWNER_EMAIL} from '@/lib/access';
+import {pageAccess,OWNER_EMAIL,getRole} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import type {TeamIdentity} from '@/lib/team-directory';
 import {isoDate,value,type Dataset} from '@/lib/studio/model';
@@ -52,6 +52,7 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
    companyApprovals:async()=>(await Promise.all(Object.entries(COMPANY_MODULES).filter(([,m])=>!m.readOnly&&m.approval).map(async([key,m])=>{if(!(await pageAccess(email,m.key)).view)return [];return (await companyRecords(key,email)).filter(row=>['Submitted','Needs review'].includes(row.status)).map(row=>{const date=workDate(row.fields.date||row.fields.startDate||row.fields.reviewDate||'');return {key:'company:'+key+':'+row.id,kind:'company.'+key,label:m.title,department:(companyDepartments[key]||'central') as WorkItem['department'],title:row.title,status:row.status,owner:row.fields.owner||row.createdBy||'',start:date,end:date,responsibility:'review' as const,source:{system:'Company',table:key,id:row.id,href:COMPANY_PATHS[key]+'?record='+encodeURIComponent(row.id)}};});}))).flat(),
   });
  }
+ const salesRole=scope==='team'?await getRole(email):null;
  const teamDepartments=scope==='team'?await teamDepartmentsFor(email):undefined;
  const tasksOnly=scope==='team'||scope==='personal'&&options.tasksOnly===true;
  const sources:WorkSource[]=[],items:WorkItem[]=[];
@@ -61,13 +62,13 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  // Marketing timeline tasks carry the department they were assigned to (saved with the task), so they also show on that department's hub.
  const stamped=async(list:WorkItem[])=>{try{const {taskDepartments,withTaskDepartment}=await import('./task-departments');const saved=await taskDepartments(list.filter(i=>i.source.system==='Marketing'&&i.source.table==='Tracker').map(i=>i.source.id));return list.map(i=>withTaskDepartment(i,saved));}catch{return list;}};
  if(scope==='team'&&!teamDepartments?.length){
-  // Owner already has access to every program. Keep other team sources closed.
-  if(email.trim().toLowerCase()===OWNER_EMAIL&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
+  // Owners and Sales heads can read program tasks without a general team grant. Keep other team sources closed.
+  if((email.trim().toLowerCase()===OWNER_EMAIL||salesRole==='sales_head')&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
    await accept('program-tasks','Program tasks',async()=>(await import('./program-tasks')).programWork(email,true));
   }
   return {items:uniqueWork(items),sources,scope,teamDepartments:[],observedAt:new Date().toISOString()};
  }
- if((scope==='personal'||scope==='team'&&teamDepartments?.includes('sales'))&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
+ if((scope==='personal'||scope==='team'&&salesRole!=='sales_staff'&&(salesRole==='sales_head'||teamDepartments?.includes('sales')))&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
   await accept('program-tasks','Program tasks',async()=>(await import('./program-tasks')).programWork(email,scope==='team'));
  }
  if(await permitted('workspace.tasks'))await accept('native-tasks','Accepted request tasks',async()=>(await taskList(email,await requestContext(email),scope==='team'?teamDepartments?.[0]:scope==='personal'||scope==='executive'?undefined:config.department,teamDepartments)).map(executionWork));
@@ -92,7 +93,7 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  if(wantsAi&&await permitted('marketing.tasks'))await accept('ai-tasks','Tasks assigned to this department',async()=>(await stamped(marketingWork(await json<Dataset>(await studio(new Request(root+'/api/studio')))))).filter(i=>(!!i.aiAgent||!!i.taskDepartment)&&hubs(i).some(d=>scope==='team'?!!teamDepartments?.includes(d):d===config.department)));
  let result=uniqueWork(items);
  if(config.department&&scope!=='executive')result=result.filter(item=>!(item.aiAgent||item.taskDepartment)||hubs(item).includes(config.department!));
- if(scope==='team')result=result.filter(item=>hubs(item).some(d=>teamDepartments?.includes(d))&&isTaskWork(item));
+ if(scope==='team')result=result.filter(item=>hubs(item).some(d=>teamDepartments?.includes(d)||(d==='sales'&&item.kind==='program.task'&&salesRole==='sales_head'))&&isTaskWork(item));
  let counts:WorkFeed['counts'];
  if(scope==='personal'){
   // Use a unique saved directory mapping, never a session display name or role.
