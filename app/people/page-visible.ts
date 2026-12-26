@@ -9,7 +9,7 @@ const STUDIO:PageKey[]=["marketing.content_studio","marketing.tasks","marketing.
 const PEOPLE:PageKey[]=["marketing.team","people.directory","settings.roles"];
 export function pageVisible(permissions:Partial<PermissionMap>|null|undefined,page:string){
  if(page==="Tour Programs")return (['marketing.website','operations.bookings','project.operation','sales.itinerary','sales.pipeline','finance.invoices','finance.budgets'] as PageKey[]).some(key=>canView(permissions,key));
- if(page==="My Team Tasks" &&permissions&&"__personalOnly" in permissions)return false;
+ if(page==="My Team Tasks" &&permissions&&"__personalOnly" in permissions && !("__salesProgramTeam" in permissions && permissions.__salesProgramTeam===true))return false;
  /** Links & QR and Ideas are personal tools: every staff account with any page right may use them. */
  if(page==="Link Tracker"||page==="Ideation")return mayUseLinks(permissions);
  if(page==="Studio")return STUDIO.some(key=>canView(permissions,key));

@@ -55,7 +55,11 @@ export async function getPermissions(email:string):Promise<PermissionMap|null>{
   try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{return null}
   if(overrides!==null&&(typeof overrides!=='object'||Array.isArray(overrides)))return null;
   const scope=projectScope(overrides);
-  return personalWorkAccess(member.role,scopedPermissions(permissionsFor(member.role,overrides),scope),scope);
+  const permissions=personalWorkAccess(member.role,scopedPermissions(permissionsFor(member.role,overrides),scope),scope);
+  // Navigation only. The work feed checks the authenticated role independently.
+  if(scope===null&&member.role==="sales_head"&&canView(permissions,"sales.pipeline")&&"__personalOnly" in permissions)
+    return {...permissions,__salesProgramTeam:true} as PermissionMap;
+  return permissions;
 }
 
 export async function pageAccess(email:string,key:PageKey){

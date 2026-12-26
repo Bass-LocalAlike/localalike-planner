@@ -51,6 +51,12 @@ assert.equal((await call('test',{id:second.id,revision:4,mutation:crypto.randomU
 assert.equal((await programWork(email,false)).length,2);
 assert.equal((await programWork(other,false))[0].title,'New owner');
 assert.equal((await programWork(email,true)).length,3);
+stubs['@/lib/access'].getRole=async()=>'sales_staff';
+assert.deepEqual((await (await call('test')).json()).steps.map(s=>s.id),[first.id]);
+for(const action of [{remove:true},{move:1},{changes:{Status:'Done'}}]){
+ assert.equal((await call('test',{...action,id:second.id,revision:5,mutation:crypto.randomUUID()})).status,403);
+}
+stubs['@/lib/access'].getRole=async()=>'sales_head';
 level='read';
 assert.equal((await call('test',change(4,'Denied'))).status,403);
 const view=await (await call('test')).json();
