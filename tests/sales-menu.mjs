@@ -14,7 +14,7 @@ const sales=plain(menuSections('sales',MENU_ITEMS).map(b=>[b.label,b.items.map(i
 assert.deepEqual(sales,[
  ['',['Sales Overview','Sales Performance','Sales Work Hub']],
  ['Customers',['Sales Pipeline','Bookings','Sales Payments','Customer Chats','Product Orders','Customers & Contacts']],
- ['Trip Manager',['Join Tour','Proposals & Quotations','Itinerary','Operation']],
+ ['Trip Manager',['Tour Programs','Join Tour','Proposals & Quotations','Itinerary','Operation']],
  ['Product Manager',['Local Aroi Products','Local Alot Products']],
 ]);
 assert.equal(MENU_ITEMS.find(i=>i.page==='Sales Pipeline').label,'New trips & requests');
@@ -53,3 +53,14 @@ assert.match(section,/section==="product-inventory"\)redirect\("\/local-aroi-pro
 // Favourites folds like any other section.
 assert.match(read('app/navigation/company-navigation.tsx'),/toggleSection\('favourites'\)/);
 console.log('PASS sales menu: categories, website sub-menus, shared Sales page with booking popup, Leads removed, redirects, favourites section');
+
+// Both deep links must stay inside Planner and use its shared expandable editor.
+for (const [path,page] of [['app/programs/page.tsx','Tour Programs'],['app/programs/departures/page.tsx','Join Tour']]) {
+  const src=readFileSync(path,'utf8');
+  assert.ok(src.includes('<Home initialPage="'+page+'">'));
+  assert.doesNotMatch(src,/<main\b/);
+}
+const tripWorkspace=readFileSync('app/programs/workspace.tsx','utf8');
+assert.match(tripWorkspace,/import RecordPopup.*studio\/record-popup/);
+assert.match(tripWorkspace,/openAssignWork.*Tour program/);
+assert.match(tripWorkspace,/TripOperations sales/);

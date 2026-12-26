@@ -1,0 +1,25 @@
+.trip-work{padding:clamp(12px,2vw,30px);width:100%;min-width:0;max-width:1500px;margin-inline:auto;display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--foreground)}
+.trip-tabs,.trip-controls,.trip-row,.trip-line{display:flex;align-items:center;gap:10px;border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px}
+.trip-tabs{flex:none;overflow:auto;padding:5px;gap:4px;background:var(--muted)}
+.trip-tabs>*{display:flex;align-items:center;gap:7px;padding:9px 14px;white-space:nowrap;cursor:pointer;color:var(--muted-foreground);font-weight:500;border-radius:8px}
+.trip-tabs :is([aria-current=page],[aria-pressed=true]){background:var(--card);color:var(--foreground);box-shadow:0 1px 4px #0001}
+.trip-controls{flex-wrap:wrap}
+.trip-controls :is(input,select){max-width:100%;min-width:0;background:var(--background);border:1px solid var(--border);border-radius:9px;padding:9px 12px}
+.trip-controls input{flex:1 1 240px}
+.trip-controls a,.trip-scroll a{color:var(--primary)}
+.trip-row,.trip-line{text-align:left;cursor:pointer;width:100%;overflow-wrap:anywhere}
+.trip-row:hover,.trip-line:hover,.trip-tabs>*:hover{background:var(--accent)}
+.trip-row img{height:52px;width:74px;border-radius:8px;object-fit:cover}
+.trip-row small{color:var(--muted-foreground);display:block;margin-top:4px}
+.trip-state{margin-left:auto;padding:4px 9px;background:var(--muted);border-radius:20px;font-size:12px}
+.trip-state[data-status=Published]{color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.trip-dialog .studio-entity-header{padding:24px 100px 16px 24px}
+.trip-dialog .trip-tabs{margin-inline:18px}
+.trip-scroll{overflow:auto;min-height:0;padding:20px;overflow-wrap:anywhere}
+.trip-scroll .trip-line{margin-block:8px}
+.trip-line{display:block}
+.trip-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.trip-grid>div{min-height:92px;border:1px solid var(--border);padding:6px;border-radius:8px}
+.trip-grid .trip-line{padding:5px;font-size:12px;background:var(--muted);margin-top:4px}
+.trip-scroll .td-list li{flex-wrap:wrap}
+@media(max-width:720px){.trip-row img{width:42px;height:42px}.trip-row>svg{display:none}.trip-work{gap:8px}.trip-grid{display:flex;flex-direction:column}.trip-grid>strong,.trip-grid>div:not(:has(button)){display:none}.trip-grid>div{min-height:auto}.trip-dialog .trip-tabs{margin-inline:8px}.trip-scroll{padding:12px}.trip-controls{gap:6px}.trip-controls input{flex-basis:100%}}
