@@ -280,29 +280,33 @@ async function test() {
 
   {
     const report = load("app/api/performance/route.ts");
+    const readReport=(query="")=>report.GET(new Request("https://office.example/api/performance"+query));
     stubs["@/lib/access"].getPermissions = async()=>({"marketing.projects":"edit"});
-    assert.equal((await report.GET()).status,403);
+    assert.equal((await readReport()).status,403);
     stubs["@/lib/access"].getPermissions = async()=>({"marketing.overview":"read"});
-    const summary = await (await report.GET()).json();
+    const summary = await (await readReport()).json();
     assert.equal(summary.money,false);
+    const emptyScope=await (await readReport("?program=")).json();
+    assert.deepEqual(emptyScope.rows,[]);
+    assert.deepEqual(emptyScope.visits,[]);
     assert(summary.rows.length && summary.rows.every(r=>r.value===null));
     stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read"});
-    const financial = await (await report.GET()).json();
+    const financial = await (await readReport()).json();
     assert.deepEqual(financial.rows.map(r=>({...r,value:null})),summary.rows);
     // Departure finance (costs and profit) only with all three Finance views, as on the Project finance page.
     assert.equal(summary.departures,null);
     assert.equal(financial.departures,null,"payments view alone shows no costs or profit");
     stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"read"});
-    assert.equal((await (await report.GET()).json()).departures,null,"no profit without the budgets view");
+    assert.equal((await (await readReport()).json()).departures,null,"no profit without the budgets view");
     stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"read","finance.budgets":"read"});
-    const full=(await (await report.GET()).json()).departures;
+    const full=(await (await readReport()).json()).departures;
     assert.ok(full&&Array.isArray(full.departures)&&Array.isArray(full.unlinked),"all three Finance views: departure finance shown");
     // Cost marks for break-even: Finance expenses edit (with the views that show departure finance), same origin only.
     const mark=(origin,body)=>report.POST(new Request("https://office.example/api/performance",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)}));
-    assert.equal((await (await report.GET()).json()).canMarkCosts,false,"views only: no cost controls");
+    assert.equal((await (await readReport()).json()).canMarkCosts,false,"views only: no cost controls");
     assert.equal((await mark("https://office.example",{action:"mark",projectId:"PRJ-1",expenseId:"E1",behaviour:"fixed"})).status,403,"view-only Finance cannot mark costs");
     stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"edit","finance.budgets":"read"});
-    assert.equal((await (await report.GET()).json()).canMarkCosts,true);
+    assert.equal((await (await readReport()).json()).canMarkCosts,true);
     assert.equal((await mark("https://evil.example",{action:"mark",projectId:"PRJ-1",expenseId:"E1",behaviour:"fixed"})).status,403,"same origin only");
     assert.equal((await mark("https://office.example",{action:"mark",projectId:"../x",expenseId:"E1",behaviour:"fixed"})).status,400);
     assert.equal((await mark("https://office.example",{action:"mark",projectId:"PRJ-1",expenseId:"E1",behaviour:"fixed"})).status,400,"only an approved cost of that Project");
