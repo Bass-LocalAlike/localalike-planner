@@ -58,3 +58,17 @@
     font-variant-numeric: tabular-nums;
   }
 }
+.program-filter select{flex:1 1 130px;font-size:14px}
+.program-filter input{min-width:190px}
+.trip-dialog .website-manager.program-trip{padding:0;max-width:none;min-width:0}
+.program-trip .wm-form{min-width:0}
+.program-trip .wm-form>[hidden]{display:none!important}
+@media(max-width:720px){
+.program-filter{gap:6px}
+.program-filter select{width:calc(50% - 4px);flex:1 1 42%;padding:9px 6px}
+.program-filter input{flex-basis:100%;width:100%}
+.program-listing .trip-row span:first-of-type{flex-basis:65%}
+.program-trip .wm-fields{grid-template-columns:minmax(0,1fr)}
+}
+
+.trip-dialog .program-trip[hidden]{display:none!important}

@@ -48,8 +48,8 @@ function toDoc(row: Row): SiteDoc | null {
   if (!(DOC_KINDS as string[]).includes(row.kind)) return null;
   try { return { id: row.id, kind: row.kind as DocKind, revision: row.revision, data: JSON.parse(row.data_json) as DocData, updatedBy: row.updated_by, updatedAt: row.updated_at }; } catch { return null; }
 }
-export async function readDocs(): Promise<SiteDoc[]> {
-  const db = await database(), result = await db.prepare("SELECT id,kind,revision,data_json,updated_by,updated_at FROM website_content ORDER BY id").all<Row>();
+export async function readDocs(only?:"trip"): Promise<SiteDoc[]> {
+  const db = await database(), result = await db.prepare("SELECT id,kind,revision,data_json,updated_by,updated_at FROM website_content "+(only==="trip"?"WHERE kind='trip' ":"")+"ORDER BY id").all<Row>();
   return (result.results || []).map(toDoc).filter((doc): doc is SiteDoc => !!doc);
 }
 

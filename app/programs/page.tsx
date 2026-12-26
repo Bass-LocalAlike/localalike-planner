@@ -1,4 +1,8 @@
-import Link from "next/link";
+import {Catalog,type Offer} from "./catalog";
+import {readDocs} from "@/lib/website/store";
+import {tripTypes} from "@/lib/projects/trip-links-store";
+import {TRIP_TYPE_LABEL} from "@/lib/projects/trip-links-model";
+import type {Trip} from "@/lib/website/model";
 import RateSheet from "./rate-sheet";
 import {validatePolicy} from "@/lib/website/group-price";
 import Home from "@/app/sales/sales-shell";
@@ -9,11 +13,11 @@ import { getPermissions, getRole } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
 import { env } from "cloudflare:workers";
 import { programs, retail, dateTH, rated, type Program } from "@/lib/website/programs";
-import WebsiteManager from "@/app/website/website-manager";
+
 import { moveStatements } from "@/lib/website/slug-moves";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { pageWindow } from "@/lib/list-pager";
+
 import { Performance } from "@/app/performance/panel";
 import { programKeys } from "@/lib/programs/program-trip-links";
 import { programTripLinks } from "@/lib/programs/program-trip-links-store";
@@ -177,37 +181,38 @@ async function save(f: FormData) {
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ region?:string; rates?:string; status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; catalog?: string; trip?: string; create?:string }>;
+  searchParams: Promise<{ panel?:string; region?:string; rates?:string; status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; catalog?: string; trip?: string; create?:string }>;
 }) {
   const a = await access(),
-    params = await searchParams,
-    q = String(params.q || "")
-      .trim()
-      .toLowerCase();
-  const showTrips = a.catalog && params.catalog!=="groups"&&!params.at&&!params.page&&!params.q&&!params.status&&!params.saved&&!params.conflict;
-  const nav = a.catalog && <nav className="trip-tabs" aria-label="Program type">
-    <Link prefetch={false} href="/programs" aria-current={showTrips?"page":undefined}>Trips</Link>
-    <Link prefetch={false} href="/programs?catalog=groups" aria-current={!showTrips?"page":undefined}>Group programs & rates</Link>
-  </nav>;
-  if (showTrips) {
-    return <Home initialPage="Tour Programs"><div className="trip-work">
-      <TripBar account={a.email} sales={a.sales}/>{nav}
-      <WebsiteManager view="trip" canEdit={a.draft} catalog={{account:a.email,publish:a.publish,trip:params.trip,create:params.create==="1"}}/>
-    </div></Home>;
-  }
+    params = await searchParams;
   const links = a.sales || a.report || a.catalog ? await programTripLinks(env.DB!) : [];
   const all = await programs(true);
   const dates = a.sales ? await salesDates() : [];
   const state = (t:(typeof all)[number]) => t.end < dateTH() ? "Expired" : t.published && rated(t) ? "Published" : "Draft";
-  const list = all.filter((t) => (!params.status || params.status===state(t)) &&
-    (!params.region||t.region===params.region)&&(!params.rates||rated(t)===(params.rates==="ready"))&&
-    ([t.title,t.place,t.region,t.slug,...t.variants.map(v=>v.label)].join(" ")).toLowerCase().includes(q),
-  );
-  // After a save, `at` finds the page that holds the saved program.
-  const at = params.at ? list.findIndex((t) => t.slug === params.at) : -1,
-    view = pageWindow(list.length, at >= 0 ? Math.floor(at / 20) : Number(params.page) - 1),
-    to = (page: number) => "/programs?" + new URLSearchParams({ catalog:"groups",region:params.region||"",rates:params.rates||"",...(q ? { q } : {}), ...(params.status?{status:params.status}:{}), page: String(page + 1) });
-  const keys=[...new Set(list.slice(view.start,view.end).flatMap(t=>programKeys(t.slug,links)))];
+  const [docs,types]=a.catalog?await Promise.all([readDocs("trip"),tripTypes()]):[[],{} as Awaited<ReturnType<typeof tripTypes>>];
+  const trips=docs.filter(d=>d.kind==="trip").map(d=>({revision:d.revision,data:d.data as Trip})).filter(d=>d.data?.slug);
+  const category=(slug:string)=>TRIP_TYPE_LABEL[types[slug]]||"Unclassified";
+  const rows:Offer[][]=all.map(t=>[{
+   slug:t.slug,title:t.title,group:true,place:t.place,region:t.region,category:category(t.slug),state:state(t),
+   method:"Group rates",ready:rated(t),image:t.images[0],keywords:t.variants.map(v=>v.label).join(" "),
+   summary:rated(t)?"From ฿"+retail(t).priceFrom.toLocaleString("en-GB")+" / person":""
+  }]);
+  const groups=new Map(rows.map(r=>[r[0].slug,r]));
+  for(const {data:t} of trips){
+   const offer:Offer={slug:t.slug,title:t.title,group:false,place:t.place,region:t.region,category:category(t.slug),state:t.published?"Published":"Hidden",
+    method:t.booking==="enquiry"?"Quotation":t.pricing?.tiers?.length?"Group rates":"Fixed price",
+    ready:t.priceFrom>0||[...(t.rates||[]),...(t.options||[])].some(v=>v.price>0),image:t.images?.[0],keywords:t.kind,summary:t.priceFrom>0?"From ฿"+t.priceFrom.toLocaleString("en-GB"):""};
+   const parent=groups.get(links.find(l=>l.trip===t.slug)?.program||"");
+   if(parent)parent.push(offer);else rows.push([offer]);
+  }
+  rows.sort((a,b)=>a[0].title.localeCompare(b[0].title));
+  const selected=all.find(t=>t.slug===params.at);
+  const trip=!selected?trips.find(t=>t.data.slug===params.trip):undefined;
+  const fresh=!selected&&!trip&&a.catalog&&a.draft&&params.create==="1";
+  const slug=selected?.slug||trip?.data.slug||"";
+  const related=rows.find(r=>r.some(o=>o.slug===slug))?.map(({title,slug,group})=>({title,slug,group}));
+  const keys=selected?programKeys(selected.slug,links):trip?[slug]:[];
+  const initial=Object.fromEntries(["q","status","rates","region","page"].flatMap(k=>{const v=params[k as keyof typeof params];return typeof v==="string"&&v?[[k,v]]:[]}));
   const orders=a.bookings&&keys.length?(await env.DB!.prepare("SELECT id, trip_slug, travel_date, quantity, payment FROM website_orders WHERE trip_slug IN (SELECT value FROM json_each(?)) ORDER BY travel_date DESC").bind(JSON.stringify(keys)).all<{id:string;trip_slug:string;travel_date:string;quantity:number;payment:string}>()).results:undefined;
   const grants = a.owner
     ? (
@@ -220,16 +225,8 @@ export default async function Library({
     : [];
   return (
     <Home initialPage="Tour Programs"><div className="trip-work">
-      <TripBar account={a.email} groups sales={a.sales} />{nav}
-      <form className="trip-controls"><input type="hidden" name="catalog" value="groups"/>
-        <input aria-label="Search programs" type="search" name="q" placeholder="Search programs or destinations" defaultValue={q}/>
-        <select name="status" aria-label="Program status" defaultValue={params.status||""}><option value="">All statuses</option>{["Draft","Published","Expired"].map(v=><option key={v}>{v}</option>)}</select>
-        <select name="region" aria-label="Region" defaultValue={params.region||""}><option value="">All regions</option>{Array.from(new Set(all.map(t=>t.region).filter(Boolean))).sort().map(v=><option key={v}>{v}</option>)}</select>
-        <select name="rates" aria-label="Rate availability" defaultValue={params.rates||""}><option value="">All rates</option><option value="ready">Has rates</option><option value="missing">Needs rates</option></select>
-        <Button>Search</Button><span>{list.length} of {all.length}</span>
-        <a href="/programs?catalog=groups">Reset</a>
-        <a href="/site/trips?kind=Group%20Tour" target="_blank" rel="noreferrer">Group tours ↗</a>
-      </form>
+      <TripBar account={a.email} sales={a.sales}/>
+      {((params.at||params.trip)&&!selected&&!trip)&&<p role="alert">This program is unavailable.</p>}
       {params.conflict && (
         <p role="alert">
           Another edit was saved. Reopen the program to review it.
@@ -288,9 +285,14 @@ export default async function Library({
           </form>
         </details>
       )}
-      <h2 className="text-lg font-semibold">Group programs & rates · {list.length}</h2>
-      {list.slice(view.start, view.end).map((t) => (
-        <ProgramRecord key={t.slug} slug={t.slug} title={t.title} place={t.place} state={state(t)} image={t.images[0]} rates={rated(t)} sales={a.sales} studio={a.studio} autoOpen={params.at===t.slug} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
+      <Catalog rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
+      {(trip||fresh)&&<ProgramRecord key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
+        title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}
+        sales={a.sales} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}
+        trip={{data:trip?.data,fresh,revision:trip?.revision||0,edit:a.draft&&(a.publish||!trip?.data.published),publish:a.publish}}
+        performance={a.report&&trip&&<Performance program={slug} trips={[]}/>}/>}
+      {all.filter(t=>t===selected).map((t) => (
+        <ProgramRecord key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
           overview={<>
@@ -312,7 +314,7 @@ export default async function Library({
           </div>
           <p className="text-sm">{state(t)==="Published" ? "Website updates automatically when you save." : "Only published programs with current rates appear on the website."}</p>
           {a.catalog && programKeys(t.slug,links).slice(1).map(slug=><a key={slug} className="block underline" href={"/programs?trip="+encodeURIComponent(slug)}>Related trip · {slug.replaceAll("-"," ")}</a>)}
-          </>} summary={t.variants.length+" options"+(rated(t)?" · From ฿"+retail(t).priceFrom.toLocaleString("en-GB")+" / person":"")}>
+          </>}>
           <form action={save} className="space-y-3">
             <RateSheet variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
             <div className="program-details space-y-3">
@@ -385,15 +387,6 @@ export default async function Library({
           </form>
         </ProgramRecord>
       ))}
-      {!list.length && <p>No matching programs. <a href="/programs?catalog=groups">Clear filters</a></p>}
-      {view.pages > 1 && (
-        <nav aria-label="Pages of programs" className="flex items-center justify-end gap-3 text-sm">
-          <span className="mr-auto">{view.from}–{view.to} of {list.length}</span>
-          {view.page > 0 && <a className="rounded-lg border px-3 py-2" href={to(view.page - 1)}>Previous</a>}
-          <span>Page {view.page + 1} / {view.pages}</span>
-          {view.page < view.pages - 1 && <a className="rounded-lg border px-3 py-2" href={to(view.page + 1)}>Next</a>}
-        </nav>
-      )}
     </div></Home>
   );
 }
