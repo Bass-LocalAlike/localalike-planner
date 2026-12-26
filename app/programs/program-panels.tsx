@@ -1,6 +1,7 @@
 "use client";
 import {useState,useEffect,type ReactNode} from "react";
 import {Button} from "@/components/ui/button";
+import DirectTasks from "./direct-tasks";
 import {TaskCard} from "../studio/task-presentation";
 import {openAssignWork} from "../assignments/assign-work-popup";
 import {loadWorkspace,type Workspace} from "../assignments/request-api";
@@ -72,7 +73,7 @@ export function ProgramWork({slug,title,marketing,sales,projects,studio}:{projec
  function request(content:boolean){
  openAssignWork({title:(content?"Content for ":"")+title,...(sales?{source:{system:"Sales & Operations",kind:"Tour program",id:slug}}:{}),...(content?{department:"marketing" as const,contentBrief:"Topic: "+title+"\nAudience: Prospective travellers\nKey points: \nProgram: /trips/p/"+slug}:{})})
  }
- return <section className="space-y-3"><div className="flex flex-wrap items-center gap-2"><h3 className="pm-heading mr-auto">{marketing?"Content requests":"Program work"}</h3>
+ return <section className="space-y-3">{sales&&!marketing&&<DirectTasks key={slug} slug={slug}/>}<div className="flex flex-wrap items-center gap-2 border-t pt-3"><h3 className="pm-heading mr-auto">{marketing?"Content requests":"Team requests"}</h3>
  {!marketing&&<Button onClick={()=>request(false)}>Assign work</Button>}
  {sales&&<Button variant="outline" onClick={()=>request(true)}>Request content</Button>}</div>
  {studio&&projects.length>0&&<LinkedStudio projects={projects} marketing={marketing}/>}

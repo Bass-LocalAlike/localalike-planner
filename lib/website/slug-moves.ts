@@ -1,3 +1,4 @@
+import {taskSchema} from "../programs/direct-tasks";
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../once-per-database";
 
@@ -18,6 +19,7 @@ export async function moveStatements(db: Db, kind: MoveKind, from: string, to: s
     // The new address is a page again, so it no longer forwards anywhere.
     db.prepare("DELETE FROM website_slug_moves WHERE kind=? AND old=?").bind(kind, to),
     ...(kind === "trip" ? [
+      db.prepare(taskSchema),db.prepare("UPDATE program_task_history SET slug=? WHERE slug=?").bind(to,from),
       db.prepare("CREATE TABLE IF NOT EXISTS channel_rules(slug TEXT PRIMARY KEY,allowed TEXT NOT NULL)"),
       db.prepare("UPDATE channel_rules SET slug=? WHERE slug=?").bind(to,from),
       // A program's trip links follow either side's new address (program_trip_links, M-2026-12-26-07).
