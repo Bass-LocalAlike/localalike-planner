@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Group pricing and Standard bookings
+
+PR #628 main 1e5fd67d deployed to localalike-planner-web 100% a2f5047c-3328-46ea-b6b4-37c02297c87b. Rollback 3380d03d-f5df-406d-a3b7-00bc93ce417e.
+Sales sets trip type in Overview and booking method in Pricing. Existing Standard programs default to confirmation. Instant requires explicit selection, current rates and active payments. No backfill or changes to orders. Check availability with suppliers before enabling instant payment.
+Cloudflare checks passed. Chrome 390/1440 customer submissions against isolated journey handlers with simulated Stripe passed through Sales, Operations and Finance. Verified 30 live pages and sample totals per program, all 508 displayed price bands, unchanged stored rates, and matching staff/customer Baan Laem preview. No live test sale.
+
 ## Planner navigation
 
 PR #626 main f30d59be deployed to localalike-planner-web 100% 3380d03d-f5df-406d-a3b7-00bc93ce417e. Rollback 855642c9-56d5-46f3-b57c-d7309b60d618. No data or access changes.
