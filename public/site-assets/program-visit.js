@@ -24,6 +24,15 @@
      return "Other referral";
    }catch{return "Direct / unknown"}
  }
+ // Keep the source on this form only. Existing same-site UTM tags take priority.
+ const channel=source();
+ for(const form of document.querySelectorAll("form.book-form")){
+   if(form.method!=="post"||new URL(form.action).origin!==location.origin)continue;
+   const field=document.createElement("input");
+   field.type="hidden";field.name="traffic_source";
+   field.value=channel.toLowerCase().replace(/[^a-z]+/g,"_");
+   form.append(field);
+ }
  function send(payload){
    fetch("/api/site/program-visit",{method:"POST",mode:"same-origin",credentials:"omit",referrerPolicy:"origin",
      keepalive:true,body:JSON.stringify(payload)}).catch(()=>{});
@@ -32,7 +41,7 @@
  function view(){
    if(counted||document.visibilityState!=="visible"||document.prerendering)return;
    counted=true;
-   send({event:"view",slug:control.dataset.slug,source:source()});
+   send({event:"view",slug:control.dataset.slug,source:channel});
  }
  document.addEventListener("visibilitychange",view);
  document.addEventListener("prerenderingchange",view);

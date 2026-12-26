@@ -20,7 +20,7 @@ const thb=(n:number|null)=>n===null?"—":"THB "+(n/100).toLocaleString("en-US",
 function Departures({report,inScope,date,canMark,reload}:{report:DepartureReport;inScope:(slug:string)=>boolean;date:string;canMark:boolean;reload:()=>void}){
  const rows=report.departures.filter(d=>inScope(d.tripSlug)&&(!date||d.date===date));
  return <section className="la-departures" aria-label="Departure finance">
-  <h4>Departure finance · {rows.length}</h4><small>All campaigns · {date||"All travel dates"}</small>
+  <h4>Departure finance · {rows.length}</h4><small>All activity dates &amp; campaigns · {date||"All travel dates"}</small>
   <details><summary>How finance is calculated</summary><p>Paid bookings per trip Project, the revenue allocated to that Project, and the Project's own cost and profit. Profit shows once the Project's costs are complete. Paid add-ons are shown apart from the booking total. Break-even shows only once Finance has marked every cost and confirmed the price per person.</p></details>
   {report.unlinked.length>0&&<p role="status">{report.unlinked.length} paid booking{report.unlinked.length===1?"":"s"} belong to no trip Project and are allocated nowhere: {report.unlinked.slice(0,6).join(", ")}{report.unlinked.length>6?"…":""}</p>}
   {rows.length?<div className="master-table-wrap"><table className="master-table stack-table"><thead><tr><th>Project</th><th>Trip</th><th>Travellers</th><th>Paid bookings</th><th>Add-ons</th><th>Allocated</th><th>Not allocated</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Break-even</th></tr></thead><tbody>
@@ -58,6 +58,9 @@ export function Measures({items}:{items:[string,string|number][]}){
 /** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
 export function Performance({program:scope="",trips=[]}:{program?:string;trips?:string[]}={}){
  const [open,setOpen]=useState(!!scope),[data,setData]=useState<{rows:Fact[];money:boolean;traffic:Traffic[];outcomes:Outcome[];visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [from,setFrom]=useState(""),[until,setUntil]=useState("");
+ const invalid=!!from&&!!until&&from>until;
+ const within=(day?:string)=>!scope||((!from||!!day&&day>=from)&&(!until||!!day&&day<=until));
  const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(scope),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  // On a program's own page the report covers its key and the website trips explicitly linked to it, nothing guessed.
@@ -74,18 +77,33 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
   finally{setBusy(false)}
  }
  const all=data?.rows??[];
- const rows=all.filter(r=>(!campaign||campaign===r.campaign)&&inScope(r.slug)&&(!flow||r.flow===flow)&&(!date||r.day===date));
+ const activity=all.filter(r=>inScope(r.slug)&&within(r.activityDay));
+ const rows=activity.filter(r=>(!campaign||campaign===r.campaign)&&inScope(r.slug)&&(!flow||r.flow===flow)&&(!date||r.day===date));
  const t=totals(rows);
- const visits=(data?.visits??[]).filter(v=>inScope(v.slug)).reduce((a,v)=>({views:a.views+v.views,seconds:a.seconds+v.seconds,deep:a.deep+v.deep}),{views:0,seconds:0,deep:0});
+ const visits=(data?.visits??[]).filter((v:Visit&{day?:string})=>inScope(v.slug)&&within(v.day)).reduce((a,v)=>({views:a.views+v.views,seconds:a.seconds+v.seconds,deep:a.deep+v.deep}),{views:0,seconds:0,deep:0});
  const sources=new Map<string,number>();
  let views=0,since="";
  for(const row of data?.traffic??[]){
-   if(!inScope(row.slug))continue;
+   if(!inScope(row.slug)||!within(row.since))continue;
    sources.set(row.source,(sources.get(row.source)||0)+row.views);
    views+=row.views;
    if(!since||row.since<since)since=row.since;
  }
- const conversions=(data?.outcomes??[]).filter(r=>inScope(r.slug)).reduce((a,r)=>({paid:a.paid+r.paid,requests:a.requests+r.requests}),{paid:0,requests:0});
+ const conversions=activity.filter(r=>r.tracked).reduce((a,r)=>({paid:a.paid+r.bookings,requests:a.requests+r.enquiries}),{paid:0,requests:0});
+ const breakdown=new Map<string,Map<string,Fact[]>>();
+ for(const row of rows){
+   if(!row.bookings&&!row.enquiries)continue;
+   const source=row.channel||"Unattributed";
+   if(!breakdown.has(source))breakdown.set(source,new Map());
+   const campaigns=breakdown.get(source)!;
+   const name=row.tag||"No campaign";
+   if(!campaigns.has(name))campaigns.set(name,[]);
+   campaigns.get(name)!.push(row);
+ }
+ const channels=[...new Set([...breakdown.keys(),...(!campaign&&!date?sources.keys():[])])].map(name=>{
+   const campaigns=breakdown.get(name)??new Map<string,Fact[]>();
+   return {name,campaigns,counts:totals([...campaigns.values()].flat())};
+ }).sort((a,b)=>b.counts.bookings-a.counts.bookings||b.counts.enquiries-a.counts.enquiries||(sources.get(b.name)||0)-(sources.get(a.name)||0));
  const ratio=(n:number)=>views?(100*n/views).toLocaleString("en-US",{maximumFractionDigits:2})+"%":"—";
  const groups=new Map<string,Fact[]>();
  for(const r of rows){const key=JSON.stringify([r.slug,r.day,r.flow]);if(!groups.has(key))groups.set(key,[]);groups.get(key)!.push(r)}
@@ -95,16 +113,21 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  {!scope&&<>
  <Button type="button" variant="ghost" aria-expanded={open} onClick={()=>{if(!open)void load();setOpen(!open)}}><BarChart3/>Program performance<ChevronDown/></Button></>}
  {open&&<div className="la-report-body">
+ {scope&&<div className="pm-range"><strong>Activity dates <small>Bangkok time</small></strong>
+ <label>From<input type="date" aria-label="Activity from" value={from} max={until||undefined} onChange={e=>setFrom(e.target.value)}/></label>
+ <label>To<input type="date" aria-label="Activity to" value={until} min={from||undefined} onChange={e=>setUntil(e.target.value)}/></label>
+ </div>}
  <div className="la-controls">
  {!scope&&<select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>}
  {!scope&&<select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>}
  <label>Campaign <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.filter(r=>!scope||inScope(r.slug)).map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select></label>
  <label>Travel date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
- <Button type="button" variant="ghost" size="sm" onClick={()=>{setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
+ <Button type="button" variant="ghost" size="sm" onClick={()=>{setFrom("");setUntil("");setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>
  {error&&<p role="alert">{error}</p>}
- {scope&&data&&!busy&&<>
+ {invalid&&<p role="alert">Choose an end date on or after the start date.</p>}
+ {scope&&data&&!busy&&!invalid&&<>
  <div className="pm-heading"><h3>Bookings &amp; requests</h3><small>{date||"All travel dates"}</small></div>
  <div className="pm-grid">
  <div><span><MessageSquare/>Requests</span><strong>{t.enquiries}</strong><small>{t.interest} interested travellers</small></div>
@@ -114,12 +137,25 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  </div>
  {data.money&&<div className="pm-total"><span>Verified payments</span><strong>{t.values.size?amounts(t):"0"}</strong></div>}
  {!rows.length&&(date||campaign)&&<p role="status">No bookings or requests match these filters.</p>}
+ <div className="pm-heading"><h3>Sources &amp; campaigns</h3><small>By submission date</small></div>
+ <div className="pm-attribution">
+ <div className="pm-columns"><span>Source / campaign</span><span>Requests</span><span>Paid bookings</span></div>
+ {channels.map(({name,campaigns,counts})=><section key={name}>
+ <div className="pm-channel"><strong>{name}</strong><strong>{counts.enquiries}</strong><strong>{counts.bookings}</strong></div>
+ {[...campaigns].map(([label,items])=>{
+ const stats=totals(items);
+ return <div className="pm-campaign" key={label}><span>{label.replaceAll("_"," ")}</span><span>{stats.enquiries}</span><span>{stats.bookings}</span></div>
+ })}
+ </section>)}
+ {!channels.length&&<p>No matching sources yet.</p>}
+ </div>
+ <p>Campaigns are included in the source totals. Untagged records stay unattributed when the source is unknown.</p>
  {groups.size>0&&<details className="pm-details"><summary>Breakdown by travel date</summary>
  {[...groups].sort((a,b)=>(b[1][0].day||"").localeCompare(a[1][0].day||"")).map(([key,items])=>{
  const r=items[0],g=totals(items);
  return <div key={key}><span>{r.day||"Date to agree"} · {names[r.flow]}{trips.length?" · "+r.slug:""}</span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&g.values.size?" · "+amounts(g):""}</span></div>
  })}</details>}
- <div className="pm-heading"><h3><Eye/>Website traffic</h3><small>All campaigns · {since?"Since "+since:"Awaiting first view"}</small></div>
+ <div className="pm-heading"><h3><Eye/>Website traffic</h3><small>All campaigns &amp; travel dates · {from||until?"Selected period":since?"Since "+since:"Awaiting first view"}</small></div>
  <div className="pm-visits">
  <div><small>Page views</small><strong>{views.toLocaleString("en-US")}</strong></div>
  <div><small>Requests per view</small><strong>{ratio(conversions.requests)}</strong><small>{conversions.requests} requests</small></div>
@@ -128,8 +164,8 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  <div className="pm-sources"><h4>Traffic sources</h4>
  {[...sources].sort((a,b)=>b[1]-a[1]).map(([name,n])=><div key={name}><span>{name}</span><i><b style={{width:(100*n/views)+"%"}}/></i><strong>{n}</strong><small>{ratio(n)}</small></div>)}
  {!views&&<p>Sources appear after the first recorded view.</p>}
- <details><summary>How traffic and conversion are counted</summary><p>Each visible page load counts once, including repeat visits. Privacy signals and automated visits are excluded. Sources describe the current page visit. Direct / unknown includes missing referrers. Rates compare requests and paid bookings created since each page’s first counted view with its views, across all travel dates. They do not identify individual visitors or attribute sales to a source.</p></details></div>
- <div className="pm-heading"><h3>Reading activity</h3><small>Optional · All time</small></div>
+ <details><summary>How traffic and conversion are counted</summary><p>Each visible page load counts once, including repeat visits. Privacy signals and automated visits are excluded. Sources describe the current page visit. Direct / unknown includes missing referrers. Rates compare requests and paid bookings created since each page’s first counted view with its views, across all travel dates. Activity dates use the request or order creation date, including both endpoints. Source and campaign come from the submission page, not a visitor’s earlier visits.</p></details></div>
+ <div className="pm-heading"><h3>Reading activity</h3><small>Optional · {from||until?"Selected period":"All time"}</small></div>
  <div className="pm-visits">
  <div><small>Opted-in visits</small><strong>{visits.views}</strong></div>
  <div><small>Avg. active time</small><strong>{visits.views?Math.round(visits.seconds/visits.views)+"s":"—"}</strong></div>
@@ -145,7 +181,7 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{if(!scope)setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{scope?"Current program":r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
  })}</div></>:<p>No website bookings or requests match these filters.</p>)}
- {data?.departures&&!busy&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
+ {data?.departures&&!busy&&!invalid&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
  </div>}
  </div>
 }

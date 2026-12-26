@@ -46,7 +46,7 @@ import {saveSource,credit} from "@/lib/promotions/channels";
 import { travellerSub } from "@/lib/website/traveller";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
-import { attributionFromReferer, readAttribution, storeAttribution } from "@/lib/performance/attribution";
+import { formSource, attributionFromReferer, readAttribution, storeAttribution } from "@/lib/performance/attribution";
 import { seatLimit } from "@/lib/projects/trip-live-seats";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
 
@@ -352,7 +352,7 @@ export async function POST(req: NextRequest) {
         trip?.group ? trip.description : "",
         now,
         // The campaign on the page the form was sent from; "" when there was none.
-        storeAttribution(attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin)),
+        storeAttribution(attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin) ?? formSource(form.get("traffic_source"))),
         now - 3600000,
         p,
         customer.email,

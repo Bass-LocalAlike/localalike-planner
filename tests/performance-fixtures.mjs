@@ -66,7 +66,7 @@ assert.deepEqual(bookingCounts([{ id: "D1", participants: 4, complimentary: 1, s
 console.log("performance-fixtures: ok");
 
 import { DatabaseSync } from "node:sqlite";
-import { reportSQL, totals } from "../lib/performance/report.ts";
+import { activitySQL, reportSQL, totals } from "../lib/performance/report.ts";
 const db=new DatabaseSync(":memory:");
 db.exec(`
 create table website_orders(id text primary key, trip_slug text, travel_date text, quantity integer, payment text, handling text, amount integer, currency text);
@@ -91,6 +91,19 @@ assert.equal(report.converted,2);
 assert.equal(report.enquiries,3);
 assert.equal(totals(facts.filter(r=>r.flow==="private")).pax,30);
 assert.equal(totals(facts.filter(r=>r.flow==="unknown")).bookings,1);
+db.exec(`ALTER TABLE website_orders ADD COLUMN created_at TEXT DEFAULT '2026-12-26T17:00:00.000Z';
+ ALTER TABLE website_requests ADD COLUMN created INTEGER DEFAULT 0;
+ CREATE TABLE program_traffic_day(slug,first_at);
+ INSERT INTO program_traffic_day VALUES('south','2026-12-26T16:59:59.500Z');
+ UPDATE website_requests SET created=${Date.parse("2026-12-26T16:59:59.499Z")} WHERE slug='south';
+ UPDATE website_orders SET attribution='{"source":"facebook","campaign":"winter"}' WHERE id='b';`);
+const daily=db.prepare(activitySQL(true)).all();
+assert.deepEqual(totals(daily),report);
+const paidSouth=daily.find(r=>r.slug==="south"&&r.bookings);
+assert.equal(paidSouth.activityDay,"2026-12-27");
+assert.equal(paidSouth.tracked,1);
+assert.equal(JSON.parse(paidSouth.attribution).campaign,"winter");
+assert.ok(daily.some(r=>r.slug==="south"&&r.enquiries&&r.activityDay==="2026-12-26"&&!r.tracked));
 db.close();
 
 import {visitSchema,recordVisit} from "../lib/performance/visits.ts";
@@ -114,18 +127,22 @@ for(const mode of ["plain","google","private","dnt","bot","opt-in","revoked","un
  const listeners={},sent=[],addEventListener=(key,fn)=>(listeners[key]??=[]).push(fn);
  const fire=key=>listeners[key]?.forEach(fn=>fn());
  const control={dataset:{slug:"north"},parentElement:{},addEventListener};
- const document={visibilityState:"hidden",hidden:true,querySelector:()=>control,addEventListener,
+ const fields=[];
+ const form={method:"post",action:"https://example.invalid/api/site/requests",append:field=>fields.push(field)};
+ const document={createElement:()=>({}),visibilityState:"hidden",hidden:true,querySelector:()=>control,querySelectorAll:()=>[form],addEventListener,
    referrer:mode==="google"?"https://www.google.com/private?email=ignored":"",documentElement:{scrollHeight:900}};
  const navigator={webdriver:mode==="bot",globalPrivacyControl:mode==="private",doNotTrack:mode==="dnt"?"1":"0"};
- runInNewContext(script,{window:{addEventListener},document,navigator,URL,URLSearchParams,location:{search:mode==="unknown"?"?utm_source=private-name":""},
+ runInNewContext(script,{window:{addEventListener},document,navigator,URL,URLSearchParams,location:{origin:"https://example.invalid",search:mode==="unknown"?"?utm_source=private-name":""},
    scrollY:0,innerHeight:600,performance:{now:()=>50},fetch:async(path,options)=>sent.push([path,options])});
  assert.equal(sent.length,0);
  document.hidden=false;document.visibilityState="visible";fire("visibilitychange");fire("visibilitychange");
- if(["private","dnt","bot"].includes(mode)){assert.equal(sent.length,0);continue}
+ if(["private","dnt","bot"].includes(mode)){assert.equal(fields.length,0);assert.equal(sent.length,0);continue}
  assert.equal(sent.length,1);
  const [path,options]=sent[0];
  assert.equal(path,"/api/site/program-visit");assert.equal(options.credentials,"omit");assert.equal(options.referrerPolicy,"origin");
  const source=mode==="google"?"Google":mode==="unknown"?"Other campaign":"Direct / unknown";
+ assert.equal(fields[0].name,"traffic_source");
+ assert.equal(fields[0].value,source.toLowerCase().replace(/[^a-z]+/g,"_"));
  assert.deepEqual(JSON.parse(options.body),{event:"view",slug:"north",source});
  counters.prepare(countView).run("2027-01-01","north",source,"2027-01-01T00:00:00.000Z");
  if(mode==="opt-in"||mode==="revoked"){control.checked=true;fire("change")}

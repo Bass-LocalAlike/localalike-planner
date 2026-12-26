@@ -60,3 +60,22 @@
 .pm-sources small{text-align:right}
 .pm-sources details p{max-width:85ch}
 .pm-visits small{display:block}
+.pm-range{display:grid;grid-template-columns:1fr repeat(2,minmax(0,175px));align-items:center;gap:10px;background:var(--muted);padding:10px 14px;margin-bottom:10px;border-radius:12px}
+.pm-range label{display:grid;gap:4px;font-weight:500;min-width:0}
+.pm-range input{width:100%;min-width:0;border:1px solid var(--border);background:var(--background);padding:6px 8px;height:38px;border-radius:8px}
+.pm-range small{display:block;font-weight:400}
+.pm-attribution{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.pm-attribution section{border-top:1px solid var(--border)}
+.pm-attribution :is(.pm-columns,.pm-channel,.pm-campaign){display:grid;grid-template-columns:minmax(0,1fr) 18% 22%;gap:8px;text-align:right;padding:8px 14px;align-items:center}
+.pm-attribution :is(span,strong):first-child{text-align:left;overflow-wrap:anywhere}
+.pm-columns{background:var(--muted);font-size:12px;font-weight:500}
+.pm-attribution .pm-campaign{padding-top:0;color:var(--muted-foreground)}
+.pm-campaign span:first-child{padding-left:12px;border-left:2px solid var(--border);margin-left:4px}
+.pm-attribution p{padding:12px}
+@container(max-width:580px){
+ .pm-range{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:6px}
+ .pm-range strong{grid-column:1/-1;display:flex;justify-content:space-between}
+ .pm-range input{font-size:16px;padding:3px}
+ .pm-attribution :is(.pm-columns,.pm-channel,.pm-campaign){grid-template-columns:minmax(0,1fr) 64px 72px;padding-inline:8px}
+}
+.pm-visits progress{clear:both}

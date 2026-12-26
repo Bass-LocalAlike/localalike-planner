@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program source breakdown
+
+Activity dates are inclusive Bangkok dates of page load, request creation or order creation. Paid means currently paid and not cancelled. Travel date and campaign narrow sales independently. Source comes from the submission page, using existing campaign tags or a coarse same-page fallback. No cross-visit tracking. Prior Worker dfbeb51d-11fb-4ef9-a216-ee68fb29fccc. No migration.
+
 ## Automatic program traffic
 
 Visible page loads increment program_traffic_day by Bangkok day, slug and coarse source. First-view timestamp sets the conversion baseline per slug. No attribution to individual visitors. Privacy signals suppress counting. Reading activity is still optional and separate. Existing endpoint abuse limits apply independently. Schema created on demand. Prior Worker 7cb49784-613d-454f-b24b-f9484e299a56.

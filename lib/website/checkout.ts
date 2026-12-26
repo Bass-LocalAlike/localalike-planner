@@ -14,7 +14,7 @@ import { holdBooking, releaseBooking } from "../promotions/store";
 import {credit} from "../promotions/channels";
 import { TRAVELLERS } from "./traveller-form";
 import { seatCheck, seatLimit } from "../projects/trip-live-seats";
-import { attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
+import { formSource, attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
 // customer is at Google. It is only a choice: the price always comes from the stored trip.
@@ -27,7 +27,7 @@ export type Choice = { trip: string; option: string; guests: string; date: strin
 const pack = (c: Choice) => encodeURIComponent(new URLSearchParams([["trip", c.trip], ["option", c.option], ["guests", c.guests], ["date", c.date], ["lang", c.lang], ["coupon", c.coupon], ["points", c.points], ...c.counts.map((n) => ["count", n]), ...attributionParams(c.attribution)]).toString());
 export function choiceFrom(form: { get(name: string): unknown; getAll(name: string): unknown[] }): Choice {
   const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 160) : ""), slug = text(form.get("trip")), lang = text(form.get("lang"));
-  return { trip: /^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) ? slug : "", option: text(form.get("option")), guests: text(form.get("guests")), date: text(form.get("date")), counts: form.getAll("count").slice(0, 20).map(text), lang: /^[a-z]{2}$/.test(lang) ? lang : "", coupon: text(form.get("coupon")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points: /^(max|\d{1,9})$/.test(text(form.get("points"))) ? text(form.get("points")) : "", attribution: attributionFromParams({ get: (name) => { const value = form.get(name); return typeof value === "string" ? value : null; } }) };
+  return { trip: /^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) ? slug : "", option: text(form.get("option")), guests: text(form.get("guests")), date: text(form.get("date")), counts: form.getAll("count").slice(0, 20).map(text), lang: /^[a-z]{2}$/.test(lang) ? lang : "", coupon: text(form.get("coupon")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points: /^(max|\d{1,9})$/.test(text(form.get("points"))) ? text(form.get("points")) : "", attribution: attributionFromParams({ get: (name) => { const value = form.get(name); return typeof value === "string" ? value : null; } }) ?? formSource(form.get("traffic_source")) };
 }
 /** The choice made before going to Google, or null. */
 export function waitingChoice(request: Request): Choice | null {

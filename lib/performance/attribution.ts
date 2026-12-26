@@ -64,3 +64,15 @@ export async function ensureAttributionColumn(db: { prepare(sql: string): { all<
     if (!/duplicate column/i.test(error instanceof Error ? error.message : String(error))) throw error;
   }
 }
+
+// Only the same coarse buckets as the public page counter. No raw referrers.
+const channelNames=new Map([
+ ["facebook","Facebook"],["fb","Facebook"],["ig","Instagram"],["instagram","Instagram"],
+ ["google","Google"],["line","LINE"],["tiktok","TikTok"],["bing","Other search"],
+ ["other_search","Other search"],["other_referral","Other referral"],["internal","Internal"],
+ ["direct_unknown","Direct / unknown"],["other_campaign","Other campaign"]
+]);
+export const channelName=(source?:string)=>source?(channelNames.get(source)||source):"Unattributed";
+export function formSource(value:unknown):Attribution|null{
+ return typeof value==="string"&&channelNames.has(value)?{source:value}:null;
+}
