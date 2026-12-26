@@ -1,5 +1,10 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Weekly start days and instant checkout
+
+PR #630 main 5bf2e527 live 100% 46ea7968-2cdc-42fc-b0c0-ac1476f9be9a. Previous a2f5047c-3328-46ea-b6b4-37c02297c87b lacks weekday checks. Set affected programs to confirmation before rollback.
+Sales > Programs > Pricing now manages weekly start days. Enabled instant with all seven days for 30 published Standard programs by revision-guarded update. Verified unchanged prices and drafts. No order writes. Live checkout forms and sample quotes verified for all 30. Cloudflare checks passed. Chrome 390/1440 live Baan Laem calculator and Sales controls checked. Isolated journeys passed with simulated payments including blocked Monday and allowed Tuesday. No live charge.
+
 ## Group pricing and Standard bookings
 
 PR #628 main 1e5fd67d deployed to localalike-planner-web 100% a2f5047c-3328-46ea-b6b4-37c02297c87b. Rollback 3380d03d-f5df-406d-a3b7-00bc93ce417e.
