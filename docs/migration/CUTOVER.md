@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales navigation and program filters
+
+PR #616 (be654f60) unified the sidebar at 59111e89-4e8e-46ca-8733-f023d1207acb. PR #617 (c105e8b8) added catalogue filters and client navigation, deployed at 100% on 708cd5c8-e5bc-4753-9add-1f1c8c16373b. Roll back to #616 if needed. Prior to both releases 4c715142-dcfc-437d-a661-855c5fc108ac. No data migration. Cloudflare checks passed, bindings unchanged. Live laptop and mobile viewport checks covered sidebar, five tabs, Join tour filtering and group controls. A stale chunk during rollout cleared on refresh.
+
 ## Unified Sales workspace
 
 PR #614 main 3a83cbb9 deployed at 100% to localalike-planner-web version 4c715142-dcfc-437d-a661-855c5fc108ac. Rollback 2de95a46-0d60-4ddb-9176-33a9dc3af262. No schema or permission changes. Verified five live links and all three journey filters at 390 and 1440px. Isolated checkout-to-survey suite passed including both Join paths.
