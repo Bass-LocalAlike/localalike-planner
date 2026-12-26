@@ -151,7 +151,7 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
           <Button variant="ghost" size="sm" onClick={()=>{query("");setJourney("");setRegion("");setVisibility("")}}>Reset</Button>
           <span role="status">{loading?"Filtering…":body.total+" programs"}</span>
         </div>:searchBox}{failure}
-        {tab === "trip" && !catalog && <TripTypeReview/>}
+        {tab === "trip" && <TripTypeReview/>}
         {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [catalog?labels[body.journeys?.[doc.slug]||"unclassified"]:doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
         {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
         <ListPager pager={pager} label="items" onChange={toTop}/>
