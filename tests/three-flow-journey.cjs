@@ -130,7 +130,12 @@ async function main() {
   const origin = "https://example.invalid";
   const DAY = "2027-03-22", DAY2 = "2027-03-29"; // a few weeks after the simulated "now" (2027-03-01); DAY2 for the edge cases
   const cookieOf = (r) => /la-traveller=([a-f0-9]{32})/.exec(r.headers.get("set-cookie") || "")?.[1];
-  const as = (p) => (p ? { cookie: "__Host-la-traveller=" + p } : {});
+  let ref="";
+  const as = p=>({cookie:[p?"__Host-la-traveller="+p:"",ref].filter(Boolean).join("; ")});
+  const channels=load("lib/promotions/channels.ts"),aff=load("lib/promotions/affiliates.ts");
+  const creator=await aff.applyAffiliate("creator",{name:"River Studio",terms:"yes",channel:"https://river.example.invalid"},"creator@example.invalid");
+  await aff.decideAffiliate("creator","approve",STAFF,1000,"");
+  await aff.saveAffiliateSettings({minimum:10000,days:30,rate:1000});
   const notice = (r) => new URL(r.headers.get("location"), origin).searchParams.get("notice");
   // Customer: the website forms post to /api/site/requests; My trips is its GET; the trip page's form posts to /api/site/checkout.
   const send = (values, p = "") => client.POST(new NextRequest(origin + "/api/site/requests", { method: "POST", headers: { origin, "content-type": "application/x-www-form-urlencoded", ...as(p) }, body: new URLSearchParams(values) }));
@@ -214,6 +219,11 @@ async function main() {
   assert.match(bought.headers.get("location"), /^https:\/\/checkout\.stripe\.com\//, bought.headers.get("location"));
   const sp = cookieOf(bought); assert.ok(sp, "the device that books gets My trips");
   const stdId = db.prepare("SELECT id FROM website_orders WHERE stripe_session=?").get(stripe.checkouts.at(-1).id).id;
+  ref="";
+  await channels.setRule(standardTrip.slug,[]);
+  await channels.saveSource(new Request(origin,{headers:{cookie:"__Host-la-aff="+creator.code}}),"restricted",standardTrip.slug,"guest@example.invalid");
+  assert.equal(db.prepare("SELECT count(*) n FROM channel_requests WHERE id='restricted'").get().n,0);
+  await channels.setRule(standardTrip.slug,null);
   assert.equal(orderRow(stdId).amount, 240000); assert.equal(orderRow(stdId).customer_email, "", "no Google sign-in: Stripe supplies the contact later");
   let c = checkSession(stdId, "/site/trips/p/" + standardTrip.slug);
   assert.equal(c.params.get("line_items[0][quantity]"), "2"); assert.equal(c.params.get("phone_number_collection[enabled]"), "true");
@@ -290,7 +300,9 @@ async function main() {
   console.log("— Join tour");
   const interest = (name, email, guests) => ({ kind: "interest", trip: joinTrip.slug, option: "0", date: DAY, guests: String(guests), count: "0", name, email, phone: "0812345678" });
   // 1. Interest: customer A (2 people) is the first for this date.
+  ref=(await aff.trackVisit(creator.code,DAY)).split(";")[0];
   r = await send(interest("Join A", "join-a@example.invalid", 2)); assert.equal(r.status, 303, await r.clone().text()); assert.equal(notice(r), "sent");
+  ref="";
   const pa = cookieOf(r), idA = db.prepare("SELECT id FROM website_requests WHERE profile=?").get(pa).id;
   html = await myTrips(pa); assert.equal(status(html, idA), "Waiting for more travellers"); assert.ok(card(html, idA).includes("2 / 3 interested"));
   const groupKey = "join:" + joinTrip.slug + "|" + DAY;
@@ -714,6 +726,18 @@ async function main() {
     dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
     assert.equal(df.breakEven, 6, "fixed 7,200 / 1,200 = 6");
     await assert.rejects(be.confirmInputs(dfx_dbStub, st, cl, { projectId: dfx_prj, pricePerPersonSatang: 30000 }, STAFF), /does not cover/);
+  }
+  const commissions=await aff.commissionsOf("creator");
+  assert.equal(commissions.length,1);
+  assert.equal(commissions[0].orderId,joinIds.A);
+  const batch=await aff.preparePayout(STAFF,"2027-05-01");
+  assert.equal(batch.total,30000);
+  await aff.markPayoutPaid(batch.id,STAFF,"Simulated transfer");
+  assert.equal(await aff.preparePayout(STAFF,"2027-05-01"),null);
+  if(process.env.CHANNEL_PREVIEW){
+    const me=await aff.affiliateOf("creator"),day="2027-05-01";
+    const html=load("lib/website/member.ts").renderMember({site:model.assembleSite(await store.readDocs()),base:"",today:day,indexable:false,origin,lang:"en",thai:false,queryBase:"view=affiliate"},{balance:0,held:0,rate:0,rewards:[],missions:[],history:[],trips:[],view:"affiliate",google:true,account:me.email,notice:"",affiliate:{me,link:origin+"/?aff="+me.code,totals:await aff.affiliateTotals("creator",me.code,day),commissions:await aff.commissionsOf("creator"),...await aff.affiliateSettings()}});
+    require("fs").writeFileSync(process.env.CHANNEL_PREVIEW+"/creator.html",html);
   }
   console.log(`PASS four flows: standard, join by interest, join booked directly and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }

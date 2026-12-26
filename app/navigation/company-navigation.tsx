@@ -9,7 +9,7 @@ import './compact-chrome.css';
 import {AppearanceControl} from '../appearance';
 import {salesSidebar,SALES_SHORTCUT,MENU_ITEMS,SIDEBAR_TIERS,sidebarSectionFor,sidebarSections} from './company-menu';
 
-type Props={keyCategories?:KeyCategoryMenu;kinds?:Record<string,number>;activeCategory?:string;activeDepartment?:string;onCategory?:(id:string)=>void;onProjects?:(department:string)=>void;accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
+type Props={managePartners?:boolean;keyCategories?:KeyCategoryMenu;kinds?:Record<string,number>;activeCategory?:string;activeDepartment?:string;onCategory?:(id:string)=>void;onProjects?:(department:string)=>void;accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
 /** Project departments, by the sidebar section their key categories sit in. */
 const CATEGORY_SECTIONS:Record<string,string[]>={marketing:['Marketing'],projects:['Project'],sales:['Sales'],operations:['Operations'],finance:['Finance'],central:['Central'],products:['Local Aroi','Local Alot'],executive:['Executive']};
 const PROJECT_PAGES=['Projects & Campaigns','Project Management'];
@@ -18,7 +18,7 @@ const KIND_OF_PAGE:Record<string,string>={'Exhibitions & Booths':'Exhibitions'};
 type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
 
 /** One sidebar for the whole back office: sections of pages, and page search. The assistant floats on its own. */
-export default function CompanyNavigation({keyCategories={},kinds={},activeCategory='',activeDepartment='',onCategory,onProjects,accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
+export default function CompanyNavigation({managePartners,keyCategories={},kinds={},activeCategory='',activeDepartment='',onCategory,onProjects,accountAvatar,editorProjects=[],activePage,pageTitle,userKey,userName,userEmail,mobileOpen,collapsed,onMobileChange,onCollapse,onNavigate,canView,isUpdating,utilities}:Props){
  const activeSection=sidebarSectionFor(activePage);
  const [openSections,setOpenSections]=useState<Record<string,boolean>>({});
  const [search,setSearch]=useState(''),[searchOpen,setSearchOpen]=useState(false);
@@ -82,6 +82,7 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
    if(other.length){const links=departments.flatMap(d=>keyCategories[d]||[]);return <Fragment key={'projects-'+section.id}><ul aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>{links.length>0&&<ul aria-label="Project categories"><li className="company-nav-sublabel" aria-hidden="true">Categories</li>{links.map(categoryRow)}</ul>}</Fragment>;}
    return <ul key={'projects-'+section.id} aria-label="Projects">{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{pages.map(item=>row(item))}{departments.flatMap(d=>(keyCategories[d]||[]).map(categoryRow))}{kindPages.map(item=>row(item,false,kinds[KIND_OF_PAGE[item.page]]??null))}</ul>;
   });
+  if(section.id==="sales"&&managePartners) lists.splice(1,0,<ul key="partners">{["Partners","Affiliates"].map((name,i)=><li className="company-page-row" key={name}><a className="company-page-link" href={"/programs/partners"+(i?"?view=affiliates":"")}><UserRound aria-hidden="true"/><span>{name}</span></a></li>)}</ul>);
   // A department without a projects page of its own still lists its projects here.
   if(onProjects&&!section.blocks.some(block=>block.items.some(item=>PROJECT_PAGES.includes(item.page))))for(const department of departments){
    // Every department has its own Projects page, with its categories listed when it has some.

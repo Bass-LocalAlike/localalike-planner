@@ -201,6 +201,8 @@ const csvOut=aff.payoutCsv(await aff.payoutLines(po.id));assert.match(csvOut,/^C
 assert.match(aff.payoutCsv([{code:'X',name:'=HYPERLINK(1)',email:'',phone:'',bookings:1,total:100}]),/"'=HYPERLINK\(1\)"/,'spreadsheet formulas are neutralised');
 sqlite.prepare("UPDATE website_orders SET handling='cancelled' WHERE id='LA-270105-AFF00002'").run();await aff.settleCommissions(day);
 assert.equal((await aff.commissionsOf(fay)).find(c=>c.orderId==='LA-270105-AFF00002').state,'earned','commission in a payout list never changes');
+await assert.rejects(aff.markPayoutPaid(po.id,staff,'Blocked'),/Review/);
+sqlite.prepare("UPDATE website_orders SET handling='new' WHERE id='LA-270105-AFF00002'").run();
 await aff.markPayoutPaid(po.id,staff,'Transfer batch 12');
 await assert.rejects(aff.markPayoutPaid(po.id,staff,'again'),/already/);
 assert.equal((await aff.affiliateTotals(fay,applied.code,day)).paid,12000);

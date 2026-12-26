@@ -1,3 +1,4 @@
+import {env} from "cloudflare:workers";
 import {QuoteRequired} from "@/lib/website/group-price";
 import { NextRequest } from "next/server";
 import {
@@ -41,7 +42,7 @@ import { createCheckoutSession } from "@/lib/website/stripe";
 import { withExtras } from "@/lib/website/extras";
 import { MEMBER_VIEWS, type MemberView } from "@/lib/website/member";
 import { acceptInviteFor, applyAsAffiliate, inviteCookie, memberResponse } from "@/lib/website/member-page";
-import { affiliateFromCookie, attributeOrder } from "@/lib/promotions/affiliates";
+import {saveSource,credit} from "@/lib/promotions/channels";
 import { travellerSub } from "@/lib/website/traveller";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
@@ -68,6 +69,11 @@ async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });
   // Without a Google sign-in nothing of the visitor's is read, so the page can only offer to sign in.
   const account = await travellerAccount(p), own = account || !googleLoginReady() ? p : "";
+  if(account?.email&&own){
+   const db=env.DB!;
+   if(await db.prepare("SELECT name FROM sqlite_master WHERE name='hotel_sales'").first())
+    await db.prepare("INSERT OR IGNORE INTO website_order_profiles(order_id,profile,claimed,created) SELECT id,?,0,? FROM hotel_sales WHERE guest=? AND receipt IS NOT NULL").bind(own,Date.now(),account.email.toLowerCase()).run();
+  }
   const [{ site }, mine, details, keys, empty] = await Promise.all([publicSite(), travellerTrips(own, Number(query.get("page")) - 1), travellerDetails(own), stripeKeys(), hasNothing(own)]);
   const one = tab === "booking" && own ? await travellerTrip(own, query.get("id") || "") : null;
   if (tab === "booking" && own && !one) return back(p, "gone", query.get("lang") || "");
@@ -240,8 +246,7 @@ export async function POST(req: NextRequest) {
         throw e;
       });
       await attachSession(id, session.id);
-      const aff = affiliateFromCookie(req);
-      if (aff) await attributeOrder(aff, id, l.amount, await travellerSub(p).catch(() => "")).catch(() => undefined);
+      await credit(req,id,l.slug,l.amount,await travellerSub(p).catch(()=>""),l.email,l.id).catch(()=>console.error("Channel credit failed",id));
       return new Response(null, {
         status: 303,
         headers: { ...privateHeaders, Location: session.url },
@@ -349,6 +354,7 @@ export async function POST(req: NextRequest) {
         "Request already submitted or submission limit reached. Check My trips.",
         409,
       );
+    await saveSource(req,requestId,slug,customer.email).catch(()=>console.error("Channel capture failed",requestId));
     return back(p, "sent", thai);
   } catch (e) {
     return e instanceof ContentError

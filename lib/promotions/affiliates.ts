@@ -143,8 +143,11 @@ export async function attributeOrder(code: string, orderId: string, amount: numb
  */
 export async function settleCommissions(day: string) {
   const db = await ready();
+  const refunds=await db.prepare("SELECT name FROM sqlite_master WHERE name='booking_refunds'").first();
   await db.batch([
-    db.prepare(`UPDATE promo_affiliate_orders SET state='cancelled' WHERE state IN ('pending','earned') AND payout='' AND order_id IN (SELECT id FROM website_orders WHERE handling='cancelled')`),
+    ...(refunds?[db.prepare(`UPDATE promo_affiliate_orders AS a SET commission=CAST(max(0,a.amount-coalesce((SELECT sum(r.amount) FROM booking_refunds r WHERE r.order_id=a.order_id AND r.status='succeeded'),0))*a.rate/10000 AS INTEGER)
+      WHERE payout='' AND state IN ('pending','earned') AND EXISTS(SELECT 1 FROM booking_refunds r WHERE r.order_id=a.order_id)`)]:[]),
+    db.prepare(`UPDATE promo_affiliate_orders SET state='cancelled' WHERE state IN ('pending','earned') AND payout='' AND order_id IN (SELECT id FROM website_orders WHERE handling='cancelled' OR payment IN ('expired','failed'))`),
     db.prepare(`UPDATE promo_affiliate_orders SET state='earned' WHERE state='pending' AND order_id IN (SELECT id FROM website_orders WHERE payment='paid' AND handling<>'cancelled' AND travel_date<?)`).bind(day),
   ]);
 }
@@ -202,12 +205,18 @@ export async function markPayoutPaid(id: string, actor: string, reference: strin
   if (!row) throw new PromotionError("That payout list doesn't exist.", 404);
   const payout = payoutOf(row);
   if (payout.state === "paid") throw new PromotionError("That payout list is already marked paid.", 409);
+  if(!reference.trim())throw new PromotionError("Enter the transfer reference.");
+  const refunds=await db.prepare("SELECT name FROM sqlite_master WHERE name='booking_refunds'").first();
+  const net=refunds?"max(0,a.amount-coalesce((SELECT sum(r.amount) FROM booking_refunds r WHERE r.order_id=a.order_id AND r.status='succeeded'),0))":"a.amount";
+  const issue=await db.prepare(`SELECT 1 FROM promo_affiliate_orders a LEFT JOIN website_orders o ON o.id=a.order_id WHERE a.payout=? AND (o.id IS NULL OR o.payment<>'paid' OR o.handling='cancelled' OR a.commission<>CAST(${net}*a.rate/10000 AS INTEGER)) LIMIT 1`).bind(id).first();
+  if(issue)throw new PromotionError("Payment, cancellation or refund changed. Review this list with Finance.",409);
   const next: Payout = { ...payout, state: "paid", paidAt: Date.now(), paidBy: actor, reference: text(reference, 200) };
   const { id: _id, ...data } = next;
-  await db.batch([
-    db.prepare("UPDATE promo_affiliate_payouts SET data=? WHERE id=?").bind(JSON.stringify(data), id),
-    db.prepare("UPDATE promo_affiliate_orders SET state='paid' WHERE payout=?").bind(id),
+  const saved=await db.batch([
+    db.prepare("UPDATE promo_affiliate_payouts SET data=? WHERE id=? AND data=?").bind(JSON.stringify(data), id,row.data),
+    db.prepare("UPDATE promo_affiliate_orders SET state='paid' WHERE payout=? AND changes()=1").bind(id),
   ]);
+  if(!saved[0].meta.changes)throw new PromotionError("Payout changed. Refresh.",409);
   return next;
 }
 export function payoutCsv(lines: Awaited<ReturnType<typeof payoutLines>>) {

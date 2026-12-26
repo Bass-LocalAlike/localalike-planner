@@ -18,6 +18,8 @@ export async function moveStatements(db: Db, kind: MoveKind, from: string, to: s
     // The new address is a page again, so it no longer forwards anywhere.
     db.prepare("DELETE FROM website_slug_moves WHERE kind=? AND old=?").bind(kind, to),
     ...(kind === "trip" ? [
+      db.prepare("CREATE TABLE IF NOT EXISTS channel_rules(slug TEXT PRIMARY KEY,allowed TEXT NOT NULL)"),
+      db.prepare("UPDATE channel_rules SET slug=? WHERE slug=?").bind(to,from),
       // A program's trip links follow either side's new address (program_trip_links, M-2026-12-26-07).
       db.prepare("CREATE TABLE IF NOT EXISTS program_trip_links (program_slug TEXT NOT NULL, trip_slug TEXT NOT NULL PRIMARY KEY, linked_by TEXT NOT NULL, linked_at TEXT NOT NULL)"),
       db.prepare("UPDATE program_trip_links SET program_slug=? WHERE program_slug=?").bind(to, from),
