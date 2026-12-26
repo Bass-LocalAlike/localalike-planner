@@ -1,3 +1,4 @@
+import {runsOn} from "./group-price";
 import {contractPrice,retailRate,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";
@@ -5,7 +6,7 @@ export type Variant = { label: string; bands: string[]; prices: number[] };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
-> & { bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
+> & { travelDays?:number[]; bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
 /** Whether a program has confirmed rates. A draft made from a website trip has none: its rates are held until confirmed. */
 export const rated = (p: Pick<Program, "variants">) =>
   p.variants.some((v) => v.prices.some((x) => x > 0));
@@ -70,7 +71,7 @@ export function retail(p: Program & {classification?:string}): Trip {
     perPerson: true,
     published: true,
     order: 100,
-    group: { method, variants, start: p.start, end: p.end },
+    group: { travelDays:p.classification==="standard"?p.travelDays:undefined, method, variants, start: p.start, end: p.end },
   };
 }
 export function groupQuote(
@@ -81,7 +82,7 @@ export function groupQuote(
 ) {
   if (
     !t.group ||
-    day < t.group.start ||
+    !runsOn(t,day) || day < t.group.start ||
     day > t.group.end ||
     !/^\d+$/.test(option) ||
     !Number.isInteger(guests)

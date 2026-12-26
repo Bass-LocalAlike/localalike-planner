@@ -1,3 +1,4 @@
+import { runsOn } from "./group-price";
 import { RTL_CODES } from "./language-names";
 import { accountMenu, megaMenu } from "./mega-menu";
 import { shopPage, type ShopData } from "../commerce/storefront";
@@ -628,6 +629,13 @@ function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
   const instant=method==="instant" && trip.booking==="online" && !!ctx.payments && !ctx.paymentOff?.includes(trip.slug);
   const enquiry=method==="enquiry" || trip.kind!=="Standard trip";
   const first=start>ctx.today?start:dayAfter(ctx.today);
+  const days=trip.group!.travelDays;
+  const limited=days && days.length<7;
+  const dates:string[]=[];
+  if(limited)for(let d=first;d<=end;d=dayAfter(d)){
+    if(runsOn(trip,d))dates.push(d);
+  }
+  const schedule=limited?days.map(n=>(th?["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."]:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"])[n]).join(" · "):"";
   const selection=Number(query.get("option")), selected=variants[selection]?selection:0;
   const limits=variants.map(v=>Math.max(...v.bands.map(b=>Number(b.split("-").pop()))));
   const note=BOOKING_NOTES[query.get("booking")||""];
@@ -636,9 +644,9 @@ function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
   const table=variants.map(v=>`<strong>${esc(v.label)}</strong><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${th?"คน":b==="1"?"guest":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table>`).join("");
   return `<p class="book-fine">${esc(trip.kind)} · ${text("Group rates per person","ราคาต่อคนตามขนาดกลุ่ม")}</p>
   ${note?`<p class="book-note" role="status">${esc(note)}</p>`:""}
-  ${first>end?`<p>${text("No remaining dates at these rates. Contact us below.","กรุณาติดต่อทีมงานเพื่อตรวจสอบวันเดินทาง")}</p>`:`<form class="book-form" id="book" method="post" action="/api/site/${instant?"checkout":"requests"}">
+  ${first>end||(limited&&!dates.length)?`<p>${text("No remaining dates at these rates. Contact us below.","กรุณาติดต่อทีมงานเพื่อตรวจสอบวันเดินทาง")}</p>`:`<form class="book-form" id="book" method="post" action="/api/site/${instant?"checkout":"requests"}">
   <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="kind" value="individual"><input type="hidden" name="lang" value="${esc(ctx.lang||"en")}">
-  <label class="field">${text("Travel date","วันเดินทาง")}<input type="date" required name="date" min="${esc(first)}" max="${esc(end)}" value="${esc(query.get("date")||"")}"></label>
+  <label class="field">${text("Travel date","วันเดินทาง")}${limited?` · ${esc(schedule)}<select required name="date"><option value="">${text("Choose a date","เลือกวันเดินทาง")}</option>${dates.map(d=>`<option value="${d}" ${query.get("date")===d?"selected":""}>${esc(dayLabel(d,ctx.lang||"en"))}</option>`).join("")}</select>`:`<input type="date" required name="date" min="${esc(first)}" max="${esc(end)}" value="${esc(query.get("date")||"")}">`}</label>
   <label class="field">${text("Service","บริการ")}<select name="option" required style="max-width:100%;min-width:0">${variants.map((v,i)=>`<option data-limit="${limits[i]}" value="${i}" ${selected===i?"selected":""}>${i+1}. ${esc(v.label)}</option>`).join("")}</select></label>
   <small data-service>${esc(variants[selected].label)}</small>
   <label class="field">${text("Travellers aged 2+","ผู้เดินทางอายุ 2 ปีขึ้นไป")}<input type="number" name="guests" min="1" max="${limits[selected]}" value="${esc(query.get("guests")||"1")}" required></label>

@@ -163,3 +163,8 @@ export function contractPrice(
   const deal = groupPrice(policy, day, guests, base);
   return { index, amount: deal?.amount ?? base, deal };
 }
+
+export function runsOn(trip:{group?:{travelDays?:number[]}},date:string){
+  const days=trip.group?.travelDays;
+  return !days || days.includes(new Date(date).getUTCDay());
+}
