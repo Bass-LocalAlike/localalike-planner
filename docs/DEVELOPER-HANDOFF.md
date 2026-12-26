@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program performance and opt-in visits (PR 582) · 26 December 2026
+
+- `lib/performance/report.ts` (`reportSQL`, `totals`): one read-only aggregate over `website_orders`, `website_requests` and `trip_types`, grouped by program key, travel date, flow and booking-page campaign. Paid means `payment='paid'` and not cancelled; payments in review are counted apart; a type nobody confirmed stays "Type unconfirmed". A request without a program key uses its kind, the same key its booking gets.
+- `/api/performance` returns it to anyone with Sales, Operations, Marketing or Finance access; amounts only with `finance.invoices`. `app/performance/panel.tsx` shows it, collapsed, on Sales journey and targets, Marketing Overview, Operations trips and Finance payments.
+- CRM: Performance tab; verified spend and lifecycle no longer count payments in review.
+- Trip pages: an unticked opt-in line ("Allow statistics for this visit"); `public/site-assets/program-visit.js` sends one beacon per opted-in view to `/api/site/program-visit` (refused for another site, `Sec-GPC`, no opt-in, unknown trip). Daily aggregates only in `performance_program_day`; no identity.
+- `tests/three-flow-journey.cjs` now checks the report against the three flows and against Finance's received money.
 ## Booking attribution (booking-page touch) · 26 December 2026
 
 - `lib/performance/attribution.ts`: reads the utm labels of the page a booking or request form was sent from (same-site `Referer` only), cleans them to plain lower-case labels and stores compact JSON in a new `attribution` column on `website_orders` and `website_requests` (`""` = Not measured, never "direct").
