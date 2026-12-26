@@ -1,5 +1,6 @@
 'use client';
-import {Fragment,useEffect,useRef,useState,type ReactNode} from 'react';
+import Link from "next/link";
+import {Fragment,useLayoutEffect,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Bot,FolderOpen,ListTodo,LogOut,Mail,Menu,MessagesSquare,PanelLeftClose,PanelLeftOpen,Plus,Search,ShieldCheck,Star,UserRound,X} from 'lucide-react';
 import {CategoryIcon} from '../projects/category-icon';
 import type {KeyCategoryMenu} from '@/lib/projects/key-categories';
@@ -40,11 +41,11 @@ export default function CompanyNavigation({managePartners,keyCategories={},kinds
 
  // Favourites, recent pages and opened sections are remembered per person in this browser.
  const storageKey='back-office-navigation-v1:'+userKey;
- useEffect(()=>{setReady(false);try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');const strings=(value:unknown,limit:number)=>Array.isArray(value)?value.filter((v:unknown)=>typeof v==='string').slice(0,limit) as string[]:[];setFavourites(strings(saved.favourites,12));setRecent(strings(saved.recent,6));setOpenSections(saved.sections&&typeof saved.sections==='object'&&!Array.isArray(saved.sections)?Object.fromEntries(Object.entries(saved.sections).filter(([,value])=>typeof value==='boolean')) as Record<string,boolean>:{});}catch{setFavourites([]);setRecent([]);setOpenSections({});}setLoadedKey(storageKey);setReady(true);},[storageKey]);
+ useLayoutEffect(()=>{setReady(false);try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');const strings=(value:unknown,limit:number)=>Array.isArray(value)?value.filter((v:unknown)=>typeof v==='string').slice(0,limit) as string[]:[];setFavourites(strings(saved.favourites,12));setRecent(strings(saved.recent,6));setOpenSections(saved.sections&&typeof saved.sections==='object'&&!Array.isArray(saved.sections)?Object.fromEntries(Object.entries(saved.sections).filter(([,value])=>typeof value==='boolean')) as Record<string,boolean>:{});}catch{setFavourites([]);setRecent([]);setOpenSections({});}setLoadedKey(storageKey);setReady(true);},[storageKey]);
  useEffect(()=>{if(!ready||loadedKey!==storageKey)return;setRecent(rows=>[activePage,...rows.filter(page=>page!==activePage)].slice(0,6));},[activePage,ready,loadedKey,storageKey]);
  useEffect(()=>{if(ready&&loadedKey===storageKey)try{localStorage.setItem(storageKey,JSON.stringify({favourites,recent,sections:openSections}));}catch{/* The menu still works without saved preferences. */}},[storageKey,favourites,recent,openSections,ready,loadedKey]);
  // Arriving on a page always reveals its section.
- useEffect(()=>{setOpenSections(current=>current[activeSection.id]===false?{...current,[activeSection.id]:true}:current);},[activePage,activeSection.id]);
+ useLayoutEffect(()=>{setOpenSections(current=>current[activeSection.id]===false?{...current,[activeSection.id]:true}:current);},[activePage,activeSection.id]);
 
  function closeDrawer(restore=false){if(mobileOpen)onMobileChange(false);if(restore)mobileTrigger.current?.focus();}
  useEffect(()=>{const handler=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key==='k'){event.preventDefault();setSearchOpen(true);inputRef.current?.focus();}if(event.key==='Escape'){if(searchOpen){setSearchOpen(false);searchTriggerRef.current?.focus();}else if(mobileOpen)closeDrawer(true);}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[mobileOpen,onMobileChange,searchOpen]);
@@ -82,7 +83,7 @@ export default function CompanyNavigation({managePartners,keyCategories={},kinds
    if(other.length){const links=departments.flatMap(d=>keyCategories[d]||[]);return <Fragment key={'projects-'+section.id}><ul aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>{links.length>0&&<ul aria-label="Project categories"><li className="company-nav-sublabel" aria-hidden="true">Categories</li>{links.map(categoryRow)}</ul>}</Fragment>;}
    return <ul key={'projects-'+section.id} aria-label="Projects">{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{pages.map(item=>row(item))}{departments.flatMap(d=>(keyCategories[d]||[]).map(categoryRow))}{kindPages.map(item=>row(item,false,kinds[KIND_OF_PAGE[item.page]]??null))}</ul>;
   });
-  if(section.id==="sales"&&managePartners) lists.splice(1,0,<ul key="partners">{["Partners","Affiliates"].map((name,i)=><li className="company-page-row" key={name}><a className="company-page-link" href={"/programs/partners"+(i?"?view=affiliates":"")}><UserRound aria-hidden="true"/><span>{name}</span></a></li>)}</ul>);
+  if(section.id==="sales"&&managePartners) lists.splice(1,0,<ul key="partners">{["Partners","Affiliates"].map((name,i)=><li className="company-page-row" key={name}><Link prefetch={false} className="company-page-link" href={"/programs/partners"+(i?"?view=affiliates":"")}><UserRound aria-hidden="true"/><span>{name}</span></Link></li>)}</ul>);
   // A department without a projects page of its own still lists its projects here.
   if(onProjects&&!section.blocks.some(block=>block.items.some(item=>PROJECT_PAGES.includes(item.page))))for(const department of departments){
    // Every department has its own Projects page, with its categories listed when it has some.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {Catalog,type Offer} from "./catalog";
 import {readDocs} from "@/lib/website/store";
 import {tripTypes} from "@/lib/projects/trip-links-store";
@@ -199,7 +200,7 @@ export default async function Library({
         </p>
       )}
       {params.saved && <p>Saved · Published changes sync automatically.</p>}
-{a.owner&&<a className="inline-block font-medium text-blue-600" href="/programs/partners">Manage partners →</a>}
+{a.owner&&<Link prefetch={false} className="inline-block font-medium text-blue-600" href="/programs/partners">Manage partners →</Link>}
       <Catalog rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
       {(trip||fresh)&&<ProgramRecord methods={methods} key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
         title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}

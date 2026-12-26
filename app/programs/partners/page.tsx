@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Selection } from "./selection";
 import {
   rules,
@@ -149,11 +150,11 @@ export default async function Partners({
   return (
     <Home initialPage="Tour Programs">
       <section className="mx-auto max-w-6xl space-y-5 p-4">
-        <a href="/programs">← Programs</a>
+        <Link prefetch={false} href="/programs">← Programs</Link>
         <h1 className="text-2xl font-semibold">Partners</h1>
         <nav className="flex flex-wrap gap-2">
           {["Resellers", "Affiliates", "Program access"].map((label, i) => (
-            <a
+            <Link prefetch={false} scroll={false}
               key={label}
               className={
                 "rounded-lg px-4 py-2 " +
@@ -170,7 +171,7 @@ export default async function Partners({
               }
             >
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
         {options && allowed && selected ? (
