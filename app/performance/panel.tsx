@@ -61,7 +61,7 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(scope),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  // On a program's own page the report covers its key and the website trips explicitly linked to it, nothing guessed.
- const inScope=(slug:string)=>inProgramScope(slug,program,scope,trips);
+ const inScope=(slug:string)=>inProgramScope(slug,scope||program,scope,trips);
  async function load(){
   if(busy)return;
   setBusy(true);setError("");
@@ -83,8 +83,8 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  {open&&<div className="la-report-body">
  <div className="la-controls">
  <select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>
- <select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>
- <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
+ {!scope&&<select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>}
+ <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.filter(r=>!scope||inScope(r.slug)).map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
  <label>Travel date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
  <Button variant="ghost" size="sm" onClick={()=>{setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
  <Button variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
@@ -97,7 +97,7 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  <p>Website records · All time by travel date. Campaign uses the page where each request or booking was submitted. Interest includes converted requests. Payments exclude reviews and cancellations. Recognised revenue, costs and profit are unavailable.</p>
  <div className="la-results">{[...groups].map(([key,items])=>{
  const r=items[0],g=totals(items);
- return <button type="button" key={key} onClick={()=>{setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
+ return <button type="button" key={key} onClick={()=>{if(!scope)setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{scope?"Current program":r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
  })}</div></>:<p>No website bookings or requests match these filters.</p>)}
  {data?.departures&&!busy&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
  </div>}
