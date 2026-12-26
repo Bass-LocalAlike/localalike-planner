@@ -489,10 +489,10 @@ async function main() {
   assert.equal(money.awaiting.length, 0);
 
   // Performance: the shared report reads the same records (lib/performance/report.ts).
+  const { reportSQL, totals } = load(path.resolve("lib/performance/report.ts")), report = () => db.prepare(reportSQL).all();
   {
-    const { reportSQL } = load(path.resolve("lib/performance/report.ts"));
     await load(path.resolve("lib/projects/trip-links-store.ts")).tripTypes(stubs["cloudflare:workers"].env.DB);
-    const { totals } = load(path.resolve("lib/performance/report.ts")), report = () => db.prepare(reportSQL).all(), of = (rows, flow) => totals(rows.filter((r) => r.flow === flow));
+    const of = (rows, flow) => totals(rows.filter((r) => r.flow === flow));
     // Until someone confirms the trip's type, a booking with no request stays "Type unconfirmed": never guessed from its name.
     let rows = report(), t = of(rows, "unknown");
     assert.deepEqual([t.bookings, t.pax, t.values.get("THB"), t.review], [1, 2, 240000, 1], "standard booking counted once; the payment in review apart; the cancelled one left out");
@@ -508,6 +508,55 @@ async function main() {
     t = totals(rows); assert.equal(t.bookings, 4); assert.equal(t.values.get("THB"), 240000 + 450000 + 1800000);
     assert.equal(t.values.get("THB"), money.received.filter((x) => x.state === "paid").reduce((n, x) => n + x.amount, 0), "Performance and Finance agree");
   }
-  console.log(`PASS three flows: standard, join and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
+  // =====================================================================================================
+  // JOIN TOUR, BOOKED DIRECTLY: Book › Pay › Travel › Feedback, no interest request first
+  // =====================================================================================================
+  console.log("— Join tour booked directly");
+  {
+    // A shared departure anyone can book straight away (minimum 1), confirmed as a join tour by staff.
+    const directTrip = { ...seeded[2], ...base, minimum: 1, options: [{ label: "Shared departure", price: 1500 }] };
+    await store.saveDoc("fixture", { kind: "trip", revision: (await store.readDoc("trip:" + directTrip.slug)).revision, data: directTrip });
+    const links = load(path.resolve("lib/projects/trip-links-store.ts"));
+    await links.setTripType(directTrip.slug, "join", STAFF);
+    const DIRECT = "2027-05-10", before = report();
+    const go = async (guests) => {
+      const b = await book({ trip: directTrip.slug, option: "0", guests: String(guests), date: DIRECT });
+      assert.match(b.headers.get("location"), /^https:\/\/checkout\.stripe\.com\//, b.headers.get("location"));
+      devices.push(cookieOf(b));
+      return db.prepare("SELECT id FROM website_orders WHERE stripe_session=?").get(stripe.checkouts.at(-1).id).id;
+    };
+    const devices = [], d1 = await go(2), d2 = await go(1);
+    assert.deepEqual([orderRow(d1).amount, orderRow(d2).amount], [300000, 150000]);
+    assert.equal(rowOf(await journey(), "order:" + d1).flow, "join", "Sales: a join booking, though no request came first");
+    assert.equal(rowOf(await journey(), "order:" + d1).unconfirmed, undefined, "the type was confirmed");
+    later(60_000);
+    assert.equal(await completePayment(d1, { customer_details: { name: "Direct One", email: "direct1@example.invalid", phone: "+66800000011" } }), "paid");
+    assert.equal(await completePayment(d2, { customer_details: { name: "Direct Two", email: "direct2@example.invalid", phone: "+66800000012" } }), "paid");
+    // Operations: one departure with both bookings and three travellers; Finance has both as received.
+    const o = await ops(), dep = tripOf(o, d1);
+    assert.equal(dep.flow, "join"); assert.equal(tripOf(o, d2)?.key, dep.key, "both direct bookings are one departure");
+    assert.deepEqual([dep.bookings.length, dep.people, dep.amount], [2, 3, 450000]);
+    const m = await fin();
+    for (const id of [d1, d2]) assert.equal(m.received.find((x) => x.id === id)?.state, "paid");
+    // Performance: the same departure, as a join tour, counted once; no requests were invented.
+    const rowsNow = report(), mine = totals(rowsNow.filter((r) => r.slug === directTrip.slug));
+    assert.deepEqual([mine.bookings, mine.pax, mine.values.get("THB"), mine.enquiries, mine.interest], [2, 3, 450000, 0, 0]);
+    assert.ok(rowsNow.filter((r) => r.slug === directTrip.slug).every((r) => r.flow === "join"));
+    assert.equal(totals(rowsNow).bookings, totals(before).bookings + 2);
+    // Trip day and after: Feedback, then done, as for the other flows.
+    setDay(DIRECT);
+    j = await journey(); assert.equal(FLOWS.join.steps[rowOf(j, "order:" + d1).step], "Travel");
+    setDay("2027-05-11");
+    j = await journey(); assert.equal(FLOWS.join.steps[rowOf(j, "order:" + d1).step], "Feedback"); assert.equal(tripOf(await ops(), d1).stage, "feedback");
+    // The customer gives feedback from My trips, once.
+    const fb = await surveyPage(devices[0], ["survey", "trip", d1]); assert.equal(fb.status, 303, "a direct join customer reaches the survey");
+    const fbToken = fb.headers.get("location").split("/").pop().split("?")[0];
+    assert.equal((await submitSurvey(fbToken, { overall: 5, nps: 10 })).status, 200);
+    assert.equal((await submitSurvey(fbToken)).status, 409, "one response per booking");
+    assert.ok(db.prepare("SELECT 1 FROM survey_responses WHERE participant=? AND completed=1").get("order:" + d1));
+    setDay("2027-05-25");
+    assert.equal(rowOf(await journey(), "order:" + d1).done, true); assert.equal(tripOf(await ops(), d1).stage, "done");
+  }
+  console.log(`PASS four flows: standard, join by interest, join booked directly and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });
