@@ -54,7 +54,8 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
   assert.match(page, /canView\(p, "sales\.pipeline"\) && canView\(p, "website\.bookings"\)/, "and on /programs");
   const panel = read("app/performance/panel.tsx");
   assert.match(panel, /export function Performance\(\{program:scope="",trips=\[\]\}/, "the panel takes a program scope and its linked trips");
-  assert.match(panel, /inProgramScope\(slug,program,scope,trips\)/, "one shared scope rule (tested in three-flow-journey)");
+  assert.match(panel, /inProgramScope\(slug,scope\|\|program,scope,trips\)/, "one shared scope rule (tested in three-flow-journey)");
+  assert.ok(panel.includes('{!scope&&<select aria-label="Program"'), "only a global report offers the program selector");
   assert.match(panel, /useState\(scope\)/, "and opens on it");
   assert.match(panel, /setProgram\(scope\)/, "Reset returns to the scope");
 }

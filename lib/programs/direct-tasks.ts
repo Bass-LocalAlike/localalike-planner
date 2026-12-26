@@ -3,9 +3,14 @@ export const statuses=["Not started","In progress","Blocked","Done","Cancelled"]
 export const priorities=["Low","Normal","High","Urgent"];
 export const fields=["Task Description","Task Brief","Remarks","Assigned Email","Priority","Start Date","Deadline","Status"];
 export type Step={id:string;values:Record<string,string>};
-export function applyStep(current:Step[],input:{id:string;move?:number;changes?:Record<string,string>;before?:string},people:string[]){
+export function applyStep(current:Step[],input:{id:string;remove?:boolean;move?:number;changes?:Record<string,string>;before?:string},people:string[]){
  const steps=current.slice(),index=steps.findIndex(s=>s.id===input.id);
  if(!/^PT-[a-f0-9-]{36}$/.test(input.id))throw Error("Invalid task.");
+ if(input.remove!==undefined){
+  if(input.remove!==true||index<0||input.move!==undefined||input.changes!==undefined||input.before!==undefined)throw Error("Invalid task removal.");
+  steps.splice(index,1);
+  return steps;
+ }
  if(input.move!==undefined){
   if(index<0||![-1,1].includes(input.move)||!steps[index+input.move])throw Error("Invalid step position.");
   steps.splice(index+input.move,0,...steps.splice(index,1));
