@@ -1,4 +1,4 @@
-import GroupPricing from "./group-pricing";
+import RateSheet from "./rate-sheet";
 import {validatePolicy} from "@/lib/website/group-price";
 import Home from "@/app/page";
 import {ProgramRecord, TripBar} from "./workspace";
@@ -284,7 +284,7 @@ export default async function Library({
           </form>
         </details>
       )}
-      <small>{list.length} programs · THB per person</small>
+      <h2 className="text-lg font-semibold">Group programs & rates · {list.length}</h2>
       {list.slice(view.start, view.end).map((t) => (
         <ProgramRecord key={t.slug} slug={t.slug} title={t.title} place={t.place} state={state(t)} image={t.images[0]} rates={rated(t)} sales={a.sales} studio={a.studio} autoOpen={params.at===t.slug} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
@@ -308,33 +308,10 @@ export default async function Library({
           </div>
           <p className="text-sm">{state(t)==="Published" ? "Website updates automatically when you save." : "Only published programs with current rates appear on the website."}</p>
           {a.catalog && programKeys(t.slug,links).slice(1).map(slug=><a key={slug} className="block underline" href={"/programs?trip="+encodeURIComponent(slug)}>Related trip · {slug.replaceAll("-"," ")}</a>)}
-          </>} pricing={<>
-          {!rated(t) && (
-            <p className="my-3 text-sm">Rates to be confirmed. Not for sale, not quoted and not on the website until rates are confirmed and it is published.</p>
-          )}
-          {retail(t).group!.variants.map((v, i) => (
-            <section key={i} className="my-3">
-              <p>{v.label}</p>
-              <div className="flex flex-wrap gap-2">
-                {v.bands.map((b, j) => (
-                  <div key={b} className="rounded-lg border p-2 text-sm">
-                    {b} pax
-                    <br />
-                    <b>฿{v.prices[j]}</b>
-                    {a.net && (
-                      <>
-                        <br />
-                        Net ฿{t.variants[i].prices[j]}
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-          </>}>
+          </>} summary={t.variants.length+" options"+(rated(t)?" · From ฿"+retail(t).priceFrom.toLocaleString("en-GB")+" / person":"")}>
           <form action={save} className="space-y-3">
-            {a.owner&&<GroupPricing initial={t.pricing}/>}
+            <RateSheet variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
+            <div className="program-details space-y-3">
             <input type="hidden" name="slug" value={t.slug} />
             <input type="hidden" name="revision" value={t.revision} />
             <input
@@ -367,7 +344,7 @@ export default async function Library({
             {a.owner && (
               <details>
                 <summary className="cursor-pointer">
-                  Location, cover and contract prices
+                  Location and cover
                 </summary>
                 {(["region", "place", "photo"] as const).map((k) => (
                   <label key={k} className="block">
@@ -379,36 +356,13 @@ export default async function Library({
                     />
                   </label>
                 ))}
-                {t.variants.map((v, i) => (
-                  <section key={i}>
-                    <p>{v.label}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {v.prices.map((p, j) => (
-                        <label key={j}>
-                          {v.bands[j]} pax
-                          <input
-                            className="block w-24 rounded border bg-transparent p-2"
-                            name={"net-" + i + "-" + j}
-                            type="number"
-                            min={1}
-                            max={500000}
-                            required
-                            defaultValue={p}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-                <p>
-                  Public prices include a 20% markup. Copy to keep the same
-                  service options and group sizes.
-                </p>
                 <Button name="action" value="copy" variant="outline">
                   Copy to new draft
                 </Button>
               </details>
             )}
+            </div>
+            <div className="rate-actions">
             {a.publish && (
               <label>
                 <input
@@ -423,7 +377,7 @@ export default async function Library({
             {a.edit && !a.publish && (
               <p>Changes return this program to draft for Marketing review.</p>
             )}
-            {(a.edit || a.publish) && <Button>Save program</Button>}
+            {(a.edit || a.publish) && <Button>Save program</Button>}</div>
           </form>
         </ProgramRecord>
       ))}

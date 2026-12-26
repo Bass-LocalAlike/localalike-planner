@@ -166,6 +166,14 @@ async function test() {
   const retail=tours.retail(sample)
   assert.deepEqual(retail.group.variants[0].prices,[666,399.6])
   assert.equal(tours.groupQuote(retail,"0",5,day),undefined)
+  const transfer={bands:["1-3","4","5-6"],prices:[210,240,200],label:"Transfer"}
+  const multi={...retail,pricing:undefined,group:{...retail.group,variants:[...retail.group.variants,transfer]}}
+  for(const [count,total] of [[3,63000],[4,96000],[5,100000],[6,120000]]){
+    assert.equal(tours.groupQuote(multi,"1",count,day).amount,total)
+    assert.equal(rules.contractPrice(transfer,count,day).amount,total)
+  }
+  for(const count of [0,1.5,7]) assert.equal(rules.contractPrice(transfer,count,day),undefined)
+  assert.equal(rules.contractPrice(retail.group.variants[0],3,day,retail.pricing).amount,tours.groupQuote(retail,"0",3,day).amount)
   stubs["@/lib/auth/google"]={auth:async()=>null}
   const partnerPage=load("app/partner-rates/route.ts")
   const first = await post(brief);

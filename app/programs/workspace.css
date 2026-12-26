@@ -23,3 +23,17 @@
 .trip-grid .trip-line{padding:5px;font-size:12px;background:var(--muted);margin-top:4px}
 .trip-scroll .td-list li{flex-wrap:wrap}
 @media(max-width:720px){.trip-row img{width:42px;height:42px}.trip-row>svg{display:none}.trip-work{gap:8px}.trip-grid{display:flex;flex-direction:column}.trip-grid>strong,.trip-grid>div:not(:has(button)){display:none}.trip-grid>div{min-height:auto}.trip-dialog .trip-tabs{margin-inline:8px}.trip-scroll{padding:12px}.trip-controls{gap:6px}.trip-controls input{flex-basis:100%}}
+.program-form[data-tab=Pricing] .program-details,.program-form[data-tab=Itinerary] .rate-sheet{display:none}
+.trip-dialog .program-tabs{flex-wrap:wrap}
+.program-tabs button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
+.rate-preview{display:grid;grid-template-columns:minmax(0,1fr) 110px 170px;gap:12px}
+.rate-sheet :is(input:not([type=checkbox]),select){display:block;width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--background);color:var(--foreground)}
+.rate-sheet table{width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+.rate-sheet :is(td,th){border-bottom:1px solid var(--border);padding:6px}
+.rate-sheet tr[aria-selected=true]{background:var(--accent);font-weight:600}
+.rate-sheet :is(td,th):first-child{text-align:left}
+.rate-sheet td button{color:var(--primary);padding:6px;cursor:pointer}
+.rate-sheet td input[type=number]{max-width:110px;margin-left:auto;text-align:right}
+.rate-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;position:sticky;bottom:0;background:var(--background);padding-block:12px;border-top:1px solid var(--border)}
+@media(max-width:720px){.rate-preview{grid-template-columns:1fr 1.5fr}.rate-preview label:first-child{grid-column:1/-1}.rate-preview label{min-width:0}.rate-sheet table{font-size:12px}.rate-sheet :is(td,th){padding:3px}.rate-sheet td input[type=number]{width:75px;padding:5px}.program-tabs button{font-size:12px;padding:6px}}
+.program-listing{display:flex;align-items:center;gap:8px}.program-listing .trip-row{min-width:0;flex:1}.program-listing .trip-row span{min-width:0}.program-listing .trip-state{flex:none}@media(max-width:640px){.program-listing .trip-row{flex-wrap:wrap}.program-listing .trip-state{margin:0}}
