@@ -1,3 +1,4 @@
+import {readAttribution} from "@/lib/performance/attribution";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getPermissions } from "@/lib/access";
 import { canView } from "@/lib/page-permissions";
@@ -18,9 +19,12 @@ export async function GET(){
  try {
   const db=await requests();
   await Promise.all([orderTable(),tripTypes(db)]);
-  const {results}=await db.prepare(reportSQL).all<Fact>();
+  const {results}=await db.prepare(reportSQL).all<Omit<Fact,"campaign"> & {attribution:string}>();
   await db.prepare(visitSchema).run();
   const visits=(await db.prepare("SELECT slug,sum(views) views,sum(seconds) seconds,sum(deep) deep FROM performance_program_day GROUP BY slug").all<Visit>()).results;
-  return Response.json({money,visits,rows:results.map(r=>money?r:{...r,value:null})},{headers});
+  return Response.json({money,visits,rows:results.map(({attribution,...r})=>{
+    const tag=readAttribution(attribution);
+    return {...r,value:money?r.value:null,campaign:tag?[tag.source,tag.medium,tag.campaign].filter(Boolean).join(" / "):"Unattributed"};
+  })},{headers});
  }catch{return Response.json({}, {status:503,headers});}
 }

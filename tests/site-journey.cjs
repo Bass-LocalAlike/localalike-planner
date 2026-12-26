@@ -115,13 +115,13 @@ async function test() {
     model.quoteBooking(product, 0, 3, day, "2026-12-18", [1, 1]),
   );
   const origin = "https://example.invalid";
-  function post(values, p = "", admin = false) {
+  function post(values, p = "", admin = false, referer = "") {
     const body = admin ? new FormData() : new URLSearchParams();
     for (const [k, v] of Object.entries(values)) body.append(k, v);
     if(values.kind==="interest")body.append("count","0");
     const req = new Request(origin, {
       method: "POST",
-      headers: { origin },
+      headers: { origin, ...(referer ? { referer } : {}) },
       body,
     });
     req.cookies = { get: () => ({ value: p }) };
@@ -193,7 +193,7 @@ async function test() {
   const confirm = { action: "confirm", id, revision: 2 };
   assert.equal((await post(confirm, token)).status, 409);
   assert.equal(
-    (await post({ ...brief, email: "second@example.invalid" })).status,
+    (await post({ ...brief, email: "second@example.invalid" }, "", false, origin + "/trips/p/" + trip.slug + "?utm_source=newsletter&utm_medium=email")).status,
     303,
   );
   assert.equal((await post(confirm, "a".repeat(32))).status, 409);
@@ -214,7 +214,10 @@ async function test() {
     assert.equal((await publish({ action: "publish-group", slug: trip.slug, day: "2099-01-02", title: "Group", price: 500 })).status, 409);
     const sent = await (await publish({ action: "publish-group", slug: trip.slug, day, title: "Group", price: 500 })).json();
     assert.equal(sent.published, 1, "only the customer still waiting; the confirmed one is left alone");
-    const second = db.prepare("SELECT amount,share,title FROM website_requests WHERE email='second@example.invalid'").get();
+    const second = db.prepare("SELECT amount,share,title,attribution FROM website_requests WHERE email='second@example.invalid'").get();
+    // A request sent from a page opened by a campaign link keeps its labels; one without them stores "".
+    assert.deepEqual(JSON.parse(second.attribution), { source: "newsletter", medium: "email" });
+    assert.equal(get().attribution, "");
     assert.equal(second.amount, 100000); assert.match(second.share, /^[0-9a-f]{32}$/); assert.equal(second.title, "Group");
     assert.ok(db.prepare("SELECT 1 FROM website_proposal_links WHERE share=?").get(second.share), "the link's 90 days start");
     assert.equal(get().amount, 120000, "the confirmed customer's price is unchanged");
@@ -244,6 +247,20 @@ async function test() {
     (await post({ ...brief, kind: "private", trip: "" })).status,
     303,
   );
+
+  {
+    const report = load("app/api/performance/route.ts");
+    stubs["@/lib/access"].getPermissions = async()=>({"marketing.projects":"edit"});
+    assert.equal((await report.GET()).status,403);
+    stubs["@/lib/access"].getPermissions = async()=>({"marketing.overview":"read"});
+    const summary = await (await report.GET()).json();
+    assert.equal(summary.money,false);
+    assert(summary.rows.length && summary.rows.every(r=>r.value===null));
+    stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read"});
+    const financial = await (await report.GET()).json();
+    assert.deepEqual(financial.rows.map(r=>({...r,value:null})),summary.rows);
+    console.log("PASS shared aggregates, project denial, Finance-only values");
+  }
   assert.equal((await sales.GET()).status, 200);
   // Private and business requests wait in the private flow until someone takes them.
   {
@@ -503,14 +520,23 @@ async function test() {
     assert.match(paying.headers.get("location"),/^https:\/\/checkout\.stripe\.com/,paying.headers.get("location"))
     const device=traveller.travellerId(paying.headers.get("set-cookie").split(";")[0].split("=")[1])
     assert.ok((await (await open(device)).text()).includes("Waiting for payment"))
+    // A trip page opened from a QR code: the booking keeps its campaign labels and nothing else about the visit. Without them it is "", never "direct".
+    {
+      const qr=await checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,referer:origin+"/trips/p/"+trip.slug+"?utm_source=QR&utm_medium=print&utm_campaign=Fair%202027","content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day})}))
+      assert.match(qr.headers.get("location"),/^https:\/\/checkout\.stripe\.com/)
+      const [latest,earlier]=db.prepare("SELECT attribution FROM website_orders ORDER BY rowid DESC LIMIT 2").all()
+      assert.deepEqual(JSON.parse(latest.attribution),{source:"qr",medium:"print",campaign:"fair_2027"});assert.equal(earlier.attribution,"")
+      const forged=await checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,referer:"https://elsewhere.example/?utm_source=spam","content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day})}))
+      assert.match(forged.headers.get("location"),/^https:\/\/checkout\.stripe\.com/);assert.equal(db.prepare("SELECT attribution FROM website_orders ORDER BY rowid DESC LIMIT 1").get().attribution,"","another site cannot label a booking")
+    }
     // With Google sign-in on, nobody buys before signing in: Google first, then back to the trip with the same choice, then pay.
     {
       const site="https://www.localalike.com", google=load("app/api/site/google/route.ts"), stripeFetch=globalThis.fetch
       Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
       const orderCount=()=>db.prepare("SELECT count(*) AS n FROM website_orders").get().n, before=orderCount()
       const jarOf=r=>r.headers.getSetCookie().map(x=>x.split(";")[0]).filter(x=>!x.endsWith("=")).join("; ")
-      const start=(cookie="",change={})=>checkout.POST(new Request(site+"/api/site/checkout",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(cookie?{cookie}:{})},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"2",date:day,lang:"th",...change})}))
-      const first=await start(), to=new URL(first.headers.get("location")), jar=jarOf(first)
+      const start=(cookie="",change={},referer="")=>checkout.POST(new Request(site+"/api/site/checkout",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(cookie?{cookie}:{}),...(referer?{referer}:{})},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"2",date:day,lang:"th",...change})}))
+      const first=await start("",{},site+"/trips/p/"+trip.slug+"?utm_source=line&utm_campaign=oa"), to=new URL(first.headers.get("location")), jar=jarOf(first)
       assert.equal(to.origin,"https://accounts.google.com");assert.equal(orderCount(),before,"nothing is booked before signing in")
       assert.match((await start("",{date:"2020-01-01"})).headers.get("location"),/booking=details/,"a wrong choice is caught before Google")
       let sentToStripe
@@ -522,11 +548,11 @@ async function test() {
       const no=await google.GET(new Request(site+"/api/site/google?error=access_denied&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
       assert.match(no.headers.get("location"),/trips\/p\/.*booking=login&lang=th&option=0.*#book$/);assert.equal(orderCount(),before)
       const done=await google.GET(new Request(site+"/api/site/google?code=c&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
-      assert.match(done.headers.get("location"),new RegExp("/trips/p/"+trip.slug+"\\?booking=ready&lang=th&option=0&guests=2&date="+day+"#book$"));assert.equal(orderCount(),before,"signing in alone books nothing");assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
+      assert.match(done.headers.get("location"),new RegExp("/trips/p/"+trip.slug+"\\?booking=ready&lang=th&option=0&guests=2&date="+day+"&utm_source=line&utm_campaign=oa#book$"));assert.equal(orderCount(),before,"signing in alone books nothing");assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
       const signedIn=jarOf(done);assert.match(signedIn,/la-traveller=/)
-      assert.match((await start(signedIn)).headers.get("location"),/^https:\/\/checkout\.stripe\.com/,"a signed-in customer goes straight to payment")
+      assert.match((await start(signedIn,{},done.headers.get("location"))).headers.get("location"),/^https:\/\/checkout\.stripe\.com/,"a signed-in customer goes straight to payment")
       const made=db.prepare("SELECT * FROM website_orders WHERE stripe_session='cs_google_fixture'").get()
-      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,day]);assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
+      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,day]);assert.deepEqual(JSON.parse(made.attribution),{source:"line",campaign:"oa"},"the campaign survives signing in with Google");assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
       db.exec("DELETE FROM website_order_profiles WHERE order_id IN (SELECT id FROM website_orders WHERE customer_email='buyer@example.invalid');DELETE FROM website_orders WHERE customer_email='buyer@example.invalid';DELETE FROM website_accounts")
       for(const name of ["SITE_GOOGLE_SIGN_IN","AUTH_GOOGLE_ID","AUTH_GOOGLE_SECRET"])delete process.env[name]
       globalThis.fetch=stripeFetch

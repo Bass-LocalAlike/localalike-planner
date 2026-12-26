@@ -13,18 +13,20 @@ import { holdBooking, releaseBooking } from "../promotions/store";
 import { affiliateFromCookie, attributeOrder } from "../promotions/affiliates";
 import { TRAVELLERS } from "./traveller-form";
 import { seatCheck } from "../projects/trip-live-seats";
+import { attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
 // customer is at Google. It is only a choice: the price always comes from the stored trip.
 const BUY_COOKIE = "__Host-la-buy";
 const buyCookie = (value: string, age: number) => `${BUY_COOKIE}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
 export const clearBuyCookie = buyCookie("", 0);
-export type Choice = { trip: string; option: string; guests: string; date: string; counts: string[]; lang: string; coupon: string; points: string };
+// The campaign of the page the choice was made on rides along, so it is still known after signing in with Google.
+export type Choice = { trip: string; option: string; guests: string; date: string; counts: string[]; lang: string; coupon: string; points: string; attribution?: Attribution | null };
 
-const pack = (c: Choice) => encodeURIComponent(new URLSearchParams([["trip", c.trip], ["option", c.option], ["guests", c.guests], ["date", c.date], ["lang", c.lang], ["coupon", c.coupon], ["points", c.points], ...c.counts.map((n) => ["count", n])]).toString());
+const pack = (c: Choice) => encodeURIComponent(new URLSearchParams([["trip", c.trip], ["option", c.option], ["guests", c.guests], ["date", c.date], ["lang", c.lang], ["coupon", c.coupon], ["points", c.points], ...c.counts.map((n) => ["count", n]), ...attributionParams(c.attribution)]).toString());
 export function choiceFrom(form: { get(name: string): unknown; getAll(name: string): unknown[] }): Choice {
   const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 160) : ""), slug = text(form.get("trip")), lang = text(form.get("lang"));
-  return { trip: /^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) ? slug : "", option: text(form.get("option")), guests: text(form.get("guests")), date: text(form.get("date")), counts: form.getAll("count").slice(0, 20).map(text), lang: /^[a-z]{2}$/.test(lang) ? lang : "", coupon: text(form.get("coupon")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points: /^(max|\d{1,9})$/.test(text(form.get("points"))) ? text(form.get("points")) : "" };
+  return { trip: /^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) ? slug : "", option: text(form.get("option")), guests: text(form.get("guests")), date: text(form.get("date")), counts: form.getAll("count").slice(0, 20).map(text), lang: /^[a-z]{2}$/.test(lang) ? lang : "", coupon: text(form.get("coupon")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points: /^(max|\d{1,9})$/.test(text(form.get("points"))) ? text(form.get("points")) : "", attribution: attributionFromParams({ get: (name) => { const value = form.get(name); return typeof value === "string" ? value : null; } }) };
 }
 /** The choice made before going to Google, or null. */
 export function waitingChoice(request: Request): Choice | null {
@@ -46,7 +48,7 @@ export function backToTrip(request: Request, choice: Pick<Choice, "trip" | "lang
 /** Back to the trip after signing in, with the choice still filled in. */
 export function backToChoice(request: Request, choice: Choice, code: string) {
   const url = new URL(backToTrip(request, choice, code));
-  for (const [name, value] of [["option", choice.option], ["guests", choice.guests], ["date", choice.date], ["coupon", choice.coupon], ["points", choice.points], ...choice.counts.map((n) => ["count", n])]) if (value) url.searchParams.append(name, value);
+  for (const [name, value] of [["option", choice.option], ["guests", choice.guests], ["date", choice.date], ["coupon", choice.coupon], ["points", choice.points], ...choice.counts.map((n) => ["count", n]), ...attributionParams(choice.attribution)]) if (value) url.searchParams.append(name, value);
   return url.href;
 }
 
@@ -65,7 +67,9 @@ export async function previewPrice(choice: Choice, profile: string) {
 }
 
 /** Where to send the visitor next, with the cookies to set: Google, Stripe, or back to the trip. */
-export async function buy(request: Request, choice: Choice, profile: string): Promise<{ location: string; cookies: string[] }> {
+export async function buy(request: Request, picked: Choice, profile: string): Promise<{ location: string; cookies: string[] }> {
+  // The campaign on the trip page the form was sent from, or the one carried back from Google sign-in.
+  const choice: Choice = { ...picked, attribution: attributionFromReferer(request.headers.get("referer"), siteOrigin(request).origin) ?? picked.attribution ?? null };
   const back = (code: string) => ({ location: backToTrip(request, choice, code), cookies: [] });
   try {
     const keys = await stripeKeys();
@@ -90,7 +94,7 @@ export async function buy(request: Request, choice: Choice, profile: string): Pr
     if (priced?.pointsProblem) return back("points");
     const discount = priced ? priced.couponDiscount + priced.pointsDiscount : 0, amount = quote.amount - discount;
     const { origin, base } = siteOrigin(request), id = newOrderId(today);
-    await createOrder(id, trip, { ...quote, amount }, { name: account?.name || "", email: account?.email || "", phone: "", note: "" });
+    await createOrder(id, trip, { ...quote, amount }, { name: account?.name || "", email: account?.email || "", phone: "", note: "" }, choice.attribution);
     try {
       if (priced && discount) await holdBooking(sub, id, usesOf(priced));
       const description = [quote.optionLabel, quote.travelDate, discount ? `Discount ฿${(discount / 100).toLocaleString("en-US")}` : "", `Booking ${id}`].filter(Boolean).join(" · ");

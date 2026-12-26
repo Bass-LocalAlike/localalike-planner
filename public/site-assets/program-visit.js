@@ -4,8 +4,8 @@
  if(navigator.globalPrivacyControl || navigator.doNotTrack==="1" || navigator.webdriver){
    control.parentElement.hidden=true;return;
  }
- const key="la-program-stats-v1";
- try{control.checked=localStorage.getItem(key)==="yes"}catch{}
+
+ control.checked=false;
  let active=0,start=null,sent=false,deep=false;
  function tick(){
    if(!control.checked||sent||document.hidden)return;
@@ -22,7 +22,7 @@
    navigator.sendBeacon?.("/api/site/program-visit",body);
  }
  control.addEventListener("change",()=>{
-   try{localStorage.setItem(key,control.checked?"yes":"no")}catch{}
+
    start=null;active=0;deep=false;tick();
  });
  for(const event of ["scroll","pointerdown","keydown","touchstart"])window.addEventListener(event,tick,{passive:true});

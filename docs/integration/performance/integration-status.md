@@ -9,7 +9,7 @@ All six roles are handled by one session, with one release process. Live: `fcf01
 | Booking & Ops | Written | Existing orders and requests; no holds, readiness or line items | — | Not tested | Not tested | Not built |
 | Finance | Written; rules need business approval | Shared formulas only (`metrics.ts`) | — | Fixtures A/B/C passed | Not tested | Formulas ready; services not built |
 | Customer Experience | Written | No tracking added | — | Homepage unchanged (HTML compared) | — | Not built |
-| Marketing & Analytics | Written (dictionary, contract, audits) | No collector or attribution | — | — | — | Not built |
+| Marketing & Analytics | Written (dictionary, contract, audits) | Booking-page touch captured on requests and bookings (attribution PR); no collector, no cross-visit touches | Unit + journey tests pass | — | — | Capture built; reports not built |
 
 Blocked on a signed-in Back Office session:
 - Apply the trip types;

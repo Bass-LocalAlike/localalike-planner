@@ -16,6 +16,7 @@ export function Measures({items}:{items:[string,string|number][]}){
 }
 export function Performance(){
  const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[]}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(""),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  async function load(){
   if(busy)return;
@@ -28,7 +29,7 @@ export function Performance(){
   finally{setBusy(false)}
  }
  const all=data?.rows??[];
- const rows=all.filter(r=>(!program||r.slug===program)&&(!flow||r.flow===flow)&&(!date||r.day===date));
+ const rows=all.filter(r=>(!campaign||campaign===r.campaign)&&(!program||r.slug===program)&&(!flow||r.flow===flow)&&(!date||r.day===date));
  const t=totals(rows);
  const visits=(data?.visits??[]).filter(v=>!program||program===v.slug).reduce((a,v)=>({views:a.views+v.views,seconds:a.seconds+v.seconds,deep:a.deep+v.deep}),{views:0,seconds:0,deep:0});
  const groups=new Map<string,Fact[]>();
@@ -39,16 +40,17 @@ export function Performance(){
  <div className="la-controls">
  <select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>
  <select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>
+ <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
  <label>Travel date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
- <Button variant="ghost" size="sm" onClick={()=>{setDate("");setFlow("");setProgram("")}}>Reset</Button>
+ <Button variant="ghost" size="sm" onClick={()=>{setCampaign("");setDate("");setFlow("");setProgram("")}}>Reset</Button>
  <Button variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>
  {error&&<p role="alert">{error}</p>}
- {data&&!busy&&!flow&&!date&&<><p>Opted-in trip page views · All time through the first tab hide · Each view counts separately.</p>
+ {data&&!busy&&!flow&&!date&&!campaign&&<><p>Opted-in trip page views · All time through the first tab hide · Each view counts separately.</p>
  {visits.views?<Measures items={[["Views",visits.views],["Average active time",Math.round(visits.seconds/visits.views)+"s"],["Scrolled 75%",Math.round(100*visits.deep/visits.views)+"%"]]}/>:<p>No opted-in visits recorded yet.</p>}</>}
  {data&&!busy&&(rows.length?<>
  <Measures items={[["Requests",t.enquiries],["Interested travellers",t.interest],["Requests paid",t.enquiries? t.converted+" / "+t.enquiries+" · "+Math.round(100*t.converted/t.enquiries)+"%":"—"],["Paid bookings",t.bookings],["Booked travellers",t.pax],["Payment reviews",t.review],...data.money?[["Verified payments",amounts(t)] as [string,string]]:[]]}/>
- <p>Website records · All time by travel date. Interest includes converted requests. Payments exclude reviews and cancellations. Recognised revenue, costs and profit are unavailable.</p>
+ <p>Website records · All time by travel date. Campaign uses the page where each request or booking was submitted. Interest includes converted requests. Payments exclude reviews and cancellations. Recognised revenue, costs and profit are unavailable.</p>
  <div className="la-results">{[...groups].map(([key,items])=>{
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
