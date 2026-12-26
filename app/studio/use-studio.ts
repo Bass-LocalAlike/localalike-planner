@@ -39,3 +39,15 @@ if(typeof window!=='undefined')window.addEventListener('la-save-complete',event=
 });
 
 if(typeof window!=='undefined'){const refreshWork=()=>{for(const state of stores.values())state.updated=0;for(const [url,state]of stores)if(state.listeners.size)void loadStudio(url,true);};window.addEventListener('sales-master-updated',refreshWork);window.addEventListener('la-work-change',refreshWork);window.addEventListener('la-workforce-confirmed',refreshWork);}
+
+// Other tabs receive only an invalidation signal. Re-read through the signed-in user's permissions.
+const programChannel=typeof window!=='undefined'&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('program-tasks'):null;
+function refreshPrograms(){
+ window.dispatchEvent(new Event('program-tasks-updated'));
+ window.dispatchEvent(new Event('la-work-change'));
+}
+if(programChannel)programChannel.onmessage=refreshPrograms;
+export function programTasksChanged(){
+ refreshPrograms();
+ programChannel?.postMessage('refresh');
+}

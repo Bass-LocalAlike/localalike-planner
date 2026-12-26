@@ -27,7 +27,7 @@ type ProgramProps={projectIds:string[];rename?:boolean;partners?:ReactNode;slug:
 export function ProgramRecord(p:ProgramProps){
  const router=useRouter();
  const [order,pick]=useState<string>();
- const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":"Overview"),[dirty,setDirty]=useState(false);
+ const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":p.panel==="Tasks"&&!p.trip?.fresh?"Tasks":"Overview"),[dirty,setDirty]=useState(false);
  const [trip,update]=useState(()=>p.trip?.fresh?blank("trip") as Trip:p.trip?.data);
  const [saving,busy]=useState(false),[error,fail]=useState("");
  const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.partners?["Partners"]:[]),...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
