@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Group program calculator - 26 December 2026
+
+PR #610 main 30e832f9 deployed at 100% to localalike-planner-web version 4a2bf6c1-bec8-4185-9ccf-47013671ba97. Rollback 0fa7b6df-1796-4658-b4bc-c6ddb3dd4e2c. No schema or record migration. Sales previews, private draft quotes and checkout consume bounded retail bands before any optional policy. All existing band amounts checked. Cloudflare checks passed and deployed JS matched local build.
+
 ## Opt-in group pricing · 26 December 2026
 
 PR #608 main 2abb01d deployed 13:45 UTC to localalike-planner-web at 100% version 0fa7b6df-1796-4658-b4bc-c6ddb3dd4e2c. Runtime and 26 bindings match previous version 9c2cee04-d6ae-4e28-9fb8-42a062547a21. Before rollback protect active tiered offers and pending Join quotes, as older code ignores pricing rules. Retain website_group_quotes (additive D1 table initialized by requests).
