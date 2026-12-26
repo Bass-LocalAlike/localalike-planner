@@ -423,6 +423,33 @@ async function test() {
   stubs['@/lib/access'].pageAccess=async(_,k)=>({view:k==="marketing.website",edit:false})
   assert.equal((await (await cms.GET()).json()).canRequests,false)
   assert.equal((await save(3,false)).status,403)
+  // Sales can maintain hidden offers without changing a live listing or its booking keys.
+  const catalogUrl=origin+"/api/website?catalog=trips"
+  const catalogSave=(data,revision=0,kind="trip")=>cms.POST(new Request(catalogUrl,{
+    method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({kind,data,revision})
+  }))
+  const previousAccess=stubs["@/lib/access"].pageAccess
+  stubs["@/lib/access"].pageAccess=async(_,k)=>({view:k==="sales.pipeline",edit:k==="sales.pipeline"})
+  const draftOffer={...product,slug:"sales-draft-test",title:"Draft trip",published:false}
+  assert.equal((await catalogSave(draftOffer)).status,200)
+  assert.equal((await catalogSave({...product,published:false},3)).status,403)
+  assert.equal((await catalogSave({...draftOffer,published:true},1)).status,403)
+  assert.equal((await catalogSave(draftOffer,0,"page")).status,403)
+  assert.equal((await cms.GET(new Request(catalogUrl+"&id=settings:main"))).status,403)
+  const catalogue=await (await cms.GET(new Request(catalogUrl+"&q=sales-draft-test"))).json()
+  assert.deepEqual(catalogue.items.map(d=>d.slug),[draftOffer.slug])
+  const visibleOffer=async()=> (await store.publicSite()).site.trips.filter(t=>t.slug===draftOffer.slug)
+  assert.equal((await visibleOffer()).length,0)
+  stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})
+  assert.equal((await catalogSave({...draftOffer,slug:sample.slug})).status,409)
+  assert.equal((await catalogSave({...draftOffer,published:true},1)).status,200)
+  assert.equal((await visibleOffer()).length,1)
+  assert.equal((await catalogSave({...draftOffer,published:true,title:"Updated trip"},2)).status,200)
+  assert.deepEqual((await visibleOffer()).map(t=>t.title),["Updated trip"])
+  assert.equal((await catalogSave(draftOffer,3)).status,200)
+  assert.equal((await visibleOffer()).length,0)
+  stubs["@/lib/access"].pageAccess=previousAccess
+  console.log("PASS Sales catalogue draft, permission gates, unique address, publish, sync and hide")
   for(const kind of ["corporate","private"]){
     assert.equal((await post({...brief,kind,trip:"",email:kind+"@example.invalid"})).status,303)
   }

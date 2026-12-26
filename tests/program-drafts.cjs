@@ -35,14 +35,12 @@ const cache=new Map();function load(file){file=path.resolve(file);if(cache.has(f
  const shown=lib.retail(p);assert.equal(shown.priceFrom,0,'no price is shown for held rates');
  assert.equal(lib.groupQuote(shown,'0',4,'2027-01-23'),undefined,'nothing can be quoted');
 
- // ---- Programs page wiring ----
+ // Sales manages existing records directly.
  const page=fs.readFileSync('app/programs/page.tsx','utf8');
- assert.match(page,/async function draftFromTrip\(f: FormData\) \{\s*"use server";\s*const a = await access\(\);\s*if \(!a\.owner\) notFound\(\);/,'owner only');
- assert.match(page,/INSERT INTO tour_programs\(slug,record,published,actor\) VALUES\(\?,\?,0,\?\)/,'created unpublished');
+ assert.doesNotMatch(page,/draftFromTrip|Website trip to copy/);
  assert.match(page,/if \(!rated\(record\) && a\.publish && f\.has\("published"\)\) throw Error\("Add confirmed rates before publishing/,'publishing without rates is refused');
  assert.match(page,/Number\(\s*rated\(record\) && \(a\.publish/,'an unrated program is always saved unpublished');
  assert.match(page,/disabled=\{!rated\(t\)\}/,'the Published box is off for held rates');
- assert.doesNotMatch(page.slice(page.indexOf('async function draftFromTrip'),page.indexOf('async function save')),/website_content\s+SET|UPDATE website_content|program_trip_links/,'the trip is not changed or linked');
  // Every public reader goes through programs() without staff, so the rated filter covers them all.
  for(const f of ['app/api/programs/route.ts','app/partner-rates/route.ts','lib/website/store.ts']) assert.match(fs.readFileSync(f,'utf8'),/programs\(\)/,f);
  assert.match(fs.readFileSync('app/api/site/requests/route.ts','utf8'),/\(await programs\(\)\)\.map\(retail\)/,'website requests quote rated programs only');

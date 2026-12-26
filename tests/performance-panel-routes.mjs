@@ -45,11 +45,8 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
   const page = read("app/programs/page.tsx"), api = read("app/api/performance/route.ts");
   assert.match(page, PANEL, "/programs imports the shared panel");
   assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} trips=\{programKeys\(t\.slug, links\)\.slice\(1\)\} \/>\}/, "each program shows the panel scoped to its slug and its explicitly linked website trips");
-  // Program ↔ website trip link: shown to report viewers, editable only by program library or Sales pipeline editors.
-  assert.match(page, /link: owner \|\| canEdit\(p, "operations\.bookings"\) \|\| canEdit\(p, "sales\.pipeline"\)/, "who may link");
-  assert.match(page, /async function linkTrip\(f: FormData\) \{\s*"use server";\s*const a = await access\(\);\s*if \(!a\.link\) notFound\(\);/, "the server action checks access before anything else");
-  assert.match(page, /<span>Not linked<\/span>/, "an unmapped program says Not linked");
-  assert.match(page, /\{a\.link && free\.length > 0 &&/, "only editors see the link control");
+  assert.doesNotMatch(page,/function linkTrip|Not linked|Unlink |Choose a website trip/);
+  assert.match(page,/programTripLinks\(env.DB!\)/);
   for (const key of ["finance.invoices", "sales.pipeline", "website.bookings", "operations.bookings", "marketing.overview"]) {
     assert.ok(page.includes(`canView(p, "${key}")`) && api.includes(`canView(p,"${key}")`), `${key} is part of both checks`);
   }

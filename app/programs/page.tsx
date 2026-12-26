@@ -6,15 +6,14 @@ import { getPermissions, getRole } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
 import { env } from "cloudflare:workers";
 import { programs, retail, dateTH, rated, type Program } from "@/lib/website/programs";
-import type { Trip } from "@/lib/website/model";
-import { DraftError, draftProgramFromTrip } from "@/lib/programs/program-drafts";
+import WebsiteManager from "@/app/website/website-manager";
 import { moveStatements } from "@/lib/website/slug-moves";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { pageWindow } from "@/lib/list-pager";
 import { Performance } from "@/app/performance/panel";
-import { LinkError, programKeys, SLUG } from "@/lib/programs/program-trip-links";
-import { linkProgramTrip, programTripLinks, unlinkProgramTrip, websiteTrips } from "@/lib/programs/program-trip-links-store";
+import { programKeys } from "@/lib/programs/program-trip-links";
+import { programTripLinks } from "@/lib/programs/program-trip-links-store";
 export const dynamic = "force-dynamic";
 async function access() {
   const user = await getChatGPTUser();
@@ -46,8 +45,8 @@ async function access() {
     edit: owner || canEdit(p, "operations.bookings"),
     publish: owner || canEdit(p, "marketing.website"),
     net: owner || canView(p, "finance.budgets"),
-    // Linking a website trip to a program: program library editors or Sales pipeline editors.
-    link: owner || canEdit(p, "operations.bookings") || canEdit(p, "sales.pipeline"),
+    catalog: owner || canView(p,"marketing.website") || canView(p,"sales.pipeline"),
+    draft: owner || canEdit(p,"sales.pipeline") || canEdit(p,"marketing.website"),
     // The check /api/performance applies, so the entry only shows to people the report will answer.
     report:
       owner ||
@@ -81,41 +80,7 @@ async function manage(f: FormData) {
       .bind(email, type, expires)
       .run();
   else throw Error("Check expiry");
-  redirect("/programs#partners");
-}
-async function linkTrip(f: FormData) {
-  "use server";
-  const a = await access();
-  if (!a.link) notFound();
-  const program = String(f.get("program") || ""), trip = String(f.get("trip") || "");
-  try {
-    if (f.get("action") === "unlink") await unlinkProgramTrip(env.DB!, program, trip);
-    else await linkProgramTrip(env.DB!, program, trip, a.email);
-  } catch (e) {
-    if (e instanceof LinkError) redirect("/programs?linkError=" + encodeURIComponent(e.message) + "&at=" + encodeURIComponent(program) + "#" + program);
-    throw e;
-  }
-  redirect("/programs?at=" + encodeURIComponent(program) + "#" + program);
-}
-/**
- * A new draft program from a website trip's own content: title, place, itinerary, cover and dated options. It has no
- * rates: they are held until confirmed, so it cannot be published or quoted, and nothing new appears on the website.
- * One draft per website trip. The trip itself is not changed or linked.
- */
-async function draftFromTrip(f: FormData) {
-  "use server";
-  const a = await access();
-  if (!a.owner) notFound();
-  const slug = String(f.get("trip") || ""), fail = (message: string) => redirect("/programs?draftError=" + encodeURIComponent(message) + "#new-draft");
-  if (!SLUG.test(slug)) fail("Choose a website trip.");
-  const row = await env.DB!.prepare("SELECT data_json FROM website_content WHERE id=?").bind("trip:" + slug).first<{ data_json: string }>();
-  if (!row) fail("Choose a website trip.");
-  let record: Program | null = null, problem = "";
-  try { record = draftProgramFromTrip(JSON.parse(row!.data_json) as Trip, await programs(true), "group-" + crypto.randomUUID().replaceAll("-", "")); }
-  catch (e) { if (!(e instanceof DraftError)) throw e; problem = e.message; }
-  if (!record) return fail(problem);
-  await env.DB!.prepare("INSERT INTO tour_programs(slug,record,published,actor) VALUES(?,?,0,?)").bind(record.slug, JSON.stringify(record), a.email).run();
-  redirect("/programs?saved=1&at=" + record.slug + "#" + record.slug);
+  redirect("/programs?catalog=groups#partners");
 }
 async function save(f: FormData) {
   "use server";
@@ -158,9 +123,10 @@ async function save(f: FormData) {
       (photo && !/^https:\/\/[^\s"'<>]+$/.test(photo))
     )
       throw Error("Check location and image");
-    record.images = photo ? [photo] : [];
+    record.images = photo ? [photo,...record.images.slice(1)] : record.images.slice(1);
     if (f.get("action") === "copy") {
       record.slug = "group-" + crypto.randomUUID().replaceAll("-", "");
+      delete record.source;
       record.title = "Draft · " + record.title;
       await env
         .DB!.prepare(
@@ -207,14 +173,25 @@ async function save(f: FormData) {
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; linkError?: string; draftError?: string }>;
+  searchParams: Promise<{ status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; catalog?: string; trip?: string; create?:string }>;
 }) {
   const a = await access(),
     params = await searchParams,
     q = String(params.q || "")
       .trim()
       .toLowerCase();
-  const [links, siteTrips] = a.sales || a.report || a.link ? await Promise.all([programTripLinks(env.DB!), websiteTrips(env.DB!)]) : [[], []];
+  const showTrips = a.catalog && params.catalog!=="groups"&&!params.at&&!params.page&&!params.q&&!params.status&&!params.saved&&!params.conflict;
+  const nav = a.catalog && <nav className="trip-tabs" aria-label="Program type">
+    <a href="/programs" aria-current={showTrips?"page":undefined}>Trips</a>
+    <a href="/programs?catalog=groups" aria-current={!showTrips?"page":undefined}>Group programs & rates</a>
+  </nav>;
+  if (showTrips) {
+    return <Home initialPage="Tour Programs"><div className="trip-work">
+      <TripBar sales={a.sales}/>{nav}
+      <WebsiteManager view="trip" canEdit={a.draft} catalog={{publish:a.publish,trip:params.trip,create:params.create==="1"}}/>
+    </div></Home>;
+  }
+  const links = a.sales || a.report || a.catalog ? await programTripLinks(env.DB!) : [];
   const all = await programs(true);
   const dates = a.sales ? await salesDates() : [];
   const state = (t:(typeof all)[number]) => t.end < dateTH() ? "Expired" : t.published && rated(t) ? "Published" : "Draft";
@@ -238,12 +215,12 @@ export default async function Library({
     : [];
   return (
     <Home initialPage="Tour Programs"><div className="trip-work">
-      <TripBar sales={a.sales} />
-      <form className="trip-controls">
+      <TripBar sales={a.sales} />{nav}
+      <form className="trip-controls"><input type="hidden" name="catalog" value="groups"/>
         <input aria-label="Search programs" type="search" name="q" placeholder="Search programs or destinations" defaultValue={q}/>
         <select name="status" aria-label="Program status" defaultValue={params.status||""}><option value="">All statuses</option>{["Draft","Published","Expired"].map(v=><option key={v}>{v}</option>)}</select>
         <Button>Search</Button>
-        <a href="/programs">Reset</a>
+        <a href="/programs?catalog=groups">Reset</a>
         <a href="/site/trips?kind=Group%20Tour" target="_blank" rel="noreferrer">Group tours ↗</a>
       </form>
       {params.conflict && (
@@ -251,7 +228,7 @@ export default async function Library({
           Another edit was saved. Reopen the program to review it.
         </p>
       )}
-      {params.saved && <p>Saved · Website updates within a minute.</p>}
+      {params.saved && <p>Saved · Published changes sync automatically.</p>}
       {a.owner && (
         <details id="partners" className="rounded-xl border p-4">
           <summary className="cursor-pointer">
@@ -304,20 +281,6 @@ export default async function Library({
           </form>
         </details>
       )}
-      {a.owner && (
-        <details id="new-draft" className="rounded-xl border p-4" open={!!params.draftError}>
-          <summary className="cursor-pointer">New draft program from a website trip</summary>
-          <p className="my-2 text-sm">Copies the trip’s title, place, itinerary, cover and option dates into an unpublished program. Rates stay to be confirmed, so it cannot be published or quoted. The website trip is not changed or linked.</p>
-          <form action={draftFromTrip} className="flex flex-wrap items-center gap-2">
-            <select name="trip" aria-label="Website trip to copy" required defaultValue="">
-              <option value="" disabled>Choose a website trip</option>
-              {siteTrips.map((s) => <option key={s} value={s}>{s.replaceAll("-", " ")}</option>)}
-            </select>
-            <Button variant="outline">Create draft</Button>
-          </form>
-          {params.draftError && <p role="alert">{params.draftError}</p>}
-        </details>
-      )}
       <small>{list.length} programs · THB per person</small>
       {list.slice(view.start, view.end).map((t) => (
         <ProgramRecord key={t.slug} slug={t.slug} title={t.title} place={t.place} state={state(t)} image={t.images[0]} rates={rated(t)} sales={a.sales} studio={a.studio} autoOpen={params.at===t.slug} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
@@ -334,42 +297,14 @@ export default async function Library({
               />
             )}
             {t.start} – {t.end}{" "}
-            {t.published && (
+            {state(t)==="Published" && (
               <a target="_blank" href={"/site/trips/p/" + t.slug}>
                 View trip ↗
               </a>
             )}
           </div>
-          {(a.report || a.link) && (() => {
-            const linked = programKeys(t.slug, links).slice(1), free = siteTrips.filter((s) => !links.some((l) => l.trip === s));
-            return (
-              <section className="my-2 text-sm" aria-label="Website trips linked to this program">
-                <b>Website trips: </b>
-                {linked.length ? linked.map((s) => (
-                  <span key={s} className="mr-2 inline-flex items-center gap-1 rounded border px-2">
-                    {s.replaceAll("-", " ")}
-                    {a.link && (
-                      <form action={linkTrip} className="inline">
-                        <input type="hidden" name="program" value={t.slug} /><input type="hidden" name="trip" value={s} />
-                        <button name="action" value="unlink" aria-label={"Unlink " + s} className="underline">Unlink</button>
-                      </form>
-                    )}
-                  </span>
-                )) : <span>Not linked</span>}
-                {a.link && free.length > 0 && (
-                  <form action={linkTrip} className="mt-1 flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="program" value={t.slug} />
-                    <select name="trip" aria-label={"Website trip to link to " + t.title} required defaultValue="">
-                      <option value="" disabled>Choose a website trip</option>
-                      {free.map((s) => <option key={s} value={s}>{s.replaceAll("-", " ")}</option>)}
-                    </select>
-                    <Button size="sm" variant="outline" name="action" value="link">Link</Button>
-                  </form>
-                )}
-                {params.linkError && params.at === t.slug && <p role="alert">{params.linkError}</p>}
-              </section>
-            );
-          })()}
+          <p className="text-sm">{state(t)==="Published" ? "Website updates automatically when you save." : "Only published programs with current rates appear on the website."}</p>
+          {a.catalog && programKeys(t.slug,links).slice(1).map(slug=><a key={slug} className="block underline" href={"/programs?trip="+encodeURIComponent(slug)}>Related trip · {slug.replaceAll("-"," ")}</a>)}
           </>} pricing={<>
           {!rated(t) && (
             <p className="my-3 text-sm">Rates to be confirmed. Not for sale, not quoted and not on the website until rates are confirmed and it is published.</p>
@@ -488,7 +423,7 @@ export default async function Library({
           </form>
         </ProgramRecord>
       ))}
-      {!list.length && <p>No matching programs. <a href="/programs">Clear filters</a></p>}
+      {!list.length && <p>No matching programs. <a href="/programs?catalog=groups">Clear filters</a></p>}
       {view.pages > 1 && (
         <nav aria-label="Pages of programs" className="flex items-center justify-end gap-3 text-sm">
           <span className="mr-auto">{view.from}–{view.to} of {list.length}</span>

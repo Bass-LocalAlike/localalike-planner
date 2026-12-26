@@ -121,6 +121,8 @@ export async function saveDoc(actor: string, body: { kind?: unknown; revision?: 
       ...(await moveStatements(db, kind as MoveKind, from, slug, actor)), ...follow,
     ]);
   } else if (!existing) {
+    if (kind==="trip" && await db.prepare("SELECT 1 AS used FROM tour_programs WHERE slug=?").bind(slug).first())
+      throw new ContentError("This address belongs to a group program.",409);
     if (base !== 0) throw new ContentError("This item no longer exists. Reload the website content.", 409);
     await db.prepare("INSERT OR IGNORE INTO website_content (id,kind,revision,data_json,updated_by,updated_at) VALUES (?,?,?,?,?,?)").bind(id, kind, revision, json, actor, at).run();
   } else {

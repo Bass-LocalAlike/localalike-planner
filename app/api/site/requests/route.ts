@@ -260,9 +260,9 @@ export async function POST(req: NextRequest) {
     });
     customer.note = withExtras(form, customer.note);
     const {programs,retail,groupQuote}=await import("@/lib/website/programs");
-    const trip = /^group-(?:\d{2}|[a-f0-9]{32})$/.test(slug) ? (await programs()).map(retail).find(t=>t.slug===slug) : slug
-      ? assembleSite(await readDocs()).trips.find((t) => t.slug === slug)
-      : undefined;
+    // A group program keeps its quote rules even after Sales customises its address.
+    const trip = slug ? assembleSite(await readDocs()).trips.find(t=>t.slug===slug)
+      ?? (await programs()).map(retail).find(t=>t.slug===slug) : undefined;
     if (slug && !trip) return error("Trip unavailable");
     if(trip?.group){
       const q=groupQuote(trip,v("option"),guests,day);

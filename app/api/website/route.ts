@@ -8,10 +8,15 @@ import { listDocs, readDoc, saveDoc } from "@/lib/website/store";
 const headers = { "Cache-Control": "no-store" };
 const MAX_BODY = 400_000;
 
-async function access(edit: boolean) {
+async function access(edit: boolean, catalog=false) {
   const user = await getChatGPTUser();
   if (!user) throw new ContentError("Sign in required.", 401);
   const page = await pageAccess(user.email, "marketing.website");
+  if (catalog) {
+    const sales = await pageAccess(user.email, "sales.pipeline");
+    if (!(page.view || sales.view) || (edit && !(page.edit || sales.edit))) throw new ContentError("Trip access required.",403);
+    return {user,canEdit:page.edit,canBookings:false};
+  }
   if (!page.view) throw new ContentError("Website access required.", 403);
   if (edit && !page.edit) throw new ContentError("You can view the website content but not change it.", 403);
   return { user, canEdit: page.edit, canBookings: (await pageAccess(user.email, "website.bookings")).view };
@@ -24,11 +29,18 @@ function failure(error: unknown) {
 /** `?id=` returns one whole document; otherwise one page of the list, filtered in the database. */
 export async function GET(request: Request) {
   try {
-    const { user, canEdit, canBookings } = await access(false), query = request ? new URL(request.url).searchParams : new URLSearchParams(), id = query.get("id");
+    const query = request ? new URL(request.url).searchParams : new URLSearchParams(), id = query.get("id");
+    const catalog = query.get("catalog")==="trips";
+    const {user,canEdit,canBookings}=await access(false,catalog);
+    if (catalog && id && !id.startsWith("trip:")) throw new ContentError("Trips only.",403);
     if (id) {
       const doc = await readDoc(id);
       if (!doc) throw new ContentError("This item no longer exists. Reload the list.", 404);
       return NextResponse.json({ doc }, { headers });
+    }
+    if (catalog) {
+      const {items,total,page}=await listDocs({kind:"trip",q:query.get("q")||"",page:Number(query.get("page"))||0});
+      return NextResponse.json({items,total,page},{headers});
     }
     const [list, pipeline, chatsWaiting] = await Promise.all([
       listDocs({ kind: query.get("kind") || "", q: query.get("q") || "", source: query.get("source") || "", status: query.get("status") || "", page: Number(query.get("page")) || 0 }),
@@ -41,11 +53,22 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { user } = await access(true);
+    const catalog = new URL(request.url).searchParams.get("catalog")==="trips";
+    const { user,canEdit } = await access(true,catalog);
     if (request.headers.get("origin") !== new URL(request.url).origin) throw new ContentError("Open the editor from Planner.", 403);
     if (!request.headers.get("content-type")?.includes("application/json")) throw new ContentError("JSON required.", 415);
     const text = await request.text();
     if (text.length > MAX_BODY) throw new ContentError("This item is too large to save.", 413);
-    return NextResponse.json({ doc: await saveDoc(user.email, JSON.parse(text)) }, { headers });
+    const body=JSON.parse(text);
+    if (catalog && body?.kind!=="trip") throw new ContentError("Trips only.",403);
+    if (catalog && !canEdit) {
+      const slug=body.data?.slug;
+      if (body.data?.published!==false || typeof slug!=="string" || !/^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) || (body.previous && body.previous!==slug))
+        throw new ContentError("Only a website editor can publish or move a trip.",403);
+      const current=await readDoc("trip:"+slug);
+      if (current && (!("published" in current.data) || current.data.published!==false))
+        throw new ContentError("Only a website editor can change a live trip.",403);
+    }
+    return NextResponse.json({ doc: await saveDoc(user.email, body) }, { headers });
   } catch (error) { return failure(error); }
 }
