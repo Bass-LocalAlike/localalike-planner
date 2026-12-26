@@ -1,5 +1,10 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Optional Standard group program availability
+
+PR #632 main 24e04cfb live 100% c9c58270-32c9-42c2-87e6-2ca57863f9b1. Previous 46ea7968-2cdc-42fc-b0c0-ac1476f9be9a ignores optional restrictions. Use confirmation before rollback if restrictions are set.
+Pricing supports off dates, advance days and daily traveller caps. No data changes. Verified unchanged program records, 30 public forms and quotes, live Sales controls and calculator at 390/1440. Isolated journey tests with simulated payment passed. Hotel submissions check availability but do not reserve seats until verified.
+
 ## Weekly start days and instant checkout
 
 PR #630 main 5bf2e527 live 100% 46ea7968-2cdc-42fc-b0c0-ac1476f9be9a. Previous a2f5047c-3328-46ea-b6b4-37c02297c87b lacks weekday checks. Set affected programs to confirmation before rollback.
