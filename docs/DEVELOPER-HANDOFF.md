@@ -2,7 +2,7 @@
 
 ## Departure safeguards and draft programs · 26 December 2026
 
-Bass's approval A–H of 26 Dec. The code ships the safeguards; every live configuration step stays with Codex in the Office UI.
+Bass's approval A–H of 26 Dec. PR #598, main `2d98917`, Worker version `01d6ea1a-d536-41ce-80ea-213b412925e6` at 100% from 10:16 UTC; rollback `b0247b26-7fcb-42a1-84d5-d126eca5b431` (PR #596). The code ships the safeguards; every live configuration step stays with Codex in the Office UI.
 
 **Departure stages** (`project_departure_stages`, additive, created in `ensureTripLinks` `project_trip_links_v2`)
 - A departure is `draft`, `active` or `historical`.
