@@ -13,7 +13,10 @@ import {visitSchema,type Visit} from "@/lib/performance/visits";
 import { reportSQL,type Fact } from "@/lib/performance/report";
 import { departureFinanceReport } from "@/lib/performance/departure-finance-store";
 
-export async function GET(){
+import { programKeys } from "@/lib/programs/program-trip-links";
+import { programTripLinks } from "@/lib/programs/program-trip-links-store";
+
+export async function GET(request:Request){
  const user=await getChatGPTUser();
  if(!user) return Response.json({}, {status:401,headers});
  const p=await getPermissions(user.email);
@@ -30,7 +33,17 @@ export async function GET(){
   // Departure finance shows payments, Project costs and profit, so it needs the same Finance views as those pages:
   // invoices, expenses and budgets (the Project finance page hides profit without budgets). A problem leaves it out.
   const departures=money&&canView(p,"finance.expenses")&&canView(p,"finance.budgets")?await departureFinanceReport(db).catch(()=>null):null;
-  return Response.json({money,visits,departures,canMarkCosts:!!departures&&canEdit(p,"finance.expenses"),rows:results.map(({attribution,...r})=>{
+  const program=new URL(request.url).searchParams.get("program");
+  const keys=program===null?null:new Set(program?programKeys(program,await programTripLinks(db)):[]);
+  const matches=({slug}:{slug:string})=>!keys||keys.has(slug);
+  // Unlinked IDs have no program attribution. Only the global report can show them.
+  if(keys&&departures){
+    departures.departures=departures.departures.filter(d=>keys.has(d.tripSlug));
+    departures.unlinked=[];
+    const ids=new Set(departures.departures.map(d=>d.projectId));
+    departures.costs=Object.fromEntries(Object.entries(departures.costs).filter(([id])=>ids.has(id)));
+  }
+  return Response.json({money,visits:visits.filter(matches),departures,canMarkCosts:!!departures&&canEdit(p,"finance.expenses"),rows:results.filter(matches).map(({attribution,...r})=>{
     const tag=readAttribution(attribution);
     return {...r,value:money?r.value:null,campaign:tag?[tag.source,tag.medium,tag.campaign].filter(Boolean).join(" / "):"Unattributed"};
   })},{headers});
