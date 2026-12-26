@@ -45,7 +45,7 @@ function seats(value: unknown, name: string) {
 
 /** Checks a new or changed departure. The booking deadline defaults to the travel date. */
 export function cleanDeparture(input: Partial<Record<keyof DepartureInput, unknown>>): DepartureInput {
-  if (!validProjectId(input.projectId)) throw new TripLinkError("Invalid departure reference.");
+  if (!validProjectId(input.projectId)) throw new TripLinkError("Invalid departure or legacy Project ID.");
   if (!validTripSlug(input.tripSlug)) throw new TripLinkError("A departure needs a website trip.");
   if (!validDay(input.date)) throw new TripLinkError("A departure needs a travel date (YYYY-MM-DD).");
   const seatsMax = seats(input.seatsMax, "Maximum seats"), seatsMin = seats(input.seatsMin, "Minimum seats");
