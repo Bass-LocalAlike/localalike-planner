@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales categories and partner access
+
+PR #621 and #622 at d5a2e7f9. Cloudflare 100% version 7d9549bd-67d7-4c77-832a-78f5e39b73ea. Pre-release rollback 53e46cfd-b190-4c90-8c1d-2c77d4593e82. Worker rollback does not undo the separately approved D1 change. Exactly 30 published rate sheets moved from private to standard with revision and dependency checks. Compared all 47 source rows, only classification differed in the audit. Preserve 508 net prices. Live filter 31 of 34 Standard, four Join with one overlap. Private requests remain available.
+
+Cloudflare checks and simulated standard, both join paths and private through survey passed. Verified /programs/partners reseller and affiliate panels and www2 customer partner entry live. Contract rates still need an explicit grant. No real partner sign-in, charge or payout tested. No public domain switch.
+
 ## Unified Sales catalogue
 
 PR #619 c4c073f8 deployed on Cloudflare at 100% version 53e46cfd-b190-4c90-8c1d-2c77d4593e82. Rollback 708cd5c8-e5bc-4753-9add-1f1c8c16373b. No migration. Recorded mappings group related offers. Separate revisions and server-side permission checks remain. Cloudflare checks and tests/sales-catalog.cjs passed. Live 1440 and 390 px checks included old group URL, 34 rows, Draft 2, Join tour 4, reset 34, trip to linked rate sheet switch on Pricing. No production save.
