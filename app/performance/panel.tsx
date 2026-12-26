@@ -1,4 +1,5 @@
 "use client";
+import { inProgramScope } from "@/lib/programs/program-trip-links";
 import {ChevronDown} from "@/components/ui/chevron";
 import {useState} from "react";
 import {BarChart3,RefreshCw} from "lucide-react";
@@ -16,8 +17,8 @@ function amounts(t:ReturnType<typeof totals>){
 }
 const thb=(n:number|null)=>n===null?"—":"THB "+(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /** Trip Projects next to their paid bookings. Cost and profit are each Project's own finance figures. */
-function Departures({report,program,date,canMark,reload}:{report:DepartureReport;program:string;date:string;canMark:boolean;reload:()=>void}){
- const rows=report.departures.filter(d=>(!program||d.tripSlug===program)&&(!date||d.date===date));
+function Departures({report,inScope,date,canMark,reload}:{report:DepartureReport;inScope:(slug:string)=>boolean;date:string;canMark:boolean;reload:()=>void}){
+ const rows=report.departures.filter(d=>inScope(d.tripSlug)&&(!date||d.date===date));
  return <section className="la-departures" aria-label="Departure finance">
   <h4>Departure finance</h4>
   <p>Paid bookings per trip Project, the revenue allocated to that Project, and the Project's own cost and profit. Profit shows once the Project's costs are complete. Paid add-ons are shown apart from the booking total. Break-even shows only once Finance has marked every cost and confirmed the price per person.</p>
@@ -55,10 +56,12 @@ export function Measures({items}:{items:[string,string|number][]}){
  return <div className="la-measures">{items.map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}</div>
 }
 /** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
-export function Performance({program:scope=""}:{program?:string}={}){
+export function Performance({program:scope="",trips=[]}:{program?:string;trips?:string[]}={}){
  const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(scope),[flow,setFlow]=useState(""),[date,setDate]=useState("");
+ // On a program's own page the report covers its key and the website trips explicitly linked to it, nothing guessed.
+ const inScope=(slug:string)=>inProgramScope(slug,program,scope,trips);
  async function load(){
   if(busy)return;
   setBusy(true);setError("");
@@ -70,9 +73,9 @@ export function Performance({program:scope=""}:{program?:string}={}){
   finally{setBusy(false)}
  }
  const all=data?.rows??[];
- const rows=all.filter(r=>(!campaign||campaign===r.campaign)&&(!program||r.slug===program)&&(!flow||r.flow===flow)&&(!date||r.day===date));
+ const rows=all.filter(r=>(!campaign||campaign===r.campaign)&&inScope(r.slug)&&(!flow||r.flow===flow)&&(!date||r.day===date));
  const t=totals(rows);
- const visits=(data?.visits??[]).filter(v=>!program||program===v.slug).reduce((a,v)=>({views:a.views+v.views,seconds:a.seconds+v.seconds,deep:a.deep+v.deep}),{views:0,seconds:0,deep:0});
+ const visits=(data?.visits??[]).filter(v=>inScope(v.slug)).reduce((a,v)=>({views:a.views+v.views,seconds:a.seconds+v.seconds,deep:a.deep+v.deep}),{views:0,seconds:0,deep:0});
  const groups=new Map<string,Fact[]>();
  for(const r of rows){const key=JSON.stringify([r.slug,r.day,r.flow]);if(!groups.has(key))groups.set(key,[]);groups.get(key)!.push(r)}
  return <div className="la-report">
@@ -96,7 +99,7 @@ export function Performance({program:scope=""}:{program?:string}={}){
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
  })}</div></>:<p>No website bookings or requests match these filters.</p>)}
- {data?.departures&&!busy&&<Departures report={data.departures} program={program} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
+ {data?.departures&&!busy&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
  </div>}
  </div>
 }

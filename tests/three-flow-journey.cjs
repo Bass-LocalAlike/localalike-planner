@@ -592,6 +592,46 @@ async function main() {
     dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
     assert.deepEqual([df.allocatedSatang, df.unallocated.length], [dfx_amountOne, 1]);
 
+    // ---- Program ↔ website trip link: a linked booking shows on its program and departure, nothing else does ----
+    const ptl = load(path.resolve("lib/programs/program-trip-links.ts")), ptls = load(path.resolve("lib/programs/program-trip-links-store.ts"));
+    for (const s of ["group-test-program-a", "group-test-program-b"]) db.prepare("INSERT INTO tour_programs(slug,record,actor) VALUES(?,'{}',?)").run(s, STAFF);
+    const libraryPrograms = db.prepare("SELECT slug FROM tour_programs ORDER BY slug").all().map((x) => x.slug);
+    assert.ok(libraryPrograms.length >= 2 && !libraryPrograms.includes(directTrip.slug), "programs and website trips share no key");
+    const [progA, progB] = libraryPrograms;
+    const forProgram = async (prog) => {
+      const keys = ptl.programKeys(prog, await ptls.programTripLinks(dfx_dbStub)).slice(1);
+      const inScope = (slug) => ptl.inProgramScope(slug, prog, prog, keys);
+      return { keys, rows: report().filter((r) => inScope(r.slug)), departures: (await dfx_fin.departureFinanceReport(dfx_dbStub)).departures.filter((d) => inScope(d.tripSlug)) };
+    };
+    let pa = await forProgram(progA);
+    assert.deepEqual([pa.keys, pa.rows.length, pa.departures.length], [[], 0, 0], "Not linked: the program shows none of the website's bookings");
+    await ptls.linkProgramTrip(dfx_dbStub, progA, directTrip.slug, STAFF);
+    await ptls.linkProgramTrip(dfx_dbStub, progA, directTrip.slug, STAFF); // linking again changes nothing
+    pa = await forProgram(progA);
+    const directPaid = report().filter((r) => r.slug === directTrip.slug).reduce((n, r) => n + r.bookings, 0);
+    assert.ok(directPaid > 0);
+    assert.equal(pa.rows.reduce((n, r) => n + r.bookings, 0), directPaid, "every paid booking of the linked trip is on the program");
+    assert.ok(pa.rows.every((r) => r.slug === directTrip.slug), "no other trip's bookings");
+    assert.ok(pa.departures.some((d) => d.projectId === dfx_prj), "the trip's departure shows on the program");
+    // A trip belongs to one program, so nothing counts twice; a program's own page and unknown trips are refused.
+    await assert.rejects(ptls.linkProgramTrip(dfx_dbStub, progB, directTrip.slug, STAFF), /already linked/);
+    await assert.rejects(ptls.linkProgramTrip(dfx_dbStub, progB, progA, STAFF), /website trip|program's own page/);
+    await assert.rejects(ptls.linkProgramTrip(dfx_dbStub, progB, "no-such-trip", STAFF), /Choose a website trip/);
+    await assert.rejects(ptls.linkProgramTrip(dfx_dbStub, "no-such-program", directTrip.slug, STAFF), /Choose a program/);
+    const pb = await forProgram(progB);
+    assert.deepEqual([pb.rows.length, pb.departures.length], [0, 0], "the other program stays separate");
+    const unlinkedTrips = report().filter((r) => r.slug !== directTrip.slug && r.bookings > 0);
+    assert.ok(unlinkedTrips.length > 0 && unlinkedTrips.every((r) => !pa.rows.includes(r)), "unlinked trips stay out of the program");
+    // Choosing a single trip in the program's report shows that trip alone.
+    assert.equal(report().filter((r) => ptl.inProgramScope(r.slug, unlinkedTrips[0].slug, progA, pa.keys)).every((r) => r.slug === unlinkedTrips[0].slug), true);
+    // A website trip's new address carries its link.
+    const moves = load(path.resolve("lib/website/slug-moves.ts"));
+    await dfx_dbStub.batch(await moves.moveStatements(dfx_dbStub, "trip", directTrip.slug, directTrip.slug + "-new", STAFF));
+    assert.deepEqual((await ptls.programTripLinks(dfx_dbStub)).map((l) => [l.program, l.trip]), [[progA, directTrip.slug + "-new"]]);
+    await dfx_dbStub.batch(await moves.moveStatements(dfx_dbStub, "trip", directTrip.slug + "-new", directTrip.slug, STAFF));
+    await ptls.unlinkProgramTrip(dfx_dbStub, progA, directTrip.slug);
+    assert.deepEqual((await forProgram(progA)).rows.length, 0, "unlinked again: back to Not linked");
+
     // ---- Approved rules: refunds, net payments, add-ons, break-even (synthetic data, nothing sent anywhere) ----
     const refundOrder = db.prepare("SELECT id, amount, stripe_payment_intent AS pi FROM website_orders WHERE id=?").get(d1);
     const refundRows = () => db.prepare("SELECT refund_id, status, amount FROM booking_refunds WHERE order_id=? ORDER BY refund_id").all(d1).map((x) => [x.refund_id, x.status, x.amount]);

@@ -44,14 +44,20 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
 {
   const page = read("app/programs/page.tsx"), api = read("app/api/performance/route.ts");
   assert.match(page, PANEL, "/programs imports the shared panel");
-  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} \/>\}/, "each program shows the panel scoped to its slug");
+  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} trips=\{programKeys\(t\.slug, links\)\.slice\(1\)\} \/>\}/, "each program shows the panel scoped to its slug and its explicitly linked website trips");
+  // Program ↔ website trip link: shown to report viewers, editable only by program library or Sales pipeline editors.
+  assert.match(page, /link: owner \|\| canEdit\(p, "operations\.bookings"\) \|\| canEdit\(p, "sales\.pipeline"\)/, "who may link");
+  assert.match(page, /async function linkTrip\(f: FormData\) \{\s*"use server";\s*const a = await access\(\);\s*if \(!a\.link\) notFound\(\);/, "the server action checks access before anything else");
+  assert.match(page, /<span>Not linked<\/span>/, "an unmapped program says Not linked");
+  assert.match(page, /\{a\.link && free\.length > 0 &&/, "only editors see the link control");
   for (const key of ["finance.invoices", "sales.pipeline", "website.bookings", "operations.bookings", "marketing.overview"]) {
     assert.ok(page.includes(`canView(p, "${key}")`) && api.includes(`canView(p,"${key}")`), `${key} is part of both checks`);
   }
   assert.match(api, /canView\(p,"sales\.pipeline"\) && canView\(p,"website\.bookings"\)/, "Sales needs both views in the report");
   assert.match(page, /canView\(p, "sales\.pipeline"\) && canView\(p, "website\.bookings"\)/, "and on /programs");
   const panel = read("app/performance/panel.tsx");
-  assert.match(panel, /export function Performance\(\{program:scope=""\}/, "the panel takes a program scope");
+  assert.match(panel, /export function Performance\(\{program:scope="",trips=\[\]\}/, "the panel takes a program scope and its linked trips");
+  assert.match(panel, /inProgramScope\(slug,program,scope,trips\)/, "one shared scope rule (tested in three-flow-journey)");
   assert.match(panel, /useState\(scope\)/, "and opens on it");
   assert.match(panel, /setProgram\(scope\)/, "Reset returns to the scope");
 }
