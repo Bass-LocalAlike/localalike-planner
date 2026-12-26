@@ -1,4 +1,5 @@
 "use client";
+import {Performance} from "@/app/performance/panel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,9 +32,9 @@ export default function PaymentsBoard() {
 
   const head = <div className="wm-bar"><div><h2 className="sj-title">Invoices & payments</h2><p className="sj-flow">Customers pay online by card. Money moves to the bank on Bank Transfers.</p></div>
     <div className="wm-bar-actions"><Button variant="outline" size="sm" onClick={() => window.location.assign("/bank-transfers")}>Bank transfers</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> Reload</Button></div></div>;
-  if (!data) return <section className="website-manager sj">{head}{error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>}</section>;
+  if (!data) return <section className="website-manager sj">{head}<Performance/>{error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>}</section>;
 
-  return <section className="website-manager sj">{head}{error && <p className="wm-notice" role="alert">{error}</p>}
+  return <section className="website-manager sj">{head}<Performance/>{error && <p className="wm-notice" role="alert">{error}</p>}
     <dl className="sj-insight">
       <div><dt>Paid this month</dt><dd>THB {money(data.totals.thisMonth)}</dd></div>
       <div><dt>Waiting for payment</dt><dd>THB {money(data.totals.awaiting)}</dd></div>

@@ -100,7 +100,7 @@ export type Lifecycle = keyof typeof LIFECYCLE_LABELS;
 export type RequestFact = { id: string; kind: string; slug: string; title: string; day: string; guests: number; amount: number; share: boolean; confirmed: boolean; orderId: string; created: string; owner: string; cancelled: boolean };
 export type OrderFact = { id: string; created: string; payment: string; handling: string; trip: string; slug: string; travelDate: string; quantity: number; amount: number; currency: string; paidAt: string };
 
-const paid = (o: OrderFact) => (o.payment === "paid" || o.payment === "review") && o.handling !== "cancelled";
+const paid = (o: OrderFact) => o.payment === "paid" && o.handling !== "cancelled";
 
 export function lifecycle(requests: RequestFact[], orders: OrderFact[], today: string, rules = LIFECYCLE_DEFAULTS) {
   const purchases = orders.filter(paid).sort((a, b) => (a.paidAt || a.created).localeCompare(b.paidAt || b.created));
@@ -148,7 +148,7 @@ export function derivedTimeline(requests: RequestFact[], orders: OrderFact[], to
   }
   for (const o of orders) {
     out.push({ key: "order:" + o.id, at: o.created, kind: "booking", title: "Booking created", detail: `${o.trip}${o.travelDate ? " · " + o.travelDate : ""} · ${o.quantity} traveller${o.quantity === 1 ? "" : "s"}`, ref: { type: "order", id: o.id } });
-    if (paid(o)) out.push({ key: "paid:" + o.id, at: o.paidAt || o.created, kind: "payment", title: o.payment === "review" ? "Payment received, in review" : "Payment verified", detail: o.trip, ref: { type: "order", id: o.id } });
+    if (paid(o) || o.payment === "review") out.push({ key: "paid:" + o.id, at: o.paidAt || o.created, kind: "payment", title: o.payment === "review" ? "Payment received, in review" : "Payment verified", detail: o.trip, ref: { type: "order", id: o.id } });
     if (paid(o) && o.travelDate && o.travelDate <= today) out.push({ key: "travelled:" + o.id, at: o.travelDate + "T00:00:00.000Z", kind: "trip", title: "Trip date reached", detail: o.trip, ref: { type: "order", id: o.id } });
     if (o.handling === "cancelled") out.push({ key: "order-cancelled:" + o.id, at: o.created, kind: "cancelled", title: "Booking cancelled", detail: o.trip, ref: { type: "order", id: o.id } });
   }

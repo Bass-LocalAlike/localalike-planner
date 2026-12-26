@@ -64,3 +64,34 @@ assert.equal(aggregate([{ bookings: 1, participants: 2, revenue: 100, directCost
 assert.deepEqual(bookingCounts([{ id: "D1", participants: 4, complimentary: 1, status: "confirmed" }]), { bookings: 1, participants: 4, payingParticipants: 3 });
 
 console.log("performance-fixtures: ok");
+
+import { DatabaseSync } from "node:sqlite";
+import { reportSQL, totals } from "../lib/performance/report.ts";
+const db=new DatabaseSync(":memory:");
+db.exec(`
+create table website_orders(id text primary key, trip_slug text, travel_date text, quantity integer, payment text, handling text, amount integer, currency text);
+create table trip_types(trip_slug text primary key,type text);
+create table website_requests(kind text,slug text,day text,guests integer,order_id text);
+insert into trip_types values ('north','standard'),('south','join');
+insert into website_orders values ('a','north','2027-01-01',10,'paid','new',2200000,'thb'),('b','south','2027-01-02',15,'paid','new',4500000,'THB'),('c','corporate','2027-01-03',30,'paid','confirmed',15000000,'THB'),('d','north','',1,'review','new',5000,'thb'),('e','north','',10,'paid','cancelled',40000,'thb'),('f','other','',2,'paid','new',1000,'usd');
+insert into website_requests values ('corporate','corporate','2027-01-03',30,'c'),('interest','south','2027-01-02',15,'b'),('interest','south','2027-01-02',2,''),('cancelled-interest','south','',4,'');
+`);
+const facts=db.prepare(reportSQL).all();
+const report=totals(facts);
+assert.equal(report.values.get("THB"),21700000);
+assert.equal(report.values.get("USD"),1000);
+assert.equal(report.pax,57);
+assert.equal(report.review,1);
+assert.equal(report.interest,17);
+assert.equal(report.converted,2);
+assert.equal(report.enquiries,3);
+assert.equal(totals(facts.filter(r=>r.flow==="private")).pax,30);
+assert.equal(totals(facts.filter(r=>r.flow==="unknown")).bookings,1);
+db.close();
+
+import {visitSchema,recordVisit} from "../lib/performance/visits.ts";
+const visits=new DatabaseSync(":memory:");
+visits.exec(visitSchema);
+for(const seconds of [20,40])visits.prepare(recordVisit).run("2027-01-01","north",seconds,Number(seconds>20));
+assert.deepEqual(Object.values(visits.prepare("select views,seconds,deep from performance_program_day").get()),[2,60,1]);
+visits.close();

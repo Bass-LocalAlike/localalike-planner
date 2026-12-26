@@ -664,6 +664,7 @@ ${reviewCards(ctx.reviews || [], { thai: !!ctx.thai })}<section class="block">${
     .slice(0, 4)
     .map((t) => tripCard(ctx, t))
     .join("")}</div></section>
+<label class="program-opt"><input type="checkbox" id="program-statistics" data-slug="${esc(trip.slug)}"> ${ctx.thai ? "อนุญาตให้เก็บสถิติการเข้าชม ระยะเวลาอ่าน และการเลื่อนหน้าทริปบนอุปกรณ์นี้ ยกเลิกได้ทุกเมื่อ" : "Allow trip page statistics on this device (views, reading time and scroll depth). Uncheck anytime."}</label><script defer src="/site-assets/program-visit.js"></script>
 ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('click',function(){document.getElementById('gallery-main').src=b.dataset.full;document.querySelectorAll('.thumb').forEach(function(x){x.classList.toggle('is-active',x===b)})})})</script>` : ""}`;
   return {
     status: 200,
