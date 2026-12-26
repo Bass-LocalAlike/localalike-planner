@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales pricing visibility
+
+PR #612 main 4523f165 deployed at 100% to localalike-planner-web version 2de95a46-0d60-4ddb-9176-33a9dc3af262. Rollback 4a2bf6c1-bec8-4185-9ccf-47013671ba97. No data changes. Checked 60 live quote combinations at both 390 and 1440px.
+
 ## Group program calculator - 26 December 2026
 
 PR #610 main 30e832f9 deployed at 100% to localalike-planner-web version 4a2bf6c1-bec8-4185-9ccf-47013671ba97. Rollback 0fa7b6df-1796-4658-b4bc-c6ddb3dd4e2c. No schema or record migration. Sales previews, private draft quotes and checkout consume bounded retail bands before any optional policy. All existing band amounts checked. Cloudflare checks passed and deployed JS matched local build.
