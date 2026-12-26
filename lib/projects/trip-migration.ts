@@ -1,8 +1,9 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import type { Trip } from "@/lib/website/model";
-import { TRIP_TYPE_LABEL, validDay, type TripType } from "./trip-links-model";
+import { TRIP_TYPE_LABEL, validDay, validTripSlug, type TripType } from "./trip-links-model";
 import { ensureTripLinks, setTripType, tripTypes } from "./trip-links-store";
+import { optionStartDay } from "@/lib/website/option-dates";
 
 // Stage 4: bringing what already exists onto the model. Always a dry run first. Applying writes one thing only:
 // the trip types decided on 24 December 2026, for trips that have no confirmed type yet. A type staff already
@@ -44,16 +45,9 @@ export type MigrationPlan = {
   optionDates: Array<{ tripSlug: string; title: string; dates: string[] }>;
 };
 
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-/** "25 December 2026" or "2026-12-25" in an option label, as an ISO day. */
+/** The start day of an option label ("9-11 January 2027" is 9 January), or null. Same reading as checkout. */
 export function optionDay(label: string): string | null {
-  const iso = /\b(\d{4}-\d{2}-\d{2})\b/.exec(label)?.[1];
-  if (iso && validDay(iso)) return iso;
-  const m = /\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/.exec(label);
-  const month = m ? MONTHS.findIndex((name) => name.startsWith(m[2].toLowerCase().slice(0, 3)) && m[2].length >= 3) : -1;
-  if (!m || month < 0) return null;
-  const day = `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  return validDay(day) ? day : null;
+  return optionStartDay(label);
 }
 
 function database(): Db {
@@ -102,12 +96,22 @@ export async function migrationPlan(trips: Trip[], studio: Studio, today: string
   return { today, types, unlinkedJoinProjects, ordersWithoutDeparture, optionDates };
 }
 
-/** Writes the decided types for trips with no confirmed type. Safe to run again: the second run writes nothing. */
-export async function applyMigration(trips: Trip[], studio: Studio, today: string, actor: string, db: Db = database()) {
+/** Checks a selection sent to Apply: a list of trip slugs, nothing else. */
+export function selection(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > 200 || !value.every(validTripSlug)) return null;
+  return [...new Set(value as string[])];
+}
+/**
+ * Writes the decided types for trips with no confirmed type, for the trips in `only` (the ones staff ticked).
+ * A trip left out keeps no type. Safe to run again: the second run writes nothing.
+ */
+export async function applyMigration(trips: Trip[], studio: Studio, today: string, actor: string, only: readonly string[] | null = null, db: Db = database()) {
   const plan = await migrationPlan(trips, studio, today, db);
+  const chosen = only ? new Set(only) : null;
   const written: Array<{ slug: string; type: TripType; label: string }> = [];
   for (const step of plan.types) {
     if (step.action !== "set" || !step.proposed) continue;
+    if (chosen && !chosen.has(step.slug)) continue;
     await setTripType(step.slug, step.proposed, actor, db);
     written.push({ slug: step.slug, type: step.proposed, label: TRIP_TYPE_LABEL[step.proposed] });
   }
