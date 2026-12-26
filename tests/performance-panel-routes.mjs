@@ -39,6 +39,42 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
   assert.match(read("app/api/performance/route.ts"), /canView\(p,"operations\.bookings"\)/, "the report admits Operations bookings access");
 }
 
+// /programs (app/programs/page.tsx, its own server page): each program opens the panel on its own slug, the key the
+// report groups by, and only for people /api/performance answers.
+{
+  const page = read("app/programs/page.tsx"), api = read("app/api/performance/route.ts");
+  assert.match(page, PANEL, "/programs imports the shared panel");
+  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} \/>\}/, "each program shows the panel scoped to its slug");
+  for (const key of ["finance.invoices", "sales.pipeline", "website.bookings", "operations.bookings", "marketing.overview"]) {
+    assert.ok(page.includes(`canView(p, "${key}")`) && api.includes(`canView(p,"${key}")`), `${key} is part of both checks`);
+  }
+  assert.match(api, /canView\(p,"sales\.pipeline"\) && canView\(p,"website\.bookings"\)/, "Sales needs both views in the report");
+  assert.match(page, /canView\(p, "sales\.pipeline"\) && canView\(p, "website\.bookings"\)/, "and on /programs");
+  const panel = read("app/performance/panel.tsx");
+  assert.match(panel, /export function Performance\(\{program:scope=""\}/, "the panel takes a program scope");
+  assert.match(panel, /useState\(scope\)/, "and opens on it");
+  assert.match(panel, /setProgram\(scope\)/, "Reset returns to the scope");
+}
+
+// Website › Trips (/website?view=trip): the trip type review sits above the list for people who manage trip links, the
+// same check as inside a trip; Apply is still refused on the server without organisation project edit access.
+{
+  const manager = read("app/website/website-manager.tsx"), departures = read("app/website/trip-departures.tsx"), route = read("app/api/trip-links/route.ts");
+  assert.match(manager, /\{tab === "trip" && <TripTypeReview\/>\}/, "the Trips list shows the review");
+  assert.match(departures, /export function TripTypeReview\(\)[\s\S]{0,400}read<\{ canManage: boolean \}>\("settings=1"\)[\s\S]{0,200}canManage \? <MigrationReview\/> : null/, "only for trip link managers");
+  assert.match(route, /const manage = \(await pageAccess\(who\.user\.email, "workspace\.projects"\)\)\.edit;/, "managers: organisation project edit");
+  assert.match(route, /case "migration": \{[^\n]*\n[^\n]*\n\s*if \(!\(await pageAccess\(actor, "workspace\.projects"\)\)\.edit\) return refuse/, "Apply refused without it");
+}
+
+// Studio: Join Tour Projects keep the Departure panel; Standard and Private Projects show their Sales link read-only.
+{
+  const editor = read("app/studio/record-editor.tsx"), departures = read("app/website/trip-departures.tsx");
+  assert.match(editor, /isTour&&parentTab==='Details'&&<ProjectDeparture /);
+  assert.match(editor, /!isTour&&target\.source==='Project'&&target\.record\?\.id&&parentTab==='Details'&&<ProjectTripLink projectId=\{target\.record\.id\}\/>/);
+  const body = departures.slice(departures.indexOf("export function ProjectTripLink"), departures.indexOf("export function ProjectDeparture"));
+  assert.ok(body.length > 0 && !/post\(|post</.test(body), "the Sales link in Studio is read-only");
+}
+
 // Every file that shows the panel is imported by something, so the panel is never only on a file nobody opens.
 const files = [];
 (function walk(dir) {

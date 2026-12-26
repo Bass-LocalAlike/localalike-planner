@@ -7,6 +7,7 @@ import { moveStatements } from "@/lib/website/slug-moves";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { pageWindow } from "@/lib/list-pager";
+import { Performance } from "@/app/performance/panel";
 export const dynamic = "force-dynamic";
 async function access() {
   const user = await getChatGPTUser();
@@ -35,6 +36,13 @@ async function access() {
     edit: owner || canEdit(p, "operations.bookings"),
     publish: owner || canEdit(p, "marketing.website"),
     net: owner || canView(p, "finance.budgets"),
+    // The check /api/performance applies, so the entry only shows to people the report will answer.
+    report:
+      owner ||
+      canView(p, "finance.invoices") ||
+      (canView(p, "sales.pipeline") && canView(p, "website.bookings")) ||
+      canView(p, "operations.bookings") ||
+      canView(p, "marketing.overview"),
   };
 }
 async function manage(f: FormData) {
@@ -273,6 +281,7 @@ export default async function Library({
               </a>
             )}
           </div>
+          {a.report && <Performance program={t.slug} />}
           {retail(t).group!.variants.map((v, i) => (
             <section key={i} className="my-3">
               <p>{v.label}</p>

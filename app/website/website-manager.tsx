@@ -16,7 +16,7 @@ import { useFilteredPage, useServerPage, useSettled } from "@/components/use-ser
 import { pageWindow } from "@/lib/list-pager";
 import {WebsiteSource} from "./source";
 import { shortDate } from "./website-bookings";
-import { TripOperations } from "./trip-departures";
+import { TripOperations, TripTypeReview } from "./trip-departures";
 import "./website.css";
 
 type Tab = DocKind;
@@ -133,6 +133,7 @@ export default function WebsiteManager({ canEdit, view = "overview", onView }: {
       {tab !== "settings" && !draft && !opening && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
         {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
         {searchBox}{failure}
+        {tab === "trip" && <TripTypeReview/>}
         {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
         {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
         <ListPager pager={pager} label="items" onChange={toTop}/>
