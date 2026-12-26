@@ -85,6 +85,21 @@ export async function readPayment(key: string, intent: string): Promise<PaymentD
   return toPaymentDetail(await stripe(key, `payment_intents/${intent}?expand[]=latest_charge.balance_transaction`));
 }
 
+/** Read-only: every refund Stripe holds for one payment, in its current state. Used to record refunds, never to make one. */
+export async function readRefunds(key: string, intent: string): Promise<Json[]> {
+  if (!/^pi_[A-Za-z0-9_]{6,120}$/.test(intent)) throw new StripeError("This booking has no Stripe payment yet.", 404);
+  const out: Json[] = [];
+  let after = "";
+  for (let page = 0; page < 5; page++) {
+    const body = await stripe(key, `refunds?payment_intent=${intent}&limit=100${after ? "&starting_after=" + after : ""}`);
+    const items = list(body);
+    out.push(...items);
+    if (body.has_more !== true || !items.length) break;
+    after = text(items.at(-1)!.id);
+  }
+  return out;
+}
+
 /**
  * Asks Stripe to send money from the available balance to the account's default bank account. The same
  * `request` id sent twice makes one transfer, so a repeated click or a retry cannot send the money twice.

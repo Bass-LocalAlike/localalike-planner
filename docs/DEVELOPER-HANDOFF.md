@@ -1,5 +1,14 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Approved money rules: refunds, net payments, add-ons, break-even · 26 December 2026
+
+Bass approved these rules on 26 Dec 2026. Planner records only; refunds and payments are made in Stripe, never from Planner.
+- Refunds: `lib/finance/refund-model.ts` (pure) and `lib/finance/refunds.ts` (`booking_refunds`, M-2026-12-26-05). `syncOrderRefunds` reads the payment's current refund list from Stripe (GET only, `readRefunds` in `lib/website/stripe-money.ts`) and upserts by refund id. Duplicates, partial and full refunds, and out-of-order or pending-then-succeeded events all settle to Stripe's state. Only succeeded refunds count, capped at the booking amount; another currency or an over-refund is reported, not subtracted. Triggers: the signed Stripe webhook (`charge.refunded`, `charge.refund.updated`, `refund.*`), and "Record refunds from Stripe" on Finance › Invoices & payments (`finance.invoices` edit, same origin). The booking's payment state never changes.
+- Net payments: CRM spend, Customer 360 "Net payments" and the Customers summary (`customerValue` in `lib/crm/customer-value.ts`, money access only). They count distinct paid bookings per customer (links deduplicated), per currency, as verified payments less recorded refunds. Repeat customer means two or more paid bookings. Labelled as cash received, not accounting revenue.
+- Add-ons: paid `tour-addon` commerce orders whose `website_order` is one of a departure's bookings show in their own Departure finance column, never in the booking total.
+- Break-even: `lib/performance/break-even.ts` and `break-even-store.ts` (M-2026-12-26-06). Finance marks each approved Project cost as fixed or per-person (with how many people it covers) and confirms the price per person. The confirmation stores a fingerprint of the cost lines, marks and price, so any later change hides break-even until Finance confirms again. Cost lines reuse `financeSummary`'s counting and are refused if they do not add up to it. POST `/api/performance` needs `finance.expenses` edit plus the `finance.invoices` and `finance.budgets` views, from the same origin.
+- Tests: `tests/approved-money-rules.mjs` (in check) covers the rules, with incomplete inputs for Standard, Join and Private. `three-flow-journey.cjs` covers the webhook, the Finance route, CRM value, add-ons and break-even end to end. `site-journey.cjs` covers the permission tiers for cost marks.
+
 ## Seat holds and departure finance (PRs 585–587) · 26 December 2026
 
 - /sales-performance renders `app/sales-master/performance.tsx` (imported in `app/page.tsx` as `SalesPerformancePage`); the Program performance panel is there now. `tests/performance-panel-routes.mjs` follows each route to its component and fails if the panel is missing or sits in a file nothing imports.

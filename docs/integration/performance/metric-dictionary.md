@@ -33,7 +33,7 @@
 | Recognised revenue | Needs an approved recognition rule | — | **Not measured** |
 | Direct cost (estimated / actual) | Project ledger lines | `PROJECT-FINANCE-V1` | Partial: not linked to departures |
 | Gross profit / margin | `grossProfit` / `grossMargin` on Finance-approved revenue and cost | `lib/performance/metrics.ts` | Calculation ready; inputs pending |
-| Break-even participants | ⌈fixed ÷ (price − variable)⌉ (`breakEvenParticipants`); separate from the Sales minimum | same | Calculation ready; cost inputs pending |
+| Break-even participants | ⌈fixed ÷ (price − variable)⌉ (`breakEvenParticipants`); separate from the Sales minimum. Shown only when Finance has marked every approved Project cost fixed or per-person (with people covered), confirmed the price per person, and nothing changed since (`lib/performance/break-even.ts`) | same | Measured from confirmed inputs (approved 26 Dec 2026) |
 | Refunds, net profit, cash flow | Need refund records and allocation rules | — | **Not measured** |
 
 ## CRM (owner: CRM)
@@ -43,7 +43,9 @@
 | Identified customers | CRM parties of kind person | `crm_parties` | Available |
 | Organisations | CRM parties of kind organisation | `crm_parties` | Available |
 | Possible duplicates | Open duplicate reviews | `crm_duplicates` | Available |
-| New vs returning, retention, lifetime value | Need agreed qualifying purchase and Finance revenue | — | **Not measured** |
+| Repeat customers, lifetime value | All paid bookings: verified payments less refunds recorded from Stripe, distinct bookings per customer (receipts deduplicated), per currency. Net payments are cash received, not accounting revenue (`lib/crm/customer-value.ts`) | CRM Customers (money access) | Measured (approved 26 Dec 2026) |
+| Refunds | Recorded against the original booking from Stripe's current refund list, by refund id; only succeeded refunds count, capped at the booking amount (`lib/finance/refund-model.ts`) | Finance › Invoices & payments | Recorded; refunds are made in Stripe, never from Planner |
+| Paid add-ons | Paid `tour-addon` shop orders for a departure's bookings, shown beside, never inside, the booking total | Departure finance | Measured |
 
 ## Sales and program (owner: Program Master)
 

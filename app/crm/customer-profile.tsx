@@ -68,7 +68,7 @@ export default function CustomerProfile({ id, onClose, onOpen }: { id: string; o
         <div><dt>Trips</dt><dd>{data.lifecycle.trips}</dd></div>
         <div><dt>Upcoming</dt><dd>{data.lifecycle.upcoming}</dd></div>
         <div><dt>Open requests</dt><dd>{data.requests.filter((r) => !r.cancelled && !r.orderId).length}</dd></div>
-        {data.spend && <div><dt>Verified spend</dt><dd>{Object.entries(data.spend).map(([c, v]) => money(v, c)).join(" · ") || "—"}</dd></div>}
+        {data.spend && <div><dt title="Verified payments less refunds recorded from Stripe. Cash received, not accounting revenue.">Net payments</dt><dd>{Object.entries(data.spend).map(([c, v]) => money(v, c)).join(" · ") || "—"}</dd></div>}
         <div><dt>Last activity</dt><dd className="crm-small">{date(data.lifecycle.lastActivity)}</dd></div>
       </dl>
       <div className="wm-tabs crm-tabs" role="tablist" aria-label="Customer sections">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -247,6 +247,6 @@ function CustomerPerformance({ data }: {data:Profile}) {
   <h3 className="sj-title">Customer history · All time</h3>
   <Measures items={[["Active requests",requests.length],["Paid bookings",data.lifecycle.trips],["Upcoming",data.lifecycle.upcoming],["Repeat bookings",Math.max(0,data.lifecycle.trips-1)]]}/>
   {data.access.money&&<Measures items={[["Requests paid",requests.length?converted+" / "+requests.length:"—"],["Booked travellers",paid.reduce((n,o)=>n+o.quantity,0)],["First payment",paid[0]?.paidAt?date(paid[0].paidAt):"—"],["Latest payment",paid.at(-1)?.paidAt?date(paid.at(-1)!.paidAt):"—"],["Verified spend",Object.entries(data.spend??{}).map(([c,n])=>money(n,c)).join(" · ")||"—"]]}/>}
-  <p className="wm-hint">Linked records only. Cancelled bookings and payment reviews are excluded. Lifetime contribution awaits reconciled costs.</p>
+  <p className="wm-hint">Linked records only. Cancelled bookings and payment reviews are excluded. Net payments are verified payments less refunds recorded from Stripe, per currency; they are cash received, not accounting revenue.</p>
  </section>
 }

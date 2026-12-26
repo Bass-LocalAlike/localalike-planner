@@ -17,8 +17,8 @@ assert.equal(d.allocatedSatang, 36000 * B);
 assert.deepEqual(d.unallocated, ["LA-B5"]);
 // Cost and profit are the Project's own figures, never recomputed here.
 assert.deepEqual([d.costSatang, d.actualProfitSatang, d.marginPercent], [30000 * B, 15000 * B, 33.33]);
-// Break-even is not guessed: Project expenses are not split into fixed and per-person.
-assert.equal(d.breakEven, null); assert.match(d.breakEvenReason, /fixed and per-person/);
+// Break-even is not guessed: without Finance's marks it stays empty with the reason.
+assert.equal(d.breakEven, null); assert.match(d.breakEvenReason, /has not marked this Project's costs as fixed or per-person/);
 
 // A booking allocated to another Project is reported as such, not as unallocated.
 [d] = departureFinance([link], paid, [...revenue, { projectId: "PRJ-OTHER", source: "ORDER:LA-B5", amountSatang: 9000 * B }], finance);

@@ -267,6 +267,17 @@ async function test() {
     stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"read","finance.budgets":"read"});
     const full=(await (await report.GET()).json()).departures;
     assert.ok(full&&Array.isArray(full.departures)&&Array.isArray(full.unlinked),"all three Finance views: departure finance shown");
+    // Cost marks for break-even: Finance expenses edit (with the views that show departure finance), same origin only.
+    const mark=(origin,body)=>report.POST(new Request("https://office.example/api/performance",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)}));
+    assert.equal((await (await report.GET()).json()).canMarkCosts,false,"views only: no cost controls");
+    assert.equal((await mark("https://office.example",{action:"mark",projectId:"PRJ-1",expenseId:"E1",behaviour:"fixed"})).status,403,"view-only Finance cannot mark costs");
+    stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"edit","finance.budgets":"read"});
+    assert.equal((await (await report.GET()).json()).canMarkCosts,true);
+    assert.equal((await mark("https://evil.example",{action:"mark",projectId:"PRJ-1",expenseId:"E1",behaviour:"fixed"})).status,403,"same origin only");
+    assert.equal((await mark("https://office.example",{action:"mark",projectId:"../x",expenseId:"E1",behaviour:"fixed"})).status,400);
+    assert.equal((await mark("https://office.example",{action:"mark",projectId:"PRJ-1",expenseId:"E1",behaviour:"fixed"})).status,400,"only an approved cost of that Project");
+    stubs["@/lib/access"].getPermissions = async()=>({"finance.expenses":"edit"});
+    assert.equal((await mark("https://office.example",{action:"confirm",projectId:"PRJ-1",price:100})).status,403,"expenses edit alone is not enough");
     console.log("PASS shared aggregates, project denial, Finance-only values");
   }
   assert.equal((await sales.GET()).status, 200);

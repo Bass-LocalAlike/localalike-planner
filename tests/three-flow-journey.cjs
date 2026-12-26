@@ -68,7 +68,7 @@ delete process.env.SITE_GOOGLE_SIGN_IN; // Google sign-in stays off: the device 
 const SECRET_KEY = "sk_test_" + "t".repeat(24), HOOK = "whsec_" + "h".repeat(24);
 
 // ---------- Stripe stand-in: records every request, keeps each Checkout Session's state ----------
-const stripe = { checkouts: [], sessions: new Map(), expired: [], other: [] };
+const stripe = { checkouts: [], sessions: new Map(), expired: [], other: [], refunds: new Map() };
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url), json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   if (!u.startsWith("https://api.stripe.com/v1/")) throw new Error("Unexpected network call: " + u);
@@ -87,6 +87,9 @@ globalThis.fetch = async (url, init = {}) => {
     if (m[2]) { stripe.expired.push(m[1]); if (s.status !== "open") return json({ error: { message: "Session is not open" } }, 400); s.status = "expired"; }
     return json({ id: m[1], status: s.status });
   }
+  // Read-only list of a payment's refunds (GET only: the stand-in refuses any attempt to create one).
+  const rf = /^https:\/\/api\.stripe\.com\/v1\/refunds\?payment_intent=(pi_\w+)&limit=100$/.exec(u);
+  if (rf && !init.body) return json({ data: stripe.refunds.get(rf[1]) || [], has_more: false });
   stripe.other.push(u);
   return json({ error: { message: "Not in the stand-in" } }, 404);
 };
@@ -588,6 +591,79 @@ async function main() {
     assert.equal((await dfx_fstore.financeState(dfx_dbStub)).revenueLinks.length, 1);
     dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
     assert.deepEqual([df.allocatedSatang, df.unallocated.length], [dfx_amountOne, 1]);
+
+    // ---- Approved rules: refunds, net payments, add-ons, break-even (synthetic data, nothing sent anywhere) ----
+    const refundOrder = db.prepare("SELECT id, amount, stripe_payment_intent AS pi FROM website_orders WHERE id=?").get(d1);
+    const refundRows = () => db.prepare("SELECT refund_id, status, amount FROM booking_refunds WHERE order_id=? ORDER BY refund_id").all(d1).map((x) => [x.refund_id, x.status, x.amount]);
+    const refundEvent = (type) => ({ id: "evt_test_" + ++events, type, data: { object: { id: "ch_test_1", object: "charge", payment_intent: refundOrder.pi } } });
+    // Partial refund made in Stripe; Stripe tells the webhook (twice, as it may).
+    stripe.refunds.set(refundOrder.pi, [{ id: "re_test_partial1", amount: 50000, currency: "thb", status: "succeeded", created: 1800000000, payment_intent: refundOrder.pi }]);
+    for (let i = 0; i < 2; i++) { const w = await deliver(refundEvent("charge.refunded")); assert.deepEqual([w.status, w.body.refunds], [200, 1]); }
+    assert.deepEqual(refundRows(), [["re_test_partial1", "succeeded", 50000]], "a repeated event records the refund once");
+    // Out of order: a refund created earlier arrives later, first pending, then succeeded.
+    stripe.refunds.get(refundOrder.pi).push({ id: "re_test_early02", amount: 25000, currency: "thb", status: "pending", created: 1799999000, payment_intent: refundOrder.pi });
+    await deliver(refundEvent("refund.created"));
+    assert.deepEqual(refundRows().map((x) => x[1]), ["pending", "succeeded"]);
+    stripe.refunds.get(refundOrder.pi)[1].status = "succeeded";
+    await deliver(refundEvent("refund.updated"));
+    assert.deepEqual(refundRows(), [["re_test_early02", "succeeded", 25000], ["re_test_partial1", "succeeded", 50000]]);
+    // A signed refund event for a payment this website does not know changes nothing; an unsigned one is refused.
+    assert.deepEqual((await deliver({ id: "evt_x", type: "charge.refunded", data: { object: { payment_intent: "pi_unknown_123" } } })).body.ignored, true);
+    assert.equal((await deliver(refundEvent("charge.refunded"), "wrong")).status, 400);
+    // Finance sees the booking's net payment; Finance's own check gives the same rows (idempotent).
+    const finReply = await (await finRoute.GET()).json();
+    assert.deepEqual(finReply.refunds[d1], { paid: refundOrder.amount, refunded: 75000, net: refundOrder.amount - 75000, state: "partial", rows: finReply.refunds[d1].rows });
+    const recheck = await (await finRoute.POST(new Request(origin + "/api/finance/payments", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ action: "refunds", order: d1 }) }))).json();
+    assert.deepEqual([recheck.checked, recheck.refunds, recheck.problems], [1, 2, []]);
+    assert.equal(refundRows().length, 2);
+    assert.equal((await finRoute.POST(new Request(origin + "/api/finance/payments", { method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: JSON.stringify({ action: "refunds" }) }))).status, 403, "same-origin only");
+    assert.equal(db.prepare("SELECT payment FROM website_orders WHERE id=?").get(d1).payment, "paid", "recording a refund never changes the booking's payment state");
+    assert.ok(!stripe.other.some((u) => /refunds/.test(u) && !/payment_intent=/.test(u)), "no refund is ever created in Stripe");
+
+    // CRM: net payments per customer and company-wide lifetime value use the recorded refunds.
+    const crmStore = load(path.resolve("lib/crm/store.ts"));
+    await crmStore.syncWebsite(true).catch(() => {});
+    const value = await crmStore.customerValueReport();
+    assert.ok(value.byCurrency.thb && value.byCurrency.thb.refunded >= 75000, "lifetime value subtracts recorded refunds");
+    assert.equal(value.byCurrency.thb.net, value.byCurrency.thb.paid - value.byCurrency.thb.refunded);
+    assert.match(value.basis, /not accounting revenue/);
+
+    // Paid add-on for the booking: shown beside the departure, not in its booking total.
+    db.exec("CREATE TABLE IF NOT EXISTS commerce_orders(id TEXT PRIMARY KEY,channel TEXT NOT NULL,payment TEXT NOT NULL,fulfilment TEXT NOT NULL,revision INTEGER NOT NULL,total REAL NOT NULL,data_json TEXT NOT NULL,website_order TEXT,external_platform TEXT,external_ref TEXT,expires_at TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)");
+    db.prepare("INSERT INTO commerce_orders VALUES ('CO-TEST-1','tour-addon','paid','new',1,450.5,'{}',?,NULL,NULL,NULL,'2027-05-01','2027-05-01')").run(d1);
+    db.prepare("INSERT INTO commerce_orders VALUES ('CO-TEST-2','tour-addon','refunded','new',1,999,'{}',?,NULL,NULL,NULL,'2027-05-01','2027-05-01')").run(d1);
+    dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.deepEqual([df.bookedSatang, df.addOns, df.addOnsSatang], [450000, 1, 45050], "only the paid add-on, apart from bookings");
+    assert.equal(df.breakEven, null); assert.match(df.breakEvenReason, /No approved costs/);
+
+    // Break-even: Finance marks the Project's two approved costs and confirms the price per person.
+    const expense = (id, unitPrice, quantity) => ({ id, module: "expenses", revision: 1, title: id, status: "Approved", fields: { project: dfx_prj, amount: "0", date: "2027-04-01", category: "Tour", url: "" },
+      expenseDetail: { unitPrice, quantity, unit: "item", secondaryQuantity: "1", secondaryUnit: "", vat: "0", withholding: "0", vatRecoverable: true, recognition: "Incurred", workflow: "Direct payment", supplierRef: "", payee: "Supplier", dueDate: "", responsibleEmail: "", milestoneId: "", commitmentRef: "", sourceRef: "SRC-" + id, documents: [] } });
+    for (const e of [expense("EXP-VAN", "6000", "1"), expense("EXP-MEAL", "300", "10")]) db.prepare("INSERT INTO company_records (id,module,revision,payload,updated_at) VALUES (?,?,1,?,'2027-04-01')").run(e.id, "expenses", JSON.stringify(e));
+    const be = load(path.resolve("lib/performance/break-even-store.ts"));
+    const fresh = async () => [await dfx_fstore.financeState(dfx_dbStub), (await dfx_fstore.financeClaims(dfx_dbStub)).filter((c) => c.module === "expenses")];
+    let [st, cl] = await fresh();
+    assert.deepEqual(be.costLines(st, cl, dfx_prj).map((l) => [l.expenseId, l.costSatang]).sort(), [["EXP-MEAL", 300000], ["EXP-VAN", 600000]]);
+    await be.markCost(dfx_dbStub, st, cl, { projectId: dfx_prj, expenseId: "EXP-VAN", behaviour: "fixed" }, STAFF);
+    await assert.rejects(be.confirmInputs(dfx_dbStub, st, cl, { projectId: dfx_prj, pricePerPersonSatang: 150000 }, STAFF), /1 cost not marked/, "cannot confirm with a cost unmarked");
+    await assert.rejects(be.markCost(dfx_dbStub, st, cl, { projectId: dfx_prj, expenseId: "EXP-MEAL", behaviour: "per_person", people: 0 }, STAFF), /how many people/);
+    await assert.rejects(be.markCost(dfx_dbStub, st, cl, { projectId: dfx_prj, expenseId: "EXP-OTHER", behaviour: "fixed" }, STAFF), /approved cost of this Project/);
+    await be.markCost(dfx_dbStub, st, cl, { projectId: dfx_prj, expenseId: "EXP-MEAL", behaviour: "per_person", people: 10 }, STAFF);
+    dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.equal(df.breakEven, null, "not shown before Finance confirms"); assert.match(df.breakEvenReason, /not confirmed/);
+    await be.confirmInputs(dfx_dbStub, st, cl, { projectId: dfx_prj, pricePerPersonSatang: 150000 }, STAFF);
+    dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.deepEqual([df.breakEven, df.breakEvenReason], [5, ""], "fixed 6,000 / (1,500 - 300) = 5 travellers");
+    // A cost added after confirmation: break-even disappears until Finance marks it and confirms again.
+    db.prepare("INSERT INTO company_records (id,module,revision,payload,updated_at) VALUES ('EXP-GUIDE','expenses',1,?,'2027-04-02')").run(JSON.stringify(expense("EXP-GUIDE", "1200", "1")));
+    dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.equal(df.breakEven, null); assert.match(df.breakEvenReason, /not marked/);
+    [st, cl] = await fresh();
+    await be.markCost(dfx_dbStub, st, cl, { projectId: dfx_prj, expenseId: "EXP-GUIDE", behaviour: "fixed" }, STAFF);
+    await be.confirmInputs(dfx_dbStub, st, cl, { projectId: dfx_prj, pricePerPersonSatang: 150000 }, STAFF);
+    dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.equal(df.breakEven, 6, "fixed 7,200 / 1,200 = 6");
+    await assert.rejects(be.confirmInputs(dfx_dbStub, st, cl, { projectId: dfx_prj, pricePerPersonSatang: 30000 }, STAFF), /does not cover/);
   }
   console.log(`PASS four flows: standard, join by interest, join booked directly and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }

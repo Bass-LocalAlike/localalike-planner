@@ -4,6 +4,7 @@ import { financeClaims, financeState } from "@/lib/company/project-finance-store
 import { companyDb } from "@/lib/company/store";
 import { financeSummary } from "@/lib/projects/finance-model";
 import { departureFinance, unlinkedPaid, type PaidOrder, type TripLink } from "./departure-finance";
+import { breakEvenFor } from "./break-even-store";
 
 type Db = Awaited<ReturnType<typeof companyDb>>;
 
@@ -21,7 +22,11 @@ export async function departureFinanceReport(db: Db) {
   ]);
   const links: TripLink[] = (linkRows.results || []).map((r) => ({ projectId: r.project_id, type: r.type, tripSlug: r.trip_slug || "", date: r.travel_date || "", requestId: r.request_id || "", seatsMax: r.seats_max ?? null, seatsMin: r.seats_min ?? null }));
   const paid: PaidOrder[] = (orderRows.results || []).map((o) => ({ id: o.id, tripSlug: o.trip_slug, date: o.travel_date, quantity: o.quantity, amount: o.amount, currency: o.currency, requestId: o.request_id }));
+  // Paid shop add-ons for these bookings (commerce totals are baht with two decimals). No commerce table: none.
+  const addOnRows = await db.prepare("SELECT id, website_order, total FROM commerce_orders WHERE channel='tour-addon' AND payment='paid' AND coalesce(website_order,'')<>''").all<{ id: string; website_order: string; total: number }>().then((r) => r.results || [], () => []);
+  const addOns = addOnRows.map((a) => ({ id: a.id, websiteOrder: a.website_order, amountSatang: Math.round(Number(a.total) * 100) }));
   const expenses = claims.filter((c) => c.module === "expenses");
   const finance = Object.fromEntries(links.map((l) => [l.projectId, financeSummary(state, expenses, [], l.projectId, null)]));
-  return { departures: departureFinance(links, paid, state.revenueLinks || [], finance), unlinked: unlinkedPaid(links, paid, state.revenueLinks || []) };
+  const evens = Object.fromEntries(await Promise.all(links.map(async (l) => [l.projectId, await breakEvenFor(db, state, expenses, l.projectId)] as const)));
+  return { departures: departureFinance(links, paid, state.revenueLinks || [], finance, addOns, evens), unlinked: unlinkedPaid(links, paid, state.revenueLinks || []), costs: evens };
 }

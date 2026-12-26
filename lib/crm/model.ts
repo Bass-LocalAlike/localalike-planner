@@ -98,7 +98,7 @@ export const LIFECYCLE_LABELS = {
 export type Lifecycle = keyof typeof LIFECYCLE_LABELS;
 
 export type RequestFact = { id: string; kind: string; slug: string; title: string; day: string; guests: number; amount: number; share: boolean; confirmed: boolean; orderId: string; created: string; owner: string; cancelled: boolean };
-export type OrderFact = { id: string; created: string; payment: string; handling: string; trip: string; slug: string; travelDate: string; quantity: number; amount: number; currency: string; paidAt: string };
+export type OrderFact = { id: string; created: string; payment: string; handling: string; trip: string; slug: string; travelDate: string; quantity: number; amount: number; currency: string; paidAt: string; refunded?: number };
 
 const paid = (o: OrderFact) => o.payment === "paid" && o.handling !== "cancelled";
 
@@ -127,10 +127,18 @@ export function lifecycle(requests: RequestFact[], orders: OrderFact[], today: s
   return { stage, label: LIFECYCLE_LABELS[stage], reasons, upcoming: upcoming.length, trips: purchases.length, travelled: travelled.length, lastActivity: last };
 }
 
-/** Verified spend: paid, not cancelled, in THB minor units. Other currencies are reported separately, never converted. */
+/**
+ * Net payments per currency: each paid, uncancelled booking once, its verified payment less refunds recorded from
+ * Stripe (approved rule, 26 Dec 2026). Minor units, never converted. Cash received, not accounting revenue.
+ */
 export function spend(orders: OrderFact[]) {
-  const totals: Record<string, number> = {};
-  for (const o of orders.filter(paid)) totals[o.currency || "THB"] = (totals[o.currency || "THB"] || 0) + o.amount;
+  const totals: Record<string, number> = {}, seen = new Set<string>();
+  for (const o of orders.filter(paid)) {
+    if (seen.has(o.id)) continue;
+    seen.add(o.id);
+    const net = o.amount - Math.min(Math.max(0, o.refunded || 0), o.amount);
+    totals[o.currency || "THB"] = (totals[o.currency || "THB"] || 0) + net;
+  }
   return totals;
 }
 

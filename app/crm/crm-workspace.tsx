@@ -13,6 +13,8 @@ type Item = { id: string; kind: string; name: string; orgType: string; classes: 
 type Card = { id: string; name: string; createdAt: string; source: string; contacts: string[]; records: Record<string, number> };
 type Pair = { reason: string; at: string; a: Card; b: Card };
 type Counts = { customers: number; organizations: number; duplicates: number };
+type Value = import("@/lib/crm/customer-value").CustomerValue;
+const minor = (n: number, code: string) => code.toUpperCase() + " " + (n / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const RECORD_LABELS: Record<string, string> = { website_order: "bookings", website_request: "requests", website_account: "sign-ins", website_profile: "devices", organization: "organisation records" };
 const day = (v: string) => (/^\d{4}-\d\d-\d\d/.test(v) ? new Date(v.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : "—");
 
@@ -20,7 +22,7 @@ const day = (v: string) => (/^\d{4}-\d\d-\d\d/.test(v) ? new Date(v.slice(0, 10)
 export default function CrmWorkspace() {
   const [view, setView] = useState<View>("customers"), [q, setQ] = useState(""), [page, setPage] = useState(1);
   const [items, setItems] = useState<Item[]>([]), [pairs, setPairs] = useState<Pair[]>([]), [total, setTotal] = useState(0);
-  const [counts, setCounts] = useState<Counts>({ customers: 0, organizations: 0, duplicates: 0 });
+  const [counts, setCounts] = useState<Counts>({ customers: 0, organizations: 0, duplicates: 0 }), [value, setValue] = useState<Value | null>(null);
   const [access, setAccess] = useState({ edit: false, merge: false, money: false });
   const [loading, setLoading] = useState(true), [error, setError] = useState(""), [open, setOpen] = useState(""), [creating, setCreating] = useState(false);
   const turn = useRef(0);
@@ -31,10 +33,10 @@ export default function CrmWorkspace() {
       const params = new URLSearchParams({ view, page: String(page), q });
       if (sync) params.set("sync", "1");
       const r = await fetch("/api/crm?" + params, { cache: "no-store" });
-      const data = (await r.json().catch(() => ({}))) as { error?: string; counts: Counts; access: Partial<typeof access>; pairs?: Pair[]; items?: Item[]; total?: number };
+      const data = (await r.json().catch(() => ({}))) as { error?: string; counts: Counts; access: Partial<typeof access>; pairs?: Pair[]; items?: Item[]; total?: number; value?: Value | null };
       if (!r.ok) throw new Error(data.error || "Customers could not be loaded.");
       if (mine !== turn.current) return;
-      setCounts(data.counts); setAccess((a) => ({ ...a, ...data.access }));
+      setCounts(data.counts); setAccess((a) => ({ ...a, ...data.access })); if (view === "customers") setValue(data.value ?? null);
       if (view === "duplicates") setPairs(data.pairs || []);
       else { setItems(data.items || []); setTotal(data.total || 0); }
       setError("");
@@ -62,6 +64,14 @@ export default function CrmWorkspace() {
     </div>
     {creating && <CreateParty kind={view === "organizations" ? "organization" : "person"} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); setOpen(id); void load(); }} />}
     {error && <div className="wm-empty" role="alert"><strong>{error}</strong><Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button></div>}
+    {!error && view === "customers" && value && <section className="crm-value" aria-label="Repeat customers and lifetime value">
+      <dl className="sj-insight">
+        <div><dt>Paying customers</dt><dd>{value.payingCustomers}</dd></div>
+        <div><dt>Repeat customers</dt><dd>{value.repeatCustomers}{value.repeatRate !== null ? ` (${value.repeatRate}%)` : ""}</dd></div>
+        {Object.entries(value.byCurrency).map(([code, c]) => <div key={code}><dt>Lifetime net payments, {code.toUpperCase()}</dt><dd>{minor(c.net, code)}<small className="sj-id">{c.bookings} bookings · avg {minor(c.averageNetPerCustomer, code)} per customer{c.refunded ? " · refunds " + minor(c.refunded, code) : ""}</small></dd></div>)}
+      </dl>
+      <p className="wm-hint">{value.basis} Repeat: two or more distinct paid bookings.</p>
+    </section>}
     {!error && view !== "duplicates" && <>
       {!loading && !items.length && <div className="wm-empty"><strong>{q ? "Nothing matches." : view === "organizations" ? "No organisations yet." : "No customers yet."}</strong><span className="wm-hint">{view === "organizations" ? "Add an organisation, then link its contacts from their customer record." : "Website enquiries, bookings and sign-ins appear here on their own."}</span></div>}
       {!!items.length && <div className="crm-table-wrap"><table className="master-table crm-table">
