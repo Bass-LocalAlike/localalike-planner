@@ -10,7 +10,11 @@ export default function SalesDates({start,end}:{start:string;end:string}){
    fetch('/api/studio/departures',{signal:c.signal}).then(async r=>{
      if(r.status===403)return;
      if(!r.ok)throw Error();
-     setRows(await r.json());
+     const result:DateRow[]=await r.json();
+     const params=new URLSearchParams(location.search);
+     const chosen=result.find(x=>x.slug===params.get('tour')&&x.date===params.get('departure'));
+     if(chosen){setTrip(chosen.slug);setDay(chosen.date)}
+     setRows(result);
    }).catch(()=>{if(!c.signal.aborted)setError(true)});
    return ()=>c.abort();
  },[]);

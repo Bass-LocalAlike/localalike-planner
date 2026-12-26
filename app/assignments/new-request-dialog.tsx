@@ -13,7 +13,7 @@ import type {FollowupSchedule} from '@/lib/assignments/followup-policy';
 import {FollowupScheduleFields} from '@/app/work/followup-panel';
 import {saveRequest,SaveError,newId,mutation,uploadRequestFile,uploadsEnabled,FILE_TYPES,MAX_FILE,type SaveBody} from './request-api';
 
-export const SOURCE_TYPES=[['Marketing','Project','Project, tour or exhibition'],['Marketing','Planner','Marketing content'],['Marketing','Tracker','Marketing task'],['Sales & Operations','SALES PIPELINE','Sales booking'],['Sales & Operations','ITINERARY BOARD','Itinerary'],['Sales & Operations','TOUR OPERATIONS','Tour operation']] as const;
+export const SOURCE_TYPES=[['Marketing','Project','Project, tour or exhibition'],['Marketing','Planner','Marketing content'],['Marketing','Tracker','Marketing task'],['Sales & Operations','Tour program','Tour program'],['Sales & Operations','SALES PIPELINE','Sales booking'],['Sales & Operations','ITINERARY BOARD','Itinerary'],['Sales & Operations','TOUR OPERATIONS','Tour operation']] as const;
 export const deptLabel=(id:string)=>ACCEPTANCE_DEPARTMENTS.find(d=>d.id===id)?.label||id;
 type Priority='Low'|'Normal'|'High'|'Urgent';
 type Form={type:string;department:Department|'';title:string;details:string;fields:Record<string,string>;sourceKind:string;sourceId:string;requestedDate:string;priority:Priority;recipient:string;background:string;requester:string;review:boolean;reviewer:string;followup?:FollowupSchedule;confidential:boolean};

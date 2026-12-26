@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -55,17 +55,20 @@ function Status({ item }: { item: DepartureRow }) {
 }
 
 /** Website → Trips: the trip's type and, for a join tour, its departures with Add date. */
-export function TripOperations({ slug, title, sales=false }: { slug: string; title: string; sales?:boolean }) {
+export function TripOperations({ slug, title, sales=false, focusDate, onRefresh }: {focusDate?:string;onRefresh?:(rows:DepartureRow[])=>void; slug: string; title: string; sales?:boolean }) {
+  const refreshed = useRef(onRefresh);
+  refreshed.current=onRefresh;
   const [selected, setSelected] = useState("");
   const [data, setData] = useState<{ type: TripType | null; suggested: TripType | null; departures: DepartureRow[]; liveSeats: boolean; editDepartures: boolean; editType: boolean } | null>(null);
   const [error, setError] = useState(""), [type, setType] = useState<TripType | "">(""), [adding, setAdding] = useState(false), [draft, setDraft] = useState<Draft>(emptyDraft()), [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setError("");
-    try { const next = await read<NonNullable<typeof data>>("trip=" + encodeURIComponent(slug)); setData(sales ? next : {...next,editType:false,editDepartures:false}); setType(next.type || ""); }
+    try { const next = await read<NonNullable<typeof data>>("trip=" + encodeURIComponent(slug)); setData(sales ? next : {...next,editType:false,editDepartures:false}); setType(next.type || ""); refreshed.current?.(next.departures); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load departures."); }
   }, [slug,sales]);
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(()=>{if(focusDate&&data)setSelected(data.departures.find(d=>d.date===focusDate)?.projectId||"")},[focusDate,data]);
   async function saveType() {
     if (!type) return;
     setBusy(true);

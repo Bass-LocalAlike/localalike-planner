@@ -1,3 +1,6 @@
+import Home from "@/app/page";
+import {ProgramRecord, TripBar} from "./workspace";
+import { salesDates } from "@/lib/projects/trip-links-store";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getPermissions, getRole } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
@@ -37,6 +40,9 @@ async function access() {
   return {
     owner,
     email,
+    sales: owner || canView(p, "sales.pipeline"),
+    bookings: owner || (canView(p,"sales.pipeline") && canView(p,"website.bookings")),
+    studio: owner || canView(p,"marketing.content_studio"),
     edit: owner || canEdit(p, "operations.bookings"),
     publish: owner || canEdit(p, "marketing.website"),
     net: owner || canView(p, "finance.budgets"),
@@ -201,21 +207,26 @@ async function save(f: FormData) {
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; saved?: string; conflict?: string; page?: string; at?: string; linkError?: string; draftError?: string }>;
+  searchParams: Promise<{ status?:string; q?: string; saved?: string; conflict?: string; page?: string; at?: string; linkError?: string; draftError?: string }>;
 }) {
   const a = await access(),
     params = await searchParams,
     q = String(params.q || "")
       .trim()
       .toLowerCase();
-  const [links, siteTrips] = a.report || a.link ? await Promise.all([programTripLinks(env.DB!), websiteTrips(env.DB!)]) : [[], []];
-  const list = (await programs(true)).filter((t) =>
+  const [links, siteTrips] = a.sales || a.report || a.link ? await Promise.all([programTripLinks(env.DB!), websiteTrips(env.DB!)]) : [[], []];
+  const all = await programs(true);
+  const dates = a.sales ? await salesDates() : [];
+  const state = (t:(typeof all)[number]) => t.end < dateTH() ? "Expired" : t.published && rated(t) ? "Published" : "Draft";
+  const list = all.filter((t) => (!params.status || params.status===state(t)) &&
     (t.title + " " + t.place).toLowerCase().includes(q),
   );
   // After a save, `at` finds the page that holds the saved program.
   const at = params.at ? list.findIndex((t) => t.slug === params.at) : -1,
     view = pageWindow(list.length, at >= 0 ? Math.floor(at / 20) : Number(params.page) - 1),
-    to = (page: number) => "/programs?" + new URLSearchParams({ ...(q ? { q } : {}), page: String(page + 1) });
+    to = (page: number) => "/programs?" + new URLSearchParams({ ...(q ? { q } : {}), ...(params.status?{status:params.status}:{}), page: String(page + 1) });
+  const keys=[...new Set(list.slice(view.start,view.end).flatMap(t=>programKeys(t.slug,links)))];
+  const orders=a.bookings&&keys.length?(await env.DB!.prepare("SELECT id, trip_slug, travel_date, quantity, payment FROM website_orders WHERE trip_slug IN (SELECT value FROM json_each(?)) ORDER BY travel_date DESC").bind(JSON.stringify(keys)).all<{id:string;trip_slug:string;travel_date:string;quantity:number;payment:string}>()).results:undefined;
   const grants = a.owner
     ? (
         await env
@@ -226,23 +237,14 @@ export default async function Library({
       ).results
     : [];
   return (
-    <main className="mx-auto max-w-5xl space-y-3 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Tour programs</h1>
-        <a href="/programs/departures" className="text-sm underline">Join tour departures</a>
-        <a href="/site/trips?kind=Group%20Tour" target="_blank">
-          Group tours ↗
-        </a>
-      </div>
-      <form className="flex gap-2">
-        <input
-          type="search"
-          className="min-w-0 flex-1 rounded-lg border bg-transparent p-2"
-          name="q"
-          placeholder="Search programs or destinations"
-          defaultValue={q}
-        />
+    <Home initialPage="Tour Programs"><div className="trip-work">
+      <TripBar sales={a.sales} />
+      <form className="trip-controls">
+        <input aria-label="Search programs" type="search" name="q" placeholder="Search programs or destinations" defaultValue={q}/>
+        <select name="status" aria-label="Program status" defaultValue={params.status||""}><option value="">All statuses</option>{["Draft","Published","Expired"].map(v=><option key={v}>{v}</option>)}</select>
         <Button>Search</Button>
+        <a href="/programs">Reset</a>
+        <a href="/site/trips?kind=Group%20Tour" target="_blank" rel="noreferrer">Group tours ↗</a>
       </form>
       {params.conflict && (
         <p role="alert">
@@ -318,12 +320,10 @@ export default async function Library({
       )}
       <small>{list.length} programs · THB per person</small>
       {list.slice(view.start, view.end).map((t) => (
-        <details key={t.slug} id={t.slug} className="rounded-xl border p-4">
-          <summary className="cursor-pointer">
-            <b>{t.title}</b> · {t.place} ·{" "}
-            {t.end < dateTH() ? "Expired" : t.published && rated(t) ? "Published" : "Draft"}
-            {!rated(t) && " · Rates to be confirmed"}
-          </summary>
+        <ProgramRecord key={t.slug} slug={t.slug} title={t.title} place={t.place} state={state(t)} image={t.images[0]} rates={rated(t)} sales={a.sales} studio={a.studio} autoOpen={params.at===t.slug} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
+          orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
+          performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
+          overview={<>
           <div className="my-4 flex flex-wrap gap-3">
             {t.images[0] && (
               <img
@@ -370,7 +370,7 @@ export default async function Library({
               </section>
             );
           })()}
-          {a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
+          </>} pricing={<>
           {!rated(t) && (
             <p className="my-3 text-sm">Rates to be confirmed. Not for sale, not quoted and not on the website until rates are confirmed and it is published.</p>
           )}
@@ -394,6 +394,7 @@ export default async function Library({
               </div>
             </section>
           ))}
+          </>}>
           <form action={save} className="space-y-3">
             <input type="hidden" name="slug" value={t.slug} />
             <input type="hidden" name="revision" value={t.revision} />
@@ -485,8 +486,9 @@ export default async function Library({
             )}
             {(a.edit || a.publish) && <Button>Save program</Button>}
           </form>
-        </details>
+        </ProgramRecord>
       ))}
+      {!list.length && <p>No matching programs. <a href="/programs">Clear filters</a></p>}
       {view.pages > 1 && (
         <nav aria-label="Pages of programs" className="flex items-center justify-end gap-3 text-sm">
           <span className="mr-auto">{view.from}–{view.to} of {list.length}</span>
@@ -495,6 +497,6 @@ export default async function Library({
           {view.page < view.pages - 1 && <a className="rounded-lg border px-3 py-2" href={to(view.page + 1)}>Next</a>}
         </nav>
       )}
-    </main>
+    </div></Home>
   );
 }

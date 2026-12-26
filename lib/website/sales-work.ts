@@ -23,11 +23,12 @@ export async function salesWork(area: SalesArea | "itineraries"): Promise<WorkIt
 
 /** Whether the signed-in person may name this Sales & Operations record as a request's source. */
 export async function salesSourceExists(kind: string, id: string) {
-  const permission = SOURCE_KINDS[kind as keyof typeof SOURCE_KINDS];
+  const permission = kind === "Tour program" ? "sales.pipeline" : SOURCE_KINDS[kind as keyof typeof SOURCE_KINDS];
   if (!permission || !id) return false;
   const [{ getChatGPTUser }, { pageAccess }] = await Promise.all([import("@/app/chatgpt-auth"), import("@/lib/access")]);
   const user = await getChatGPTUser();
   if (!user || !(await pageAccess(user.email, permission)).view) return false;
+  if (kind === "Tour program") return (await (await import("./programs")).programs(true)).some(p=>p.slug===id);
   if (kind === "ITINERARY BOARD") return (await import("./itineraries")).itineraryExists(id);
   return (await salesWork(kind === "SALES PIPELINE" ? "sales" : "operations")).some((item) => item.source.id === id);
 }
