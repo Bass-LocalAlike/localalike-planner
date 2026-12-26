@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { ContentError } from "./model";
+import { ensureAttributionColumn } from "../performance/attribution";
 export type Lead = {
   id: string;
   profile: string;
@@ -25,6 +26,8 @@ export type Lead = {
   payment?: string;
   people?: number;
   has_pdf?: number;
+  /** The campaign on the page the request was sent from, stored as lib/performance/attribution.ts writes it. */
+  attribution?: string;
 };
 export const schema = `CREATE TABLE IF NOT EXISTS website_requests (
  id TEXT PRIMARY KEY, profile TEXT NOT NULL, kind TEXT NOT NULL, slug TEXT NOT NULL, day TEXT NOT NULL,
@@ -32,7 +35,7 @@ export const schema = `CREATE TABLE IF NOT EXISTS website_requests (
  title TEXT NOT NULL, body TEXT DEFAULT '', images TEXT DEFAULT '[]', amount INTEGER DEFAULT 0, share TEXT DEFAULT '',
  confirmed INTEGER DEFAULT 0, revision INTEGER DEFAULT 0, booking TEXT DEFAULT '', order_id TEXT DEFAULT '', created INTEGER NOT NULL, pdf BLOB)`;
 export const fields =
-  "id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,body,images,amount,share,confirmed,revision,booking,order_id,created,(pdf IS NOT NULL) AS has_pdf";
+  "id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,body,images,amount,share,confirmed,revision,booking,order_id,created,(pdf IS NOT NULL) AS has_pdf,attribution";
 let init: Promise<unknown> | undefined;
 export async function requests() {
   const db = env.DB;
@@ -49,6 +52,7 @@ export async function requests() {
         "CREATE UNIQUE INDEX IF NOT EXISTS web_interest ON website_requests(slug,day,email) WHERE kind='interest'",
       ].map((sql) => db.prepare(sql)),
     )
+    .then(() => ensureAttributionColumn(db, "website_requests"))
     .catch((e) => {
       init = undefined;
       throw e;

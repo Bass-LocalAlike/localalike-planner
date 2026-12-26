@@ -60,4 +60,5 @@
 |---|---|---|---|
 | Link clicks, link visitors | Clicks / distinct hashed visitors | `tracked_link_clicks` | Available |
 | Page views, visitors, engagement, scroll, funnel steps | Need the event collector | — | **Not measured** |
-| Attributed bookings and revenue | Need link/UTM carried into orders | — | **Not measured** |
+| Booking-page touch (bookings, requests) | `website_orders.attribution`, `website_requests.attribution`: the utm labels on the page the form was sent from (`lib/performance/attribution.ts`) | Count from the release of the attribution PR onward; `""` = Not measured, never "direct" | Captured from release; no report yet |
+| Attributed bookings and revenue | Booking-page touch joined to paid orders | Not first touch and not last non-direct: those need visit storage the Cookie Policy does not list | **Not measured** (no report screen yet) |

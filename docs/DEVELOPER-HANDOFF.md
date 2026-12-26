@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Booking attribution (booking-page touch) · 26 December 2026
+
+- `lib/performance/attribution.ts`: reads the utm labels of the page a booking or request form was sent from (same-site `Referer` only), cleans them to plain lower-case labels and stores compact JSON in a new `attribution` column on `website_orders` and `website_requests` (`""` = Not measured, never "direct").
+- The column is added on first use by `ensureAttributionColumn` (PRAGMA check, then `ALTER TABLE … ADD COLUMN`, tolerant of a concurrent worker). Register entry M-2026-12-26-04.
+- Payment checkout carries the labels through Google sign-in (packed with the choice and appended to the return address). A booking paid from a request copies the request's value. Bookings the team records by hand (payment links) stay `""`.
+- Deliberately no new cookie or browser storage: the published Cookie Policy lists none for campaigns. First touch and last non-direct touch across visits need that policy change first.
+- Tests: `tests/attribution.mjs` (in `npm run check`) and new assertions in `tests/site-journey.cjs` (QR checkout, forged referer, Google sign-in round trip, request form).
+
 ## Shared CRM, trip-type flag and integration docs · 26 December 2026
 
 **CRM foundation** (PR #577)
