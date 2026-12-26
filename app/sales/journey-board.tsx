@@ -1,4 +1,5 @@
 "use client";
+import {useSalesFilter} from "./workspace-nav";
 import {Performance} from "@/app/performance/panel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
@@ -14,9 +15,10 @@ const money = (amount: number) => (amount / 100).toLocaleString("en-US", { maxim
 const day = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : value || "Date to agree");
 
 /** Sales: website and team requests not booked yet, each with the one next thing to do. Once the customer books (even before paying) the row leaves this list and shows under Bookings. */
-export default function JourneyBoard({ stage = "requests", onOpen }: { stage?: "requests" | "bookings"; onOpen?: (href: string) => void }) {
+export default function JourneyBoard({ account,stage = "requests", onOpen }: { account:string;stage?: "requests" | "bookings"; onOpen?: (href: string) => void }) {
   const [data, setData] = useState<Reply>(), [error, setError] = useState(""), [loading, setLoading] = useState(false);
-  const [flow, setFlow] = useState<Flow>("standard"), [showDone, setShowDone] = useState(false), [busy, setBusy] = useState(""), [search, setSearch] = useState("");
+  const [preference, remember] = useSalesFilter(account?account+":flow":"" ,""), [fallback,setFlow]=useState<Flow>("standard"), [done,setDone]=useSalesFilter(account?account+":"+stage+":done":"","0"), [busy, setBusy] = useState(""), [search, setSearch] = useSalesFilter(account?account+":"+stage+":search":"","");
+  const showDone=done==="1", flow:Flow=preference==="standard"||preference==="join"||preference==="private"?preference:fallback;
   const ours = useCallback((row: JourneyRow) => (stage === "bookings" ? !!row.orderId : !row.orderId), [stage]);
   const turn = useRef(0);
   const load = useCallback(async () => {
@@ -68,10 +70,10 @@ export default function JourneyBoard({ stage = "requests", onOpen }: { stage?: "
   const count = (key: Flow) => open.filter((row) => row.flow === key && !row.done).length;
   return <section className="website-manager sj"><Performance/>
     <div className="wm-bar">
-      <div className="wm-tabs" role="tablist" aria-label="Ways to travel">{(Object.keys(FLOWS) as Flow[]).map((key) => <button key={key} role="tab" aria-selected={flow === key} className={flow === key ? "active" : ""} onClick={() => setFlow(key)}>{FLOWS[key].label} <span>{count(key)}</span></button>)}</div>
+      <div className="wm-tabs" role="tablist" aria-label="Ways to travel">{(Object.keys(FLOWS) as Flow[]).map((key) => <button key={key} role="tab" aria-selected={flow === key} className={flow === key ? "active" : ""} onClick={() => remember(key)}>{FLOWS[key].label} <span>{count(key)}</span></button>)}</div>
       <div className="wm-bar-actions">
         <input type="search" className="sj-search" aria-label={stage === "bookings" ? "Search bookings" : "Search requests"} placeholder="Customer, trip or order" value={search} onChange={(event) => setSearch(event.target.value)} />
-        {doneCount > 0 && <Button variant="ghost" size="sm" aria-pressed={showDone} onClick={() => setShowDone((v) => !v)}>{showDone ? "Hide finished" : `Show finished · ${doneCount}`}</Button>}
+        {doneCount > 0 && <Button variant="ghost" size="sm" aria-pressed={showDone} onClick={() => setDone(showDone?"0":"1")}>{showDone ? "Hide finished" : `Show finished · ${doneCount}`}</Button>}
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> Reload</Button>
       </div>
     </div>

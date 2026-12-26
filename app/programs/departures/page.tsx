@@ -18,5 +18,5 @@ export default async function Departures({searchParams}:{searchParams:Promise<{t
     .sort((a,b) => Number(types[b.slug] === "join") - Number(types[a.slug] === "join") || a.title.localeCompare(b.title));
   const {trip,date}=await searchParams;
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
-  return <Home initialPage="Join Tour"><DepartureWorkspace today={today} dates={await salesDates()} trips={trips.map(t=>({slug:t.slug,title:t.title,join:types[t.slug]==="join"}))} trip={trip} date={date}/></Home>;
+  return <Home initialPage="Join Tour"><DepartureWorkspace account={user.email} today={today} dates={await salesDates()} trips={trips.map(t=>({slug:t.slug,title:t.title,join:types[t.slug]==="join"}))} trip={trip} date={date}/></Home>;
 }

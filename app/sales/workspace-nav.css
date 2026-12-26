@@ -1,0 +1,84 @@
+.sales-workspace-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+  width: 100%;
+  min-width: 0;
+}
+.sales-workspace-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 9px;
+}
+.sales-workspace-nav a:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.sales-workspace-nav a[aria-current="page"] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 4px #0001;
+  font-weight: 600;
+}
+.sales-workspace-nav a:focus-visible {
+  outline: 2px solid var(--primary);
+}
+.trip-work:has(> .sales-workspace-nav) {
+  padding: 0;
+  max-width: none;
+}
+.sales-desk-head:has(.sales-workspace-nav) {
+  justify-content: flex-end;
+}
+.sales-workspace-nav {
+  container-type: inline-size;
+}
+@container (max-width: 660px) {
+  .sales-workspace-nav a {
+    flex: 1 1 auto;
+    flex-direction: column;
+    font-size: clamp(10px, 3.1cqi, 13px);
+    padding: 5px 1px;
+    gap: 4px;
+    min-height: 48px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 520px) {
+  .sales-workspace-nav {
+    gap: 1px;
+    padding: 2px;
+  }
+  .sales-desk .sj .wm-tabs {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .sales-desk .sj .wm-tabs button {
+    flex: 1;
+    padding: 6px 3px;
+    white-space: normal;
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .sales-desk .sj .wm-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .sales-desk .sj-search {
+    flex: 1 1 130px;
+  }
+}

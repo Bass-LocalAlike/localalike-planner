@@ -1,7 +1,8 @@
 "use client";
 import {ChevronRight,ChevronLeft} from "@/components/ui/chevron";
+import {SalesNav,useSalesFilter} from "../sales/workspace-nav";
 import {useState,type ReactNode} from "react";
-import {CalendarDays, MapPin, Map as MapIcon, List, GanttChart} from "lucide-react";
+import {CalendarDays, MapPin, List, GanttChart} from "lucide-react";
 import RecordPopup,{RecordPopupHeader} from "@/app/studio/record-popup";
 import {DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
@@ -12,11 +13,8 @@ import "./workspace.css";
 type Day={slug:string;date:string;deadline:string;stage:string;decision:string};
 type Booking={id:string;travel_date:string;quantity:number;payment:string};
 const format=(s:string)=>s?new Date(s+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"}):"No deadline";
-export function TripBar({sales,dates=false}:{sales:boolean;dates?:boolean}){
- return <nav className="trip-tabs" aria-label="Trip Manager">
- <a aria-current={!dates?"page":undefined} href="/programs"><MapIcon size={17}/>Programs</a>
- {sales&&<a aria-current={dates?"page":undefined} href="/programs/departures"><CalendarDays size={17}/>Departures</a>}
- {sales&&<a href="/bookings">Bookings</a>}</nav>
+export function TripBar({sales,dates=false,account,groups=false}:{sales:boolean;dates?:boolean;account:string;groups?:boolean}){
+ return <SalesNav account={account} page={dates?"Join Tour":"Tour Programs"} groups={groups} allowed={id=>id==="Tour Programs"||sales}/>
 }
 function Frame({title,detail,close,children}:{title:string;detail:string;close:()=>void;children:ReactNode}){
  return <RecordPopup className="trip-dialog" onClose={close}><RecordPopupHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{detail}</DialogDescription></RecordPopupHeader>{children}</RecordPopup>
@@ -44,9 +42,9 @@ export function ProgramRecord(p:ProgramProps){
 }
 const dateUrl=(d:Day)=>"/programs/departures?"+new URLSearchParams({trip:d.slug,date:d.date});
 type Tour={slug:string;title:string;join:boolean};
-export function DepartureWorkspace({trips,dates,today,trip,date}:{trips:Tour[];dates:Day[];today:string;trip?:string;date?:string}){
- const [active,setActive]=useState(trip||""),[selected,select]=useState(date||""),[view,setView]=useState("List"),[q,search]=useState(""),[stage,filter]=useState("");
- const [month,setMonth]=useState((date||today).slice(0,7));
+export function DepartureWorkspace({trips,dates,today,trip,date,account}:{account:string;trips:Tour[];dates:Day[];today:string;trip?:string;date?:string}){
+ const [active,setActive]=useState(trip||""),[selected,select]=useState(date||""),[view,setView]=useSalesFilter(account+":view","List"),[q,search]=useSalesFilter(account+":tripSearch",""),[stage,filter]=useSalesFilter(account+":stage","");
+ const [month,setMonth]=useSalesFilter(date?"":account+":month",(date||today).slice(0,7));
  const [rows,setRows]=useState(dates);
  const chosen=trips.find(t=>t.slug===active);
  const titles=new Map(trips.map(t=>[t.slug,t.title]));
@@ -59,7 +57,7 @@ export function DepartureWorkspace({trips,dates,today,trip,date}:{trips:Tour[];d
  const days=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
  const events=items.flatMap(d=>[{d,when:d.date,label:"Departure"},{d,when:d.deadline,label:"Close"}]).filter(e=>e.when).sort((a,b)=>a.when.localeCompare(b.when));
  const card=(d:Day,label:string)=><button key={label+d.slug+d.date} className="trip-line" onClick={()=>show(d.slug,d.date)}><strong>{label}</strong> · {titles.get(d.slug)||d.slug} · {d.stage}{d.decision!=="open"?" · "+d.decision:""}</button>;
- return <div className="trip-work"><TripBar sales dates/>
+ return <div className="trip-work"><TripBar sales dates account={account}/>
  <div className="trip-controls">
  <input type="search" value={q} placeholder="Search trips" aria-label="Search trips" onChange={e=>search(e.target.value)}/>
  <select aria-label="Departure status" value={stage} onChange={e=>filter(e.target.value)}><option value="">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="historical">History</option></select>
