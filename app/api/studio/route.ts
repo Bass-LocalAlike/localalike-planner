@@ -15,7 +15,7 @@ import {assertNoPendingPublishing,assertPublishingEditable} from '@/lib/studio/p
 import {workspaceOverview,type WorkspaceModule} from '@/lib/studio/workspace-overview';
 import {callStudio as call} from '@/lib/studio/server';
 import {assertNoOpenApprovals,assertNotApprovalCompletion,attachApprovals,evaluateAfterWrite} from '@/lib/approvals/engine';
-import {cancelLinkedTasks,cancelsParent,CascadeError} from '@/lib/studio/cancel-cascade';
+import {cancelsParent,settleCancellation} from '@/lib/studio/cancel-cascade';
 import {attachAgents} from '@/lib/workforce/task-agent';
 import { NextResponse } from 'next/server';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
@@ -93,7 +93,7 @@ export async function POST(request:Request){try{const user=await getChatGPTUser(
  const saved=await queuedWrite(request,user.email,'studio',body,()=>call(command,1),{...recovery,confirmed});
  // Event-driven approval activation: re-evaluate the approval steps on the saved record (no polling).
  // A cancelled content record or project leaves no task open under it: ordinary, approval and AI tasks alike.
- if(cancelsParent(body)&&(saved as {ok?:boolean})?.ok!==false){try{const cancelled=await cancelLinkedTasks(call,body.sheet as 'Planner'|'Project',body.id!,{email:user.email,name:user.fullName||user.displayName||user.email},book=>{const d=book as unknown as Dataset;return [...new Set((d.tables?.Planner?.rows||[]).filter(r=>contentProjectId(d,r)===body.id).map(r=>r.id))];});if(cancelled.length)(saved as Record<string,unknown>).cancelledTaskIds=cancelled;}catch(e){if(e instanceof CascadeError&&e.cancelled.length)(saved as Record<string,unknown>).cancelledTaskIds=e.cancelled;(saved as Record<string,unknown>).cancelWarning='The record is cancelled, but its open tasks could not all be cancelled: '+(e instanceof Error?e.message:'retry from the Tasks tab')+'.';}}
+ if(cancelsParent(body)&&(saved as {ok?:boolean})?.ok!==false){const s=saved as Record<string,unknown>;const plans=await import('@/lib/studio/publishing/plan-service');const settled=await settleCancellation(body.sheet as 'Planner'|'Project',body.id!,Array.isArray(s.cancelledContentIds)?s.cancelledContentIds as string[]:[],{approvals:(sheet,id)=>evaluateAfterWrite({sheet,id},user.email),hasPlans:id=>plans.hasPlans(id),plans:id=>plans.evaluateContentPlans(id,user.email)});if(settled.failed.length)s.cancelWarning='The record and its open tasks are cancelled. Approval or publishing checks for '+settled.failed.map(f=>f.id).join(', ')+' did not finish yet. They run again when the record is opened, and from Studio › Cancelled work check.';}
  // A new task assigned through Department › person keeps that department, whoever does it later.
  if(body.sheet==='Tracker'&&!body.id&&body.taskDepartment&&(saved as {id?:string})?.id)await (await import('@/lib/work/task-departments')).setTaskDepartment((saved as {id:string}).id,body.taskDepartment,user.email).catch(()=>false);
  await evaluateAfterWrite({sheet:body.sheet,id:body.id||(saved as {id?:string})?.id,placement:body.placement},user.email).catch(()=>null);

@@ -1,5 +1,24 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Cancelled content leaves no open work · 26 December 2026
+
+- **Root cause (repeated on M279):**
+  - The linked tasks used to be cancelled by a second write after the record save (`/api/studio` only). If that write failed or the worker stopped, the record stayed Cancelled with tasks open and overdue, and only a toast said so.
+  - **Cancel remaining tasks** queued its save in the background, then refreshed and re-enabled straight away. The editor kept showing the old open, overdue tasks until a full reload.
+- **What changed:**
+  - **One transaction:** the engine cancels the open linked tasks inside the same database transaction as the status change, for every caller (`lib/marketing/cancel-plan.mjs`, the `cancelsParent` branch in `lib/marketing/engine.mjs`).
+    - A cancelled project also cancels the open tasks of content under it; the content keeps its status.
+    - Finished, superseded and archived tasks, and tasks of other records, are never touched.
+    - A duplicated task ID or a missing Cancelled status refuses the whole save.
+    - Retrying the same request returns the stored receipt.
+  - **Follow-up checks:** after the save, approval steps and the publishing queue are re-checked for the record and for every content item whose tasks changed (`settleCancellation` in `lib/studio/cancel-cascade.ts`). Anything unfinished is reported in the save notice and runs again when the record is read or repaired.
+  - **Editor:** Complete or Cancel remaining tasks stays busy until the server confirms. The confirmed task statuses (`updatedTaskIds`, `cancelledTaskIds`) show at once through the save-queue overlay (`lib/save-queue.ts`).
+  - **Cancelled work check (`/studio/cancelled`, owner only):**
+    - The dry run (`GET /api/studio/cancelled`) lists cancelled items that still have open tasks, approval steps or publishing jobs, marking overdue, AI and approval tasks.
+    - `?ids=` checks named items. A clean one that a screen still shows as open is a stale view.
+    - Repair (`POST`) cancels exactly the task set the dry run showed (engine action `v4.cancelOpenLinkedTasks`, refused whole if anything changed), then settles approvals and queued posts and reports what is still open from a fresh read.
+- **Tests:** `tests/cancel-atomic.mjs` (new, in `check`) and `tests/cancel-cascade.cjs` (rewritten).
+
 ## Departure safeguards and draft programs · 26 December 2026
 
 Bass's approval A–H of 26 Dec. PR #598, main `2d98917`, Worker version `01d6ea1a-d536-41ce-80ea-213b412925e6` at 100% from 10:16 UTC; rollback `b0247b26-7fcb-42a1-84d5-d126eca5b431` (PR #596). The code ships the safeguards; every live configuration step stays with Codex in the Office UI.
@@ -248,7 +267,7 @@ PR #548, main 10f50fb, Cloudflare Worker 4bfad3a8-7cee-4746-beaf-30531b59a593 at
 ## One task ecosystem · 23 December 2026
 
 - **What changed (PR #520):**
-  - Cancelling content or a project cancels every open linked task (ordinary, approval, AI). A cancelled project also cancels the open tasks of content under it; the content keeps its status (`lib/studio/cancel-cascade.ts`). Both cancel paths list the tasks first; the save notice reports the count or what is still open.
+  - Cancelling content or a project cancels every open linked task (ordinary, approval, AI). A cancelled project also cancels the open tasks of content under it; the content keeps its status (`lib/studio/cancel-cascade.ts`). Both cancel paths list the tasks first; the save notice reports the count. Since 26 December the tasks change in the same transaction as the record (see "Cancelled content leaves no open work").
   - Approval steps are orange, AI tasks use the AI gradient and the agent's head (`app/studio/task-kind.tsx`, `task-kinds.css`).
   - AI agents belong to the staff departments (`HOME_DEPARTMENT` in `lib/workforce/supervision.ts`); AI tasks show on their department's Work hub, and on Marketing's when linked to a marketing record.
   - Requests I sent and Approvals (`/my-approvals`) render the shared Studio page (list view, completed hidden). The classic request workspace stays reachable for incoming, drafts and details.

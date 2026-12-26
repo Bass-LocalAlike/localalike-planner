@@ -10,7 +10,7 @@ import OwnershipPanel from '@/app/work/ownership-panel';
 import RequesterField from '@/app/work/requester-field';
 import FollowupPanel from '@/app/work/followup-panel';
 import {postPublicationTask} from '@/lib/studio/task-phase';
-import {queueSubscribe,queueSnapshot,enqueueSave} from '@/lib/save-queue';
+import {queueSubscribe,queueSnapshot,enqueueSave,waitForSave} from '@/lib/save-queue';
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
 import {Link2, Plus, Mail, CheckCircle2, ClipboardPlus, ExternalLink, FolderOpen, MoreHorizontal, Eye, X, Info, Users, Megaphone, Target, ListChecks, CalendarDays, Wallet, Handshake, FileText, History} from "lucide-react";
 import {ChevronDown} from "@/components/ui/chevron";
@@ -361,6 +361,9 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const startGroup=(mode:'complete'|'cancel')=>{if(changed||hasChildChanges){setError('Save your task and record edits before changing the group.');return;}setGroupError('');setGroupAction({mode,rows:[...taskRows],requestId:crypto.randomUUID()});};
  const saveGroup=async()=>{if(!entry||!groupAction||!taskTable||groupProtected||taskBusy)return;setTaskBusy('group');setGroupError('');try{
   await enqueueSave({url:'/api/studio',payload:{sheet:entry.source,id:entry.record.id,changes:{},taskGroup:{mode:groupAction.mode,expected:groupAction.rows.map(row=>({id:row.id,values:Object.fromEntries(['Status','Related Record Type','Content Reference / Planner Row','Workflow Stage','Sequence'].map(name=>[name,value(taskTable,row,name)]))}))},requestId:groupAction.requestId},label:(groupAction.mode==='complete'?'Complete remaining tasks for ':'Cancel remaining tasks for ')+entry.title,entity:entry.source+':'+entry.record.id,href:'/studio?item='+encodeURIComponent(entry.source+':'+entry.record.id)+'&tab=Tasks'});
+  // Keep the action busy until the server confirms: the editor then shows the saved statuses, not the old ones.
+  const job=await waitForSave(groupAction.requestId);
+  if(job?.state==='failed'||job?.state==='stopped'){setGroupError(job.error||'The task group was not saved. Check the save queue.');return;}
   setGroupAction(null);await onSaved();
  }catch(reason){setGroupError(reason instanceof Error?reason.message:'Could not save the task group.');}finally{setTaskBusy('');}};
  const finalDateName=entry?.source==='Planner'?'Publish Date':isTour?'Departure Date':'End Date';

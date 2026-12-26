@@ -55,7 +55,7 @@ export class SaveQueue {
   // Keep same-record requests ordered; only version-checked actions may pass a failed predecessor.
   const active=new Set<Promise<void>>();
   const send=async(job:SaveJob)=>{
-   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row,...(Array.isArray(result.completedTaskIds)?{completedTaskIds:result.completedTaskIds,completedTaskStatus:result.completedTaskStatus}:{}),...(Array.isArray(result.cancelledTaskIds)?{cancelledTaskIds:result.cancelledTaskIds}:{}),...(typeof result.cancelWarning==='string'?{cancelWarning:result.cancelWarning}:{})};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
+   try{const result=await this.send(job);let saved:SaveJob|undefined;await this.change(jobs=>{const j=jobs.find(x=>x.id===job.id);if(j){j.state='saved';j.result={id:result.id,row:result.row,...(Array.isArray(result.completedTaskIds)?{completedTaskIds:result.completedTaskIds,completedTaskStatus:result.completedTaskStatus}:{}),...(Array.isArray(result.cancelledTaskIds)?{cancelledTaskIds:result.cancelledTaskIds,cancelledTaskStatus:result.cancelledTaskStatus}:{}),...(Array.isArray(result.updatedTaskIds)?{updatedTaskIds:result.updatedTaskIds,updatedTaskStatus:result.updatedTaskStatus}:{}),...(typeof result.cancelWarning==='string'?{cancelWarning:result.cancelWarning}:{})};j.href=saveJobHref(j);j.finishedAt=Date.now();saved={...j,result};
     // Only a never-sent successor may adopt the returned version of its own predecessor.
     const following=jobs.find(x=>x.entity===j.entity&&x.state==='queued'&&x.attempts===0&&x.createdAt>=j.createdAt);
     if(following&&j.url.startsWith('/api/studio')&&Array.isArray(result.values)&&j.fieldColumns){const expected={...(following.payload.expectedValues as Record<string,unknown>||{})},changes=j.payload.changes as Record<string,unknown>||{};for(const key of Object.keys(expected)){const c=j.fieldColumns[key];if(c!==undefined&&Object.prototype.hasOwnProperty.call(changes,key)&&(String(expected[key]??'')===String(changes[key]??'')||String(expected[key]??'')===String((j.payload.expectedValues as Record<string,unknown>)?.[key]??'')))expected[key]=result.values[c]??'';}following.payload.expectedValues=expected;}
@@ -110,6 +110,13 @@ export function startSaveQueue(email:string){
  void queue.run();
 }
 export async function enqueueSave(input:Omit<SaveJob,'id'|'state'|'createdAt'|'attempts'>){if(!queue)throw Error('Your save queue is still loading. Try Save again.');const job=await queue.enqueue(input);window.dispatchEvent(new Event('la-save-accepted'));return job;}
+/** Resolves when the queued request is confirmed, fails or is stopped (or after the timeout, with the job as it is). */
+export function waitForSave(requestId:string,timeoutMs=120000):Promise<SaveJob|undefined>{
+ const find=()=>queueSnapshot().find(j=>j.id===requestId);
+ const settled=(j?:SaveJob)=>!!j&&['saved','failed','stopped'].includes(j.state);
+ if(settled(find()))return Promise.resolve(find());
+ return new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;unsubscribe();clearTimeout(timer);resolve(find());};const unsubscribe=queueSubscribe(()=>{if(settled(find()))finish();});const timer=setTimeout(finish,timeoutMs);});
+}
 export const retrySave=(id:string)=>queue?.retry(id);
 export const keepDraft=(id:string)=>queue?.keepDraft(id);
 export const stopSave=(id:string)=>queue?.stop(id);
@@ -122,9 +129,12 @@ export function studioQueueOverlay<T extends {tables:Record<string,any>}>(data:T
   const sheet=String(job.payload.sheet||''),id=String(job.payload.id||''),table=tables[sheet];if(!table||!id)continue;
   const order=job.payload.order as {ids?:string[]}|undefined;
   if(sheet==='Tracker'&&Array.isArray(order?.ids)){const sequence=table.schema.fields.find((f:any)=>f.name==='Sequence');if(sequence){const rows=table.rows.map((r:any)=>{const index=order.ids!.indexOf(r.id);if(index<0)return r;const values=[...r.values];values[sequence.column-1]=String((index+1)*1024);return {...r,values};});tables={...tables,[sheet]:{...table,rows}};}continue;}
-  if(job.state==='saved'&&Array.isArray(job.result?.completedTaskIds)&&typeof job.result?.completedTaskStatus==='string'){
+  // Confirmed task statuses from the save itself (parent completion, cancellation, Complete or Cancel remaining
+  // tasks) show at once, even before the refreshed data arrives, so a finished action never looks undone.
+  for(const [idsKey,statusKey] of [['completedTaskIds','completedTaskStatus'],['cancelledTaskIds','cancelledTaskStatus'],['updatedTaskIds','updatedTaskStatus']] as const){
+   if(job.state!=='saved'||!Array.isArray(job.result?.[idsKey])||typeof job.result?.[statusKey]!=='string'||!job.result[statusKey])continue;
    const tracker=tables.Tracker,status=tracker?.schema.fields.find((f:any)=>f.name==='Status');
-   if(status){const ids=new Set(job.result.completedTaskIds as string[]);tables={...tables,Tracker:{...tracker,rows:tracker.rows.map((r:any)=>{if(!ids.has(r.id))return r;const values=[...r.values];values[status.column-1]=job.result!.completedTaskStatus;return {...r,values};})}};}
+   if(status){const ids=new Set(job.result[idsKey] as string[]),next=String(job.result[statusKey]);tables={...tables,Tracker:{...tracker,rows:tracker.rows.map((r:any)=>{if(!ids.has(r.id))return r;const values=[...r.values];values[status.column-1]=next;return {...r,values};})}};}
   }
   const changes=job.payload.changes as Record<string,unknown>||{};
   const rows=table.rows.map((r:any)=>{if(r.id!==id)return r;const values=[...r.values],rawDates={...r.rawDates};for(const [name,value]of Object.entries(changes)){if(job.state!=='saved'&&(['Planner','Project'].includes(sheet))&&['Status','Prior/Status'].includes(name)&&/^(posted|published|completed|done)$/i.test(String(value)))continue;const field=table.schema.fields.find((f:any)=>f.name===name);if(!field)continue;values[field.column-1]=String(value??'');if(field.type==='date')rawDates[name]=String(value??'');}return {...r,values,rawDates};});
