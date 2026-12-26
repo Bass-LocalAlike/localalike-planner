@@ -79,3 +79,8 @@
  .pm-attribution :is(.pm-columns,.pm-channel,.pm-campaign){grid-template-columns:minmax(0,1fr) 64px 72px;padding-inline:8px}
 }
 .pm-visits progress{clear:both}
+.program-metrics .pm-travel{display:grid;gap:4px;min-width:0;font-weight:500}
+.program-metrics .pm-travel button{justify-content:space-between;gap:6px;padding-inline:8px;font-weight:400;min-width:0}
+.pm-travel-popup{max-height:var(--radix-popover-content-available-height)}
+.pm-travel-popup [data-slot=calendar]{--cell-size:min(36px,11vw)}
+.pm-travel-popup button:disabled{opacity:.35}

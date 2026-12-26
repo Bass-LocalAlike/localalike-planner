@@ -10,6 +10,7 @@ import type {DepartureFinance} from "@/lib/performance/departure-finance";
 type CostReport=import("@/lib/performance/break-even").BreakEven&{confirmation:import("@/lib/performance/break-even").Confirmation|null};
 type DepartureReport={departures:DepartureFinance[];unlinked:string[];costs?:Record<string,CostReport|undefined>};
 import "./panel.css";
+import {TravelCalendar} from "./travel-calendar";
 
 const names:Record<string,string>={standard:"Standard",join:"Join tour",private:"Private & corporate",unknown:"Type unconfirmed"};
 function amounts(t:ReturnType<typeof totals>){
@@ -56,7 +57,7 @@ export function Measures({items}:{items:[string,string|number][]}){
  return <div className="la-measures">{items.map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}</div>
 }
 /** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
-export function Performance({program:scope="",trips=[],calendar={}}:{program?:string;trips?:string[];calendar?:Record<string,string>}={}){
+export function Performance({program:scope="",trips=[],calendar={},standard=false}:{standard?:boolean;program?:string;trips?:string[];calendar?:Record<string,string>}={}){
  const [open,setOpen]=useState(!!scope),[data,setData]=useState<{rows:Fact[];money:boolean;traffic:Traffic[];outcomes:Outcome[];visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [from,setFrom]=useState(""),[until,setUntil]=useState("");
  const invalid=!!from&&!!until&&from>until;
@@ -129,14 +130,14 @@ export function Performance({program:scope="",trips=[],calendar={}}:{program?:st
  {!scope&&<select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>}
  {!scope&&<select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>}
  <label>Campaign <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.filter(r=>!scope||inScope(r.slug)).map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select></label>
- <label>Travel date {scope?<select aria-label="Travel date" value={date} onChange={e=>setDate(e.target.value)}>
+ {scope&&standard?<TravelCalendar days={travelDays} today={today} value={date} onChange={setDate}/>:<label>Travel date {scope?<select aria-label="Travel date" value={date} onChange={e=>setDate(e.target.value)}>
    <option value="">All travel dates</option>
    {["Upcoming","Past"].map(label=>{
      const list=travelDays.filter(day=>(day<today)===(label==="Past"));
      return list.length?<optgroup key={label} label={label}>{list.map(day=>
        <option key={day} value={day}>{dayFormat.format(Date.parse(day))}{calendar[day]?" · "+calendar[day]:""}</option>)}</optgroup>:null;
    })}
- </select>:<input type="date" value={date} onChange={e=>setDate(e.target.value)}/>}</label>
+ </select>:<input type="date" value={date} onChange={e=>setDate(e.target.value)}/>}</label>}
  <Button type="button" variant="ghost" size="sm" onClick={()=>{setFrom("");setUntil("");setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>
