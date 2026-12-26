@@ -1,11 +1,13 @@
 // Cancelling content or a project cancels every task still open under it: ordinary, approval and AI tasks alike.
 // Synthetic data only.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), ts = require('typescript');
+const mocks = {};
 const load = (file) => {
   const src = ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const m = { exports: {} }; new Function('module', 'exports', 'require', src)(m, m.exports, require); return m.exports;
+  const m = { exports: {} }; new Function('module', 'exports', 'require', src)(m, m.exports, (n) => (n in mocks ? mocks[n] : require(n))); return m.exports;
 };
 (async () => {
+  mocks['../marketing/cancel-plan.mjs'] = await import('../lib/marketing/cancel-plan.mjs');
   const cc = load('lib/studio/cancel-cascade.ts');
   const { taskGroupFields, taskGroupPlan } = await import('../lib/marketing/task-group.mjs');
   assert.deepEqual(cc.taskGroupFields, taskGroupFields, 'same compared fields as the group action');
@@ -31,72 +33,80 @@ const load = (file) => {
   assert.deepEqual(found.open, ['T1', 'T2', 'T3'], 'approval and AI tasks are cancelled too; finished and other records are left');
   assert.equal(found.peers.length, 4);
 
-  // Against the real group plan: every open task becomes Cancelled, nothing else is touched.
-  const calls = [];
-  const call = async (body) => {
-    calls.push(body.action);
-    if (body.action === 'v4.studio') return { tables: book };
-    if (body.action === 'v4.finishTaskGroup') { const plan = taskGroupPlan({ tables: book }, body); return { ok: true, updatedTaskIds: plan.map((p) => (assert.equal(p.changes.Status, 'Cancelled'), p.id)) }; }
-    throw Error('unexpected ' + body.action);
-  };
-  assert.deepEqual(await cc.cancelLinkedTasks(call, 'Planner', 'M1', { email: 'lead@example.test', name: 'Lead' }), ['T1', 'T2', 'T3']);
-  assert.deepEqual(calls, ['v4.studio', 'v4.finishTaskGroup']);
-
-  // Nothing open: no write at all.
-  calls.length = 0; book.Tracker.rows = book.Tracker.rows.map((r) => (r.values[4] === 'M1' ? { ...r, values: r.values.map((v, i) => (i === 2 ? 'Cancelled' : v)) } : r));
-  assert.deepEqual(await cc.cancelLinkedTasks(call, 'Planner', 'M1', { email: 'lead@example.test', name: 'Lead' }), []);
-  assert.deepEqual(calls, ['v4.studio']);
-
-  // The task set changed between read and write: one retry with a fresh read.
-  let first = true; calls.length = 0; book.Tracker.rows.push(row('T6', 'Not Started', 'M1'));
-  const racing = async (body) => { if (body.action === 'v4.finishTaskGroup' && first) { first = false; throw Error('Linked tasks changed. Refresh before continuing.'); } return call(body); };
-  assert.deepEqual(await cc.cancelLinkedTasks(racing, 'Planner', 'M1', { email: 'lead@example.test', name: 'Lead' }), ['T6']);
-
-  // A cancelled project also cancels the open tasks of content under it; the content keeps its status.
-  const PH = H;
-  const prow = (id, status, type, ref) => ({ id, values: [id, id + ' work', status, type, ref, '', '1'] });
-  const pbook = {
-    Tracker: { schema: { headers: PH, fields: book.Tracker.schema.fields }, rows: [
-      prow('P-T1', 'In Progress', 'Project', 'P1'), prow('C-T1', 'Not Started', 'Content', 'C1'), prow('C-T2', 'Completed', 'Content', 'C1'),
-      prow('C-T3', 'Not Started', 'Content', 'C2'), prow('X-T1', 'Not Started', 'Content', 'C9'),
-    ] },
-    Planner: { schema: { headers: ['ID', 'Prior/Status'] }, rows: [{ id: 'C1', values: ['C1', 'Scheduled'] }, { id: 'C2', values: ['C2', 'Draft'] }, { id: 'C9', values: ['C9', 'Draft'] }] },
-    Project: { schema: { headers: ['Project ID', 'Status'] }, rows: [{ id: 'P1', values: ['P1', 'Cancelled'] }] },
-  };
-  const writes = [];
-  let refuse = '';
-  const pcall = async (body) => {
-    if (body.action === 'v4.studio') return { tables: pbook };
-    if (body.action === 'v4.finishTaskGroup') { if (body.id === refuse) throw Error('No permission'); writes.push(body.sheet + ':' + body.id); const plan = taskGroupPlan({ tables: pbook }, body); return { ok: true, updatedTaskIds: plan.map((p) => p.id) }; }
-    throw Error('unexpected ' + body.action);
-  };
-  const under = () => ['C1', 'C2'];
-  assert.deepEqual(await cc.cancelLinkedTasks(pcall, 'Project', 'P1', { email: 'lead@example.test', name: 'Lead' }, under), ['P-T1', 'C-T1', 'C-T3']);
-  assert.deepEqual(writes, ['Project:P1', 'Planner:C1', 'Planner:C2'], 'content of another project (C9) is untouched');
-  assert.deepEqual(await cc.cancelLinkedTasks(pcall, 'Project', 'P1', { email: 'lead@example.test', name: 'Lead' }), ['P-T1'], 'without a content resolver only the project’s own tasks');
-  refuse = 'C2'; writes.length = 0;
-  await assert.rejects(cc.cancelLinkedTasks(pcall, 'Project', 'P1', { email: 'lead@example.test', name: 'Lead' }, under), (e) => {
-    assert.ok(e instanceof cc.CascadeError); assert.deepEqual(e.cancelled, ['P-T1', 'C-T1'], 'what was cancelled is still reported'); assert.match(e.message, /C2/); return true;
+  // After the save: approval steps and the publishing queue are settled for the record and every content item whose
+  // tasks changed. Failures are returned (never swallowed) and the rest still run.
+  const seen = [];
+  const run = (fail = '') => ({
+    approvals: async (sheet, id) => { seen.push('approvals:' + sheet + ':' + id); if (id === fail) throw Error('D1 busy'); },
+    hasPlans: async (id) => id === 'C1',
+    plans: async (id) => { seen.push('plans:' + id); },
   });
+  let settled = await cc.settleCancellation('Project', 'P1', ['C1', 'C2', 'C1'], run());
+  assert.deepEqual(settled, { settled: ['P1', 'C1', 'C2'], failed: [] });
+  assert.deepEqual(seen, ['approvals:Project:P1', 'plans:C1', 'approvals:Planner:C1', 'approvals:Planner:C2'], 'plans only where planned; each record once');
+  seen.length = 0;
+  settled = await cc.settleCancellation('Planner', 'M1', ['M1'], run('M1'));
+  assert.deepEqual(settled.failed, [{ id: 'M1', error: 'D1 busy' }]);
+  assert.deepEqual(seen, ['approvals:Planner:M1'], 'content itself checked once');
 
-  // The route runs it after a successful cancel save, and the dialogs say so.
+  // Dry run: cancelled items with open work need repair; clean ones are counted as clean (a screen showing them open
+  // is stale); the project includes open tasks of content under it; overdue, AI and approval tasks are marked.
+  const H2 = ['Task ID', 'Task Description', 'Status', 'Related Record Type', 'Content Reference / Planner Row', 'Workflow Stage', 'Sequence', 'Deadline', 'Assigned To'];
+  const r2 = (id, status, type, ref, stage = '', deadline = '') => ({ id, values: [id, id + ' work', status, type, ref, stage, '1', deadline, 'Owner'] });
+  const book2 = { tables: {
+    Tracker: { schema: { headers: H2 }, rows: [
+      r2('A1', 'Not Started', 'Content', 'M279', 'Caption', '2026-12-20'), r2('A2', 'In Progress', 'Content', 'M279', 'Review and approve', '2026-12-30'),
+      r2('B1', 'Cancelled', 'Content', 'M300', 'Design', '2026-12-01'), r2('C1', 'Not Started', 'Content', 'M301', 'Design', '2026-12-01'),
+      r2('P1T', 'Not Started', 'Project', 'P9', 'Plan'), r2('X1', 'Not Started', 'Content', 'M302'),
+    ] },
+    Planner: { schema: { headers: ['ID', 'Prior/Status', 'Topic / Campaign'] }, rows: [
+      { id: 'M279', values: ['M279', 'Cancelled', 'The Quiet Side of Christmas'] }, { id: 'M300', values: ['M300', 'Canceled', 'Clean one'] },
+      { id: 'M301', values: ['M301', 'Drafting', 'Under P9'] }, { id: 'M302', values: ['M302', 'Drafting', 'Live'] },
+    ] },
+    Project: { schema: { headers: ['Project ID', 'Status', 'Project Name'] }, rows: [{ id: 'P9', values: ['P9', 'Cancelled', 'Cancelled project'] }] },
+  } };
+  const items = cc.cancelledReport(book2, (row) => (row.id === 'M301' ? 'P9' : ''), [
+    { task: 'A2', recordType: 'Content', recordId: 'M279', state: 'active', title: 'Approve caption' },
+    { task: 'Z', recordType: 'Content', recordId: 'M300', state: 'cancelled', title: 'Old' },
+  ], [{ contentId: 'M279', status: 'ready' }, { contentId: 'M300', status: 'published' }], (id) => id === 'A1', new Date('2026-12-26T05:00:00Z'));
+  const by = Object.fromEntries(items.map((i) => [i.id, i]));
+  assert.deepEqual(Object.keys(by).sort(), ['M279', 'M300', 'P9'], 'only cancelled parents; live content M302 is not listed');
+  assert.deepEqual(by.M279.openTasks.map((t) => [t.id, t.overdue, t.ai, t.approval]), [['A1', true, true, false], ['A2', false, false, true]]);
+  assert.deepEqual([by.M279.openApprovals.length, by.M279.pendingPublishing, by.M279.needsRepair], [1, 1, true]);
+  assert.deepEqual([by.M300.openTasks.length, by.M300.openApprovals.length, by.M300.pendingPublishing, by.M300.needsRepair], [0, 0, 0, false], 'clean: any open display is a stale view');
+  assert.deepEqual(by.P9.openTasks.map((t) => [t.id, t.content || '']), [['P1T', ''], ['C1', 'M301']]);
+  assert.equal(by.P9.needsRepair, true);
+  assert.throws(() => cc.cancelledReport({ tables: {} }, () => '', [], [], () => false), /Task data is unavailable/);
+  // The route: the engine cancels the tasks inside the save; the route settles approvals and publishing afterwards
+  // and reports anything unfinished. No separate after-save task write remains.
   const route = fs.readFileSync(path.join(__dirname, '../app/api/studio/route.ts'), 'utf8');
-  assert.match(route, /if\(cancelsParent\(body\)[^\n]*cancelLinkedTasks\(call/);
-  assert.ok(route.indexOf('cancelLinkedTasks(call') < route.indexOf('await evaluateAfterWrite('), 'tasks are cancelled before approval steps are re-evaluated');
+  assert.match(route, /if\(cancelsParent\(body\)[^\n]*settleCancellation\(body\.sheet/);
+  assert.doesNotMatch(route, /cancelLinkedTasks|CascadeError/);
+  assert.match(route, /cancelledContentIds/);
+  assert.match(route, /s\.cancelWarning=/, 'unfinished follow-up checks are reported, never silent');
+  const engine = fs.readFileSync(path.join(__dirname, '../lib/marketing/engine.mjs'), 'utf8');
+  assert.ok(engine.indexOf("body.action==='v4.writeRecord'&&cancelsParent(body)") > 0 && engine.indexOf("body.action==='v4.writeRecord'&&cancelsParent(body)") < engine.lastIndexOf('executeContract(book,structuredClone(body),services)'), 'cancellation is handled before the plain record write');
   const editor = fs.readFileSync(path.join(__dirname, '../app/studio/record-editor.tsx'), 'utf8');
   // Both cancel paths (Cancel Content, and a project's Status set to Cancelled) name the open tasks first.
   assert.match(editor, /cancelled too<\/b>, including approval and AI tasks/);
   assert.match(editor, /<DialogDescription>The content and its history will remain\. Your edits will also be saved\.<\/DialogDescription><\/DialogHeader>\{cascadeList\}/);
   assert.match(editor, /if\(!cancelStatus&&!cascadeConfirmed\.current&&target\.record&&cancelsParent\(\{sheet:target\.source,id:target\.record\.id,changes\}\)&&cascadeRows\.length\)\{setCascadeConfirm\(true\);return;\}/);
   assert.match(editor, /Cancel it and \{cascadeRows\.length\} task/);
-  // The result is reported after the background save: how many were cancelled, or that some are still open.
   assert.match(editor, /contentProjectId\(data,r\)===target\.record!\.id/, 'the project dialog counts tasks of content under it');
-  assert.match(route, /e instanceof CascadeError&&e\.cancelled\.length/, 'partial results are still reported');
-  assert.match(route, /filter\(r=>contentProjectId\(d,r\)===body\.id\)/);
+  // Cancel or Complete remaining tasks stays busy until the server confirms, then refreshes (no stale open tasks).
+  const group = editor.slice(editor.indexOf('const saveGroup='), editor.indexOf('const finalDateName'));
+  assert.ok(group.indexOf('await waitForSave(groupAction.requestId)') > 0 && group.indexOf('await waitForSave(groupAction.requestId)') < group.indexOf('await onSaved()'), 'refresh only after confirmation');
+  assert.match(group, /job\?\.state==='failed'\|\|job\?\.state==='stopped'/);
   const queue = fs.readFileSync(path.join(__dirname, '../lib/save-queue.ts'), 'utf8');
   assert.match(queue, /cancelledTaskIds:result\.cancelledTaskIds/); assert.match(queue, /cancelWarning:result\.cancelWarning/);
+  assert.match(queue, /updatedTaskIds:result\.updatedTaskIds,updatedTaskStatus:result\.updatedTaskStatus/);
+  assert.match(queue, /\['updatedTaskIds','updatedTaskStatus'\]/, 'confirmed group results show at once');
   const provider = fs.readFileSync(path.join(__dirname, '../app/save-queue/provider.tsx'), 'utf8');
-  assert.match(provider, /Cancelled, but some tasks are still open/); assert.match(provider, /cancelled too/);
+  assert.match(provider, /Cancelled, but some follow-up checks are still running/); assert.match(provider, /cancelled too/);
   assert.doesNotMatch(editor, /Linked tasks and KPI records keep their current state/);
-  console.log('cancel cascade: ok');
+  // The owner check: dry run is read-only, repair sends the exact reviewed task set.
+  const check = fs.readFileSync(path.join(__dirname, '../app/api/studio/cancelled/route.ts'), 'utf8');
+  assert.match(check, /getRole\(user\.email\)\) !== 'owner'/);
+  assert.ok(!/action: 'v4\.(writeRecord|finishTaskGroup|cancelOpenLinkedTasks)'/.test(check.slice(check.indexOf('export async function GET'), check.indexOf('export async function POST'))), 'GET writes nothing');
+  assert.match(check, /action: 'v4\.cancelOpenLinkedTasks', sheet: item\.sheet, id: item\.id, expectedTaskIds: item\.expectedTaskIds/);  console.log('cancel cascade: ok');
 })().catch((e) => { console.error(e); process.exit(1); });
