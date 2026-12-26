@@ -32,10 +32,11 @@ function Departures({report,program,date}:{report:DepartureReport;program:string
 export function Measures({items}:{items:[string,string|number][]}){
  return <div className="la-measures">{items.map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}</div>
 }
-export function Performance(){
+/** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
+export function Performance({program:scope=""}:{program?:string}={}){
  const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[];departures?:DepartureReport|null}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [campaign,setCampaign]=useState("");
- const [program,setProgram]=useState(""),[flow,setFlow]=useState(""),[date,setDate]=useState("");
+ const [program,setProgram]=useState(scope),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  async function load(){
   if(busy)return;
   setBusy(true);setError("");
@@ -57,10 +58,10 @@ export function Performance(){
  {open&&<div className="la-report-body">
  <div className="la-controls">
  <select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>
- <select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>
+ <select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>
  <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
  <label>Travel date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
- <Button variant="ghost" size="sm" onClick={()=>{setCampaign("");setDate("");setFlow("");setProgram("")}}>Reset</Button>
+ <Button variant="ghost" size="sm" onClick={()=>{setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
  <Button variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>
  {error&&<p role="alert">{error}</p>}

@@ -184,6 +184,16 @@ function SalesProjectSwitches() {
 }
 
 type Plan = { today: string; types: Array<{ slug: string; title: string; current: TripType | null; proposed: TripType | null; action: "set" | "keep" | "differs" | "not_decided" }>; unlinkedJoinProjects: Array<{ projectId: string; name: string; departureDate: string }>; ordersWithoutDeparture: Array<{ tripSlug: string; title: string; date: string; orders: number; travellers: number }>; optionDates: Array<{ tripSlug: string; title: string; dates: string[] }> };
+/**
+ * The same review on Website › Trips, above the list, so it is found without opening a trip. Shown only to people the
+ * trip links settings call managers (organisation project edit access), as inside a trip; the server checks again on Apply.
+ */
+export function TripTypeReview() {
+  const [canManage, setCanManage] = useState(false);
+  useEffect(() => { read<{ canManage: boolean }>("settings=1").then((data) => setCanManage(!!data.canManage), () => setCanManage(false)); }, []);
+  return canManage ? <MigrationReview/> : null;
+}
+
 /** Stage 4: a dry run of bringing existing trips onto the model, then one Apply that writes only the decided trip types. */
 function MigrationReview() {
   const [plan, setPlan] = useState<Plan | null>(null), [busy, setBusy] = useState(false), [written, setWritten] = useState<number | null>(null);
@@ -211,6 +221,24 @@ function MigrationReview() {
       <div className="td-actions"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(false)}>Check again</Button>{toSet.length > 0 && <Button type="button" size="sm" disabled={busy} onClick={() => void run(true)}>Apply: save {toSet.length} trip type{toSet.length === 1 ? "" : "s"}</Button>}</div>
     </div>}
   </details>;
+}
+
+/**
+ * Read-only: what a Standard or Private Project is linked to from Sales (website trip, travel date, request). Shows
+ * nothing when the Project has no such link or the viewer has no trip access. It never creates or changes a link.
+ */
+export function ProjectTripLink({ projectId }: { projectId: string }) {
+  type Data = { link: { type: TripType; tripSlug: string; date: string; requestId: string } | null; tripTitle: string };
+  const [data, setData] = useState<Data | null>(null);
+  useEffect(() => { read<Data>("project=" + encodeURIComponent(projectId)).then(setData, () => setData(null)); }, [projectId]);
+  const link = data?.link;
+  if (!link || link.type === "join") return null;
+  return <section className="td-project" aria-label="Linked trip">
+    <div className="td-summary"><div className="td-when">
+      <strong>{TRIP_TYPE_LABEL[link.type]}: {data!.tripTitle || (link.type === "private" ? "Private request" : link.tripSlug)}</strong>
+      <small>{link.date ? "Travel " + day(link.date) : "Travel date to agree"}{link.requestId ? " · request " + link.requestId : ""}</small>
+    </div></div>
+  </section>;
 }
 
 /** A Join Tour Project's popup: its departure, or a form to link it to a website trip. */
