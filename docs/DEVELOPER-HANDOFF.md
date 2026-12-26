@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Seat holds and departure finance (PRs 585–587) · 26 December 2026
+
+- /sales-performance renders `app/sales-master/performance.tsx` (imported in `app/page.tsx` as `SalesPerformancePage`); the Program performance panel is there now. `tests/performance-panel-routes.mjs` follows each route to its component and fails if the panel is missing or sits in a file nothing imports.
+- Seat holds: a held seat is still a `website_orders` row with `payment='pending'` (counted by `seatsFor`). With live seats on and a departure maximum, `createOrder(..., seatsMax)` inserts with `INSERT … SELECT … WHERE held + quantity <= max` in one statement and throws `SeatsFull` when nothing was stored. Checkout returns `booking=gone`; paying a join request reports the departure full and unlocks the request. `seatLimit()` in `lib/projects/trip-live-seats.ts` gives the maximum or null. Pending checkouts still stop counting only when Stripe expires the session or `cancelUnpaid` runs.
+- Departure finance: `lib/performance/departure-finance.ts` (pure) and `departure-finance-store.ts` (read-only) list every `project_trip_links` Project with its paid bookings (join by trip and date, private by request), allocated `revenueLinks`, unallocated bookings, and cost and profit taken from `financeSummary`, never recomputed. Margin only when the Project's profit is final. Break-even stays null: Project expenses are not split into fixed and per-person costs, and no split is guessed. `/api/performance` includes it only with `finance.invoices`, `finance.expenses` and `finance.budgets`.
+
 ## Program performance and opt-in visits (PR 582) · 26 December 2026
 
 - `lib/performance/report.ts` (`reportSQL`, `totals`): one read-only aggregate over `website_orders`, `website_requests` and `trip_types`, grouped by program key, travel date, flow and booking-page campaign. Paid means `payment='paid'` and not cancelled; payments in review are counted apart; a type nobody confirmed stays "Type unconfirmed". A request without a program key uses its kind, the same key its booking gets.
