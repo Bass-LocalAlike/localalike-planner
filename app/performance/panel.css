@@ -9,3 +9,4 @@
 .la-results{margin-top:12px;max-height:42vh;overflow:auto}
 .la-results button{width:100%;padding:12px 6px;text-align:left;justify-content:space-between;border-top:1px solid var(--border);cursor:pointer;overflow-wrap:anywhere}
 .la-results button:hover{background:var(--muted)}
+.la-departures{margin-top:16px}.la-departures h4{font-size:14px;font-weight:600;margin:0 0 4px}.la-departures small{color:var(--muted-foreground)}

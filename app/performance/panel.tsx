@@ -5,17 +5,35 @@ import {BarChart3,RefreshCw} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import type {Visit} from "@/lib/performance/visits";
 import {totals,type Fact} from "@/lib/performance/report";
+import type {DepartureFinance} from "@/lib/performance/departure-finance";
+type DepartureReport={departures:DepartureFinance[];unlinked:string[]};
 import "./panel.css";
 
 const names:Record<string,string>={standard:"Standard",join:"Join tour",private:"Private & corporate",unknown:"Type unconfirmed"};
 function amounts(t:ReturnType<typeof totals>){
  return [...t.values].map(([code,n])=>code+" "+(n/100).toLocaleString("en-US",{minimumFractionDigits:2})).join(" · ")||"—";
 }
+const thb=(n:number|null)=>n===null?"—":"THB "+(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+/** Trip Projects next to their paid bookings. Cost and profit are each Project's own finance figures. */
+function Departures({report,program,date}:{report:DepartureReport;program:string;date:string}){
+ const rows=report.departures.filter(d=>(!program||d.tripSlug===program)&&(!date||d.date===date));
+ return <section className="la-departures" aria-label="Departure finance">
+  <h4>Departure finance</h4>
+  <p>Paid bookings per trip Project, the revenue allocated to that Project, and the Project's own cost and profit. Profit shows once the Project's costs are complete. Break-even needs costs split into fixed and per-person.</p>
+  {report.unlinked.length>0&&<p role="status">{report.unlinked.length} paid booking{report.unlinked.length===1?"":"s"} belong to no trip Project and are allocated nowhere: {report.unlinked.slice(0,6).join(", ")}{report.unlinked.length>6?"…":""}</p>}
+  {rows.length?<div className="master-table-wrap"><table className="master-table stack-table"><thead><tr><th>Project</th><th>Trip</th><th>Travellers</th><th>Paid bookings</th><th>Allocated</th><th>Not allocated</th><th>Cost</th><th>Profit</th><th>Margin</th></tr></thead><tbody>
+   {rows.map(d=><tr key={d.projectId}><td data-label="Project">{d.projectId}</td><td data-label="Trip">{d.tripSlug.replaceAll("-"," ")||"Custom trip"}<small> · {d.date||"Date to agree"} · {names[d.type]||d.type}</small></td>
+   <td data-label="Travellers">{d.participants}{d.occupancy!==null?` · ${d.occupancy}%`:""}{d.belowMinimum?" · below minimum":""}</td><td data-label="Paid bookings">{d.bookings} · {thb(d.bookedSatang)}</td><td data-label="Allocated">{thb(d.allocatedSatang)}</td>
+   <td data-label="Not allocated">{d.unallocated.length?d.unallocated.join(", "):"—"}{d.allocatedElsewhere.length?` (elsewhere: ${d.allocatedElsewhere.join(", ")})`:""}</td><td data-label="Cost">{thb(d.costSatang)}</td>
+   <td data-label="Profit">{d.actualProfitSatang!==null?thb(d.actualProfitSatang):d.estimatedProfitSatang!==null?"Est. "+thb(d.estimatedProfitSatang):"Not final"}</td><td data-label="Margin">{d.marginPercent!==null?d.marginPercent+"%":"—"}</td></tr>)}
+  </tbody></table></div>:<p>No trip Projects match these filters.</p>}
+ </section>
+}
 export function Measures({items}:{items:[string,string|number][]}){
  return <div className="la-measures">{items.map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}</div>
 }
 export function Performance(){
- const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[]}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[];departures?:DepartureReport|null}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(""),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  async function load(){
@@ -55,6 +73,7 @@ export function Performance(){
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
  })}</div></>:<p>No website bookings or requests match these filters.</p>)}
+ {data?.departures&&!busy&&<Departures report={data.departures} program={program} date={date}/>}
  </div>}
  </div>
 }
