@@ -69,6 +69,10 @@ export async function addDeparture(input: Partial<Record<keyof DepartureInput, u
   await ensureTripLinks(db);
   const existing = await departureAt(clean.tripSlug, clean.date, db);
   if (existing) return { departure: existing, created: false };
+  if (clean.projectId.startsWith("DEP")) {
+    const pending = await db.prepare("SELECT 1 FROM website_orders WHERE trip_slug=? AND travel_date=? AND payment='pending' LIMIT 1").bind(clean.tripSlug,clean.date).first();
+    if (pending) throw new TripLinkError("Review the pending payment before adding this departure.");
+  }
   const linked = await linkFor(clean.projectId, db);
   if (linked) throw new TripLinkError(`Project ${clean.projectId} is already linked to ${linked.tripSlug || "a request"}${linked.date ? " on " + linked.date : ""}.`);
   const at = now();
@@ -185,4 +189,13 @@ export async function tripTypes(db: Db = database()): Promise<Record<string, Tri
   await ensureTripLinks(db);
   const { results } = await db.prepare("SELECT trip_slug, type FROM trip_types").all<{ trip_slug: string; type: TripType }>();
   return Object.fromEntries((results || []).map((row) => [row.trip_slug, row.type]));
+}
+
+// Marketing reads dates without requesting orders, seat counts or staff identities.
+export async function salesDates(db: Db = database()) {
+  await ensureTripLinks(db);
+  return (await db.prepare(
+    "SELECT trip_slug AS slug, travel_date AS date, booking_deadline AS deadline, stage, go_status AS decision FROM (" +
+    DEPARTURE_SELECT + " WHERE l.type='join') ORDER BY travel_date, trip_slug"
+  ).all<{slug:string;date:string;deadline:string;stage:string;decision:string}>()).results;
 }

@@ -44,7 +44,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
     <details open={expanded} className="panel web-inbox" style={{ padding: 16 }}>
       <summary style={{ cursor: "pointer" }}>
         Website requests · {data.fresh} new
-      </summary><a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a>
+      </summary><a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs" target="_blank" rel="noreferrer">Tour programs <ExternalLink size={14} aria-hidden/></a><a className="rounded-lg border px-3 py-2 text-sm" href="/programs/departures">Join tour departures</a>
       <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button>
       {!data.items.length && <p>No website requests yet.</p>}
       <p role="status">{message}</p>

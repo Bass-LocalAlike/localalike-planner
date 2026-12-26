@@ -14,7 +14,7 @@ type Props={keyCategories?:KeyCategoryMenu;kinds?:Record<string,number>;activeCa
 const CATEGORY_SECTIONS:Record<string,string[]>={marketing:['Marketing'],projects:['Project'],sales:['Sales'],operations:['Operations'],finance:['Finance'],central:['Central'],products:['Local Aroi','Local Alot'],executive:['Executive']};
 const PROJECT_PAGES=['Projects & Campaigns','Project Management'];
 /** Exhibitions and join tours are Marketing project categories kept as their own pages, so their records, links and access stay as they are. */
-const KIND_OF_PAGE:Record<string,string>={'Exhibitions & Booths':'Exhibitions','Join Tour':'Join-Tour'};
+const KIND_OF_PAGE:Record<string,string>={'Exhibitions & Booths':'Exhibitions'};
 type Item={page:string;label:string;icon:(typeof MENU_ITEMS)[number]['icon'];groupId:string;groupLabel:string};
 
 /** One sidebar for the whole back office: sections of pages, and page search. The assistant floats on its own. */

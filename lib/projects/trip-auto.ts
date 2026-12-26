@@ -93,10 +93,10 @@ export async function projectForOrder(order: { id: string; tripSlug: string; tri
   try {
     if (!validTripSlug(order.tripSlug)) return { skipped: "This booking is not for a website trip." };
     const type = (await tripTypes(db))[order.tripSlug];
-    if (!type) return { skipped: "The trip's type is not confirmed yet (Website › Trips › Operations)." };
+    if (!type) return { skipped: "The trip's type is not confirmed yet (Sales › Tour programs › Operations)." };
     if (type === "join") {
       const departure = validDay(order.travelDate) ? await departureAt(order.tripSlug, order.travelDate, db) : null;
-      return departure ? { projectId: departure.projectId, created: false, kind: "join" } : { skipped: "No departure Project for this trip and date yet. Add the date in Website › Trips." };
+      return departure ? { projectId: departure.projectId, created: false, kind: "join" } : { skipped: "No departure for this trip and date yet. Add the date in Sales › Tour programs." };
     }
     if (type !== "standard") return { skipped: "Private tours get their Project from the request, not the order." };
     const setting = (await autoSettings(db)).standard;

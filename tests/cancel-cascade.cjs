@@ -65,6 +65,12 @@ const load = (file) => {
     ] },
     Project: { schema: { headers: ['Project ID', 'Status', 'Project Name'] }, rows: [{ id: 'P9', values: ['P9', 'Cancelled', 'Cancelled project'] }] },
   } };
+  const legacy=structuredClone(book2);
+  legacy.tables.Project.schema.headers.push('Project Type');
+  legacy.tables.Project.rows[0].values.push('Join Tour');
+  assert.equal(cc.cancelledReport(legacy,()=>'',[],[],()=>false,new Date()).some(i=>i.id==='P9'),false);
+  assert.deepEqual(mocks['../marketing/cancel-plan.mjs'].cancellationPlan(legacy,{sheet:'Project',id:'P9'}).tasks,[]);
+  assert.throws(()=>taskGroupPlan(legacy,{sheet:'Project',id:'P9',taskCompletionAllowed:true,taskGroup:{mode:'cancel'}}),/historical tour/);
   const items = cc.cancelledReport(book2, (row) => (row.id === 'M301' ? 'P9' : ''), [
     { task: 'A2', recordType: 'Content', recordId: 'M279', state: 'active', title: 'Approve caption' },
     { task: 'Z', recordType: 'Content', recordId: 'M300', state: 'cancelled', title: 'Old' },
