@@ -1,4 +1,4 @@
-import {groupPrice,validatePolicy,type Policy} from "./group-price";
+import {contractPrice,groupPrice,validatePolicy,type Policy} from "./group-price";
 // Content model for the public Local Alike website. Pure functions only (no storage, no env)
 // so the public renderer, the Planner editor and tests can all share it.
 import { BASE_CODES, EXTRA_CODES } from "./language-names";
@@ -72,7 +72,7 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
   return active.length ? active : [{ code: "en", enabled: true }];
 }
 
-export type Trip = { pricing?:Policy; group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
+export type Trip = { pricing?:Policy; group?: { method?:"confirm"|"instant"|"enquiry"; variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 /** story = about a community; news = events, awards and projects. Articles saved before this field have none. */
 /** review = what a traveller says; award and partner = one award or partner, read in full like an article. */
 export const TOPICS = ["story", "news", "review", "award", "partner"] as const;
@@ -349,6 +349,19 @@ export type Quote = { deal?:ReturnType<typeof groupPrice>; optionLabel: string; 
  */
 export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, wantedDate: string, today: string, counts: number[] = []): Quote {
   if (trip.booking !== "online" || !trip.published) throw new ContentError("This trip cannot be booked online.", 409);
+  if(trip.group){
+    const {method,start,end,variants}=trip.group;
+    if(method!=="instant" || trip.kind!=="Standard trip" || !Number.isSafeInteger(optionIndex) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(wantedDate) || !Number.isFinite(Date.parse(wantedDate)) ||
+      new Date(wantedDate).toISOString().slice(0,10)!==wantedDate ||
+      wantedDate<=today || wantedDate<start || wantedDate>end || counts.length)
+      throw new ContentError("Check availability before booking.",409);
+    const variant=variants[optionIndex];
+    const rate=variant && contractPrice(variant,quantity,wantedDate,trip.pricing);
+    if(!rate || rate.amount<1000) throw new ContentError("Choose a valid service and group size.",409);
+    return {optionLabel:variant.label+(rate.deal?.label||""),quantity,amount:rate.amount,
+      unitAmount:rate.amount/quantity,travelDate:wantedDate,currency:"thb",deal:rate.deal};
+  }
   const option = bookableOptions(trip, today).find((item) => item.index === optionIndex);
   if (!option) throw new ContentError("That date or option is no longer available.", 409);
   const guests = trip.perPerson ? quantity : 1;

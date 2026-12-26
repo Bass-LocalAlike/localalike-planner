@@ -5,7 +5,7 @@ export type Variant = { label: string; bands: string[]; prices: number[] };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
-> & { pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
+> & { bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
 /** Whether a program has confirmed rates. A draft made from a website trip has none: its rates are held until confirmed. */
 export const rated = (p: Pick<Program, "variants">) =>
   p.variants.some((v) => v.prices.some((x) => x > 0));
@@ -27,16 +27,26 @@ export async function programs(staff = false) {
         "ORDER BY slug",
     )
     .all<{ record: string; revision: number; published: number }>();
+  // Trip classification belongs to Sales. Missing classification must never enable payment.
+  const types = new Map<string,string>();
+  if(!staff){
+    const saved=await env.DB!.prepare("SELECT trip_slug,type FROM trip_types").all<{trip_slug:string;type:string}>().catch(()=>null);
+    for(const row of saved?.results||[]) types.set(row.trip_slug,row.type);
+  }
   return rows.results
-    .map((r) => ({
-      ...(JSON.parse(r.record) as Program),
+    .map((r) => {
+      const program=JSON.parse(r.record) as Program;
+      return {
+      ...program,
+      ...(!staff?{classification:types.get(program.slug)||"unknown"}:{}),
       revision: r.revision,
       published: !!r.published,
-    }))
+    };})
     // The public site never lists a program without confirmed rates, even if it was marked published.
     .filter((p) => staff || (p.end >= dateTH() && rated(p)));
 }
-export function retail(p: Program): Trip {
+export function retail(p: Program & {classification?:string}): Trip {
+  const method=p.classification==="private"||p.classification==="join"||p.bookingMethod==="enquiry"?"enquiry":p.bookingMethod==="instant"&&p.classification==="standard"?"instant":"confirm";
   const variants = p.variants.map((v) => ({
     label: v.label,
     bands: v.bands,
@@ -50,17 +60,17 @@ export function retail(p: Program): Trip {
     region: p.region,
     description: p.description,
     images: p.images,
-    kind: "Standard trip",
+    kind: p.classification==="private"?"Private tour":p.classification==="join"?"Join tour":"Standard trip",
     options: [],
     optionName: "",
     priceFrom: rated(p) ? Math.min(...variants.flatMap((v) => v.prices)) : 0,
     currency: "THB",
     bookingUrl: "",
-    booking: "enquiry",
+    booking: method==="instant"?"online":"enquiry",
     perPerson: true,
     published: true,
     order: 100,
-    group: { variants, start: p.start, end: p.end },
+    group: { method, variants, start: p.start, end: p.end },
   };
 }
 export function groupQuote(

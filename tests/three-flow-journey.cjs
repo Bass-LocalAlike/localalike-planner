@@ -739,6 +739,53 @@ async function main() {
     const html=load("lib/website/member.ts").renderMember({site:model.assembleSite(await store.readDocs()),base:"",today:day,indexable:false,origin,lang:"en",thai:false,queryBase:"view=affiliate"},{balance:0,held:0,rate:0,rewards:[],missions:[],history:[],trips:[],view:"affiliate",google:true,account:me.email,notice:"",affiliate:{me,link:origin+"/?aff="+me.code,totals:await aff.affiliateTotals("creator",me.code,day),commissions:await aff.commissionsOf("creator"),...await aff.affiliateSettings()}});
     require("fs").writeFileSync(process.env.CHANNEL_PREVIEW+"/creator.html",html);
   }
+  // A Standard program with contract rates follows its own booking method.
+  {
+    const slug="group-verified",date="2027-08-03";
+    const record={slug,title:"Band fixture",description:"Walk",place:"Town",region:"South",images:[],
+      start:"2027-01-01",end:"2027-10-31",variants:[{label:"Meet on site",bands:["1","2-4"],prices:[4000,2600]}]};
+    db.prepare("INSERT INTO trip_types(trip_slug,type,confirmed_by,confirmed_at) VALUES(?,?,?,?)").run(slug,"standard",STAFF,"2027-03-01");
+    db.prepare("INSERT INTO tour_programs(slug,record,published,actor) VALUES(?,?,1,?)").run(slug,JSON.stringify(record),STAFF);
+    const pick={trip:slug,date,option:"0",guests:"4"};
+    const reload=async()=>{await store.saveDoc("fixture",{kind:"trip",revision:(await store.readDoc("trip:"+standardTrip.slug)).revision,data:standardTrip})};
+    await reload();
+    const price=async()=> (await checkout.GET(new Request(origin+"/api/site/checkout?"+new URLSearchParams(pick)))).json();
+    assert.equal((await price()).total,1248000);
+    assert.match((await book(pick)).headers.get("location"),/booking=/);
+    const ask=await send({...pick,kind:"individual",name:"Rate test",email:"rate@example.invalid",phone:"0812345678",amount:"1"});
+    assert.equal(ask.status,303,await ask.clone().text());
+    const profile=cookieOf(ask), rid=db.prepare("SELECT id FROM website_requests WHERE slug=?").get(slug).id;
+    assert.equal(request(rid).amount,1248000);
+    assert.match(request(rid).note,/Meet on site/);
+    assert.equal(rowOf(await journey(),"request:"+rid).flow,"standard");
+    assert.equal((await staffForm({action:"accept",id:rid,revision:request(rid).revision})).status,200);
+    assert.equal((await staffForm({action:"publish",id:rid,revision:request(rid).revision,title:record.title,body:"Walk",amount:12480})).status,200);
+    const confirm=await send({action:"confirm",id:rid,revision:button(await myTrips(profile),rid,"confirm")},profile);
+    assert.equal(notice(confirm),"confirmed");
+    const goPay=await send({action:"pay",id:rid,revision:button(await myTrips(profile),rid,"pay")},profile);
+    assert.match(goPay.headers.get("location"),/^https:\/\/checkout\.stripe\.com\//);
+    const confirmedId=request(rid).order_id;
+    assert.deepEqual([orderRow(confirmedId).quantity,orderRow(confirmedId).amount],[4,1248000]);
+    assert.equal(await completePayment(confirmedId),"paid");
+    assert.ok(tripOf(await ops(),confirmedId));
+    const setMode=mode=>db.prepare("UPDATE tour_programs SET record=json_set(record,'$.bookingMethod',?) WHERE slug=?").run(mode,slug);
+    setMode("instant");await reload();
+    assert.equal((await price()).total,1248000);
+    for(const bad of [{guests:"5"},{date:"2027-11-10"},{date:"2027-06-31"},{option:"4"}])
+      assert.match((await book({...pick,...bad})).headers.get("location"),/booking=/);
+    const paidGroup=await book({...pick,amount:"1"});
+    assert.match(paidGroup.headers.get("location"),/^https:\/\/checkout\.stripe\.com\//);
+    const id=db.prepare("SELECT id FROM website_orders WHERE trip_slug=? AND id<>?").get(slug,confirmedId).id;
+    checkSession(id,"/site/trips/p/"+slug);
+    assert.deepEqual([orderRow(id).quantity,orderRow(id).amount],[4,1248000]);
+    assert.equal(rowOf(await journey(),"order:"+id).flow,"standard");
+    setMode("enquiry");
+    assert.match((await book(pick)).headers.get("location"),/booking=/);
+    assert.equal(await completePayment(id,{customer_details:{name:"Test",email:"test@example.invalid"}}),"paid");
+    assert.equal(orderRow(id).amount,1248000);
+    assert.ok((await fin()).received.some(x=>x.id===id));
+    console.log("PASS group calculator, confirmation and enquiry gates, instant booking, stored payment and Sales/Finance");
+  }
   console.log(`PASS four flows: standard, join by interest, join booked directly and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });

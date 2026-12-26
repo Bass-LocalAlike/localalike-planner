@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {Catalog,type Offer} from "./catalog";
 import {readDocs} from "@/lib/website/store";
-import {tripTypes} from "@/lib/projects/trip-links-store";
+import {tripTypes,departuresForTrip,setTripType} from "@/lib/projects/trip-links-store";
 import {TRIP_TYPE_LABEL} from "@/lib/projects/trip-links-model";
 import type {Trip} from "@/lib/website/model";
 import RateSheet from "./rate-sheet";
@@ -48,6 +48,7 @@ async function access() {
     owner,
     email,
     sales: owner || canView(p, "sales.pipeline"),
+    configure:owner || canEdit(p,"sales.pipeline"),
     bookings: owner || (canView(p,"sales.pipeline") && canView(p,"website.bookings")),
     studio: owner || canView(p,"marketing.content_studio"),
     edit: owner || canEdit(p, "operations.bookings"),
@@ -64,12 +65,31 @@ async function access() {
       canView(p, "marketing.overview"),
   };
 }
+const methodsById={confirm:"Availability confirmation",instant:"Instant booking",enquiry:"Enquiry only"};
+async function classify(f:FormData){
+  "use server";
+  const a=await access();
+  if(!a.configure)notFound();
+  const slug=String(f.get("slug")), type=String(f.get("type"));
+  const current=(await programs(true)).find(t=>t.slug===slug);
+  if(!current)notFound();
+  if(((await tripTypes())[slug]||"")!==f.get("previous"))redirect("/programs?conflict=1");
+  if(type!=="join" && (await departuresForTrip(slug)).length)redirect("/programs?conflict=1");
+  await setTripType(slug,type,a.email);
+  redirect("/programs?saved=1&at="+encodeURIComponent(slug));
+}
 async function save(f: FormData) {
   "use server";
   const a = await access(),
     t = (await programs(true)).find((x) => x.slug === f.get("slug"));
-  if (!t || (!a.edit && !a.publish)) notFound();
+  if (!t || (!a.edit && !a.publish && !a.configure)) notFound();
   const { published, revision, ...record } = t;
+  if(a.configure && f.has("method")){
+    const method=f.get("method");
+    if(method!=="instant" && method!=="confirm" && method!=="enquiry")notFound();
+    if((await tripTypes())[t.slug]!=="standard")redirect("/programs?conflict=1");
+    record.bookingMethod=method;
+  }else if(!a.edit&&!a.publish)notFound();
   if (a.edit) {
     const title = String(f.get("title") || "").trim(),
       description = String(f.get("description") || "").trim();
@@ -110,6 +130,7 @@ async function save(f: FormData) {
     if (f.get("action") === "copy") {
       record.slug = "group-" + crypto.randomUUID().replaceAll("-", "");
       delete record.source;
+      record.bookingMethod="confirm";
       record.title = "Draft · " + record.title;
       await env
         .DB!.prepare(
@@ -169,7 +190,7 @@ export default async function Library({
   const category=(slug:string)=>TRIP_TYPE_LABEL[types[slug]]||"Unclassified";
   const rows:Offer[][]=all.map(t=>[{
    slug:t.slug,title:t.title,group:true,place:t.place,region:t.region,category:category(t.slug),state:state(t),
-   method:rated(t)?"Group rates":"On request",booking:rated(t)&&t.published&&t.end>=dateTH()?"Availability confirmation":"Not bookable",ready:rated(t),image:t.images[0],keywords:t.variants.map(v=>v.label).join(" "),
+   method:rated(t)?"Group rates":"On request",booking:rated(t)&&t.published&&t.end>=dateTH()?methodsById[types[t.slug]==="standard"?t.bookingMethod||"confirm":"enquiry"]:"Not bookable",ready:rated(t),image:t.images[0],keywords:t.variants.map(v=>v.label).join(" "),
    summary:rated(t)?"From ฿"+retail(t).priceFrom.toLocaleString("en-GB")+" / person":""
   }]);
   const groups=new Map(rows.map(r=>[r[0].slug,r]));
@@ -212,6 +233,15 @@ export default async function Library({
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
           overview={<>
+          {a.configure&&<form action={classify} className="flex flex-wrap items-center gap-3">
+            <input name="slug" type="hidden" value={t.slug}/>
+            <input name="previous" type="hidden" value={types[t.slug]||""}/>
+            <label>Trip type <select required name="type" defaultValue={types[t.slug]||""} className="rounded-lg border bg-background p-2">
+              <option value="" disabled>Select trip type</option>
+              {Object.entries(TRIP_TYPE_LABEL).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select></label>
+            <Button variant="outline">Save trip type</Button>
+          </form>}
           <div className="my-4 flex flex-wrap gap-3">
             {t.images[0] && (
               <img
@@ -232,6 +262,17 @@ export default async function Library({
           {a.catalog && programKeys(t.slug,links).slice(1).map(slug=><a key={slug} className="block underline" href={"/programs?trip="+encodeURIComponent(slug)}>Related trip · {slug.replaceAll("-"," ")}</a>)}
           </>}>
           <form action={save} className="space-y-3">
+          <section className="rate-sheet mb-4 space-y-2 rounded-xl border p-3">
+            <div className="flex flex-wrap gap-x-6 text-sm"><span>Trip type · <b>{category(t.slug)}</b></span><span>Pricing · <b>Group rates per person</b></span></div>
+            {types[t.slug]==="standard"?<>
+              <label className="block text-sm">Booking method
+                <select name="method" defaultValue={t.bookingMethod||"confirm"} disabled={!a.configure}>
+                  {Object.entries(methodsById).map(([id,label])=><option value={id} key={id}>{label}</option>)}
+                </select>
+              </label>
+              <p className="text-sm text-muted-foreground">Confirm dates before payment, take enquiries for a quote, or allow immediate payment for guaranteed dates only. If payments are offline, bookings require confirmation.</p>
+            </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
+          </section>
             <RateSheet variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
             <div className="program-details space-y-3">
             <input type="hidden" name="slug" value={t.slug} />
@@ -299,7 +340,7 @@ export default async function Library({
             {a.edit && !a.publish && (
               <p>Changes return this program to draft for Marketing review.</p>
             )}
-            {(a.edit || a.publish) && <Button>Save program</Button>}</div>
+            {(a.edit || a.publish || (a.configure&&types[t.slug]==="standard")) && <Button>Save program</Button>}</div>
           </form>
         </ProgramRecord>
       ))}

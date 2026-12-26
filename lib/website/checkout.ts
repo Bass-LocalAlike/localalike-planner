@@ -58,7 +58,8 @@ export async function previewPrice(choice: Choice, profile: string) {
   try {
     const { site } = await publicSite(), trip = site.trips.find((item) => item.slug === choice.trip);
     if (!trip) return { ok: false as const };
-    if(trip.group){
+    if(trip.group && trip.group.method!=="instant"){
+      if(choice.date<=dayToday() || !/^\d{4}-\d{2}-\d{2}$/.test(choice.date) || new Date(choice.date).toISOString().slice(0,10)!==choice.date)return {ok:false as const};
       const {groupQuote}=await import("./programs");
       const q=groupQuote(trip,choice.option,Number(choice.guests),choice.date);
       return q?{ok:true as const,total:q.amount,subtotal:q.amount,groupSaving:q.deal?.save||0,hint:q.deal?.hint}:{ok:false as const};
@@ -83,7 +84,15 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     if (!setupOf(keys).ready || (await paymentOffTrips()).includes(choice.trip)) return back("unavailable");
     const { site, live } = await publicSite();
     if (!live) return back("unavailable"); // never take payment against fallback content
-    const trip = site.trips.find((item) => item.slug === choice.trip);
+    let trip = site.trips.find((item) => item.slug === choice.trip);
+    if(trip?.group){
+      if(!/^\d+$/.test(choice.option)||!choice.guests) return back("invalid");
+      // Never charge against a cached price, a withdrawn program or a previous method.
+      const {programs,retail}=await import("./programs");
+      const current=(await programs()).find(p=>p.slug===choice.trip);
+      if(!current)return back("unavailable");
+      trip=retail(current);
+    }
     if (!trip || (trip.minimum ?? 1) > 1) return back("invalid");
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));
     // A join tour with live seats: a full or closed departure is refused before any payment. Otherwise unchanged.
@@ -113,7 +122,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     try {
       if (priced && discount) await holdBooking(sub, id, usesOf(priced));
       const description = [quote.optionLabel, quote.travelDate, discount ? `Discount ฿${(discount / 100).toLocaleString("en-US")}` : "", `Booking ${id}`].filter(Boolean).join(" · ");
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description, unitAmount: discount ? amount : quote.unitAmount, quantity: discount || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
+      const session = await createCheckoutSession({ orderId: id, name: trip.title, description, unitAmount: discount || trip.group ? amount : quote.unitAmount, quantity: discount || trip.group || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       // A visitor who came through an affiliate link: the booking is credited to that affiliate. Never blocks paying.
       await credit(request,id,trip.slug,amount,sub||await travellerSub(profile).catch(()=>""),account?.email||"").catch(()=>console.error("Channel credit failed",id));

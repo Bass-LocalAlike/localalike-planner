@@ -430,10 +430,30 @@ function priceWidget(ctx:RenderContext,group:boolean){
   return `<p class="book-note" aria-live="polite" data-group-note></p>
 <script>(function(){
  var script=document.currentScript,f=script.closest('form'),note=script.previousElementSibling,
- total=f.querySelector('[data-total]'),old=f.querySelector('[data-subtotal]'),seq=0,timer,th=${!!ctx.thai},group=${group};
+ total=f.querySelector('[data-total]'),old=f.querySelector('[data-subtotal]'),seq=0,timer,lastChoice,th=${!!ctx.thai},group=${group};
  function money(v){return '฿'+(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}
- function refresh(){
+ function refresh(event){
+  if(group&&event&&!['option','date','guests','coupon','points'].includes(event.target.name))return;
+  // Leaving a number field fires change just before click. Keep the valid submit button enabled.
+  if(group){
+   var choice=JSON.stringify(['option','date','guests','coupon','points'].map(function(k){
+    var field=f.elements.namedItem(k);return field&&[field.value,field.checked];
+   }));
+   if(lastChoice===choice)return;
+   lastChoice=choice;
+  }
   clearTimeout(timer);var id=++seq;
+  if(group){
+   var opt=f.elements.option.selectedOptions[0],service=f.querySelector('[data-service]');
+   if(service&&opt){service.textContent=opt.textContent;f.elements.guests.max=opt.dataset.limit}
+   if(total)total.textContent='—';
+   if(old)old.hidden=true;
+   var submit=f.querySelector('button[type=submit]');
+   if(submit)submit.disabled=true;
+   if(!f.elements.date.value){note.textContent=th?'เลือกวันเพื่อดูราคา':'Select a date to see the total';return}
+   if(!f.elements.date.validity.valid||!f.elements.guests.validity.valid){note.textContent=th?'ตรวจสอบวันและจำนวนผู้เดินทาง':'Check the date and group size (1–'+f.elements.guests.max+').';return}
+   note.textContent='';
+  }
   timer=setTimeout(function(){
    if(group&&!f.elements.date?.value){note.textContent=th?'เลือกวันเพื่อดูราคา':'Select a date to see the total';return}
    var q=new URLSearchParams();
@@ -455,7 +475,7 @@ function priceWidget(ctx:RenderContext,group:boolean){
        custom.hidden=false;var form=custom.querySelector('form');form.elements.guests.value=count;
        form.elements.date.value=d.day||q.get('date')||'';
      }
-     if(group&&d.custom&&button)button.disabled=false;
+     if(group&&d.custom&&button&&!f.action.endsWith("/checkout"))button.disabled=false;
      note.textContent=d.custom?(th?'กรุณาขอใบเสนอราคา':'Request a custom quote') : d.restricted?(th?'ไม่สามารถใช้ส่วนลดร่วมกันได้':'Remove the coupon or points to use this rate.') : d.couponProblem||d.pointsProblem||(th?'ตรวจสอบวันที่และจำนวนผู้เดินทาง':'Check travel date and group size.');
      return;
     }
@@ -464,14 +484,14 @@ function priceWidget(ctx:RenderContext,group:boolean){
     if(total)total.textContent=money(d.total);
     if(old&&saved>0){old.hidden=false;old.textContent=money(base)}
     var parts=[money(d.total/count)+(th?' / คน':' / person')];
-    if(group)parts.unshift(money(d.total)+(th?' รวม':' total'));
+    if(group&&!total)parts.unshift(money(d.total)+(th?' รวม':' total'));
     if(saved>0)parts.push((th?'ประหยัด ':'Save ')+money(saved)+' ('+Number((100*saved/base).toFixed(2))+'%)');
     if(d.hint&&!(d.pointsDiscount||d.couponDiscount))parts.push(th?'เพิ่ม '+d.hint.extra+' คน รับส่วนลด '+d.hint.percent+'%':'Add '+d.hint.extra+' to unlock '+d.hint.percent+'% off');
     note.textContent=parts.join(' · ');
-   }).catch(function(){if(id===seq){if(total)total.textContent='—';note.textContent=th?'กรุณาลองใหม่':'Price unavailable. Change a field to retry.'}});
+   }).catch(function(){if(id===seq){lastChoice=null;if(total)total.textContent='—';note.textContent=th?'กรุณาลองใหม่':'Price unavailable. Change a field to retry.'}});
   },320)
  }
- f.addEventListener('input',refresh);f.addEventListener('change',refresh);if(!group||f.elements.date?.value)refresh();
+ f.addEventListener('input',refresh);f.addEventListener('change',refresh);refresh();
 })()</script>`;
 }
 
@@ -602,14 +622,44 @@ if(d.signedIn&&d.rate&&d.balance>=d.rate){pl.hidden=false;pt.textContent=use+' �
 var msg=[];if(d.couponDiscount)msg.push(code+' −'+b(d.couponDiscount));if(d.couponProblem)msg.push(d.couponProblem);if(d.pointsProblem&&!pl.hidden)msg.push(d.pointsProblem);n.textContent=msg.join(' · ');n.dataset.tone=d.couponProblem||d.pointsProblem?'warn':'ok'})["catch"](function(){})},350)}
 f.addEventListener('input',go);f.addEventListener('change',go);go()})()</script>`;
 }
+function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
+  const {variants,start,end,method}=trip.group!;
+  const th=ctx.thai, text=(en:string,thai:string)=>th?thai:en;
+  const instant=method==="instant" && trip.booking==="online" && !!ctx.payments && !ctx.paymentOff?.includes(trip.slug);
+  const enquiry=method==="enquiry" || trip.kind!=="Standard trip";
+  const first=start>ctx.today?start:dayAfter(ctx.today);
+  const selection=Number(query.get("option")), selected=variants[selection]?selection:0;
+  const limits=variants.map(v=>Math.max(...v.bands.map(b=>Number(b.split("-").pop()))));
+  const note=BOOKING_NOTES[query.get("booking")||""];
+  const title=enquiry?text("Send enquiry","ส่งคำถาม"):instant?text("Book and pay","จองและชำระเงิน"):text("Request booking","ส่งคำขอจอง");
+  const help=instant?text("Pay securely at checkout.","ชำระเงินอย่างปลอดภัย"):enquiry?text("Indicative rates. Our team will send a quotation.","ราคาประมาณการ ทีมงานจะส่งใบเสนอราคา"):text("We’ll confirm your date before payment. No charge now.","ทีมงานจะยืนยันวันเดินทางก่อนชำระเงิน");
+  const table=variants.map(v=>`<strong>${esc(v.label)}</strong><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${th?"คน":b==="1"?"guest":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table>`).join("");
+  return `<p class="book-fine">${esc(trip.kind)} · ${text("Group rates per person","ราคาต่อคนตามขนาดกลุ่ม")}</p>
+  ${note?`<p class="book-note" role="status">${esc(note)}</p>`:""}
+  ${first>end?`<p>${text("No remaining dates at these rates. Contact us below.","กรุณาติดต่อทีมงานเพื่อตรวจสอบวันเดินทาง")}</p>`:`<form class="book-form" id="book" method="post" action="/api/site/${instant?"checkout":"requests"}">
+  <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="kind" value="individual"><input type="hidden" name="lang" value="${esc(ctx.lang||"en")}">
+  <label class="field">${text("Travel date","วันเดินทาง")}<input type="date" required name="date" min="${esc(first)}" max="${esc(end)}" value="${esc(query.get("date")||"")}"></label>
+  <label class="field">${text("Service","บริการ")}<select name="option" required style="max-width:100%;min-width:0">${variants.map((v,i)=>`<option data-limit="${limits[i]}" value="${i}" ${selected===i?"selected":""}>${i+1}. ${esc(v.label)}</option>`).join("")}</select></label>
+  <small data-service>${esc(variants[selected].label)}</small>
+  <label class="field">${text("Travellers aged 2+","ผู้เดินทางอายุ 2 ปีขึ้นไป")}<input type="number" name="guests" min="1" max="${limits[selected]}" value="${esc(query.get("guests")||"1")}" required></label>
+  <small>${text("Infants travel free. Tell us how many.","เด็กอายุต่ำกว่า 2 ปีเดินทางฟรี โปรดแจ้งจำนวน")}</small>
+  ${instant?promoFields(query).split("<script>")[0]:""}
+  <p class="book-total">${text("Total","ราคารวม")} <s data-subtotal hidden></s> <b data-total>—</b></p>
+  ${priceWidget(ctx,true)}
+  <p class="book-fine">${help}</p>
+  ${instant?(ctx.signIn&&!ctx.signedIn?`<p class="book-fine">${googlePolicy(ctx)}</p>`:""):`
+  <label class="field">${text("Full name","ชื่อ-นามสกุล")}<input name="name" autocomplete="name" required maxlength="120"></label>
+  <label class="field">Email<input name="email" autocomplete="email" type="email" required maxlength="160"></label>
+  <label class="field">${text("Phone","โทรศัพท์")}<input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+  ${extrasField()}
+  <label class="field">${text("Meeting point or special requests","จุดนัดพบหรือคำขอเพิ่มเติม")}<textarea name="note" maxlength="1000" rows="2"></textarea></label>`}
+  <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
+  <button class="btn btn-brand" type="submit">${instant&&ctx.signIn&&!ctx.signedIn?text("Sign in to book","เข้าสู่ระบบเพื่อจอง"):title}</button></form>`}
+  <details class="extras"><summary>${text("View all group rates","ดูราคาทุกขนาดกลุ่ม")}</summary><p>${dayLabel(start,ctx.lang)} – ${dayLabel(end,ctx.lang)}</p>${table}</details>`;
+}
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
-  if(trip.group){
-    const {variants,start,end}=trip.group;
-    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Standard trip · Group pricing per person · Subject to availability"} · ${dayLabel(start, ctx.lang)} – ${dayLabel(end, ctx.lang)}</p>
-    ${variants.map((v,i)=>`<details ${i===0?"open":""}><summary>${i+1}. ${esc(v.label)}</summary><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${ctx.thai?"คน":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table></details>`).join("")}
-    <small>${ctx.thai?"นับผู้เดินทางอายุ 2 ปีขึ้นไป กรุณาแจ้งจำนวนทารกในหมายเหตุ":"Count guests aged 2+. Infants travel free. Include them in your notes."}</small>${brief(ctx,"individual",trip)}`;
-  }
+  if(trip.group)return groupBooking(ctx,trip,query);
   const note = BOOKING_NOTES[query.get("booking") || ""],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
   const interest = (trip.minimum ?? 1) > 1,
