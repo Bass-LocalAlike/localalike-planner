@@ -277,10 +277,10 @@ export async function POST(req: NextRequest) {
       catch(e){if(!(e instanceof QuoteRequired))throw e; q={amount:0,label:"Custom quote requested · "+trip.group.variants[Number(v("option"))].label};}
       if(!q||!["individual","private"].includes(kind))return error("Check group size, service and travel date.");
       // Old open forms submit private. New requests for fixed programmes use the standard availability flow.
-      kind="individual";
-      amount=q.amount;
-      if("deal" in q && q.deal) lockedMinimum=q.deal.minimum;
-      customer.note=[q.label,customer.note].join(" · ").slice(0,1000);
+      kind=trip.kind==="Private tour"?"private":"individual";
+      amount=trip.group.method==="enquiry"?0:q.amount;
+      if(amount && "deal" in q && q.deal) lockedMinimum=q.deal.minimum;
+      customer.note=[amount?q.label:"Quotation requested · "+q.label,customer.note].join(" · ").slice(0,1000);
     }
     else if (kind === "interest" || kind === "individual") {
       if (
