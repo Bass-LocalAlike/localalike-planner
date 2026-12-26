@@ -543,6 +543,19 @@ async function main() {
     assert.deepEqual([mine.bookings, mine.pax, mine.values.get("THB"), mine.enquiries, mine.interest], [2, 3, 450000, 0, 0]);
     assert.ok(rowsNow.filter((r) => r.slug === directTrip.slug).every((r) => r.flow === "join"));
     assert.equal(totals(rowsNow).bookings, totals(before).bookings + 2);
+    // Live seats: staff switch them on and give the departure 4 seats; 3 are paid. Two customers press Pay for the
+    // last seat at the same moment: exactly one is sent to Stripe, the other is told the date is full.
+    const liveSeats = load(path.resolve("lib/projects/trip-live-seats.ts"));
+    await liveSeats.setLiveSeats(directTrip.slug, true, STAFF);
+    await links.addDeparture({ projectId: "PRJ-DIRECT", tripSlug: directTrip.slug, date: DIRECT, seatsMax: 4, seatsMin: 1 }, STAFF);
+    const attempt = () => book({ trip: directTrip.slug, option: "0", guests: "1", date: DIRECT }).then((r) => r.headers.get("location"));
+    const held = () => db.prepare("SELECT count(*) AS n FROM website_orders WHERE trip_slug=? AND travel_date=? AND payment='pending'").get(directTrip.slug, DIRECT).n;
+    const raced = await Promise.all([attempt(), attempt()]);
+    assert.equal(raced.filter((l) => l.startsWith("https://checkout.stripe.com/")).length, 1, "one customer gets the last seat: " + raced.join(" | "));
+    assert.equal(raced.filter((l) => /booking=gone/.test(l)).length, 1, "the other is told the date is full");
+    assert.equal(held(), 1, "only one seat is held");
+    assert.match(await attempt(), /booking=gone/, "a full departure takes no more bookings");
+    assert.equal(held(), 1);
     // Trip day and after: Feedback, then done, as for the other flows.
     setDay(DIRECT);
     j = await journey(); assert.equal(FLOWS.join.steps[rowOf(j, "order:" + d1).step], "Travel");

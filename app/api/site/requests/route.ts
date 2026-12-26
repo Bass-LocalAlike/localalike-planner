@@ -45,6 +45,7 @@ import { travellerSub } from "@/lib/website/traveller";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { attributionFromReferer, readAttribution, storeAttribution } from "@/lib/performance/attribution";
+import { seatLimit } from "@/lib/projects/trip-live-seats";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
 
 const back = (p: string, notice = "", lang: string | boolean = "", view = "") => {
@@ -211,6 +212,8 @@ export async function POST(req: NextRequest) {
           l,
           // The booking keeps the campaign the request was sent from.
           readAttribution(l.attribution),
+          // A join departure with live seats and a maximum: refused, and the request unlocked, if it is full.
+          l.kind === "interest" && l.slug ? await seatLimit(l.slug, l.day).catch(() => null) : null,
         );
       } catch (e) {
         await db

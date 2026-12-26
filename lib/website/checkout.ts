@@ -1,7 +1,7 @@
 import { googleLoginReady, startGoogle } from "./google-login";
 import { isSiteHost } from "./hosts";
 import { ContentError, quoteBooking } from "./model";
-import { attachSession, createOrder, markCheckoutFailed, newOrderId } from "./orders";
+import { SeatsFull, attachSession, createOrder, markCheckoutFailed, newOrderId } from "./orders";
 import { paymentOffTrips, setupOf, stripeKeys } from "./payment-keys";
 import { key, today as dayToday } from "./requests";
 import { publicSite } from "./store";
@@ -12,7 +12,7 @@ import { PromotionError } from "../promotions/model";
 import { holdBooking, releaseBooking } from "../promotions/store";
 import { affiliateFromCookie, attributeOrder } from "../promotions/affiliates";
 import { TRAVELLERS } from "./traveller-form";
-import { seatCheck } from "../projects/trip-live-seats";
+import { seatCheck, seatLimit } from "../projects/trip-live-seats";
 import { attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
@@ -94,7 +94,14 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     if (priced?.pointsProblem) return back("points");
     const discount = priced ? priced.couponDiscount + priced.pointsDiscount : 0, amount = quote.amount - discount;
     const { origin, base } = siteOrigin(request), id = newOrderId(today);
-    await createOrder(id, trip, { ...quote, amount }, { name: account?.name || "", email: account?.email || "", phone: "", note: "" }, choice.attribution);
+    // The insert itself refuses a booking that no longer fits, so two people cannot take the last seat at once.
+    const limit = await seatLimit(trip.slug, quote.travelDate).catch(() => null);
+    try {
+      await createOrder(id, trip, { ...quote, amount }, { name: account?.name || "", email: account?.email || "", phone: "", note: "" }, choice.attribution, limit);
+    } catch (error) {
+      if (error instanceof SeatsFull) return back("gone");
+      throw error;
+    }
     try {
       if (priced && discount) await holdBooking(sub, id, usesOf(priced));
       const description = [quote.optionLabel, quote.travelDate, discount ? `Discount ฿${(discount / 100).toLocaleString("en-US")}` : "", `Booking ${id}`].filter(Boolean).join(" · ");
