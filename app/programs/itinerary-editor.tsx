@@ -1,32 +1,19 @@
 "use client";
-import {useState,useRef,useEffect} from "react";
+import {useState} from "react";
 import {ChevronUp,ChevronDown} from "@/components/ui/chevron";
-import {Plus,Trash2} from "lucide-react";
+import {Plus,Trash2,Pencil} from "lucide-react";
 import {parseProgram,type ScheduleLine} from "@/lib/website/trip-program";
-import {programHTML,formattedText} from "@/lib/website/program-html";
+import {stopHTML,formattedText} from "@/lib/website/program-html";
 import {Button} from "@/components/ui/button";
 
-const frame='<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="/site-assets/site.css"><style>body{margin:0;padding:0;overflow-wrap:anywhere}section.panel{margin:0 0 8px;border-radius:0}a{pointer-events:none}</style></head><body><article class="trip-main"></article></body></html>';
-function Guest({value}:{value:string}){
- const ref=useRef<HTMLIFrameElement>(null);
- function paint(){
-  const root=ref.current?.contentDocument?.querySelector("article");
-  if(!root)return;
-  const firstPaint=!root.childElementCount;
-  const folds=Array.from(root.querySelectorAll("details"),d=>d.open);
-  root.innerHTML=value.trim()?programHTML(text=>formattedText(text,(_,label)=>"<a>"+label+"</a>"),value):"<p>Add your first activity to preview the trip.</p>";
-  if(firstPaint){const timeline=root.querySelector(".timeline")?.closest("section");if(timeline)root.ownerDocument.defaultView?.scrollTo(0,timeline.offsetTop)}
-  root.querySelectorAll("details").forEach((d,i)=>{if(i<folds.length)d.open=folds[i]});
- }
- useEffect(paint,[value]);
- return <div className="it-guest"><strong>Guest preview</strong><iframe ref={ref} title="Guest preview" sandbox="allow-same-origin" srcDoc={frame} onLoad={paint}/></div>
-}
+const format = (text:string) => formattedText(text,(_,label)=>label);
 
 export default function ItineraryEditor({initial,edit,onChange}:{initial:string;edit:boolean;onChange?:(s:string)=>void}){
  const [local,set]=useState(initial),[raw,showRaw]=useState(false);
  const value=onChange?initial:local;
  const lines=value.split("\n"),marks:ScheduleLine[]=[];
- parseProgram(value,m=>marks.push(m));
+ const entries=parseProgram(value,m=>marks.push(m))?.days.flatMap(day=>day.stops)??[];
+ const [active,select]=useState<number|null>(null);
  const stops=marks.filter(m=>m.kind==="stop");
  function update(s:string){if(edit){set(s);onChange?.(s)}}
  function end(m:ScheduleLine){return marks[marks.indexOf(m)+1]?.line??lines.length}
@@ -34,6 +21,7 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
   update([...lines.slice(0,start),...part,...lines.slice(until)].join("\n"))
  }
  function add(day=false){
+  select(day?null:stops.length);
   const last=marks.filter(m=>m.kind!=="section").at(-1);
   const at=last?end(last):lines.length;
   const heading=day?"**Day "+(marks.filter(m=>m.kind==="day").length+1)+"**":"09:00 New activity";
@@ -44,12 +32,13 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
   replace(at,at,["",...extra,heading,""]);
  }
  function move(a:ScheduleLine,b:ScheduleLine){
+  select(null);
   replace(a.line,end(b),[...lines.slice(b.line,end(b)),...lines.slice(a.line,b.line)])
  }
  return <div className="it-work">
  {!onChange&&<textarea hidden readOnly name="description" value={value}/>}
  <div className="it-source">
- <div className="it-bar"><strong>Itinerary</strong><Button type="button" variant="outline" size="sm" onClick={()=>showRaw(!raw)}>{raw?"Timeline":"Edit full text"}</Button></div>
+ <div className="it-bar"><strong>Itinerary</strong><Button type="button" variant="outline" size="sm" onClick={()=>{select(null);showRaw(!raw)}}>{raw?"Timeline":"Edit full text"}</Button></div>
  {raw||!stops.length?<label>Program details<textarea aria-label="Program details" rows={11} readOnly={!edit} value={value} onChange={e=>update(e.target.value)}/></label>:
  <div className="it-list">{marks.map((m,index)=>{
  if(m.kind==="section")return null;
@@ -63,7 +52,14 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
   const clock=from+(from&&to?"–"+to:"");
   replace(at,at+1,["**"+[clock,title].filter(Boolean).join(" ")+"**"])
  }
- return <details key={at} className="it-row"><summary><b>{m.time||"Any time"}</b> {name||"Activity"}</summary>
+ const pos=stops.indexOf(m);
+ const stop=entries[pos]??{time:m.time||"",title:name,text:[details]};
+ if(!edit||active!==pos)return <button type="button" key={at} className="it-stop" disabled={!edit}
+   aria-label={(edit?"Edit ":"")+stop.time+" "+stop.title} onClick={()=>select(pos)}>
+   <span className="it-content" dangerouslySetInnerHTML={{__html:stopHTML(format,stop)}}/>
+   {edit&&<Pencil size={16} aria-hidden/>}
+ </button>;
+ return <div key={at} className="it-row">
  <div className="it-fields">
  <label>Start<input type="time" value={start} readOnly={!edit} onChange={e=>header(e.target.value,finish,name)}/></label>
  <label>End<input type={finish==="24:00"?"text":"time"} value={finish} placeholder="Optional" disabled={!start} readOnly={!edit} onChange={e=>header(start,e.target.value,name)}/></label>
@@ -71,10 +67,10 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
  <label>Activity<input readOnly={!edit} value={name} onChange={e=>header(start,finish,e.target.value)}/></label>
  <label>Details<textarea rows={3} readOnly={!edit} value={details} onChange={e=>replace(at+1,end(m),e.target.value.split("\n"))}/></label>
  {edit&&<div className="it-actions"><Button type="button" variant="outline" size="sm" aria-label="Move activity up" disabled={prev?.kind!=="stop"} onClick={()=>move(prev,m)}><ChevronUp/></Button><Button type="button" variant="outline" size="sm" aria-label="Move activity down" disabled={next?.kind!=="stop"} onClick={()=>move(m,next)}><ChevronDown/></Button>
- <Button type="button" variant="ghost" size="sm" onClick={()=>{if(confirm("Remove this activity and its details?"))replace(at,end(m),[])}}><Trash2/>Remove</Button></div>}
- </details>
+ <Button type="button" variant="ghost" size="sm" onClick={()=>{if(confirm("Remove this activity and its details?")){select(null);replace(at,end(m),[])}}}><Trash2/>Remove</Button><Button type="button" size="sm" className="ml-auto" onClick={()=>select(null)}>Done</Button></div>}
+ </div>
  })}</div>}
  {edit&&!raw&&<div className="it-actions"><Button type="button" variant="outline" onClick={()=>add()}><Plus/>Add activity</Button><Button type="button" variant="ghost" disabled={!stops.length} onClick={()=>add(true)}>Add day</Button></div>}
- </div><Guest value={value}/>
+ </div>
  </div>
 }
