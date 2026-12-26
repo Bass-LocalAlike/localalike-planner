@@ -26,6 +26,19 @@ for (const [route, name] of [["/sales-performance", "SalesPerformancePage"], ["/
 // Screens opened through another component.
 for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-overview-page.tsx"]) assert.ok(hasPanel(file), `${file} shows the panel`);
 
+// /bookings-departures: the menu maps it to the shared company module "bookings", rendered by CompanyWorkspace. The
+// panel shows there for that module only, and the page itself needs operations.bookings, which /api/performance accepts.
+{
+  const menu = read("app/navigation/company-menu.ts"), modules = read("lib/company/modules.ts");
+  assert.match(menu, /\['Bookings & Departures','\/bookings-departures','operations\.bookings'/, "/bookings-departures needs operations.bookings");
+  assert.match(modules, /bookings:'\/bookings-departures'/, "/bookings-departures is the bookings company module");
+  assert.match(root, /moduleForPage\(activePage\)\?<CompanyWorkspace\b[^>]*module=\{moduleForPage\(activePage\)!\}/, "company modules render CompanyWorkspace");
+  const workspace = componentFile("CompanyWorkspace");
+  assert.ok(hasPanel(workspace), `${workspace} shows the panel`);
+  assert.match(read(workspace), /\{module==='bookings'&&<Performance\/>\}/, "only on Bookings & Departures, not on every company module");
+  assert.match(read("app/api/performance/route.ts"), /canView\(p,"operations\.bookings"\)/, "the report admits Operations bookings access");
+}
+
 // Every file that shows the panel is imported by something, so the panel is never only on a file nobody opens.
 const files = [];
 (function walk(dir) {
