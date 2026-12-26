@@ -15,7 +15,7 @@ WITH sources AS (
  FROM website_orders o LEFT JOIN sources s ON s.order_id=o.id LEFT JOIN trip_types t ON t.trip_slug=o.trip_slug
  WHERE o.payment IN ('paid','review') AND o.handling<>'cancelled'
  UNION ALL
- SELECT r.slug,r.day,CASE WHEN r.kind='individual' THEN 'standard' WHEN r.kind='interest' THEN 'join' ELSE 'private' END,
+ SELECT coalesce(nullif(r.slug,''),r.kind),r.day,CASE WHEN r.kind='individual' THEN 'standard' WHEN r.kind='interest' THEN 'join' ELSE 'private' END,
  0,0,0,'',0,CASE WHEN r.kind='interest' THEN r.guests ELSE 0 END,1,
  CASE WHEN o.payment='paid' AND o.handling<>'cancelled' THEN 1 ELSE 0 END,r.attribution
  FROM website_requests r LEFT JOIN website_orders o ON o.id=r.order_id

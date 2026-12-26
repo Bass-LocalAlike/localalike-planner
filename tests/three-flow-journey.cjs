@@ -488,6 +488,26 @@ async function main() {
   money = await fin(); for (const id of [stdId, joinIds.A, joinIds.B, privId]) assert.equal(money.received.find((x) => x.id === id)?.state, "paid");
   assert.equal(money.awaiting.length, 0);
 
+  // Performance: the shared report reads the same records (lib/performance/report.ts).
+  {
+    const { reportSQL } = load(path.resolve("lib/performance/report.ts"));
+    await load(path.resolve("lib/projects/trip-links-store.ts")).tripTypes(stubs["cloudflare:workers"].env.DB);
+    const { totals } = load(path.resolve("lib/performance/report.ts")), report = () => db.prepare(reportSQL).all(), of = (rows, flow) => totals(rows.filter((r) => r.flow === flow));
+    // Until someone confirms the trip's type, a booking with no request stays "Type unconfirmed": never guessed from its name.
+    let rows = report(), t = of(rows, "unknown");
+    assert.deepEqual([t.bookings, t.pax, t.values.get("THB"), t.review], [1, 2, 240000, 1], "standard booking counted once; the payment in review apart; the cancelled one left out");
+    db.prepare("INSERT INTO trip_types (trip_slug,type,confirmed_by,confirmed_at) VALUES (?,?,?,?)").run("doi-tung-starry-night", "standard", "test", "2027-03-01");
+    rows = report();
+    t = of(rows, "standard"); assert.deepEqual([t.bookings, t.pax, t.values.get("THB"), t.review], [1, 2, 240000, 1]);
+    // Join: interest reached the minimum, both requests paid; travellers and money match Operations (2 bookings, ฿4,500).
+    t = of(rows, "join"); assert.deepEqual([t.enquiries, t.interest, t.converted, t.bookings, t.pax, t.values.get("THB")], [2, 3, 2, 2, 3, 450000]);
+    // Private: the request and its booking share one program key, so they group together.
+    t = of(rows, "private"); assert.deepEqual([t.enquiries, t.converted, t.bookings, t.pax, t.values.get("THB")], [1, 1, 1, 6, 1800000]);
+    assert.deepEqual([...new Set(rows.filter((r) => r.flow === "private").map((r) => r.slug))], ["private"]);
+    // Every paid, uncancelled booking appears exactly once, with the same money Finance shows as received.
+    t = totals(rows); assert.equal(t.bookings, 4); assert.equal(t.values.get("THB"), 240000 + 450000 + 1800000);
+    assert.equal(t.values.get("THB"), money.received.filter((x) => x.state === "paid").reduce((n, x) => n + x.amount, 0), "Performance and Finance agree");
+  }
   console.log(`PASS three flows: standard, join and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });
