@@ -6658,3 +6658,24 @@ html:not(.scrolled) body:not(.landing) .mast::before {
   .member-steps, .member-form { grid-template-columns: minmax(0, 1fr); }
   .member-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Opt-in visit statistics on a trip page: a quiet line, never a banner. */
+.program-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 62ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  cursor: pointer;
+}
+.program-opt input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: currentColor;
+}
+.program-opt[hidden] {
+  display: none;
+}
