@@ -35,7 +35,7 @@ const SITE_PREVIEW = "/site";
 const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
 const previewPath = (kind: DocKind, data: DocData) => kind === "settings" ? SITE_PREVIEW : kind === "trip" ? `${SITE_PREVIEW}/trips/p/${(data as Trip).slug}` : kind === "attraction" ? `${SITE_PREVIEW}/attractions/${(data as Attraction).slug}` : kind === "post" ? `${SITE_PREVIEW}/update/${(data as Post).slug}` : `${SITE_PREVIEW}/${(data as Page).slug}`;
 const titleOf = (doc: { kind: DocKind; data: DocData }) => doc.kind === "settings" ? "Home page, contact details" : (doc.data as Trip | Attraction | Post | Page).title || "Untitled";
-function blank(kind: Exclude<DocKind, "settings">): DocData {
+export function blank(kind: Exclude<DocKind, "settings">): DocData {
   if (kind === "trip") return { slug: "", title: "", kind: "Join Tour", region: "", place: "", optionName: "Dates", options: [], priceFrom: 0, currency: "THB", description: "", images: [], bookingUrl: "", booking: "online", perPerson: true, published: false, order: 0 } satisfies Trip;
   if (kind === "attraction") return { slug: "", title: "", province: "", categories: [], bestTime: "", excerpt: "", image: "", sections: [[]], published: false, order: 0 } satisfies Attraction;
   if (kind === "post") return { slug: "", title: "", date: new Date().toISOString().slice(0, 10), excerpt: "", image: "", sections: [[]], published: false, order: 0 } satisfies Post;
@@ -202,15 +202,17 @@ function Identity<T extends { title: string; slug: string; published: boolean }>
   </>;
 }
 
-function TripForm({ value, isNew, onChange, canPublish }: { canPublish:boolean; value: Trip; isNew: boolean; onChange: (next: Trip) => void }) {
+export function TripForm({ value, isNew, onChange, canPublish, panel }: { panel?:string; canPublish:boolean; value: Trip; isNew: boolean; onChange: (next: Trip) => void }) {
   const set = <K extends keyof Trip>(key: K, next: Trip[K]) => onChange({ ...value, [key]: next });
   return <>
+    <div hidden={!!panel&&panel!=="Overview"}>
     <Group title="Trip"><Identity value={value} isNew={isNew} canPublish={canPublish} prefix="/trips/p/" onChange={onChange}/>
       <Field label="Type" hint="For example Join Tour or Private Tour."><Input value={value.kind} onChange={(event) => set("kind", event.target.value)}/></Field>
       <Field label="Region" hint="Used for the filter on the trips page."><Input value={value.region} onChange={(event) => set("region", event.target.value)}/></Field>
       <Field label="Community or place"><Input value={value.place} onChange={(event) => set("place", event.target.value)}/></Field>
       <Field label="Position in the list" hint="Lower numbers come first."><Input type="number" min={0} value={value.order} onChange={(event) => set("order", Math.max(0, Math.round(Number(event.target.value) || 0)))}/></Field>
     </Group>
+    </div><div hidden={!!panel&&panel!=="Pricing"}>
     <Group title="Dates and prices" hint="The lowest price is shown as “from”. Dates written like “25 December 2026” also appear under upcoming departures on the home page.">
       <Field label="How people book" hint="Pay on the website uses Stripe and needs at least one priced option that has not passed."><select className="wm-select" value={value.booking} onChange={(event) => set("booking", event.target.value as Trip["booking"])}><option value="online">Pay on the website</option><option value="link">Send to the booking link</option><option value="enquiry">Enquiry only (LINE and email)</option></select></Field>
       <Field label="Booking link" hint="Used when booking is sent to a link, and as the fallback while online payment is unavailable."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
@@ -227,10 +229,12 @@ function TripForm({ value, isNew, onChange, canPublish }: { canPublish:boolean; 
         </div>
       </details>
     </Group>
+    </div><div hidden={!!panel&&panel!=="Itinerary"}>
     <Group title="Description"><Field label="Programme details" hint={FORMAT_HINT} wide><Textarea rows={16} value={value.description} onChange={(event) => set("description", event.target.value)}/></Field></Group>
     <Group title="Photos" hint="Paste the address of each photo. The first one is the cover.">
       <Rows label="Photos" items={value.images} onChange={(next) => set("images", next)} make={() => ""} addLabel="Add photo" render={(src, update) => <><Photo src={src}/><Input aria-label="Photo address" placeholder="https://" value={src} onChange={(event) => update(event.target.value)}/></>}/>
     </Group>
+    </div>
   </>;
 }
 

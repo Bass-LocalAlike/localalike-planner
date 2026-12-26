@@ -1,6 +1,9 @@
 "use client";
 import {ChevronRight,ChevronLeft} from "@/components/ui/chevron";
 import {SalesNav,useSalesFilter} from "../sales/workspace-nav";
+import {useRouter} from "next/navigation";
+import {TripForm,blank} from "../website/website-manager";
+import type {Trip} from "@/lib/website/model";
 import {useState,type ReactNode} from "react";
 import {CalendarDays, MapPin, List, GanttChart} from "lucide-react";
 import RecordPopup,{RecordPopupHeader} from "@/app/studio/record-popup";
@@ -19,26 +22,45 @@ export function TripBar({sales,dates=false,account,groups=false}:{sales:boolean;
 function Frame({title,detail,close,children}:{title:string;detail:string;close:()=>void;children:ReactNode}){
  return <RecordPopup className="trip-dialog" onClose={close}><RecordPopupHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{detail}</DialogDescription></RecordPopupHeader>{children}</RecordPopup>
 }
-type ProgramProps={slug:string;title:string;place:string;state:string;image?:string;rates:boolean;sales:boolean;studio:boolean;autoOpen:boolean;trips:string[];dates:Day[];orders?:Booking[];performance:ReactNode;overview:ReactNode;summary:string;children:ReactNode};
+type TripDraft={data?:Trip;revision:number;edit:boolean;publish:boolean;fresh:boolean};
+type ProgramProps={slug:string;title:string;place:string;state:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
 export function ProgramRecord(p:ProgramProps){
- const [open,setOpen]=useState(p.autoOpen),[tab,setTab]=useState("Overview"),[dirty,setDirty]=useState(false);
- const tabs=["Overview","Itinerary","Pricing",...(p.sales?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])];
- const close=()=>{if(!dirty||confirm("Discard unsaved program changes?")){setDirty(false);setOpen(false);setTab("Overview")}};
- return <><div className="program-listing"><button type="button" id={p.slug} className="trip-row" onClick={()=>setOpen(true)}>
- {p.image?<img src={p.image} loading="lazy" alt=""/>:<MapPin/>}
- <span><strong>{p.title}</strong><small>{p.place} · {p.summary}{!p.rates?" · Rates pending":""}{p.dates.length?" · "+p.dates.length+" dates":""}</small></span>
- <span className="trip-state" data-status={p.state}>{p.state}</span><ChevronRight size={17}/></button><Button variant="outline" aria-label={"Pricing for "+p.title} onClick={()=>{setTab("Pricing");setOpen(true)}}>Pricing</Button></div>
- {open&&<Frame title={p.title} detail={p.place+" · "+p.state} close={close}>
+ const router=useRouter();
+ const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":"Overview"),[dirty,setDirty]=useState(false);
+ const [trip,update]=useState(()=>p.trip?.fresh?blank("trip") as Trip:p.trip?.data);
+ const [saving,busy]=useState(false),[error,fail]=useState("");
+ const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
+ const leave=()=>!saving&&(!dirty||confirm("Discard unsaved program changes?"));
+ const close=()=>{if(leave())router.replace("/programs",{scroll:false})};
+ async function saveTrip(){
+  if(!p.trip?.edit||!trip||saving)return;
+  busy(true);fail("");
+  try{
+   const r=await fetch("/api/website?catalog=trips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"trip",data:trip,revision:p.trip.revision,...(p.trip.fresh?{}:{previous:p.slug})})});
+   const reply=await r.json() as {doc?:{data:Trip};error?:string};
+   if(!r.ok||!reply.doc)throw Error(reply.error||"Could not save this program.");
+   setDirty(false);router.replace("/programs?saved=1&trip="+encodeURIComponent(reply.doc.data.slug),{scroll:false});
+
+  }catch(e){fail(e instanceof Error?e.message:"Save failed");busy(false)}
+ }
+ return <Frame title={p.title} detail={[p.place,p.state].filter(Boolean).join(" · ")} close={close}>
+ {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
  <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</nav>
  <div className="trip-scroll">
  {tab==="Overview"&&p.overview}
+ {trip&&p.trip&&<div className="website-manager program-trip" hidden={!["Overview","Itinerary","Pricing"].includes(tab)}>
+ <fieldset className="wm-form" disabled={!p.trip.edit||saving}><TripForm panel={tab} value={trip} isNew={p.trip.fresh} canPublish={p.trip.publish} onChange={v=>{update(v);setDirty(true)}}/></fieldset>
+ <div className="rate-actions">{error&&<p role="alert">{error}</p>}
+ {!p.trip.fresh&&p.trip.data?.published&&<a href={"/site/trips/p/"+p.slug} target="_blank" rel="noreferrer">View trip ↗</a>}
+ {p.trip.edit?<Button disabled={saving||!dirty} onClick={saveTrip}>{saving?"Saving…":"Save program"}</Button>:<p>View only</p>}</div></div>}
  <div className="program-form" data-tab={tab} hidden={tab!=="Itinerary"&&tab!=="Pricing"} onChange={()=>setDirty(true)}>{p.children}</div>
- {tab==="Departures"&&<>{p.dates.map(d=><a className="trip-line" key={d.slug+d.date} href={dateUrl(d)}>{format(d.date)} · {d.stage} · Booking closes {format(d.deadline)} ↗</a>)}{!p.dates.length&&<p>No departures linked to this program.</p>}<a className="trip-line" href="/programs/departures">Manage departures →</a></>}
+ {tab==="Departures"&&p.trip&&<TripOperations sales slug={p.slug} title={p.title}/> }
+ {tab==="Departures"&&!p.trip&&<>{p.dates.map(d=><a className="trip-line" key={d.slug+d.date} href={dateUrl(d)}>{format(d.date)} · {d.stage} · Booking closes {format(d.deadline)} ↗</a>)}{!p.dates.length&&<p>No departures linked to this program.</p>}<a className="trip-line" href="/programs/departures">Manage departures →</a></>}
  {tab==="Bookings"&&<>{p.orders?.map(o=><a className="trip-line" key={o.id} href={"/bookings?order="+encodeURIComponent(o.id)}>{format(o.travel_date)} · {o.quantity} guests · {o.payment} · {o.id} ↗</a>)}{!p.orders?.length&&<p>No linked website bookings.</p>}</>}
  {tab==="Tasks"&&<div className="trip-controls"><Button onClick={()=>openAssignWork({title:p.title,...(p.sales?{source:{system:"Sales & Operations",kind:"Tour program",id:p.slug}}:{})})}>Assign work</Button><a href="/my-tasks">My tasks ↗</a><a href="/my-approvals">Approvals ↗</a></div>}
  {tab==="Marketing"&&<><a className="trip-line" href="/studio?departures=1">Open Studio calendar ↗</a>{p.dates.map(d=><a className="trip-line" key={d.slug+d.date} href={"/studio?"+new URLSearchParams({departures:"1",tour:d.slug,departure:d.date})}>Studio · {format(d.date)} ↗</a>)}{p.trips.map(s=><a key={s} className="trip-line" href={"/site/trips/p/"+s} target="_blank" rel="noreferrer">{s} ↗</a>)}</>}
  {tab==="Performance"&&p.performance}
- </div></Frame>}</>
+ </div></Frame>
 }
 const dateUrl=(d:Day)=>"/programs/departures?"+new URLSearchParams({trip:d.slug,date:d.date});
 type Tour={slug:string;title:string;join:boolean};
