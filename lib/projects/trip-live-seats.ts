@@ -37,8 +37,11 @@ export async function setLiveSeats(tripSlug: string, enabled: boolean, actor: st
   return enabled;
 }
 
-/** Whether a departure can still be booked today: open or going ahead, deadline not passed, travel date ahead. */
-export const bookable = (d: { goStatus: string; deadline: string; date: string }, today: string) => (d.goStatus === "open" || d.goStatus === "go") && today <= d.deadline && today < d.date;
+/**
+ * Whether a departure can still be booked today: active (not a draft or history), open or going ahead, deadline not
+ * passed, travel date ahead. A departure saved before stages existed has no stage and counts as active.
+ */
+export const bookable = (d: { goStatus: string; deadline: string; date: string; stage?: string }, today: string) => (d.stage === undefined || d.stage === "active") && (d.goStatus === "open" || d.goStatus === "go") && today <= d.deadline && today < d.date;
 
 /** Departures for the public page, or null when the switch is off (the page then shows what it always has). */
 export async function publicDepartures(tripSlug: string, today: string, db: Db = database()): Promise<PublicDeparture[] | null> {
@@ -54,10 +57,13 @@ export async function publicDepartures(tripSlug: string, today: string, db: Db =
 export async function seatLimit(tripSlug: string, date: string, db: Db = database()): Promise<number | null> {
   if (!validDay(date) || !(await liveSeatsOn(tripSlug, db))) return null;
   const departure = await departureAt(tripSlug, date, db);
-  return departure && departure.seatsMax !== null ? departure.seatsMax : null;
+  return departure && departure.stage === "active" && departure.seatsMax !== null ? departure.seatsMax : null;
 }
 
-/** Checkout's last check. Only a date that has a departure, on a trip with the switch on, can be refused. */
+/**
+ * Checkout's last check. Only a date that has a departure, on a trip with the switch on, can be refused. With the
+ * switch on, a draft or past departure is refused as closed: it is not on sale until it is active.
+ */
 export async function seatCheck(tripSlug: string, date: string, travellers: number, today: string, db: Db = database()): Promise<SeatCheck> {
   if (!validDay(date) || !(await liveSeatsOn(tripSlug, db))) return "ok";
   const departure = await departureAt(tripSlug, date, db);

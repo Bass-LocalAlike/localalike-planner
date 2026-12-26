@@ -29,6 +29,25 @@ const order=(id,slug,date,quantity,payment,handling='new')=>sql.prepare('INSERT 
  assert.equal(model.goSuggestion(d,2,'2027-01-20'),'waiting');
  assert.equal(model.goSuggestion(d,2,'2027-01-26'),'below_minimum_after_deadline');
  assert.equal(model.goSuggestion({...d,goStatus:'go'},0,'2027-01-26'),'decided','a staff decision is never overridden');
+ assert.equal(model.goSuggestion({...d,seatsMin:null},9,'2027-01-20'),'minimum_missing','a missing minimum is never shown as reached');
+ assert.equal(model.goSuggestion({...d,stage:'draft'},9,'2027-01-20'),'draft');
+ assert.equal(model.goSuggestion({...d,stage:'active'},4,'2027-01-20'),'minimum_reached');
+ // Type and date: a confirmed join tour, on one of its dated options (start day of a range).
+ const days=model.tripOptionDays([{label:'9-11 January 2027'},{label:'13 - 15 February 2027'},{label:'Activities Only'},{label:'9-11 January 2027'}]);
+ assert.deepEqual(days,['2027-01-09','2027-02-13'],'start days, no duplicates, undated options ignored');
+ assert.doesNotThrow(()=>model.checkDepartureTarget({type:'join',optionDays:days,date:'2027-01-09'}));
+ assert.throws(()=>model.checkDepartureTarget({type:null,optionDays:days,date:'2027-01-09'}),/confirmed as Join tour/,'an unclassified trip gets no departure');
+ assert.throws(()=>model.checkDepartureTarget({type:'standard',optionDays:days,date:'2027-01-09'}),/confirmed as Join tour/);
+ assert.throws(()=>model.checkDepartureTarget({type:'join',optionDays:days,date:'2027-01-10'}),/not one of the trip's dated options \(2027-01-09, 2027-02-13\)/,'a range end day is not a departure day');
+ assert.throws(()=>model.checkDepartureTarget({type:'join',optionDays:[],date:'2027-01-09'}),/no dated options/);
+ assert.equal(model.initialStage('2027-01-09','2026-12-26'),'draft');assert.equal(model.initialStage('2026-12-25','2026-12-26'),'historical');assert.equal(model.initialStage('2026-12-26','2026-12-26'),'historical');
+ const draftDep={date:'2027-01-23',deadline:'2027-01-23',seatsMax:null,seatsMin:null,stage:'draft'};
+ assert.deepEqual(model.activationProblems(draftDep,'2026-12-26'),['Set the maximum seats.','Set the minimum to go ahead.']);
+ assert.deepEqual(model.activationProblems({...draftDep,seatsMax:12,seatsMin:4,deadline:'2027-01-16'},'2026-12-26'),[],'complete and in the future: can be made active');
+ assert.deepEqual(model.activationProblems({...draftDep,seatsMax:12,seatsMin:4,deadline:'2027-01-16'},'2027-01-17'),['The booking deadline has passed.']);
+ assert.deepEqual(model.activationProblems({...draftDep,seatsMax:12,seatsMin:4},'2027-01-23'),['The travel date has passed.']);
+ assert.deepEqual(model.departureWarnings(draftDep),['No maximum seats set.','No minimum to go ahead set.','The booking deadline is the travel date.']);
+ assert.deepEqual(model.departureWarnings({...draftDep,stage:'historical'}),[],'history carries no to-do warnings');
  assert.equal(model.suggestTripType({booking:'enquiry'}),'private');
  assert.equal(model.suggestTripType({booking:'online',perPerson:true}),'join');
  assert.equal(model.suggestTripType({booking:'online',minimum:4}),'join');
@@ -51,11 +70,31 @@ const order=(id,slug,date,quantity,payment,handling='new')=>sql.prepare('INSERT 
 
  // ---- Changes: staff decide go / no-go, conflicts are refused ----
  await assert.rejects(()=>store.updateDeparture('PRJ901',{seatsMax:8},5,ME),/Someone else changed/);
- let dep=await store.updateDeparture('PRJ901',{seatsMax:8,goStatus:'go'},1,ME);
- assert.equal(dep.seatsMax,8);assert.equal(dep.seatsMin,4,'unchanged fields stay');assert.equal(dep.goStatus,'go');assert.equal(dep.revision,2);
- await assert.rejects(()=>store.updateDeparture('PRJ901',{goStatus:'cancelled'},2,ME),/Unknown departure status/);
- await assert.rejects(()=>store.updateDeparture('PRJ901',{seatsMin:20},2,ME),/Minimum seats/);
- assert.equal((await store.departureAt(SLUG,'2027-02-01')).revision,2,'a refused change writes nothing');
+ assert.equal((await store.departureAt(SLUG,'2027-02-01')).stage,'draft','a new future departure is a draft, never active');
+ await assert.rejects(()=>store.updateDeparture('PRJ901',{goStatus:'go'},1,ME),/Only an active departure can go ahead/,'a draft cannot be marked as going ahead');
+ let dep=await store.updateDeparture('PRJ901',{seatsMax:8,stage:'active'},1,ME,undefined,'2027-01-20');
+ dep=await store.updateDeparture('PRJ901',{goStatus:'go'},2,ME,undefined,'2027-01-20');
+ assert.equal(dep.seatsMax,8);assert.equal(dep.seatsMin,4,'unchanged fields stay');assert.equal(dep.goStatus,'go');assert.equal(dep.stage,'active');assert.equal(dep.revision,3);
+ await assert.rejects(()=>store.updateDeparture('PRJ901',{goStatus:'cancelled'},3,ME),/Unknown departure status/);
+ await assert.rejects(()=>store.updateDeparture('PRJ901',{seatsMin:20},3,ME),/Minimum seats/);
+ await assert.rejects(()=>store.updateDeparture('PRJ901',{seatsMax:null},3,ME,undefined,'2027-01-20'),/Set the maximum seats/,'an active departure keeps its seat numbers');
+ await assert.rejects(()=>store.updateDeparture('PRJ901',{stage:'historical'},3,ME),/draft or active/,'history is never set by hand');
+ assert.equal((await store.departureAt(SLUG,'2027-02-01')).revision,3,'a refused change writes nothing');
+ // PRJ904 has no seats: it cannot be made active.
+ await assert.rejects(()=>store.updateDeparture('PRJ904',{stage:'active'},1,ME,undefined,'2027-01-20'),/Set the maximum seats\. Set the minimum to go ahead\./);
+ assert.equal((await store.departureAt(SLUG,'2027-03-01')).stage,'draft');
+
+ // ---- History: a past date is kept as a record, never active, never changed ----
+ r=await store.addDeparture({projectId:'PRJ906',tripSlug:SLUG,date:'2026-12-11',seatsMax:10,seatsMin:2},ME,undefined,'2026-12-26');
+ assert.equal(r.departure.stage,'historical','a past date is saved as history');
+ assert.equal(model.goSuggestion(r.departure,0,'2026-12-26'),'historical','history never suggests that the trip ran');
+ await assert.rejects(()=>store.updateDeparture('PRJ906',{stage:'active'},1,ME),/kept as history/);
+ await assert.rejects(()=>store.updateDeparture('PRJ906',{goStatus:'go'},1,ME),/kept as history/);
+ await assert.rejects(()=>store.updateDeparture('PRJ906',{seatsMax:12},1,ME),/kept as history/);
+ assert.equal((await store.addDeparture({projectId:'PRJ907',tripSlug:SLUG,date:'2026-12-26'},ME,undefined,'2026-12-26')).departure.stage,'historical','today counts as past');
+ // A departure saved before stages existed (no stage row) keeps working as active.
+ sql.prepare("INSERT INTO project_trip_links VALUES ('PRJ908','join',?,'2027-04-01','',1,'x','x')").run(SLUG);sql.prepare("INSERT INTO project_departures VALUES ('PRJ908',10,2,'2027-03-25','open')").run();
+ assert.equal((await store.departureAt(SLUG,'2027-04-01')).stage,'active');
  await assert.rejects(()=>store.updateDeparture('PRJ999',{seatsMax:8},1,ME),/not a join-tour departure/);
 
  // ---- Private tour: proposal Project linked to a request ----

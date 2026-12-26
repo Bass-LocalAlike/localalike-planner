@@ -3,8 +3,8 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
 import { readDocs } from "@/lib/website/store";
 import type { Trip } from "@/lib/website/model";
-import { goSuggestion, suggestTripType, TripLinkError, validProjectId, validTripSlug } from "@/lib/projects/trip-links-model";
-import { addDeparture, departuresForTrip, linkFor, setTripType, tripTypes, unlinkProject, updateDeparture } from "@/lib/projects/trip-links-store";
+import { activationProblems, checkDepartureTarget, departureWarnings, goSuggestion, suggestTripType, TripLinkError, tripOptionDays, validProjectId, validTripSlug } from "@/lib/projects/trip-links-model";
+import { addDeparture, departureAt, departuresForTrip, linkFor, setTripType, tripTypes, unlinkProject, updateDeparture } from "@/lib/projects/trip-links-store";
 import { autoSettings, projectTypeChoices, saveAutoSetting } from "@/lib/projects/trip-auto";
 import { callStudio } from "@/lib/studio/server";
 import { applyMigration, migrationPlan, selection } from "@/lib/projects/trip-migration";
@@ -32,10 +32,31 @@ const refuse = (message: string) => NextResponse.json({ error: message }, { stat
 
 async function trips() {
   const docs = (await readDocs()).filter((doc) => doc.kind === "trip");
-  return docs.map((doc) => doc.data as Trip).map((trip) => ({ slug: trip.slug, title: trip.title, published: trip.published, suggested: suggestTripType(trip) }));
+  return docs.map((doc) => doc.data as Trip).map((trip) => ({ slug: trip.slug, title: trip.title, published: trip.published, suggested: suggestTripType(trip), days: tripOptionDays(trip.options) }));
 }
 async function withSuggestion(slug: string) {
-  return (await departuresForTrip(slug)).map((item) => ({ ...item, suggestion: goSuggestion(item, item.paid, today()) }));
+  return (await departuresForTrip(slug)).map((item) => ({ ...item, suggestion: goSuggestion(item, item.paid, today()), warnings: departureWarnings(item), activation: item.stage === "draft" ? activationProblems(item, today()) : [] }));
+}
+/** The trip must be a confirmed join tour and the date one of its dated options. Throws with the reason. */
+async function checkTarget(tripSlug: unknown, date: unknown) {
+  if (!validTripSlug(tripSlug)) throw new TripLinkError("A departure needs a website trip.");
+  const [types, all] = await Promise.all([tripTypes(), trips()]), info = all.find((item) => item.slug === tripSlug);
+  if (!info) throw new TripLinkError("Unknown trip.");
+  checkDepartureTarget({ type: types[tripSlug], optionDays: info.days, date: String(date || "") });
+}
+/** Join Tour Projects in the Studio Sheet with no link, on this date: link one of these instead of creating another. */
+async function unlinkedStudioProjectsOn(date: string) {
+  const data = (await callStudio({ action: "v4.studio", sheets: ["Project"] }, 1)) as { tables?: { Project?: { schema: { headers: string[] }; rows: Array<{ id: string; values: unknown[] }> } } };
+  const table = data?.tables?.Project;
+  if (!table) throw new TripLinkError("Could not check the Project Sheet for an existing Project on this date. Try again.");
+  const headers = table.schema.headers, typeCol = headers.indexOf("Project Type"), nameCol = headers.indexOf("Project Name"), dateCol = headers.indexOf("Departure Date");
+  const out: Array<{ projectId: string; name: string }> = [];
+  for (const row of table.rows) {
+    if (typeCol < 0 || String(row.values[typeCol] || "").trim().toLowerCase() !== "join tour" || String(row.values[dateCol] ?? "").slice(0, 10) !== date) continue;
+    if (await linkFor(row.id)) continue;
+    out.push({ projectId: row.id, name: String(row.values[nameCol] ?? "") });
+  }
+  return out;
 }
 
 export async function GET(request: Request) {
@@ -78,14 +99,23 @@ export async function POST(request: Request) {
         if (!who.editType) return refuse("Website edit access is needed to set a trip's type.");
         await setTripType(String(body.tripSlug || ""), body.type, actor);
         return NextResponse.json({ ok: true, types: await tripTypes() }, { headers });
+      case "checkDeparture": {
+        // Before "Add date" creates a new Project: the same checks as addDeparture, plus any existing departure and
+        // any unlinked Join Tour Project on that date, so an existing Project is linked instead of duplicated.
+        if (!who.editDepartures) return refuse("Join tour edit access is needed to add a departure.");
+        await checkTarget(body.tripSlug, body.date);
+        const date = String(body.date), existing = await departureAt(String(body.tripSlug), date);
+        return NextResponse.json({ existing: existing?.projectId || null, studio: existing ? [] : await unlinkedStudioProjectsOn(date) }, { headers });
+      }
       case "addDeparture": {
         if (!who.editDepartures) return refuse("Join tour edit access is needed to add a departure.");
-        const result = await addDeparture({ projectId: body.projectId, tripSlug: body.tripSlug, date: body.date, seatsMax: body.seatsMax, seatsMin: body.seatsMin, deadline: body.deadline }, actor);
+        await checkTarget(body.tripSlug, body.date);
+        const result = await addDeparture({ projectId: body.projectId, tripSlug: body.tripSlug, date: body.date, seatsMax: body.seatsMax, seatsMin: body.seatsMin, deadline: body.deadline }, actor, undefined, today());
         return NextResponse.json(result, { headers });
       }
       case "updateDeparture": {
         if (!who.editDepartures) return refuse("Join tour edit access is needed to change a departure.");
-        const departure = await updateDeparture(String(body.projectId || ""), (body.changes || {}) as Record<string, unknown>, Number(body.expectedRevision), actor);
+        const departure = await updateDeparture(String(body.projectId || ""), (body.changes || {}) as Record<string, unknown>, Number(body.expectedRevision), actor, undefined, today());
         return NextResponse.json({ departure }, { headers });
       }
       case "setAutoSetting": {

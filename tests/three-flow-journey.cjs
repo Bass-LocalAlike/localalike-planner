@@ -550,7 +550,11 @@ async function main() {
     // last seat at the same moment: exactly one is sent to Stripe, the other is told the date is full.
     const liveSeats = load(path.resolve("lib/projects/trip-live-seats.ts"));
     await liveSeats.setLiveSeats(directTrip.slug, true, STAFF);
-    await links.addDeparture({ projectId: "PRJ-DIRECT", tripSlug: directTrip.slug, date: DIRECT, seatsMax: 4, seatsMin: 1 }, STAFF);
+    const linked = await links.addDeparture({ projectId: "PRJ-DIRECT", tripSlug: directTrip.slug, date: DIRECT, seatsMax: 4, seatsMin: 1 }, STAFF);
+    // A new departure is a draft: with seats on, a draft is closed, never sold uncapped.
+    assert.equal(linked.departure.stage, "draft");
+    assert.match(await book({ trip: directTrip.slug, option: "0", guests: "1", date: DIRECT }).then((r) => r.headers.get("location")), /booking=gone/, "a draft departure takes no bookings while seats are on");
+    await links.updateDeparture("PRJ-DIRECT", { stage: "active" }, linked.departure.revision, STAFF);
     const attempt = () => book({ trip: directTrip.slug, option: "0", guests: "1", date: DIRECT }).then((r) => r.headers.get("location"));
     const held = () => db.prepare("SELECT count(*) AS n FROM website_orders WHERE trip_slug=? AND travel_date=? AND payment='pending'").get(directTrip.slug, DIRECT).n;
     const raced = await Promise.all([attempt(), attempt()]);
