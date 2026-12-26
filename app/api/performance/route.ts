@@ -9,7 +9,7 @@ import { validProjectId } from "@/lib/projects/trip-links-model";
 import { requests, privateHeaders as headers } from "@/lib/website/requests";
 import { orderTable } from "@/lib/website/orders";
 import { tripTypes } from "@/lib/projects/trip-links-store";
-import {visitSchema,type Visit} from "@/lib/performance/visits";
+import {trafficSchema,outcomesSQL,type Traffic,type Outcome,visitSchema,type Visit} from "@/lib/performance/visits";
 import { reportSQL,type Fact } from "@/lib/performance/report";
 import { departureFinanceReport } from "@/lib/performance/departure-finance-store";
 
@@ -29,6 +29,9 @@ export async function GET(request:Request){
   await Promise.all([orderTable(),tripTypes(db)]);
   const {results}=await db.prepare(reportSQL).all<Omit<Fact,"campaign"> & {attribution:string}>();
   await db.prepare(visitSchema).run();
+  await db.prepare(trafficSchema).run();
+  const traffic=(await db.prepare("SELECT slug,source,sum(views) views,min(day) since FROM program_traffic_day GROUP BY slug,source").all<Traffic>()).results;
+  const outcomes=(await db.prepare(outcomesSQL).all<Outcome>()).results;
   const visits=(await db.prepare("SELECT slug,sum(views) views,sum(seconds) seconds,sum(deep) deep FROM performance_program_day GROUP BY slug").all<Visit>()).results;
   // Departure finance shows payments, Project costs and profit, so it needs the same Finance views as those pages:
   // invoices, expenses and budgets (the Project finance page hides profit without budgets). A problem leaves it out.
@@ -43,7 +46,7 @@ export async function GET(request:Request){
     const ids=new Set(departures.departures.map(d=>d.projectId));
     departures.costs=Object.fromEntries(Object.entries(departures.costs).filter(([id])=>ids.has(id)));
   }
-  return Response.json({money,visits:visits.filter(matches),departures,canMarkCosts:!!departures&&canEdit(p,"finance.expenses"),rows:results.filter(matches).map(({attribution,...r})=>{
+  return Response.json({money,traffic:traffic.filter(matches),outcomes:outcomes.filter(matches),visits:visits.filter(matches),departures,canMarkCosts:!!departures&&canEdit(p,"finance.expenses"),rows:results.filter(matches).map(({attribution,...r})=>{
     const tag=readAttribution(attribution);
     return {...r,value:money?r.value:null,campaign:tag?[tag.source,tag.medium,tag.campaign].filter(Boolean).join(" / "):"Unattributed"};
   })},{headers});

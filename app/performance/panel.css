@@ -52,3 +52,11 @@
  .pm-grid span{font-size:12px}
  .pm-heading{margin-top:12px}
 }
+.pm-sources{padding:12px 4px 0}
+.pm-sources h4{font-size:13px;font-weight:600;margin-bottom:6px}
+.pm-sources>div{display:grid;grid-template-columns:110px 1fr auto 65px;gap:10px;align-items:center;padding:4px 0;font-variant-numeric:tabular-nums}
+.pm-sources i,.pm-sources b{display:block;background:var(--muted);height:8px;border-radius:8px}
+.pm-sources b{background:var(--primary)}
+.pm-sources small{text-align:right}
+.pm-sources details p{max-width:85ch}
+.pm-visits small{display:block}

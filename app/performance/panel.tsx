@@ -4,7 +4,7 @@ import {ChevronDown} from "@/components/ui/chevron";
 import {useState,useEffect} from "react";
 import {BarChart3,RefreshCw,Users,TicketCheck,MessageSquare,Eye} from "lucide-react";
 import {Button} from "@/components/ui/button";
-import type {Visit} from "@/lib/performance/visits";
+import type {Visit,Traffic,Outcome} from "@/lib/performance/visits";
 import {totals,type Fact} from "@/lib/performance/report";
 import type {DepartureFinance} from "@/lib/performance/departure-finance";
 type CostReport=import("@/lib/performance/break-even").BreakEven&{confirmation:import("@/lib/performance/break-even").Confirmation|null};
@@ -57,7 +57,7 @@ export function Measures({items}:{items:[string,string|number][]}){
 }
 /** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
 export function Performance({program:scope="",trips=[]}:{program?:string;trips?:string[]}={}){
- const [open,setOpen]=useState(!!scope),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [open,setOpen]=useState(!!scope),[data,setData]=useState<{rows:Fact[];money:boolean;traffic:Traffic[];outcomes:Outcome[];visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(scope),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  // On a program's own page the report covers its key and the website trips explicitly linked to it, nothing guessed.
@@ -77,6 +77,16 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  const rows=all.filter(r=>(!campaign||campaign===r.campaign)&&inScope(r.slug)&&(!flow||r.flow===flow)&&(!date||r.day===date));
  const t=totals(rows);
  const visits=(data?.visits??[]).filter(v=>inScope(v.slug)).reduce((a,v)=>({views:a.views+v.views,seconds:a.seconds+v.seconds,deep:a.deep+v.deep}),{views:0,seconds:0,deep:0});
+ const sources=new Map<string,number>();
+ let views=0,since="";
+ for(const row of data?.traffic??[]){
+   if(!inScope(row.slug))continue;
+   sources.set(row.source,(sources.get(row.source)||0)+row.views);
+   views+=row.views;
+   if(!since||row.since<since)since=row.since;
+ }
+ const conversions=(data?.outcomes??[]).filter(r=>inScope(r.slug)).reduce((a,r)=>({paid:a.paid+r.paid,requests:a.requests+r.requests}),{paid:0,requests:0});
+ const ratio=(n:number)=>views?(100*n/views).toLocaleString("en-US",{maximumFractionDigits:2})+"%":"—";
  const groups=new Map<string,Fact[]>();
  for(const r of rows){const key=JSON.stringify([r.slug,r.day,r.flow]);if(!groups.has(key))groups.set(key,[]);groups.get(key)!.push(r)}
  const rate=t.enquiries?Math.round(100*t.converted/t.enquiries):0;
@@ -109,15 +119,25 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  const r=items[0],g=totals(items);
  return <div key={key}><span>{r.day||"Date to agree"} · {names[r.flow]}{trips.length?" · "+r.slug:""}</span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&g.values.size?" · "+amounts(g):""}</span></div>
  })}</details>}
- <div className="pm-heading"><h3><Eye/>Website engagement</h3><small>All time · Opted-in views</small></div>
+ <div className="pm-heading"><h3><Eye/>Website traffic</h3><small>All campaigns · {since?"Since "+since:"Awaiting first view"}</small></div>
  <div className="pm-visits">
- <div><small>Page views</small><strong>{visits.views}</strong></div>
+ <div><small>Page views</small><strong>{views.toLocaleString("en-US")}</strong></div>
+ <div><small>Requests per view</small><strong>{ratio(conversions.requests)}</strong><small>{conversions.requests} requests</small></div>
+ <div><small>Paid bookings per view</small><strong>{ratio(conversions.paid)}</strong><small>{conversions.paid} paid bookings</small></div>
+ </div>
+ <div className="pm-sources"><h4>Traffic sources</h4>
+ {[...sources].sort((a,b)=>b[1]-a[1]).map(([name,n])=><div key={name}><span>{name}</span><i><b style={{width:(100*n/views)+"%"}}/></i><strong>{n}</strong><small>{ratio(n)}</small></div>)}
+ {!views&&<p>Sources appear after the first recorded view.</p>}
+ <details><summary>How traffic and conversion are counted</summary><p>Each visible page load counts once, including repeat visits. Privacy signals and automated visits are excluded. Sources describe the current page visit. Direct / unknown includes missing referrers. Rates compare requests and paid bookings created since each page’s first counted view with its views, across all travel dates. They do not identify individual visitors or attribute sales to a source.</p></details></div>
+ <div className="pm-heading"><h3>Reading activity</h3><small>Optional · All time</small></div>
+ <div className="pm-visits">
+ <div><small>Opted-in visits</small><strong>{visits.views}</strong></div>
  <div><small>Avg. active time</small><strong>{visits.views?Math.round(visits.seconds/visits.views)+"s":"—"}</strong></div>
  <div><small>Scrolled at least 75%</small><strong>{visits.views?scroll+"%":"—"}</strong><progress aria-label="Share scrolling at least 75%" value={scroll} max={100}/></div>
  </div>
  </>}
- {!scope&&data&&!busy&&!flow&&!date&&!campaign&&<><p>Opted-in trip page views · All time through the first tab hide · Each view counts separately.</p>
- {visits.views?<Measures items={[["Views",visits.views],["Average active time",Math.round(visits.seconds/visits.views)+"s"],["Scrolled 75%",Math.round(100*visits.deep/visits.views)+"%"]]}/>:<p>No opted-in visits recorded yet.</p>}</>}
+ {!scope&&data&&!busy&&!flow&&!date&&!campaign&&<><p>All-time page views · Reading activity is opt-in.</p>
+ <Measures items={[["Page views",views]]}/>{visits.views?<Measures items={[["Opted-in visits",visits.views],["Average active time",Math.round(visits.seconds/visits.views)+"s"],["Scrolled 75%",Math.round(100*visits.deep/visits.views)+"%"]]}/>:<p>No opted-in visits recorded yet.</p>}</>}
  {!scope&&data&&!busy&&(rows.length?<>
  <Measures items={[["Requests",t.enquiries],["Interested travellers",t.interest],["Requests paid",t.enquiries? t.converted+" / "+t.enquiries+" · "+Math.round(100*t.converted/t.enquiries)+"%":"—"],["Paid bookings",t.bookings],["Booked travellers",t.pax],["Payment reviews",t.review],...data.money?[["Verified payments",amounts(t)] as [string,string]]:[]]}/>
  <p>Website records · All time by travel date. Campaign uses the page where each request or booking was submitted. Interest includes converted requests. Payments exclude reviews and cancellations. Recognised revenue, costs and profit are unavailable.</p>
