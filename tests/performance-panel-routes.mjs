@@ -44,7 +44,7 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
 {
   const page = read("app/programs/page.tsx"), api = read("app/api/performance/route.ts");
   assert.match(page, PANEL, "/programs imports the shared panel");
-  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} trips=\{programKeys\(t\.slug, links\)\.slice\(1\)\} \/>\}/, "each program shows the panel scoped to its slug and its explicitly linked website trips");
+  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} trips=\{programKeys\(t\.slug, links\)\.slice\(1\)\} calendar=\{calendar\} \/>\}/, "each program shows the panel scoped to its slug and its explicitly linked website trips");
   assert.doesNotMatch(page,/function linkTrip|Not linked|Unlink |Choose a website trip/);
   assert.match(page,/programTripLinks\(env.DB!\)/);
   for (const key of ["finance.invoices", "sales.pipeline", "website.bookings", "operations.bookings", "marketing.overview"]) {
@@ -53,7 +53,7 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
   assert.match(api, /canView\(p,"sales\.pipeline"\) && canView\(p,"website\.bookings"\)/, "Sales needs both views in the report");
   assert.match(page, /canView\(p, "sales\.pipeline"\) && canView\(p, "website\.bookings"\)/, "and on /programs");
   const panel = read("app/performance/panel.tsx");
-  assert.match(panel, /export function Performance\(\{program:scope="",trips=\[\]\}/, "the panel takes a program scope and its linked trips");
+  assert.match(panel, /export function Performance\(\{program:scope="",trips=\[\],calendar=/, "the panel takes a program scope and its linked trips");
   assert.match(panel, /inProgramScope\(slug,scope\|\|program,scope,trips\)/, "one shared scope rule (tested in three-flow-journey)");
   assert.ok(panel.includes('{!scope&&<select aria-label="Program"'), "only a global report offers the program selector");
   assert.match(panel, /useState\(scope\)/, "and opens on it");

@@ -56,7 +56,7 @@ export function Measures({items}:{items:[string,string|number][]}){
  return <div className="la-measures">{items.map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}</div>
 }
 /** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
-export function Performance({program:scope="",trips=[]}:{program?:string;trips?:string[]}={}){
+export function Performance({program:scope="",trips=[],calendar={}}:{program?:string;trips?:string[];calendar?:Record<string,string>}={}){
  const [open,setOpen]=useState(!!scope),[data,setData]=useState<{rows:Fact[];money:boolean;traffic:Traffic[];outcomes:Outcome[];visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [from,setFrom]=useState(""),[until,setUntil]=useState("");
  const invalid=!!from&&!!until&&from>until;
@@ -77,6 +77,14 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
   finally{setBusy(false)}
  }
  const all=data?.rows??[];
+ const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+ const days=new Set(Object.keys(calendar));
+ if(scope){
+   for(const r of all) if(inScope(r.slug)&&r.day) days.add(r.day);
+   for(const d of data?.departures?.departures??[]) if(inScope(d.tripSlug)&&d.date) days.add(d.date);
+ }
+ const travelDays=[...days].filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))).sort();
+ const dayFormat=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
  const activity=all.filter(r=>inScope(r.slug)&&within(r.activityDay));
  const rows=activity.filter(r=>(!campaign||campaign===r.campaign)&&inScope(r.slug)&&(!flow||r.flow===flow)&&(!date||r.day===date));
  const t=totals(rows);
@@ -121,7 +129,14 @@ export function Performance({program:scope="",trips=[]}:{program?:string;trips?:
  {!scope&&<select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>}
  {!scope&&<select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>}
  <label>Campaign <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.filter(r=>!scope||inScope(r.slug)).map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select></label>
- <label>Travel date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+ <label>Travel date {scope?<select aria-label="Travel date" value={date} onChange={e=>setDate(e.target.value)}>
+   <option value="">All travel dates</option>
+   {["Upcoming","Past"].map(label=>{
+     const list=travelDays.filter(day=>(day<today)===(label==="Past"));
+     return list.length?<optgroup key={label} label={label}>{list.map(day=>
+       <option key={day} value={day}>{dayFormat.format(Date.parse(day))}{calendar[day]?" · "+calendar[day]:""}</option>)}</optgroup>:null;
+   })}
+ </select>:<input type="date" value={date} onChange={e=>setDate(e.target.value)}/>}</label>
  <Button type="button" variant="ghost" size="sm" onClick={()=>{setFrom("");setUntil("");setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>

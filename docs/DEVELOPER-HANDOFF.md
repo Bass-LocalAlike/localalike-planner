@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program travel dates
+
+Performance defaults to all travel dates. Standard schedules respect weekday and off-date rules. Join departures retain past and no-go dates. Private dates come from recorded activity and projects. Activity filters remain independent. No schema change. Previous Worker f3cd10a9-da72-45c5-938f-e260504d9894.
+
 ## Program source breakdown
 
 Activity dates are inclusive Bangkok dates of page load, request creation or order creation. Paid means currently paid and not cancelled. Travel date and campaign narrow sales independently. Source comes from the submission page, using existing campaign tags or a coarse same-page fallback. No cross-visit tracking. Prior Worker dfbeb51d-11fb-4ef9-a216-ee68fb29fccc. No migration.
