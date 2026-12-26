@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program performance
+
+The popup requests only its program and explicitly linked trips. Campaign filters requests and payments. Travel date also filters departures. Visits are all-time. Missing denominators display a dash. No data migration. Prior Worker 324d3376-de82-4330-9f89-edfebbd4a0b5.
+
 ## Shared program itinerary
 
 Sales and website trips share the timeline parser and activity markup. Sales edits one activity in place. Done returns to the timeline and Save program persists changes. The original description remains authoritative. No database migration is needed. The previous Worker version is 1f67e36c-4910-4592-b045-cbacd0209eb6.
