@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Opt-in group pricing · 26 December 2026
+
+PR #608 main 2abb01d deployed 13:45 UTC to localalike-planner-web at 100% version 0fa7b6df-1796-4658-b4bc-c6ddb3dd4e2c. Runtime and 26 bindings match previous version 9c2cee04-d6ae-4e28-9fb8-42a062547a21. Before rollback protect active tiered offers and pending Join quotes, as older code ignores pricing rules. Retain website_group_quotes (additive D1 table initialized by requests).
+Eligible online trips and group contracts use party size per booking. Exact dates replace default tiers. Group contract pricing applies after retail markup. Mixed traveller types use percentages. Recalculate saved minimum prices when costs change. No pricing enabled by this release.
+Cloudflare checks, CI and isolated Standard, Join (interest and direct), Private and quote tests passed with simulated payments. Live controls checked on an unsaved form. Order totals, request counts, trip and program revisions unchanged. Seven draft dates still closed.
+
+
 ## Sales catalogue · 26 December 2026
 
 PR #606 main 58fb931 deployed 13:26 UTC to localalike-planner-web at 100% version 9c2cee04-d6ae-4e28-9fb8-42a062547a21. Rollback 50933530-a36e-4cd5-a05d-d52bc431ea3d. Identical runtime and 26 bindings.
