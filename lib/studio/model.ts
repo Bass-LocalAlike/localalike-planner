@@ -7,7 +7,7 @@ export type RecordRow={projectCategoryId?:string;projectSubcategoryId?:string;pr
 export type Table={sheet:Source;schema:{headers:string[];fields:Field[]};rows:RecordRow[]};
 export type Dataset={categoryCatalog?:Array<{id:string;name:string;order:number;parent?:string;department?:string;icon?:string}>;taskLinkStates?:Record<string,import('./task-links').TaskLinkState>;sharedView?:boolean;tables:Partial<Record<Source,Table>>;completedStatuses:string[];syncedAt:string};
 export type Entry={key:string;source:Source;category:Category;record:RecordRow;title:string;status:string;start:string;end:string;dateField?:string;milestones?:{field:string;label:string;date:string;icon?:string;color?:string}[];milestone?:boolean;dateMarker?:boolean};
-export const CATEGORIES:Category[]=['Content','Tasks','Projects','Exhibitions','Join-Tour'];
+export const CATEGORIES:Category[]=['Content','Tasks','Projects','Exhibitions'];
 export const SOURCES:Source[]=['Planner','Tracker','Project','Exhibition'];
 // Column lookup runs for every record on every screen update, so the position of each header is
 // worked out once per header list and once per spelling of a field name, not on every call.

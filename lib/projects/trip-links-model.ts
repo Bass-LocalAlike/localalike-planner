@@ -26,7 +26,7 @@ export type OrderSeat = { payment: string; handling: string; quantity: number };
 
 export class TripLinkError extends Error {}
 
-const PROJECT_ID = /^PRJ[\w-]+$/, SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PROJECT_ID = /^(?:PRJ[\w-]+|DEP[0-9a-f]{32})$/, SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const validProjectId = (value: unknown): value is string => typeof value === "string" && PROJECT_ID.test(value);
 export const validTripSlug = (value: unknown): value is string => typeof value === "string" && value.length <= 200 && SLUG.test(value);
 export function validDay(value: unknown): value is string {
@@ -45,7 +45,7 @@ function seats(value: unknown, name: string) {
 
 /** Checks a new or changed departure. The booking deadline defaults to the travel date. */
 export function cleanDeparture(input: Partial<Record<keyof DepartureInput, unknown>>): DepartureInput {
-  if (!validProjectId(input.projectId)) throw new TripLinkError("A departure needs a Project ID.");
+  if (!validProjectId(input.projectId)) throw new TripLinkError("Invalid departure or legacy Project ID.");
   if (!validTripSlug(input.tripSlug)) throw new TripLinkError("A departure needs a website trip.");
   if (!validDay(input.date)) throw new TripLinkError("A departure needs a travel date (YYYY-MM-DD).");
   const seatsMax = seats(input.seatsMax, "Maximum seats"), seatsMin = seats(input.seatsMin, "Minimum seats");

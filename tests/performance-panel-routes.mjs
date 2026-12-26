@@ -67,17 +67,17 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
 {
   const manager = read("app/website/website-manager.tsx"), departures = read("app/website/trip-departures.tsx"), route = read("app/api/trip-links/route.ts");
   assert.match(manager, /\{tab === "trip" && <TripTypeReview\/>\}/, "the Trips list shows the review");
-  assert.match(departures, /export function TripTypeReview\(\)[\s\S]{0,400}read<\{ canManage: boolean \}>\("settings=1"\)[\s\S]{0,200}canManage \? <MigrationReview\/> : null/, "only for trip link managers");
+  assert.match(departures, /href="\/programs\/departures"/);
   assert.match(route, /const manage = \(await pageAccess\(who\.user\.email, "workspace\.projects"\)\)\.edit;/, "managers: organisation project edit");
-  assert.match(route, /case "migration": \{[^\n]*\n[^\n]*\n\s*if \(!\(await pageAccess\(actor, "workspace\.projects"\)\)\.edit\) return refuse/, "Apply refused without it");
+  assert.doesNotMatch(route, /case "migration"/);
 }
 
 // Studio: Join Tour Projects keep the Departure panel; Standard and Private Projects show their Sales link read-only.
 {
   const editor = read("app/studio/record-editor.tsx"), departures = read("app/website/trip-departures.tsx");
-  assert.match(editor, /isTour&&parentTab==='Details'&&<ProjectDeparture /);
+  assert.match(editor, /isTour&&parentTab==='Details'&&<a href="\/programs\/departures"/);
   assert.match(editor, /!isTour&&target\.source==='Project'&&target\.record\?\.id&&parentTab==='Details'&&<ProjectTripLink projectId=\{target\.record\.id\}\/>/);
-  const body = departures.slice(departures.indexOf("export function ProjectTripLink"), departures.indexOf("export function ProjectDeparture"));
+  const body = departures.slice(departures.indexOf("export function ProjectTripLink"), departures.indexOf("function DepartureDetails"));
   assert.ok(body.length > 0 && !/post\(|post</.test(body), "the Sales link in Studio is read-only");
 }
 

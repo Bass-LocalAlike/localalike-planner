@@ -41,7 +41,7 @@ const ME='admin@example.test';
  failNext=true;r=await auto.projectForOrder({...order,id:'ord-3'},ME,studio);assert.match(r.warning,/Added to Sales, but the Project was not created: Sheet busy/,'a Studio failure is reported, not thrown');
  assert.throws(()=>sql.prepare("INSERT INTO project_trip_links VALUES ('PRJ651','standard','test-city','2027-03-03','ord-2',1,'x','x')").run(),/UNIQUE/,'one Project per order, enforced by the database');
  // Join tour: counted in the departure, never a new Project.
- r=await auto.projectForOrder({...order,id:'ord-4',tripSlug:'test-join'},ME,studio);assert.match(r.skipped,/No departure Project/);
+ r=await auto.projectForOrder({...order,id:'ord-4',tripSlug:'test-join'},ME,studio);assert.match(r.skipped,/No departure/);
  await store.addDeparture({projectId:'PRJ900',tripSlug:'test-join',date:'2027-03-02'},ME);
  const count=writes.length;r=await auto.projectForOrder({...order,id:'ord-4',tripSlug:'test-join'},ME,studio);assert.deepEqual(r,{projectId:'PRJ900',created:false,kind:'join'});assert.equal(writes.length,count);
  // Switch off again: no more Projects.

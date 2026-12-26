@@ -55,10 +55,10 @@ const TODAY='2026-12-24',ME='admin@example.test';
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM website_orders').get().n,6,'bookings untouched');
  // ---- Wiring ----
  const route=fs.readFileSync('app/api/trip-links/route.ts','utf8'),src=fs.readFileSync('lib/projects/trip-migration.ts','utf8');
- assert.match(route,/case "migration": \{[\s\S]*pageAccess\(actor, "workspace\.projects"\)\)\.edit\) return refuse[\s\S]*if \(body\.apply === true\) \{[\s\S]*const only = selection\(body\.only\);\s*if \(!only \|\| !only\.length\) return NextResponse\.json\(\{ error: "Tick the trips to save\." \}, \{ status: 400[\s\S]*applyMigration\(all, studio, today\(\), actor, only\)/,'apply only on request, organisation project editors only, ticked trips only');
+ assert.doesNotMatch(route,/case "migration"|applyMigration/);
  const ui=fs.readFileSync('app/website/trip-departures.tsx','utf8');
- assert.match(ui,/only: chosen\.map\(\(step\) => step\.slug\)/,'the screen sends the ticked trips');
- assert.match(ui,/type="checkbox" checked=\{!skipped\.has\(step\.slug\)\}/,'one tick box per trip');
+ assert.doesNotMatch(ui,/MigrationReview/);
+ assert.match(ui,/programs\/departures/);
  assert.doesNotMatch(src,/v4\.writeRecord|INSERT INTO website_orders|UPDATE website_orders|addDeparture|linkProposal|sendMail|notify/,'the migration never writes Projects, bookings or links, and sends nothing');
  console.log('PASS trip migration: dry run writes nothing, Apply saves only decided types for trips without one, confirmed types kept, second run writes nothing, unlinked Join Tour Projects, paid bookings without a departure and option dates are reported, never matched automatically.');
 })().catch(e=>{console.error(e);process.exit(1);});

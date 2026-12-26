@@ -34,7 +34,7 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
  const categories=catalog?.categories||[];
  const keyOf=(id='')=>categories.find(c=>c.id===id)?.parent||id;
  // A department sees only the projects it leads. Older projects without a lead department belong to Marketing.
- const own=entries.filter(e=>(e.record.projectDepartment||'Marketing')===department);
+ const own=entries.filter(e=>e.category!=='Join-Tour'&&(e.record.projectDepartment||'Marketing')===department);
  const projects=own.filter(e=>e.category==='Projects'),visible=(list:Entry[])=>showAll?list:list.filter(e=>ongoing(e.status));
  const folders=useMemo(()=>{
   const keys=categories.filter(c=>!c.parent&&!c.archived).sort((a,b)=>a.order-b.order);
@@ -42,7 +42,6 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
   const list:Folder[]=keys.filter(c=>c.department===department||!c.department&&used.has(c.id)).map(c=>({id:c.id,name:c.name,icon:c.icon,category:c,projects:projects.filter(e=>keyOf(e.record.projectCategoryId)===c.id),href:''}));
   if(department==='Marketing'){
    list.push({id:'kind:Exhibitions',name:'Exhibitions & booths',projects:own.filter(e=>e.category==='Exhibitions'),href:projectHref('Exhibitions'),kind:'Exhibitions'});
-   list.push({id:'kind:Join-Tour',name:'Join tours',projects:own.filter(e=>e.category==='Join-Tour'),href:projectHref('Join-Tour'),kind:'Join-Tour'});
   }
   const filed=new Set(list.flatMap(f=>f.projects.map(e=>e.key)));
   const loose=projects.filter(e=>!filed.has(e.key));

@@ -14,7 +14,7 @@ const sales=plain(menuSections('sales',MENU_ITEMS).map(b=>[b.label,b.items.map(i
 assert.deepEqual(sales,[
  ['',['Sales Overview','Sales Performance','Sales Work Hub']],
  ['Customers',['Sales Pipeline','Bookings','Sales Payments','Customer Chats','Product Orders','Customers & Contacts']],
- ['Trip Manager',['Proposals & Quotations','Itinerary','Operation']],
+ ['Trip Manager',['Join Tour','Proposals & Quotations','Itinerary','Operation']],
  ['Product Manager',['Local Aroi Products','Local Alot Products']],
 ]);
 assert.equal(MENU_ITEMS.find(i=>i.page==='Sales Pipeline').label,'New trips & requests');

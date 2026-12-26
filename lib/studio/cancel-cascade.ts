@@ -102,7 +102,7 @@ export function cancelledReport(
     items.push({ sheet: 'Planner', id: row.id, title: read(planner!, row, 'Topic / Campaign') || row.id, openTasks, openApprovals, pendingPublishing, needsRepair: !!(openTasks.length || openApprovals.length || pendingPublishing) });
   }
   for (const row of project?.rows || []) {
-    if (!row.id || !CANCELLED.test(read(project!, row, 'Status'))) continue;
+    if (!row.id || /^join[ -]?tours?$/i.test(read(project!,row,'Project Type').trim()) || !CANCELLED.test(read(project!, row, 'Status'))) continue;
     const content = (planner?.rows || []).filter((c) => c.id && contentProject(c) === row.id).map((c) => c.id);
     const openTasks = [...tasksOf('project', row.id), ...content.flatMap((c) => tasksOf('content', c, c))];
     const openApprovals = [...live('Project', row.id), ...content.flatMap((c) => live('Content', c))];

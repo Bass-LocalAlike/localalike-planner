@@ -229,6 +229,7 @@ export default async function Library({
     <main className="mx-auto max-w-5xl space-y-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Tour programs</h1>
+        <a href="/programs/departures" className="text-sm underline">Join tour departures</a>
         <a href="/site/trips?kind=Group%20Tour" target="_blank">
           Group tours ↗
         </a>

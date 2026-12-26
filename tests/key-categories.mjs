@@ -69,7 +69,7 @@ assert.equal(keyCategoryMenu(catalog.categories,[]).Marketing.find(l=>l.id==='tr
 // Menu structure: Marketing's Tasks page lives in My Work only; exhibitions and join tours sit under Projects as categories.
 const menuSource=fs.readFileSync('app/navigation/company-menu.ts','utf8');
 assert.ok(!/\['Task Management','Tasks'/.test(menuSource),'Marketing has no separate Tasks page in the menu');
-assert.match(menuSource,/\{label:'Projects',pages:\['Projects & Campaigns','Exhibitions & Booths','Join Tour'\]\}/);
-assert.match(nav,/KIND_OF_PAGE/,'exhibitions and join tours show as Marketing categories with counts');
+assert.match(menuSource,/\{label:'Projects',pages:\['Projects & Campaigns','Exhibitions & Booths'\]\}/);
+assert.match(menuSource,/id:'sales'.*\['Join Tour','Join tour departures'/);
 assert.match(fs.readFileSync('app/studio/studio-page.tsx','utf8'),/'Add to '\+selectedProject\.title/,'a new record inside a project is added to that project');
 console.log('key categories: ok');

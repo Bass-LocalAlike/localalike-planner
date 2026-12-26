@@ -56,6 +56,6 @@ const order=(id,date,qty,payment)=>sql.prepare('INSERT INTO website_orders VALUE
  assert.match(route,/departures: [^\n]*publicDepartures\(parts\[2\], today\)\.catch\(\(\) => null\)/,'a storage problem shows the page as before');
  assert.match(checkout,/seatCheck\(trip\.slug, quote\.travelDate, quote\.quantity, today\)\.catch\(\(\) => "ok"\)\) !== "ok"\) return back\("gone"\)/,'refused before the order or payment is made');
  assert.ok(checkout.indexOf('seatCheck(')<checkout.indexOf('createOrder('),'the seat check comes before the order');
- assert.match(api,/case "setLiveSeats": \{\s*\/\/[^\n]*\n\s*if \(!who\.editType\) return refuse/,'website edit access only');
+ assert.match(api,/case "setLiveSeats": \{\s*\/\/[^\n]*\n\s*if \(!who\.editType\) return refuse/,'Sales edit access only');
  console.log('PASS trip live seats: off by default and per trip, seats left from paid and held bookings, full, no-go and past-deadline dates closed, checkout refuses them before any order, dates without a departure unchanged.');
 })().catch(e=>{console.error(e);process.exit(1);});
