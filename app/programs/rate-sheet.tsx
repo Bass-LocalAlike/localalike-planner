@@ -98,7 +98,7 @@ export default function RateSheet({
         </label>
       </div>
       <div className="rounded-xl bg-muted p-4" aria-live="polite">
-        <p className="text-sm">{v.label}</p>
+
         {quote ? (
           <>
             <strong className="text-xl">
@@ -111,8 +111,8 @@ export default function RateSheet({
         )}
       </div>
       <p className="text-sm">
-        Contract rates per person · {start} – {end}
-        {net ? " · Retail includes 20% markup" : ""}
+        Per person · {start} – {end}
+        {net ? " · 20% markup" : ""}
       </p>
       <table>
         <thead>
@@ -187,11 +187,9 @@ export default function RateSheet({
               services.
             </p>
           )}
-          <p className="text-sm">
-            Group sizes already determine the retail rate. Optional rules apply
-            to every service after markup.
-          </p>
-          <GroupPricing contract initial={policy} onChange={setPolicy} />
+          <details className="pm-rules"><summary>Pricing rules{policy?.tiers?.length?" · "+policy.tiers.length:""}</summary>
+          <small>Applies to all services after markup.</small>
+          <GroupPricing contract initial={policy} onChange={setPolicy} /></details>
         </>
       )}
     </section>

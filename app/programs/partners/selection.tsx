@@ -1,10 +1,40 @@
 "use client";
 import { useState } from "react";
+import {Button} from "@/components/ui/button";
+type Person={id:string;label:string;email:string;organization:string;contact:string;phone:string;logo:string};
+type Save=(account:string,fields:string[])=>Promise<void>;
+function Partner({person:p,all,checked,save}:{person:Person;all:boolean;checked:boolean;save?:Save}){
+  const [profile,set]=useState([p.organization,p.contact,p.phone,p.logo]);
+  const [draft,change]=useState(profile);
+  const [editing,edit]=useState(false),[busy,wait]=useState(false),[message,say]=useState("");
+  const [org,name,phone,logo]=profile;
+  return <div className="pm-partner">
+    <label>
+      <input type="checkbox" name="person" value={p.id} disabled={all} defaultChecked={checked}/>
+      {logo?<img src={logo} alt="" width={44} height={44}/>:<b aria-hidden>{(org||name||p.label).slice(0,2).toUpperCase()}</b>}
+      <span><strong>{org||name||p.label}</strong><small>{org?p.label:"Organization missing"}</small></span>
+    </label>
+    <span>{name||"Contact missing"}<small>{p.email}</small></span>
+    <span>{phone||"Phone missing"}</span>
+    {save&&<Button type="button" variant="outline" disabled={busy} onClick={()=>{change(profile);edit(!editing);say("")}}>{editing?"Cancel":"Edit details"}</Button>}
+    {editing&&save&&<div className="pm-contact" onKeyDown={e=>{if(e.key==="Enter"&&e.target instanceof HTMLInputElement)e.preventDefault()}}>
+      {["Organization","Contact name","Phone","Logo URL (HTTPS on localalike.com)"].map((field,i)=><label key={field}>{field}
+      <input form="partner-directory" disabled={busy} maxLength={[160,120,48,1024][i]} value={draft[i]} onChange={e=>change(draft.map((v,j)=>j===i?e.target.value:v))}/></label>)}
+      <Button type="button" disabled={busy} onClick={async()=>{
+        wait(true);
+        try{await save(p.id,draft);set(draft.map(v=>v.trim()));edit(false);say("Partner details saved across programs.")}
+        catch{say("Could not save. Check the logo address and account access.")}
+        finally{wait(false)}
+      }}>Save across programs</Button>
+    </div>}
+    {message&&<small role="status">{message}</small>}
+  </div>
+}
 export function Selection({
   people,
-  saved,
+  saved,saveProfile,
 }: {
-  people: { id: string; label: string }[];
+  people: Person[];saveProfile?:Save;
   saved?: string[];
 }) {
   const [all, setAll] = useState(saved === undefined);
@@ -20,18 +50,7 @@ export function Selection({
         />
         Select all · including future approved accounts
       </label>
-      {people.map((p) => (
-        <label key={p.id} className="flex gap-2 break-all">
-          <input
-            type="checkbox"
-            name="person"
-            value={p.id}
-            disabled={all}
-            defaultChecked={saved?.includes(p.id) ?? true}
-          />
-          {p.label}
-        </label>
-      ))}
+      {people.map(p=><Partner key={p.id} person={p} all={all} checked={saved?.includes(p.id)??true} save={saveProfile}/>)}
       {!all && (
         <small>
           Leave everyone unchecked to restrict this program to direct sales.

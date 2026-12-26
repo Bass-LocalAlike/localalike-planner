@@ -56,7 +56,7 @@ export default function DirectTasks({slug,focusId,onDismiss}:{slug:string;focusI
  const dialog=editor&&<RecordEditor key={editor.id} target={{source:"Tracker",programTask:true,record:rows.find(r=>r.id===editor.id),defaults:{Status:"Not started",Priority:"Normal"}}} data={data} onClose={()=>{if(!pending){if(focusId)onDismiss?.();else open(null)}}} onSaved={async()=>{}} onOpen={()=>{}} saveOverride={payload=>save({...editor,changes:payload.changes})}/>;
  if(focusId)return dialog;
  return <section className="studio-linked-tasks space-y-3">
- <div className="flex items-center justify-between"><h3 className="pm-heading">Program tasks · {steps.filter(s=>s.values.Status==="Done").length}/{steps.length} done</h3>
+ <div className="content-timeline-toolbar flex items-center justify-between"><h3 className="pm-heading">Program tasks · {steps.filter(s=>s.values.Status==="Done").length}/{steps.length} done</h3>
  {edit&&<Button onClick={()=>add()} disabled={pending}><Plus/>Add task</Button>}</div>
  {!steps.length&&<p className="text-sm text-muted-foreground">No tasks yet.</p>}
  {steps.map(({id,values:v},i)=><div key={id} className="task-timeline-step">
@@ -64,10 +64,10 @@ export default function DirectTasks({slug,focusId,onDismiss}:{slug:string;focusI
  <TaskCard className="pm-box">
  <button type="button" className="block w-full text-left" disabled={pending} onClick={()=>open({id})}>
  <strong className="block">{v["Task Description"]}</strong>
- <span className="text-primary">{v.Status}</span> · {v.Priority} priority
+ <span className="pm-status">{v.Status}</span> · {v.Priority} priority
  <p>{v["Assigned Email"]||"Unassigned"} · {v.Deadline||"No deadline"}</p>
  </button>
- {edit&&<div className="mt-2 flex flex-wrap gap-2">
+ {edit&&<div className="pm-task-actions mt-2 flex flex-wrap gap-2">
  <Button variant="outline" disabled={pending} onClick={()=>open({id})}>Edit task</Button>
  <Button variant="ghost" disabled={pending} onClick={()=>add(id)}>Insert before</Button>
  {[-1,1].map(move=><Button key={move} variant="ghost" aria-label={move<0?"Move up":"Move down"} disabled={pending||!steps[i+move]} onClick={()=>void save({id,move}).catch(e=>fail(e.message))}>{move<0?<ArrowUp/>:<ArrowDown/>}</Button>)}
