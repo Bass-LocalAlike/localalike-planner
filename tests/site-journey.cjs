@@ -468,6 +468,8 @@ async function test() {
   assert.equal((await cms.GET(new Request(catalogUrl+"&id=settings:main"))).status,403)
   const catalogue=await (await cms.GET(new Request(catalogUrl+"&q=sales-draft-test"))).json()
   assert.deepEqual(catalogue.items.map(d=>d.slug),[draftOffer.slug])
+  assert.equal((await store.listDocs({kind:"trip",journeys:{[draftOffer.slug]:"join"},journey:"join",status:"Hidden",region:draftOffer.region})).total,1)
+  assert.equal((await store.listDocs({kind:"trip",journeys:{},journey:"private"})).total,0)
   const visibleOffer=async()=> (await store.publicSite()).site.trips.filter(t=>t.slug===draftOffer.slug)
   assert.equal((await visibleOffer()).length,0)
   stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})

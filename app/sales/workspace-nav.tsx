@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Map, CalendarDays, Inbox, FileText, TicketsPlane } from "lucide-react";
 import "./workspace-nav.css";
@@ -56,7 +57,7 @@ export function SalesNav({
     if (groups) {
       params.set("catalog", "groups");
       const query = new URLSearchParams(location.search);
-      for (const key of ["q", "status", "page"])
+      for (const key of ["q", "status", "page", "region", "rates"])
         if (query.has(key)) params.set(key, query.get(key)!);
     }
     remember(params.toString());
@@ -71,7 +72,7 @@ export function SalesNav({
       {sections
         .filter(([id]) => allowed(id))
         .map(([id, label, path, Icon]) => (
-          <a
+          <Link prefetch={false}
             key={id}
             href={
               id === "Tour Programs" && catalog ? path + "?" + catalog : path
@@ -98,7 +99,7 @@ export function SalesNav({
           >
             <Icon size={16} aria-hidden="true" />
             {label}
-          </a>
+          </Link>
         ))}
     </nav>
   );

@@ -47,6 +47,7 @@ import CompanyWorkspace from './company/company-workspace';
 import {moduleForPage} from '@/lib/company/modules';
 import WorkforcePage from "./workforce/workforce-page";
 import WorkspaceOpening from "./workspace-opening";
+import {useSalesAccess} from "./sales/access-context";
 import {readWorkspaceAccess} from "@/lib/workspace-access";
 import {STRUCTURE_PAGES,isStructurePage} from './navigation/company-structure';
 import StructureWorkspace from './navigation/structure-workspace';
@@ -114,7 +115,8 @@ const MONTH_ORDER=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","
 // The app opens on My Tasks. The 3D AI Office is one click away and is only built when opened.
 export default function Home({initialPage="My Tasks",children}:{initialPage?:ActivePage;children?:React.ReactNode}){
  const [editorProjects,setEditorProjects]=useState<string[]>([]);
- const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(null),[role,setRole]=useState<SiteRole>("custom"),[permissions,setPermissions]=useState<PermissionMap>(permissionsFor("custom")),[accessReady,setAccessReady]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false);
+ const seed=useSalesAccess();
+ const [items,setItems]=useState(initialContent),[selected,setSelected]=useState<ContentItem|null>(null),[creatingContent,setCreatingContent]=useState(false),[performanceItem,setPerformanceItemState]=useState<ContentItem|null>(null),[performanceLoading,setPerformanceLoading]=useState(false),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[monthFilter,setMonthFilter]=useState(new Date().toLocaleDateString("en-US",{month:"short",timeZone:"Asia/Bangkok"})),[mobileNav,setMobileNav]=useState(false),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[syncing,setSyncing]=useState(false),[activePage,setActivePage]=useState<ActivePage>(initialPage),[currentUser,setCurrentUser]=useState<CurrentUser|null>(seed?.user??null),[role,setRole]=useState<SiteRole>(seed?.role??"custom"),[permissions,setPermissions]=useState<PermissionMap>(seed?.permissions??permissionsFor("custom")),[accessReady,setAccessReady]=useState(!!seed),[notificationsOpen,setNotificationsOpen]=useState(false);
  // A page chosen from the menu fades in, so the change reads as a page opening rather than a jump.
  useEffect(()=>{document.querySelector('.company-shell .workspace')?.animate?.([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});},[activePage]);
  const [accessFailed,setAccessFailed]=useState(false);

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import {futurePages} from "../navigation/company-menu";
+import SalesShell from "../sales/sales-shell";
 import Dashboard from "../page";
 
 const sections = {
@@ -63,5 +64,6 @@ export default async function DashboardSection({
   if(section==="product-inventory")redirect("/local-aroi-products?view=inventory");
   const initialPage = sections[section as keyof typeof sections] || futurePages.find(([,path])=>path==="/"+section)?.[0];
   if (!initialPage) notFound();
+  if(["pipeline","bookings","quotations"].includes(section))return <SalesShell initialPage={initialPage}/>;
   return <Dashboard initialPage={initialPage} />;
 }

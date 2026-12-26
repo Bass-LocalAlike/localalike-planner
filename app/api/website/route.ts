@@ -1,3 +1,4 @@
+import {tripTypes} from "@/lib/projects/trip-links-store";
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
@@ -39,8 +40,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ doc }, { headers });
     }
     if (catalog) {
-      const {items,total,page}=await listDocs({kind:"trip",q:query.get("q")||"",page:Number(query.get("page"))||0});
-      return NextResponse.json({items,total,page},{headers});
+      const types=await tripTypes();
+      const {items,total,page,regions}=await listDocs({kind:"trip",journeys:types,journey:query.get("journey")||"",region:query.get("region")||"",status:query.get("status")||"",q:query.get("q")||"",page:Number(query.get("page"))||0});
+      const journeys=Object.fromEntries(items.map(i=>[i.slug,types[i.slug]||"unclassified"]));
+      return NextResponse.json({items,total,page,regions,journeys},{headers});
     }
     const [list, pipeline, chatsWaiting] = await Promise.all([
       listDocs({ kind: query.get("kind") || "", q: query.get("q") || "", source: query.get("source") || "", status: query.get("status") || "", page: Number(query.get("page")) || 0 }),
