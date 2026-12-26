@@ -2,11 +2,11 @@ import {runsOn} from "./group-price";
 import {contractPrice,retailRate,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";
-export type Variant = { label: string; bands: string[]; prices: number[] };
+export type Variant = { label: string; bands: string[]; prices: number[]; retailSatang?:number[] };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
-> & import("./group-price").Availability & { bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
+> & import("./group-price").Availability & { defaultMarkup?:number; bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
 /** Whether a program has confirmed rates. A draft made from a website trip has none: its rates are held until confirmed. */
 export const rated = (p: Pick<Program, "variants">) =>
   p.variants.some((v) => v.prices.some((x) => x > 0));
@@ -51,7 +51,7 @@ export function retail(p: Program & {classification?:string}): Trip {
   const variants = p.variants.map((v) => ({
     label: v.label,
     bands: v.bands,
-    prices: v.prices.map(retailRate),
+    prices: v.prices.map((net,j)=>v.retailSatang?.[j] ? v.retailSatang[j]/100 : retailRate(net)),
   }));
   return {
     ...(p.pricing?{pricing:p.pricing}:{}),

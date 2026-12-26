@@ -128,12 +128,22 @@ async function save(f: FormData) {
   }
   if (a.owner) {
     if(f.has("pricing")) record.pricing=validatePolicy(JSON.parse(String(f.get("pricing"))),10000);
+    if(f.has("defaultMarkup")){
+      const markup=Number(f.get("defaultMarkup"));
+      if(!Number.isFinite(markup)||markup<0||markup>10000)throw Error("Invalid markup");
+      record.defaultMarkup=markup;
+    }
     for (const [i, v] of record.variants.entries()) {
       v.prices = v.prices.map((_, j) => {
         const price = Number(f.get("net-" + i + "-" + j));
         if (!Number.isSafeInteger(price) || price < 1 || price > 500000)
           throw Error("Check contract prices");
         return price;
+      });
+      if(f.has("defaultMarkup"))v.retailSatang=v.prices.map((net,j)=>{
+        const retail=Number(f.get("retail-"+i+"-"+j));
+        if(!Number.isSafeInteger(retail)||retail<net*100||retail>net*10100)throw Error("Check retail price");
+        return retail;
       });
     }
     record.place = String(f.get("place") || "")
@@ -332,7 +342,7 @@ export default async function Library({
               <p className="text-sm text-muted-foreground">Use instant payment only for guaranteed dates. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
           </details>
-            <RateSheet variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
+            <RateSheet defaultMarkup={a.owner?t.defaultMarkup:undefined} variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
             <div className="program-details space-y-3">
             <input type="hidden" name="slug" value={t.slug} />
             <input type="hidden" name="revision" value={t.revision} />

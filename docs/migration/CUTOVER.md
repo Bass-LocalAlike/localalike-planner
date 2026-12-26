@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Editable group rates
+
+Owner edits store retailSatang per band in the program JSON. Absent overrides retain the original 20% calculation. Website and checkout read the same rates. No booking migration. Before reverting to a build without override support, check for custom rates as older builds ignore them.
+
 ## Standard trip reporting calendar
 
 Standard trips use a calendar restricted to program dates and recorded history. Other types keep the date list. No schema change. Previous Worker d448762a-9eb2-4de1-b142-22db19fa65e3.

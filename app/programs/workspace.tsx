@@ -5,14 +5,12 @@ import {useRouter} from "next/navigation";
 import {TripForm,blank} from "../website/website-manager";
 import type {Trip} from "@/lib/website/model";
 import {useState,type ReactNode} from "react";
-import {CalendarDays, MapPin, List, GanttChart} from "lucide-react";
+import {Info, Route, Tags, Ticket, ListChecks, Handshake, Megaphone, ChartColumn, CalendarDays, MapPin, List, GanttChart} from "lucide-react";
 import RecordPopup,{RecordPopupHeader} from "@/app/studio/record-popup";
 import {DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 import {TripOperations} from "@/app/website/trip-departures";
 import {ProgramWork} from "./program-panels"; import WebsiteBookings from "../website/website-bookings";
-import "@fontsource-variable/manrope/index.css";
-import "@fontsource/poppins/latin-400.css";
 import "./workspace.css";
 import "./program-design.css";
 
@@ -33,6 +31,7 @@ export function ProgramRecord(p:ProgramProps){
  const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":p.panel==="Tasks"&&!p.trip?.fresh?"Tasks":"Overview"),[dirty,setDirty]=useState(false);
  const [trip,update]=useState(()=>p.trip?.fresh?blank("trip") as Trip:p.trip?.data);
  const [saving,busy]=useState(false),[error,fail]=useState("");
+ const icons:Record<string,typeof Info>={Overview:Info,Itinerary:Route,Pricing:Tags,Departures:CalendarDays,Bookings:Ticket,Tasks:ListChecks,Partners:Handshake,Marketing:Megaphone,Performance:ChartColumn};
  const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.partners?["Partners"]:[]),...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
  const leave=()=>!saving&&(!dirty||confirm("Discard unsaved program changes?"));
  const close=()=>{if(leave())router.replace("/programs",{scroll:false})};
@@ -49,7 +48,7 @@ export function ProgramRecord(p:ProgramProps){
  }
  return <Frame title={p.trip?p.title:<textarea rows={1} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur()}}} className="pm-title" aria-label="Program name" maxLength={180} form="program-edit" name="title" required readOnly={!p.rename} defaultValue={p.title} onChange={()=>setDirty(true)}/> } detail={[p.place,p.state,p.methods].filter(Boolean).join(" · ")} close={close}>
  {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
- <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={e=>{const body=e.currentTarget.closest("nav")?.nextElementSibling;body?.scrollTo(0,0);if(t==="Departures")body?.querySelector("details.pm-availability")?.setAttribute("open","");setTab(t)}}>{t}</button>)}</nav>
+ <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=>{const Icon=icons[t];return <button key={t} aria-pressed={t===tab} onClick={e=>{const body=e.currentTarget.closest("nav")?.nextElementSibling;body?.scrollTo(0,0);if(t==="Departures")body?.querySelector("details.pm-availability")?.setAttribute("open","");setTab(t)}}><Icon size={16} aria-hidden/>{t}</button>})}</nav>
  <div className="trip-scroll pm-body" data-section={tab}>
  {tab==="Overview"&&p.overview}
  {tab==="Overview"&&trip&&p.trip&&!p.trip.fresh&&<section className="pm-cover">
