@@ -1,5 +1,12 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales catalogue · 26 December 2026
+
+PR #606 main 58fb931 deployed 13:26 UTC to localalike-planner-web at 100% version 9c2cee04-d6ae-4e28-9fb8-42a062547a21. Rollback 50933530-a36e-4cd5-a05d-d52bc431ea3d. Identical runtime and 26 bindings.
+Sales /programs directly manages website_content trips. Sales editors can prepare hidden drafts. Existing website permissions govern live changes. Group contracts stay in tour_programs at /programs?catalog=groups and generate their own retail listings. Related offers keep separate prices and dates. Existing reporting links retained. No manual mapping or copying required.
+Cloudflare checks, GitHub CI, isolated publication tests and all three journeys including both Join paths passed with simulated payments. Live editor and public date controls verified read-only. Counts unchanged for 15 trips and 32 group programs. Compared 10 departures, 13 reporting links, 3 seat switches and 15 order summaries unchanged. Seven draft dates remain closed.
+
+
 ## Trip Manager in Planner · 26 December 2026
 
 PR #604 main 5208c15 deployed at 13:05 UTC to localalike-planner-web, 100% version 50933530-a36e-4cd5-a05d-d52bc431ea3d. Previous version for rollback 30fabafa-6670-40de-a865-b9a159325a7b.
