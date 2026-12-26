@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import {ChevronRight,ChevronLeft} from "@/components/ui/chevron";
 import {SalesNav,useSalesFilter} from "../sales/workspace-nav";
 import {useRouter} from "next/navigation";
@@ -11,7 +10,7 @@ import RecordPopup,{RecordPopupHeader} from "@/app/studio/record-popup";
 import {DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 import {TripOperations} from "@/app/website/trip-departures";
-import {openAssignWork} from "@/app/assignments/assign-work-popup";
+import {ProgramWork} from "./program-panels"; import WebsiteBookings from "../website/website-bookings";
 import "./workspace.css";
 
 type Day={slug:string;date:string;deadline:string;stage:string;decision:string};
@@ -20,17 +19,18 @@ const format=(s:string)=>s?new Date(s+"T12:00:00Z").toLocaleDateString("en-GB",{
 export function TripBar({sales,dates=false,account,groups=false}:{sales:boolean;dates?:boolean;account:string;groups?:boolean}){
  return <SalesNav account={account} page={dates?"Join Tour":"Tour Programs"} groups={groups} allowed={id=>id==="Tour Programs"||sales}/>
 }
-function Frame({title,detail,close,children}:{title:string;detail:string;close:()=>void;children:ReactNode}){
+function Frame({title,detail,close,children}:{title:ReactNode;detail:string;close:()=>void;children:ReactNode}){
  return <RecordPopup className="trip-dialog" onClose={close}><RecordPopupHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{detail}</DialogDescription></RecordPopupHeader>{children}</RecordPopup>
 }
 type TripDraft={data?:Trip;revision:number;edit:boolean;publish:boolean;fresh:boolean};
-type ProgramProps={slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
+type ProgramProps={projectIds:string[];rename?:boolean;partners?:ReactNode;slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
 export function ProgramRecord(p:ProgramProps){
  const router=useRouter();
+ const [order,pick]=useState<string>();
  const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":"Overview"),[dirty,setDirty]=useState(false);
  const [trip,update]=useState(()=>p.trip?.fresh?blank("trip") as Trip:p.trip?.data);
  const [saving,busy]=useState(false),[error,fail]=useState("");
- const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
+ const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.partners?["Partners"]:[]),...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
  const leave=()=>!saving&&(!dirty||confirm("Discard unsaved program changes?"));
  const close=()=>{if(leave())router.replace("/programs",{scroll:false})};
  async function saveTrip(){
@@ -44,9 +44,9 @@ export function ProgramRecord(p:ProgramProps){
 
   }catch(e){fail(e instanceof Error?e.message:"Save failed");busy(false)}
  }
- return <Frame title={p.title} detail={[p.place,p.state,p.methods].filter(Boolean).join(" · ")} close={close}>
+ return <Frame title={p.trip?p.title:<textarea rows={1} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur()}}} className="pm-title" aria-label="Program name" maxLength={180} form="program-edit" name="title" required readOnly={!p.rename} defaultValue={p.title} onChange={()=>setDirty(true)}/> } detail={[p.place,p.state,p.methods].filter(Boolean).join(" · ")} close={close}>
  {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
- <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+ <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={e=>{const body=e.currentTarget.closest("nav")?.nextElementSibling;body?.scrollTo(0,0);if(t==="Departures")body?.querySelector("details.pm-availability")?.setAttribute("open","");setTab(t)}}>{t}</button>)}</nav>
  <div className="trip-scroll">
  {tab==="Overview"&&p.overview}
  {trip&&p.trip&&<div className="website-manager program-trip" hidden={!["Overview","Itinerary","Pricing"].includes(tab)}>
@@ -54,16 +54,17 @@ export function ProgramRecord(p:ProgramProps){
  <div className="rate-actions">{error&&<p role="alert">{error}</p>}
  {!p.trip.fresh&&p.trip.data?.published&&<a href={"/site/trips/p/"+p.slug} target="_blank" rel="noreferrer">View trip ↗</a>}
  {p.trip.edit?<Button disabled={saving||!dirty} onClick={saveTrip}>{saving?"Saving…":"Save program"}</Button>:<p>View only</p>}</div></div>}
- <div className="program-form" data-tab={tab} hidden={tab!=="Itinerary"&&tab!=="Pricing"} onChange={()=>setDirty(true)}>{p.children}</div>
+ <div className="program-form" data-tab={tab} hidden={!["Itinerary","Pricing","Departures"].includes(tab)||!!trip} onChange={()=>setDirty(true)}>{p.children}</div>
  {tab==="Departures"&&p.trip&&<TripOperations sales slug={p.slug} title={p.title}/> }
- {tab==="Departures"&&!p.trip&&<>{p.dates.map(d=><Link prefetch={false} className="trip-line" key={d.slug+d.date} href={dateUrl(d)}>{format(d.date)} · {d.stage} · Booking closes {format(d.deadline)} ↗</Link>)}{!p.dates.length&&<p>No departures linked to this program.</p>}<Link prefetch={false} className="trip-line" href="/programs/departures">Manage departures →</Link></>}
- {tab==="Bookings"&&<>{p.orders?.map(o=><Link prefetch={false} className="trip-line" key={o.id} href={"/bookings?order="+encodeURIComponent(o.id)}>{format(o.travel_date)} · {o.quantity} guests · {o.payment} · {o.id} ↗</Link>)}{!p.orders?.length&&<p>No linked website bookings.</p>}</>}
- {tab==="Tasks"&&<div className="trip-controls"><Button onClick={()=>openAssignWork({title:p.title,...(p.sales?{source:{system:"Sales & Operations",kind:"Tour program",id:p.slug}}:{})})}>Assign work</Button><Link prefetch={false} href="/my-tasks">My tasks ↗</Link><Link prefetch={false} href="/my-approvals">Approvals ↗</Link></div>}
- {tab==="Marketing"&&<><Link prefetch={false} className="trip-line" href="/studio?departures=1">Open Studio calendar ↗</Link>{p.dates.map(d=><Link prefetch={false} className="trip-line" key={d.slug+d.date} href={"/studio?"+new URLSearchParams({departures:"1",tour:d.slug,departure:d.date})}>Studio · {format(d.date)} ↗</Link>)}{p.trips.map(s=><a key={s} className="trip-line" href={"/site/trips/p/"+s} target="_blank" rel="noreferrer">{s} ↗</a>)}</>}
+ {tab==="Departures"&&!p.trip&&p.trips.slice(1).map(slug=><TripOperations key={slug} sales slug={slug} title={slug.replaceAll("-"," ")}/>)}
+ {tab==="Bookings"&&<><h3 className="pm-heading">Bookings · {p.orders?.length}</h3>{p.orders?.map(o=><button type="button" className="trip-line w-full" key={o.id} onClick={()=>pick(o.id)}><b>{format(o.travel_date)}</b><span>{o.quantity} guests</span><span>{o.payment}</span><span>{o.id}</span><ChevronRight/></button>)}{!p.orders?.length&&<p className="pm-empty">Website bookings will appear here when a guest books this program.</p>}
+ {order&&<WebsiteBookings sales popupOnly order={order} onClose={()=>pick(undefined)}/>}</>}
+ {p.partners&&<div hidden={tab!=="Partners"}>{p.partners}</div>}
+ {dirty&&p.rename&&!["Itinerary","Pricing","Departures"].includes(tab)&&<div className="rate-actions"><Button form="program-edit" type="submit">Save program</Button></div>}
+ {(tab==="Tasks"||tab==="Marketing")&&<ProgramWork projects={p.projectIds} studio={p.studio} slug={p.slug} title={p.title} sales={p.sales} marketing={tab==="Marketing"}/>}
  {tab==="Performance"&&p.performance}
  </div></Frame>
 }
-const dateUrl=(d:Day)=>"/programs/departures?"+new URLSearchParams({trip:d.slug,date:d.date});
 type Tour={slug:string;title:string;join:boolean};
 export function DepartureWorkspace({trips,dates,today,trip,date,account}:{account:string;trips:Tour[];dates:Day[];today:string;trip?:string;date?:string}){
  const [active,setActive]=useState(trip||""),[selected,select]=useState(date||""),[view,setView]=useSalesFilter(account+":view","List"),[q,search]=useSalesFilter(account+":tripSearch",""),[stage,filter]=useSalesFilter(account+":stage","");

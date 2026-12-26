@@ -17,7 +17,7 @@ export const SOURCE_TYPES=[['Marketing','Project','Project, tour or exhibition']
 export const deptLabel=(id:string)=>ACCEPTANCE_DEPARTMENTS.find(d=>d.id===id)?.label||id;
 type Priority='Low'|'Normal'|'High'|'Urgent';
 type Form={type:string;department:Department|'';title:string;details:string;fields:Record<string,string>;sourceKind:string;sourceId:string;requestedDate:string;priority:Priority;recipient:string;background:string;requester:string;review:boolean;reviewer:string;followup?:FollowupSchedule;confidential:boolean};
-export type ComposeStart={draft?:ViewRequest;again?:ViewRequest;department?:Department;source?:{system:string;kind:string;id:string};title?:string};
+export type ComposeStart={contentBrief?:string;draft?:ViewRequest;again?:ViewRequest;department?:Department;source?:{system:string;kind:string;id:string};title?:string};
 type Template={name:string;form:Partial<Form>};
 const blank=(actor:string):Form=>({type:'',department:'',title:'',details:'',fields:{},sourceKind:'',sourceId:'',requestedDate:'',priority:'Normal',recipient:'',background:'',requester:'self',review:false,reviewer:actor,confidential:false});
 function fromRequest(r:ViewRequest,actor:string,again=false):Form{
@@ -32,7 +32,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
  const draft=start.draft,recoveryKey='la-request-compose:'+actorEmail+':'+(draft?.id||'new'),templatesKey='la-request-templates:'+actorEmail;
  const initial=useMemo<Form>(()=>{
   if(draft)return fromRequest(draft,actorEmail);if(start.again)return fromRequest(start.again,actorEmail,true);
-  const f=blank(actorEmail);if(start.department)f.department=start.department;if(start.source){f.sourceKind=start.source.system+'|'+start.source.kind;f.sourceId=start.source.id;}if(start.title)f.title=start.title;return f;
+  const f=blank(actorEmail);if(start.department)f.department=start.department;if(start.source){f.sourceKind=start.source.system+'|'+start.source.kind;f.sourceId=start.source.id;}if(start.title)f.title=start.title;if(start.contentBrief){f.type="content";f.details=start.contentBrief;}return f;
  },[]);// eslint-disable-line react-hooks/exhaustive-deps
  const [form,setForm]=useState<Form>(initial),[recovered,setRecovered]=useState(false),[files,setFiles]=useState<File[]>([]),[fileError,setFileError]=useState(''),[canUpload,setCanUpload]=useState<boolean|null>(null),[tab,setTab]=useState<'request'|'files'|'more'>('request'),[busy,setBusy]=useState<''|'draft'|'send'>(''),[error,setError]=useState(''),[confirmClose,setConfirmClose]=useState(false),[templates,setTemplates]=useState<Template[]>([]),[drag,setDrag]=useState(false);
  const saved=useRef<{id:string;revision:number;stored:string}|null>(draft?{id:draft.id,revision:draft.revision,stored:JSON.stringify(fromRequest(draft,actorEmail))}:null),composeId=useRef(draft?.id||newId()),steps=useRef<Record<string,SaveBody>>({}),lastTemplate=useRef(requestType(initial.type)?.template||''),deptTouched=useRef(!!initial.department),fileInput=useRef<HTMLInputElement>(null),cameraInput=useRef<HTMLInputElement>(null);
