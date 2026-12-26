@@ -1,5 +1,14 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales owns Join Tour departures · 26 December 2026
+
+PR #602, main `a4992b2`, Worker `30fabafa-6670-40de-a865-b9a159325a7b` at 100% from 12:43 UTC. Rollback version `409987e3-0532-49f0-95e4-371b3311078e`. All 26 bindings and runtime settings matched.
+
+- Sales → Trip Manager → Join tour departures (`/programs/departures`) manages dates, capacity and deadlines. Studio reads dates through the restricted calendar endpoint. Historical project references remain for compatibility. New departures get independent IDs. Do not recreate Marketing projects or bulk-cancel work from legacy tour rows.
+- Checks passed locally and on GitHub. Synthetic tests covered Standard, Join via interest and direct booking, and Private. Production read-only checks confirmed the menu, Studio dates, blocked activation without capacity, and 56 clean cancellations. The earlier cancellation totals exclude legacy tours going forward.
+- Compared the same 10 departures, 13 program links, 3 live-seat switches and 15 order summaries before and after. All seven draft dates stayed closed on the public trip pages. Keep Doi Tung, capacity decisions and the two pending payment exceptions on hold. No data migration or payment changes.
+
+
 ## Releases · 26 December 2026
 
 The same procedure as below: candidate staged at 0%, compared with live, then promoted. No DNS, binding, secret or access change.
