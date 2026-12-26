@@ -197,19 +197,21 @@ export function TripTypeReview() {
 /** Stage 4: a dry run of bringing existing trips onto the model, then one Apply that writes only the decided trip types. */
 function MigrationReview() {
   const [plan, setPlan] = useState<Plan | null>(null), [busy, setBusy] = useState(false), [written, setWritten] = useState<number | null>(null);
+  // Trips left unticked are not saved: a decided trip can stay without a type.
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
   async function run(apply: boolean) {
     setBusy(true);
-    try { const result = await post<{ written: unknown[]; plan: Plan }>({ action: "migration", apply }); setPlan(result.plan); if (apply) { setWritten(result.written.length); toast.success(`Saved ${result.written.length} trip type${result.written.length === 1 ? "" : "s"}.`); } }
+    try { const result = await post<{ written: unknown[]; plan: Plan }>(apply ? { action: "migration", apply, only: chosen.map((step) => step.slug) } : { action: "migration", apply }); setPlan(result.plan); if (apply) { setWritten(result.written.length); toast.success(`Saved ${result.written.length} trip type${result.written.length === 1 ? "" : "s"}.`); } }
     catch (e) { toast.error(e instanceof Error ? e.message : "Could not review the migration."); } finally { setBusy(false); }
   }
-  const toSet = plan?.types.filter((step) => step.action === "set") || [];
+  const toSet = plan?.types.filter((step) => step.action === "set") || [], chosen = toSet.filter((step) => !skipped.has(step.slug));
   return <details className="td-switches" onToggle={(event) => { if ((event.currentTarget as HTMLDetailsElement).open && !plan && !busy) void run(false); }}>
     <summary>Bring existing trips onto Projects</summary>
-    <p className="wm-hint">A dry run: nothing changes until you press Apply, and Apply only saves the trip types chosen on 24 December 2026 for trips with no confirmed type. The rest is a to-do list.</p>
+    <p className="wm-hint">A dry run: nothing changes until you press Apply, and Apply only saves the ticked trips, as the types chosen on 24 December 2026, for trips with no confirmed type. Untick a trip to leave it without a type. The rest is a to-do list.</p>
     {!plan && <p className="wm-hint">{busy ? "Checking…" : "Open to check."}</p>}
     {plan && <div className="td-plan">
       <h4>Trip types</h4>
-      {toSet.length ? <ul>{toSet.map((step) => <li key={step.slug}><span>{step.title}</span><small>will be saved as {TRIP_TYPE_LABEL[step.proposed!]}</small></li>)}</ul> : <p className="wm-hint">{written !== null ? "Saved. " : ""}Nothing to save: every decided trip already has a type.</p>}
+      {toSet.length ? <ul>{toSet.map((step) => <li key={step.slug}><label><input type="checkbox" checked={!skipped.has(step.slug)} disabled={busy} aria-label={"Save " + step.title + " as " + TRIP_TYPE_LABEL[step.proposed!]} onChange={(event) => setSkipped((now) => { const next = new Set(now); if (event.target.checked) next.delete(step.slug); else next.add(step.slug); return next; })} /> <span>{step.title}</span></label><small>{skipped.has(step.slug) ? "left without a type" : "will be saved as " + TRIP_TYPE_LABEL[step.proposed!]}</small></li>)}</ul> : <p className="wm-hint">{written !== null ? "Saved. " : ""}Nothing to save: every decided trip already has a type.</p>}
       {plan.types.filter((step) => step.action === "differs").map((step) => <p key={step.slug} className="td-warn">{step.title}: confirmed as {TRIP_TYPE_LABEL[step.current!]}, decided as {TRIP_TYPE_LABEL[step.proposed!]}. Kept as {TRIP_TYPE_LABEL[step.current!]}.</p>)}
       {plan.types.some((step) => step.action === "not_decided") && <p className="wm-hint">No type decided yet: {plan.types.filter((step) => step.action === "not_decided").map((step) => step.title).join(", ")}. Set these in each trip.</p>}
       <h4>Join Tour Projects without a trip</h4>
@@ -218,7 +220,7 @@ function MigrationReview() {
       {plan.ordersWithoutDeparture.length ? <ul>{plan.ordersWithoutDeparture.map((o) => <li key={o.tripSlug + o.date}><span>{o.title} · {day(o.date)}</span><small>{o.orders} booking{o.orders === 1 ? "" : "s"}, {o.travellers} travellers · add this date in the trip</small></li>)}</ul> : <p className="wm-hint">None.</p>}
       <h4>Dates in join tour options that are not departures</h4>
       {plan.optionDates.length ? <ul>{plan.optionDates.map((o) => <li key={o.tripSlug}><span>{o.title}</span><small>{o.dates.map(day).join(", ")} · add them with Add date</small></li>)}</ul> : <p className="wm-hint">None.</p>}
-      <div className="td-actions"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(false)}>Check again</Button>{toSet.length > 0 && <Button type="button" size="sm" disabled={busy} onClick={() => void run(true)}>Apply: save {toSet.length} trip type{toSet.length === 1 ? "" : "s"}</Button>}</div>
+      <div className="td-actions"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(false)}>Check again</Button>{toSet.length > 0 && <Button type="button" size="sm" disabled={busy || !chosen.length} onClick={() => void run(true)}>Apply: save {chosen.length} trip type{chosen.length === 1 ? "" : "s"}</Button>}</div>
     </div>}
   </details>;
 }

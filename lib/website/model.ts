@@ -1,6 +1,7 @@
 // Content model for the public Local Alike website. Pure functions only (no storage, no env)
 // so the public renderer, the Planner editor and tests can all share it.
 import { BASE_CODES, EXTRA_CODES } from "./language-names";
+import { optionStartDay } from "./option-dates";
 import seedJson from "./seed.json";
 import { ATTRACTION_SEED } from "./attraction-seed";
 import { CATEGORIES } from "./attractions";
@@ -317,12 +318,9 @@ export function assembleSite(docs: { kind: DocKind; data: DocData }[], includeDr
 export const seedSite = () => assembleSite(seedDocs());
 
 // ---------- departures ----------
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-/** Reads the first day out of labels such as "25 December 2026" or "5-7 January 2027". */
+/** The start day of labels such as "25 December 2026" or "5-7 January 2027" ("" when it is not a real date). */
 export function optionDate(label: string) {
-  const match = /(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\s+([A-Za-z]+)\s+(\d{4})/.exec(label), month = match ? MONTHS.indexOf(match[2].toLowerCase()) : -1;
-  if (!match || month < 0) return "";
-  return `${match[3]}-${String(month + 1).padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+  return optionStartDay(label) || "";
 }
 /** The next departure of each trip, with how many later dates it has, so one trip never fills the list. */
 export function upcomingDepartures(trips: Trip[], today: string, limit = 4) {

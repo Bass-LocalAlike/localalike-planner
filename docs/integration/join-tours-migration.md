@@ -37,7 +37,7 @@ These rows are **proposals only**, matched from the titles and dates the user ga
 
 ## Migration path (existing tools first)
 
-1. Apply the 24 Dec trip types: Website › Trips › "Bring existing trips onto Projects" › Apply. This is audited and never overwrites.
+1. Apply the 24 Dec trip types: Website › Trips › "Bring existing trips onto Projects" › tick the approved trips › Apply. This is audited and never overwrites, and an unticked trip keeps no type (Doi Tung stays unticked per the 26 Dec approval).
 2. Run the same dry run. It lists "Join Tour Projects without a trip" from the Studio sheet. Link each one from its Departure panel; that writes `project_trip_links` (type join, slug and date) with the actor.
 3. Set the seats and booking deadline on each departure (`project_departures`).
 4. Only then: add the Studio departure overlay, the filters and "Related experiences"; archive the per-departure Marketing projects (marked migrated, never deleted); remove the Join Tours project category.

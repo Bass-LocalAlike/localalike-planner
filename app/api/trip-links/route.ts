@@ -7,7 +7,7 @@ import { goSuggestion, suggestTripType, TripLinkError, validProjectId, validTrip
 import { addDeparture, departuresForTrip, linkFor, setTripType, tripTypes, unlinkProject, updateDeparture } from "@/lib/projects/trip-links-store";
 import { autoSettings, projectTypeChoices, saveAutoSetting } from "@/lib/projects/trip-auto";
 import { callStudio } from "@/lib/studio/server";
-import { applyMigration, migrationPlan } from "@/lib/projects/trip-migration";
+import { applyMigration, migrationPlan, selection } from "@/lib/projects/trip-migration";
 import { liveSeatsOn, setLiveSeats } from "@/lib/projects/trip-live-seats";
 
 // Trips and their Projects, for the trip editor (Website → Trips) and the Project popup. Departures are
@@ -102,7 +102,13 @@ export async function POST(request: Request) {
         // Stage 4: always shows the plan; writes only with apply:true. Organisation project edit access only.
         if (!(await pageAccess(actor, "workspace.projects")).edit) return refuse("Organisation project edit access is needed to review the migration.");
         const all = (await readDocs()).filter((doc) => doc.kind === "trip").map((doc) => doc.data as Trip), studio = (b: Record<string, unknown>) => callStudio(b, 1);
-        return NextResponse.json(body.apply === true ? await applyMigration(all, studio, today(), actor) : { written: [], plan: await migrationPlan(all, studio, today()) }, { headers });
+        if (body.apply === true) {
+          // Apply saves only the trips staff ticked, so a decided trip can be left without a type.
+          const only = selection(body.only);
+          if (!only || !only.length) return NextResponse.json({ error: "Tick the trips to save." }, { status: 400, headers });
+          return NextResponse.json(await applyMigration(all, studio, today(), actor, only), { headers });
+        }
+        return NextResponse.json({ written: [], plan: await migrationPlan(all, studio, today()) }, { headers });
       }
       case "unlink":
         if (!who.editDepartures) return refuse("Join tour edit access is needed to unlink a Project.");

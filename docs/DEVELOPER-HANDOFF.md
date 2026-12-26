@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Option dates use the start day; Apply saves ticked trips only · 26 December 2026
+
+- `lib/website/option-dates.ts` `optionStartDay` is the one reader of a dated option label. Checkout (`model.ts` `optionDate`) and the migration review (`trip-migration.ts` `optionDay`) both call it. A range ("9-11 January 2027", "30 January - 1 February 2027") is its **start** day. Labels that are not real calendar dates, or ranges that end before they start, give nothing. Before this, the migration review suggested the range's last day (11 Jan) while bookings were on the first (9 Jan).
+- "Bring existing trips onto Projects" shows a tick box for each trip it would save. Apply sends `only: [slugs]`, and the route refuses an Apply with nothing ticked (400). A trip left unticked keeps no type and is offered again next time. Bass's 26 Dec approval leaves Doi Tung Stargazing unticked.
+- Tests: `tests/option-dates.mjs` covers every live label, other range forms, single dates and invalid dates. `tests/trip-migration.cjs` covers range suggestions, the selective Apply and the screen wiring.
+
 ## Program ↔ website trip link · 26 December 2026
 
 - Until this change nothing mapped programs to trips. The 30 library programs (`tour_programs`) and the 15 website trips (`website_content` `trip:<slug>`) share no slug, and `project_trip_links` connects Projects to website trips, not to programs.
