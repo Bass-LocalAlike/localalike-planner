@@ -17,7 +17,7 @@ The tables that already exist, and the identifiers every module uses. No reporti
 
 ## Gaps (each needs its owner, nothing is built yet)
 
-1. **Attribution.** No `link_slug` or UTM on `website_requests` or `website_orders`. Marketing adds nullable columns; Booking & Ops writes them at checkout.
+1. **Attribution.** `website_requests.attribution` and `website_orders.attribution` hold the booking-page touch: compact JSON `{source, medium?, campaign?, content?, term?}` read from the utm labels on the page the form was sent from (same-site Referer only), or `""` when there were none. The payment checkout carries it through Google sign-in; a booking paid from a request copies the request's value; bookings the team records by hand stay `""`. No new cookie or browser storage: first touch and last non-direct touch across visits are not captured until the Cookie Policy lists a campaign cookie. Labels only: no address, device, click id or personal data.
 2. **Booking line items.** Toppings and products are not separate rows. Booking & Ops and Finance must agree on these before product revenue can be reported without double counting.
 3. **Departure cost lines.** Ledger lines are per project, not per departure, and have no fixed, per-person or per-booking class. Finance owns this.
 4. **Refunds.** There is no refund state. Finance owns this.

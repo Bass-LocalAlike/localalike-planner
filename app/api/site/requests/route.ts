@@ -44,6 +44,7 @@ import { affiliateFromCookie, attributeOrder } from "@/lib/promotions/affiliates
 import { travellerSub } from "@/lib/website/traveller";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
+import { attributionFromReferer, readAttribution, storeAttribution } from "@/lib/performance/attribution";
 const profile = (req: NextRequest) => travellerId(req.cookies.get(TRAVELLER_COOKIE)?.value);
 
 const back = (p: string, notice = "", lang: string | boolean = "", view = "") => {
@@ -208,6 +209,8 @@ export async function POST(req: NextRequest) {
             optionLabel: l.guests + " travellers",
           },
           l,
+          // The booking keeps the campaign the request was sent from.
+          readAttribution(l.attribution),
         );
       } catch (e) {
         await db
@@ -299,7 +302,7 @@ export async function POST(req: NextRequest) {
     const now = Date.now();
     const added = await db
       .prepare(
-        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
+        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created,attribution) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
       )
       .bind(
         key(),
@@ -319,6 +322,8 @@ export async function POST(req: NextRequest) {
         amount,
         trip?.group ? trip.description : "",
         now,
+        // The campaign on the page the form was sent from; "" when there was none.
+        storeAttribution(attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin)),
         now - 3600000,
         p,
         customer.email,
