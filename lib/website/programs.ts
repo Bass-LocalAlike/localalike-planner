@@ -4,7 +4,10 @@ export type Variant = { label: string; bands: string[]; prices: number[] };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
-> & { variants: Variant[]; start: string; end: string };
+> & { variants: Variant[]; start: string; end: string; source?: string };
+/** Whether a program has confirmed rates. A draft made from a website trip has none: its rates are held until confirmed. */
+export const rated = (p: Pick<Program, "variants">) =>
+  p.variants.some((v) => v.prices.some((x) => x > 0));
 export const dateTH = () =>
   new Date(Date.now() + 25200000).toISOString().slice(0, 10);
 export async function partner(email: string) {
@@ -29,7 +32,8 @@ export async function programs(staff = false) {
       revision: r.revision,
       published: !!r.published,
     }))
-    .filter((p) => staff || p.end >= dateTH());
+    // The public site never lists a program without confirmed rates, even if it was marked published.
+    .filter((p) => staff || (p.end >= dateTH() && rated(p)));
 }
 export function retail(p: Program): Trip {
   const variants = p.variants.map((v) => ({
@@ -47,7 +51,7 @@ export function retail(p: Program): Trip {
     kind: "Group Tour",
     options: [],
     optionName: "",
-    priceFrom: Math.min(...variants.flatMap((v) => v.prices)),
+    priceFrom: rated(p) ? Math.min(...variants.flatMap((v) => v.prices)) : 0,
     currency: "THB",
     bookingUrl: "",
     booking: "enquiry",

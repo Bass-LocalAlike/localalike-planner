@@ -31,6 +31,11 @@
 .td-pill{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:550;background:var(--muted);color:var(--foreground)}
 .td-go{background:color-mix(in oklab,var(--primary) 14%,transparent)}
 .td-no_go{background:color-mix(in oklab,var(--destructive) 14%,transparent)}
+.td-stage-draft{background:transparent;box-shadow:inset 0 0 0 1px var(--border)}
+.td-stage-active{background:color-mix(in oklab,var(--primary) 14%,transparent)}
+.td-stage-historical{background:var(--muted);color:var(--muted-foreground)}
+.td-status{flex-wrap:wrap;gap:4px 8px}
+.td-activate{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .td-open{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:550;white-space:nowrap;color:var(--primary)}
 .td-open svg{width:14px;height:14px}
 .td-open:hover{text-decoration:underline}

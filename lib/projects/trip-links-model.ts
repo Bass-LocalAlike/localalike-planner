@@ -1,6 +1,7 @@
 // Trip types on the shared Project model. A website trip (content, keyed by slug), a Project (operations,
 // keyed by Project ID) and bookings (website_orders) are linked, never copied. This file holds the rules
 // only: no storage, no network.
+import { optionStartDay } from "../website/option-dates";
 
 export const TRIP_TYPES = ["standard", "join", "private"] as const;
 export type TripType = (typeof TRIP_TYPES)[number];
@@ -10,8 +11,17 @@ export const TRIP_TYPE_LABEL: Record<TripType, string> = { standard: "Standard t
 export const GO_STATUSES = ["open", "go", "no_go", "moved"] as const;
 export type GoStatus = (typeof GO_STATUSES)[number];
 
+/**
+ * Where a departure stands. A new departure is a draft (future date) or history (date today or earlier); it never starts
+ * active. Only an active departure can be sold against when live seats are on, or be marked as going ahead. History is
+ * a record of a past date: it is never on sale and never suggests that the trip ran.
+ */
+export const DEPARTURE_STAGES = ["draft", "active", "historical"] as const;
+export type DepartureStage = (typeof DEPARTURE_STAGES)[number];
+export const DEPARTURE_STAGE_LABEL: Record<DepartureStage, string> = { draft: "Draft · not active", active: "Active", historical: "History · past date" };
+
 export type DepartureInput = { projectId: string; tripSlug: string; date: string; seatsMax: number | null; seatsMin: number | null; deadline: string };
-export type Departure = DepartureInput & { goStatus: GoStatus; revision: number; updatedBy: string; updatedAt: string };
+export type Departure = DepartureInput & { goStatus: GoStatus; stage: DepartureStage; revision: number; updatedBy: string; updatedAt: string };
 export type OrderSeat = { payment: string; handling: string; quantity: number };
 
 export class TripLinkError extends Error {}
@@ -61,11 +71,58 @@ export function seatsFor(orders: OrderSeat[]) {
   return { paid, held };
 }
 
-/** What the departure page suggests to staff. It never decides: go and no-go stay staff decisions. */
-export function goSuggestion(departure: Pick<Departure, "seatsMin" | "deadline" | "goStatus">, paid: number, today: string): "minimum_reached" | "below_minimum_after_deadline" | "waiting" | "decided" {
+export type Suggestion = "minimum_reached" | "below_minimum_after_deadline" | "waiting" | "decided" | "minimum_missing" | "draft" | "historical";
+/**
+ * What the departure page suggests to staff. It never decides: go and no-go stay staff decisions. A draft or past
+ * departure gets no go suggestion, and a missing minimum is shown as missing, never as reached.
+ */
+export function goSuggestion(departure: Pick<Departure, "seatsMin" | "deadline" | "goStatus"> & { stage?: DepartureStage }, paid: number, today: string): Suggestion {
+  if (departure.stage === "historical") return "historical";
+  if (departure.stage === "draft") return "draft";
   if (departure.goStatus !== "open") return "decided";
-  if (departure.seatsMin === null || paid >= departure.seatsMin) return "minimum_reached";
+  if (departure.seatsMin === null) return "minimum_missing";
+  if (paid >= departure.seatsMin) return "minimum_reached";
   return today > departure.deadline ? "below_minimum_after_deadline" : "waiting";
+}
+
+/** A new departure's stage: history for a date today or earlier, otherwise a draft. Never active. */
+export const initialStage = (date: string, today: string): DepartureStage => (date <= today ? "historical" : "draft");
+
+/** The departure days a trip offers: the start day of each dated option, the same reading as checkout. */
+export function tripOptionDays(options: ReadonlyArray<{ label: string }> | undefined): string[] {
+  return [...new Set((options || []).map((option) => optionStartDay(option.label)).filter((d): d is string => !!d))].sort();
+}
+
+/** Refuses a departure for a trip that is not a confirmed join tour, or on a day that is not one of its dated options. */
+export function checkDepartureTarget(target: { type: TripType | null | undefined; optionDays: readonly string[]; date: string }) {
+  if (target.type !== "join") throw new TripLinkError("Only a trip confirmed as Join tour can have departures. Confirm the trip's type first.");
+  if (!validDay(target.date)) throw new TripLinkError("A departure needs a travel date (YYYY-MM-DD).");
+  if (!target.optionDays.includes(target.date)) {
+    throw new TripLinkError(target.optionDays.length
+      ? `That date is not one of the trip's dated options (${target.optionDays.join(", ")}). Add it to the trip first.`
+      : "This trip has no dated options. Add the date to the trip first.");
+  }
+}
+
+/** Why a departure cannot be made active yet. Empty when it can. */
+export function activationProblems(departure: Pick<Departure, "date" | "deadline" | "seatsMax" | "seatsMin" | "stage">, today: string): string[] {
+  if (departure.stage === "historical") return ["A past departure is kept as history and cannot be activated."];
+  const problems: string[] = [];
+  if (departure.date <= today) problems.push("The travel date has passed.");
+  else if (departure.deadline < today) problems.push("The booking deadline has passed.");
+  if (departure.seatsMax === null) problems.push("Set the maximum seats.");
+  if (departure.seatsMin === null) problems.push("Set the minimum to go ahead.");
+  return problems;
+}
+
+/** Settings staff should notice on a departure that is not history. */
+export function departureWarnings(departure: Pick<Departure, "date" | "deadline" | "seatsMax" | "seatsMin" | "stage">): string[] {
+  if (departure.stage === "historical") return [];
+  const warnings: string[] = [];
+  if (departure.seatsMax === null) warnings.push("No maximum seats set.");
+  if (departure.seatsMin === null) warnings.push("No minimum to go ahead set.");
+  if (departure.deadline === departure.date) warnings.push("The booking deadline is the travel date.");
+  return warnings;
 }
 
 /** Seats left to sell, or null when the departure has no maximum. Held checkouts count as taken. */

@@ -1,5 +1,57 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Departure safeguards and draft programs · 26 December 2026
+
+Bass's approval A–H of 26 Dec. The code ships the safeguards; every live configuration step stays with Codex in the Office UI.
+
+**Departure stages** (`project_departure_stages`, additive, created in `ensureTripLinks` `project_trip_links_v2`)
+- A departure is `draft`, `active` or `historical`.
+- A new departure is a draft if its date is in the future, or history if the date is today or earlier. It is never active on creation.
+- A departure with no stage row predates stages and counts as active. Production had 0 departures at release.
+- **Make active** (`updateDeparture` `stage:'active'`) needs:
+  - a future travel date;
+  - a booking deadline that has not passed;
+  - both maximum and minimum seats.
+
+  An active departure cannot have a seat number cleared. Back to draft is allowed.
+- **History** cannot be changed, activated or marked as going ahead. It can only be unlinked.
+- **Going ahead** (`goStatus:'go'`) needs an active departure.
+- `goSuggestion` returns `draft`, `historical` or `minimum_missing` instead of reporting the minimum as reached when it is not set.
+
+**Type and date checks** (route, before anything is written)
+- `checkDepartureTarget` refuses a trip that is not confirmed as `join`, so an unclassified trip like Doi Tung is refused.
+- It also refuses a date that is not the start day of one of the trip's dated options (`tripOptionDays`, the same reading as checkout).
+- The new `checkDeparture` action runs these checks before "Add date" creates a Studio Project. It also returns:
+  - any existing departure on that date;
+  - any unlinked Join Tour Project in the Project Sheet with that Departure Date.
+
+  This lets staff link the existing Project instead of creating a duplicate. If the Sheet can't be read, Add date is refused.
+
+**Live seats and checkout**
+- `bookable`, `seatCheck` and `seatLimit` count only active departures.
+- With live seats on, a draft or past departure is closed. A draft is never sold uncapped.
+- With live seats off, which is every trip at release, nothing changes: what is on sale still comes only from the trip's own options.
+
+**Screens**
+- Trip editor and Project Departure panel show:
+  - the stage;
+  - warnings for missing seats and a deadline equal to the travel date;
+  - why a draft can't be activated yet;
+  - a Make active button.
+- The Project popup offers confirmed join tours only.
+
+**Draft programs** (`lib/programs/program-drafts.ts`, /programs "New draft program from a website trip", owner only)
+- **What it copies:** the trip's title, place, itinerary, first cover image and the span of its option start days. Rates are left empty and nothing is invented.
+- **What it writes:** an unpublished `tour_programs` row, one per source trip (`record.source = trip:<slug>`). The trip itself is not changed or linked.
+- **Where an unrated program never appears:**
+  - `programs()` without staff drops it, so the public list, group tour pages, partner rates and website quotes skip it even if it is marked published;
+  - publishing it is refused;
+  - an edit saves it unpublished.
+
+**Tests**
+- `tests/trip-project-links.cjs`, `tests/trip-links-route.cjs`, `tests/trip-live-seats.cjs` and `tests/three-flow-journey.cjs` cover stages, checks and seat behaviour.
+- `tests/program-drafts.cjs` is new.
+
 ## Option dates use the start day; Apply saves ticked trips only · 26 December 2026
 
 - `lib/website/option-dates.ts` `optionStartDay` is the one reader of a dated option label. Checkout (`model.ts` `optionDate`) and the migration review (`trip-migration.ts` `optionDay`) both call it. A range ("9-11 January 2027", "30 January - 1 February 2027") is its **start** day. Labels that are not real calendar dates, or ranges that end before they start, give nothing. Before this, the migration review suggested the range's last day (11 Jan) while bookings were on the first (9 Jan).

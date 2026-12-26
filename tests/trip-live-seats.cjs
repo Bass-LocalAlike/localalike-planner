@@ -16,7 +16,13 @@ const order=(id,date,qty,payment)=>sql.prepare('INSERT INTO website_orders VALUE
  await store.addDeparture({projectId:'PRJ-B',tripSlug:TRIP,date:'2027-02-14',seatsMax:2},ME);
  await store.addDeparture({projectId:'PRJ-C',tripSlug:TRIP,date:'2027-03-01',seatsMax:10},ME);
  await store.addDeparture({projectId:'PRJ-D',tripSlug:TRIP,date:'2027-01-05',seatsMax:10,deadline:'2026-12-20'},ME);
- {const d=await store.departureAt(TRIP,'2027-03-01');await store.updateDeparture('PRJ-C',{goStatus:'no_go'},d.revision,ME);}
+ await store.addDeparture({projectId:'PRJ-E',tripSlug:TRIP,date:'2027-02-20',seatsMax:10,seatsMin:2},ME);
+ // New departures are drafts. A, B and C are made active (each needs both seat numbers); D (deadline passed) and E stay drafts.
+ await store.updateDeparture('PRJ-A',{stage:'active'},1,ME,undefined,TODAY);
+ await store.updateDeparture('PRJ-B',{seatsMin:1,stage:'active'},1,ME,undefined,TODAY);
+ await store.updateDeparture('PRJ-C',{seatsMin:1,stage:'active'},1,ME,undefined,TODAY);
+ await assert.rejects(()=>store.updateDeparture('PRJ-D',{seatsMin:1,stage:'active'},1,ME,undefined,TODAY),/booking deadline has passed/);
+ {const d=await store.departureAt(TRIP,'2027-03-01');await store.updateDeparture('PRJ-C',{goStatus:'no_go'},d.revision,ME,undefined,TODAY);}
  order('o1','2027-01-25',2,'paid');order('o2','2027-01-25',1,'pending');order('o3','2027-02-14',2,'review');order('o4','2027-01-25',5,'failed');
  // ---- Off by default: nothing changes ----
  assert.equal(await live.liveSeatsOn(TRIP),false);
@@ -34,6 +40,10 @@ const order=(id,date,qty,payment)=>sql.prepare('INSERT INTO website_orders VALUE
  assert.equal(await live.seatCheck(TRIP,'2027-02-14',1,TODAY),'full');
  assert.equal(await live.seatCheck(TRIP,'2027-03-01',1,TODAY),'closed');
  assert.equal(await live.seatCheck(TRIP,'2027-01-05',1,TODAY),'closed');
+ assert.equal(at('2027-02-20').open,false,'a draft departure is not on sale');
+ assert.equal(await live.seatCheck(TRIP,'2027-02-20',1,TODAY),'closed','checkout refuses a draft departure while seats are on');
+ assert.equal(await live.seatLimit(TRIP,'2027-02-20'),null,'a draft sets no seat limit');
+ assert.equal(await live.seatLimit(TRIP,'2027-01-25'),4,'an active departure does');
  assert.equal(await live.seatCheck(TRIP,'2027-04-01',9,TODAY),'ok','a date with no departure is never refused');
  assert.equal(await live.seatCheck(TRIP,'not-a-date',1,TODAY),'ok');
  await live.setLiveSeats(TRIP,false,ME);assert.equal(await live.publicDepartures(TRIP,TODAY),null,'turning it off restores the page');

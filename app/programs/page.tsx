@@ -2,13 +2,15 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getPermissions, getRole } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
 import { env } from "cloudflare:workers";
-import { programs, retail, dateTH } from "@/lib/website/programs";
+import { programs, retail, dateTH, rated, type Program } from "@/lib/website/programs";
+import type { Trip } from "@/lib/website/model";
+import { DraftError, draftProgramFromTrip } from "@/lib/programs/program-drafts";
 import { moveStatements } from "@/lib/website/slug-moves";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { pageWindow } from "@/lib/list-pager";
 import { Performance } from "@/app/performance/panel";
-import { LinkError, programKeys } from "@/lib/programs/program-trip-links";
+import { LinkError, programKeys, SLUG } from "@/lib/programs/program-trip-links";
 import { linkProgramTrip, programTripLinks, unlinkProgramTrip, websiteTrips } from "@/lib/programs/program-trip-links-store";
 export const dynamic = "force-dynamic";
 async function access() {
@@ -89,6 +91,26 @@ async function linkTrip(f: FormData) {
   }
   redirect("/programs?at=" + encodeURIComponent(program) + "#" + program);
 }
+/**
+ * A new draft program from a website trip's own content: title, place, itinerary, cover and dated options. It has no
+ * rates: they are held until confirmed, so it cannot be published or quoted, and nothing new appears on the website.
+ * One draft per website trip. The trip itself is not changed or linked.
+ */
+async function draftFromTrip(f: FormData) {
+  "use server";
+  const a = await access();
+  if (!a.owner) notFound();
+  const slug = String(f.get("trip") || ""), fail = (message: string) => redirect("/programs?draftError=" + encodeURIComponent(message) + "#new-draft");
+  if (!SLUG.test(slug)) fail("Choose a website trip.");
+  const row = await env.DB!.prepare("SELECT data_json FROM website_content WHERE id=?").bind("trip:" + slug).first<{ data_json: string }>();
+  if (!row) fail("Choose a website trip.");
+  let record: Program | null = null, problem = "";
+  try { record = draftProgramFromTrip(JSON.parse(row!.data_json) as Trip, await programs(true), "group-" + crypto.randomUUID().replaceAll("-", "")); }
+  catch (e) { if (!(e instanceof DraftError)) throw e; problem = e.message; }
+  if (!record) return fail(problem);
+  await env.DB!.prepare("INSERT INTO tour_programs(slug,record,published,actor) VALUES(?,?,0,?)").bind(record.slug, JSON.stringify(record), a.email).run();
+  redirect("/programs?saved=1&at=" + record.slug + "#" + record.slug);
+}
 async function save(f: FormData) {
   "use server";
   const a = await access(),
@@ -143,6 +165,8 @@ async function save(f: FormData) {
       redirect("/programs?saved=1&at=" + record.slug + "#" + record.slug);
     }
   }
+  // A program with no confirmed rates stays a draft: publishing it is refused, and an edit never publishes it.
+  if (!rated(record) && a.publish && f.has("published")) throw Error("Add confirmed rates before publishing. This program's rates are held.");
   // The web address can be changed; the earlier one then forwards to the new one.
   const address = a.edit ? String(f.get("address") || t.slug).trim().toLowerCase() : t.slug;
   if (address !== t.slug) {
@@ -159,11 +183,11 @@ async function save(f: FormData) {
       address,
       JSON.stringify(record),
       Number(
-        a.publish
+        rated(record) && (a.publish
           ? f.has("published")
           : published &&
               record.title === t.title &&
-              record.description === t.description,
+              record.description === t.description),
       ),
       a.email,
       t.slug,
@@ -177,7 +201,7 @@ async function save(f: FormData) {
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; saved?: string; conflict?: string; page?: string; at?: string; linkError?: string }>;
+  searchParams: Promise<{ q?: string; saved?: string; conflict?: string; page?: string; at?: string; linkError?: string; draftError?: string }>;
 }) {
   const a = await access(),
     params = await searchParams,
@@ -277,12 +301,27 @@ export default async function Library({
           </form>
         </details>
       )}
+      {a.owner && (
+        <details id="new-draft" className="rounded-xl border p-4" open={!!params.draftError}>
+          <summary className="cursor-pointer">New draft program from a website trip</summary>
+          <p className="my-2 text-sm">Copies the trip’s title, place, itinerary, cover and option dates into an unpublished program. Rates stay to be confirmed, so it cannot be published or quoted. The website trip is not changed or linked.</p>
+          <form action={draftFromTrip} className="flex flex-wrap items-center gap-2">
+            <select name="trip" aria-label="Website trip to copy" required defaultValue="">
+              <option value="" disabled>Choose a website trip</option>
+              {siteTrips.map((s) => <option key={s} value={s}>{s.replaceAll("-", " ")}</option>)}
+            </select>
+            <Button variant="outline">Create draft</Button>
+          </form>
+          {params.draftError && <p role="alert">{params.draftError}</p>}
+        </details>
+      )}
       <small>{list.length} programs · THB per person</small>
       {list.slice(view.start, view.end).map((t) => (
         <details key={t.slug} id={t.slug} className="rounded-xl border p-4">
           <summary className="cursor-pointer">
             <b>{t.title}</b> · {t.place} ·{" "}
-            {t.end < dateTH() ? "Expired" : t.published ? "Published" : "Draft"}
+            {t.end < dateTH() ? "Expired" : t.published && rated(t) ? "Published" : "Draft"}
+            {!rated(t) && " · Rates to be confirmed"}
           </summary>
           <div className="my-4 flex flex-wrap gap-3">
             {t.images[0] && (
@@ -331,6 +370,9 @@ export default async function Library({
             );
           })()}
           {a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
+          {!rated(t) && (
+            <p className="my-3 text-sm">Rates to be confirmed. Not for sale, not quoted and not on the website until rates are confirmed and it is published.</p>
+          )}
           {retail(t).group!.variants.map((v, i) => (
             <section key={i} className="my-3">
               <p>{v.label}</p>
@@ -431,7 +473,8 @@ export default async function Library({
                 <input
                   type="checkbox"
                   name="published"
-                  defaultChecked={t.published}
+                  defaultChecked={t.published && rated(t)}
+                  disabled={!rated(t)}
                 />{" "}
                 Published ·{" "}
               </label>
