@@ -11,7 +11,7 @@ import { linkOrder, travellerAccount, travellerCookie, travellerSub } from "./tr
 import { priceBooking, travelTypeOf, usesOf } from "../promotions/checkout";
 import { PromotionError } from "../promotions/model";
 import { holdBooking, releaseBooking } from "../promotions/store";
-import { affiliateFromCookie, attributeOrder } from "../promotions/affiliates";
+import {credit} from "../promotions/channels";
 import { TRAVELLERS } from "./traveller-form";
 import { seatCheck, seatLimit } from "../projects/trip-live-seats";
 import { attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
@@ -116,8 +116,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
       const session = await createCheckoutSession({ orderId: id, name: trip.title, description, unitAmount: discount ? amount : quote.unitAmount, quantity: discount || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       // A visitor who came through an affiliate link: the booking is credited to that affiliate. Never blocks paying.
-      const aff = affiliateFromCookie(request);
-      if (aff) await attributeOrder(aff, id, amount, sub || (await travellerSub(profile).catch(() => ""))).catch(() => undefined);
+      await credit(request,id,trip.slug,amount,sub||await travellerSub(profile).catch(()=>""),account?.email||"").catch(()=>console.error("Channel credit failed",id));
       // My trips is a convenience: if it cannot be updated, the visitor still goes on to pay.
       const traveller = profile || key(), linked = await linkOrder(traveller, id).then(() => true, () => false);
       return { location: session.url, cookies: linked ? [travellerCookie(traveller)] : [] };

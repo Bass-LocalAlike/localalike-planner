@@ -798,7 +798,7 @@ async function test() {
   const groupId=db.prepare("SELECT id FROM website_requests WHERE slug=?").get(sample.slug).id
   assert.equal((await post({action:"accept",id:groupId,revision:0},"",true)).status,200)
   assert.ok(db.prepare("SELECT booking FROM website_requests WHERE id=?").get(groupId).booking)
-  db.exec("DROP TABLE website_requests")
+  db.exec("ALTER TABLE website_requests RENAME TO temporary_requests")
   const missing={"SALES PIPELINE":{rows:[{id:booking,values:{}}]}}
   await annotateWebsite(missing)
   assert.equal(missing["SALES PIPELINE"].rows[0].website,"unknown")
@@ -813,6 +813,36 @@ async function test() {
   assert.match(response.headers.get("cache-control"),/no-store/)
   assert.match(await response.text(),/333/)
   assert.match(await (await partnerPage.GET(new Request(origin+"/partner-rates?guests=3"))).text(),/999 total/)
+  const ch=load("lib/promotions/channels.ts");
+  const hotel="test@example.invalid";
+  await ch.setRule("group-01",[]);
+  assert.doesNotMatch(await (await partnerPage.GET(req)).text(),/333/);
+  await ch.setRule("group-01",[hotel]);
+  await ch.saveName(hotel,"River House Hotel");
+  const hotelPost=()=>partnerPage.POST(new Request(origin+"/partner-rates",{method:"POST",headers:{origin},body:new URLSearchParams({option:"0",slug:"group-01",total:"99900",guests:"3",ref:"River 123",guest:"guest@example.invalid",day:"2099-01-01"})}));
+  assert.equal((await hotelPost()).status,303);
+  assert.equal((await hotelPost()).status,409);
+  const hs=(await ch.hotelSales(hotel))[0];
+  assert.equal(await ch.verifyHotel(hs.id,"sales","transfer-test",99900),false);
+  await ch.approveDate(hs.id,"sales");
+  assert.equal(await ch.verifyHotel(hs.id,"sales","transfer-test",100),false);
+  assert.equal(await ch.verifyHotel(hs.id,"sales","transfer-test",99900),true);
+  assert.equal(await ch.verifyHotel(hs.id,"sales","transfer-test",99900),false);
+  assert.match(db.prepare("SELECT option_label FROM website_orders WHERE id=?").get(hs.id).option_label,/Booked via River House Hotel/);
+  db.exec("ALTER TABLE temporary_requests RENAME TO website_requests")
+  const travellerApi=load("lib/website/traveller.ts");
+  async function hotelGuest(email){
+   const uid=await travellerApi.signInTraveller({sub:email,email,name:"Guest"},"");
+   return (await client.GET(new (require("next/server").NextRequest)(origin+"/api/site/requests?view=booking&id="+hs.id,{headers:{cookie:"__Host-la-traveller="+uid}}))).text();
+  }
+  const guestHtml=await hotelGuest("guest@example.invalid");
+  assert.match(guestHtml,/Booked via River House Hotel/);
+  assert.doesNotMatch(guestHtml,/฿999|Pay now/);
+  assert.doesNotMatch(await hotelGuest("other@example.invalid"),/River House Hotel/);
+  if(process.env.CHANNEL_PREVIEW){
+    fs.writeFileSync(process.env.CHANNEL_PREVIEW+"/guest.html",guestHtml);
+    fs.writeFileSync(process.env.CHANNEL_PREVIEW+"/hotel.html",await (await partnerPage.GET(new Request(origin+"/partner-rates?guests=3"))).text());
+  }
   db.exec("DELETE FROM tour_partners")
   assert.equal((await partnerPage.GET(req)).status,403)
   console.log("Local SQLite journey passed");
