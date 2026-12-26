@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Unified Sales catalogue
+
+PR #619 c4c073f8 deployed on Cloudflare at 100% version 53e46cfd-b190-4c90-8c1d-2c77d4593e82. Rollback 708cd5c8-e5bc-4753-9add-1f1c8c16373b. No migration. Recorded mappings group related offers. Separate revisions and server-side permission checks remain. Cloudflare checks and tests/sales-catalog.cjs passed. Live 1440 and 390 px checks included old group URL, 34 rows, Draft 2, Join tour 4, reset 34, trip to linked rate sheet switch on Pricing. No production save.
+
 ## Sales navigation and program filters
 
 PR #616 (be654f60) unified the sidebar at 59111e89-4e8e-46ca-8733-f023d1207acb. PR #617 (c105e8b8) added catalogue filters and client navigation, deployed at 100% on 708cd5c8-e5bc-4753-9add-1f1c8c16373b. Roll back to #616 if needed. Prior to both releases 4c715142-dcfc-437d-a661-855c5fc108ac. No data migration. Cloudflare checks passed, bindings unchanged. Live laptop and mobile viewport checks covered sidebar, five tabs, Join tour filtering and group controls. A stale chunk during rollout cleared on refresh.
