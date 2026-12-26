@@ -28,6 +28,6 @@ Each candidate was staged at 0% and compared with live through the version-overr
 | Join Tours project inventory (13 Studio projects) | Blocked: needs a signed-in Studio read |
 | Booking holds, handover, participants, readiness | Not tested (not built) |
 | Finance documents, refunds, reconciliation, profitability | Not tested (not built) |
-| Website journey redesign, attribution, analytics, Performance tabs | Not tested (not built) |
+| Website journey redesign, attribution, analytics, Performance tabs | Attribution (#581), Program performance (#582, #585 on Sales), Departure finance (#587) live; journey redesign not built |
 | Join Tours consolidation into Studio | Not tested (not built) |
-| Test A/B/C end-to-end journeys | Blocked: needs controlled test payments and sign-in |
+| Test A/B/C end-to-end journeys | Passed on the SQLite stand-in (`tests/three-flow-journey.cjs`: standard, join by interest, join booked directly, private, last-seat race, departure finance); production check needs controlled test payments and sign-in |
