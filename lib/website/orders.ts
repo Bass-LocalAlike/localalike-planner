@@ -56,6 +56,12 @@ export class SeatsFull extends ContentError {
  * With `seatsMax`, the booking is stored only if it still fits: seats are counted as lib/projects/trip-links-model.ts
  * seatsFor counts them (paid, in review, or checkout open; never cancelled), inside the same statement as the insert.
  */
+const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending')";
+export async function fitsDay(slug:string,date:string,quantity:number,cap?:number){
+  if(!cap)return true;
+  const used=await (await database()).prepare("SELECT ("+held+") AS used").bind(slug,date).first<{used:number}>();
+  return Number(used?.used)+quantity<=cap;
+}
 export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null) {
   const db = await database(), at = new Date().toISOString();
   const recent = await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
@@ -66,7 +72,7 @@ export async function createOrder(id: string, trip: { slug: string; title: strin
     await db.prepare(insert + "VALUES (?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...values).run();
     return;
   }
-  const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending')";
+
   const stored = await db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${held}) + ? <= ?`).bind(...values, trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax).run();
   if (!stored.meta.changes) throw new SeatsFull();
 }

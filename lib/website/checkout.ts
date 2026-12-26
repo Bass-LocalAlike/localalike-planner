@@ -2,7 +2,7 @@ import {allowedTotal,QuoteRequired} from "./group-price";
 import { googleLoginReady, startGoogle } from "./google-login";
 import { isSiteHost } from "./hosts";
 import { ContentError, quoteBooking } from "./model";
-import { SeatsFull, attachSession, createOrder, markCheckoutFailed, newOrderId } from "./orders";
+import { fitsDay, SeatsFull, attachSession, createOrder, markCheckoutFailed, newOrderId } from "./orders";
 import { paymentOffTrips, setupOf, stripeKeys } from "./payment-keys";
 import { key, today as dayToday } from "./requests";
 import { publicSite } from "./store";
@@ -58,10 +58,11 @@ export async function previewPrice(choice: Choice, profile: string) {
   try {
     const { site } = await publicSite(), trip = site.trips.find((item) => item.slug === choice.trip);
     if (!trip) return { ok: false as const };
+    if(trip.group?.dailyCap && !(await fitsDay(trip.slug,choice.date,Number(choice.guests),trip.group.dailyCap)))return {ok:false as const,full:true};
     if(trip.group && trip.group.method!=="instant"){
       if(choice.date<=dayToday() || !/^\d{4}-\d{2}-\d{2}$/.test(choice.date) || new Date(choice.date).toISOString().slice(0,10)!==choice.date)return {ok:false as const};
       const {groupQuote}=await import("./programs");
-      const q=groupQuote(trip,choice.option,Number(choice.guests),choice.date);
+      const q=groupQuote(trip,choice.option,Number(choice.guests),choice.date,dayToday());
       return q?{ok:true as const,total:q.amount,subtotal:q.amount,groupSaving:q.deal?.save||0,hint:q.deal?.hint}:{ok:false as const};
     }
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));
@@ -112,7 +113,8 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     if(!allowedTotal(quote.deal,amount))return back("coupon");
     const { origin, base } = siteOrigin(request), id = newOrderId(today);
     // The insert itself refuses a booking that no longer fits, so two people cannot take the last seat at once.
-    const limit = await seatLimit(trip.slug, quote.travelDate).catch(() => null);
+    const departureLimit = await seatLimit(trip.slug, quote.travelDate).catch(() => null);
+    const limit=trip.group?.dailyCap?Math.min(trip.group.dailyCap,departureLimit??Infinity):departureLimit;
     try {
       await createOrder(id, trip, { ...quote, amount }, { name: account?.name || "", email: account?.email || "", phone: "", note: "" }, choice.attribution, limit);
     } catch (error) {

@@ -23,7 +23,7 @@ import { readDocs } from "@/lib/website/store";
 import { assembleSite } from "@/lib/website/model";
 import {
   validateCustomer,
-  createOrder,
+  fitsDay, createOrder,
   newOrderId,
   attachSession,
   markCheckoutFailed,
@@ -193,6 +193,17 @@ export async function POST(req: NextRequest) {
       const keys = await stripeKeys();
       if (!setupOf(keys).ready || !l.confirmed || v("action") !== "pay" || l.order_id)
         return error("Payment unavailable.", 409);
+      let cap:number|undefined;
+      if(l.kind==="individual" && l.slug){
+        const {programs,retail}=await import("@/lib/website/programs");
+        const program=(await programs()).find(p=>p.slug===l.slug);
+        if(program){
+          const trip=retail(program);
+          const {runsOn}=await import("@/lib/website/group-price");
+          if(!runsOn(trip,l.day,today()))return error("Travel date unavailable.",409);
+          cap=trip.group?.dailyCap;
+        }
+      }
       const id = newOrderId(today());
       const lock = await db
         .prepare(
@@ -220,7 +231,7 @@ export async function POST(req: NextRequest) {
           // The booking keeps the campaign the request was sent from.
           readAttribution(l.attribution),
           // A join departure with live seats and a maximum: refused, and the request unlocked, if it is full.
-          l.kind === "interest" && l.slug ? await seatLimit(l.slug, l.day).catch(() => null) : null,
+          l.kind === "interest" && l.slug ? await seatLimit(l.slug, l.day).catch(() => null) : cap??null,
         );
       } catch (e) {
         await db
@@ -273,7 +284,8 @@ export async function POST(req: NextRequest) {
     if (slug && !trip) return error("Trip unavailable");
     if(trip?.group){
       let q;
-      try {q=groupQuote(trip,v("option"),guests,day);}
+      if(trip.group.dailyCap && !(await fitsDay(trip.slug,day,guests,trip.group.dailyCap)))return error("Not enough places.",409);
+      try {q=groupQuote(trip,v("option"),guests,day,today());}
       catch(e){if(!(e instanceof QuoteRequired))throw e; q={amount:0,label:"Custom quote requested · "+trip.group.variants[Number(v("option"))].label};}
       if(!q||!["individual","private"].includes(kind))return error("Check group size, service and travel date.");
       // Old open forms submit private. New requests for fixed programmes use the standard availability flow.

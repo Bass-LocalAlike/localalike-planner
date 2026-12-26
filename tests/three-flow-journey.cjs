@@ -741,6 +741,11 @@ async function main() {
   }
   // A Standard program with contract rates follows its own booking method.
   {
+    const availability=load("lib/website/group-price.ts");
+    const weekly={group:{leadDays:3,offDates:["2027-03-05"]}};
+    assert.equal(availability.runsOn(weekly,"2027-03-03","2027-03-01"),false);
+    assert.equal(availability.runsOn(weekly,"2027-03-04","2027-03-01"),true);
+    assert.equal(availability.runsOn(weekly,"2027-03-05","2027-03-01"),false);
     const slug="group-verified",date="2027-08-03";
     const record={slug,title:"Band fixture",description:"Walk",place:"Town",region:"South",images:[],
       start:"2027-01-01",end:"2027-10-31",variants:[{label:"Meet on site",bands:["1","2-4"],prices:[4000,2600]}]};
@@ -770,24 +775,28 @@ async function main() {
     assert.ok(tripOf(await ops(),confirmedId));
     const setMode=mode=>db.prepare("UPDATE tour_programs SET record=json_set(record,'$.bookingMethod',?) WHERE slug=?").run(mode,slug);
     setMode("instant");
-    db.prepare("UPDATE tour_programs SET record=json_set(record,'$.travelDays',json('[2,3]')) WHERE slug=?").run(slug);
+    db.prepare("UPDATE tour_programs SET record=json_set(record,'$.travelDays',json('[2,3]'),'$.offDates',json('[\"2027-08-04\"]'),'$.dailyCap',8,'$.leadDays',3) WHERE slug=?").run(slug);
     await reload();
     assert.match((await book({...pick,date:"2027-08-02"})).headers.get("location"),/booking=/);
 
     assert.equal((await price()).total,1248000);
     for(const bad of [{guests:"5"},{date:"2027-11-10"},{date:"2027-06-31"},{option:"4"}])
       assert.match((await book({...pick,...bad})).headers.get("location"),/booking=/);
+    assert.match((await book({...pick,date:"2027-08-04"})).headers.get("location"),/booking=/);
     const paidGroup=await book({...pick,amount:"1"});
     assert.match(paidGroup.headers.get("location"),/^https:\/\/checkout\.stripe\.com\//);
     const id=db.prepare("SELECT id FROM website_orders WHERE trip_slug=? AND id<>?").get(slug,confirmedId).id;
     checkSession(id,"/site/trips/p/"+slug);
     assert.deepEqual([orderRow(id).quantity,orderRow(id).amount],[4,1248000]);
     assert.equal(rowOf(await journey(),"order:"+id).flow,"standard");
+    assert.equal((await price()).full,true);assert.match((await book(pick)).headers.get("location"),/booking=/);
     setMode("enquiry");
     assert.match((await book(pick)).headers.get("location"),/booking=/);
     assert.equal(await completePayment(id,{customer_details:{name:"Test",email:"test@example.invalid"}}),"paid");
     assert.equal(orderRow(id).amount,1248000);
     assert.ok((await fin()).received.some(x=>x.id===id));
+    assert.equal((await price()).ok,false);
+    assert.match((await book(pick)).headers.get("location"),/booking=/);
     console.log("PASS group calculator, confirmation and enquiry gates, instant booking, stored payment and Sales/Finance");
   }
   console.log(`PASS four flows: standard, join by interest, join booked directly and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
