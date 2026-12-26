@@ -1,3 +1,4 @@
+import {QuoteRequired} from "@/lib/website/group-price";
 import { NextRequest } from "next/server";
 import {
   requests,
@@ -249,6 +250,7 @@ export async function POST(req: NextRequest) {
     if (v("company")) return error("Invalid form");
     const kind = v("kind"),
       slug = v("trip");
+    let lockedMinimum:number|undefined;
     let day = v("date"),
       guests = Number(v("guests")),
       amount = 0;
@@ -265,9 +267,12 @@ export async function POST(req: NextRequest) {
       ?? (await programs()).map(retail).find(t=>t.slug===slug) : undefined;
     if (slug && !trip) return error("Trip unavailable");
     if(trip?.group){
-      const q=groupQuote(trip,v("option"),guests,day);
+      let q;
+      try {q=groupQuote(trip,v("option"),guests,day);}
+      catch(e){if(!(e instanceof QuoteRequired))throw e; q={amount:0,label:"Custom quote requested · "+trip.group.variants[Number(v("option"))].label};}
       if(!q||kind!=="private")return error("Check group size, service and travel date.");
       amount=q.amount;
+      if("deal" in q && q.deal) lockedMinimum=q.deal.minimum;
       customer.note=[q.label,customer.note].join(" · ").slice(0,1000);
     }
     if (kind === "interest" || kind === "individual") {
@@ -285,6 +290,7 @@ export async function POST(req: NextRequest) {
         today(),
         form.getAll("count").map(Number),
       );
+      lockedMinimum=q.deal?.minimum;
       day = q.travelDate;
       amount = q.amount;
       guests =
@@ -303,12 +309,13 @@ export async function POST(req: NextRequest) {
       return error("Choose a future date and valid group size.");
     if (!(await allowed(req, "request", 10, 3_600_000))) return error("Submission limit reached. Please try again in an hour, or contact us.", 429);
     const now = Date.now();
-    const added = await db
+    const requestId=key();
+    const insert = db
       .prepare(
         "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created,attribution) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
       )
       .bind(
-        key(),
+        requestId,
         p,
         kind,
         slug,
@@ -330,8 +337,11 @@ export async function POST(req: NextRequest) {
         now - 3600000,
         p,
         customer.email,
-      )
-      .run();
+      );
+    const added = lockedMinimum===undefined ? await insert.run() : (await db.batch([
+      insert,
+      db.prepare("INSERT INTO website_group_quotes(request_id,amount,minimum) SELECT id,amount,? FROM website_requests WHERE id=? AND profile=?").bind(lockedMinimum,requestId,p),
+    ]))[0];
     if (!added.meta.changes)
       return error(
         "Request already submitted or submission limit reached. Check My trips.",

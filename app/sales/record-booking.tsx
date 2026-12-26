@@ -1,11 +1,12 @@
 'use client';
+import {groupPrice,type Policy} from "@/lib/website/group-price";
 import {useEffect,useMemo,useState} from 'react';
 import {toast} from 'sonner';
 import {Button} from '@/components/ui/button';
 import {DialogTitle} from '@/components/ui/dialog';
 import RecordPopup from '@/app/studio/record-popup';
 
-type Trip={slug:string;title:string;perPerson:boolean;rates:{label:string;price:number}[];options:{index:number;label:string;price:number;dated:boolean}[]};
+type Trip={pricing?:Policy;slug:string;title:string;perPerson:boolean;rates:{label:string;price:number}[];options:{date?:string;index:number;label:string;price:number;dated:boolean}[]};
 const baht=(n:number)=>'฿'+n.toLocaleString('en-US',{maximumFractionDigits:2});
 const tomorrow=()=>new Date(Date.now()+31*3600_000).toISOString().slice(0,10);
 
@@ -23,7 +24,12 @@ export default function RecordBooking({onClose,onRecorded}:{onClose:()=>void;onR
  const trip=trips?.find(t=>t.slug===slug),chosen=trip?.options.find(o=>String(o.index)===option);
  useEffect(()=>{setOption(trip?.options.length===1?String(trip.options[0].index):'');setCounts(trip?.rates.map((_,i)=>i===0?1:0)||[]);},[trip]);
  const people=trip?.rates.length?counts.reduce((a,b)=>a+b,0):guests;
- const price=useMemo(()=>!trip||!chosen?0:trip.rates.length?trip.rates.reduce((sum,r,i)=>sum+r.price*(counts[i]||0),0):chosen.price*(trip.perPerson?guests:1),[trip,chosen,counts,guests]);
+ const basePrice=useMemo(()=>!trip||!chosen?0:trip.rates.length?trip.rates.reduce((sum,r,i)=>sum+r.price*(counts[i]||0),0):chosen.price*(trip.perPerson?guests:1),[trip,chosen,counts,guests]);
+ let price=basePrice, needsQuote=false;
+ if(trip?.pricing && chosen && people>0 && (chosen.date||date)){
+   try {price=(groupPrice(trip.pricing,chosen.date||date,people,Math.round(basePrice*100),!!trip.rates.length)?.amount??basePrice*100)/100}
+   catch {needsQuote=true}
+ }
  const dirty=!!(slug||name||email||phone||note);
  function close(){if(!dirty||window.confirm('Discard this booking? Nothing has been saved.'))onClose();}
  async function save(event:React.FormEvent){
@@ -53,11 +59,11 @@ export default function RecordBooking({onClose,onRecorded}:{onClose:()=>void;onR
     {field('Customer note',<input maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/>,true)}
    </div>
    {chosen&&<div className="wm-record-total">
-    <p><span>Trip price</span><strong>{baht(price)}</strong><small>{people} {people===1?'traveller':'travellers'}</small></p>
+    <p><span>Trip price</span><strong>{needsQuote?"Custom quote required":baht(price)}</strong><small>{people} {people===1?'traveller':'travellers'}</small></p>
     <label className="wm-check"><input type="checkbox" checked={custom} onChange={e=>setCustom(e.target.checked)}/> Set a different total</label>
     {custom&&<div className="wm-fields">{field('Total (baht)',<input type="number" required min={1} step="0.01" value={total} onChange={e=>setTotal(e.target.value)}/>)}{field('Why it differs',<input required maxLength={300} placeholder="For example: agreed group price" value={reason} onChange={e=>setReason(e.target.value)}/>)}</div>}
    </div>}
-   <div className="wm-record-actions"><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button type="submit" disabled={saving||!chosen}>{saving?'Saving…':'Record booking'}</Button></div>
+   <div className="wm-record-actions"><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button type="submit" disabled={saving||!chosen||needsQuote}>{saving?'Saving…':'Record booking'}</Button></div>
   </form>}
  </section></RecordPopup>;
 }

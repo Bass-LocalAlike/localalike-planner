@@ -94,6 +94,8 @@ export async function POST(req: Request) {
     v("body").length > 15000
   )
     return reply({ error: "Check title, total and secure photo URLs." }, 400);
+  const locked=await db.prepare("SELECT minimum FROM website_group_quotes WHERE request_id=?").bind(l.id).first<{minimum:number}>();
+  if(locked && amount<locked.minimum) return reply({error:"This proposal falls below the minimum group price."},400);
   const file = f.get("pdf");
   let pdf = null;
   if (file instanceof File && file.size) {

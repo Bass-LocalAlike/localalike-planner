@@ -21,7 +21,7 @@ export async function GET() {
   return reply({ ...journey, revisions, edit: user.edit });
 }
 
-/** Publishes one price per person to everyone interested in a join-tour date once its minimum is reached. */
+/** Preserves stored group quotes and publishes the fallback price per person to everyone interested in a join-tour date once its minimum is reached. */
 export async function POST(req: Request) {
   const user = await access();
   if (!user?.edit || req.headers.get("origin") !== new URL(req.url).origin) return reply({}, 403);
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const waiting = "kind='interest' AND slug=?1 AND day=?2 AND confirmed=0 AND order_id=''";
   const at = Date.now();
   const [updated] = await db.batch([
-    db.prepare(`UPDATE website_requests SET title=?3,body=?4,amount=?5*guests,share=CASE WHEN share='' THEN lower(hex(randomblob(16))) ELSE share END,revision=revision+1 WHERE ${waiting}`).bind(slug, day, title, note, price),
+    db.prepare(`UPDATE website_requests SET title=?3,body=?4,amount=coalesce((SELECT q.amount FROM website_group_quotes q WHERE q.request_id=website_requests.id),?5*guests),share=CASE WHEN share='' THEN lower(hex(randomblob(16))) ELSE share END,revision=revision+1 WHERE ${waiting}`).bind(slug, day, title, note, price),
     // Publishing starts the 90 days each customer's link works for, as publishing one proposal does.
     db.prepare(`INSERT INTO website_proposal_links(share,published) SELECT share,?3 FROM website_requests WHERE ${waiting} AND share<>'' ON CONFLICT(share) DO UPDATE SET published=excluded.published`).bind(slug, day, at),
   ]);

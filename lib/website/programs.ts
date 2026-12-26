@@ -1,10 +1,11 @@
+import {groupPrice,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";
 export type Variant = { label: string; bands: string[]; prices: number[] };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
-> & { variants: Variant[]; start: string; end: string; source?: string };
+> & { pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
 /** Whether a program has confirmed rates. A draft made from a website trip has none: its rates are held until confirmed. */
 export const rated = (p: Pick<Program, "variants">) =>
   p.variants.some((v) => v.prices.some((x) => x > 0));
@@ -42,6 +43,7 @@ export function retail(p: Program): Trip {
     prices: v.prices.map((x) => Math.round(x * 120) / 100),
   }));
   return {
+    ...(p.pricing?{pricing:p.pricing}:{}),
     slug: p.slug,
     title: p.title,
     place: p.place,
@@ -82,8 +84,11 @@ export function groupQuote(
     return a <= guests && guests <= z;
   });
   if (i < 0 || !(v.prices[i] > 0)) return;
+  const base=Math.round(v.prices[i]*100)*guests;
+  const deal=groupPrice(t.pricing,day,guests,base);
   return {
-    amount: Math.round(v.prices[i] * 100) * guests,
-    label: v.label + " · THB " + v.prices[i] + " per person",
+    ...(deal?{deal}:{}),
+    amount: deal?.amount??base,
+    label: v.label + " · THB " + (deal?deal.amount/guests/100:v.prices[i]) + " per person"+(deal?.label||""),
   };
 }

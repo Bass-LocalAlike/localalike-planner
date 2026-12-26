@@ -1,3 +1,4 @@
+import {groupPrice,validatePolicy,type Policy} from "./group-price";
 // Content model for the public Local Alike website. Pure functions only (no storage, no env)
 // so the public renderer, the Planner editor and tests can all share it.
 import { BASE_CODES, EXTRA_CODES } from "./language-names";
@@ -71,7 +72,7 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
   return active.length ? active : [{ code: "en", enabled: true }];
 }
 
-export type Trip = { group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
+export type Trip = { pricing?:Policy; group?: { variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 /** story = about a community; news = events, awards and projects. Articles saved before this field have none. */
 /** review = what a traveller says; award and partner = one award or partner, read in full like an article. */
 export const TOPICS = ["story", "news", "review", "award", "partner"] as const;
@@ -220,7 +221,12 @@ export function validateTrip(value: unknown): Trip {
     }
     if (Object.keys(clean).length) translations = clean;
   }
-  return { ...(translations ? { translations } : {}), minimum, rates, slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
+  let pricing:Policy|undefined;
+  if(v.pricing!=null) {
+    if(v.booking==="link"||v.booking==="enquiry"||(!v.perPerson&&!rates.length)) throw new ContentError("Group pricing needs online per-person or traveller-type rates.");
+    try {pricing=validatePolicy(v.pricing,MAX_GUESTS,!!rates.length)} catch(e){throw new ContentError((e as Error).message)}
+  }
+  return { ...(pricing?{pricing}:{}), ...(translations ? { translations } : {}), minimum, rates, slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
 }
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
@@ -336,7 +342,7 @@ export const MAX_GUESTS = 20;
 export function bookableOptions(trip: Trip, today: string) {
   return trip.options.map((option, index) => ({ ...option, index, date: optionDate(option.label) })).filter((option) => option.price > 0 && (!option.date || option.date >= today));
 }
-export type Quote = { optionLabel: string; quantity: number; unitAmount: number; amount: number; currency: string; travelDate: string };
+export type Quote = { deal?:ReturnType<typeof groupPrice>; optionLabel: string; quantity: number; unitAmount: number; amount: number; currency: string; travelDate: string };
 /**
  * The price of a booking, worked out from stored trip content only. Nothing the visitor sends
  * is trusted except which option, how many guests and (for undated options) the wanted date.
@@ -355,9 +361,12 @@ export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, 
   if (trip.rates?.length) {
     if (counts.length !== trip.rates.length || counts.some(n => !Number.isSafeInteger(n) || n < 0) || counts.reduce((a,b)=>a+b,0)!==quantity || quantity<1 || quantity>MAX_GUESTS) throw new ContentError("Check traveller counts.");
     const amount = trip.rates.reduce((sum,r,i)=>sum+Math.round(r.price*100)*counts[i],0);
-    return {optionLabel:[option.label,...trip.rates.map((r,i)=>r.label+" × "+counts[i])].join(" · "),quantity,unitAmount:amount,amount,currency:"thb",travelDate};
+    const deal=groupPrice(trip.pricing,travelDate,quantity,amount,true);
+    return {...(deal?{deal}:{}),optionLabel:[option.label,...trip.rates.map((r,i)=>r.label+" × "+counts[i])].join(" · ")+(deal?.label||""),quantity,unitAmount:deal?.amount??amount,amount:deal?.amount??amount,currency:"thb",travelDate};
   }
   const unitAmount = Math.round(option.price * 100), amount = unitAmount * guests; // smallest currency unit (satang)
   if (!Number.isSafeInteger(amount) || amount < 1000) throw new ContentError("This option cannot be paid for online.", 409);
+  const deal=groupPrice(trip.pricing,travelDate,guests,amount);
+  if(deal) return {deal,optionLabel:option.label+deal.label,quantity:guests,unitAmount:deal.amount/guests,amount:deal.amount,currency:"thb",travelDate};
   return { optionLabel: option.label, quantity: guests, unitAmount, amount, currency: "thb", travelDate };
 }

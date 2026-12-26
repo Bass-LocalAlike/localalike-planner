@@ -35,7 +35,7 @@ export function ProgramRecord(p:ProgramProps){
  <div className="trip-scroll">
  {tab==="Overview"&&p.overview}
  <div hidden={tab!=="Itinerary"} onChange={()=>setDirty(true)}>{p.children}</div>
- {tab==="Pricing"&&<><h3>THB per person</h3>{p.pricing}<Button variant="outline" onClick={()=>setTab("Itinerary")}>Program details & settings</Button></>}
+ {tab==="Pricing"&&<><h3>THB per person</h3>{p.pricing}<Button variant="outline" onClick={()=>setTab("Itinerary")}>Edit group pricing & details</Button></>}
  {tab==="Departures"&&<>{p.dates.map(d=><a className="trip-line" key={d.slug+d.date} href={dateUrl(d)}>{format(d.date)} · {d.stage} · Booking closes {format(d.deadline)} ↗</a>)}{!p.dates.length&&<p>No departures linked to this program.</p>}<a className="trip-line" href="/programs/departures">Manage departures →</a></>}
  {tab==="Bookings"&&<>{p.orders?.map(o=><a className="trip-line" key={o.id} href={"/bookings?order="+encodeURIComponent(o.id)}>{format(o.travel_date)} · {o.quantity} guests · {o.payment} · {o.id} ↗</a>)}{!p.orders?.length&&<p>No linked website bookings.</p>}</>}
  {tab==="Tasks"&&<div className="trip-controls"><Button onClick={()=>openAssignWork({title:p.title,...(p.sales?{source:{system:"Sales & Operations",kind:"Tour program",id:p.slug}}:{})})}>Assign work</Button><a href="/my-tasks">My tasks ↗</a><a href="/my-approvals">Approvals ↗</a></div>}

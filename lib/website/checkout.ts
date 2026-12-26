@@ -1,3 +1,4 @@
+import {allowedTotal,QuoteRequired} from "./group-price";
 import { googleLoginReady, startGoogle } from "./google-login";
 import { isSiteHost } from "./hosts";
 import { ContentError, quoteBooking } from "./model";
@@ -57,12 +58,18 @@ export async function previewPrice(choice: Choice, profile: string) {
   try {
     const { site } = await publicSite(), trip = site.trips.find((item) => item.slug === choice.trip);
     if (!trip) return { ok: false as const };
+    if(trip.group && trip.pricing){
+      const {groupQuote}=await import("./programs");
+      const q=groupQuote(trip,choice.option,Number(choice.guests),choice.date);
+      return q?{ok:true as const,total:q.amount,subtotal:q.amount,groupSaving:q.deal?.save||0,hint:q.deal?.hint}:{ok:false as const};
+    }
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));
     const sub = await travellerSub(profile).catch(() => "");
     const priced = await priceBooking(sub, [{ kind: "trip", amount: quote.amount, trip: trip.slug, travelType: travelTypeOf(trip) }], { coupon: choice.coupon, points: choice.points }, today);
-    return { ok: true as const, signedIn: !!sub, subtotal: priced.subtotal, couponDiscount: priced.couponDiscount, pointsDiscount: priced.pointsDiscount, pointsUsed: priced.pointsUsed, total: priced.total, balance: priced.balance, rate: priced.rate, couponProblem: priced.couponProblem, pointsProblem: priced.pointsProblem };
-  } catch {
-    return { ok: false as const };
+    if(!allowedTotal(quote.deal,priced.total))return {ok:false as const,restricted:true};
+    return { ok: true as const, groupSaving:quote.deal?.save||0,hint:quote.deal?.hint,signedIn: !!sub, subtotal: priced.subtotal, couponDiscount: priced.couponDiscount, pointsDiscount: priced.pointsDiscount, pointsUsed: priced.pointsUsed, total: priced.total, balance: priced.balance, rate: priced.rate, couponProblem: priced.couponProblem, pointsProblem: priced.pointsProblem };
+  } catch(e) {
+    return { ok: false as const,custom:e instanceof QuoteRequired,day:e instanceof QuoteRequired?e.day:undefined };
   }
 }
 
@@ -93,6 +100,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     if (priced?.couponProblem) return back("coupon");
     if (priced?.pointsProblem) return back("points");
     const discount = priced ? priced.couponDiscount + priced.pointsDiscount : 0, amount = quote.amount - discount;
+    if(!allowedTotal(quote.deal,amount))return back("coupon");
     const { origin, base } = siteOrigin(request), id = newOrderId(today);
     // The insert itself refuses a booking that no longer fits, so two people cannot take the last seat at once.
     const limit = await seatLimit(trip.slug, quote.travelDate).catch(() => null);
