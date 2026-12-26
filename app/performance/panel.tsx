@@ -116,17 +116,20 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  const ratio=(n:number)=>views?(100*n/views).toLocaleString("en-US",{maximumFractionDigits:2})+"%":"—";
  const groups=new Map<string,Fact[]>();
  for(const r of rows){const key=JSON.stringify([r.slug,r.day,r.flow]);if(!groups.has(key))groups.set(key,[]);groups.get(key)!.push(r)}
+ const [reportView,setReportView]=useState("Sales");
  const rate=t.enquiries?Math.round(100*t.converted/t.enquiries):0;
  const scroll=visits.views?Math.round(100*visits.deep/visits.views):0;
  return <div className={scope?"la-report program-metrics":"la-report"}>
  {!scope&&<>
  <Button type="button" variant="ghost" aria-expanded={open} onClick={()=>{if(!open)void load();setOpen(!open)}}><BarChart3/>Program performance<ChevronDown/></Button></>}
  {open&&<div className="la-report-body">
- {scope&&<div className="pm-range"><strong>Activity dates <small>Bangkok time</small></strong>
+ {scope&&<nav className="pm-reports" aria-label="Performance reports">{["Sales","Sources","Traffic",...(data?.departures?["Finance"]:[])].map(view=>
+ <button type="button" key={view} aria-pressed={view===reportView} onClick={()=>setReportView(view)}>{view}</button>)}</nav>}
+ {scope&&reportView!=="Finance"&&<div className="pm-range"><strong>Activity dates <small>Bangkok time</small></strong>
  <label>From<input type="date" aria-label="Activity from" value={from} max={until||undefined} onChange={e=>setFrom(e.target.value)}/></label>
  <label>To<input type="date" aria-label="Activity to" value={until} min={from||undefined} onChange={e=>setUntil(e.target.value)}/></label>
  </div>}
- <div className="la-controls">
+ <div className="la-controls" data-report={scope?reportView:""}>
  {!scope&&<select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>}
  {!scope&&<select aria-label="Program" value={program} onChange={e=>setProgram(e.target.value)}><option value="">All programs</option>{[...new Set([scope,...all.map(r=>r.slug),...(data?.visits??[]).map(v=>v.slug)].filter(Boolean))].sort().map(s=><option key={s} value={s}>{s.replaceAll("-"," ")}</option>)}</select>}
  <label>Campaign <select aria-label="Booking-page campaign" value={campaign} onChange={e=>setCampaign(e.target.value)}><option value="">All campaigns</option>{[...new Set(all.filter(r=>!scope||inScope(r.slug)).map(r=>r.campaign))].sort().map(c=><option key={c} value={c}>{c}</option>)}</select></label>
@@ -142,8 +145,9 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>
  {error&&<p role="alert">{error}</p>}
- {invalid&&<p role="alert">Choose an end date on or after the start date.</p>}
+ {invalid&&reportView!=="Finance"&&<p role="alert">Choose an end date on or after the start date.</p>}
  {scope&&data&&!busy&&!invalid&&<>
+ <section hidden={reportView!=="Sales"}>
  <div className="pm-heading"><h3>Bookings &amp; requests</h3><small>{date||"All travel dates"}</small></div>
  <div className="pm-grid">
  <div><span><MessageSquare/>Requests</span><strong>{t.enquiries}</strong><small>{t.interest} interested travellers</small></div>
@@ -153,6 +157,7 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  </div>
  {data.money&&<div className="pm-total"><span>Verified payments</span><strong>{t.values.size?amounts(t):"0"}</strong></div>}
  {!rows.length&&(date||campaign)&&<p role="status">No bookings or requests match these filters.</p>}
+ </section><section hidden={reportView!=="Sources"}>
  <div className="pm-heading"><h3>Sources &amp; campaigns</h3><small>By submission date</small></div>
  <div className="pm-attribution">
  <div className="pm-columns"><span>Source / campaign</span><span>Requests</span><span>Paid bookings</span></div>
@@ -166,11 +171,13 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  {!channels.length&&<p>No matching sources yet.</p>}
  </div>
  <p>Campaigns are included in the source totals. Untagged records stay unattributed when the source is unknown.</p>
+ </section><section hidden={reportView!=="Sales"}>
  {groups.size>0&&<details className="pm-details"><summary>Breakdown by travel date</summary>
  {[...groups].sort((a,b)=>(b[1][0].day||"").localeCompare(a[1][0].day||"")).map(([key,items])=>{
  const r=items[0],g=totals(items);
  return <div key={key}><span>{r.day||"Date to agree"} · {names[r.flow]}{trips.length?" · "+r.slug:""}</span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&g.values.size?" · "+amounts(g):""}</span></div>
  })}</details>}
+ </section><section hidden={reportView!=="Traffic"}>
  <div className="pm-heading"><h3><Eye/>Website traffic</h3><small>All campaigns &amp; travel dates · {from||until?"Selected period":since?"Since "+since:"Awaiting first view"}</small></div>
  <div className="pm-visits">
  <div><small>Page views</small><strong>{views.toLocaleString("en-US")}</strong></div>
@@ -187,7 +194,7 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  <div><small>Avg. active time</small><strong>{visits.views?Math.round(visits.seconds/visits.views)+"s":"—"}</strong></div>
  <div><small>Scrolled at least 75%</small><strong>{visits.views?scroll+"%":"—"}</strong><progress aria-label="Share scrolling at least 75%" value={scroll} max={100}/></div>
  </div>
- </>}
+ </section></>}
  {!scope&&data&&!busy&&!flow&&!date&&!campaign&&<><p>All-time page views · Reading activity is opt-in.</p>
  <Measures items={[["Page views",views]]}/>{visits.views?<Measures items={[["Opted-in visits",visits.views],["Average active time",Math.round(visits.seconds/visits.views)+"s"],["Scrolled 75%",Math.round(100*visits.deep/visits.views)+"%"]]}/>:<p>No opted-in visits recorded yet.</p>}</>}
  {!scope&&data&&!busy&&(rows.length?<>
@@ -197,7 +204,7 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{if(!scope)setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{scope?"Current program":r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
  })}</div></>:<p>No website bookings or requests match these filters.</p>)}
- {data?.departures&&!busy&&!invalid&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
+ {(!scope||reportView==="Finance")&&data?.departures&&!busy&&(!invalid||!!scope)&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
  </div>}
  </div>
 }

@@ -11,7 +11,10 @@ import {DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 import {TripOperations} from "@/app/website/trip-departures";
 import {ProgramWork} from "./program-panels"; import WebsiteBookings from "../website/website-bookings";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource/poppins/latin-400.css";
 import "./workspace.css";
+import "./program-design.css";
 
 type Day={slug:string;date:string;deadline:string;stage:string;decision:string};
 type Booking={id:string;travel_date:string;quantity:number;payment:string};
@@ -47,8 +50,12 @@ export function ProgramRecord(p:ProgramProps){
  return <Frame title={p.trip?p.title:<textarea rows={1} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur()}}} className="pm-title" aria-label="Program name" maxLength={180} form="program-edit" name="title" required readOnly={!p.rename} defaultValue={p.title} onChange={()=>setDirty(true)}/> } detail={[p.place,p.state,p.methods].filter(Boolean).join(" · ")} close={close}>
  {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
  <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={e=>{const body=e.currentTarget.closest("nav")?.nextElementSibling;body?.scrollTo(0,0);if(t==="Departures")body?.querySelector("details.pm-availability")?.setAttribute("open","");setTab(t)}}>{t}</button>)}</nav>
- <div className="trip-scroll">
+ <div className="trip-scroll pm-body" data-section={tab}>
  {tab==="Overview"&&p.overview}
+ {tab==="Overview"&&trip&&p.trip&&!p.trip.fresh&&<section className="pm-cover">
+ {trip.images?.[0]&&<img src={trip.images[0]} alt=""/>}
+ <div><small>{[trip.region,trip.place].filter(Boolean).join(" · ")}</small><h3>{trip.priceFrom>0?"From "+trip.currency+" "+trip.priceFrom.toLocaleString("en-GB"):"Rates pending"}</h3>
+ <p>{trip.options?.length||0} options · {p.dates.length} departures</p></div></section>}
  {trip&&p.trip&&<div className="website-manager program-trip" hidden={!["Overview","Itinerary","Pricing"].includes(tab)}>
  <fieldset className="wm-form" disabled={!p.trip.edit||saving}><TripForm panel={tab} value={trip} isNew={p.trip.fresh} canPublish={p.trip.publish} onChange={v=>{update(v);setDirty(true)}}/></fieldset>
  <div className="rate-actions">{error&&<p role="alert">{error}</p>}
@@ -57,7 +64,7 @@ export function ProgramRecord(p:ProgramProps){
  <div className="program-form" data-tab={tab} hidden={!["Itinerary","Pricing","Departures"].includes(tab)||!!trip} onChange={()=>setDirty(true)}>{p.children}</div>
  {tab==="Departures"&&p.trip&&<TripOperations sales slug={p.slug} title={p.title}/> }
  {tab==="Departures"&&!p.trip&&p.trips.slice(1).map(slug=><TripOperations key={slug} sales slug={slug} title={slug.replaceAll("-"," ")}/>)}
- {tab==="Bookings"&&<><h3 className="pm-heading">Bookings · {p.orders?.length}</h3>{p.orders?.map(o=><button type="button" className="trip-line w-full" key={o.id} onClick={()=>pick(o.id)}><b>{format(o.travel_date)}</b><span>{o.quantity} guests</span><span>{o.payment}</span><span>{o.id}</span><ChevronRight/></button>)}{!p.orders?.length&&<p className="pm-empty">Website bookings will appear here when a guest books this program.</p>}
+ {tab==="Bookings"&&<><h3 className="pm-heading">Bookings · {p.orders?.length}</h3>{p.orders?.map(o=><button type="button" className="trip-line pm-booking w-full" key={o.id} onClick={()=>pick(o.id)}><b>{format(o.travel_date)}</b><span>{o.quantity} guests</span><span className="pm-status">{o.payment}</span><span>{o.id}</span><ChevronRight/></button>)}{!p.orders?.length&&<p className="pm-empty">No website bookings yet.</p>}
  {order&&<WebsiteBookings sales popupOnly order={order} onClose={()=>pick(undefined)}/>}</>}
  {p.partners&&<div hidden={tab!=="Partners"}>{p.partners}</div>}
  {dirty&&p.rename&&!["Itinerary","Pricing","Departures"].includes(tab)&&<div className="rate-actions"><Button form="program-edit" type="submit">Save program</Button></div>}

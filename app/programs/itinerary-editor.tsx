@@ -22,6 +22,7 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
  }
  function add(day=false){
   select(day?null:stops.length);
+  requestAnimationFrame(()=>document.querySelector(".pm-body .it-list > :last-child")?.scrollIntoView({block:"nearest"}));
   const last=marks.filter(m=>m.kind!=="section").at(-1);
   const at=last?end(last):lines.length;
   const heading=day?"**Day "+(marks.filter(m=>m.kind==="day").length+1)+"**":"09:00 New activity";
@@ -38,7 +39,7 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
  return <div className="it-work">
  {!onChange&&<textarea hidden readOnly name="description" value={value}/>}
  <div className="it-source">
- <div className="it-bar"><strong>Itinerary</strong><Button type="button" variant="outline" size="sm" onClick={()=>{select(null);showRaw(!raw)}}>{raw?"Timeline":"Edit full text"}</Button></div>
+ <div className="it-bar"><strong>Itinerary</strong> {edit&&!raw&&<div className="it-actions"><Button type="button" variant="default" onClick={()=>add()}><Plus/>Add activity</Button><Button type="button" variant="outline" disabled={!stops.length} onClick={()=>add(true)}>Add day</Button></div>}<Button type="button" variant="outline" size="sm" onClick={()=>{select(null);showRaw(!raw)}}>{raw?"Timeline":"Edit full text"}</Button></div>
  {raw||!stops.length?<label>Program details<textarea aria-label="Program details" rows={11} readOnly={!edit} value={value} onChange={e=>update(e.target.value)}/></label>:
  <div className="it-list">{marks.map((m,index)=>{
  if(m.kind==="section")return null;
@@ -64,13 +65,13 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
  <label>Start<input type="time" value={start} readOnly={!edit} onChange={e=>header(e.target.value,finish,name)}/></label>
  <label>End<input type={finish==="24:00"?"text":"time"} value={finish} placeholder="Optional" disabled={!start} readOnly={!edit} onChange={e=>header(start,e.target.value,name)}/></label>
  </div>
- <label>Activity<input readOnly={!edit} value={name} onChange={e=>header(start,finish,e.target.value)}/></label>
- <label>Details<textarea rows={3} readOnly={!edit} value={details} onChange={e=>replace(at+1,end(m),e.target.value.split("\n"))}/></label>
+ <label>Activity<textarea rows={1} readOnly={!edit} value={name} onChange={e=>header(start,finish,e.target.value.replace(/[\r\n]/g," "))}/></label>
+ <label>Details<textarea rows={1} readOnly={!edit} value={details} onChange={e=>replace(at+1,end(m),e.target.value.split("\n"))}/></label>
  {edit&&<div className="it-actions"><Button type="button" variant="outline" size="sm" aria-label="Move activity up" disabled={prev?.kind!=="stop"} onClick={()=>move(prev,m)}><ChevronUp/></Button><Button type="button" variant="outline" size="sm" aria-label="Move activity down" disabled={next?.kind!=="stop"} onClick={()=>move(m,next)}><ChevronDown/></Button>
  <Button type="button" variant="ghost" size="sm" onClick={()=>{if(confirm("Remove this activity and its details?")){select(null);replace(at,end(m),[])}}}><Trash2/>Remove</Button><Button type="button" size="sm" className="ml-auto" onClick={()=>select(null)}>Done</Button></div>}
  </div>
  })}</div>}
- {edit&&!raw&&<div className="it-actions"><Button type="button" variant="outline" onClick={()=>add()}><Plus/>Add activity</Button><Button type="button" variant="ghost" disabled={!stops.length} onClick={()=>add(true)}>Add day</Button></div>}
+
  </div>
  </div>
 }

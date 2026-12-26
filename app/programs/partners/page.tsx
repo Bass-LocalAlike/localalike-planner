@@ -1,4 +1,5 @@
-import {catalog,update} from "./access";
+import "../program-design.css";
+import {catalog,update,saveProfile} from "./access";
 import Link from "next/link";
 import { Selection } from "./selection";
 import {
@@ -155,7 +156,7 @@ export default async function Partners({
             >
               <h2 className="mb-3 text-lg">{selected.title}</h2>
               <input type="hidden" name="slug" value={selected.slug} />
-              <Selection
+              <Selection saveProfile={saveProfile}
                 people={options.people}
                 saved={allowed.get(selected.slug)}
               />

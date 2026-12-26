@@ -1,4 +1,4 @@
-import {catalog as partnerCatalog, update as updateAccess} from "./partners/access";
+import {catalog as partnerCatalog, update as updateAccess, saveProfile} from "./partners/access";
 import {rules} from "@/lib/promotions/channels";
 import {Selection} from "./partners/selection";
 import {activitiesOf, ACTIVITIES} from "@/lib/website/search";
@@ -239,7 +239,7 @@ export default async function Library({
   const partners=async (key:string)=>{
     if(!a.owner)return null;
     const [{people},allowed]=await Promise.all([partnerCatalog(),rules()]);
-    return <PartnerPanel action={updateAccess}><input type="hidden" name="inline" value="1"/><input type="hidden" name="slug" value={key}/><Selection people={people} saved={allowed.get(key)}/></PartnerPanel>
+    return <PartnerPanel action={updateAccess}><input type="hidden" name="inline" value="1"/><input type="hidden" name="slug" value={key}/><Selection saveProfile={saveProfile} people={people} saved={allowed.get(key)}/></PartnerPanel>
   };
   const projectIds=a.studio&&keys.length?(await env.DB!.prepare("SELECT DISTINCT project_id FROM project_trip_links WHERE trip_slug IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all<{project_id:string}>()).results.map(row=>row.project_id):[];
   const partnerPanel=keys.length?await partners(selected?.slug||slug):null;
@@ -266,6 +266,23 @@ export default async function Library({
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} calendar={calendar} standard={reportType==="standard"} />}
           overview={<>
+          <section className="pm-cover">
+            {t.images[0] && <img src={t.images[0]} alt=""/>}
+            <div>
+              <small>{t.region} · {t.place}</small>
+              <h3>{rated(t)?"From ฿"+retail(t).priceFrom.toLocaleString("en-GB")+" per person":"Rates pending"}</h3>
+              <p>{t.variants.length} service {t.variants.length===1?"option":"options"} · {t.travelDays?.length??7} days a week</p>
+              <p>{[t.start,t.end].map(d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})).join(" – ")}</p>
+              {state(t)==="Published" && <a target="_blank" rel="noreferrer" href={"/site/trips/p/"+t.slug}>View trip ↗</a>}
+            </div>
+          </section>
+          <dl className="pm-facts">
+            {orders&&<div><dt>Bookings</dt><dd>{orders.length}</dd></div>}
+            <div><dt>Daily capacity</dt><dd>{t.dailyCap||"Unlimited"}</dd></div>
+            <div><dt>Dates off</dt><dd>{t.offDates?.length||0}</dd></div>
+            {a.sales&&<div><dt>Scheduled departures</dt><dd>{dates.filter(d=>keys.includes(d.slug)).length}</dd></div>}
+          </dl>
+          <div className="pm-classify">
           {a.configure&&<form action={classify} className="flex flex-wrap items-center gap-3">
             <input name="slug" type="hidden" value={t.slug}/>
             <input name="previous" type="hidden" value={types[t.slug]||""}/>
@@ -275,31 +292,12 @@ export default async function Library({
             </select></label>
             <Button variant="outline">Save trip type</Button>
           </form>}
-          <div className="pm-overview">
-            {t.images[0] && (
-              <img
-                src={t.images[0]}
-                alt=""
-                loading="lazy"
-                className="h-24 w-36 rounded-xl object-cover"
-              />
-            )}
-            <div><small>Rate period</small><h3>{t.start} – {t.end}</h3>
-            <p>{t.variants.length} service options · {t.travelDays?.length??7} travel days per week</p>
-            <p>{t.offDates?.length||0} dates off · {t.dailyCap? t.dailyCap+" travellers per day":"No daily limit"}</p>
-            <p>{orders?orders.length+" bookings · ":""}{dates.filter(d=>keys.includes(d.slug)).length} scheduled departures</p>
-            {state(t)==="Published" && (
-              <a target="_blank" href={"/site/trips/p/" + t.slug}>
-                View trip ↗
-              </a>
-            )}
-          </div></div>
-          <p className="text-sm">{state(t)==="Published" ? "Website updates automatically when you save." : "Only published programs with current rates appear on the website."}</p>
+          <small>{state(t)==="Published"?"Saving updates the live trip.":"Publish with current rates to appear online."}</small></div>
           {a.catalog && programKeys(t.slug,links).slice(1).map(slug=><a key={slug} className="block underline" href={"/programs?trip="+encodeURIComponent(slug)}>Related trip · {slug.replaceAll("-"," ")}</a>)}
           </>}>
           <form id="program-edit" action={save} className="space-y-3">
           <details className="rate-sheet pm-availability space-y-3"><summary>Booking & availability · {t.travelDays?.length??7} days a week</summary>
-            <div className="flex flex-wrap gap-x-6 text-sm"><span>Trip type · <b>{category(t.slug)}</b></span><span>Pricing · <b>Group rates per person</b></span></div>
+
             {types[t.slug]==="standard"?<>
               <label className="block text-sm">Booking method
                 <select name="method" defaultValue={t.bookingMethod||"confirm"} disabled={!a.configure}>
@@ -312,12 +310,12 @@ export default async function Library({
                 <div className="flex flex-wrap gap-2">
                   {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((name,i)=>{
                     const day=(i+1)%7;
-                    return <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 has-checked:border-blue-500">
+                    return <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 pm-weekday">
                       <input type="checkbox" name="travelDay" value={day} style={{width:16,height:16}} defaultChecked={t.travelDays?.includes(day)??true}/>{name}
                     </label>
                   })}
                 </div>
-                <p className="text-sm">Choose at least one start day. Repeats weekly in Thailand during the rate period. Existing bookings stay unchanged.</p>
+                <p className="text-sm">Select at least one day.</p>
                 <input type="hidden" name="availability" value="1"/>
                 <div className="grid gap-4 border-t pt-3 md:grid-cols-2">
                   <OffDates initial={t.offDates??[]}/>
@@ -325,13 +323,13 @@ export default async function Library({
                     <label>Minimum advance notice (days)
                       <input type="number" min="1" max="3650" name="leadDays" placeholder="Next day" defaultValue={t.leadDays}/>
                     </label>
-                    <label>Daily capacity (travellers across all services)
+                    <label>Daily capacity across services
                       <input type="number" min="1" name="dailyCap" placeholder="No daily limit" defaultValue={t.dailyCap}/>
                     </label>
                   </div>
                 </div>
               </fieldset>
-              <p className="text-sm text-muted-foreground">Confirm dates before payment, take enquiries for a quote, or allow immediate payment for guaranteed dates only. If payments are offline, bookings require confirmation.</p>
+              <p className="text-sm text-muted-foreground">Use instant payment only for guaranteed dates. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
           </details>
             <RateSheet variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
@@ -343,7 +341,7 @@ export default async function Library({
               <small>Previous links redirect automatically.</small>
             </label>
             <ItineraryEditor initial={t.description} edit={a.edit}/>
-            <p className="text-sm">Website experiences · Auto-detected on save</p>
+            <p className="pm-tags-label text-sm">Experiences detected on save</p>
             <div className="flex flex-wrap gap-2">{ACTIVITIES.filter(x=>activitiesOf(retail(t)).has(x.id)).map(x=><span className="rounded-full bg-muted px-3 py-1 text-sm" key={x.id}>{x.names.en}</span>)}</div>
             {a.owner && (
               <details className="pm-location">
@@ -375,7 +373,7 @@ export default async function Library({
                   defaultChecked={t.published && rated(t)}
                   disabled={!rated(t)}
                 />{" "}
-                Published ·{" "}
+                Published
               </label>
             )}
             {a.edit && !a.publish && (
