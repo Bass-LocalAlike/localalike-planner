@@ -1,5 +1,10 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Planner navigation
+
+PR #626 main f30d59be deployed to localalike-planner-web 100% 3380d03d-f5df-406d-a3b7-00bc93ce417e. Rollback 855642c9-56d5-46f3-b57c-d7309b60d618. No data or access changes.
+Removed opacity resets, restored sidebar preferences before paint and used internal routing for Sales and partner links. Cloudflare checks passed. Synthetic Requests/Bookings frame checks passed at 390 and 1440 across three journeys. First production load had a chunk error. After refresh all five Sales tabs, partner access and return navigation passed.
+
 ## Hotel settlement and creator referrals
 
 PR #624 eddc23c9 released to 100% on 855642c9-56d5-46f3-b57c-d7309b60d618. Previous 7d9549bd-67d7-4c77-832a-78f5e39b73ea predates guest redaction and partner restrictions. Avoid reverting without protecting guest prices and grants. Retain channel tables on rollback.
