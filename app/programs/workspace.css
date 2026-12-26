@@ -37,3 +37,24 @@
 .rate-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;position:sticky;bottom:0;background:var(--background);padding-block:12px;border-top:1px solid var(--border)}
 @media(max-width:720px){.rate-preview{grid-template-columns:1fr 1.5fr}.rate-preview label:first-child{grid-column:1/-1}.rate-preview label{min-width:0}.rate-sheet table{font-size:12px}.rate-sheet :is(td,th){padding:3px}.rate-sheet td input[type=number]{width:75px;padding:5px}.program-tabs button{font-size:12px;padding:6px}}
 .program-listing{display:flex;align-items:center;gap:8px}.program-listing .trip-row{min-width:0;flex:1}.program-listing .trip-row span{min-width:0}.program-listing .trip-state{flex:none}@media(max-width:640px){.program-listing .trip-row{flex-wrap:wrap}.program-listing .trip-state{margin:0}}
+/* Leave the last price accessible above the pinned actions on short screens. */
+.trip-scroll:has(.program-form:not([hidden])) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 88px;
+}
+.rate-actions { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.rate-actions label { display: inline-flex; align-items: center; gap: 8px; }
+.rate-sheet td input[type=number] { appearance: textfield; }
+.rate-sheet td input[type=number]::-webkit-inner-spin-button,
+.rate-sheet td input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+@media (max-width:720px) {
+  .rate-sheet td input[type=number] {
+    width: 82px;
+    padding-inline: 4px;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -140,6 +140,7 @@ export default function RateSheet({
                   {owner ? (
                     <input
                       aria-label={"Net THB for " + band + " travellers"}
+                      inputMode="numeric"
                       type="number"
                       min="1"
                       max="500000"
