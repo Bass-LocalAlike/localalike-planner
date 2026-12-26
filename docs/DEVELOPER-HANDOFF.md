@@ -2,6 +2,8 @@
 
 ## Cancelled content leaves no open work · 26 December 2026
 
+PR #600, main `711f5a2`, Worker version `409987e3-0532-49f0-95e4-371b3311078e` at 100% from 12:14 UTC; rollback `01d6ea1a-d536-41ce-80ea-213b412925e6` (PR #598). No data written by the release. Live repairs of existing cancelled items are run by Codex from Studio › Cancelled work check (dry run first, owner approval, then repair).
+
 - **Root cause (repeated on M279):**
   - The linked tasks used to be cancelled by a second write after the record save (`/api/studio` only). If that write failed or the worker stopped, the record stayed Cancelled with tasks open and overdue, and only a toast said so.
   - **Cancel remaining tasks** queued its save in the background, then refreshed and re-enabled straight away. The editor kept showing the old open, overdue tasks until a full reload.
