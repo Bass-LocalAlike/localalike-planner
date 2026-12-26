@@ -1,4 +1,5 @@
 "use client";
+import GroupPricing from "../programs/group-pricing";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -204,6 +205,7 @@ function TripForm({ value, isNew, onChange, canPublish }: { canPublish:boolean; 
       <Field label="Booking link" hint="Used when booking is sent to a link, and as the fallback while online payment is unavailable."><Input value={value.bookingUrl} placeholder="https://" onChange={(event) => set("bookingUrl", event.target.value)}/></Field>
       <Field label="Heading above the options" hint="For example Dates or Group size."><Input value={value.optionName} onChange={(event) => set("optionName", event.target.value)}/></Field>
       <label className="wm-check"><input type="checkbox" checked={value.perPerson} onChange={(event) => set("perPerson", event.target.checked)}/> Price is per person (ask how many guests)</label>
+      {(value.pricing||value.booking==="online"&&(value.perPerson||!!value.rates?.length))&&<GroupPricing initial={value.pricing} mixed={!!value.rates?.length} onChange={v=>set("pricing",v)}/>}
       <Rows label="Options and prices in baht" items={value.options} onChange={(next) => set("options", next)} make={() => ({ label: "", price: 0 })} addLabel="Add option" render={(option, update) => <><Input aria-label="Option" placeholder="25 December 2026" value={option.label} onChange={(event) => update({ ...option, label: event.target.value })}/><Input aria-label="Price in baht" type="number" min={0} className="wm-narrow" value={option.price} onChange={(event) => update({ ...option, price: Number(event.target.value) || 0 })}/></>}/>
       <details className="wm-more wide" open={(value.minimum ?? 1) > 1 || !!value.rates?.length || undefined}>
         <summary>Group minimum and prices by traveller type</summary>

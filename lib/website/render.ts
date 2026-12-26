@@ -425,6 +425,54 @@ export function finder(ctx: RenderContext, q = new URLSearchParams(), full = fal
 }
 
 /** `about` opens the form with that place already written in it. */
+// Load only on offers with a policy. Preview and payment share the server quote, including promotion limits.
+function priceWidget(ctx:RenderContext,group:boolean){
+  return `<p class="book-note" aria-live="polite" data-group-note></p>
+<script>(function(){
+ var script=document.currentScript,f=script.closest('form'),note=script.previousElementSibling,
+ total=f.querySelector('[data-total]'),old=f.querySelector('[data-subtotal]'),seq=0,timer,th=${!!ctx.thai},group=${group};
+ function money(v){return '฿'+(v/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+ function refresh(){
+  clearTimeout(timer);var id=++seq;
+  timer=setTimeout(function(){
+   var q=new URLSearchParams();
+   new FormData(f).forEach(function(v,k){if(['trip','option','guests','date','count','coupon','points','lang'].includes(k))q.append(k,v)});
+   var count=Number(q.get('guests')),button=f.querySelector('button[type=submit]');
+   var custom=document.getElementById('group-enquiry');
+   if(custom)custom.hidden=true;
+   if(old)old.hidden=true;
+   if(total)total.textContent='…';
+   if(button)button.disabled=true;
+   note.textContent='';
+   fetch('/api/site/checkout?'+q,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw Error();return r.json()}).then(function(d){
+    if(id!==seq)return;
+    var points=f.querySelector('[data-points]');
+    if(points)points.hidden=!(q.has('points')||d.signedIn&&d.rate&&d.balance>=d.rate);
+    if(!d.ok||d.couponProblem||d.pointsProblem){
+     if(total)total.textContent='—';
+     if(d.custom&&custom){
+       custom.hidden=false;var form=custom.querySelector('form');form.elements.guests.value=count;
+       form.elements.date.value=d.day||q.get('date')||'';
+     }
+     note.textContent=d.custom?(th?'กรุณาขอใบเสนอราคา':'Request a custom quote') : d.restricted?(th?'ไม่สามารถใช้ส่วนลดร่วมกันได้':'Remove the coupon or points to use this rate.') : d.couponProblem||d.pointsProblem||(th?'ตรวจสอบวันที่และจำนวนผู้เดินทาง':'Check travel date and group size.');
+     return;
+    }
+    if(button)button.disabled=false;
+    var base=d.subtotal+(d.groupSaving||0),saved=base-d.total;
+    if(total)total.textContent=money(d.total);
+    if(old&&saved>0){old.hidden=false;old.textContent=money(base)}
+    var parts=[money(d.total/count)+(th?' / คน':' / person')];
+    if(group)parts.unshift(money(d.total)+(th?' รวม':' total'));
+    if(saved>0)parts.push((th?'ประหยัด ':'Save ')+money(saved)+' ('+Number((100*saved/base).toFixed(2))+'%)');
+    if(d.hint&&!(d.pointsDiscount||d.couponDiscount))parts.push(th?'เพิ่ม '+d.hint.extra+' คน รับส่วนลด '+d.hint.percent+'%':'Add '+d.hint.extra+' to unlock '+d.hint.percent+'% off');
+    note.textContent=parts.join(' · ');
+   }).catch(function(){if(id===seq){if(total)total.textContent='—';note.textContent=th?'กรุณาลองใหม่':'Price unavailable. Change a field to retry.'}});
+  },320)
+ }
+ f.addEventListener('input',refresh);f.addEventListener('change',refresh);refresh();
+})()</script>`;
+}
+
 export function brief(ctx: RenderContext, kind: string, trip?: Trip, about = "") {
   const corporate = kind === "corporate";
   return `<details class="panel brief"${about ? " open" : ""}><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : trip?.group ? (ctx.thai?"ขอราคาทัวร์กลุ่ม":"Request group tour") : "Private trip · ขอใบเสนอราคา"}</summary>
@@ -435,7 +483,8 @@ export function brief(ctx: RenderContext, kind: string, trip?: Trip, about = "")
   <label class="field">Travel date<input type="date" name="date" min="${trip?.group && trip.group.start>ctx.today?trip.group.start:dayAfter(ctx.today)}" max="${trip?.group?.end||'2099-12-31'}" required></label>
   <label class="field">Travellers<input name="guests" type="number" min="1" max="${trip?.group?.variants[0].bands.at(-1)?.split("-").pop()||10000}" value="1" required></label>
   <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}>${about ? esc(about) + "\n" : ""}</textarea></label>${extrasField()}
-  <button class="btn btn-brand">Submit request</button></form></details>`;
+  ${trip?.group&&trip.pricing?priceWidget(ctx,true):""}
+  <button type="submit" class="btn btn-brand">Submit request</button></form></details>`;
 }
 export const MAP_CREDIT = `<p class="map-credit">Map by <a href="https://github.com/VictorCazanave/svg-maps" title="Simplified from svg-maps" target="_blank" rel="noopener">svg-maps</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
 export const briefs = (ctx: RenderContext) =>
@@ -597,12 +646,14 @@ ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span
 ${extrasField()}
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>` : ""}
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
-${request ? "" : promoFields(query)}
+${request ? "" : trip.pricing ? promoFields(query).split("<script>")[0] : promoFields(query)}
 <p class="book-total">ราคารวม <s data-subtotal hidden></s> <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
+${trip.pricing?priceWidget(ctx,false):""}
 ${request ? "" : `<ol class="book-steps">${[locked ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
 ${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>Sign in with Google</span></button>
 <p class="book-fine">Sign in first, then you can book and pay.</p><p class="book-fine">${googlePolicy(ctx)}</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
 <p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : request ? "No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>`}
+${trip.pricing?`<div id="group-enquiry" hidden>${brief(ctx,"private",trip)}</div>`:""}
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input,select').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 /** Seats for one dated option, from its departure Project (Stage 5). No live seats, or no departure on that date: nothing changes. */

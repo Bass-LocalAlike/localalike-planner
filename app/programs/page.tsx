@@ -1,3 +1,5 @@
+import GroupPricing from "./group-pricing";
+import {validatePolicy} from "@/lib/website/group-price";
 import Home from "@/app/page";
 import {ProgramRecord, TripBar} from "./workspace";
 import { salesDates } from "@/lib/projects/trip-links-store";
@@ -102,6 +104,7 @@ async function save(f: FormData) {
     record.description = description;
   }
   if (a.owner) {
+    if(f.has("pricing")) record.pricing=validatePolicy(JSON.parse(String(f.get("pricing"))),10000);
     for (const [i, v] of record.variants.entries()) {
       v.prices = v.prices.map((_, j) => {
         const price = Number(f.get("net-" + i + "-" + j));
@@ -331,6 +334,7 @@ export default async function Library({
           ))}
           </>}>
           <form action={save} className="space-y-3">
+            {a.owner&&<GroupPricing initial={t.pricing}/>}
             <input type="hidden" name="slug" value={t.slug} />
             <input type="hidden" name="revision" value={t.revision} />
             <input

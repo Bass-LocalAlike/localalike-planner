@@ -121,8 +121,10 @@ async function main() {
   // Three published trips from the seeded website content: one standard, one join tour (minimum 3).
   const seeded = model.assembleSite(await store.readDocs()).trips;
   const base = { booking: "online", published: true, perPerson: true, rates: [], bookingUrl: "" };
-  const standardTrip = { ...seeded[0], ...base, minimum: 1, options: [{ label: "Day trip", price: 1200 }] };
-  const joinTrip = { ...seeded[1], ...base, minimum: 3, options: [{ label: "Shared departure", price: 1500 }] };
+  // Keep expected receipts unchanged by discounting the higher test base price.
+  const pricing={stack:false,cap:25,floor:800,tiers:[{from:2,date:"",mode:"percent",value:20}]};
+  const standardTrip = { ...seeded[0], ...base, pricing, minimum: 1, options: [{ label: "Day trip", price: 1500 }] };
+  const joinTrip = { ...seeded[1], ...base, pricing:{...pricing,tiers:[{from:1,date:"",mode:"price",value:1500}]}, minimum: 3, options: [{ label: "Shared departure", price: 1875 }] };
   for (const t of [standardTrip, joinTrip]) await store.saveDoc("fixture", { kind: "trip", revision: (await store.readDoc("trip:" + t.slug)).revision, data: t });
 
   const origin = "https://example.invalid";
@@ -204,6 +206,10 @@ async function main() {
   // =====================================================================================================
   console.log("— Standard trip");
   // 1. Book: the customer picks the option, date and guests on the trip page and is sent to Stripe.
+  const preview=await checkout.GET(new Request(origin+"/api/site/checkout?"+new URLSearchParams({trip:standardTrip.slug,option:"0",guests:"2",date:DAY})))
+  const shown=await preview.json()
+  assert.equal(shown.total,240000,"the website previews the group price")
+  assert.equal(shown.groupSaving,60000)
   const bought = await book({ trip: standardTrip.slug, option: "0", guests: "2", date: DAY });
   assert.match(bought.headers.get("location"), /^https:\/\/checkout\.stripe\.com\//, bought.headers.get("location"));
   const sp = cookieOf(bought); assert.ok(sp, "the device that books gets My trips");
@@ -301,7 +307,7 @@ async function main() {
   assert.equal(row.step, 1); assert.equal(row.people, 3); assert.equal(row.action, "publish-group"); assert.match(row.next, /Publish the price to the 2 customers/);
   assert.ok(!(await fin()).awaiting.some((a) => a.key === "request:" + idA), "nothing to collect before a price");
   // Sales publishes one price per person to everyone waiting.
-  r = await json(board, "/api/sales/journey", { action: "publish-group", slug: joinTrip.slug, day: DAY, title: joinTrip.title, price: 1500, note: "Guide, lunch and transfers" });
+  r = await json(board, "/api/sales/journey", { action: "publish-group", slug: joinTrip.slug, day: DAY, title: joinTrip.title, price: 1875, note: "Guide, lunch and transfers" });
   assert.equal(r.status, 200); assert.equal((await r.json()).published, 2);
   assert.equal(request(idA).amount, 300000); assert.equal(request(idB).amount, 150000);
   j = await journey(); row = rowOf(j, groupKey); assert.equal(row.step, 2); assert.equal(row.action, undefined);

@@ -139,7 +139,29 @@ async function test() {
   stubs["@/lib/access"].getRole=async()=>"sales_staff"
   db.exec(fs.readFileSync("db/tour-programs.sql","utf8"))
   const tours=load(path.resolve("lib/website/programs.ts"))
-  const sample={slug:"group-01",title:"Fixture",place:"Town",region:"North",images:[],description:"Walk",start:"2020-01-01",end:"2099-12-31",variants:[{label:"Walk",bands:["1","2-4"],prices:[555,333]}]}
+  const rules=load(path.resolve("lib/website/group-price.ts"))
+  const groupPolicy=rules.validatePolicy({stack:false,cap:20,floor:50,tiers:[
+    {from:3,mode:"percent",value:5,date:""},{from:6,mode:"price",value:450,date:""},
+    {from:16,mode:"quote",value:0,date:""},{from:3,mode:"percent",value:10,date:"2098-12-01"}
+  ]})
+  const tiered={...product,pricing:groupPolicy,perPerson:true,rates:[],options:[{label:"Walk",price:500}]}
+  const calc=(n,d=day)=>model.quoteBooking(tiered,0,n,d,"2026-12-18")
+  assert.deepEqual(calc(1).deal.hint,{extra:2,percent:5})
+  assert.equal(calc(2).amount,100000)
+  assert.equal(calc(3).amount,142500)
+  assert.equal(calc(3,"2098-12-01").amount,135000)
+  assert.equal(calc(6).amount,270000)
+  assert.throws(()=>calc(16),rules.QuoteRequired)
+  assert.throws(()=>rules.validatePolicy({...groupPolicy,cap:3}))
+  assert.throws(()=>rules.validatePolicy({...groupPolicy,tiers:[...groupPolicy.tiers,groupPolicy.tiers[0]]}))
+  assert.throws(()=>rules.groupPrice({...groupPolicy,floor:490},day,3,150000),rules.QuoteRequired)
+  assert.equal(rules.allowedTotal(calc(3).deal,140000),false)
+  assert.equal(rules.allowedTotal({...calc(3).deal,stack:true},140000),true)
+  assert.equal(rules.allowedTotal({...calc(3).deal,stack:true},119999),false)
+  const mixed=model.quoteBooking({...product,pricing:{...groupPolicy,tiers:[groupPolicy.tiers[0]]}},0,3,day,"2026-12-18",[2,1])
+  assert.equal(mixed.amount,114000)
+  assert.equal(mixed.unitAmount,mixed.amount)
+  const sample={pricing:{...groupPolicy,tiers:[groupPolicy.tiers[0]]},slug:"group-01",title:"Fixture",place:"Town",region:"North",images:[],description:"Walk",start:"2020-01-01",end:"2099-12-31",variants:[{label:"Walk",bands:["1","2-4"],prices:[555,333]}]}
   db.prepare("INSERT INTO tour_programs(slug,record,published) VALUES(?,?,1)").run(sample.slug,JSON.stringify(sample))
   const retail=tours.retail(sample)
   assert.deepEqual(retail.group.variants[0].prices,[666,399.6])
@@ -760,7 +782,7 @@ async function test() {
   assert.equal((await post({...group,guests:5})).status,400)
   assert.equal((await post(group)).status,303)
   const snapshot=db.prepare("SELECT amount,body FROM website_requests WHERE slug=?").get(sample.slug)
-  assert.equal(snapshot.amount,119880)
+  assert.equal(snapshot.amount,113886)
   assert.equal(snapshot.body,"Walk")
   stubs["@/lib/access"].pageAccess=async()=>({view:true,edit:true})
   const groupId=db.prepare("SELECT id FROM website_requests WHERE slug=?").get(sample.slug).id

@@ -1,3 +1,4 @@
+import {allowedTotal} from "./group-price";
 // Bookings the team records by hand, and the payment link the team gives the customer for one of them.
 //
 // The customer pays first and signs in afterwards: the link opens our own page with the booking and a Pay
@@ -60,6 +61,7 @@ export async function recordOrder(actor: string, input: RecordInput): Promise<Or
     if (!(Number.isFinite(baht) && baht >= 1 && baht <= 5_000_000) || Math.round(baht * 100) !== baht * 100) throw new ContentError("Enter the total in baht, for example 4500.");
     if (!reason) throw new ContentError("Say why the total differs from the trip price.");
     amount = Math.round(baht * 100);
+    if (!allowedTotal(quote.deal,amount)) throw new ContentError("This total is below the group pricing limit.");
     if (amount !== quote.amount) staffNote = `Total set by ${actor}: ${reason}`;
   }
   const id = newOrderId(today);
@@ -74,9 +76,9 @@ export async function recordOrder(actor: string, input: RecordInput): Promise<Or
 export async function bookableTrips() {
   const { site } = await publicSite(), today = dayToday();
   return site.trips.filter((trip) => trip.booking === "online" && trip.published).map((trip) => ({
-    slug: trip.slug, title: trip.title, perPerson: !!trip.perPerson,
+    slug: trip.slug, title: trip.title, pricing:trip.pricing, perPerson: !!trip.perPerson,
     rates: (trip.rates || []).map((rate) => ({ label: rate.label, price: rate.price })),
-    options: bookableOptions(trip, today).map((option) => ({ index: option.index, label: option.label, price: option.price, dated: !!option.date })),
+    options: bookableOptions(trip, today).map((option) => ({ index: option.index, label: option.label, price: option.price, date:option.date, dated: !!option.date })),
   })).filter((trip) => trip.options.length);
 }
 

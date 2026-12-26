@@ -112,7 +112,7 @@ function PublishGroup({ row, onDone }: { row: JourneyRow; onDone: () => Promise<
     finally { setSaving(false); }
   }}>
     <label className="wm-field"><span>Trip name the customer sees</span><input name="title" required maxLength={180} defaultValue={row.trip} /></label>
-    <label className="wm-field"><span>Price per person · THB</span><input name="price" type="number" required min={10} step="1" inputMode="numeric" /></label>
+    <label className="wm-field"><span>Fallback THB per person · saved group prices stay unchanged</span><input name="price" type="number" required min={10} step="1" inputMode="numeric" /></label>
     <label className="wm-field wide"><span>What's included (optional)</span><textarea name="note" rows={3} maxLength={15000} /></label>
     <div className="sj-actions"><Button size="sm" type="submit" disabled={saving}>{saving ? "Publishing…" : "Publish to everyone waiting"}</Button><Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
   </form>;
