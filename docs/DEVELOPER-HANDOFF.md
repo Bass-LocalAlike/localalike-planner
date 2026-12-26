@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Hotel settlement and creator referrals
+
+PR #624 eddc23c9 released to 100% on 855642c9-56d5-46f3-b57c-d7309b60d618. Previous 7d9549bd-67d7-4c77-832a-78f5e39b73ea predates guest redaction and partner restrictions. Avoid reverting without protecting guest prices and grants. Retain channel tables on rollback.
+
+Owner sets guest-facing name before first booking, confirms availability and verifies exact contract net plus unique remittance reference. Hotel collects independently. Guest Google email links after settlement. Creator credit carries through delayed checkout. Finance review required for changed payout lists. No automatic transfers. Verified live menu, empty queue, access defaults after refreshing stale chunk. Synthetic hotel, guest, affiliate, three journeys and 390/1440 browser controls passed. No real external login, live bookings or payouts exercised.
+
 ## Sales categories and partner access
 
 PR #621 and #622 at d5a2e7f9. Cloudflare 100% version 7d9549bd-67d7-4c77-832a-78f5e39b73ea. Pre-release rollback 53e46cfd-b190-4c90-8c1d-2c77d4593e82. Worker rollback does not undo the separately approved D1 change. Exactly 30 published rate sheets moved from private to standard with revision and dependency checks. Compared all 47 source rows, only classification differed in the audit. Preserve 508 net prices. Live filter 31 of 34 Standard, four Join with one overlap. Private requests remain available.
