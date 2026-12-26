@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program ↔ website trip link · 26 December 2026
+
+- Until this change nothing mapped programs to trips. The 30 library programs (`tour_programs`) and the 15 website trips (`website_content` `trip:<slug>`) share no slug, and `project_trip_links` connects Projects to website trips, not to programs.
+- `lib/programs/program-trip-links.ts` (pure: `checkLink`, `programKeys`, `inProgramScope`) and `program-trip-links-store.ts` (`program_trip_links`, M-2026-12-26-07). A website trip belongs to at most one program (primary key), so no booking counts under two programs. A program's own page is never linked, and nothing is inferred from names, URLs or dates.
+- /programs shows "Website trips: Not linked" or the linked trips to report viewers. Link and unlink are a server action for owner, `operations.bookings` edit or `sales.pipeline` edit. The program's Performance panel then covers its key plus the linked trips' bookings, departures and visits. Choosing one trip in the panel shows that trip alone.
+- Renames: `moveStatements` (kind `trip`) moves either side of the link.
+- Tests: `three-flow-journey.cjs` shows a program as Not linked with no bookings. Once linked, every paid booking and the departure of the trip appear on it; a second program, a program page and unknown slugs are refused; the other program and unlinked trips stay separate; renames carry the link; unlinking clears it. `performance-panel-routes.mjs` checks the permission and the Not linked state.
+
 ## Approved money rules: refunds, net payments, add-ons, break-even · 26 December 2026
 
 Bass approved these rules on 26 Dec 2026. Planner records only; refunds and payments are made in Stripe, never from Planner.

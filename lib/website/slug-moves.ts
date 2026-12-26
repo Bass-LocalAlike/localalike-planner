@@ -17,7 +17,12 @@ export async function moveStatements(db: Db, kind: MoveKind, from: string, to: s
     db.prepare("UPDATE website_slug_moves SET new=? WHERE kind=? AND new=?").bind(to, kind, from),
     // The new address is a page again, so it no longer forwards anywhere.
     db.prepare("DELETE FROM website_slug_moves WHERE kind=? AND old=?").bind(kind, to),
-    ...(kind === "trip" ? [db.prepare("CREATE TABLE IF NOT EXISTS website_payment_off (trip TEXT PRIMARY KEY,updated_at TEXT NOT NULL,updated_by TEXT NOT NULL)"), db.prepare("UPDATE OR REPLACE website_payment_off SET trip=? WHERE trip=?").bind(to, from)] : []),
+    ...(kind === "trip" ? [
+      // A program's trip links follow either side's new address (program_trip_links, M-2026-12-26-07).
+      db.prepare("CREATE TABLE IF NOT EXISTS program_trip_links (program_slug TEXT NOT NULL, trip_slug TEXT NOT NULL PRIMARY KEY, linked_by TEXT NOT NULL, linked_at TEXT NOT NULL)"),
+      db.prepare("UPDATE program_trip_links SET program_slug=? WHERE program_slug=?").bind(to, from),
+      db.prepare("UPDATE OR REPLACE program_trip_links SET trip_slug=? WHERE trip_slug=?").bind(to, from),
+      db.prepare("CREATE TABLE IF NOT EXISTS website_payment_off (trip TEXT PRIMARY KEY,updated_at TEXT NOT NULL,updated_by TEXT NOT NULL)"), db.prepare("UPDATE OR REPLACE website_payment_off SET trip=? WHERE trip=?").bind(to, from)] : []),
   ];
 }
 /** Where an address that no longer exists was moved to; null when it was never moved or storage cannot be read. */

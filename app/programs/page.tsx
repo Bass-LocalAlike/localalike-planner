@@ -8,6 +8,8 @@ import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { pageWindow } from "@/lib/list-pager";
 import { Performance } from "@/app/performance/panel";
+import { LinkError, programKeys } from "@/lib/programs/program-trip-links";
+import { linkProgramTrip, programTripLinks, unlinkProgramTrip, websiteTrips } from "@/lib/programs/program-trip-links-store";
 export const dynamic = "force-dynamic";
 async function access() {
   const user = await getChatGPTUser();
@@ -36,6 +38,8 @@ async function access() {
     edit: owner || canEdit(p, "operations.bookings"),
     publish: owner || canEdit(p, "marketing.website"),
     net: owner || canView(p, "finance.budgets"),
+    // Linking a website trip to a program: program library editors or Sales pipeline editors.
+    link: owner || canEdit(p, "operations.bookings") || canEdit(p, "sales.pipeline"),
     // The check /api/performance applies, so the entry only shows to people the report will answer.
     report:
       owner ||
@@ -70,6 +74,20 @@ async function manage(f: FormData) {
       .run();
   else throw Error("Check expiry");
   redirect("/programs#partners");
+}
+async function linkTrip(f: FormData) {
+  "use server";
+  const a = await access();
+  if (!a.link) notFound();
+  const program = String(f.get("program") || ""), trip = String(f.get("trip") || "");
+  try {
+    if (f.get("action") === "unlink") await unlinkProgramTrip(env.DB!, program, trip);
+    else await linkProgramTrip(env.DB!, program, trip, a.email);
+  } catch (e) {
+    if (e instanceof LinkError) redirect("/programs?linkError=" + encodeURIComponent(e.message) + "&at=" + encodeURIComponent(program) + "#" + program);
+    throw e;
+  }
+  redirect("/programs?at=" + encodeURIComponent(program) + "#" + program);
 }
 async function save(f: FormData) {
   "use server";
@@ -159,13 +177,14 @@ async function save(f: FormData) {
 export default async function Library({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; saved?: string; conflict?: string; page?: string; at?: string }>;
+  searchParams: Promise<{ q?: string; saved?: string; conflict?: string; page?: string; at?: string; linkError?: string }>;
 }) {
   const a = await access(),
     params = await searchParams,
     q = String(params.q || "")
       .trim()
       .toLowerCase();
+  const [links, siteTrips] = a.report || a.link ? await Promise.all([programTripLinks(env.DB!), websiteTrips(env.DB!)]) : [[], []];
   const list = (await programs(true)).filter((t) =>
     (t.title + " " + t.place).toLowerCase().includes(q),
   );
@@ -281,7 +300,37 @@ export default async function Library({
               </a>
             )}
           </div>
-          {a.report && <Performance program={t.slug} />}
+          {(a.report || a.link) && (() => {
+            const linked = programKeys(t.slug, links).slice(1), free = siteTrips.filter((s) => !links.some((l) => l.trip === s));
+            return (
+              <section className="my-2 text-sm" aria-label="Website trips linked to this program">
+                <b>Website trips: </b>
+                {linked.length ? linked.map((s) => (
+                  <span key={s} className="mr-2 inline-flex items-center gap-1 rounded border px-2">
+                    {s.replaceAll("-", " ")}
+                    {a.link && (
+                      <form action={linkTrip} className="inline">
+                        <input type="hidden" name="program" value={t.slug} /><input type="hidden" name="trip" value={s} />
+                        <button name="action" value="unlink" aria-label={"Unlink " + s} className="underline">Unlink</button>
+                      </form>
+                    )}
+                  </span>
+                )) : <span>Not linked</span>}
+                {a.link && free.length > 0 && (
+                  <form action={linkTrip} className="mt-1 flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="program" value={t.slug} />
+                    <select name="trip" aria-label={"Website trip to link to " + t.title} required defaultValue="">
+                      <option value="" disabled>Choose a website trip</option>
+                      {free.map((s) => <option key={s} value={s}>{s.replaceAll("-", " ")}</option>)}
+                    </select>
+                    <Button size="sm" variant="outline" name="action" value="link">Link</Button>
+                  </form>
+                )}
+                {params.linkError && params.at === t.slug && <p role="alert">{params.linkError}</p>}
+              </section>
+            );
+          })()}
+          {a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
           {retail(t).group!.variants.map((v, i) => (
             <section key={i} className="my-3">
               <p>{v.label}</p>
