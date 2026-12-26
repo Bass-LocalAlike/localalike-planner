@@ -122,3 +122,19 @@ export function sidebarSections(items:readonly MenuItem[]){
   return {id:section.id as string,tier:section.tier as string,label:section.label as string,icon:section.icon,blocks:blocks.filter(block=>block.items.length)};
  }).filter(section=>section.blocks.length);
 }
+export const SALES_SHORTCUT='Sales workspace';
+export const SALES_TABS:readonly string[]=['Tour Programs','Join Tour','Sales Pipeline','Proposals & Quotations','Bookings'];
+
+// Project only the permission-filtered sidebar. Direct links and saved page IDs stay intact.
+export function salesSidebar<T extends {page:string;label:string}>(blocks:readonly {label:string;items:readonly T[]}[],active:string,recent:readonly string[]){
+ const items=blocks.flatMap(b=>b.items).filter(i=>SALES_TABS.includes(i.page));
+ const target=[active,...recent,...SALES_TABS].map(page=>items.find(i=>i.page===page)).find(Boolean);
+ const shortcut=target?{...target,page:SALES_SHORTCUT,label:SALES_SHORTCUT}:undefined;
+ const groups=blocks.map(b=>({...b,items:b.items.filter(i=>!SALES_TABS.includes(i.page))}));
+ if(shortcut){
+  let top=groups.find(b=>!b.label);
+  if(!top){top={label:'',items:[]};groups.unshift(top);}
+  top.items.splice(top.items.findIndex(i=>i.page==='Sales Overview')+1,0,shortcut);
+ }
+ return {blocks:groups.filter(b=>b.items.length),shortcut,target:target?.page};
+}

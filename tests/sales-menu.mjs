@@ -6,7 +6,7 @@ const require=createRequire(import.meta.url),ts=require('typescript');
 // Loaded the way tests/direct-navigation.cjs loads it: transpiled, with its one local import resolved by hand.
 const load=(file,req)=>{const m={exports:{}};vm.runInNewContext(ts.transpile(readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),{exports:m.exports,require:req});return m.exports;};
 const structure=load('app/navigation/company-structure.ts',require);
-const {MENU_ITEMS,menuSections,sidebarSectionFor,futurePages}=load('app/navigation/company-menu.ts',n=>n==='./company-structure'?structure:require(n));
+const {salesSidebar,SALES_TABS,MENU_ITEMS,menuSections,sidebarSectionFor,futurePages}=load('app/navigation/company-menu.ts',n=>n==='./company-structure'?structure:require(n));
 
 // Sales is grouped as the team works: overview, customers, trips, products.
 const plain=v=>JSON.parse(JSON.stringify(v)); // values from another VM context
@@ -64,3 +64,19 @@ const tripWorkspace=readFileSync('app/programs/workspace.tsx','utf8');
 assert.match(tripWorkspace,/import RecordPopup.*studio\/record-popup/);
 assert.match(tripWorkspace,/openAssignWork.*Tour program/);
 assert.match(tripWorkspace,/TripOperations sales/);
+
+const tabs=[...readFileSync('app/sales/workspace-nav.tsx','utf8').matchAll(/^  \["([^"]+)", "/gm)].map(m=>m[1]);
+assert.deepEqual(plain(SALES_TABS),tabs);
+for(let mask=0;mask<32;mask++){
+ const allowed=tabs.filter((_,i)=>mask&(1<<i));
+ const input=MENU_ITEMS.filter(i=>!tabs.includes(i.page)||allowed.includes(i.page));
+ const blocks=plain(menuSections('sales',input));
+ const view=salesSidebar(blocks,'My Tasks',[]);
+ const pages=plain(view.blocks.flatMap(b=>b.items.map(i=>i.page)));
+ assert.equal(view.target,allowed[0]);
+ assert.equal(pages.filter(p=>p==='Sales workspace').length,mask?1:0);
+ assert.deepEqual(pages.filter(p=>p!=='Sales workspace'),blocks.flatMap(b=>b.items.map(i=>i.page)).filter(p=>!tabs.includes(p)));
+ assert.ok(view.blocks.every(b=>b.items.length));
+ assert.equal(salesSidebar(blocks,'Bookings',[...tabs].reverse()).target,allowed.at(-1));
+ for(const p of allowed)assert.equal(salesSidebar(blocks,p,tabs).target,p);
+}

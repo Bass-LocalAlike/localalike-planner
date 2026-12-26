@@ -7,7 +7,7 @@ import {ChevronRight} from '@/components/ui/chevron';
 import {signOut} from 'next-auth/react';
 import './compact-chrome.css';
 import {AppearanceControl} from '../appearance';
-import {MENU_ITEMS,SIDEBAR_TIERS,sidebarSectionFor,sidebarSections} from './company-menu';
+import {salesSidebar,SALES_SHORTCUT,MENU_ITEMS,SIDEBAR_TIERS,sidebarSectionFor,sidebarSections} from './company-menu';
 
 type Props={keyCategories?:KeyCategoryMenu;kinds?:Record<string,number>;activeCategory?:string;activeDepartment?:string;onCategory?:(id:string)=>void;onProjects?:(department:string)=>void;accountAvatar?:ReactNode;editorProjects?:string[];activePage:string;pageTitle:string;userKey:string;userName:string;userEmail:string;mobileOpen:boolean;collapsed:boolean;onMobileChange:(open:boolean)=>void;onCollapse:()=>void;onNavigate:(page:string)=>void;canView:(page:string)=>boolean;isUpdating:(page:string)=>boolean;utilities:ReactNode};
 /** Project departments, by the sidebar section their key categories sit in. */
@@ -29,6 +29,8 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
  const sections=sidebarSections(visibleItems as unknown as readonly (typeof MENU_ITEMS)[number][]);
  const iconOnly=collapsed&&!mobileOpen;
  // A section is open when the person opened it, or by default when it holds the current page.
+ const sales=salesSidebar<Item>(sections.find(s=>s.id==='sales')?.blocks??[],activePage,recent);
+ const searchable=sales.shortcut?[...visibleItems,sales.shortcut]:visibleItems;
  const isOpen=(id:string)=>openSections[id]??(id===activeSection.id||id==='my-work'||id==='favourites');
 
  // Only one floating panel at a time: page search, account menu, notifications.
@@ -48,13 +50,16 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
  useEffect(()=>{const handler=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key==='k'){event.preventDefault();setSearchOpen(true);inputRef.current?.focus();}if(event.key==='Escape'){if(searchOpen){setSearchOpen(false);searchTriggerRef.current?.focus();}else if(mobileOpen)closeDrawer(true);}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[mobileOpen,onMobileChange,searchOpen]);
  useEffect(()=>{if(!mobileOpen)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';drawerRef.current?.querySelector<HTMLButtonElement>('button')?.focus();return()=>{document.body.style.overflow=old;mobileTrigger.current?.focus();};},[mobileOpen]);
 
- function go(page:string){closeDrawer();onNavigate(page);setSearch('');setSearchOpen(false);}
+ function go(page:string){closeDrawer();
+  if(page===SALES_SHORTCUT){if(sales.target&&sales.target!==activePage)onNavigate(sales.target);}
+  else onNavigate(page);
+  setSearch('');setSearchOpen(false);}
  function toggleFavourite(page:string){setFavourites(rows=>rows.includes(page)?rows.filter(value=>value!==page):[...rows,page].slice(-12));}
  function toggleSection(id:string){if(iconOnly){setOpenSections(current=>({...current,[id]:true}));onCollapse();return;}setOpenSections(current=>({...current,[id]:!isOpen(id)}));}
  function trapFocus(event:React.KeyboardEvent<HTMLElement>){if(event.key!=='Tab'||!mobileOpen)return;const nodes=Array.from(drawerRef.current?.querySelectorAll<HTMLElement>('button,a[href]')||[]).filter(node=>node.offsetParent!==null),first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
 
  function row(item:Item,context=false,projects:number|null=null){
-  const updating=isUpdating(item.page),saved=favourites.includes(item.page),current=activePage===item.page&&!(PROJECT_PAGES.includes(item.page)&&(activeCategory||activeDepartment&&activeDepartment!=='Marketing'));
+  const updating=item.page!==SALES_SHORTCUT&&isUpdating(item.page),saved=favourites.includes(item.page),current=item.page===SALES_SHORTCUT?activePage===sales.target:activePage===item.page&&!(PROJECT_PAGES.includes(item.page)&&(activeCategory||activeDepartment&&activeDepartment!=='Marketing'));
   return <li className={'company-page-row'+(projects!==null?' company-category-row':'')+(current?' selected':'')+(updating?' updating':'')} key={item.page}>
    <button type="button" className="company-page-link" onClick={()=>go(item.page)} aria-current={current?'page':undefined}><item.icon aria-hidden="true"/><span>{item.label}{context&&<small>{item.groupLabel}</small>}</span>{updating?<em>Updating</em>:projects!==null&&count(projects)}</button>
    <button type="button" className={'company-favourite'+(saved?' saved':'')} aria-label={(saved?'Remove ':'Add ')+item.label+(saved?' from favourites':' to favourites')} aria-pressed={saved} onClick={()=>toggleFavourite(item.page)}><Star aria-hidden="true"/></button>
@@ -69,7 +74,7 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
  /** Each department's projects sit together: All projects, then its categories, each with its own icon. Exhibitions and join tours are Marketing categories. */
  function sectionBlocks(section:ReturnType<typeof sidebarSections>[number]){
   const departments=onCategory?CATEGORY_SECTIONS[section.id]||[]:[];
-  const lists:ReactNode[]=section.blocks.map(block=>{
+  const lists:ReactNode[]=(section.id==='sales'?sales.blocks:section.blocks).map(block=>{
    const projectBlock=block.items.some(item=>PROJECT_PAGES.includes(item.page));
    if(!projectBlock)return <ul key={block.label||section.id} aria-label={block.label||undefined}>{block.label&&<li className="company-nav-sublabel" aria-hidden="true">{block.label}</li>}{block.items.map(item=>row(item))}</ul>;
    const pages=block.items.filter(item=>PROJECT_PAGES.includes(item.page)),kindPages=block.items.filter(item=>KIND_OF_PAGE[item.page]),other=block.items.filter(item=>!PROJECT_PAGES.includes(item.page)&&!KIND_OF_PAGE[item.page]);
@@ -86,10 +91,10 @@ export default function CompanyNavigation({keyCategories={},kinds={},activeCateg
   }
   return lists;
  }
- const favouriteItems=favourites.map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
+ const favouriteItems=favourites.map(page=>searchable.find(item=>item.page===page)).filter((item):item is Item=>!!item);
  const recentItems=recent.filter(page=>page!==activePage).map(page=>visibleItems.find(item=>item.page===page)).filter((item):item is Item=>!!item);
  const query=search.trim().toLowerCase();
- const results=query?visibleItems.filter(item=>`${item.label} ${item.groupLabel} ${item.page}`.toLowerCase().includes(query)):recentItems;
+ const results=query?searchable.filter(item=>`${item.label} ${item.groupLabel} ${item.page}`.toLowerCase().includes(query)):recentItems;
  const initials=(userName||'LA').split(/\s|@/).slice(0,2).map(value=>value[0]).join('').toUpperCase();
  const home=canView('My Tasks')?'My Tasks':canView('Overview')?'Overview':'';
  // On a phone the everyday places sit under the thumb, and the assistant takes a place there instead of floating over the work.
