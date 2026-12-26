@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Standard trip reporting calendar
+
+Standard trips use a calendar restricted to program dates and recorded history. Other types keep the date list. No schema change. Previous Worker d448762a-9eb2-4de1-b142-22db19fa65e3.
+
 ## Program travel dates
 
 Performance defaults to all travel dates. Standard schedules respect weekday and off-date rules. Join departures retain past and no-go dates. Private dates come from recorded activity and projects. Activity filters remain independent. No schema change. Previous Worker f3cd10a9-da72-45c5-938f-e260504d9894.

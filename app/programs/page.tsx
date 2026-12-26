@@ -232,7 +232,8 @@ export default async function Library({
   const offer=rows.flat().find(o=>o.slug===slug);const methods=offer?[offer.category,offer.method,offer.booking].join(" · "):"";
   const related=rows.find(r=>r.some(o=>o.slug===slug))?.map(({title,slug,group})=>({title,slug,group}));
   const keys=selected?programKeys(selected.slug,links):trip?[slug]:[];
-  const calendar = a.report && slug ? reportDates(keys, (a.catalog?types:await tripTypes())[slug],
+  const reportType = a.report && slug ? (a.catalog?types:await tripTypes())[slug] : "";
+  const calendar = a.report && slug ? reportDates(keys, reportType,
     selected || trip?.data.group, trip?.data.options || [], a.sales?dates:(await salesDates()).filter(d=>d.stage!=="draft")) : {};
   const initial=Object.fromEntries(["q","status","rates","region","page"].flatMap(k=>{const v=params[k as keyof typeof params];return typeof v==="string"&&v?[[k,v]]:[]}));
   const partners=async (key:string)=>{
@@ -259,11 +260,11 @@ export default async function Library({
         title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}
         sales={a.sales} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}
         trip={{data:trip?.data,fresh,revision:trip?.revision||0,edit:a.draft&&(a.publish||!trip?.data.published),publish:a.publish}}
-        performance={a.report&&trip&&<Performance program={slug} trips={[]} calendar={calendar}/>}/>}
+        performance={a.report&&trip&&<Performance program={slug} trips={[]} calendar={calendar} standard={reportType==="standard"}/>}/>}
       {all.filter(t=>t===selected).map((t) => (
         <ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} rename={a.edit} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
-          performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} calendar={calendar} />}
+          performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} calendar={calendar} standard={reportType==="standard"} />}
           overview={<>
           {a.configure&&<form action={classify} className="flex flex-wrap items-center gap-3">
             <input name="slug" type="hidden" value={t.slug}/>

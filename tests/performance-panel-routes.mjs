@@ -44,7 +44,7 @@ for (const file of ["app/sales/journey-board.tsx", "app/marketing/marketing-over
 {
   const page = read("app/programs/page.tsx"), api = read("app/api/performance/route.ts");
   assert.match(page, PANEL, "/programs imports the shared panel");
-  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} trips=\{programKeys\(t\.slug, links\)\.slice\(1\)\} calendar=\{calendar\} \/>\}/, "each program shows the panel scoped to its slug and its explicitly linked website trips");
+  assert.match(page, /\{a\.report && <Performance program=\{t\.slug\} trips=\{programKeys\(t\.slug, links\)\.slice\(1\)\} calendar=\{calendar\} standard=\{reportType==="standard"\} \/>\}/, "each program shows the panel scoped to its slug and its explicitly linked website trips");
   assert.doesNotMatch(page,/function linkTrip|Not linked|Unlink |Choose a website trip/);
   assert.match(page,/programTripLinks\(env.DB!\)/);
   for (const key of ["finance.invoices", "sales.pipeline", "website.bookings", "operations.bookings", "marketing.overview"]) {
