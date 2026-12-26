@@ -1,4 +1,5 @@
 "use client";
+import {Performance} from "@/app/performance/panel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -65,7 +66,7 @@ export default function JourneyBoard({ stage = "requests", onOpen }: { stage?: "
   const rows = open.filter((row) => row.flow === flow && (showDone || !row.done));
   const doneCount = open.filter((row) => row.flow === flow && row.done).length;
   const count = (key: Flow) => open.filter((row) => row.flow === key && !row.done).length;
-  return <section className="website-manager sj">
+  return <section className="website-manager sj"><Performance/>
     <div className="wm-bar">
       <div className="wm-tabs" role="tablist" aria-label="Ways to travel">{(Object.keys(FLOWS) as Flow[]).map((key) => <button key={key} role="tab" aria-selected={flow === key} className={flow === key ? "active" : ""} onClick={() => setFlow(key)}>{FLOWS[key].label} <span>{count(key)}</span></button>)}</div>
       <div className="wm-bar-actions">

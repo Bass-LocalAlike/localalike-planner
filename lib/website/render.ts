@@ -36,7 +36,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "48";
+export const ASSET_VERSION = "49";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -664,6 +664,7 @@ ${reviewCards(ctx.reviews || [], { thai: !!ctx.thai })}<section class="block">${
     .slice(0, 4)
     .map((t) => tripCard(ctx, t))
     .join("")}</div></section>
+<label class="program-opt"><input type="checkbox" id="program-statistics" data-slug="${esc(trip.slug)}"> ${ctx.thai ? "อนุญาตให้เก็บสถิติการเข้าชม ระยะเวลาอ่าน และการเลื่อนหน้าทริปครั้งนี้ ยกเลิกได้ทุกเมื่อ" : "Allow statistics for this visit (views, reading time and scroll depth). Uncheck anytime."}</label><script defer src="/site-assets/program-visit.js"></script>
 ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('click',function(){document.getElementById('gallery-main').src=b.dataset.full;document.querySelectorAll('.thumb').forEach(function(x){x.classList.toggle('is-active',x===b)})})})</script>` : ""}`;
   return {
     status: 200,

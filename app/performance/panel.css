@@ -1,0 +1,11 @@
+.la-report{border:1px solid var(--border);border-radius:14px;margin:12px 0;padding:6px;min-width:0;grid-column:1/-1;max-width:100%;background:var(--card);color:var(--card-foreground)}
+.la-report-body{padding:8px 12px;font-size:13px}
+.la-controls,.la-results button{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.la-controls select,.la-controls input{border:1px solid var(--border);border-radius:8px;padding:7px;background:var(--background);max-width:min(100%,240px);color:var(--foreground)}
+.la-measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:14px 0}
+.la-measures>div{padding:14px;background:var(--muted);border-radius:10px}
+.la-measures strong{display:block;font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.la-measures small,.la-report-body p,.la-results small{display:block;color:var(--muted-foreground);font-size:12px}
+.la-results{margin-top:12px;max-height:42vh;overflow:auto}
+.la-results button{width:100%;padding:12px 6px;text-align:left;justify-content:space-between;border-top:1px solid var(--border);cursor:pointer;overflow-wrap:anywhere}
+.la-results button:hover{background:var(--muted)}

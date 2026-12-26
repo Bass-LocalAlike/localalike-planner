@@ -247,6 +247,20 @@ async function test() {
     (await post({ ...brief, kind: "private", trip: "" })).status,
     303,
   );
+
+  {
+    const report = load("app/api/performance/route.ts");
+    stubs["@/lib/access"].getPermissions = async()=>({"marketing.projects":"edit"});
+    assert.equal((await report.GET()).status,403);
+    stubs["@/lib/access"].getPermissions = async()=>({"marketing.overview":"read"});
+    const summary = await (await report.GET()).json();
+    assert.equal(summary.money,false);
+    assert(summary.rows.length && summary.rows.every(r=>r.value===null));
+    stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read"});
+    const financial = await (await report.GET()).json();
+    assert.deepEqual(financial.rows.map(r=>({...r,value:null})),summary.rows);
+    console.log("PASS shared aggregates, project denial, Finance-only values");
+  }
   assert.equal((await sales.GET()).status, 200);
   // Private and business requests wait in the private flow until someone takes them.
   {

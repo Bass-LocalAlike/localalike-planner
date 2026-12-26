@@ -54,6 +54,7 @@ const reject = async (promise, pattern, status) => { await assert.rejects(promis
   assert.equal(model.lifecycle([], [order("O1", "2026-03-01"), order("O2", "2026-06-01", "paid", "2026-05-01T00:00:00.000Z")], "2026-12-26").stage, "repeat");
   assert.equal(model.lifecycle([], [order("O1", "2026-03-01", "expired")], "2026-12-26").stage, "lead", "an unpaid booking is not a purchase");
   assert.equal(model.lifecycle([], [order("O1", "2024-01-10", "paid", "2024-01-01T00:00:00.000Z")], "2026-12-26").stage, "inactive");
+  assert.deepEqual(model.spend([order("R", "", "review"), {...order("C",""), handling:"cancelled"}]), {});
   assert.deepEqual(model.spend([order("O1", "2026-03-01"), order("O2", "2026-03-01", "expired")]), { THB: 300000 });
 
   // ── Store with website tables ──

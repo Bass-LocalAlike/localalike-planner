@@ -1,4 +1,5 @@
 "use client";
+import { Measures } from "@/app/performance/panel";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,8 @@ type Profile = {
   merges: { id: string; kept: string; merged: string; by: string; at: string; undone_at: string }[];
   access: { edit: boolean; money: boolean; merge: boolean };
 };
-type Tab = "overview" | "activity" | "trips" | "opportunities" | "finance" | "contacts" | "preferences";
-const money = (minor: number, currency = "THB") => `${currency} ${(minor / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+type Tab = "performance" | "overview" | "activity" | "trips" | "opportunities" | "finance" | "contacts" | "preferences";
+const money = (minor: number, currency = "THB") => `${currency} ${(minor / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const date = (v: string) => (/^\d{4}-\d\d-\d\d/.test(v) ? new Date(v.length > 10 ? v : v + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }) : v || "—");
 const PAYMENT: Record<string, string> = { paid: "Paid", review: "Paid · in review", pending: "Waiting for payment", failed: "Payment failed", expired: "Not paid", unpaid: "Not paid" };
 const CHANNEL_LABELS: Record<string, string> = { email: "Email", phone: "Phone", line: "LINE", address: "Address", website: "Website" };
@@ -51,7 +52,7 @@ export default function CustomerProfile({ id, onClose, onOpen }: { id: string; o
     catch (e) { toast.error("Not saved", { description: e instanceof Error ? e.message : "Try again." }); return false; }
   }
   const p = data?.party, org = p?.kind === "organization";
-  const tabs: [Tab, string][] = [["overview", "Overview"], ["activity", "Activity"], ["trips", "Trips"], ["opportunities", org ? "Requests" : "Opportunities"], ...(data?.access.money ? [["finance", "Finance"] as [Tab, string]] : []), ["contacts", org ? "People" : "Contacts & organisations"], ["preferences", org ? "Details" : "Preferences"]];
+  const tabs: [Tab, string][] = [["overview", "Overview"], ["activity", "Activity"], ["trips", "Trips"], ["performance", "Performance"], ["opportunities", org ? "Requests" : "Opportunities"], ...(data?.access.money ? [["finance", "Finance"] as [Tab, string]] : []), ["contacts", org ? "People" : "Contacts & organisations"], ["preferences", org ? "Details" : "Preferences"]];
   return <RecordPopup onClose={onClose} className="crm-profile" aria-describedby={undefined}>
     <RecordPopupHeader>
       <DialogTitle>{p ? p.name || "(no name)" : error ? "Customer" : "Loading…"}</DialogTitle>
@@ -76,6 +77,7 @@ export default function CustomerProfile({ id, onClose, onOpen }: { id: string; o
         {tab === "activity" && <Activity data={data} run={run} />}
         {tab === "trips" && <Trips data={data} />}
         {tab === "opportunities" && <Opportunities data={data} />}
+        {tab === "performance" && <CustomerPerformance data={data} />}
         {tab === "finance" && <Finance data={data} />}
         {tab === "contacts" && <Contacts data={data} run={run} onOpen={onOpen} />}
         {tab === "preferences" && <Preferences data={data} run={run} />}
@@ -160,7 +162,7 @@ function Opportunities({ data }: { data: Profile }) {
 }
 
 function Finance({ data }: { data: Profile }) {
-  const paid = data.orders.filter((o) => o.payment === "paid" || o.payment === "review");
+  const paid = data.orders.filter((o) => o.payment === "paid" && o.handling !== "cancelled");
   return <div className="crm-stack">
     <p className="wm-hint">Payment states come from the booking engine and Stripe. Refunds and invoices stay in Finance.</p>
     {data.orders.length ? <table className="master-table crm-table"><thead><tr><th>Booking</th><th>Trip</th><th>Status</th><th className="num">Amount</th></tr></thead><tbody>{data.orders.map((o) => <tr key={o.id}><td data-label="Booking">{o.id}</td><td data-label="Trip">{o.trip}</td><td data-label="Status">{o.handling === "cancelled" ? "Cancelled" : PAYMENT[o.payment] || o.payment}{o.paidAt ? " · " + date(o.paidAt) : ""}</td><td data-label="Amount" className="num">{money(o.amount, o.currency)}</td></tr>)}</tbody></table> : <p className="wm-hint">No bookings.</p>}
@@ -235,4 +237,16 @@ function Preferences({ data, run }: { data: Profile; run: Run }) {
     <p className="wm-hint wide">Marketing consent is recorded separately and is not changed here.</p>
     <div className="sj-actions"><Button size="sm" type="submit" disabled={saving}>{saving ? "Saving…" : "Save"}</Button></div>
   </form>;
+}
+
+function CustomerPerformance({ data }: {data:Profile}) {
+ const requests=data.requests.filter(r=>!r.cancelled);
+ const paid=data.orders.filter(o=>o.payment==="paid"&&o.handling!=="cancelled").sort((a,b)=>a.paidAt.localeCompare(b.paidAt));
+ const converted=requests.filter(r=>paid.some(o=>o.id===r.orderId)).length;
+ return <section className="crm-stack">
+  <h3 className="sj-title">Customer history · All time</h3>
+  <Measures items={[["Active requests",requests.length],["Paid bookings",data.lifecycle.trips],["Upcoming",data.lifecycle.upcoming],["Repeat bookings",Math.max(0,data.lifecycle.trips-1)]]}/>
+  {data.access.money&&<Measures items={[["Requests paid",requests.length?converted+" / "+requests.length:"—"],["Booked travellers",paid.reduce((n,o)=>n+o.quantity,0)],["First payment",paid[0]?.paidAt?date(paid[0].paidAt):"—"],["Latest payment",paid.at(-1)?.paidAt?date(paid.at(-1)!.paidAt):"—"],["Verified spend",Object.entries(data.spend??{}).map(([c,n])=>money(n,c)).join(" · ")||"—"]]}/>}
+  <p className="wm-hint">Linked records only. Cancelled bookings and payment reviews are excluded. Lifetime contribution awaits reconciled costs.</p>
+ </section>
 }

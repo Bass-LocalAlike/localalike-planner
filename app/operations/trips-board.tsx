@@ -1,4 +1,5 @@
 "use client";
+import {Performance} from "@/app/performance/panel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export default function TripsBoard({ view = "operation" }: { view?: View }) {
   const [title, help] = TITLES[view];
   const head = <div className="wm-bar"><div><h2 className="sj-title">{title}</h2><p className="sj-flow">{help}</p></div>
     <div className="wm-bar-actions">{view === "reports" && data && <Button variant="outline" size="sm" onClick={() => csv(data.trips)}><Download /> Export CSV</Button>}<Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> Reload</Button></div></div>;
-  if (!data) return <section className="website-manager sj">{head}{error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : <div className="wm-empty" role="status">Loading trips…</div>}</section>;
+  if (!data) return <section className="website-manager sj">{head}<Performance/>{error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></div> : <div className="wm-empty" role="status">Loading trips…</div>}</section>;
 
   const soon = new Date(Date.parse(data.today + "T00:00:00Z") + 7 * 86_400_000).toISOString().slice(0, 10);
   const upcoming = data.trips.filter((t) => ["confirm", "ready", "today"].includes(t.stage));
@@ -62,14 +63,14 @@ export default function TripsBoard({ view = "operation" }: { view?: View }) {
       <div className="master-table-wrap"><table className="master-table stack-table"><thead><tr><th>{first}</th><th>{count}</th><th>Travellers</th><th>Paid (THB)</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.name}><td data-label={first}>{r.name}</td><td data-label={count}>{r.count}</td><td data-label="Travellers">{r.travellers}</td><td data-label="Paid (THB)">{money(r.amount)}</td></tr>)}
           {!rows.length && <tr><td colSpan={4}>No paid trips yet.</td></tr>}</tbody></table></div></section>;
-    return <section className="website-manager sj">{head}{error && <p className="wm-notice" role="alert">{error}</p>}{insight}
+    return <section className="website-manager sj">{head}<Performance/>{error && <p className="wm-notice" role="alert">{error}</p>}{insight}
       {table("By month travelled", "Month", "Trips", report.months)}{table("By person who sold it", "Sold by", "Bookings", report.owners)}
       <p className="wm-hint">Costs and profit are in each trip's Project, under Finance.</p></section>;
   }
 
   const stages = FILTERS.find((f) => f.key === filter)!.stages;
   const trips = data.trips.filter((t) => stages.includes(t.stage) && (view !== "projects" || !!t.projectId));
-  return <section className="website-manager sj">{head}{error && <p className="wm-notice" role="alert">{error}</p>}{insight}
+  return <section className="website-manager sj">{head}<Performance/>{error && <p className="wm-notice" role="alert">{error}</p>}{insight}
     <div className="wm-tabs" role="tablist" aria-label="Which trips">{FILTERS.map((f) => <button key={f.key} role="tab" aria-selected={filter === f.key} className={filter === f.key ? "active" : ""} onClick={() => setFilter(f.key)}>{f.label} <span>{data.trips.filter((t) => f.stages.includes(t.stage) && (view !== "projects" || !!t.projectId)).length}</span></button>)}</div>
     {!trips.length && <div className="wm-empty"><strong>No trips here.</strong><span className="wm-hint">{view === "projects" ? "Trips appear here once they have a Project." : "Paid bookings from the website appear here on their own."}</span></div>}
     <ul className="sj-list">{trips.map((t) => <li key={t.key} className={t.stage === "confirm" || t.stage === "today" ? "sj-row sj-act" : "sj-row"}>

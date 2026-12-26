@@ -1,4 +1,5 @@
 "use client";
+import {Performance} from "@/app/performance/panel";
 import {FeedPost,feedHref} from '@/app/studio/post-card';
 import {useEffect,useRef,useState} from 'react';
 import {RefreshCw} from 'lucide-react';
@@ -142,7 +143,7 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  <article key="production"><header><h3>Production</h3><button onClick={()=>show('Production')}>All content ›</button></header><div className="mo-pipe">{states.map((s,i)=><button key={s} onClick={()=>show(s)}>{s}<progress max={posts?.length||1} value={pipeline[i].length}/><b>{posts?pipeline[i].length:'—'}</b></button>)}</div></article>,
  <article key="budget"><header><h3>Campaign budgets</h3><small>All dates · linked records</small></header><p>Approved {money(sum('b'))} · Approved or reimbursed claims {money(sum('spent'))}</p><List rows={allowed('finance.budgets')&&data.budgets?budgetRows:undefined} empty="No linked budgets"/></article>
  ];
- return <section ref={root} className="mo-board" aria-label="Marketing Overview"><style>{styles}</style>
+ return <section ref={root} className="mo-board" aria-label="Marketing Overview"><style>{styles}</style><Performance/>
  <nav>{views.map((v,i)=><button key={v} aria-pressed={view===i} onClick={()=>tab(i)}>{v}</button>)}<button aria-label="Refresh overview" onClick={()=>{refresh(x=>x+1);inbox.refresh()}}><RefreshCw size={16}/>{loading?'Updating…':'Refresh'}</button></nav>
  <div className="mo-stats">{stats.map(([s,n,g])=><button key={s} onClick={()=>g==='Performance'?tab(1):show(g)}>{s}<strong>{loading&&n==='Unavailable'?'…':n}</strong></button>)}</div>
  <div className={'mo-grid'+(view?' mo-one':'')}>{view?[sections[[0,1,4,2,3][view]]]:sections.slice(0,4)}</div>
