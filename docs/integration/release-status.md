@@ -7,8 +7,10 @@
 | Before | PR 573 (retired Sales store removed) | `13044cef-a537-49a7-9e4c-ec5088dd6509` | 25 Dec | `5dbbfd02` |
 | 1 | PR 577 CRM foundation (main `b92ee5d`) | `3ef18aed-c6ce-4b3f-8bc6-5659978cb7c6` | 04:41 | `13044cef` |
 | 2 | PR 578 trip-type flag and integration docs (main `b2510bd`) | `fcf0119d-f854-4463-9ac5-831304a65509` | 04:52 | `3ef18aed` |
+| 3 | PR 581 booking attribution (main `55e29de`) | `501de6e9-759b-49fd-930a-c6ecfa41c512` | 12:57 | `fcf0119d` |
+| 4 | PR 582 program performance, CRM Performance tab, opt-in visit statistics (main `d15f86d`) | `5228c30e-2a18-4aed-b85e-f0b7b9262c29` | 13:14 | `501de6e9` |
 
-Roll back with `npx wrangler versions deploy "<rollback>@100%" --config cloudflare/wrangler.web.jsonc`. Neither release changed DNS, bindings or secrets. Release 1 adds the `crm_*` D1 tables on first use; rolling back leaves them unused.
+Roll back with `npx wrangler versions deploy "<rollback>@100%" --config cloudflare/wrangler.web.jsonc`. No release changed DNS, bindings or secrets. Release 3 adds the `attribution` columns on first use (confirmed in production 13:20); release 4 adds `performance_program_day` on the first opted-in visit. Rolling back leaves both unused. Release 1 adds the `crm_*` D1 tables on first use; rolling back leaves them unused.
 
 Each candidate was staged at 0% and compared with live through the version-override header. Both releases returned the same status codes on 24 pages and APIs. The homepage, trip list, both trip pages and My trips HTML were byte-identical after removing nonces and hashes. The only difference was in release 1: `/api/crm` returned 404 before and 403 (refused when signed out) after.
 
