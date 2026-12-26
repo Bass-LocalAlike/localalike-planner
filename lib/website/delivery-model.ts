@@ -26,7 +26,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** A booking's flow: from the request it came from, else the trip's saved type. */
 export function flowOf(order: Pick<DeliveryOrder, "source_kind" | "trip_slug">, types: Record<string, string>): Flow {
   const kind = order.source_kind.replace("cancelled-", "");
-  if (kind) return kind === "interest" ? "join" : "private";
+  if (kind) return kind === "interest" ? "join" : kind==="individual"?"standard":"private";
   if (types[order.trip_slug] === "join") return "join";
   return ["private", "corporate"].includes(order.trip_slug) || types[order.trip_slug] === "private" ? "private" : "standard";
 }

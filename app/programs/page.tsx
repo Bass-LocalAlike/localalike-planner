@@ -63,32 +63,6 @@ async function access() {
       canView(p, "marketing.overview"),
   };
 }
-async function manage(f: FormData) {
-  "use server";
-  const a = await access();
-  if (!a.owner) notFound();
-  const email = String(f.get("email")).toLowerCase().trim(),
-    type = String(f.get("type")),
-    expires = String(f.get("expires"));
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Error("Invalid email");
-  if (type === "Remove")
-    await env
-      .DB!.prepare("DELETE FROM tour_partners WHERE email=?")
-      .bind(email)
-      .run();
-  else if (
-    ["Hotel", "Partner"].includes(type) &&
-    /^\d{4}-\d\d-\d\d$/.test(expires) &&
-    expires >= dateTH() &&
-    expires <= "2027-10-31"
-  )
-    await env
-      .DB!.prepare("INSERT OR REPLACE INTO tour_partners VALUES (?,?,?)")
-      .bind(email, type, expires)
-      .run();
-  else throw Error("Check expiry");
-  redirect("/programs?catalog=groups#partners");
-}
 async function save(f: FormData) {
   "use server";
   const a = await access(),
@@ -194,13 +168,13 @@ export default async function Library({
   const category=(slug:string)=>TRIP_TYPE_LABEL[types[slug]]||"Unclassified";
   const rows:Offer[][]=all.map(t=>[{
    slug:t.slug,title:t.title,group:true,place:t.place,region:t.region,category:category(t.slug),state:state(t),
-   method:"Group rates",ready:rated(t),image:t.images[0],keywords:t.variants.map(v=>v.label).join(" "),
+   method:rated(t)?"Group rates":"On request",booking:rated(t)&&t.published&&t.end>=dateTH()?"Availability confirmation":"Not bookable",ready:rated(t),image:t.images[0],keywords:t.variants.map(v=>v.label).join(" "),
    summary:rated(t)?"From ฿"+retail(t).priceFrom.toLocaleString("en-GB")+" / person":""
   }]);
   const groups=new Map(rows.map(r=>[r[0].slug,r]));
   for(const {data:t} of trips){
    const offer:Offer={slug:t.slug,title:t.title,group:false,place:t.place,region:t.region,category:category(t.slug),state:t.published?"Published":"Hidden",
-    method:t.booking==="enquiry"?"Quotation":t.pricing?.tiers?.length?"Group rates":"Fixed price",
+    method:t.pricing?.tiers?.length?"Group rates":t.rates?.length?"Traveller rates":t.priceFrom||t.options?.some(v=>v.price>0)?"Fixed price":"On request",booking:t.booking==="link"?"External link":t.booking==="enquiry"?"Request quotation":(t.minimum??1)>1?"Minimum group":"Online booking",
     ready:t.priceFrom>0||[...(t.rates||[]),...(t.options||[])].some(v=>v.price>0),image:t.images?.[0],keywords:t.kind,summary:t.priceFrom>0?"From ฿"+t.priceFrom.toLocaleString("en-GB"):""};
    const parent=groups.get(links.find(l=>l.trip===t.slug)?.program||"");
    if(parent)parent.push(offer);else rows.push([offer]);
@@ -210,19 +184,11 @@ export default async function Library({
   const trip=!selected?trips.find(t=>t.data.slug===params.trip):undefined;
   const fresh=!selected&&!trip&&a.catalog&&a.draft&&params.create==="1";
   const slug=selected?.slug||trip?.data.slug||"";
+  const offer=rows.flat().find(o=>o.slug===slug);const methods=offer?[offer.category,offer.method,offer.booking].join(" · "):"";
   const related=rows.find(r=>r.some(o=>o.slug===slug))?.map(({title,slug,group})=>({title,slug,group}));
   const keys=selected?programKeys(selected.slug,links):trip?[slug]:[];
   const initial=Object.fromEntries(["q","status","rates","region","page"].flatMap(k=>{const v=params[k as keyof typeof params];return typeof v==="string"&&v?[[k,v]]:[]}));
   const orders=a.bookings&&keys.length?(await env.DB!.prepare("SELECT id, trip_slug, travel_date, quantity, payment FROM website_orders WHERE trip_slug IN (SELECT value FROM json_each(?)) ORDER BY travel_date DESC").bind(JSON.stringify(keys)).all<{id:string;trip_slug:string;travel_date:string;quantity:number;payment:string}>()).results:undefined;
-  const grants = a.owner
-    ? (
-        await env
-          .DB!.prepare(
-            "SELECT email,audience,expires FROM tour_partners ORDER BY email",
-          )
-          .all<{ email: string; audience: string; expires: string }>()
-      ).results
-    : [];
   return (
     <Home initialPage="Tour Programs"><div className="trip-work">
       <TripBar account={a.email} sales={a.sales}/>
@@ -233,66 +199,15 @@ export default async function Library({
         </p>
       )}
       {params.saved && <p>Saved · Published changes sync automatically.</p>}
-      {a.owner && (
-        <details id="partners" className="rounded-xl border p-4">
-          <summary className="cursor-pointer">
-            Partner access · {grants.length}
-          </summary>
-          <p className="my-3">
-            Both types can view the same discounted catalog. Google sign-in
-            required.
-          </p>
-          <input
-            aria-label="Share link"
-            readOnly
-            className="w-full bg-transparent"
-            value="https://planner.localalike.com/partner-rates"
-          />
-          {grants.map((g) => (
-            <form
-              className="flex flex-wrap items-center gap-2"
-              action={manage}
-              key={g.email}
-            >
-              <input type="hidden" name="email" value={g.email} />
-              {g.email} · {g.audience} · {g.expires}
-              <Button variant="outline" name="type" value="Remove">
-                Revoke
-              </Button>
-            </form>
-          ))}
-          <form action={manage} className="mt-3 flex flex-wrap gap-3">
-            <input
-              className="rounded border bg-transparent p-2"
-              type="email"
-              name="email"
-              required
-              placeholder="Partner email"
-            />
-            <select name="type" aria-label="Account type">
-              <option>Hotel</option>
-              <option>Partner</option>
-            </select>
-            <input
-              type="date"
-              aria-label="Access until"
-              name="expires"
-              min={dateTH()}
-              max="2027-10-31"
-              required
-            />
-            <Button>Grant access</Button>
-          </form>
-        </details>
-      )}
+{a.owner&&<a className="inline-block font-medium text-blue-600" href="/programs/partners">Manage partners →</a>}
       <Catalog rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
-      {(trip||fresh)&&<ProgramRecord key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
+      {(trip||fresh)&&<ProgramRecord methods={methods} key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
         title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}
         sales={a.sales} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}
         trip={{data:trip?.data,fresh,revision:trip?.revision||0,edit:a.draft&&(a.publish||!trip?.data.published),publish:a.publish}}
         performance={a.report&&trip&&<Performance program={slug} trips={[]}/>}/>}
       {all.filter(t=>t===selected).map((t) => (
-        <ProgramRecord key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
+        <ProgramRecord methods={methods} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} />}
           overview={<>

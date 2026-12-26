@@ -36,9 +36,9 @@ export default function SalesDesk({account,page,canView,onNavigate,onTourOperati
   <div className="sales-desk-head"><SalesNav page={page} account={account} allowed={canView} navigate={id=>{if(isDeskPage(id)){setOrder('');onNavigate(id)}}}/>
    {page!=='Proposals & Quotations'&&canView('Bookings')&&<Button size="sm" onClick={()=>setRecording(true)}><Plus/> Record a booking</Button>}</div>
   {recording&&<RecordBooking onClose={()=>setRecording(false)} onRecorded={recorded}/>}
-  {page==='Sales Pipeline'&&<JourneyBoard account={account} key={'requests'+turn} stage="requests" onOpen={open}/>}
+  {page!=='Proposals & Quotations'&&<JourneyBoard account={account} key={account+turn} stage={page==='Bookings'?'bookings':'requests'} onOpen={open}/>}
   {page==='Bookings'&&<>
-   <JourneyBoard account={account} key={'bookings'+turn} stage="bookings" onOpen={open}/>
+
    {onTourOperation&&<p className="wm-hint sales-desk-next">Paid trips are prepared in <button type="button" className="sales-desk-link" onClick={onTourOperation}>Tour Operation</button>.</p>}
    <WebsiteBookings sales popupOnly order={order||undefined} onClose={()=>setOrder('')}/>
   </>}

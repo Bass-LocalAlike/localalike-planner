@@ -50,7 +50,7 @@ export function retail(p: Program): Trip {
     region: p.region,
     description: p.description,
     images: p.images,
-    kind: "Group Tour",
+    kind: "Standard trip",
     options: [],
     optionName: "",
     priceFrom: rated(p) ? Math.min(...variants.flatMap((v) => v.prices)) : 0,

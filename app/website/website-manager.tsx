@@ -207,7 +207,7 @@ export function TripForm({ value, isNew, onChange, canPublish, panel }: { panel?
   return <>
     <div hidden={!!panel&&panel!=="Overview"}>
     <Group title="Trip"><Identity value={value} isNew={isNew} canPublish={canPublish} prefix="/trips/p/" onChange={onChange}/>
-      <Field label="Type" hint="For example Join Tour or Private Tour."><Input value={value.kind} onChange={(event) => set("kind", event.target.value)}/></Field>
+      <Field label="Website label" hint="Sales confirms the trip category separately."><Input value={value.kind} onChange={(event) => set("kind", event.target.value)}/></Field>
       <Field label="Region" hint="Used for the filter on the trips page."><Input value={value.region} onChange={(event) => set("region", event.target.value)}/></Field>
       <Field label="Community or place"><Input value={value.place} onChange={(event) => set("place", event.target.value)}/></Field>
       <Field label="Position in the list" hint="Lower numbers come first."><Input type="number" min={0} value={value.order} onChange={(event) => set("order", Math.max(0, Math.round(Number(event.target.value) || 0)))}/></Field>

@@ -104,7 +104,7 @@ export default function RateSheet({
             <strong className="text-xl">
               {money(quote.amount / 100)} total
             </strong>{" "}
-            · {money(quote.amount / 100 / guests)} per person
+            · {money(quote.amount / 100 / guests)} per person{rates && <div>Partner net · {money(Number(rates[choice][quote.index]))} per person · {money(Number(rates[choice][quote.index])*guests)} total</div>}
           </>
         ) : (
           <strong>{reason}</strong>
@@ -118,7 +118,7 @@ export default function RateSheet({
         <thead>
           <tr>
             <th>Travellers</th>
-            {net && <th>Net ฿</th>}
+            {net && <th>Partner net ฿</th>}
             <th>Retail</th>
             <th>Group total</th>
           </tr>

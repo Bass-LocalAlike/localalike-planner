@@ -148,7 +148,7 @@ export type TimelineEvent = { key: string; at: string; kind: string; title: stri
 export function derivedTimeline(requests: RequestFact[], orders: OrderFact[], today: string): TimelineEvent[] {
   const out: TimelineEvent[] = [];
   for (const r of requests) {
-    const what = r.kind === "interest" ? "Registered interest" : r.kind === "corporate" ? "Sent a corporate request" : "Sent a private trip request";
+    const what = r.kind==="individual"?"Requested trip availability":r.kind === "interest" ? "Registered interest" : r.kind === "corporate" ? "Sent a corporate request" : "Sent a private trip request";
     out.push({ key: "request:" + r.id, at: r.created, kind: r.kind === "interest" ? "interest" : "enquiry", title: what, detail: `${r.title || r.slug}${r.day ? " · " + r.day : ""} · ${r.guests} traveller${r.guests === 1 ? "" : "s"}`, ref: { type: "request", id: r.id } });
     if (r.share && r.amount) out.push({ key: "quote:" + r.id, at: r.created, kind: "quotation", title: "Quotation published", detail: r.title || r.slug, ref: { type: "request", id: r.id } });
     if (r.confirmed) out.push({ key: "confirmed:" + r.id, at: r.created, kind: "quotation", title: "Customer confirmed the proposal", detail: r.title || r.slug, ref: { type: "request", id: r.id } });

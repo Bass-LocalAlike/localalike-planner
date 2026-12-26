@@ -115,7 +115,7 @@ assert.equal((await route.POST(req({action:'save',promotion:{kind:'coupon',name:
 actor='';assert.equal((await route.GET()).status,401);
 // Checkout pricing: the coupon and points the customer asks for, checked against their own ledger.
 const checkout=load('lib/promotions/checkout.ts');
-assert.equal(checkout.travelTypeOf({}),'standard');assert.equal(checkout.travelTypeOf({minimum:6}),'join');assert.equal(checkout.travelTypeOf({kind:'Group Tour'}),'join');
+assert.equal(checkout.travelTypeOf({}),'standard');assert.equal(checkout.travelTypeOf({minimum:6}),'join');assert.equal(checkout.travelTypeOf({kind:'Group Tour'}),'standard');assert.equal(checkout.travelTypeOf({group:{}}),'standard');assert.equal(checkout.travelTypeOf({kind:'Join Tour'}),'join');
 sqlite.exec("CREATE TABLE IF NOT EXISTS website_orders(id TEXT PRIMARY KEY,payment TEXT,handling TEXT,travel_date TEXT)");
 const line=[{kind:'trip',amount:300000,trip:'chiang-mai-tea',travelType:'standard'}];
 let p=await checkout.priceBooking(ann,line,{coupon:'',points:'max'},day);

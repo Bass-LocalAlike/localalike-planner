@@ -44,17 +44,17 @@ export function megaMenu(ctx: RenderContext, esc: Esc, link: Link, icon: Icon, a
 
   // 1. Travel: places and kinds of trip, then the three ways to travel.
   // Four ways to travel, each a photo box: a ready program, one made for you, joining others, or travelling as your own team.
-  const groupTrip = trips.find((t) => t.group || t.kind === "Group Tour");
+  const groupTrip = trips.find((t) => t.kind === "Join Tour");
   const travelCards = [
-    card(link(ctx, "/trips"), "compass", "Pick from programs", "Ready-made trips. Book and pay online.", photo(trips.find((t) => t !== groupTrip)?.images[0]), "", "Popular"),
+    card(link(ctx, "/trips"), "compass", "Pick from programs", "Ready-made trips with prices by group size.", photo(trips.find((t) => t !== groupTrip)?.images[0]), "", "Popular"),
     card(`${home}#plan`, "spark", "Personalized for you", "Tell us your plan. We send a custom itinerary and quotation.", photo(), "", "Best"),
-    card(link(ctx, groupTrip ? "/trips?kind=Group%20Tour" : "/trips"), "users", "Travel with others", "Join a tour. It goes ahead once enough people sign up.", photo(groupTrip?.images[0]), "", "Join tour"),
+    card(link(ctx, groupTrip ? "/trips?kind=Join%20Tour" : "/trips"), "users", "Travel with others", "Join a tour. It goes ahead once enough people sign up.", photo(groupTrip?.images[0]), "", "Join tour"),
     card(`${home}#plan`, "users", "Travel as a team", "Friends, family or colleagues on your own private trip.", photo(), "", "Team"),
   ];
   panels.push({
     id: "travel", label: "Travel", href: link(ctx, "/trips"), on: ["trips", "map", "attractions"].includes(active),
     body: `<div class="mega-cols">${col("Destinations", regions.map(([r]) => a(link(ctx, "/trips?region=" + encodeURIComponent(r)), r)), ["View all", link(ctx, "/map")])}${col("Experiences", kinds.map(([k]) => a(link(ctx, "/trips?kind=" + encodeURIComponent(k)), k)), ["View all", link(ctx, "/trips")])}</div><div class="mega-side"><p class="mega-side-title">How would you like to travel?</p><div class="mega-cards mega-cards-4">${travelCards.join("")}</div></div>`,
-    mobile: [a(link(ctx, "/trips"), "All experiences"), a(link(ctx, "/map"), "Map"), a(link(ctx, groupTrip ? "/trips?kind=Group%20Tour" : "/trips"), "Join tour"), a(`${home}#plan`, "Personalized trip")],
+    mobile: [a(link(ctx, "/trips"), "All experiences"), a(link(ctx, "/map"), "Map"), a(link(ctx, groupTrip ? "/trips?kind=Join%20Tour" : "/trips"), "Join tour"), a(`${home}#plan`, "Personalized trip")],
   });
 
   // 2. For Organizations: trips planned for a group, and community development.
@@ -104,7 +104,7 @@ export function accountMenu(current: boolean, icon: Icon) {
     + `<div class="acct-panel" id="acct-menu" role="region" aria-label="My account">`
     + `<a class="acct-invite" href="/my-trips?view=invite"><span class="acct-invite-badge">${icon("spark")}</span><span><strong>Invite friends, earn points</strong><small>Your friend gets points to use on their first booking. You get points when they travel.</small></span><span class="acct-invite-go">${icon("arrow")}</span></a>`
     + `<div class="acct-group">${row("details", "user", "Profile", "Name, sign-in and contact")}${row("upcoming", "bag", "My trips & orders", "Bookings and product orders")}${row("review", "note", "To review", "Trips waiting for your review")}</div>`
-    + `<div class="acct-group">${row("rewards", "award", "My rewards", "Coupons you can use now")}${row("points", "coins", "Points", "Balance and history")}${row("missions", "spark", "My missions", "Complete missions, earn points")}${row("affiliate", "wallet", "Affiliate", "Earn money sharing Local Alike")}</div>`
+    + `<div class="acct-group">${row("rewards", "award", "My rewards", "Coupons you can use now")}${row("points", "coins", "Points", "Balance and history")}${row("missions", "spark", "My missions", "Complete missions, earn points")}${row("affiliate", "wallet", "Partners", "Reseller rates and affiliate dashboard")}</div>`
     + `<div class="acct-group">${row("/my-trips/travellers", "users", "Traveller info", "Saved traveller details")}${row("help", "chat", "Settings & help", "Preferences, help center and contact us")}</div>`
     + `</div></div>`;
 }

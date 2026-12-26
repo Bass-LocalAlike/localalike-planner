@@ -12,7 +12,7 @@ export type Offer = {
   region: string;
   category: string;
   state: string;
-  method: string;
+  method: string; booking:string;
   ready: boolean;
   image?: string;
   summary: string;
@@ -24,7 +24,7 @@ type Filters = {
   region: string;
   status: string;
   rates: string;
-  method: string;
+  method: string; booking:string;
 };
 const empty: Filters = {
   q: "",
@@ -32,7 +32,7 @@ const empty: Filters = {
   region: "",
   status: "",
   rates: "",
-  method: "",
+  method: "",booking:"",
 };
 export function Catalog({
   rows,
@@ -69,7 +69,7 @@ export function Catalog({
           (!f.category || o.category === f.category) &&
           (!f.region || o.region === f.region) &&
           (!f.status || o.state === f.status) &&
-          (!f.method || o.method === f.method) &&
+          (!f.booking || o.booking===f.booking) && (!f.method || o.method === f.method) &&
           (!f.rates || o.ready === (f.rates === "ready")) &&
           [o.title, o.slug, o.region, o.place, o.keywords, offers[0].title]
             .join(" ")
@@ -156,7 +156,7 @@ export function Catalog({
           "All pricing",
           offers.map((o) => o.method),
         )}
-        {select("rates", "All rates", ["ready", "missing"])}
+        {select("booking","All booking methods", offers.map(o=>o.booking))}{select("rates", "All rates", ["ready", "missing"])}
         <Button variant="ghost" onClick={() => change(empty)}>
           Reset
         </Button>
@@ -177,7 +177,7 @@ export function Catalog({
                 {[
                   o.category,
                   o.place || o.region,
-                  o.method,
+                  o.method,o.booking,
                   o.summary,
                   other.length ? other.length + " related" : "",
                   !o.ready ? "Rates pending" : "",

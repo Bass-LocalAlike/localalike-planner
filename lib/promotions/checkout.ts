@@ -15,7 +15,7 @@ export type Priced = Quote & {
   pointsProblem: string;
 };
 
-export const travelTypeOf = (trip: { group?: unknown; kind?: string; minimum?: number }): TravelType => (trip.group || trip.kind === "Group Tour" || (trip.minimum ?? 1) > 1 ? "join" : "standard");
+export const travelTypeOf = (trip: { group?: unknown; kind?: string; minimum?: number }): TravelType => (trip.group || trip.kind==="Standard trip"?"standard":trip.kind==="Private Tour"?"private":trip.kind==="Join Tour" || (trip.minimum ?? 1)>1?"join":"standard");
 
 /** `points` is a number or "max" (as many as the booking allows). Without a signed-in account, points are left out. */
 export async function priceBooking(sub: string, lines: Line[], wanted: Wanted, day: string): Promise<Priced> {

@@ -84,3 +84,11 @@ assert.equal(j.insight.travellersThisMonth, 2);
 j = buildJourney({ requests: [req({ booking: "x@example.test", day: "2027-01-11" }), req({ id: "new", day: "2027-03-01" })], orders: [], types: {}, today });
 assert.equal(j.rows[0].key, "request:new");
 console.log("PASS sales journey: standard, join and private flows with next steps");
+const availability=req({kind:"individual",slug:"group-01",amount:99900});
+assert.equal(buildJourney({requests:[availability],orders:[],types:{},today}).rows[0].flow,"standard");
+for(const payment of ["paid","pending"]){
+ const order=ord({payment,trip_slug:availability.slug});
+ const result=buildJourney({requests:[{...availability,order_id:order.id}],orders:[order],types:{},today});
+ assert.equal(result.rows.length,1);
+ assert.equal(result.rows[0].flow,"standard");
+}

@@ -435,6 +435,7 @@ function priceWidget(ctx:RenderContext,group:boolean){
  function refresh(){
   clearTimeout(timer);var id=++seq;
   timer=setTimeout(function(){
+   if(group&&!f.elements.date?.value){note.textContent=th?'เลือกวันเพื่อดูราคา':'Select a date to see the total';return}
    var q=new URLSearchParams();
    new FormData(f).forEach(function(v,k){if(['trip','option','guests','date','count','coupon','points','lang'].includes(k))q.append(k,v)});
    var count=Number(q.get('guests')),button=f.querySelector('button[type=submit]');
@@ -454,6 +455,7 @@ function priceWidget(ctx:RenderContext,group:boolean){
        custom.hidden=false;var form=custom.querySelector('form');form.elements.guests.value=count;
        form.elements.date.value=d.day||q.get('date')||'';
      }
+     if(group&&d.custom&&button)button.disabled=false;
      note.textContent=d.custom?(th?'กรุณาขอใบเสนอราคา':'Request a custom quote') : d.restricted?(th?'ไม่สามารถใช้ส่วนลดร่วมกันได้':'Remove the coupon or points to use this rate.') : d.couponProblem||d.pointsProblem||(th?'ตรวจสอบวันที่และจำนวนผู้เดินทาง':'Check travel date and group size.');
      return;
     }
@@ -469,21 +471,21 @@ function priceWidget(ctx:RenderContext,group:boolean){
    }).catch(function(){if(id===seq){if(total)total.textContent='—';note.textContent=th?'กรุณาลองใหม่':'Price unavailable. Change a field to retry.'}});
   },320)
  }
- f.addEventListener('input',refresh);f.addEventListener('change',refresh);refresh();
+ f.addEventListener('input',refresh);f.addEventListener('change',refresh);if(!group||f.elements.date?.value)refresh();
 })()</script>`;
 }
 
 export function brief(ctx: RenderContext, kind: string, trip?: Trip, about = "") {
   const corporate = kind === "corporate";
-  return `<details class="panel brief"${about ? " open" : ""}><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : trip?.group ? (ctx.thai?"ขอราคาทัวร์กลุ่ม":"Request group tour") : "Private trip · ขอใบเสนอราคา"}</summary>
+  return `<details class="panel brief"${about ? " open" : ""}><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : trip?.group ? (ctx.thai?"สอบถามวันว่าง":"Check availability") : "Private trip · ขอใบเสนอราคา"}</summary>
   <form class="book-form" method="post" action="/api/site/requests">
   <input type="hidden" name="kind" value="${kind}"><input type="hidden" name="trip" value="${esc(trip?.slug)}">
   <label class="field">ชื่อ / Name<input name="name" required maxlength="120"></label><label class="field">Email<input type="email" name="email" required></label><label class="field">Phone<input name="phone" type="tel" required></label>
   ${trip?.group?`<label class="field">${ctx.thai?"เลือกบริการ":"Service"}<select name="option" required>${trip.group.variants.map((v,i)=>`<option value="${i}">${i+1}. ${/transportation/i.test(v.label)?(ctx.thai?"รวมรถรับส่ง":"With transfer"):(ctx.thai?"พบที่จุดนัดหมาย":"Meet on site")}${/electric/i.test(v.label)?" · Electric":/classic/i.test(v.label)?" · Classic":""}</option>`).join("")}</select></label>`:""}
   <label class="field">Travel date<input type="date" name="date" min="${trip?.group && trip.group.start>ctx.today?trip.group.start:dayAfter(ctx.today)}" max="${trip?.group?.end||'2099-12-31'}" required></label>
   <label class="field">Travellers<input name="guests" type="number" min="1" max="${trip?.group?.variants[0].bands.at(-1)?.split("-").pop()||10000}" value="1" required></label>
-  <label class="field">${corporate ? "Organization, goals and budget" : "Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}>${about ? esc(about) + "\n" : ""}</textarea></label>${extrasField()}
-  ${trip?.group&&trip.pricing?priceWidget(ctx,true):""}
+  <label class="field">${corporate ? "Organization, goals and budget" : trip?.group?"Special requests or preferred meeting point":"Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}>${about ? esc(about) + "\n" : ""}</textarea></label>${extrasField()}
+  ${trip?.group?priceWidget(ctx,true):""}
   <button type="submit" class="btn btn-brand">Submit request</button></form></details>`;
 }
 export const MAP_CREDIT = `<p class="map-credit">Map by <a href="https://github.com/VictorCazanave/svg-maps" title="Simplified from svg-maps" target="_blank" rel="noopener">svg-maps</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
@@ -536,7 +538,7 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
   const shown = found.trips.filter(
     (t) =>
       (!region || t.region === region) &&
-      (!kind || t.kind === kind) &&
+      (!kind || (kind==="Group Tour"?!!t.group||!!t.pricing?.tiers?.length:t.kind===kind)) &&
       (!budget || t.priceFrom <= budget) &&
       (!date ||
         (t.group && date>=t.group.start && date<=t.group.end && date>ctx.today) ||
@@ -550,7 +552,7 @@ function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
     filtered = !!(region || kind || term || date || budget),
     spotList = spots.length && !view.page ? `<section class="spots"><div class="block-head"><h2 class="block-title">Attractions we can take you to</h2>${more(ctx, "/attractions", "View all")}</div><p>No set date or programme. Tell us when you want to go and we plan the trip.</p><div class="trip-grid">${spots.slice(0, 4).map((a) => attractionCard(ctx, a)).join("")}</div></section>` : "";
   const body = `<header class="page-head"><h1>All experiences</h1><p>ประสบการณ์ที่ออกแบบและนำเที่ยวโดยคนในชุมชน เลือกพื้นที่หรือรูปแบบที่สนใจ</p></header>
-<div id="live" class="live">${finder(ctx, query, true)}<div class="list-tools">${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,kind === "Group Tour" ? "/trips" : "/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ไปเป็นกลุ่ม":"Group tours"}</a>`:""}<a class="chip chip-line" href="${link(ctx,"/map")}">${icon("pin")}${ctx.thai?"เลือกจากแผนที่":"Choose on the map"}</a></div>${activityChips(ctx, term)}<div id="list" aria-live="polite" class="block-head"><b>${shown.length || !spotList ? `${shown.length} ${shown.length === 1 ? "experience" : "experiences"}` : placeCount(ctx, { trips: [], attractions: spots })}</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
+<div id="live" class="live">${finder(ctx, query, true)}<div class="list-tools">${all.some(t=>t.group)?`<a class="chip chip-line" href="${link(ctx,kind === "Group Tour" ? "/trips" : "/trips?kind=Group%20Tour")}"${kind === "Group Tour" ? ' aria-current="true"' : ""}>${ctx.thai?"ราคาตามจำนวนคน":"Group pricing"}</a>`:""}<a class="chip chip-line" href="${link(ctx,"/map")}">${icon("pin")}${ctx.thai?"เลือกจากแผนที่":"Choose on the map"}</a></div>${activityChips(ctx, term)}<div id="list" aria-live="polite" class="block-head"><b>${shown.length || !spotList ? `${shown.length} ${shown.length === 1 ? "experience" : "experiences"}` : placeCount(ctx, { trips: [], attractions: spots })}</b>${filtered ? more(ctx, "/trips", "ล้างตัวกรอง") : ""}</div>
 ${shown.length && found.near ? `<p class="notice">No single trip has everything you typed. These come closest.</p>` : ""}${shown.length ? `<div class="trip-grid">${shown.slice(view.start, view.end).map((t) => tripCard(ctx, t)).join("")}</div>${pages(ctx, "/trips", query, view, shown.length)}` : spotList ? "" : `<div class="panel empty"><p>${filtered ? "ไม่พบประสบการณ์ที่ตรงกับการค้นหา ลองใช้คำอื่นหรือลดตัวกรอง" : "ยังไม่มีทริปในหมวดนี้"}</p><a class="btn btn-soft" href="${link(ctx, "/trips")}">ดูทริปทั้งหมด</a></div>`}${spotList}</div>
 ${briefs(ctx)}${contactPanel(ctx)}`;
   return {
@@ -604,9 +606,9 @@ f.addEventListener('input',go);f.addEventListener('change',go);go()})()</script>
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group){
     const {variants,start,end}=trip.group;
-    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Per person · Subject to availability"} · ${dayLabel(start, ctx.lang)} – ${dayLabel(end, ctx.lang)}</p>
+    return `<p>${ctx.thai?"ราคาต่อคน · รอยืนยันวันเดินทาง":"Standard trip · Group pricing per person · Subject to availability"} · ${dayLabel(start, ctx.lang)} – ${dayLabel(end, ctx.lang)}</p>
     ${variants.map((v,i)=>`<details ${i===0?"open":""}><summary>${i+1}. ${esc(v.label)}</summary><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${ctx.thai?"คน":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table></details>`).join("")}
-    <small>${ctx.thai?"นับผู้เดินทางอายุ 2 ปีขึ้นไป กรุณาแจ้งจำนวนทารกในหมายเหตุ":"Count guests aged 2+. Infants travel free. Include them in your notes."}</small>${brief(ctx,"private",trip)}`;
+    <small>${ctx.thai?"นับผู้เดินทางอายุ 2 ปีขึ้นไป กรุณาแจ้งจำนวนทารกในหมายเหตุ":"Count guests aged 2+. Infants travel free. Include them in your notes."}</small>${brief(ctx,"individual",trip)}`;
   }
   const note = BOOKING_NOTES[query.get("booking") || ""],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
