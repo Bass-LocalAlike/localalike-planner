@@ -88,6 +88,12 @@ async function save(f: FormData) {
     const method=f.get("method");
     if(method!=="instant" && method!=="confirm" && method!=="enquiry")notFound();
     if((await tripTypes())[t.slug]!=="standard")redirect("/programs?conflict=1");
+    if(f.has("schedule")){
+      const days=f.getAll("travelDay").map(Number);
+      if(!days.length || days.some(d=>!Number.isInteger(d)||d<0||d>6))
+        redirect("/programs?conflict=1");
+      record.travelDays=Array.from(new Set(days));
+    }
     record.bookingMethod=method;
   }else if(!a.edit&&!a.publish)notFound();
   if (a.edit) {
@@ -270,6 +276,19 @@ export default async function Library({
                   {Object.entries(methodsById).map(([id,label])=><option value={id} key={id}>{label}</option>)}
                 </select>
               </label>
+              <fieldset disabled={!a.configure} className="space-y-2">
+                <legend className="text-sm font-semibold">Weekly travel days</legend>
+                <input type="hidden" name="schedule" value="1"/>
+                <div className="flex flex-wrap gap-2">
+                  {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((name,i)=>{
+                    const day=(i+1)%7;
+                    return <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 has-checked:border-blue-500">
+                      <input type="checkbox" name="travelDay" value={day} style={{width:16,height:16}} defaultChecked={t.travelDays?.includes(day)??true}/>{name}
+                    </label>
+                  })}
+                </div>
+                <p className="text-sm">Choose at least one start day. Repeats weekly in Thailand during the rate period. Existing bookings stay unchanged.</p>
+              </fieldset>
               <p className="text-sm text-muted-foreground">Confirm dates before payment, take enquiries for a quote, or allow immediate payment for guaranteed dates only. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
           </section>

@@ -769,7 +769,11 @@ async function main() {
     assert.equal(await completePayment(confirmedId),"paid");
     assert.ok(tripOf(await ops(),confirmedId));
     const setMode=mode=>db.prepare("UPDATE tour_programs SET record=json_set(record,'$.bookingMethod',?) WHERE slug=?").run(mode,slug);
-    setMode("instant");await reload();
+    setMode("instant");
+    db.prepare("UPDATE tour_programs SET record=json_set(record,'$.travelDays',json('[2,3]')) WHERE slug=?").run(slug);
+    await reload();
+    assert.match((await book({...pick,date:"2027-08-02"})).headers.get("location"),/booking=/);
+
     assert.equal((await price()).total,1248000);
     for(const bad of [{guests:"5"},{date:"2027-11-10"},{date:"2027-06-31"},{option:"4"}])
       assert.match((await book({...pick,...bad})).headers.get("location"),/booking=/);
