@@ -9,9 +9,9 @@ export async function POST(req:Request) {
  const length=Number(req.headers.get("content-length"));
  if(!length||length>1024)return end(413);
  try{
-  const body=await req.json();
+  const body=await req.json() as Record<string,unknown> | null;
   if(body?.optIn!==true||typeof body.slug!=="string"||!body.slug||body.slug.length>180||
-    !Number.isInteger(body.seconds)||body.seconds<0||body.seconds>3600||typeof body.deep!=="boolean")return end(400);
+    typeof body.seconds!=="number"||!Number.isInteger(body.seconds)||body.seconds<0||body.seconds>3600||typeof body.deep!=="boolean")return end(400);
   if(!await allowed(req,"program-visit",120,3600000))return end(429);
   const {site}=await publicSite();
   if(!site.trips.some(t=>t.slug===body.slug))return end(404);
