@@ -1,6 +1,11 @@
 import { applyPaymentEvent, validOrderId, type PaymentEvent } from "@/lib/website/orders";
 import { verifyWebhook } from "@/lib/website/stripe";
-import { stripeKeys } from "@/lib/website/payment-keys";
+import { keyForSession, stripeKeys } from "@/lib/website/payment-keys";
+import { ordersByIntent } from "@/lib/website/orders";
+import { syncOrderRefunds } from "@/lib/finance/refunds";
+import { readRefunds } from "@/lib/website/stripe-money";
+
+const REFUND_EVENTS = new Set(["charge.refunded", "charge.refund.updated", "refund.created", "refund.updated", "refund.failed"]);
 
 export const dynamic = "force-dynamic";
 const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -25,6 +30,18 @@ export async function POST(request: Request) {
   let event: { type?: unknown; data?: { object?: Record<string, unknown> } };
   try { event = JSON.parse(raw); } catch { return reply(400, { error: "Invalid payload." }); }
   const type = typeof event.type === "string" ? event.type : "", session = event.data?.object;
+  // A refund made in Stripe: record Stripe's current refunds of that booking (the event itself is not trusted for
+  // amounts, so late or out-of-order events cannot leave a wrong state). Nothing is refunded or paid here.
+  if (session && REFUND_EVENTS.has(type)) {
+    const intent = typeof session.payment_intent === "string" ? session.payment_intent : "";
+    if (!/^pi_[A-Za-z0-9_]{6,120}$/.test(intent)) return reply(200, { received: true, ignored: true });
+    try {
+      const order = (await ordersByIntent([intent]))[intent];
+      if (!order) return reply(200, { received: true, ignored: true });
+      const result = await syncOrderRefunds(order.id, "stripe-webhook", { readRefunds, keyFor: keyForSession });
+      return reply(200, { received: true, refunds: result.rows.length });
+    } catch { return reply(503, { error: "Refunds could not be recorded." }); }
+  }
   if (!session || !type.startsWith("checkout.session.")) return reply(200, { received: true, ignored: true });
   // "completed" only means paid when the payment has actually settled; delayed methods settle later.
   const outcome = type === "checkout.session.completed" ? (session.payment_status === "paid" ? "paid" : null) : OUTCOMES[type] || null;

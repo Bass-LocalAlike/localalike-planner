@@ -1,5 +1,7 @@
 import "server-only";
 import { env } from "cloudflare:workers";
+import { refundTable } from "@/lib/finance/refunds";
+import { customerValue, type CustomerBooking } from "./customer-value";
 import {
   ACTIVITY_KINDS, CHANNELS, CLASS_LABELS, CrmError, ORG_TYPES, PERSON_CLASSES, RELATION_ROLES, derivedTimeline, lifecycle, normEmail, normPhone,
   normValue, partyId, resolveIdentity, spend, type Candidate, type Channel, type Known, type OrderFact, type PartyKind, type RequestFact, type TimelineEvent,
@@ -150,8 +152,9 @@ async function factsFor(db: D1Database, partyIds: string[]) {
     for (const r of rows) requests.set(r.id, { id: r.id, kind: r.kind.replace(/^cancelled-/, ""), slug: r.slug, title: r.title, day: r.day, guests: r.guests, amount: r.amount || 0, share: !!r.share, confirmed: !!r.confirmed, orderId: r.order_id || "", created: iso(r.created), owner: r.booking || "", cancelled: r.kind.startsWith("cancelled-") });
   }
   if (orderIds.length && await tableExists(db, "website_orders")) {
-    const rows = (await db.prepare(`SELECT id, created_at, payment, handling, trip_title, trip_slug, travel_date, quantity, amount, currency, paid_at FROM website_orders WHERE id IN (${orderIds.map(() => "?").join(",")})`).bind(...orderIds).all<{ id: string; created_at: string; payment: string; handling: string; trip_title: string; trip_slug: string; travel_date: string; quantity: number; amount: number; currency: string; paid_at: string }>()).results;
-    for (const o of rows) orders.set(o.id, { id: o.id, created: o.created_at, payment: o.payment, handling: o.handling, trip: o.trip_title, slug: o.trip_slug, travelDate: o.travel_date, quantity: o.quantity, amount: o.amount, currency: o.currency, paidAt: o.paid_at });
+    await refundTable(db);
+    const rows = (await db.prepare(`SELECT id, created_at, payment, handling, trip_title, trip_slug, travel_date, quantity, amount, currency, paid_at, (SELECT coalesce(sum(r.amount),0) FROM booking_refunds r WHERE r.order_id=website_orders.id AND r.status='succeeded' AND r.currency=lower(website_orders.currency)) AS refunded FROM website_orders WHERE id IN (${orderIds.map(() => "?").join(",")})`).bind(...orderIds).all<{ id: string; created_at: string; payment: string; handling: string; trip_title: string; trip_slug: string; travel_date: string; quantity: number; amount: number; currency: string; paid_at: string }>()).results;
+    for (const o of rows) orders.set(o.id, { id: o.id, created: o.created_at, payment: o.payment, handling: o.handling, trip: o.trip_title, slug: o.trip_slug, travelDate: o.travel_date, quantity: o.quantity, amount: o.amount, currency: o.currency, paidAt: o.paid_at, refunded: Number((o as { refunded?: number }).refunded) || 0 });
   }
   return { links, requests, orders };
 }
@@ -187,6 +190,19 @@ export async function counts() {
   const db = await crmDb();
   const r = await db.prepare("SELECT (SELECT count(*) FROM crm_parties WHERE status='active' AND kind='person') AS customers, (SELECT count(*) FROM crm_parties WHERE status='active' AND kind='organization') AS organizations, (SELECT count(*) FROM crm_duplicates WHERE status='open') AS duplicates").first<{ customers: number; organizations: number; duplicates: number }>();
   return r || { customers: 0, organizations: 0, duplicates: 0 };
+}
+
+/** Repeat customers and lifetime value across active customers (lib/crm/customer-value.ts). For money viewers only. */
+export async function customerValueReport() {
+  const db = await crmDb();
+  if (!(await tableExists(db, "website_orders"))) return customerValue([]);
+  await refundTable(db);
+  const rows = (await db.prepare(`SELECT DISTINCT l.party_id AS party, o.id AS "order", o.amount AS amount, lower(o.currency) AS currency,
+      (SELECT coalesce(sum(r.amount),0) FROM booking_refunds r WHERE r.order_id=o.id AND r.status='succeeded' AND r.currency=lower(o.currency)) AS refunded
+    FROM crm_links l JOIN crm_parties p ON p.id=l.party_id AND p.status='active'
+    JOIN website_orders o ON o.id=l.entity_id AND o.payment='paid' AND o.handling<>'cancelled'
+    WHERE l.entity='website_order'`).all<CustomerBooking>()).results || [];
+  return customerValue(rows);
 }
 
 export type Viewer = { email: string; edit: boolean; money: boolean; merge: boolean };

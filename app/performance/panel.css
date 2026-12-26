@@ -10,3 +10,4 @@
 .la-results button{width:100%;padding:12px 6px;text-align:left;justify-content:space-between;border-top:1px solid var(--border);cursor:pointer;overflow-wrap:anywhere}
 .la-results button:hover{background:var(--muted)}
 .la-departures{margin-top:16px}.la-departures h4{font-size:14px;font-weight:600;margin:0 0 4px}.la-departures small{color:var(--muted-foreground)}
+.la-costs{margin-top:8px}.la-costs ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}.la-costs li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.la-costs label{display:inline-flex;gap:6px;align-items:center;margin-right:8px}

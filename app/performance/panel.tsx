@@ -6,7 +6,8 @@ import {Button} from "@/components/ui/button";
 import type {Visit} from "@/lib/performance/visits";
 import {totals,type Fact} from "@/lib/performance/report";
 import type {DepartureFinance} from "@/lib/performance/departure-finance";
-type DepartureReport={departures:DepartureFinance[];unlinked:string[]};
+type CostReport=import("@/lib/performance/break-even").BreakEven&{confirmation:import("@/lib/performance/break-even").Confirmation|null};
+type DepartureReport={departures:DepartureFinance[];unlinked:string[];costs?:Record<string,CostReport|undefined>};
 import "./panel.css";
 
 const names:Record<string,string>={standard:"Standard",join:"Join tour",private:"Private & corporate",unknown:"Type unconfirmed"};
@@ -15,26 +16,47 @@ function amounts(t:ReturnType<typeof totals>){
 }
 const thb=(n:number|null)=>n===null?"—":"THB "+(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /** Trip Projects next to their paid bookings. Cost and profit are each Project's own finance figures. */
-function Departures({report,program,date}:{report:DepartureReport;program:string;date:string}){
+function Departures({report,program,date,canMark,reload}:{report:DepartureReport;program:string;date:string;canMark:boolean;reload:()=>void}){
  const rows=report.departures.filter(d=>(!program||d.tripSlug===program)&&(!date||d.date===date));
  return <section className="la-departures" aria-label="Departure finance">
   <h4>Departure finance</h4>
-  <p>Paid bookings per trip Project, the revenue allocated to that Project, and the Project's own cost and profit. Profit shows once the Project's costs are complete. Break-even needs costs split into fixed and per-person.</p>
+  <p>Paid bookings per trip Project, the revenue allocated to that Project, and the Project's own cost and profit. Profit shows once the Project's costs are complete. Paid add-ons are shown apart from the booking total. Break-even shows only once Finance has marked every cost and confirmed the price per person.</p>
   {report.unlinked.length>0&&<p role="status">{report.unlinked.length} paid booking{report.unlinked.length===1?"":"s"} belong to no trip Project and are allocated nowhere: {report.unlinked.slice(0,6).join(", ")}{report.unlinked.length>6?"…":""}</p>}
-  {rows.length?<div className="master-table-wrap"><table className="master-table stack-table"><thead><tr><th>Project</th><th>Trip</th><th>Travellers</th><th>Paid bookings</th><th>Allocated</th><th>Not allocated</th><th>Cost</th><th>Profit</th><th>Margin</th></tr></thead><tbody>
+  {rows.length?<div className="master-table-wrap"><table className="master-table stack-table"><thead><tr><th>Project</th><th>Trip</th><th>Travellers</th><th>Paid bookings</th><th>Add-ons</th><th>Allocated</th><th>Not allocated</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Break-even</th></tr></thead><tbody>
    {rows.map(d=><tr key={d.projectId}><td data-label="Project">{d.projectId}</td><td data-label="Trip">{d.tripSlug.replaceAll("-"," ")||"Custom trip"}<small> · {d.date||"Date to agree"} · {names[d.type]||d.type}</small></td>
-   <td data-label="Travellers">{d.participants}{d.occupancy!==null?` · ${d.occupancy}%`:""}{d.belowMinimum?" · below minimum":""}</td><td data-label="Paid bookings">{d.bookings} · {thb(d.bookedSatang)}</td><td data-label="Allocated">{thb(d.allocatedSatang)}</td>
+   <td data-label="Travellers">{d.participants}{d.occupancy!==null?` · ${d.occupancy}%`:""}{d.belowMinimum?" · below minimum":""}</td><td data-label="Paid bookings">{d.bookings} · {thb(d.bookedSatang)}</td><td data-label="Add-ons">{d.addOns?`${d.addOns} · ${thb(d.addOnsSatang)}`:"—"}</td><td data-label="Allocated">{thb(d.allocatedSatang)}</td>
    <td data-label="Not allocated">{d.unallocated.length?d.unallocated.join(", "):"—"}{d.allocatedElsewhere.length?` (elsewhere: ${d.allocatedElsewhere.join(", ")})`:""}</td><td data-label="Cost">{thb(d.costSatang)}</td>
-   <td data-label="Profit">{d.actualProfitSatang!==null?thb(d.actualProfitSatang):d.estimatedProfitSatang!==null?"Est. "+thb(d.estimatedProfitSatang):"Not final"}</td><td data-label="Margin">{d.marginPercent!==null?d.marginPercent+"%":"—"}</td></tr>)}
+   <td data-label="Profit">{d.actualProfitSatang!==null?thb(d.actualProfitSatang):d.estimatedProfitSatang!==null?"Est. "+thb(d.estimatedProfitSatang):"Not final"}</td><td data-label="Margin">{d.marginPercent!==null?d.marginPercent+"%":"—"}</td>
+   <td data-label="Break-even">{d.breakEven!==null?`${d.breakEven} travellers`:<small>{d.breakEvenReason||"Not available"}</small>}</td></tr>)}
   </tbody></table></div>:<p>No trip Projects match these filters.</p>}
+  {canMark&&rows.map(d=>report.costs?.[d.projectId]&&<CostMarks key={d.projectId} projectId={d.projectId} costs={report.costs[d.projectId]!} reload={reload}/>)}
  </section>
+}
+/** Finance only: mark each cost fixed or per-person, then confirm the price per person. Records inputs; moves no money. */
+function CostMarks({projectId,costs,reload}:{projectId:string;costs:CostReport;reload:()=>void}){
+ const [busy,setBusy]=useState(false),[note,setNote]=useState(""),[price,setPrice]=useState(costs.confirmation?String(costs.confirmation.pricePerPersonSatang/100):"");
+ async function send(body:Record<string,unknown>,done:string){
+  setBusy(true);setNote("");
+  try{const r=await fetch("/api/performance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({projectId,...body})});const j=await r.json().catch(()=>({})) as {error?:string};if(!r.ok)throw Error(j.error||"Could not save.");setNote(done);reload();}
+  catch(e){setNote(e instanceof Error?e.message:"Could not save.")}finally{setBusy(false)}
+ }
+ return <details className="la-costs"><summary>Costs for break-even · {projectId}{costs.breakEven!==null?` · ${costs.breakEven} travellers`:""}</summary>
+  {costs.lines.length?<ul>{costs.lines.map(l=><li key={l.expenseId}><span>{l.label}</span><small>{thb(l.costSatang)}</small>
+   <select aria-label={"How "+l.label+" behaves"} disabled={busy} value={l.mark?.behaviour||""} onChange={e=>{const b=e.target.value;if(b==="fixed")void send({action:"mark",expenseId:l.expenseId,behaviour:b},"Marked as fixed.");else if(b==="per_person"){const n=window.prompt("How many people does this cost cover?",String(l.mark?.people||""));if(n)void send({action:"mark",expenseId:l.expenseId,behaviour:b,people:Number(n)},"Marked as per-person.");}}}>
+    <option value="" disabled>Not marked</option><option value="fixed">Fixed</option><option value="per_person">Per person{l.mark?.people?` (${l.mark.people} people)`:""}</option></select></li>)}</ul>:<p>No approved costs on this Project yet.</p>}
+  <label>Price per person (THB) <input inputMode="decimal" value={price} disabled={busy} onChange={e=>setPrice(e.target.value)}/></label>
+  <Button size="sm" variant="outline" disabled={busy||!/^\d+(\.\d{1,2})?$/.test(price)} onClick={()=>void send({action:"confirm",price:Math.round(Number(price)*100)},"Inputs confirmed.")}>Confirm inputs</Button>
+  {costs.missing.length>0&&<p className="wm-hint">{costs.missing.join(" ")}</p>}
+  {costs.confirmation&&<p className="wm-hint">Last confirmed by {costs.confirmation.by}.</p>}
+  {note&&<p role="status">{note}</p>}
+ </details>
 }
 export function Measures({items}:{items:[string,string|number][]}){
  return <div className="la-measures">{items.map(([name,n])=><div key={name}><small>{name}</small><strong>{n}</strong></div>)}</div>
 }
 /** The shared Program performance report. With `program` (a website trip slug, the key the report groups by) it opens on that program. */
 export function Performance({program:scope=""}:{program?:string}={}){
- const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[];departures?:DepartureReport|null}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [open,setOpen]=useState(false),[data,setData]=useState<{rows:Fact[];money:boolean;visits:Visit[];departures?:DepartureReport|null;canMarkCosts?:boolean}>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [campaign,setCampaign]=useState("");
  const [program,setProgram]=useState(scope),[flow,setFlow]=useState(""),[date,setDate]=useState("");
  async function load(){
@@ -74,7 +96,7 @@ export function Performance({program:scope=""}:{program?:string}={}){
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
  })}</div></>:<p>No website bookings or requests match these filters.</p>)}
- {data?.departures&&!busy&&<Departures report={data.departures} program={program} date={date}/>}
+ {data?.departures&&!busy&&<Departures report={data.departures} program={program} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
  </div>}
  </div>
 }

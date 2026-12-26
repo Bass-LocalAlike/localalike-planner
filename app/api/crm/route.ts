@@ -2,7 +2,7 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getRole, pageAccess } from "@/lib/access";
 import { normalizeRole } from "@/lib/page-permissions";
 import { CrmError } from "@/lib/crm/model";
-import { act, counts, duplicates, listParties, merges, profile, syncWebsite, type Viewer } from "@/lib/crm/store";
+import { act, counts, customerValueReport, duplicates, listParties, merges, profile, syncWebsite, type Viewer } from "@/lib/crm/store";
 
 // Customer relationships. Reads and links website records; never changes a booking, payment or request.
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
@@ -38,7 +38,9 @@ export async function GET(req: Request) {
     if (view === "duplicates") return reply({ ...(await duplicates()), counts: await counts(), access: { edit: who.edit, merge: who.merge } });
     const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
     const data = await listParties(view === "organizations" ? "organizations" : "customers", url.searchParams.get("q") || "", page);
-    return reply({ ...data, counts: await counts(), access: { edit: who.edit, merge: who.merge, money: who.money } });
+    // Repeat customers and lifetime value: money, so only for people who may see booking amounts.
+    const value = who.money && view !== "organizations" ? await customerValueReport().catch(() => null) : null;
+    return reply({ ...data, counts: await counts(), value, access: { edit: who.edit, merge: who.merge, money: who.money } });
   } catch (error) { return fail(error); }
 }
 
