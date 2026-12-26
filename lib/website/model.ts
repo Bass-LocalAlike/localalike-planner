@@ -1,4 +1,4 @@
-import {contractPrice,groupPrice,validatePolicy,type Policy} from "./group-price";
+import {runsOn,contractPrice,groupPrice,validatePolicy,type Policy} from "./group-price";
 // Content model for the public Local Alike website. Pure functions only (no storage, no env)
 // so the public renderer, the Planner editor and tests can all share it.
 import { BASE_CODES, EXTRA_CODES } from "./language-names";
@@ -347,11 +347,6 @@ export type Quote = { deal?:ReturnType<typeof groupPrice>; optionLabel: string; 
  * The price of a booking, worked out from stored trip content only. Nothing the visitor sends
  * is trusted except which option, how many guests and (for undated options) the wanted date.
  */
-export function runsOn(trip:Trip,date:string){
-  const days=trip.group?.travelDays;
-  return !days || days.includes(new Date(date).getUTCDay());
-}
-
 export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, wantedDate: string, today: string, counts: number[] = []): Quote {
   if (trip.booking !== "online" || !trip.published) throw new ContentError("This trip cannot be booked online.", 409);
   if(trip.group){

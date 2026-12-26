@@ -1,4 +1,4 @@
-import {runsOn} from "./model";
+import {runsOn} from "./group-price";
 import {contractPrice,retailRate,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";

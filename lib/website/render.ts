@@ -1,4 +1,4 @@
-import { runsOn } from "./model";
+import { runsOn } from "./group-price";
 import { RTL_CODES } from "./language-names";
 import { accountMenu, megaMenu } from "./mega-menu";
 import { shopPage, type ShopData } from "../commerce/storefront";
