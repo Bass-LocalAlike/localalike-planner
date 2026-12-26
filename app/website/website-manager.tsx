@@ -1,4 +1,5 @@
 "use client";
+import ItineraryEditor from "../programs/itinerary-editor";
 import GroupPricing from "../programs/group-pricing";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
@@ -230,7 +231,7 @@ export function TripForm({ value, isNew, onChange, canPublish, panel }: { panel?
       </details>
     </Group>
     </div><div hidden={!!panel&&panel!=="Itinerary"}>
-    <Group title="Description"><Field label="Programme details" hint={FORMAT_HINT} wide><Textarea rows={16} value={value.description} onChange={(event) => set("description", event.target.value)}/></Field></Group>
+    {panel?<ItineraryEditor initial={value.description} onChange={v=>set("description",v)} edit/>:    <Group title="Description"><Field label="Programme details" hint={FORMAT_HINT} wide><Textarea rows={16} value={value.description} onChange={(event) => set("description", event.target.value)}/></Field></Group>}
     <Group title="Photos" hint="Paste the address of each photo. The first one is the cover.">
       <Rows label="Photos" items={value.images} onChange={(next) => set("images", next)} make={() => ""} addLabel="Add photo" render={(src, update) => <><Photo src={src}/><Input aria-label="Photo address" placeholder="https://" value={src} onChange={(event) => update(event.target.value)}/></>}/>
     </Group>
