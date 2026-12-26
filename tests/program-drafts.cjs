@@ -6,7 +6,7 @@ sql.exec(fs.readFileSync('db/tour-programs.sql','utf8'));
 const stmt=(q,args=[])=>({bind(...v){return stmt(q,v)},async first(){return sql.prepare(q).get(...args)||null},async all(){return {results:sql.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}});
 const db={prepare:q=>stmt(q)};
 const mocks={'server-only':{},'cloudflare:workers':{env:{DB:db}}};
-const cache=new Map();function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});const resolve=p=>fs.existsSync(p+'.ts')?p+'.ts':p;new Function('require','module','exports',js)(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(resolve(n.slice(2))):n.startsWith('.')?load(resolve(path.resolve(path.dirname(file),n))):require(n),mod,mod.exports);return mod.exports;}
+const cache=new Map();function load(file){if(file.endsWith('.json'))return require(path.resolve(file));file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});const resolve=p=>fs.existsSync(p+'.ts')?p+'.ts':p;new Function('require','module','exports',js)(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(resolve(n.slice(2))):n.startsWith('.')?load(resolve(path.resolve(path.dirname(file),n))):require(n),mod,mod.exports);return mod.exports;}
 (async()=>{
  const drafts=load('lib/programs/program-drafts.ts'),lib=load('lib/website/programs.ts');
  const trip={slug:'test-community-3d2n',title:'Test Community 3 Days 2 Nights',kind:'Join Tour',region:'',place:'',description:'Day 1 ...\nDay 2 ...\nDay 3 ...',images:['https://img.example.test/a.jpg','https://img.example.test/b.jpg'],
@@ -32,6 +32,14 @@ const cache=new Map();function load(file){file=path.resolve(file);if(cache.has(f
  sql.prepare('INSERT INTO tour_programs(slug,record,published) VALUES(?,?,1)').run('group-unrated-marked',JSON.stringify({...p,slug:'group-unrated-marked'}));
  assert.deepEqual((await lib.programs()).map(x=>x.slug),['group-01'],'the public list has rated, published programs only');
  assert.equal((await lib.programs(true)).length,3,'staff see every program, drafts included');
+ const sample={...p,classification:"standard",bookingMethod:"instant",published:true,variants:[{label:"Guide",bands:["1","2-3"],prices:[4900,3350]}]};
+ assert.deepEqual(lib.retail(sample).group.variants[0].prices,[5880,4020]);
+ sample.variants[0].retailSatang=[600000,400025];
+ const offer=lib.retail(sample);
+ assert.equal(offer.priceFrom,4000.25);
+ assert.equal(lib.groupQuote(offer,"0",2,"2027-01-23","2026-12-01").amount,800050);
+ assert.equal(load("lib/website/model.ts").quoteBooking(offer,0,2,"2027-01-23","2026-12-01",[]).amount,800050);
+ assert(!JSON.stringify(offer).includes("retailSatang"));
  const shown=lib.retail(p);assert.equal(shown.priceFrom,0,'no price is shown for held rates');
  assert.equal(lib.groupQuote(shown,'0',4,'2027-01-23'),undefined,'nothing can be quoted');
 
