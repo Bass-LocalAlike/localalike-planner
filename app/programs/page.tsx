@@ -1,3 +1,4 @@
+import OffDates from "./off-dates";
 import Link from "next/link";
 import {Catalog,type Offer} from "./catalog";
 import {readDocs} from "@/lib/website/store";
@@ -92,6 +93,16 @@ async function save(f: FormData) {
       const days=f.getAll("travelDay").map(Number);
       if(!days.length || days.some(d=>!Number.isInteger(d)||d<0||d>6))
         redirect("/programs?conflict=1");
+      if(f.has("availability")){
+        const dates=Array.from(new Set(f.getAll("offDate").map(String))).sort();
+        const lead=Number(f.get("leadDays")||0),cap=Number(f.get("dailyCap")||0);
+        if(dates.some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)
+          || !Number.isSafeInteger(lead)||lead<0||lead>3650||!Number.isSafeInteger(cap)||cap<0)
+          redirect("/programs?conflict=1");
+        record.offDates=dates;
+        record.leadDays=lead||undefined;
+        record.dailyCap=cap||undefined;
+      }
       record.travelDays=Array.from(new Set(days));
     }
     record.bookingMethod=method;
@@ -288,6 +299,18 @@ export default async function Library({
                   })}
                 </div>
                 <p className="text-sm">Choose at least one start day. Repeats weekly in Thailand during the rate period. Existing bookings stay unchanged.</p>
+                <input type="hidden" name="availability" value="1"/>
+                <div className="grid gap-4 border-t pt-3 md:grid-cols-2">
+                  <OffDates initial={t.offDates??[]}/>
+                  <div className="grid gap-2 text-sm">
+                    <label>Minimum advance notice (days)
+                      <input type="number" min="1" max="3650" name="leadDays" placeholder="Next day" defaultValue={t.leadDays}/>
+                    </label>
+                    <label>Daily capacity (travellers across all services)
+                      <input type="number" min="1" name="dailyCap" placeholder="No daily limit" defaultValue={t.dailyCap}/>
+                    </label>
+                  </div>
+                </div>
               </fieldset>
               <p className="text-sm text-muted-foreground">Confirm dates before payment, take enquiries for a quote, or allow immediate payment for guaranteed dates only. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}

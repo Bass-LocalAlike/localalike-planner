@@ -164,7 +164,12 @@ export function contractPrice(
   return { index, amount: deal?.amount ?? base, deal };
 }
 
-export function runsOn(trip:{group?:{travelDays?:number[]}},date:string){
+export type Availability={travelDays?:number[];offDates?:string[];leadDays?:number;dailyCap?:number};
+export function earliestDay(today:string,leadDays=1){
+  return new Date(Date.parse(today)+Math.max(1,leadDays)*86400000).toISOString().slice(0,10);
+}
+export function runsOn(trip:{group?:Availability},date:string,today?:string){
+  if(trip.group?.offDates?.includes(date) || (today && date<earliestDay(today,trip.group?.leadDays)))return false;
   const days=trip.group?.travelDays;
   return !days || days.includes(new Date(date).getUTCDay());
 }

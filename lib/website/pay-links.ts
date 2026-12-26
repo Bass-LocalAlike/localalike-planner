@@ -47,7 +47,12 @@ export type RecordInput = { trip?: unknown; option?: unknown; date?: unknown; gu
  */
 export async function recordOrder(actor: string, input: RecordInput): Promise<Order> {
   const { site } = await publicSite(), today = dayToday();
-  const trip = site.trips.find((item) => item.slug === input.trip);
+  let trip = site.trips.find((item) => item.slug === input.trip);
+  if(trip?.group){
+    const {programs,retail}=await import("./programs");
+    const current=(await programs()).find(p=>p.slug===input.trip);
+    trip=current?retail(current):undefined;
+  }
   if (!trip) throw new ContentError("Choose a trip.");
   // A trip priced by traveller type (adult, child) takes a count for each; the guests are their sum.
   const counts = trip.rates?.length && Array.isArray(input.counts) ? input.counts.slice(0, trip.rates.length).map((n) => Math.trunc(Number(n)) || 0) : [];
@@ -65,7 +70,7 @@ export async function recordOrder(actor: string, input: RecordInput): Promise<Or
     if (amount !== quote.amount) staffNote = `Total set by ${actor}: ${reason}`;
   }
   const id = newOrderId(today);
-  await createOrder(id, trip, { ...quote, amount, unitAmount: amount === quote.amount ? quote.unitAmount : amount, quantity: amount === quote.amount ? quote.quantity : guests }, customer);
+  await createOrder(id, trip, { ...quote, amount, unitAmount: amount === quote.amount ? quote.unitAmount : amount, quantity: amount === quote.amount ? quote.quantity : guests }, customer,null,trip.group?.dailyCap??null);
   await (await database()).prepare("UPDATE website_orders SET staff_note=?,handled_by=?,updated_at=? WHERE id=?").bind(staffNote ? `Recorded in Planner by ${actor}. ${staffNote}` : `Recorded in Planner by ${actor}.`, actor, new Date().toISOString(), id).run();
   const order = (await listOrders(1, id))[0];
   if (!order) throw new ContentError("The booking was saved but could not be read back. Reload the list.", 503);

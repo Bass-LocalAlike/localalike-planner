@@ -100,7 +100,8 @@ export async function credit(
   await attributeOrder(code, id, amount, sub);
 }
 import { programs } from "../website/programs";
-import { orderTable, newOrderId } from "../website/orders";
+import { runsOn } from "../website/group-price";
+import { fitsDay, orderTable, newOrderId } from "../website/orders";
 export type Sale = {
   available: number;
   id: string;
@@ -173,6 +174,8 @@ export async function submitHotel(email: string, data: FormData) {
     !val("option")
   )
     return false;
+  if(program.classification==="standard" && (!runsOn({group:program},day,dateTH()) ||
+    (program.dailyCap && !(await fitsDay(slug,day,guests,program.dailyCap)))))return false;
   const variant = program.variants[Number(val("option"))];
   if (!variant) return false;
   const i = variant.bands.findIndex((b) => {

@@ -6,7 +6,7 @@ export type Variant = { label: string; bands: string[]; prices: number[] };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
-> & { travelDays?:number[]; bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
+> & import("./group-price").Availability & { bookingMethod?:"confirm"|"instant"|"enquiry"; pricing?:Policy; variants: Variant[]; start: string; end: string; source?: string };
 /** Whether a program has confirmed rates. A draft made from a website trip has none: its rates are held until confirmed. */
 export const rated = (p: Pick<Program, "variants">) =>
   p.variants.some((v) => v.prices.some((x) => x > 0));
@@ -71,7 +71,7 @@ export function retail(p: Program & {classification?:string}): Trip {
     perPerson: true,
     published: true,
     order: 100,
-    group: { travelDays:p.classification==="standard"?p.travelDays:undefined, method, variants, start: p.start, end: p.end },
+    group: { ...(p.classification==="standard"?{travelDays:p.travelDays,offDates:p.offDates,leadDays:p.leadDays,dailyCap:p.dailyCap}:{}), method, variants, start: p.start, end: p.end },
   };
 }
 export function groupQuote(
@@ -79,10 +79,11 @@ export function groupQuote(
   option: string,
   guests: number,
   day: string,
+  today=dateTH(),
 ) {
   if (
     !t.group ||
-    !runsOn(t,day) || day < t.group.start ||
+    !runsOn(t,day,today) || day < t.group.start ||
     day > t.group.end ||
     !/^\d+$/.test(option) ||
     !Number.isInteger(guests)
