@@ -569,6 +569,25 @@ async function main() {
     assert.ok(db.prepare("SELECT 1 FROM survey_responses WHERE participant=? AND completed=1").get("order:" + d1));
     setDay("2027-05-25");
     assert.equal(rowOf(await journey(), "order:" + d1).done, true); assert.equal(tripOf(await ops(), d1).stage, "done");
+
+    // Departure finance (Performance › Departure finance): the departure's Project next to its paid bookings. Nothing is
+    // allocated yet, so both bookings are named as not allocated; no costs recorded, so cost and profit are not final.
+    const dfx_fin = load(path.resolve("lib/performance/departure-finance-store.ts"));
+    const dfx_prj = (await links.addDeparture({ projectId: "PRJ-FIN", tripSlug: directTrip.slug, date: DIRECT, seatsMax: 4, seatsMin: 1 }, STAFF)).departure.projectId;
+    const dfx_dbStub = stubs["cloudflare:workers"].env.DB;
+    let dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub), df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.deepEqual([df.type, df.bookings, df.participants, df.occupancy, df.bookedSatang, df.allocatedSatang], ["join", 2, 3, 75, 450000, 0]);
+    assert.equal(df.unallocated.length, 2);
+    assert.deepEqual([df.costSatang, df.actualProfitSatang, df.marginPercent, df.breakEven], [0, null, null, null]);
+    assert.ok(dfx_fr.unlinked.length > 0 && !dfx_fr.unlinked.some((id) => df.unallocated.includes(id)), "bookings of other trips show as linked to no Project");
+    // A paid booking allocated to the Project as revenue is no longer listed as not allocated.
+    const dfx_fstore = load(path.resolve("lib/company/project-finance-store.ts"));
+    const dfx_one = df.unallocated[0], dfx_amountOne = db.prepare("SELECT amount FROM website_orders WHERE id=?").get(dfx_one).amount;
+    db.prepare("INSERT INTO company_records (id,module,revision,payload,updated_at) VALUES ('PROJECT-FINANCE-V1','project-finance',1,?,'2027-05-01')")
+      .run(JSON.stringify({ revision: 1, lastMutation: "", payments: [], credits: [], configs: {}, revenueLinks: [{ projectId: dfx_prj, source: "ORDER:" + dfx_one, amountSatang: dfx_amountOne }], events: [] }));
+    assert.equal((await dfx_fstore.financeState(dfx_dbStub)).revenueLinks.length, 1);
+    dfx_fr = await dfx_fin.departureFinanceReport(dfx_dbStub); df = dfx_fr.departures.find((x) => x.projectId === dfx_prj);
+    assert.deepEqual([df.allocatedSatang, df.unallocated.length], [dfx_amountOne, 1]);
   }
   console.log(`PASS four flows: standard, join by interest, join booked directly and private from first contact to survey, every payment through checkout, Stripe stand-in and signed webhook (nine earlier obstacles checked as fixed)`);
 }

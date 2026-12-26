@@ -7,6 +7,7 @@ import { orderTable } from "@/lib/website/orders";
 import { tripTypes } from "@/lib/projects/trip-links-store";
 import {visitSchema,type Visit} from "@/lib/performance/visits";
 import { reportSQL,type Fact } from "@/lib/performance/report";
+import { departureFinanceReport } from "@/lib/performance/departure-finance-store";
 
 export async function GET(){
  const user=await getChatGPTUser();
@@ -22,7 +23,10 @@ export async function GET(){
   const {results}=await db.prepare(reportSQL).all<Omit<Fact,"campaign"> & {attribution:string}>();
   await db.prepare(visitSchema).run();
   const visits=(await db.prepare("SELECT slug,sum(views) views,sum(seconds) seconds,sum(deep) deep FROM performance_program_day GROUP BY slug").all<Visit>()).results;
-  return Response.json({money,visits,rows:results.map(({attribution,...r})=>{
+  // Departure finance shows payments, Project costs and profit, so it needs the same Finance views as those pages:
+  // invoices, expenses and budgets (the Project finance page hides profit without budgets). A problem leaves it out.
+  const departures=money&&canView(p,"finance.expenses")&&canView(p,"finance.budgets")?await departureFinanceReport(db).catch(()=>null):null;
+  return Response.json({money,visits,departures,rows:results.map(({attribution,...r})=>{
     const tag=readAttribution(attribution);
     return {...r,value:money?r.value:null,campaign:tag?[tag.source,tag.medium,tag.campaign].filter(Boolean).join(" / "):"Unattributed"};
   })},{headers});

@@ -259,6 +259,14 @@ async function test() {
     stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read"});
     const financial = await (await report.GET()).json();
     assert.deepEqual(financial.rows.map(r=>({...r,value:null})),summary.rows);
+    // Departure finance (costs and profit) only with all three Finance views, as on the Project finance page.
+    assert.equal(summary.departures,null);
+    assert.equal(financial.departures,null,"payments view alone shows no costs or profit");
+    stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"read"});
+    assert.equal((await (await report.GET()).json()).departures,null,"no profit without the budgets view");
+    stubs["@/lib/access"].getPermissions = async()=>({"finance.invoices":"read","finance.expenses":"read","finance.budgets":"read"});
+    const full=(await (await report.GET()).json()).departures;
+    assert.ok(full&&Array.isArray(full.departures)&&Array.isArray(full.unlinked),"all three Finance views: departure finance shown");
     console.log("PASS shared aggregates, project denial, Finance-only values");
   }
   assert.equal((await sales.GET()).status, 200);
