@@ -852,9 +852,9 @@ async function test() {
   assert.match(db.prepare("SELECT option_label FROM website_orders WHERE id=?").get(hs.id).option_label,/Booked via River House Hotel/);
   db.exec("ALTER TABLE temporary_requests RENAME TO website_requests")
   const travellerApi=load("lib/website/traveller.ts");
-  async function hotelGuest(email){
+  async function hotelGuest(email,bookingId=hs.id){
    const uid=await travellerApi.signInTraveller({sub:email,email,name:"Guest"},"");
-   return (await client.GET(new (require("next/server").NextRequest)(origin+"/api/site/requests?view=booking&id="+hs.id,{headers:{cookie:"__Host-la-traveller="+uid}}))).text();
+   return (await client.GET(new (require("next/server").NextRequest)(origin+"/api/site/requests?view=booking&id="+bookingId,{headers:{cookie:"__Host-la-traveller="+uid}}))).text();
   }
   const guestHtml=await hotelGuest("guest@example.invalid");
   assert.match(guestHtml,/Booked via River House Hotel/);
@@ -864,6 +864,36 @@ async function test() {
     fs.writeFileSync(process.env.CHANNEL_PREVIEW+"/guest.html",guestHtml);
     fs.writeFileSync(process.env.CHANNEL_PREVIEW+"/hotel.html",await (await partnerPage.GET(new Request(origin+"/partner-rates?guests=3"))).text());
   }
+  const api=load("lib/promotions/agreements.ts");
+  const postPartner=fields=>partnerPage.POST(new Request(origin+"/partner-rates",{method:"POST",headers:{origin},body:new URLSearchParams(fields)}));
+  const asPartner=email=>stubs["@/lib/auth/google"].auth=async()=>({user:{email,verifiedForExternal:true}});
+  const teammate="sales@example.invalid";
+  const record={action:"team",member:teammate,role:"Presenter"};
+  assert.equal((await postPartner(record)).status,303);
+  asPartner(teammate);
+  assert.doesNotMatch(await (await partnerPage.GET(new Request(origin+"/partner-rates?mode=compare&guests=3&view=orders"))).text(),/999 total|River 123|Gross profit|Partner price/);
+  assert.equal((await postPartner({...record,role:"Admin"})).status,403);
+  asPartner(hotel);
+  assert.equal((await postPartner({...record,role:"Remove"})).status,303);
+  asPartner(teammate);
+  assert.equal((await partnerPage.GET(req)).status,403);
+  asPartner(hotel);
+  const business={action:"profile",organization:"River House",promo:"5"};
+  assert.equal((await postPartner({...business,promo:"90"})).status,409);
+  assert.equal((await postPartner(business)).status,303);
+  db.prepare("INSERT INTO partner_prices VALUES(?,?,?,?,?)").run("Preferred",sample.slug,"Walk","2-4",31000);
+  db.prepare("INSERT INTO partner_prices VALUES(?,?,?,?,?)").run(hotel,sample.slug,"Walk","2-4",30000);
+  const netFor=async(org)=>api.netRate(await api.agreement(org),sample,0,1);
+  assert.equal(await netFor(hotel),33300);
+  db.prepare("UPDATE partner_terms SET plan='Preferred' WHERE org=?").run(hotel);
+  assert.equal(await netFor(hotel),31000);
+  db.prepare("UPDATE partner_terms SET plan='Custom' WHERE org=?").run(hotel);
+  assert.equal(await netFor(hotel),30000);
+  assert.equal(await netFor("different@example.invalid"),33300);
+  assert.equal(api.netRate(await api.agreement(hotel),sample,0,0),55500);
+  assert.equal((await hotelPost()).status,409);
+  assert.equal((await ch.hotelSales(hotel))[0].net,33300);
+  if(process.env.PARTNER_BROWSER)await require("./partner-browser.cjs")({partnerPage,origin,ch,db,hotel,hotelGuest});
   db.exec("DELETE FROM tour_partners")
   assert.equal((await partnerPage.GET(req)).status,403)
   console.log("Local SQLite journey passed");

@@ -1,3 +1,5 @@
+import { Contracts } from "./contracts";
+import { revoke } from "@/lib/promotions/agreements";
 import "./directory.css";
 import { Directory } from "./directory";
 import "../program-design.css";
@@ -58,11 +60,7 @@ async function manage(f: FormData) {
     type = String(f.get("type")),
     expires = String(f.get("expires"));
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Error("Invalid email");
-  if (type === "Remove")
-    await env
-      .DB!.prepare("DELETE FROM tour_partners WHERE email=?")
-      .bind(email)
-      .run();
+  if (type === "Remove") await revoke(email, a.email);
   else if (
     ["Hotel", "Partner"].includes(type) &&
     /^\d{4}-\d\d-\d\d$/.test(expires) &&
@@ -80,6 +78,7 @@ export default async function Partners({
   searchParams,
 }: {
   searchParams: Promise<{
+    org?: string;
     view?: string;
     saved?: string;
     error?: string;
@@ -87,7 +86,7 @@ export default async function Partners({
   }>;
 }) {
   const a = await access();
-  const { view, saved, program, error } = await searchParams,
+  const { org, view, saved, program, error } = await searchParams,
     affiliates = view === "affiliates";
   const options = view === "access" ? await catalog() : null,
     allowed = options ? await rules() : null;
@@ -121,33 +120,49 @@ export default async function Partners({
           aria-label="Partner management"
           className="flex flex-wrap gap-1 rounded-xl border bg-muted p-1 text-sm font-medium"
         >
-          {["Resellers", "Affiliates", "Program access"].map((label, i) => (
-            <Link
-              prefetch={false}
-              scroll={false}
-              key={label}
-              aria-current={
-                (options ? 2 : affiliates ? 1 : 0) === i ? "page" : undefined
-              }
-              className={
-                "rounded-lg px-3 py-2 " +
-                ((options ? 2 : affiliates ? 1 : 0) === i
-                  ? "bg-background text-foreground shadow-sm"
-                  : "bg-muted")
-              }
-              href={
-                i === 2
-                  ? "/programs/partners?view=access"
-                  : i
-                    ? "/programs/partners?view=affiliates"
-                    : "/programs/partners"
-              }
-            >
-              {label}
-            </Link>
-          ))}
+          {["Resellers", "Affiliates", "Program access", "Rate agreements"].map(
+            (label, i) => (
+              <Link
+                prefetch={false}
+                scroll={false}
+                key={label}
+                aria-current={
+                  (view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
+                  i
+                    ? "page"
+                    : undefined
+                }
+                className={
+                  "rounded-lg px-3 py-2 " +
+                  ((view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
+                  i
+                    ? "bg-background text-foreground shadow-sm"
+                    : "bg-muted")
+                }
+                href={
+                  i === 3
+                    ? "/programs/partners?view=rates"
+                    : i === 2
+                      ? "/programs/partners?view=access"
+                      : i
+                        ? "/programs/partners?view=affiliates"
+                        : "/programs/partners"
+                }
+              >
+                {label}
+              </Link>
+            ),
+          )}
         </nav>
-        {options && allowed && selected ? (
+        {view === "rates" ? (
+          <Contracts
+            org={org}
+            people={grants.filter((g) => g.expires >= dateTH())}
+            slug={program}
+            error={error}
+            saved={saved}
+          />
+        ) : options && allowed && selected ? (
           <article className="rounded-xl border p-5">
             <form key={selected.slug} className="flex flex-wrap gap-3">
               <input type="hidden" name="view" value="access" />
@@ -217,13 +232,13 @@ export default async function Partners({
                   id="hotel-sales"
                   className="scroll-mt-20 border-t pt-4 font-semibold"
                 >
-                  Hotel bookings · {sales.filter((o) => !o.receipt).length}{" "}
+                  Partner bookings · {sales.filter((o) => !o.receipt).length}{" "}
                   pending
                 </h2>
                 {!sales.length && (
                   <p className="text-sm text-muted-foreground">
-                    Hotel bookings will appear here for availability and payment
-                    checks.
+                    Partner bookings will appear here for availability and
+                    payment checks.
                   </p>
                 )}
                 {sales.length === 200 && (
@@ -243,6 +258,13 @@ export default async function Partners({
                       {o.guest} · {o.title} · {o.service} · {o.day} · {o.guests}{" "}
                       guests · ฿{(o.net * o.guests) / 100}
                     </p>
+                    {o.agent && (
+                      <p className="break-all">
+                        Booked by {o.agent} · Client ฿{Number(o.client) / 100} ·{" "}
+                        {o.collected ? "Collected" : "Collection unreported"}
+                        {o.transfer && " · Transfer reference " + o.transfer}
+                      </p>
+                    )}
                     {o.receipt ? (
                       <p>Verified · {o.receipt}</p>
                     ) : !o.available ? (
