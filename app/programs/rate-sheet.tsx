@@ -7,7 +7,7 @@ import {
   type Policy,
 } from "@/lib/website/group-price";
 import type { Variant } from "@/lib/website/programs";
-import GroupPricing from "./group-pricing";
+
 const money = (n: number) =>
   "฿" + n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
 export default function RateSheet({
@@ -33,7 +33,7 @@ export default function RateSheet({
           .sort()
           .pop()!,
     ),
-    [policy, setPolicy] = useState(initial),
+    policy = initial,
     [bulk,setBulk]=useState(String(defaultMarkup)),
     [rows,setRows]=useState(()=>net?.map((v,i)=>v.prices.map((n,j)=>{
       const price=variants[i].prices[j];
@@ -194,9 +194,7 @@ export default function RateSheet({
               Check rates. Retail must cover partner net. Enter whole net amounts from ฿1 to ฿500,000 and retail with up to two decimals.
             </p>
           )}
-          <details className="pm-rules"><summary>Pricing rules{policy?.tiers?.length?" · "+policy.tiers.length:""}</summary>
-          <small>Applies to all services after markup.</small>
-          <GroupPricing contract initial={policy} onChange={setPolicy} /></details>
+
         </>
       )}
     </section>

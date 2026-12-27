@@ -92,7 +92,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
       const {programs,retail}=await import("./programs");
       const current=(await programs()).find(p=>p.slug===choice.trip);
       if(!current)return back("unavailable");
-      trip=retail(current);
+      trip=(await (await import("../promotions/program-store")).applyOffers([retail(current)]))[0];
     }
     if (!trip || (trip.minimum ?? 1) > 1) return back("invalid");
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));

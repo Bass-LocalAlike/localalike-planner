@@ -51,7 +51,7 @@ export async function recordOrder(actor: string, input: RecordInput): Promise<Or
   if(trip?.group){
     const {programs,retail}=await import("./programs");
     const current=(await programs()).find(p=>p.slug===input.trip);
-    trip=current?retail(current):undefined;
+    trip=current?(await (await import("../promotions/program-store")).applyOffers([retail(current)]))[0]:undefined;
   }
   if (!trip) throw new ContentError("Choose a trip.");
   // A trip priced by traveller type (adult, child) takes a count for each; the guests are their sum.

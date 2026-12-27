@@ -1,3 +1,4 @@
+import {offerSchema} from "../promotions/program-store";
 import {taskSchema} from "../programs/direct-tasks";
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../once-per-database";
@@ -19,6 +20,8 @@ export async function moveStatements(db: Db, kind: MoveKind, from: string, to: s
     // The new address is a page again, so it no longer forwards anywhere.
     db.prepare("DELETE FROM website_slug_moves WHERE kind=? AND old=?").bind(kind, to),
     ...(kind === "trip" ? [
+      db.prepare(offerSchema),
+      db.prepare("UPDATE program_offer_log SET data=json_set(data,'$.targets',json((SELECT json_group_array(CASE value WHEN ?1 THEN ?2 ELSE value END) FROM json_each(data,'$.targets')))) WHERE EXISTS(SELECT 1 FROM json_each(data,'$.targets') WHERE value=?1)").bind(from,to),
       db.prepare(taskSchema),db.prepare("UPDATE program_task_history SET slug=? WHERE slug=?").bind(to,from),
       db.prepare("CREATE TABLE IF NOT EXISTS channel_rules(slug TEXT PRIMARY KEY,allowed TEXT NOT NULL)"),
       db.prepare("UPDATE channel_rules SET slug=? WHERE slug=?").bind(to,from),

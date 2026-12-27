@@ -13,17 +13,19 @@ export default function GroupPricing({
   onChange,
   mixed = false,
   contract = false,
+  changed,
 }: {
   initial?: Policy;
   onChange?: (value: Policy | undefined) => void;
   mixed?: boolean;
   contract?: boolean;
+  changed?:()=>void;
 }) {
   const [local, update] = useState(initial),
     [cost, setCost] = useState(""),
     [margin, setMargin] = useState("");
   const value = onChange ? initial : local;
-  const set = onChange ?? update;
+  const set = (v:Policy|undefined)=>{(onChange??update)(v);changed?.()};
   const limit = onChange && !contract ? 20 : 10000;
   const change = (part: Partial<Policy>) => value && set({ ...value, ...part });
   const tier = (i: number, part: Partial<Tier>) =>
@@ -46,7 +48,7 @@ export default function GroupPricing({
       {(!onChange || contract) && (
         <input
           type="hidden"
-          name="pricing"
+          form={contract?"program-edit":undefined} name="pricing"
           value={JSON.stringify(value ?? null)}
         />
       )}
@@ -67,16 +69,14 @@ export default function GroupPricing({
             )
           }
         />{" "}
-        Adjust prices by travellers in one booking
+        Use group tiers
       </label>
       {!value ? (
         <p>Existing prices apply.</p>
       ) : (
         <>
           <p>
-            Each tier starts at the group size shown. Leave the date blank for
-            all departures. Dated tiers replace the default schedule for that
-            day.
+            From sets the minimum group size. A dated tier replaces the default tiers for that departure.
           </p>
           <div className="flex flex-wrap gap-3">
             <label>

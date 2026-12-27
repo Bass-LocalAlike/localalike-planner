@@ -279,8 +279,9 @@ export async function POST(req: NextRequest) {
     customer.note = withExtras(form, customer.note);
     const {programs,retail,groupQuote}=await import("@/lib/website/programs");
     // A group program keeps its quote rules even after Sales customises its address.
-    const trip = slug ? assembleSite(await readDocs()).trips.find(t=>t.slug===slug)
+    const original = slug ? assembleSite(await readDocs()).trips.find(t=>t.slug===slug)
       ?? (await programs()).map(retail).find(t=>t.slug===slug) : undefined;
+    const trip=original?(await (await import("@/lib/promotions/program-store")).applyOffers([original]))[0]:undefined;
     if (slug && !trip) return error("Trip unavailable");
     if(trip?.group){
       let q;

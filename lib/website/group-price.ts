@@ -7,6 +7,8 @@ export type Tier = {
 };
 export type Policy = {
   tiers: Tier[];
+  specials?:{from:number;travel:string;percent:number}[];
+  scheduledOnly?:boolean;
   cap: number;
   stack: boolean;
   floor: number;
@@ -91,10 +93,13 @@ export function groupPrice(
   const rows = specific.length ? specific : policy.tiers.filter((t) => !t.date);
   const tier = rows.filter((t) => t.from <= count).at(-1);
   if (tier?.mode === "quote") throw new QuoteRequired(date);
+  const special=policy.specials?.find(s=>s.from<=count&&(!s.travel||s.travel===date));
+  if(!special&&policy.scheduledOnly)return;
   const per = mixed ? base : Math.round(base / count);
   const units = mixed ? 1 : count;
   const factor = (pct: number) => 10000 - Math.round(pct * 100);
   const amount =
+    special ? Math.ceil((per * factor(special.percent)) / 10000) * units :
     tier?.mode === "price"
       ? Math.round(tier.value * 100) * count
       : tier?.mode === "percent"
@@ -107,7 +112,7 @@ export function groupPrice(
   // Never raise a lower existing rate or silently exceed a Sales guardrail.
   if (amount > base || amount < minimum || amount < 1000)
     throw new QuoteRequired(date);
-  const next = rows.find((t) => t.from > count);
+  const next = special ? undefined : rows.find((t) => t.from > count);
   const hint =
     next?.mode === "percent" &&
     tier?.mode !== "price" &&
@@ -120,7 +125,7 @@ export function groupPrice(
     base,
     minimum,
     hint,
-    stack: policy.stack,
+    stack: special ? false : policy.stack,
     save: base - amount,
     label:
       amount < base
