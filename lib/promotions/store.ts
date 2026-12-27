@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../once-per-database";
-import { PromotionError, cleanPromotion, couponCode, isLive, type Promotion, type Usage } from "./model";
+import { OfferUsedUp, PromotionError, cleanPromotion, couponCode, isLive, type Promotion, type Usage } from "./model";
 
 // Promotions, the points ledger and referrals, in the website's D1 database. A customer is their Google account (`sub`),
 // so points follow them across devices and survive signing out. Points are never edited: every change is a new ledger
@@ -90,7 +90,8 @@ export async function creditPoints(sub: string, points: number, reason: string, 
 
 /**
  * Holds what a booking uses before payment: the points come off the balance and the coupon counts as used. Fails when the
- * balance is too low, so two bookings can't spend the same points. `releaseBooking` gives everything back if payment fails.
+ * balance is too low, so two bookings can't spend the same points, or when the offer's own limits (uses per customer,
+ * total uses, budget) were reached since it was priced. `releaseBooking` gives everything back if payment fails.
  */
 export async function holdBooking(sub: string, orderId: string, uses: { promotion: string; discount: number; points: number }[]) {
   const db = await ready(), spend = uses.reduce((sum, u) => sum + u.points, 0), now = Date.now();
@@ -100,7 +101,23 @@ export async function holdBooking(sub: string, orderId: string, uses: { promotio
       .bind(sub, -spend, orderId, now, spend).run();
     if (!Number(debit.meta?.changes || 0)) throw new PromotionError("You don't have enough points for this booking any more.", 409);
   }
-  if (uses.length) await db.batch(uses.map((u) => db.prepare("INSERT OR IGNORE INTO promo_uses(promotion,order_id,sub,discount,points,state,created) VALUES(?,?,?,?,?,'held',?)").bind(u.promotion, orderId, sub, u.discount, u.points, now)));
+  if (!uses.length) return;
+  // The limits are read and the use is written in one statement, so bookings racing for the last use see each other.
+  const limit = (name: string) => `coalesce(json_extract(p.data,'$.limits.${name}'),0)`, spent = "FROM promo_uses u WHERE u.promotion=?1 AND u.state<>'released'";
+  await db.batch(uses.map((u) => db.prepare(`INSERT OR IGNORE INTO promo_uses(promotion,order_id,sub,discount,points,state,created) SELECT ?1,?2,?3,?4,?5,'held',?6
+    WHERE NOT EXISTS (SELECT 1 FROM promo_promotions p WHERE p.id=?1 AND (
+      (${limit("perCustomer")}>0 AND (SELECT count(*) ${spent} AND u.sub=?3)>=${limit("perCustomer")})
+      OR (${limit("totalUses")}>0 AND (SELECT count(*) ${spent})>=${limit("totalUses")})
+      OR (${limit("budget")}>0 AND (SELECT coalesce(sum(u.discount),0) ${spent})+?4>${limit("budget")})))`).bind(u.promotion, orderId, sub, u.discount, u.points, now)));
+  const written = new Set((await db.prepare("SELECT promotion FROM promo_uses WHERE order_id=? AND state<>'released'").bind(orderId).all<{ promotion: string }>()).results.map((row) => row.promotion));
+  const refused = uses.find((u) => !written.has(u.promotion));
+  if (!refused) return;
+  // Nothing of this booking stays held, not even when only one of its two offers ran out.
+  await db.batch([
+    db.prepare("UPDATE promo_uses SET state='released' WHERE order_id=? AND state='held'").bind(orderId),
+    ...(spend > 0 ? [db.prepare("INSERT OR IGNORE INTO promo_ledger(sub,points,reason,ref,note,created) VALUES(?,?,'redeem-return',?,'Booking not paid; points returned',?)").bind(sub, spend, orderId, now)] : []),
+  ]);
+  throw new OfferUsedUp(refused.points > 0);
 }
 /** Payment went through: the hold becomes a use. */
 export async function confirmBooking(orderId: string) {

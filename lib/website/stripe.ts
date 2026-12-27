@@ -40,6 +40,8 @@ export async function paymentMethods(key: string): Promise<string[] | null> {
 }
 
 export type CheckoutInput = { orderId: string; attempt?: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string };
+/** How long a payment page stays open. Stripe allows no less than 30 minutes; an unpaid booking holds its seats until then. */
+export const PAGE_MINUTES = 35;
 /**
  * Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested.
  * payment_method_types is left out on purpose: Stripe then offers the methods that are switched on
@@ -49,6 +51,7 @@ export type CheckoutInput = { orderId: string; attempt?: string; name: string; d
 export function checkoutParams(input: CheckoutInput) {
   const params = new URLSearchParams();
   params.set("mode", "payment");
+  params.set("expires_at", String(Math.floor(Date.now() / 1000) + PAGE_MINUTES * 60));
   params.set("success_url", input.successUrl);
   params.set("cancel_url", input.cancelUrl);
   params.set("client_reference_id", input.orderId);

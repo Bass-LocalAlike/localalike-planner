@@ -17,7 +17,7 @@ async function cancelOrder(id: string): Promise<CancelResult> {
     if (order.stripeSession) {
       const state = await closeCheckoutSession(order.stripeSession, await keyForSession(order.stripeSession));
       if (state !== "closed") return state === "paid" ? "cancel-paid" : "cancel-later";
-    } else if (Date.now() - Date.parse(order.createdAt) < 86400_000) return "cancel-later"; // its payment page may still open; Stripe closes one after a day
+    } else if (Date.now() - Date.parse(order.createdAt) < 86400_000) return "cancel-later"; // its payment page may still be opening
   }
   if (!(await cancelUnpaid(id))) return "cancel-paid";
   // Names, food and health notes are no longer needed. The booking is cancelled even if this fails.

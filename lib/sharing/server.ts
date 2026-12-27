@@ -8,6 +8,7 @@ import {marketingDatabase} from '@/lib/marketing/database';
 import {encryptValue,decryptValue} from '@/lib/secure-value';
 import {sourceAdapters,mayIssueSharing,mayManageCollaborators} from './adapters';
 import {createSharingEngine,SharingError} from './engine.mjs';
+import {visitorNetwork} from '@/lib/network-address';
 export const sharingHeaders={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; sandbox"};
 export const guestCookie=process.env.NODE_ENV==='production'?'__Host-la-collaborator':'la-collaborator';
 export async function sharingEngine(){
@@ -22,7 +23,7 @@ export function networkKey(request:Request){
  // On Vercel the platform replaces x-vercel-forwarded-for. Never trust client
  // supplied arbitrary x-forwarded-for lists; other runtimes share a global bucket.
  const ip=process.env.VERCEL==='1'?request.headers.get('x-vercel-forwarded-for')||'unknown':request.headers.get('cf-connecting-ip')||'global'; // Cloudflare sets cf-connecting-ip itself
- return createHmac('sha256',secret).update('external-rate:'+ip).digest('hex');
+ return createHmac('sha256',secret).update('external-rate:'+visitorNetwork(ip)).digest('hex');
 }
 export async function boundedSharingBody(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)throw new SharingError(403);

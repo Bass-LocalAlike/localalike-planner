@@ -11,7 +11,7 @@ import {
 import { addEvent, approvalEvents, getApproval, insertApproval, lastEvent, personApprovals, recordApprovals, updateApproval } from '@/lib/approvals/store';
 import { agentName, aiTasks } from '@/lib/approvals/ai-sync';
 import { isAgentRequest } from '@/lib/workforce/principal';
-import { evaluateAfterWrite, evaluateRecord, peers, recordDeadline, reviewerRefusal, setTaskStatus, studioHref, timeline } from '@/lib/approvals/engine';
+import { evaluateAfterWrite, evaluateRecord, peers, recordDeadline, reviewerRefusal, selfApprovalRefusal, setTaskStatus, studioHref, timeline } from '@/lib/approvals/engine';
 
 const headers = { 'Cache-Control': 'no-store' };
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status, headers });
@@ -95,6 +95,8 @@ export async function POST(request: Request) {
       const purpose = cleanPurpose(body.purpose), mode = cleanMode(body.mode), deadline = cleanDeadline(body.deadline);
       const refusal = await reviewerRefusal(approver.email, { recordType: record.type, recordId: record.id, purpose });
       if (refusal) return fail(approver.name + ': ' + refusal, 422);
+      const own = await selfApprovalRefusal(approver.email, [actor.email], purpose);
+      if (own) return fail(own, 422);
       const tracker = data.tables.Tracker; if (!tracker) return fail('Tasks are unavailable. Refresh and try again.', 503);
       let task = '';
       const existingApprovals = await recordApprovals(record.type, record.id);
@@ -188,6 +190,10 @@ export async function POST(request: Request) {
       const refusal = await reviewerRefusal(user.email, a); if (refusal) return fail(refusal, 403);
       const reason = String(body.reason || '').trim().slice(0, 2000);
       if (body.decision === 'approve') {
+        // Requests made before this rule are checked here too, and so is a step its approver moved to themselves.
+        const moved = await lastEvent(a.task, 'reassigned');
+        const own = await selfApprovalRefusal(user.email, [a.requester, moved?.actor || ''], a.purpose);
+        if (own) return fail('You cannot approve your own request. Ask for it to be reassigned to someone else.', 403);
         if (isPublishing(a.purpose)) return fail('Publishing approval is given with Save + Approve Auto-post in Creative, so each destination is checked. It completes this step automatically.', 409);
         if (isFinalPublish(a.purpose)) {
           // Approve & schedule: records approval of this exact package (media, caption, account, time, links, rights)
@@ -252,6 +258,8 @@ export async function POST(request: Request) {
       const people = await candidates(user.email, access.scoped, access.project);
       const next = people.find((p) => lower(p.email) === lower(body.approver || '')); if (!next) return fail('Choose an approver from the list.');
       const refusal = await reviewerRefusal(next.email, a); if (refusal) return fail(next.name + ': ' + refusal, 422);
+      const own = await selfApprovalRefusal(next.email, [a.requester, actor.email], a.purpose);
+      if (own) return fail(lower(next.email) === me ? own : next.name + ' made this request, so someone else must approve it.', 422);
       if (!await updateApproval(a.task, { revision: a.revision, state: a.state }, { approver: next.email, approverName: next.name, ...(a.state === 'attention' ? { state: 'planned', attention: null } : {}) })) return fail('This approval changed. Refresh and try again.', 409);
       const tracker = data.tables.Tracker!, row = tracker.rows.find((r) => r.id === a.task), owner = tracker.schema.fields.find((f) => f.name === 'Assigned To');
       if (row && owner && (!owner.options?.length || owner.options.includes(next.name)))

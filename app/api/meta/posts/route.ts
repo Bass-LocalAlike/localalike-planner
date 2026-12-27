@@ -3,7 +3,7 @@ import { connectedPages,analyticsPage,analyticsReader,requireAnalytics,graph as 
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { getRole,pageAccess } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
 const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
@@ -36,6 +36,8 @@ async function directFacebook(link:string,assets:Asset[]){let objectId="";try{co
 
 export async function POST(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
+ // Content Studio shows how a post did; what was spent on it stays with Marketing Performance.
+ const [performance,overview,content]=await Promise.all((["marketing.performance","marketing.overview","marketing.content_studio"] as const).map(key=>pageAccess(user.email,key))),seesSpend=performance.view||overview.view;if(!seesSpend&&!content.view)return NextResponse.json({error:"Content Studio or Marketing Performance access is required."},{status:403,headers:{"Cache-Control":"no-store"}});
  const body=await request.json().catch(()=>null) as {posts?:RequestedPost[]}|null,requested=(Array.isArray(body?.posts)?body.posts:[]).slice(0,50);
  const stored=await env.DB!.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
@@ -50,7 +52,7 @@ export async function POST(request:Request){
   const results:Record<string,Metric>={};
   for(const item of requested){let views:MetricValue=null,viewers:MetricValue=null,interactions:MetricValue=null,clicks:MetricValue=null,spent:MetricValue=null;const matched:string[]=[],warnings:string[]=[];
    let fb=findMatch(facebook,item.facebookPostLink);if(!fb&&item.facebookPostLink)fb=await directFacebook(item.facebookPostLink,assets)||fallbackFacebook(facebookPosts,item);
-   if(fb&&item.facebookPostLink){const [data,adSpend]=await Promise.all([insights(fb.id,fb.token,["post_impressions","post_impressions_unique","post_media_view","post_engaged_users","post_clicks"]),adSpendForPost(token,fb.id)]);views=insightNumber(data.values,["post_media_view","post_impressions","post_impressions_unique"]);viewers=insightNumber(data.values,["post_impressions_unique"]);interactions=insightNumber(data.values,["post_engaged_users"])??fb.interactions;clicks=insightNumber(data.values,["post_clicks"]);spent=adSpend;matched.push("facebook");warnings.push(...data.errors)}else if(item.facebookPostLink)warnings.push("Facebook URL did not match a post owned by the connected Page");
+   if(fb&&item.facebookPostLink){const [data,adSpend]=await Promise.all([insights(fb.id,fb.token,["post_impressions","post_impressions_unique","post_media_view","post_engaged_users","post_clicks"]),seesSpend?adSpendForPost(token,fb.id):null]);views=insightNumber(data.values,["post_media_view","post_impressions","post_impressions_unique"]);viewers=insightNumber(data.values,["post_impressions_unique"]);interactions=insightNumber(data.values,["post_engaged_users"])??fb.interactions;clicks=insightNumber(data.values,["post_clicks"]);spent=adSpend;matched.push("facebook");warnings.push(...data.errors)}else if(item.facebookPostLink)warnings.push("Facebook URL did not match a post owned by the connected Page");
    const ig=findMatch(instagram,item.instagramPostLink);if(ig&&item.instagramPostLink){const data=await insights(ig.id,ig.token,["views","reach","total_interactions","profile_activity"]);const igViews=insightNumber(data.values,["views","reach"]),igViewers=insightNumber(data.values,["reach"]),igInteractions=insightNumber(data.values,["total_interactions"])??ig.interactions;views=views===null?igViews:igViews===null?views:views+igViews;viewers=viewers===null?igViewers:igViewers===null?viewers:viewers+igViewers;interactions=interactions===null?igInteractions:igInteractions===null?interactions:interactions+igInteractions;matched.push("instagram");warnings.push(...data.errors)}else if(item.instagramPostLink)warnings.push("Instagram URL did not match media owned by the connected professional account");
    results[String(item.row)]={views,viewers,interactions,clicks,spent,matched,warnings};
   }

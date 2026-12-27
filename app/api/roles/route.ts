@@ -6,7 +6,7 @@ import {matchTeamAccess,type TeamIdentity} from "@/lib/team-directory";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { forgetMember, getRole, listMembers, OWNER_EMAIL, pageAccess } from "@/lib/access";
+import { canManageRoles, forgetMember, getRole, listMembers, OWNER_EMAIL, pageAccess } from "@/lib/access";
 import {accessRefusal,accessChanges,draftOf,type AccessDraft} from "@/lib/people/model";
 import {accessView} from "@/lib/people/directory";
 import {audit} from "@/lib/people/store";
@@ -53,6 +53,8 @@ export async function POST(request: Request) {try{
    const id=body.directProject;
    const refused=accessRefusal(user.actor,OWNER_EMAIL,{email,role:prior?.role},null);
    if(refused)return NextResponse.json({error:refused},{status:403});
+   // Editing a project in full is more than an access manager holds, so only the Owner or an Admin hands it out. Taking it away stays open.
+   if(!body.removeDirect&&!canManageRoles(user.actor.role))return NextResponse.json({error:'Only the Owner or an Admin can grant project editing.'},{status:403});
    if(typeof id!=='string'||!/^PRJ[\w-]+$/.test(id)||(!body.removeDirect&&prior&&(prior.role==='admin'||prior.projectIds?.includes(id)||conflictingEditorRights(prior.permissions))))return NextResponse.json({error:'Check the member and project scope.'},{status:400});
    const ds=await callStudio({action:'v4.studio',sheets:['Project'],currentUserEmail:user.email}) as any;
    if(ds.tables.Project.rows.filter((r:any)=>r.id===id).length!==1)return NextResponse.json({error:'Project unavailable.'},{status:400});
