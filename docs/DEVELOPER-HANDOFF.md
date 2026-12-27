@@ -36,6 +36,9 @@ Not released until this section says so. One new table (`website_pay_devices`, c
 - **Access managers** cannot make themselves a department head, change an Admin's departments, or grant editing of a project (Owner and Admin only).
 - **Approvals:** nobody but the Owner or an Admin approves their own request, or a step they moved to themselves. Publishing steps keep their own authority check.
 
+- **Headers:** `X-Powered-By` is off (`next.config.ts`) and static files carry `nosniff` (`public/_headers`).
+- **OWASP ZAP** (27 December, local build, empty database, no real keys): no high-risk, injection or script findings on the website, office pages or API. Routes that need Supabase, Stripe, Meta or Google were not exercised beyond their error answers.
+
 Tests: `tests/access-escalation.cjs` (new, in `check`), `payment-links`, `promotions`, `project-finance`, `task-approvals`, `department-head-access`.
 
 ## Phone booking journey
