@@ -98,7 +98,7 @@ export function Directory({
           target="_blank"
           rel="noreferrer"
         >
-          Rates portal <ExternalLink size={14} />
+          Partner Studio <ExternalLink size={14} />
         </a>
         <Button
           variant="outline"
@@ -185,6 +185,23 @@ export function Directory({
           <article key={g.email} className="partner-entry">
             <div>
               <strong>{g.name || g.email}</strong>
+              {g.expires >= today && !g.name && (
+                <small>
+                  Rates only · Confirm a business name under Manage to enable
+                  booking.
+                </small>
+              )}
+              {g.expires >= today && (
+                <a
+                  className="block underline"
+                  href={
+                    "/programs/partners?view=rates&org=" +
+                    encodeURIComponent(g.email)
+                  }
+                >
+                  Rate agreement →
+                </a>
+              )}
               <small>
                 {g.name ? g.email + " · " : ""}
                 {g.audience}
@@ -224,7 +241,7 @@ export function Directory({
                   <form action={verify} className="partner-fields">
                     <input type="hidden" name="email" value={g.email} />
                     <label>
-                      Guest-facing hotel name
+                      Approved guest-facing business name
                       <input
                         name="name"
                         required
@@ -233,7 +250,11 @@ export function Directory({
                         defaultValue={g.name || ""}
                       />
                     </label>
-                    <Submit label="Save name" />
+                    <Submit
+                      label={
+                        g.name ? "Save name" : "Confirm name and enable booking"
+                      }
+                    />
                   </form>
                 )}
                 <form

@@ -99,10 +99,17 @@ export async function credit(
   if (!channel) return;
   await attributeOrder(code, id, amount, sub);
 }
-import { programs } from "../website/programs";
+import { agreement, membership, partnerDB, quote } from "./agreements";
+import { applyOffers } from "./program-store";
+import { programs, retail } from "../website/programs";
 import { runsOn } from "../website/group-price";
 import { fitsDay, orderTable, newOrderId } from "../website/orders";
 export type Sale = {
+  client?: number;
+  public?: number;
+  agent?: string;
+  collected?: string;
+  transfer?: string;
   available: number;
   id: string;
   email: string;
@@ -118,11 +125,12 @@ export type Sale = {
   receipt: string | null;
 };
 export async function hotelSales(email?: string) {
+  await partnerDB();
   const db = await store();
   return (
     await db
       .prepare(
-        "SELECT *,EXISTS(SELECT 1 FROM hotel_availability a WHERE a.id=hotel_sales.id) available FROM hotel_sales WHERE (?='' OR email=?) ORDER BY receipt IS NULL DESC,created DESC LIMIT 200",
+        "SELECT h.*,b.client,b.public,b.agent,b.collected,b.transfer,EXISTS(SELECT 1 FROM hotel_availability a WHERE a.id=h.id) available FROM hotel_sales h LEFT JOIN partner_booking b ON b.id=h.id WHERE (?='' OR email=?) ORDER BY receipt IS NULL DESC,created DESC LIMIT 200",
       )
       .bind(email || "", email || "")
       .all<Sale>()
@@ -146,7 +154,11 @@ export async function saveName(email: string, name: string) {
     .bind(email, name.trim())
     .run();
 }
-export async function submitHotel(email: string, data: FormData) {
+export async function submitHotel(actor: string, data: FormData) {
+  const member = await membership(actor);
+  if (!member || !["Owner", "Admin", "Sales"].includes(member.role))
+    return false;
+  const email = member.org;
   const val = (k: string) => String(data.get(k) || "").trim(),
     ref = val("ref").toUpperCase(),
     guest = val("guest").toLowerCase(),
@@ -174,48 +186,69 @@ export async function submitHotel(email: string, data: FormData) {
     !val("option")
   )
     return false;
-  if(program.classification==="standard" && (!runsOn({group:program},day,dateTH()) ||
-    (program.dailyCap && !(await fitsDay(slug,day,guests,program.dailyCap)))))return false;
-  const variant = program.variants[Number(val("option"))];
-  if (!variant) return false;
-  const i = variant.bands.findIndex((b) => {
-    const [lo, hi = lo] = b.split("-").map(Number);
-    return lo <= guests && guests <= hi;
-  });
-  const net = Math.round(variant.prices[i] * 100);
   if (
-    !(net > 0) ||
-    !Number.isSafeInteger(net * guests) ||
-    Number(val("total")) !== net * guests
+    program.classification === "standard" &&
+    (!runsOn({ group: program }, day, dateTH()) ||
+      (program.dailyCap &&
+        !(await fitsDay(slug, day, guests, program.dailyCap))))
   )
     return false;
-  const r = await (
-    await store()
+  if (!/^\d+$/.test(val("option"))) return false;
+  const j = Number(val("option")),
+    variant = program.variants[j];
+  const terms = await agreement(email);
+  const [trip] = await applyOffers([retail(program)]);
+  const price = quote(terms, program, j, guests, day, trip.pricing);
+  if (
+    !price ||
+    price.net * guests !== Number(val("total")) ||
+    ((val("client") || terms.promo || terms.plan !== "Standard") &&
+      Number(val("client")) !== price.client)
   )
-    .prepare(
-      `INSERT OR IGNORE INTO hotel_sales(id,email,hotel,ref,slug,title,service,day,guests,net,guest,created)
+    return false;
+  const { net } = price,
+    id = newOrderId(dateTH()),
+    db = await store();
+  const [r] = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO hotel_sales(id,email,hotel,ref,slug,title,service,day,guests,net,guest,created)
  SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM channel_rules WHERE slug=? AND NOT EXISTS(SELECT 1 FROM json_each(allowed) WHERE value=?))
- AND EXISTS(SELECT 1 FROM tour_programs WHERE slug=? AND published=1 AND revision=?)`,
-    )
-    .bind(
-      newOrderId(dateTH()),
-      email,
-      hotel,
-      ref,
-      slug,
-      program.title,
-      variant.label,
-      day,
-      guests,
-      net,
-      guest,
-      new Date().toISOString(),
-      slug,
-      email,
-      slug,
-      program.revision,
-    )
-    .run();
+ AND EXISTS(SELECT 1 FROM tour_programs WHERE slug=? AND published=1 AND revision=?)
+ AND EXISTS(SELECT 1 FROM tour_partners WHERE email=? AND expires>=? AND audience IN ('Hotel','Partner'))
+ AND (?=? OR EXISTS(SELECT 1 FROM partner_members WHERE org=? AND email=? AND role IN ('Admin','Sales')))`,
+      )
+      .bind(
+        id,
+        email,
+        hotel,
+        ref,
+        slug,
+        program.title,
+        variant.label,
+        day,
+        guests,
+        net,
+        guest,
+        new Date().toISOString(),
+        slug,
+        email,
+        slug,
+        program.revision,
+        email,
+        dateTH(),
+        actor,
+        email,
+        email,
+        actor,
+      ),
+    db
+      .prepare(
+        "INSERT INTO partner_booking(id,org,agent,public,client) SELECT ?,?,?,?,? WHERE changes()=1",
+      )
+      .bind(id, email, actor, price.public, price.client),
+  ]);
+
   return !!r.meta.changes;
 }
 export async function approveDate(id: string, actor: string) {

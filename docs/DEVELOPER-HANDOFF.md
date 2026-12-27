@@ -1945,3 +1945,9 @@ Result — Studio auto-post readiness deployed on Cloudflare 805cd1b / 3085d0b1-
 Blocker — Instagram shows Unavailable account. Original development card link unavailable.
 Next — Verify connection before scheduling. Record visible progress once the original card is identified.
 Rollback Worker 3c2a3780-b6bd-4971-aaea-c8abc744e880.
+
+## Partner agreements and transfer reconciliation
+
+Office /programs/partners?view=rates is owner-only. Standard preserves tour_programs net rates. Preferred shares overrides, Custom keys them by primary reseller email. An unset service/band uses the program net. Sales must confirm the guest-facing name in Resellers before booking. Office /partner-rates uses verified Google accounts. Team rights depend on active parent grants. Only give Presenter access to viewers who must never see costs. Organisation discounts affect the client total only. Quotes below net require Sales review.
+
+Use the existing transfer flow. Confirm availability, record client collection and report the bank reference. Verify actual receipt and exact net independently before confirming. Only receipt verification creates a paid website order for the guest email. Partner tables are additive, created on first use. Before rollback to 411bb5ec-0b31-42e7-9d56-b88cd0fd5679 suspend new partner requests if nonstandard terms have been enabled, since the previous release only reads default rates. Test without external charges with PARTNER_BROWSER=1 node tests/site-journey.cjs.

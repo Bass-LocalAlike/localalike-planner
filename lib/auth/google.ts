@@ -35,8 +35,8 @@ export const {handlers,auth}=NextAuth(()=>({
    if(await getRole(email))return true;
    const {invitedGoogleEmail}=await import('@/lib/sharing/google');
    if(await invitedGoogleEmail(email))return true;
-   const {partner}=await import('@/lib/website/programs');
-   return Boolean(await partner(email).catch(()=>null));
+   const {membership}=await import('@/lib/promotions/agreements');
+   return Boolean(await membership(email).catch(()=>null));
   },
   async jwt({token,account,profile}) {
    if(account) {

@@ -250,7 +250,7 @@ export default async function Library({
   const partners=async (key:string)=>{
     if(!a.owner)return null;
     const [{people},allowed]=await Promise.all([partnerCatalog(),rules()]);
-    return <PartnerPanel action={updateAccess}><input type="hidden" name="inline" value="1"/><input type="hidden" name="slug" value={key}/><Selection saveProfile={saveProfile} people={people} saved={allowed.get(key)}/></PartnerPanel>
+    return <PartnerPanel action={updateAccess}><a href={"/programs/partners?view=rates&program="+encodeURIComponent(key)}>Manage partner rate agreements →</a><input type="hidden" name="inline" value="1"/><input type="hidden" name="slug" value={key}/><Selection saveProfile={saveProfile} people={people} saved={allowed.get(key)}/></PartnerPanel>
   };
   const projectIds=a.studio&&keys.length?(await env.DB!.prepare("SELECT DISTINCT project_id FROM project_trip_links WHERE trip_slug IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all<{project_id:string}>()).results.map(row=>row.project_id):[];
   const partnerPanel=keys.length?await partners(selected?.slug||slug):null;
