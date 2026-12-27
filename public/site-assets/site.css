@@ -6750,3 +6750,48 @@ main:has(> .trip-search) { padding-top: 16px; }
 @media (max-width: 400px) {
   .planning .book-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+.brand-store { padding: 6px 0 40px; }
+.brand-store header, .brand-store header nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand-store header { margin-bottom: 24px; }
+.brand-store h1 { font-size: clamp(32px, 3.2vw, 44px); line-height: 1.2; margin-bottom: 6px; }
+.brand-store header p { color: var(--muted); }
+.brand-store header nav { gap: 4px; }
+.brand-store nav a { padding: 10px 14px; border-radius: 24px; font-size: 14px; font-weight: 500; }
+.brand-store nav a[aria-current] { background: var(--ink); color: white; }
+.brand-store h2, .brand-story > h2 { font-size: 23px; margin-bottom: 16px; }
+.brand-quotes:not(:first-child) { margin-top: 28px; }
+.brand-store .trip-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 16px;
+}
+.shop-enquiry {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: white;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 6px 28px #1a1a1a0a;
+}
+.shop-enquiry .shop-card { flex: 1; box-shadow: none; border: 0; border-radius: 0; }
+.shop-enquiry .btn { margin: 0 16px 16px; }
+.brand-story { scroll-margin-top: 110px; border-top: 1px solid #e8e5de; padding-top: 32px; }
+@media (max-width: 840px) {
+  .brand-store .trip-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .brand-store nav a { padding: 9px; font-size: 13px; }
+}
+@media (max-width: 520px) {
+  .brand-store .trip-grid { grid-template-columns: 1fr; }
+  .brand-store .shop-enquiry .shop-card { display: grid; grid-template-columns: 36% 1fr; align-items: center; }
+  .brand-store .shop-enquiry .trip-photo { height: 100%; min-height: 110px; width: 100%; aspect-ratio: auto; }
+  .brand-store .shop-enquiry .trip-body { padding: 12px; }
+  .brand-store .shop-enquiry .btn { margin: 12px; }
+}

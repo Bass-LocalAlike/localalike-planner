@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Public brand shops
+
+/food and /goods show active, published Commerce products before the published brand story. /shop/local-aroi and /shop/local-alot use the same layout. Enquiries use the website chat inbox. Marketplace links are external, with sales recorded through the existing back office. No website checkout or automatic reservations. Product links use the public origin. Rollback Worker cead58aa-e207-4317-8126-c01a2f9e9a31.
+
 ## Trip planning pages
 
 /trips/plan/{personalized,team,proposal,corporate,csr,education,government} reuse private and corporate requests. Only recognized matching categories prefix the request note. Check desktop and mobile menu routes. Rollback Worker d3673f88-87d6-4283-bbf2-a82dd5ef9c4d.

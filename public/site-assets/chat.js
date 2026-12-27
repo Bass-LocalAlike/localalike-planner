@@ -66,7 +66,15 @@
   button.addEventListener("click", () => open(panel.hidden));
   root.querySelector(".chat-close").addEventListener("click", () => open(false));
   panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); open(false); } });
-  document.addEventListener("click", (e) => { const ask = e.target.closest("[data-chat]"); if (ask) { e.preventDefault(); open(true); } });
+  document.addEventListener("click", (e) => { const ask = e.target.closest("[data-chat]"); if (ask) {
+      e.preventDefault();
+      const draft = ask.dataset.chatDraft;
+      if (draft && !input.value.trim() && !busy) {
+        input.value = draft;
+        input.dispatchEvent(new Event("input"));
+      }
+      open(true);
+    } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && started) check(); });
 
   input.addEventListener("input", () => { nonce = ""; input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight + 2, 120) + "px"; });
