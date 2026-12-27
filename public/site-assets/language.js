@@ -18,17 +18,24 @@
     return enabled.includes("en") ? "en" : enabled[0] || "en";
   };
 
+  // The server sets the la_site_lang cookie (HttpOnly, so this script cannot read it); this script keeps its own copy.
   const saveLang = (code) => {
+    let sent = "";
     try {
+      sent = localStorage.getItem("la.site.lang.sent") || "";
       localStorage.setItem("la.site.lang", code);
     } catch {}
-    document.cookie = "la_site_lang=" + encodeURIComponent(code) + "; path=/; max-age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    if (sent === code) return;
+    fetch("/api/site/lang?lang=" + encodeURIComponent(code), { method: "POST", credentials: "same-origin", keepalive: true })
+      .then((r) => { if (r.ok) try { localStorage.setItem("la.site.lang.sent", code); } catch {} })
+      .catch(() => {});
   };
 
   let lang = enabled.includes(htmlLang) ? htmlLang : "en";
   try {
-    // Kept twice: browsers may clear one of the two on their own.
-    const saved = (localStorage.getItem("la.site.lang") || (/(?:^|; )la_site_lang=([a-z]+)/.exec(document.cookie) || [])[1] || "").trim().toLowerCase();
+    const saved = (localStorage.getItem("la.site.lang") || "").trim().toLowerCase();
+    // A cookie written by an earlier version of this script is replaced once by the server's HttpOnly one.
+    if (saved && localStorage.getItem("la.site.lang.sent") !== saved) saveLang(saved);
     if (choice && enabled.includes(choice)) {
       lang = choice;
       saveLang(lang);

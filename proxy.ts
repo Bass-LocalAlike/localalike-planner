@@ -245,21 +245,34 @@ export const SITE_CONTENT_SECURITY_POLICY=[
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  // Pictures stay open to any https host: CMS blocks and Google profile photos come from many places.
   "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
+  // Nothing on the website plays outside audio or video, and page scripts only call our own address (the homepage
+  // sketch also reads its pictures, and draws them plain when that read is refused).
+  "media-src 'self' blob:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https:",
+  "connect-src 'self' https://images.squarespace-cdn.com https://res.cloudinary.com",
   "frame-src 'self' blob:",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com https://pay.localalike.com",
   "upgrade-insecure-requests",
+  "report-uri /api/site/csp-report",
+  "report-to csp",
 ].join("; ");
+// Watched, not enforced: the same policy without inline scripts, the step after this one. Reports are batched by the
+// browser (report-to only), so it adds at most one small request per page.
+export const SITE_REPORT_ONLY_POLICY=SITE_CONTENT_SECURITY_POLICY
+  .replace("script-src 'self' 'unsafe-inline'","script-src 'self'; script-src-attr 'none'")
+  .replace("; report-uri /api/site/csp-report","");
 const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
 // Google sign-in and Stripe Checkout are full-page moves, not popups, and the website frames nothing from outside, so
 // the website can isolate its window. credentialless (not require-corp) keeps outside pictures and Google Fonts loading.
 const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY,
+  "Content-Security-Policy-Report-Only":SITE_REPORT_ONLY_POLICY,
+  "Reporting-Endpoints":'csp="/api/site/csp-report"',
+  "Report-To":JSON.stringify({group:"csp",max_age:10886400,endpoints:[{url:"https://www.localalike.com/api/site/csp-report"}]}),
   "Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-site","Cross-Origin-Embedder-Policy":"credentialless"};
 
 export const config = {
