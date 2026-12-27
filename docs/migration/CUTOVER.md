@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program partners
+
+Owner-only reseller directory, renewal, portal link, pending booking counts and searchable program access. Existing grants and channel rules remain authoritative. Previous Worker e420f36c-2c59-4a7e-80ce-498f4c4f12a5.
+
 ## Program sidebar
 
 The icon rail omits submenu content. Opening a program uses the existing count for progress so rows stay in place. Previous Worker e5326d74-9deb-4db7-9cc6-b10d30e41108.
