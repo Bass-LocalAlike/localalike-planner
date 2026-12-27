@@ -50,7 +50,7 @@ const order=(id,date,qty,payment)=>sql.prepare('INSERT INTO website_orders VALUE
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM website_orders').get().n,4,'bookings untouched');
  // ---- The page: seat notes on dated options; closed ones can't be picked ----
  const render=fs.readFileSync('lib/website/render.ts','utf8');
- assert.match(render,/function seatNote\(ctx: RenderContext/);assert.match(render,/seat\.closed \? " disabled"/);assert.match(render,/Every date is full or closed/);
+ assert.match(render,/function seatNote\(ctx: RenderContext/);assert.match(render,/seat\.closed \? " disabled"/);assert.equal(at("2027-02-20").draft,true);
  // ---- Wiring ----
  const route=fs.readFileSync('app/site/[[...path]]/route.ts','utf8'),checkout=fs.readFileSync('lib/website/checkout.ts','utf8'),api=fs.readFileSync('app/api/trip-links/route.ts','utf8');
  assert.match(route,/departures: [^\n]*publicDepartures\(parts\[2\], today\)\.catch\(\(\) => null\)/,'a storage problem shows the page as before');

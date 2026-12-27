@@ -1,5 +1,10 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Join tour availability
+
+Trip booking panels omit draft departures and offer enquiries when no date is bookable. Seat limits, activation and checkout validation are unchanged. Previous Worker 0d9f598f-1c03-4c1e-8e01-fa5af53d2f7d.
+
+
 ## Desktop gallery
 
 Desktop reduced motion keeps the curved gallery still. Only a loaded hero video gets playback controls. On phones the partner and award rows move while visible unless reduced motion is on. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.

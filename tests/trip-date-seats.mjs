@@ -44,5 +44,24 @@ assert.ok(thai.includes("เลือกวันเดินทาง") && thai
 // The page script makes whichever date field is shown required.
 assert.ok(page(departures).includes("d.querySelector('input,select').required=need"));
 // Every departure full or closed: say so.
-assert.ok(form(page(departures.map((d) => ({ ...d, open: false })))).includes("Every date is full or closed"));
+const unavailable = html => {
+  assert.match(html, /class="booking-unavailable"/);
+  assert.doesNotMatch(html, /<form id="book"|action="\/api\/site\/checkout"|name="option"/);
+  assert.match(html, /class="book-ask"|href="[^"]*contact/);
+};
+unavailable(page(departures.map(d => ({ ...d, open:false }))));
+unavailable(page(departures.map(d => ({ ...d, draft:true, open:false }))));
+assert.doesNotMatch(dateField(page(departures.map((d,i) => i===0 ? {...d,draft:true} : d))), /2027-02-14/);
+const trekking = site.trips.find(t => t.slug === "join-tour-mae-sa-noi-dong-seng-sacred-forest");
+const drafts = ["2027-01-08","2027-01-22","2027-02-12","2027-02-26"].map(date=>({date,open:false,left:null,draft:true}));
+const dated = (runs, lang) => renderSite({...base,today:"2026-12-27",payments:true,departures:runs},["trips","p",trekking.slug],new URLSearchParams("lang="+lang)).html;
+for (const lang of ["th","en"]) {
+  const closed=dated(drafts,lang);
+  unavailable(closed);
+  assert.doesNotMatch(closed,/class="options"/);
+  const mixed=dated(drafts.map((d,i)=>i===1?{...d,open:true,draft:false}:d),lang);
+  const options=mixed.match(/<select name="option" required>(.*?)<\/select>/s)[1];
+  assert.equal((options.match(/<option /g)||[]).length,1);
+  assert.match(options, /value="3" data-price="1650"/);
+}
 console.log(`PASS trip date seats: ${trip.slug} lists its departures with seats left, full and closed dates can't be picked, and the form is unchanged with the switch off or no departures.`);
