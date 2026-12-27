@@ -1,7 +1,8 @@
 // Movement and search on the home page. Every section also works as a plain page without this file.
 (() => {
   const root = document.documentElement, $ = (q, from = document) => from.querySelector(q), $$ = (q, from = document) => [...from.querySelectorAll(q)];
-  const calm = matchMedia("(prefers-reduced-motion: reduce)"), short = matchMedia("(max-height: 559px)");
+  const phone = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 960px)");
+  const calm = matchMedia("(prefers-reduced-motion: reduce), " + phone.media), short = matchMedia("(max-height: 559px)");
   const clamp = (n) => Math.min(1, Math.max(0, n)), mix = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t * t * (3 - 2 * t), part = (n, from, to) => ease(clamp((n - from) / (to - from)));
   const moving = () => root.classList.contains("motion");
@@ -12,7 +13,8 @@
   const late = $$(".hp-ring img[data-src]");
   if (late.length) {
     let asked = false;
-    const ask = () => { if (asked) return; asked = true; late.forEach((img) => { if (img.dataset.srcset) img.srcset = img.dataset.srcset; img.src = img.dataset.src; }); };
+    const ask = () => { if (asked || phone.matches) return; asked = true; late.forEach((img) => { if (img.dataset.srcset) img.srcset = img.dataset.srcset; img.src = img.dataset.src; }); };
+    phone.addEventListener("change", ask);
     const hero = $(".hp-hero-bg");
     if (hero && !hero.complete) { hero.addEventListener("load", ask, { once: true }); hero.addEventListener("error", ask, { once: true }); setTimeout(ask, 4000); } else ask();
   }
@@ -381,11 +383,11 @@
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
     jump = false;
     let alive = strips.some((s) => s.seen);
-    runStrips(now, dt);
+    if (!calm.matches) runStrips(now, dt);
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
   }
-  function wake() { if (!frame) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !calm.matches) frame = requestAnimationFrame(tick); }
   const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
   const redo = () => { setMotion(); measure(); lastMorph = -1; if (!moving()) plain(); still = 2; wake(); };
   measure();
@@ -403,20 +405,25 @@
   const bar = $(".hp-dock-bar"), box = $("#hp-search");
   if (bar && box) {
     const behind = [$(".mast"), $("main > .hp"), $(".hp-dock"), $(".foot")];
+    const quick = $(".hp-quick");
+    const trigger = () => phone.matches && quick ? quick : bar;
     let wait = 0, back = null, armed = true; // armed again once the pointer has left the bar
     const open = () => {
       if (!box.hidden) return;
+      trigger().setAttribute("aria-expanded", "true");
       clearTimeout(wait); back = scrollY; box.hidden = false; box.scrollTop = 0;
-      document.body.classList.add("hp-searching"); bar.setAttribute("aria-expanded", "true"); behind.forEach((el) => { if (el) el.inert = true; });
+      document.body.classList.add("hp-searching"); behind.forEach((el) => { if (el) el.inert = true; });
       $("input[name=q]", box).focus({ preventScroll: true });
     };
-    const close = () => { box.hidden = true; document.body.classList.remove("hp-searching"); bar.setAttribute("aria-expanded", "false"); behind.forEach((el) => { if (el) el.inert = false; }); armed = false; bar.focus({ preventScroll: true }); if (back !== null) scrollTo({ top: back, behavior: "instant" }); };
+    const close = () => { box.hidden = true; document.body.classList.remove("hp-searching"); bar.setAttribute("aria-expanded", "false"); quick?.setAttribute("aria-expanded", "false"); behind.forEach((el) => { if (el) el.inert = false; }); armed = false; trigger().focus({ preventScroll: true }); if (back !== null) scrollTo({ top: back, behavior: "instant" }); };
     document.body.append(box); // above the chat button and outside everything made inert
     bar.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && armed) wait = setTimeout(open, 260); });
     bar.addEventListener("pointerleave", () => { clearTimeout(wait); armed = true; });
     addEventListener("pointermove", (e) => { if (!armed && box.hidden && !bar.contains(e.target)) armed = true; }, { passive: true });
-    bar.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(); });
-    bar.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); open(); } });
+    for (const button of [bar, quick].filter(Boolean)) {
+      button.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(); });
+      button.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); open(); } });
+    }
     $(".hp-search-close", box).addEventListener("click", close);
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden && !$(".cal")) close(); });
   }
