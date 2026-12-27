@@ -2,7 +2,7 @@
 
 ## Desktop gallery
 
-Desktop reduced motion keeps the curved gallery still. Play and pause are per page load. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
+Desktop reduced motion keeps the curved gallery still. Only a loaded hero video gets playback controls. On phones the partner and award rows move while visible unless reduced motion is on. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
 
 ## www is the website's main address · 27 December 2026
 

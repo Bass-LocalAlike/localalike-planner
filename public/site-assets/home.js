@@ -35,20 +35,33 @@
   const clamp = (n) => Math.min(1, Math.max(0, n)), mix = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t * t * (3 - 2 * t), part = (n, from, to) => ease(clamp((n - from) / (to - from)));
   const moving = () => root.classList.contains("motion");
-  let override;
-  const calm = { get matches() { return phone.matches || (override ?? reduced.matches); } };
-  const control = document.createElement("button");
-  control.type = "button";
-  control.className = "hp-play";
-  const thai = root.lang === "th";
+  const calm = { get matches() { return phone.matches || reduced.matches; } };
+  const video = $(".hp-hero video.hp-hero-bg");
+  if (video) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = "hp-play";
+    const sync = () => {
+      const paused = video.paused || video.ended;
+      control.classList.toggle("is-paused", paused);
+      control.hidden = !!video.error || video.readyState < 2;
+      control.title = root.lang === "th" ? (paused ? "เล่นวิดีโอ" : "หยุดวิดีโอชั่วคราว") : (paused ? "Play video" : "Pause video");
+      control.setAttribute("aria-label", control.title);
+    };
+    const respectMotion = () => { if (reduced.matches) video.pause(); };
+    reduced.addEventListener("change", respectMotion);
+    for (const event of ["loadeddata", "play", "pause", "ended", "emptied", "error"]) video.addEventListener(event, sync);
+    control.onclick = () => video.paused ? video.play().catch(sync) : video.pause();
+    if (reduced.matches) video.autoplay = false;
+    respectMotion();
+    sync();
+    $(".hp-cta")?.append(control);
+  }
   const setMotion = () => {
     const desktop = !phone.matches && !short.matches;
     const active = desktop && !calm.matches;
     root.classList.toggle("motion", active);
     root.classList.toggle("still-ring", desktop && !active);
-    control.hidden = !desktop;
-    control.title = active ? (thai ? "หยุดภาพเคลื่อนไหว" : "Pause animations") : (thai ? "เล่นภาพเคลื่อนไหว" : "Play animations");
-    control.setAttribute("aria-label", control.title);
   };
   setMotion();
   if (window.createImageBitmap) root.classList.add("soft");
@@ -234,9 +247,8 @@
   });
   const runStrips = (now, dt) => strips.forEach((s) => {
     if (!s.seen) return;
-    // The rows keep moving with reduced motion too: they are slow, and dragging or tabbing into one holds it.
     if (now < s.rest) { s.at = s.ul.scrollLeft; return; }
-    s.at += s.way * dt * s.speed;
+    s.at += s.way * dt * s.speed * (phone.matches ? 0.65 : 1);
     if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
     s.ul.scrollLeft = s.at;
   });
@@ -459,8 +471,14 @@
   let frame = 0, last = 0, still = 0, jump = true;
   function tick(now) {
     frame = 0;
-    if (calm.matches) return;
+    if (reduced.matches || document.hidden) return;
     const dt = Math.min(50, now - (last || now)); last = now;
+    // Phones animate only the visible partner and award rows.
+    if (phone.matches) {
+      runStrips(now, dt);
+      wake();
+      return;
+    }
     // Read first, before anything is written, so the page is laid out once a frame.
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
     jump = false;
@@ -469,7 +487,7 @@
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
   }
-  function wake() { if (!frame && !calm.matches) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !reduced.matches && !document.hidden && (!phone.matches || strips.some((s) => s.seen))) frame = requestAnimationFrame(tick); }
   const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
   const redo = () => {
     setMotion();
@@ -485,12 +503,6 @@
     still = 2;
     wake();
   };
-  if (ring.length) $(".hp-cta")?.append(control);
-  control.addEventListener("click", () => {
-    override = moving();
-    spin = 0;
-    redo();
-  });
   measure();
   if (moving() && svg) idle(warm);
   addEventListener("scroll", () => { still = 2; wake(); }, { passive: true });
@@ -498,7 +510,7 @@
   let width = root.clientWidth;
   // A phone's address bar changes only the height; the layout is measured in small-viewport units, so ignore it.
   addEventListener("resize", () => { if (root.clientWidth !== width || matchMedia("(pointer: fine)").matches) { width = root.clientWidth; redo(); } });
-  reduced.addEventListener("change", () => { override = undefined; redo(); });
+  reduced.addEventListener("change", redo);
   phone.addEventListener("change", redo);
   short.addEventListener("change", redo);
   document.addEventListener("visibilitychange", wake);
