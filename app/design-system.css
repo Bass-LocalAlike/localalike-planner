@@ -1,9 +1,8 @@
-/* Local Alike interface foundation: salmon actions, jade navigation, neutral reading surfaces. */
+/* Local Alike interface foundation: salmon actions, salmon navigation, neutral reading surfaces. */
 :root {
   --la-salmon: #f9644e;
   --la-deep: #c54b39;
   --la-peach: #ff8d77;
-  --la-jade: #087c64;
   --la-ink: #1a1a1a;
   color-scheme: light;
   --background: #ffffff;
@@ -12,7 +11,7 @@
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: var(--la-jade);
+  --primary: var(--la-deep);
   --primary-foreground: #ffffff;
   --action-fill: var(--la-deep);
   --action-hover: #a2392b;
@@ -23,13 +22,13 @@
   --muted: #f2f2f2;
   --muted-foreground: #606060;
   --subtle-foreground: #606060;
-  --accent: #e7f5f0;
-  --accent-foreground: #066550;
+  --accent: #fff0ed;
+  --accent-foreground: #993527;
   --destructive: #b42334;
   --destructive-foreground: #ffffff;
   --border: #e5e5e5;
   --input: #cdcdcd;
-  --ring: var(--la-jade);
+  --ring: var(--la-deep);
   --surface-raised: #ffffff;
   --surface-inset: #fafafa;
   --material: #ffffff;
@@ -76,23 +75,23 @@
   --foreground: #fafafa;
   --card: #0a0a0a;
   --popover: #111111;
-  --primary: #71dfc2;
+  --primary: #fafafa;
   --primary-foreground: #0b0f17;
-  --action-fill: var(--la-salmon);
-  --action-hover: var(--la-peach);
-  --on-action: var(--la-ink);
+  --action-fill: var(--la-deep);
+  --action-hover: #a2392b;
+  --on-action: #ffffff;
   --secondary: #1c1c1f;
   --secondary-foreground: #e4e4e7;
   --muted: #141416;
   --muted-foreground: #a1a1aa;
   --subtle-foreground: #a1a1aa;
-  --accent: #11372f;
-  --accent-foreground: #8de6cd;
+  --accent: #40221e;
+  --accent-foreground: #ffb1a3;
   --destructive: #ff9ca6;
   --destructive-foreground: #351318;
   --border: #222225;
   --input: #34343a;
-  --ring: #71dfc2;
+  --ring: var(--la-peach);
   --surface-raised: #111111;
   --surface-inset: #050505;
   --material: #000000;
@@ -1269,7 +1268,8 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
   text-wrap: pretty;
 }
 .company-shell .company-page-row.selected {
-  box-shadow: inset 3px 0 var(--la-salmon);
+  background: var(--action-fill);
+  color: var(--on-action);
 }
 .company-shell .trip-tabs :is([aria-current=page],[aria-pressed=true]) {
   color: var(--accent-foreground);
@@ -1281,8 +1281,8 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
   color: var(--accent-foreground);
 }
 .company-shell .company-bottom-bar > .company-bar-add {
-  background: var(--la-salmon);
-  color: var(--la-ink);
+  background: var(--action-fill);
+  color: var(--on-action);
 }
 .company-shell .company-bottom-bar > button[aria-current=page]:not(.company-bar-add) {
   color: var(--accent-foreground);
@@ -1291,3 +1291,16 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
 @media (pointer:coarse) {
   .company-shell .trip-tabs > *, .company-shell .company-page-link { min-height: 44px; }
 }
+
+/* Single-line controls keep round ends at every density. */
+.company-shell :is(.company-page-row,.company-page-link,.company-sidebar-search,.trip-tabs,.trip-tabs > *,.trip-controls input,.trip-controls select,.request-primary,.structure-action,.studio-new-record),
+:is(.company-shell,[role=dialog],[data-slot=sheet-content]) [data-slot=button]:not([data-size^=icon],[data-variant=link]) {
+  border-radius: 999px;
+}
+.company-shell .company-page-row.selected :is(.company-page-link,.company-page-link > svg,.company-page-link small,.company-favourite,.company-category-count) {
+  color: var(--on-action);
+}
+.company-shell .company-page-row.selected .company-page-link > em:not(.company-category-count) { background: var(--on-action); }
+.company-shell .company-page-row.selected .company-favourite:hover { background: #1a1a1a33; }
+.company-shell .company-page-row > .company-page-link { padding-inline-start: 13px; }
+.company-shell .company-page-row.selected .company-page-link:focus-visible { outline: 2px solid white; outline-offset: -3px; }

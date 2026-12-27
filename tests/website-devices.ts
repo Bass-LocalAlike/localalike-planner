@@ -155,6 +155,15 @@ async function check(
         assert.equal(await saved.getAttribute("aria-pressed"), "true");
         await saved.click();
       }
+      const labels = await page.locator("button, a, .btn, .mega-card-tag").evaluateAll(nodes =>
+        nodes.filter(node => {
+          const style = getComputedStyle(node);
+          return node.getClientRects().length && node.textContent?.trim() &&
+            ["rgb(197, 75, 57)", "rgb(249, 100, 78)"].includes(style.backgroundColor) &&
+            style.color !== "rgb(255, 255, 255)";
+        }).map(node => node.className)
+      );
+      if (labels.length) errors.push(path + " non-white salmon labels " + labels.join(","));
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
