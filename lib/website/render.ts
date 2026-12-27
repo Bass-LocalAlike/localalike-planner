@@ -347,7 +347,7 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${enabled.map(
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : activeLang === "ar" ? "&family=Noto+Sans+Arabic:wght@400;500;600;700" : activeLang === "he" ? "&family=Noto+Sans+Hebrew:wght@400;500;600;700" : ""}&display=swap`)}
-<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
+<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-foot1"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
 ${menu.desktop}

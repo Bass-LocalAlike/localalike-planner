@@ -1,5 +1,8 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Desktop gallery
+
+Desktop reduced motion keeps the curved gallery still. Play and pause are per page load. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
 ## www is the website's main address · 27 December 2026
 
 - **DNS (owner):** at NS1, `www` is a CNAME to `localalike-planner-gateway.pages.dev`. It was `ext-sq.squarespace.com`. The bare `localalike.com` had no A record when this was checked; its Squarespace values were 198.49.23.144, 198.49.23.145, 198.185.159.144 and 198.185.159.145. MX is unchanged. In the Cloudflare zone, which is not in use yet, `www` still points to Squarespace: change it before moving the nameservers.
