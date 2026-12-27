@@ -7099,3 +7099,12 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
 .btn.btn-brand, button.btn-brand:not(.thumb) { background: var(--brand-deep); color: white; }
 .btn.btn-brand:hover, button.btn-brand:not(.thumb):hover { background: #a2392b; color: white; }
 .btn.btn-brand .ico { color: inherit; }
+
+/* Shared by booking, account, discovery and enquiry pages. */
+@layer control-shapes {
+  :is(.btn,.phone-filter,.book button[type=submit],button[type=submit],input[type=submit],
+      input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),
+      select:not([multiple],[size]:not([size="1"])),[role=combobox],[role=tab]):not([data-plain]) {
+    border-radius: 999px !important;
+  }
+}
