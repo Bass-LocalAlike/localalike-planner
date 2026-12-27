@@ -55,9 +55,20 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 // 00:00 in Bangkok) it is required.
 const TOKEN_REQUIRED_FROM = Date.UTC(2026, 11, 23, 17);
 
+// Until the zone's own firewall can be switched on (the domain's nameservers are not on Cloudflare yet), addresses that
+// carry an obvious attack are refused here, before any page or API runs. Only the address is read, never a body.
+const ATTACK = /<\s*script|javascript:|\bon(?:error|load)\s*=|\.\.[\/\\]|\/etc\/passwd|\bunion\s+(?:all\s+)?select\b|'\s*or\s*'?1'?\s*=\s*'?1/i;
+const decoded = (value: string) => { let out = value; for (let i = 0; i < 2; i++) { try { const next = decodeURIComponent(out.replace(/\+/g, " ")); if (next === out) break; out = next; } catch { break; } } return out; };
+export function attackInAddress(pathAndQuery: string) {
+  return ATTACK.test(pathAndQuery) || ATTACK.test(decoded(pathAndQuery));
+}
+
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
+  if (attackInAddress(pathname + search)) {
+    return new NextResponse("Request blocked.", { status: 403, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
+  }
 
   // Search engines and bookmarks move to the main address for good. The API and our files still answer here, for
   // pages that were open before the move. A sign-in belongs to one address, so a customer who has one here keeps
