@@ -6833,3 +6833,77 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
   .support-options { grid-template-columns: 1fr; }
   .support-options img { max-height: 260px; }
 }
+
+.phone-tabs, .save-trip, .tile-date { display: none; }
+.trip-tile { display: contents; }
+.saved-trips .trip-tile:not(:has([aria-pressed="true"])),
+.saved-trips:has([aria-pressed="true"]) .saved-empty { display: none; }
+.saved-trips { padding-block: 24px; }
+.saved-trips > p { margin: 6px 0 20px; color: var(--muted); }
+.saved-empty { text-align: center; padding: 48px 16px; background: var(--field); border-radius: 20px; }
+.saved-empty p { margin-bottom: 18px; }
+.save-message:not(:empty) {
+  position: fixed; z-index: 36; pointer-events: none;
+  bottom: calc(var(--tabs-height, 0px) + 14px); left: 50%; transform: translateX(-50%);
+  border-radius: 20px; padding: 10px 16px; background: var(--ink); color: white;
+  font-size: 13px; text-align: center; width: max-content; max-width: 75vw;
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 960px) {
+  html:has(.phone-tabs) {
+    --tabs-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--tabs-height) + 12px);
+  }
+  body:has(.phone-tabs) { padding-bottom: var(--tabs-height); }
+  .phone-tabs {
+    position: fixed; inset: auto 0 0; z-index: 35;
+    display: grid; grid-template-columns: repeat(5, minmax(0,1fr));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: white; border-top: 1px solid #eee9e6; box-shadow: 0 -3px 18px #27120409;
+  }
+  .phone-tabs a {
+    min-height: 63px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; font-size: clamp(10px, 2.8vw, 12px);
+    line-height: 1.2; font-weight: 500; text-align: center; color: #575452; overflow-wrap: anywhere;
+  }
+  .phone-tabs .ico { width: 42px; height: 28px; padding: 3px 10px; border-radius: 18px; }
+  .phone-tabs [aria-current], .phone-tabs a:active { color: #963d2c; font-weight: 600; }
+  .phone-tabs [aria-current] .ico { background: #ffede8; }
+  body.hp-searching .phone-tabs, body.chat-on .phone-tabs, body:has(.mobile-drawer:not([hidden])) .phone-tabs { display: none; }
+  body:has(.phone-tabs) .cookie-note { bottom: calc(var(--tabs-height) + 8px); }
+  body:has(.phone-tabs) .jump { bottom: calc(var(--tabs-height) + 10px); }
+  body.cookie-on:has(.phone-tabs) .jump { bottom: calc(var(--tabs-height) + var(--cookie-h, 120px) + 16px); }
+  .mast-right button.chat-open {
+    position: relative; display: grid; place-items: center;
+    width: 44px; height: 44px; min-height: 44px; padding: 0;
+    border-radius: 50%; background: white; color: var(--ink); border: 1px solid #1a1a1a25;
+  }
+  .mast-right .chat-open .ico { display: block; width: 21px; height: 21px; }
+  body:has(.phone-tabs) .chat-open span, .mast-right .acct { display: none; }
+  .trip-tile {
+    display: flex; position: relative; width: 100%; min-width: 0;
+  }
+  .trip-tile .trip-card {
+    width: 100%; border-radius: 18px; background: white; box-shadow: none;
+    border: 1px solid #eae7e5; min-width: 0;
+  }
+  .trip-tile .trip-card .trip-photo { aspect-ratio: 1.55; }
+  .trip-tile .trip-photo .tag {
+    top: auto; bottom: 12px; max-width: calc(100% - 24px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .trip-tile .trip-card .trip-body { padding: 14px 16px 16px; gap: 6px; }
+  .trip-tile .trip-card .trip-body strong { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+  .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #913d2d; }
+  .tile-date .ico { width: 15px; height: 15px; }
+  .hp .hp-cards li .hp-when { display: none; }
+  .hp .hp-rail .hp-cards li { width: min(82vw, 350px); }
+  body button.save-trip, body button.save-trip:hover {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 1px solid #0001; border-radius: 50%; background: white; color: var(--ink);
+    box-shadow: 0 2px 8px #0001;
+  }
+  .trip-tile .save-trip { position: absolute; top: 10px; inset-inline-end: 10px; }
+  .trip-head .save-trip { scroll-margin-bottom: calc(var(--tabs-height) + 70px); float: inline-end; margin-inline-start: 8px; }
+  .save-trip .ico { width: 22px; height: 22px; }
+  .save-trip[aria-pressed="true"] .ico { fill: #f07b64; stroke: #a03925; }
+}

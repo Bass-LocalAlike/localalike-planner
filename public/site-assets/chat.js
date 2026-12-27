@@ -10,6 +10,15 @@
   let last = 0, started = saved.get("la.chat") === "1", timer, busy = false, quiet = 0, nonce = "";
   const clock = new Intl.DateTimeFormat(document.documentElement.lang || "en", { hour: "2-digit", minute: "2-digit" });
   root.hidden = false;
+  // Keep chat reachable without floating over card actions or the booking bar.
+  const phone = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 960px)");
+  const menu = document.querySelector(".mast-right .menu-toggle");
+  const positionChat = () => {
+    if (phone.matches && menu) menu.before(button);
+    else root.prepend(button);
+  };
+  positionChat();
+  phone.addEventListener("change", positionChat);
 
   function show(reply) {
     started = reply.started;

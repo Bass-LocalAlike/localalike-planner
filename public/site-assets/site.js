@@ -310,3 +310,52 @@
   });
   document.addEventListener("click", (event) => { if (!event.target.closest("[data-mega]")) closeAll(); });
 })();
+// The published catalog supplies the cards. Only trip slugs stay in this browser.
+(() => {
+  const nav = document.querySelector(".phone-tabs");
+  if (!nav) return;
+  const key = "localalike.savedTrips.v1";
+  const message = document.querySelector(".save-message");
+  const thai = document.documentElement.lang === "th";
+  const read = () => new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  function sync() {
+    const url = new URL(location.href);
+    const path = url.pathname.replace(/\/$/, "");
+    const current = document.querySelector(".saved-trips") ? "heart"
+      : path.endsWith("/my-trips") && url.searchParams.get("view") === "upcoming" ? "bag"
+      : path.includes("/my-trips") ? "user"
+      : document.querySelector(".hp") || !path ? "home"
+      : /\/(trips|map|attractions)(\/|$)/.test(path) ? "compass" : "";
+    for (const tab of nav.querySelectorAll("a")) {
+      if (tab.dataset.tabIcon === current) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    }
+    let saved;
+    try { saved = read(); } catch { return; }
+    for (const button of document.querySelectorAll("[data-save]")) {
+      button.setAttribute("aria-pressed", String(saved.has(button.dataset.save)));
+    }
+  }
+  let timer;
+  document.addEventListener("click", e => {
+    const button = e.target.closest("[data-save]");
+    if (!button) return;
+    try {
+      const saved = read(), slug = button.dataset.save;
+      const removing = saved.delete(slug);
+      if (!removing) saved.add(slug);
+      localStorage.setItem(key, JSON.stringify([...saved]));
+      sync();
+      message.textContent = removing ? (thai ? "นำออกแล้ว" : "Removed from Saved") : (thai ? "บันทึกในอุปกรณ์นี้แล้ว" : "Saved on this device");
+    } catch {
+      message.textContent = thai ? "ไม่สามารถบันทึกได้" : "Could not save in this browser";
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => { message.textContent = ""; }, 1900);
+  });
+  window.addEventListener("storage", sync);
+  window.addEventListener("pageshow", sync);
+  const live = document.getElementById("live");
+  if (live) new MutationObserver(sync).observe(live, { childList: true });
+  sync();
+})();
