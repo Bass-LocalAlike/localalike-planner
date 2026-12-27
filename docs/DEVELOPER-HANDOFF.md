@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program popup chevrons
+
+Use the same compact down chevron for selects and disclosures in both states. Check Bulk pricing, Booking & availability and Advanced group rules. Previous Worker version for rollback is 3a708f66-4696-4c70-a21a-cc3b392ee18f.
+
 ## Stable sidebar on route changes
 
 The root layout retains the sidebar preference across pages. Verify the Sales navigation stays aligned between Programs, Departures and Requests in both sidebar modes. Previous Worker version for rollback is 4eb83246-e240-4abd-ae4c-e0b5c9545fbb.

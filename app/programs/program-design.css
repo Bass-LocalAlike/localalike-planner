@@ -1,6 +1,7 @@
 /* Program record only. Keep Studio editors and the public trip page independent. */
 .trip-dialog:has(.program-tabs){
  --wash:var(--muted);
+ --planner-chevron-size:12px;
 }
 .pm-body{padding-top:16px;font-size:13px}
 .pm-body [data-slot=button]:hover{filter:brightness(.94)}
@@ -149,8 +150,12 @@
 .pm-footer [role=alert]{color:var(--destructive)}
 .pm-body details>summary{display:flex;align-items:center;gap:8px;list-style:none}
 .pm-body summary::-webkit-details-marker{display:none}
-.pm-body details>summary::before{content:"";flex:none;width:20px;height:20px;background:currentColor;mask:var(--planner-chevron) center/contain no-repeat;transform:rotate(-90deg)}
-.pm-body details[open]>summary::before{transform:none}
+/* Match the dropdown in both disclosure states. Keep a full-size hit area. */
+.trip-dialog .pm-body details>summary::before{
+ content:"";flex:none;width:16px;height:20px;margin:0;background:currentColor;
+ mask:var(--planner-chevron) center/var(--planner-chevron-size) no-repeat;
+ transform:none;
+}
 .pm-quote,.pm-schedule,.pm-limits{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .pm-quote{align-items:center;background:var(--accent);padding:10px 14px;border-radius:10px}
 .pm-quote [aria-live]{padding-left:12px}
