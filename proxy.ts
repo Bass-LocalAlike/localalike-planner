@@ -265,7 +265,9 @@ export const SITE_CONTENT_SECURITY_POLICY=[
 // browser (report-to only), so it adds at most one small request per page.
 export const SITE_REPORT_ONLY_POLICY=SITE_CONTENT_SECURITY_POLICY
   .replace("script-src 'self' 'unsafe-inline'","script-src 'self'; script-src-attr 'none'")
-  .replace("; report-uri /api/site/csp-report","");
+  .replace("; report-uri /api/site/csp-report","")
+  // Browsers ignore this one in a report-only policy and say so in the console; the enforced policy carries it.
+  .replace("; upgrade-insecure-requests","");
 const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
 // Google sign-in and Stripe Checkout are full-page moves, not popups, and the website frames nothing from outside, so
 // the website can isolate its window. credentialless (not require-corp) keeps outside pictures and Google Fonts loading.
