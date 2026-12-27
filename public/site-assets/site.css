@@ -6679,3 +6679,34 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 .program-opt[hidden] {
   display: none;
 }
+
+/* Trips results share the available space with the finder. */
+main:has(> .trip-search) { padding-top: 16px; }
+.live.trip-search { gap: 16px; }
+.trip-search-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.trip-search-top h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1.25;
+}
+.trip-search :is(.list-tools, .activity-chips) {
+  margin: 0;
+  gap: 6px;
+}
+.trip-search .list-tools { display: flex; }
+.trip-search .chip.chip-line { min-height: 36px; font-size: 13px; }
+@media (min-width: 761px) {
+  .trip-search .activity-chips { display: flex; }
+  .trip-search .finder { padding: 10px; }
+}
+@media (max-width: 760px) {
+  .live.trip-search { gap: 12px; }
+  .trip-search .list-tools { width: 100%; }
+  .trip-search .list-tools .chip { flex: 1 1 auto; padding-inline: 8px; }
+}
