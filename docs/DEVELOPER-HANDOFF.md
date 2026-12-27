@@ -28,7 +28,7 @@ Desktop reduced motion keeps the curved gallery still. Only a loaded hero video 
 
 ## Security review: ten access and booking fixes · 27 December 2026
 
-Not released until this section says so. One new table (`website_pay_devices`, created on first use); no other storage change, no new secret or variable.
+Live since 27 December 2026, 13:36 UTC: PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100%. Rollback: `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`. PR #673 was merged after it and is not in this version. One new table (`website_pay_devices`, created on first use); no other storage change, no new secret or variable.
 
 - **Payment links:** pressing Pay no longer opens the booking to that device. `payWithLink` notes the device with its Stripe session (`rememberPayer`), and `applyPaymentEvent` ties the booking to it when that session is paid (`openForPayer`). Pressing Pay on a booking the team recorded also removes devices the old rule had let in. Bookings already paid keep the devices they have.
 - **Paying again:** `lib/website/pay-seats.ts` checks the departure and the day's limit before a new payment page opens, and `replaceSession` enforces the limit in its own UPDATE. A failed or expired booking has given its seats back; one waiting for payment still holds them. The team's payment link ignores a closed departure but not a full one.

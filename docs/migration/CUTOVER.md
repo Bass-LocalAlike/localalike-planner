@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Security review fixes · 27 December 2026
+
+PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100% since 13:36 UTC. Previous Worker `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`; rolling back needs no data change (the new table `website_pay_devices` is ignored). 36 read-only live checks passed: website pages, trips, price previews, sign-in, and private API refusals. No payment was made on the live site.
+
 ## Join tour availability
 
 Trip booking panels omit draft departures and offer enquiries when no date is bookable. Seat limits, activation and checkout validation are unchanged. Previous Worker 0d9f598f-1c03-4c1e-8e01-fa5af53d2f7d.
