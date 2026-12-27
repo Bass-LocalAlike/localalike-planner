@@ -4608,13 +4608,13 @@ a.camp-card:hover {
 .cookie-note {
   position: fixed;
   left: max(20px, env(safe-area-inset-left));
+  right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  width: min(360px, calc(100vw - 40px));
-  padding: 14px 16px;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 14px 12px 20px;
   border: 1px solid #1a1a1a22;
   border-radius: 18px;
   background: #fff;
@@ -4629,14 +4629,22 @@ a.camp-card:hover {
   flex: 1;
   min-width: 0;
 }
+/* Two lines across the bar: the heading, then the sentence with its policy link. */
 .cookie-note strong {
+  display: block;
   font-size: 14px;
 }
 .cookie-note p {
+  display: inline;
   text-wrap: pretty;
 }
 .cookie-note a {
+  margin-left: 6px;
   text-decoration: underline;
+  white-space: nowrap;
+}
+body.cookie-on .chat .chat-open {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--cookie-h, 70px) + 12px);
 }
 .cookie-note .btn {
   flex: none;
@@ -4646,7 +4654,6 @@ a.camp-card:hover {
     right: 12px;
     left: 12px;
     bottom: max(12px, env(safe-area-inset-bottom));
-    width: auto;
     gap: 12px;
     padding: 12px 14px;
     font-size: 13px;
