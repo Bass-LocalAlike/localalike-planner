@@ -1402,3 +1402,17 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
     :is(.company-shell,[role=dialog],[data-slot=popover-content]) :is(textarea,select,input:not([type=radio],[type=checkbox],[type=file],[type=range],[type=color],[type=hidden])):focus {font-size:max(16px,1em)!important}
   }
 }
+@layer control-shapes {
+  @media (max-width:760px) {
+    .studio-popup-ui > .studio-entity-header {min-height:60px!important;padding-inline-end:104px!important}
+    .studio-popup-ui > :is(.popup-expand,[data-slot=dialog-close]) {
+      top:8px!important;right:8px!important;width:44px!important;height:44px!important;
+    }
+    .studio-popup-ui > .popup-expand {right:56px!important}
+    .studio-popup-ui > .request-tabs {
+      flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;
+      padding:4px!important;border-radius:999px!important;
+    }
+    .studio-popup-ui > .request-tabs button {flex:1 0 auto!important;padding-inline:10px!important}
+  }
+}
