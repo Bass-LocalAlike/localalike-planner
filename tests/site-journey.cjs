@@ -48,6 +48,7 @@ function load(file) {
     "exports",
     "require",
     ts.transpile(fs.readFileSync(file, "utf8"), {
+      jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
       esModuleInterop: true,
@@ -893,6 +894,40 @@ async function test() {
   assert.equal(api.netRate(await api.agreement(hotel),sample,0,0),55500);
   assert.equal((await hotelPost()).status,409);
   assert.equal((await ch.hotelSales(hotel))[0].net,33300);
+  // Exercise the program editor against the actual partner catalogue and booking path.
+  stubs["./partner-grid"]={PartnerGrid:"section"}
+  const {ProgramPartners}=load("app/programs/partners/program-partners.tsx")
+  const sheet=(await tours.programs(true)).find(p=>p.slug===sample.slug)
+  const grid=async()=>(await ProgramPartners({program:sheet})).props
+  const second="zz@example.invalid"
+  db.prepare("INSERT INTO tour_partners VALUES(?,?,?)").run(second,"Partner","2099-01-01")
+  await ch.setRule(sample.slug,[hotel,second,"aff:example"])
+  const {initial,save:saveGrid}=await grid()
+  assert.equal(initial.rows[0].promo,500)
+  const values={all:false,rows:[{on:true,prices:[null,27500]},{on:true,prices:[null,null]}]}
+  stubs["@/lib/access"].getRole=async()=>"staff"
+  await assert.rejects(saveGrid(initial,values),/Owner required/)
+  stubs["@/lib/access"].getRole=async()=>"owner"
+  const changed=await saveGrid(initial,values)
+  assert.equal(changed.grid.rows[0].rates[1].override,27500)
+  assert.match((await saveGrid(initial,values)).error,/Reload/)
+  assert.equal(await netFor(hotel),27500)
+  assert.equal(await netFor(second),33300)
+  const quoted=await (await partnerPage.GET(new Request(origin+"/partner-rates?mode=compare&guests=3&day=2099-01-01"))).text()
+  assert.match(quoted,/825 total/)
+  const bookGrid=()=>postPartner({option:"0",slug:sample.slug,total:"82500",guests:"3",ref:"Grid price",guest:"grid@example.invalid",day:"2099-01-01",client:quoted.match(/name="client" value="(\d+)"/)[1]})
+  values.rows[0].on=false
+  const off=await saveGrid(changed.grid,values)
+  assert.deepEqual((await ch.rules()).get(sample.slug),[second,"aff:example"])
+  assert.equal((await bookGrid()).status,409)
+  values.rows[0].on=true
+  const enabled=await saveGrid(off.grid,values)
+  assert.equal((await bookGrid()).status,303)
+  values.rows[0].prices[1]=null
+  await saveGrid(enabled.grid,values)
+  assert.equal(await netFor(hotel),30000)
+  assert.equal((await ch.hotelSales(hotel)).find(x=>x.ref==="GRID PRICE").net,27500)
+  console.log("Program overrides, selling permissions, snapshots, discount and restoration passed")
   if(process.env.PARTNER_BROWSER)await require("./partner-browser.cjs")({partnerPage,origin,ch,db,hotel,hotelGuest});
   db.exec("DELETE FROM tour_partners")
   assert.equal((await partnerPage.GET(req)).status,403)

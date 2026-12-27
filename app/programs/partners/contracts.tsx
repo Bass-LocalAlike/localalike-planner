@@ -98,6 +98,19 @@ export async function Contracts({
     return <p>Add an active reseller and a program to set rates.</p>;
   const t = await agreement(account.email),
     pub = retail(p).group!.variants;
+  const original = (
+    await (
+      await partnerDB()
+    )
+      .prepare(
+        "SELECT service,band,net FROM partner_prices WHERE org=? AND slug=?",
+      )
+      .bind(t.plan === "Preferred" ? "Preferred" : account.email, p.slug)
+      .all<{ service: string; band: string; net: number }>()
+  ).results;
+  const planRates = new Map(
+    original.map((r) => [priceKey(p.slug, r.service, r.band), r.net]),
+  );
   const hidden = (
     <>
       <input type="hidden" name="org" value={account.email} />
@@ -107,6 +120,13 @@ export async function Contracts({
   return (
     <section className="space-y-4 rounded-2xl border p-4">
       <h2 className="text-lg font-semibold">Rate agreements</h2>
+      <a
+        className="underline"
+        href={"/programs?at=" + encodeURIComponent(p.slug) + "&panel=Partners"}
+      >
+        View program overrides →
+      </a>
+      <p>Program overrides take priority over these agreement rates.</p>
       <form className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="view" value="rates" />
         <label className="grid min-w-0 flex-1 gap-1 basis-60">
@@ -207,7 +227,7 @@ export async function Contracts({
                       name={j + "-" + i}
                       placeholder={"Default ฿" + v.prices[i]}
                       defaultValue={
-                        (t.rates.get(priceKey(p.slug, v.label, b)) || 0) /
+                        (planRates.get(priceKey(p.slug, v.label, b)) || 0) /
                           100 || ""
                       }
                     />

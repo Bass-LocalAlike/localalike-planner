@@ -1,3 +1,4 @@
+import {ProgramPartners} from "./partners/program-partners";
 import {catalog as partnerCatalog, update as updateAccess, saveProfile} from "./partners/access";
 import {rules} from "@/lib/promotions/channels";
 import {Selection} from "./partners/selection";
@@ -249,6 +250,7 @@ export default async function Library({
   const initial=Object.fromEntries(["q","status","rates","region","page"].flatMap(k=>{const v=params[k as keyof typeof params];return typeof v==="string"&&v?[[k,v]]:[]}));
   const partners=async (key:string)=>{
     if(!a.owner)return null;
+    if(selected)return <ProgramPartners key={key} program={selected}/>;
     const [{people},allowed]=await Promise.all([partnerCatalog(),rules()]);
     return <PartnerPanel action={updateAccess}><a href={"/programs/partners?view=rates&program="+encodeURIComponent(key)}>Manage partner rate agreements →</a><input type="hidden" name="inline" value="1"/><input type="hidden" name="slug" value={key}/><Selection saveProfile={saveProfile} people={people} saved={allowed.get(key)}/></PartnerPanel>
   };
