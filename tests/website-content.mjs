@@ -228,9 +228,25 @@ console.log('website content checks passed');
    for(const [from,to,kind] of rows){if(kind!=='301'&&kind!=='same')continue;const u=new URL(from),found=at(u.pathname.split('/').slice(1),u.search);
     if(kind==='same'){assert.equal(found,null,from);continue}
     checked++;const want=new URL(to,'https://x'),got=new URL(found?.to||'/missing','https://x');assert.equal(got.pathname,want.pathname,from);assert.equal(got.searchParams.get('region'),want.searchParams.get('region'),from)}
-   assert.equal(checked,25);
+   assert.equal(checked,31);
    assert.equal(at(['Update','Category','LOCAL%20story','']).to,'/stories');assert.equal(at(['update'],'category=Local+PR').to,'/news');assert.ok(at(['update'],'category=Local+PR').always);
    for(const none of [['nothing'],['constructor'],['__proto__'],['update','category','toString'],['%E0%A4%A'],[]])assert.equal(at(none),null);assert.equal(at(['update'],'category=other'),null);}
+  // Searches and filters are not followed into every language; the menu asks for an activity by its name in that language.
+  {const live={site,base:'',today:'2026-12-20',indexable:true,origin:'https://www.localalike.com'},html=(path,query='')=>renderSite(live,path,new URLSearchParams(query)).html,
+    spanish=html(['trips'],'q=Culture&lang=en').match(/<a href="([^"]*)"([^>]*)data-lang-choice="es"/);
+   assert.equal(new URLSearchParams(spanish[1].slice(1).replaceAll('&amp;','&')).get('q'),'Cultura');assert.ok(spanish[2].includes('rel="nofollow"'));
+   assert.ok(html(['trips'],'q=Cultura&lang=es').includes('aria-current="true">Cultura</a>'));
+   assert.equal(new URLSearchParams(html(['trips'],'q=mae+mae&lang=en').match(/<a href="([^"]*)"[^>]*data-lang-choice="es"/)[1].slice(1).replaceAll('&amp;','&')).get('q'),'mae mae','other words stay as typed');
+   for(const path of [[],['trips'],['map']])for(const [,href,rest] of html(path).matchAll(/<a\b[^>]*?href="((?:\/trips|\/map)\?[^"]*)"([^>]*)/g))if(/[?;](q|kind|region|province|saved)=/.test(href))assert.ok(rest.includes('rel="nofollow"'),href);
+   assert.ok(!/href="\/trips"[^>]*nofollow|href="\/trips\/p\/[^"]*"[^>]*nofollow/.test(html(['trips'])),'pages themselves are followed');
+   assert.ok(!page(['attractions'],'category=nature').html.includes('amp;amp;'));
+   // A trip is offered to search engines only in the languages its programme is written in.
+   const plain='Walk through the rice fields with a farmer who has never been described here before.',said='Camina por los arrozales con una persona que cultiva esta tierra desde siempre.',
+    own={...site.trips[0],slug:'one-language',title:'One language',description:plain,translations:{es:{title:'Un idioma',description:said}}},ownSite={...site,trips:[own]},
+    show=lang=>renderSite({...live,site:ownSite},['trips','p','one-language'],new URLSearchParams('lang='+lang)).html,home='https://www.localalike.com/trips/p/one-language';
+   assert.ok(show('es').includes('rel="canonical" href="'+home+'?lang=es"')&&show('es').includes(said));
+   assert.ok(show('hu').includes('rel="canonical" href="'+home+'"')&&show('hu').includes('lang="hu"')&&!show('hu').includes('rel="alternate" hreflang="hu"'));
+   assert.deepEqual([...sitemap(ownSite,'https://www.localalike.com').matchAll(/<loc>[^<]*one-language([^<]*)<\/loc>/g)].map(m=>m[1]),['?lang=es',''].sort());}
   const guide=llms({...site,attractions:[linked]},'https://www.localalike.com');
   assert.ok(guide.startsWith('# Local Alike\n\n> ')&&guide.includes('](https://www.localalike.com/attractions/'+lotus.slug+')')&&guide.includes('## Trips and experiences'));
   assert.ok(!/\[[^\]]*\[/.test(guide),'a title cannot break a link');

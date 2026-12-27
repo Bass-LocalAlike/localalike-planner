@@ -50,7 +50,7 @@ export function attractionsIndex(ctx: RenderContext, query: URLSearchParams): Re
   const shown = all.filter((a) => inCategory(a) && inPlace(a)), view = pageOf(shown.length, query);
   // A province already says its region, so an address never carries both.
   const to = (at: { region?: string; province?: string; category?: string }) => { const q = new URLSearchParams(Object.entries({ region: at.province ? "" : at.region || "", province: at.province || "", category: at.category || "" }).filter(([, v]) => v)).toString(); return "/attractions" + (q ? "?" + q : ""); };
-  const now = { region: region?.id, province: province?.id, category: category?.id }, path = to(now), href = (at: typeof now) => esc(link(ctx, to(at)));
+  const now = { region: region?.id, province: province?.id, category: category?.id }, path = to(now), href = (at: typeof now) => link(ctx, to(at));
   const regions = REGIONS.map((r) => ({ r, count: all.filter((a) => inCategory(a) && r.provinces.includes(a.province)).length })).filter((x) => x.count || x.r === region),
     provinces = PROVINCES.map((p) => ({ p, name: provinceName(ctx, p), count: all.filter((a) => inCategory(a) && a.province === p.id).length })).filter((x) => (x.count && (!region || region.provinces.includes(x.p.id))) || x.p === province).sort((x, y) => x.name.localeCompare(y.name, ctx.thai ? "th" : "en")),
     used = CATEGORIES.filter((c) => c === category || all.some((a) => inPlace(a) && a.categories.includes(c.id)));

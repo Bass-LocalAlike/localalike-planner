@@ -15,7 +15,13 @@ const PAGES: Record<string, string> = {
   "cherish-privileges-partners": "/cherish-andaman",
   "cherish-for-partners": "/cherish-andaman",
   "services-group-events-retreat-1": "/service",
+  "new-page-4": "/",
   "update/-": "/update/post",
+  // Trip categories of the old shop; Google still visits them.
+  "trips/trekking": "/trips?q=Trekking",
+  "trips/chiang-mai": "/trips?region=Chiang+Mai",
+  "trips/private-tour": "/trips",
+  "trips/walking-tour-city-tour": "/trips",
   "trips/p/bangkok-exploring-yaowarat-street-food-heaven": "/trips/p/bangkok-chinatown-and-yaowarat-street-food-tuk-tuk-tour",
   "trips/p/chiang-mai-authentic-hmong-cuisine-culture-a-hidden-culinary-journey-in-chiang-mai-1": "/trips/p/join-tour-mae-sa-noi-dong-seng-sacred-forest",
   "trips/p/chiang-mai-nature-trail-with-the-secret-coffee-recipe-of-karen-tribe-2": "/trips/p/group-16",
@@ -24,7 +30,7 @@ const PAGES: Record<string, string> = {
 };
 /** The old news categories became Stories, News and the Impact page. */
 const CATEGORIES: Record<string, string> = {
-  "local wisdom": "/stories", "local story": "/stories", "local event": "/news", "local pr": "/news", "local impact": "/impacts",
+  "local wisdom": "/stories", "local story": "/stories", "local event": "/news", "local pr": "/news", "local impact": "/impacts", "local place": "/stories",
 };
 const plain = (value: string) => { try { value = decodeURIComponent(value); } catch { /* keep it as sent */ } return value.replace(/\+/g, " ").trim().toLowerCase(); };
 const own = (map: Record<string, string>, key: string) => (Object.hasOwn(map, key) ? map[key] : "");
