@@ -39,11 +39,13 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "57";
+export const ASSET_VERSION = "58";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
   departures?: Array<{ date: string; left: number | null; open: boolean; draft?: boolean }> | null;
+  /** Trips with live seats on and nothing open to book; null when unknown (then no trip is suggested as open). */
+  closedTrips?: string[] | null;
   /** Customers sign in with Google before paying. */
   signIn?: boolean;
   /** This visitor is signed in, so the trip can be bought. */
@@ -708,7 +710,7 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
     const title = ctx.thai ? "ยังไม่มีรอบที่เปิดรับจอง" : "No dates available to book";
     const ask = ctx.thai ? "สอบถามวันเดินทางรอบถัดไป" : "Ask about upcoming dates";
     const fallback = contact.line || contact.email ? "" : `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${ask}</a>`;
-    return `<div id="book" class="booking-unavailable" role="status">${message}<strong>${title}</strong>${fallback || `<p>${ask}</p>`}</div>`;
+    return `<div id="book" class="booking-unavailable" role="status">${message}<strong>${title}</strong>${fallback || `<p>${ask}</p>`}${openNow(ctx, trip).length ? `<a class="open-now-link" href="#open-now">${ctx.thai ? "ดูทริปที่เปิดรับจองตอนนี้" : "See trips open to book now"} ${icon("arrow")}</a>` : ""}</div>`;
   }
   // Nobody buys without signing in: until then the form only leads to Google, and the choice comes back with the visitor.
   const locked = !request && !!ctx.signIn && !ctx.signedIn;
@@ -737,6 +739,17 @@ ${trip.pricing?`<div id="group-enquiry" hidden>${brief(ctx,"private",trip)}</div
 <script>(function(){var f=document.getElementById('book');if(!f||!f.elements)return;var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(${MAX_GUESTS},parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input,select').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()})()</script>`;
 }
 /** Seats for one dated option, from its departure Project (Stage 5). No live seats, or no departure on that date: nothing changes. */
+/**
+ * Up to four other trips a visitor can book or request today, same region first. Only known when the server has
+ * listed the trips whose live seats are all closed (ctx.closedTrips); without that list nothing is suggested.
+ */
+export function openNow(ctx: RenderContext, trip: Trip): Trip[] {
+  const closed = ctx.closedTrips;
+  if (!closed) return [];
+  const open = ctx.site.trips.filter((t) => t.slug !== trip.slug && t.booking === "online" && !closed.includes(t.slug) &&
+    (t.group ? t.group.end > ctx.today : bookableOptions(t, ctx.today).length > 0));
+  return [...open.filter((t) => t.region && t.region === trip.region), ...open.filter((t) => !t.region || t.region !== trip.region)].slice(0, 4);
+}
 function seatNote(ctx: RenderContext, date: string | null | undefined): { text: string; closed: boolean } {
   const departure = date ? ctx.departures?.find((d) => d.date === date) : undefined;
   if (!departure) return { text: "", closed: false };
@@ -791,11 +804,11 @@ function tripDetail(
 <aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>${basis ? ` <span>${basis}</span>` : ""}` : "<b>สอบถามราคา</b>"}</p>${listed ? "" : options}
 ${box}
 <div class="book-ask">${c.line ? `<a class="btn ${unavailable ? "btn-brand" : "btn-soft"}" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</div></aside></div>
-${reviewCards(ctx.reviews || [], { thai: !!ctx.thai })}<section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
+${reviewCards(ctx.reviews || [], { thai: !!ctx.thai })}${unavailable && openNow(ctx, rawTrip).length ? `<section class="block" id="open-now">${head(ctx.thai ? "เปิดรับจองตอนนี้" : "Open to book now")}<div class="trip-grid">${openNow(ctx, rawTrip).map((t) => tripCard(ctx, t)).join("")}</div></section>` : `<section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
     .filter((t) => t.slug !== trip.slug && t.region && t.region === trip.region)
     .slice(0, 4)
     .map((t) => tripCard(ctx, t))
-    .join("")}</div></section>
+    .join("")}</div></section>`}
 <p class="program-opt">${ctx.thai?"เรานับยอดเข้าชมโดยไม่ระบุตัวผู้เข้าชม คำขอและการจองอาจระบุแหล่งที่มาและแคมเปญของหน้านี้":"We count views without identifying visitors. Requests and bookings can include the source and campaign from this page."}</p>
 <label class="program-opt"><input type="checkbox" id="program-statistics" data-slug="${esc(trip.slug)}"> ${ctx.thai ? "อนุญาตให้เก็บระยะเวลาอ่านและการเลื่อนหน้าทริปครั้งนี้ ยกเลิกได้ทุกเมื่อ" : "Also share reading time and scroll depth for this visit. Uncheck anytime."}</label><script defer src="/site-assets/program-visit.js?v=3"></script>
 ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('click',function(){document.getElementById('gallery-main').src=b.dataset.full;document.querySelectorAll('.thumb').forEach(function(x){x.classList.toggle('is-active',x===b)})})})</script>` : ""}`;
