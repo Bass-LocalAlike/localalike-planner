@@ -22,7 +22,7 @@
     try {
       localStorage.setItem("la.site.lang", code);
     } catch {}
-    document.cookie = "la_site_lang=" + encodeURIComponent(code) + "; path=/; max-age=31536000; SameSite=Lax";
+    document.cookie = "la_site_lang=" + encodeURIComponent(code) + "; path=/; max-age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
   };
 
   let lang = enabled.includes(htmlLang) ? htmlLang : "en";

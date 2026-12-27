@@ -84,7 +84,7 @@ export function proxy(request: NextRequest) {
       destination.pathname = plain;
       if (payLink) destination.searchParams.set("t", payLink);
       const response = NextResponse.rewrite(destination);
-      for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+      for (const [name, value] of Object.entries(SITE_SECURITY_HEADERS)) response.headers.set(name, value);
       return response;
     }
     const old = pathname === "/api/site/requests" ? "/my-trips" : pathname === "/api/site/travellers" ? "/my-trips/travellers" : "";
@@ -115,7 +115,7 @@ export function proxy(request: NextRequest) {
     const destination = request.nextUrl.clone();
     if (!isFile && pathname !== "/site" && !pathname.startsWith("/site/")) destination.pathname = `/site${pathname === "/" ? "" : pathname}`;
     const response = isFile ? NextResponse.next({ request: { headers: trusted } }) : NextResponse.rewrite(destination, { request: { headers: trusted } });
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+    for (const [name, value] of Object.entries(SITE_SECURITY_HEADERS)) response.headers.set(name, value);
     return response;
   }
 
@@ -227,6 +227,26 @@ const SECURITY_HEADERS:Record<string,string>={
   "Referrer-Policy":"strict-origin-when-cross-origin",
   "Content-Security-Policy-Report-Only":CONTENT_SECURITY_POLICY,
 };
+// The public website enforces its policy. Its pages load only our own files, Google Fonts (stylesheet and font files)
+// and images and the homepage video from https; forms go to us, Google sign-in, Facebook and Stripe Checkout.
+// The back office stays report-only above.
+export const SITE_CONTENT_SECURITY_POLICY=[
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https:",
+  "frame-src 'self' blob:",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com",
+  "upgrade-insecure-requests",
+].join("; ");
+const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
+const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY};
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.svg).*)"],
