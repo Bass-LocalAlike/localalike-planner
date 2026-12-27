@@ -397,7 +397,7 @@
       if (x1 < 0 || x0 > vw || y1 < 0 || y0 > vh) continue;
       ink.save(); ink.beginPath(); pts.forEach(([x, y], i) => (i ? ink.lineTo(x, y) : ink.moveTo(x, y))); ink.closePath(); ink.clip();
       const img = o.from.img?.complete && o.from.img.naturalWidth ? o.from.img : photos?.get(o.id);
-      ink.fillStyle = "#f07b64"; ink.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ink.fillStyle = "#f9644e"; ink.fillRect(x0, y0, x1 - x0, y1 - y0);
       if (colour < 1 && img?.complete && img.naturalWidth) {
         const pic = drawn.get(img) || img, pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height;
         const k = Math.max((x1 - x0) / pw, (y1 - y0) / ph), w = pw * k, h = ph * k, a = ink.globalAlpha;

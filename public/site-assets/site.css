@@ -1,9 +1,13 @@
 :root {
-  --brand: #f07b64; /* Coral surfaces use charcoal text. */
+  --brand: #f9644e; /* Bright salmon pairs with charcoal. */
+  --brand-deep: #c54b39;
+  --jade: #087c64;
+  --jade-wash: #e9f5f1;
+  --salmon-wash: #fff0ed;
   --brand-hover: #1a1a1a;
   --brand-ink: #1a1a1a;
   --brand-soft: #f2f2f2;
-  --brand-glow: #f07b64; /* accent on dark photos */
+  --brand-glow: #ff8d77; /* accent on dark photos */
   --canvas: #f2f2f2;
   --surface: #fff;
   --field: #f2f2f2;
@@ -69,7 +73,7 @@ img {
 }
 html {
   scrollbar-color: #f2f2f2 var(--canvas);
-  accent-color: var(--brand);
+  accent-color: var(--jade);
 }
 :focus-visible {
   outline: 2px solid var(--brand);
@@ -1049,7 +1053,7 @@ html {
   --canvas: #f2f2f2;
   --ink: #1a1a1a;
   --muted: #1a1a1abf;
-  --brand: #f07b64;
+  --brand: #f9644e;
   --brand-hover: #1a1a1a;
   --brand-ink: #1a1a1a;
   --field: #f2f2f2;
@@ -1336,7 +1340,7 @@ main {
 }
 .trip-price .ico {
   float: right;
-  color: var(--brand);
+  color: var(--jade);
 }
 .trip-price b {
   color: var(--ink);
@@ -1364,7 +1368,8 @@ main {
   font-size: 22px;
 }
 .journal a:hover {
-  color: var(--brand);
+  color: var(--jade);
+  text-decoration: underline;
 }
 .page-head {
   padding: 4vw 0;
@@ -3300,7 +3305,7 @@ main:has(> .story-sec) .page-head {
   background: #f4f4f2;
 }
 .lang-menu a[aria-current="true"] {
-  background: #f07b6418;
+  background: #f9644e18;
   color: var(--ink);
   font-weight: 700;
 }
@@ -3443,7 +3448,7 @@ main:has(> .story-sec) .page-head {
 }
 .mobile-langs-grid a[aria-current="true"] {
   border-color: var(--brand);
-  background: #f07b6414;
+  background: #f9644e14;
   color: var(--ink);
   font-weight: 700;
 }
@@ -6901,7 +6906,7 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
   }
   .phone-tabs .ico { width: 42px; height: 28px; padding: 3px 10px; border-radius: 18px; }
   .phone-tabs [aria-current], .phone-tabs a:active { color: var(--ink); font-weight: 600; }
-  .phone-tabs [aria-current] .ico { background: var(--brand); }
+  .phone-tabs [aria-current] .ico { background: var(--salmon-wash); color: var(--brand-deep); }
   body.hp-searching .phone-tabs, body.chat-on .phone-tabs, body:has(.mobile-drawer:not([hidden])) .phone-tabs { display: none; }
   body:has(.phone-tabs) .cookie-note { bottom: calc(var(--tabs-height) + 8px); }
   .mast-right button.chat-open {
@@ -6927,7 +6932,7 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
   }
   .trip-tile .trip-card .trip-body { padding: 12px 14px 14px; gap: 5px; }
   .trip-tile .trip-card .trip-body strong { font-size: var(--phone-body); line-height: 1.4; overflow-wrap: anywhere; }
-  .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--ink); }
+  .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--jade); }
   .tile-date .ico { width: 15px; height: 15px; }
   .hp .hp-cards li .hp-when { display: none; }
 
@@ -7060,7 +7065,7 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
     align-items: center; justify-content: space-between; color: white; font-size: 15px; text-align: start;
   }
   .foot-col button::after { content: "+"; color: var(--brand); font: 22px/1 sans-serif; }
-  .foot .foot-col button:focus-visible { outline: 2px solid #f07b64; outline-offset: -2px; }
+  .foot .foot-col button:focus-visible { outline: 2px solid #f9644e; outline-offset: -2px; }
   .foot .foot-col button:active { background: #ffffff0d; }
   .foot-col button[aria-expanded=true]::after { content: "−"; }
   body:has(.phone-tabs) .mast { top: 0; transition: none; }
@@ -7075,4 +7080,18 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
     .trip-layout .trip-main .jump { position: static; }
     body:has(.phone-tabs) .mast { position: relative; }
   }
+}
+
+/* Shared trip listings, detail pages and booking controls. */
+.trip-tile .trip-card { border-radius: var(--radius); overflow: hidden; }
+.trip-tile .trip-body strong { font-weight: 700; line-height: 1.4; }
+.trip-tile .trip-where .ico, .finder label > .ico { color: var(--jade); }
+.trip-price b, .book-price b { font-variant-numeric: tabular-nums; }
+:lang(th):is(h1,h2,h3,.block-title,.trip-body strong) { letter-spacing: normal; line-height: 1.4; }
+:is(.trip-card,.btn,.phone-tabs a,.book input,.book select,.mast a):focus-visible {
+  outline: 2px solid var(--jade); outline-offset: 2px; box-shadow: 0 0 0 2px white;
+}
+@media (hover:hover) {
+  .trip-tile .trip-card:hover { box-shadow: 0 0 0 1px var(--jade), 0 6px 18px #1a1a1a0d; }
+  .trip-tile .trip-card:hover .trip-body strong { text-decoration: underline; text-underline-offset: 3px; }
 }

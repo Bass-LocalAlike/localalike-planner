@@ -40,8 +40,8 @@ a {
   text-underline-offset: 4px;
 }
 button {
-  background: #f07b64;
-  color: white;
+  background: #f9644e;
+  color: #1a1a1a;
   border-radius: 12px;
   min-height: 46px;
 }
@@ -79,7 +79,7 @@ h3,
 .btn-brand,
 button:not(.thumb) {
   color: #1a1a1a;
-  background: #f07b64;
+  background: #f9644e;
 }
 .btn-brand:hover,
 button:not(.thumb):hover {
