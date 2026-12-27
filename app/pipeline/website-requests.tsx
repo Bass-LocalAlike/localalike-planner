@@ -50,7 +50,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
       <div className="quote-tools">
       <input type="search" aria-label="Search requests on this page" placeholder="Search this page by customer, trip or date" value={query} onChange={e=>search(e.target.value)}/>
       <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button></div>
-      {!!data.items.length&&!data.items.some(matches)&&<p className="sales-empty">No matches on this page. <Button variant="ghost" onClick={()=>search("")}>Clear search</Button></p>
+      {!!data.items.length&&!data.items.some(matches)&&<p className="sales-empty">No matches on this page. <Button variant="ghost" onClick={()=>search("")}>Clear search</Button></p>}
       {!data.items.length && <p>No website requests yet.</p>}
       <p role="status">{message}</p>
       {data.items.map((l) => (
