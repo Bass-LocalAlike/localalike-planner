@@ -1235,7 +1235,8 @@ body.hp-searching .chat .chat-open {
 .motion .hp-ab .hp-pin {
   box-shadow: 0 calc(100lvh - 100svh) rgb(242 242 242 / var(--bg, 1));
 }
-.motion .hp-ring {
+:is(.motion, .still-ring) .hp-ring {
+  width: 100%;
   position: absolute;
   inset: 0;
   display: block;
@@ -1246,13 +1247,13 @@ body.hp-searching .chat .chat-open {
   perspective-origin: 50% 60%;
 }
 /* Photographs wait unseen until the ring has placed them: no jump from a row into the ring. */
-.ring-wait:not(.motion) .hp-ring {
+.ring-wait:not(.motion):not(.still-ring) .hp-ring {
   visibility: hidden;
 }
-.motion .hp-ring img:not([style*="opacity"]) {
+:is(.motion, .still-ring) .hp-ring img:not([style*="opacity"]) {
   opacity: 0;
 }
-.motion .hp-ring img {
+:is(.motion, .still-ring) .hp-ring img {
   position: absolute;
   left: 0;
   top: 0;
@@ -1865,4 +1866,36 @@ body.hp-searching .chat .chat-open {
   .hp-exp .hp-tabs { padding-block: 12px; }
   .hp-mark { scroll-margin-top: calc(var(--topbar) + 10px); }
   body:has(.hp-dock) .foot { padding-bottom: 40px; }
+}
+
+.still-ring .hp-hero .hp-pin { padding-bottom: 270px; }
+.still-ring .hp-ring img { will-change: auto; }
+.hp-cta button.hp-play {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff80;
+  background: #19191970;
+  color: white;
+}
+.hp-cta button.hp-play[hidden] { display: none; }
+.hp-cta button.hp-play:hover { background: #191919; }
+.hp-play::before {
+  content: "";
+  width: 13px;
+  height: 16px;
+  box-sizing: border-box;
+  border-inline: 4px solid;
+}
+.still-ring .hp-play::before {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border: 9px solid transparent;
+  border-left: 14px solid;
+  border-right: 0;
 }

@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Desktop gallery
+
+Desktop reduced motion keeps the curved gallery still. Play and pause are per page load. Previous Worker 782a89b7-491a-4e9b-8866-39529c985ffa.
+
 ## Phone booking journey
 
 Explore keeps advanced filters in a disclosure. Check activity links, date selection, the trip booking anchor and signed-out profile. Previous Worker 46a490ea-38b2-4033-9ebd-e443eae0dbbb.

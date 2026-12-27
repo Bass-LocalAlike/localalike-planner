@@ -2,11 +2,25 @@
 (() => {
   const root = document.documentElement, $ = (q, from = document) => from.querySelector(q), $$ = (q, from = document) => [...from.querySelectorAll(q)];
   const phone = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 960px)");
-  const calm = matchMedia("(prefers-reduced-motion: reduce), " + phone.media), short = matchMedia("(max-height: 559px)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)"), short = matchMedia("(max-height: 559px)");
   const clamp = (n) => Math.min(1, Math.max(0, n)), mix = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t * t * (3 - 2 * t), part = (n, from, to) => ease(clamp((n - from) / (to - from)));
   const moving = () => root.classList.contains("motion");
-  const setMotion = () => root.classList.toggle("motion", !calm.matches && !short.matches);
+  let override;
+  const calm = { get matches() { return phone.matches || (override ?? reduced.matches); } };
+  const control = document.createElement("button");
+  control.type = "button";
+  control.className = "hp-play";
+  const thai = root.lang === "th";
+  const setMotion = () => {
+    const desktop = !phone.matches && !short.matches;
+    const active = desktop && !calm.matches;
+    root.classList.toggle("motion", active);
+    root.classList.toggle("still-ring", desktop && !active);
+    control.hidden = !desktop;
+    control.title = active ? (thai ? "หยุดภาพเคลื่อนไหว" : "Pause animations") : (thai ? "เล่นภาพเคลื่อนไหว" : "Play animations");
+    control.setAttribute("aria-label", control.title);
+  };
   setMotion();
   if (window.createImageBitmap) root.classList.add("soft");
   // The ring's later photographs are asked for once the hero photograph has arrived, so they do not slow it down.
@@ -209,10 +223,19 @@
   const A = stage("hero"), B = stage("ab"), C = stage("cd");
   let vw = 0, vh = 0, arch = null;
   // Without the ring the hero photographs lie in one row: it starts in its middle and runs off both sides alike.
-  const centreRow = () => { const row = $(".hp-ring"); if (row && !moving()) row.scrollLeft = ((row.scrollWidth - row.clientWidth) / 2) * (getComputedStyle(row).direction === "rtl" ? -1 : 1); };
+  const centreRow = () => { const row = $(".hp-ring"); if (row && root.classList.contains("still-ring")) row.scrollLeft = 0; else if (row && !moving()) row.scrollLeft = ((row.scrollWidth - row.clientWidth) / 2) * (getComputedStyle(row).direction === "rtl" ? -1 : 1); };
   const measure = () => { vw = root.clientWidth; vh = B ? B.pin.clientHeight : innerHeight; if (items.some((li) => li.hidden)) lockCards(); else if (cards) cards.style.minHeight = ""; centreRow(); strips.forEach((s) => s.size()); shapes = null; arch = null; textBottom = null; ringW = 0; misted = null; jump = true; };
   // A link to a section lands where its stage shows it whole.
-  if (moving()) for (const [id, s] of [["experiences", B], ["places", B], ["services", C]]) { const mark = document.getElementById(id); if (mark && s) s.el.append(mark); }
+  const marks = [["experiences", B], ["places", B], ["services", C]].map(([id, stage]) => {
+    const mark = document.getElementById(id);
+    return { mark, stage, home: mark?.parentNode };
+  });
+  const positionMarks = () => marks.forEach(({ mark, stage, home }) => {
+    if (!mark || !stage || !home) return;
+    const parent = moving() ? stage.el : home;
+    if (mark.parentNode !== parent) moving() ? parent.append(mark) : parent.prepend(mark);
+  });
+  positionMarks();
   // Movement is tied to the real scroll position in the same frame: nothing trails behind the finger or the wheel.
   let real = scrollY;
   const fine = matchMedia("(pointer: fine)");
@@ -239,10 +262,10 @@
     el.addEventListener("pointerup", drop); el.addEventListener("pointercancel", drop);
   }
   const wrap = (n, size) => ((((n + size / 2) % size) + size) % size) - size / 2;
-  function runRing(now, dt) {
-    const at = screens(A);
+  function runRing(now, dt, stillFrame = false) {
+    const at = stillFrame ? 0 : screens(A);
     if (at > 1.3) return false; // the next section has covered it
-    const flat = part(at, 0.03, 0.45), edge = vh * 1.2 - (real - A.top), intro = ease(clamp((now - born) / 1500)), small = vw < 760;
+    const flat = part(at, 0.03, 0.45), edge = vh * 1.2 - (stillFrame ? 0 : real - A.top), intro = stillFrame ? 1 : ease(clamp((now - born) / 1500)), small = vw < 760;
     if (!grab) { turn += spin * dt; spin *= Math.exp(-dt / 320); if (Math.abs(spin) < 0.00002) spin = 0; }
     turn += dt * 0.00022 * (1 - flat * 0.5);
     textBottom ??= text.offsetTop + text.offsetHeight;
@@ -407,6 +430,7 @@
   let frame = 0, last = 0, still = 0, jump = true;
   function tick(now) {
     frame = 0;
+    if (calm.matches) return;
     const dt = Math.min(50, now - (last || now)); last = now;
     // Read first, before anything is written, so the page is laid out once a frame.
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
@@ -418,7 +442,26 @@
   }
   function wake() { if (!frame && !calm.matches) frame = requestAnimationFrame(tick); }
   const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
-  const redo = () => { setMotion(); measure(); lastMorph = -1; if (!moving()) plain(); still = 2; wake(); };
+  const redo = () => {
+    setMotion();
+    positionMarks();
+    if (!moving()) plain();
+    measure();
+    lastMorph = -1;
+    if (A && root.classList.contains("still-ring")) {
+      // The plain page has no pinned stages. Size the same arc against the hero itself.
+      vh = A.pin.clientHeight;
+      runRing(performance.now(), 0, true);
+    }
+    still = 2;
+    wake();
+  };
+  if (ring.length) $(".hp-cta")?.append(control);
+  control.addEventListener("click", () => {
+    override = moving();
+    spin = 0;
+    redo();
+  });
   measure();
   if (moving() && svg) idle(warm);
   addEventListener("scroll", () => { still = 2; wake(); }, { passive: true });
@@ -426,7 +469,10 @@
   let width = root.clientWidth;
   // A phone's address bar changes only the height; the layout is measured in small-viewport units, so ignore it.
   addEventListener("resize", () => { if (root.clientWidth !== width || matchMedia("(pointer: fine)").matches) { width = root.clientWidth; redo(); } });
-  calm.addEventListener("change", redo); document.addEventListener("visibilitychange", wake);
+  reduced.addEventListener("change", () => { override = undefined; redo(); });
+  phone.addEventListener("change", redo);
+  short.addEventListener("change", redo);
+  document.addEventListener("visibilitychange", wake);
   document.fonts?.ready.then(redo);
   redo();
 
