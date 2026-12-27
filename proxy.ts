@@ -227,7 +227,7 @@ const CONTENT_SECURITY_POLICY=[
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com https://pay.localalike.com",
 ].join("; ");
 const SECURITY_HEADERS:Record<string,string>={
   "X-Frame-Options":"SAMEORIGIN",
@@ -253,7 +253,7 @@ export const SITE_CONTENT_SECURITY_POLICY=[
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com https://pay.localalike.com",
   "upgrade-insecure-requests",
 ].join("; ");
 const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
