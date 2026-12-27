@@ -134,7 +134,7 @@
 .wm-found button:hover{background:var(--muted)}
 .wm-found svg{flex:none}
 /* Phones: the title gets its own line, and a content row puts its tools above a full-width field. */
-@media(max-width:640px){.website-manager .wm-editor-head .wm-back + div{order:-1;flex:1 0 100%}.website-manager .wm-editor-head h2{overflow-wrap:anywhere}.wm-rows:not(:has(.wm-found)) .wm-rowitem{flex-direction:column-reverse;flex-wrap:nowrap}.wm-rows:not(:has(.wm-found)) .wm-rowfields{width:100%;flex:none}.wm-rows:not(:has(.wm-found)) .wm-rowtools{align-self:flex-end}}
+@media(max-width:640px){.website-manager .wm-editor-head .wm-back + div{order:-1;flex:1 0 100%}.website-manager .wm-editor-head h2{overflow-wrap:anywhere}.wm-rows:not(:has(.wm-found)) .wm-rowitem{flex-direction:column-reverse;flex-wrap:nowrap}.wm-rows:not(:has(.wm-found)) .wm-rowfields{width:100%;flex:none}.wm-rows:not(:has(.wm-found)) .wm-rowfields>select{flex:1 0 100%;width:100%;max-width:none;height:44px}.wm-rows:not(:has(.wm-found)) .wm-rowtools{align-self:flex-end}}
 
 /* Payments */
 .wp{display:flex;flex-direction:column;gap:16px;min-width:0}

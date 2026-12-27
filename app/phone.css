@@ -228,7 +228,7 @@
     width: 100%;
     height: 44px;
   }
-  .company-work-summary {
+  .company-shell .company-work-summary {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
@@ -372,6 +372,7 @@
     min-height: 44px;
   }
   .company-shell .sales-master-page > .sales-pipeline-head > .master-actions > input,
+  .company-shell .sales-master-page > .sales-pipeline-head > .master-actions > select:first-child,
   .company-shell .sales-master-page > .sales-pipeline-head > .master-actions > :last-child:nth-child(even) {
     grid-column: 1 / -1;
   }

@@ -923,12 +923,17 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .request-workspace>:not(details)+details[class][class] {margin-top:12px!important;border-radius:12px 12px 0 0!important}
 .company-shell .request-workspace>details[class][class]:not(:has(+details)) {border-radius:0 0 12px 12px!important;margin-bottom:16px!important}
 @media(min-width:761px) {
- .company-shell .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "tools menus primary" "nav nav nav"!important;grid-template-columns:auto minmax(0,1fr) auto!important}
- .company-shell .studio-page .workspace-command-notice {justify-self:start!important;text-align:left}
+ .company-shell .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "tools menus primary" "nav nav nav"!important;grid-template-columns:minmax(0,1fr) auto auto!important}
+ .company-shell .studio-page .workspace-command-notice {justify-self:start!important;text-align:left;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px}
  .company-shell .studio-page .workspace-command-notice .workspace-summary-strip {justify-content:flex-start!important;margin:0!important}
- .company-shell .studio-page .workspace-command-tools input {width:240px!important;max-width:240px!important;flex:none!important}
+ .company-shell .studio-page .workspace-command-tools input {width:auto!important;min-width:120px!important;max-width:240px!important;flex:0 1 240px!important}
  .company-shell .studio-page .workspace-command-menus {justify-self:end}
-}.company-shell .request-workspace>details[class][class]+details {margin-top:-12px!important}
+}
+/* Not wide enough for one row of controls: the menus move down beside the dates, then onto a row of their own. */
+@media(min-width:761px) and (max-width:1020px) {.company-shell .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "tools tools primary" "nav menus menus"!important}}
+@media(min-width:761px) and (max-width:1250px) {.company-shell:not(.nav-collapsed) .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "tools tools primary" "nav menus menus"!important}}
+@media(min-width:761px) and (max-width:960px) {.company-shell:not(.nav-collapsed) .studio-page header.workspace-command[class] {grid-template-areas:"notice notice notice" "nav nav primary" "tools tools tools" "menus menus menus"!important}.company-shell:not(.nav-collapsed) .studio-page .workspace-command-menus {justify-self:start}}
+.company-shell .request-workspace>details[class][class]+details {margin-top:-12px!important}
 .company-shell .request-workspace>:not(details)+details[class][class] {margin-top:0!important}
 .company-shell .request-workspace>details[class][class]:not(:has(+details)) {margin-bottom:4px!important}/* Phones: nothing runs off the side. Filter chips wrap, notes wrap, record names take two lines. */
 @media(max-width:760px) {
