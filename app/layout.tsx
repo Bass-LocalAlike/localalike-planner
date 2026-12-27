@@ -1,3 +1,4 @@
+import { SidebarProvider } from "./navigation/sidebar-state";
 import {Suspense} from "react";
 import WorkspaceOpening from "./workspace-opening";
 import {AppearanceProvider} from "./appearance";
@@ -60,5 +61,5 @@ async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
 }
 
 export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
- return <html lang="en" suppressHydrationWarning><body className="antialiased"><script dangerouslySetInnerHTML={{__html:API_TOKEN_SCRIPT}}/><AppearanceProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense></AppearanceProvider></body></html>;
+ return <html lang="en" suppressHydrationWarning><body className="antialiased"><script dangerouslySetInnerHTML={{__html:API_TOKEN_SCRIPT}}/><AppearanceProvider><SidebarProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense></SidebarProvider></AppearanceProvider></body></html>;
 }

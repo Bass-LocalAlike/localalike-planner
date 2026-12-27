@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Stable sidebar on route changes
+
+The root layout retains the sidebar preference across pages. Verify the Sales navigation stays aligned between Programs, Departures and Requests in both sidebar modes. Previous Worker version for rollback is 4eb83246-e240-4abd-ae4c-e0b5c9545fbb.
+
 ## Program popup footer
 
 Program actions now sit outside the scroll area. Check form ownership, all tabs, compact pricing and availability on desktop and mobile. Use the thin rounded down chevron for selects and disclosures throughout Planner. No data changes. Previous Worker version for rollback is e6e06777-676d-4fc6-9458-b3c3820aec84.

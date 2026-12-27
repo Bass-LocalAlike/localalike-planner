@@ -30,7 +30,8 @@
   color: var(--foreground);
   background: var(--card);
   box-shadow: 0 1px 4px #0001;
-  font-weight: 600;
+  /* Keep the same text width as inactive links when switching. */
+  font-weight: 500;
 }
 .sales-workspace-nav a:focus-visible {
   outline: 2px solid var(--primary);
