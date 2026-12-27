@@ -144,7 +144,16 @@ async function check(
           const filter = page.locator(".phone-filter");
           await filter.click();
           assert.equal(await filter.getAttribute("aria-expanded"), "true");
-          await filter.click();
+          assert.equal(await page.locator(".list-tools .map-link").count(), 1);
+          assert.equal(await page.locator(".list-tools .map-link").isVisible(), false);
+          const date = page.locator(".finder .date-shown").first();
+          await date.press("Enter");
+          await page.locator(".cal").waitFor();
+          await page.keyboard.press("Escape");
+          assert.equal(await filter.getAttribute("aria-expanded"), "true");
+          await page.keyboard.press("Escape");
+          assert.equal(await filter.getAttribute("aria-expanded"), "false");
+          assert(await filter.evaluate(el => document.activeElement === el));
         }
         const save = page.locator("[data-save]:visible").first();
         await save.click();
@@ -191,6 +200,7 @@ async function main() {
       [320, 640],
       [393, 852],
       [430, 932],
+      [820, 1180],
       [1366, 768],
       [1897, 900],
     ]) {
