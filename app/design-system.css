@@ -1413,7 +1413,7 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
       display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;
       padding:4px!important;border-radius:999px!important;
     }
-    .studio-popup-ui > .request-tabs button {flex:1 0 auto!important;padding-inline:10px!important}
+    .studio-popup-ui > .request-tabs button {flex:1 0 auto!important;width:auto!important;min-width:0!important;padding-inline:8px!important;grid-column:auto!important}
   }
 }
 /* Keep the booking title and dialog actions in the same frame when the form scrolls. */
