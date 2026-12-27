@@ -1,17 +1,16 @@
 // Show the seasonal welcome once per tab, through 7 January in Thailand.
 (() => {
   const logo = document.querySelector(".mast .brand img");
-  if (!logo || location.hash || scrollY || Date.now() >= Date.parse("2027-01-08T00:00:00+07:00")) return;
-  const key = "la-welcome-2027";
+  if (!logo || location.hash || scrollY || Date.now() >= Date.parse("2028-01-08T00:00:00+07:00")) return;
+  const key = "la-welcome-2028";
   try {
     if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, "1");
   } catch { return; }
   const welcome = document.createElement("dialog");
   if (!welcome.showModal) return;
   welcome.className = "hp-welcome";
   welcome.setAttribute("aria-labelledby", "la-wish");
-  welcome.innerHTML = '<strong id="la-wish" lang="en">Happy New Year 2027,</strong><span lang="en">Our Beloved Local Aliker</span><button type="button"></button>';
+  welcome.innerHTML = '<strong id="la-wish" lang="en">Happy New Year 2028,</strong><span lang="en">Our Beloved Local Aliker</span><button type="button"></button>';
   const skip = welcome.querySelector("button");
   skip.textContent = document.documentElement.lang.startsWith("th") ? "ข้าม" : "Skip";
   const mark = logo.cloneNode(false);
@@ -21,7 +20,11 @@
   const close = () => welcome.close();
   skip.onclick = close;
   const timer = setTimeout(close, 2730);
-  welcome.onclose = () => { clearTimeout(timer); welcome.remove(); };
+  welcome.onclose = () => {
+    clearTimeout(timer);
+    welcome.remove();
+    try { sessionStorage.setItem(key, "1"); } catch { /* Storage may be disabled. */ }
+  };
   welcome.showModal();
 })();
 // Movement and search on the home page. Every section also works as a plain page without this file.
