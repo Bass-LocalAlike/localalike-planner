@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   title: "LA's Dashboard",
   description: "A dashboard for the 2026 content, marketing, and artwork planner.",
   icons: {
-    icon: "/brand/back-office-rounded.svg",
-    shortcut: "/brand/back-office-rounded.svg",
-    apple: "/brand/back-office-icon.png",
+    icon: "/site-assets/favicon.png",
+    shortcut: "/site-assets/favicon.png",
+    apple: "/site-assets/favicon.png",
   },
   appleWebApp: {
     capable: true,
@@ -57,7 +57,7 @@ async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
  const user=await requireChatGPTUser(requestHeaders.get("x-dashboard-return-to")||"/");
  const [role,access]=await Promise.all([getRole(user.email),pageAccess(user.email,"marketing.tasks")]);
  const taskAccess=role?access:null;
- return role?<SaveQueueProvider email={user.email}>{taskAccess?.view?<CoordinatorChatProvider>{children}</CoordinatorChatProvider>:children}</SaveQueueProvider>:<main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/brand/back-office-icon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>;
+ return role?<SaveQueueProvider email={user.email}>{taskAccess?.view?<CoordinatorChatProvider>{children}</CoordinatorChatProvider>:children}</SaveQueueProvider>:<main className="access-screen"><section><span className="brand-mark brand-back-office"><img src="/site-assets/favicon.png" alt="Back Office"/></span><h1>Access not assigned</h1><p>You signed in as <strong>{user.email}</strong>, but this account has not been added to the planner.</p><p>Ask the site owner to add your email from the Roles page.</p><a href={chatGPTSignOutPath("/")}>Sign in with another account</a></section></main>;
 }
 
 export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
