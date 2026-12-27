@@ -51,6 +51,12 @@ const many=Array.from({length:45},(_,i)=>validateTrip({slug:`many-${i}`,title:`M
 const longSite={...site,trips:many,posts:Array.from({length:21},(_,i)=>({slug:`p-${i}`,title:`Post ${i}`,date:'2026-01-01',excerpt:'',image:'',sections:[],published:true,order:0}))};
 const listPage=(path,query)=>renderSite({site:longSite,base:'/site',today:'2026-12-17',indexable:true,origin:'https://www.localalike.com'},path,new URLSearchParams(query)).html;
 const cards=html=>[...html.matchAll(/class="panel trip-card" href="([^"]+)"/g)].map(m=>m[1]);
+const savedTrips=listPage(['trips'],'saved=1');
+assert.ok(savedTrips.includes('class="saved-trips"') && savedTrips.includes('noindex'));
+assert.equal(cards(savedTrips).length,45,'saved trips can include experiences beyond page one');
+assert.equal((savedTrips.match(/data-save="/g)||[]).length,45);
+assert.deepEqual([...savedTrips.matchAll(/data-tab-icon="([^"]+)"/g)].map(m=>m[1]),['home','compass','bag','heart','user']);
+assert.ok(savedTrips.includes('/site/my-trips?view=details') && savedTrips.includes('/site/my-trips?view=upcoming'));
 const shownTrips=[1,2,3].map(n=>cards(listPage(['trips'],`page=${n}`)));
 assert.deepEqual(shownTrips.map(list=>list.length),[20,20,5]);assert.equal(new Set(shownTrips.flat()).size,45,'every trip appears once');
 for(const odd of ['','page=0','page=-3','page=x'])assert.deepEqual(cards(listPage(['trips'],odd)),shownTrips[0],odd);

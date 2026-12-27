@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Phone navigation
+
+Five mobile tabs share one layout. Saved uses browser-local trip slugs and the current public catalog. Verify heart toggles, filter refreshes and booking clearance. Previous Worker fc42f5b7-92eb-4f63-97c9-c13fa32d6f98.
+
 ## Phone destinations
 
 Use the province picker and swipe through results on phones. The desktop map retains its credit. Previous Worker 48afb06f-0936-4f9d-8372-323c6c0ac6d8.
