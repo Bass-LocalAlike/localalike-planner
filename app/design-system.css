@@ -1304,3 +1304,36 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
 .company-shell .company-page-row.selected .company-favourite:hover { background: #1a1a1a33; }
 .company-shell .company-page-row > .company-page-link { padding-inline-start: 13px; }
 .company-shell .company-page-row.selected .company-page-link:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+
+/* A named layer lets this single property beat legacy unlayered !important
+   rules even when a workspace loads its styles after the shell. */
+@layer control-shapes {
+  :is(.company-shell,.studio-popup-ui,[role=dialog],[data-slot=sheet-content],[data-slot=popover-content])
+    :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),
+        select:not([multiple],[size]:not([size="1"])),[data-slot=select-trigger],[role=combobox],
+        [data-slot=input-group]:not(:has(textarea)),.person-picker-trigger,.work-search,.tracker-search,
+        .company-search-field,.search-box,.company-sidebar-search,.work-type-selector,
+        [data-slot=button]:not([data-variant=link]),[role=tab],.studio-new-record,.request-primary,.structure-action,
+        .workspace-command-primary,.workspace-command-primary > a,.company-page-row,.company-page-link):not([data-plain],[cmdk-input],[data-slot=input-group-control]) { border-radius: 999px !important; }
+
+  :is(.workspace-command-bar,.module-page-head,.request-tools,.sales-head-buttons,.sales-table-title,
+      .sales-attention-actions,.top-actions,.structure-header,.tracker-library-toolbar,.popup-nav,
+      .studio-parent-tabs,.studio-detail-tabs,.request-tabs,.wm-horizon-links,.kpi-main-tabs,
+      .sp-navigation nav,.ugc-tabs,.ai-report-tabs,.trip-tabs,.trip-controls,.task-section-tabs)
+    > :is(button,a,[role=tab]),
+  .workspace-command-bar button:not([role=menuitem],[role=option]),
+  .popup-nav button, .trip-tabs, .task-timeline-controls :is(select,input[type=date],.person-picker-trigger) {
+    border-radius: 999px !important;
+  }
+  .task-timeline-controls :is(select,input[type=date],.person-picker-trigger) {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding-inline-start: 12px !important;
+  }
+  @media (pointer: coarse) {
+    .task-timeline-controls :is(select,input[type=date],.person-picker-trigger) {
+      height: 44px !important;
+      min-height: 44px !important;
+    }
+  }
+}

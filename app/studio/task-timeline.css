@@ -69,3 +69,14 @@
 .task-timeline-ai-owner>span b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task-timeline-ai-owner>small:last-child{color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.task-timeline-controls>.task-timeline-owner{flex:1;width:auto}.task-timeline-controls .task-timeline-owner .person-picker-trigger{font-size:16px;max-width:160px}}
+
+/* The assignee picker is a div, unlike the adjacent deadline label. */
+@media (max-width:600px) {
+  .studio-linked-tasks .task-timeline-controls > .task-timeline-owner { grid-column: span 3; }
+  .studio-linked-tasks .task-timeline-controls .task-timeline-owner .person-picker-trigger { max-width: none; }
+}
+@media (max-width:400px) {
+  .studio-linked-tasks .task-timeline-controls > :is(.task-timeline-owner,.task-timeline-deadline,select) { grid-column: 1 / -1; }
+  .studio-linked-tasks .task-timeline-controls { row-gap: 16px; }
+  .studio-linked-tasks .task-timeline-controls > button { grid-column: span 2; justify-self: center; }
+}
