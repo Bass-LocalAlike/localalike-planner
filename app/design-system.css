@@ -1410,9 +1410,16 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
     }
     .studio-popup-ui > .popup-expand {right:56px!important}
     .studio-popup-ui > .request-tabs {
-      flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;
+      display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;
       padding:4px!important;border-radius:999px!important;
     }
     .studio-popup-ui > .request-tabs button {flex:1 0 auto!important;padding-inline:10px!important}
   }
 }
+/* Keep the booking title and dialog actions in the same frame when the form scrolls. */
+.studio-popup-ui.wm-booking-popup > .wm-editor {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.studio-popup-ui.wm-booking-popup > :is(.popup-expand,[data-slot=dialog-close]) {z-index:4}
