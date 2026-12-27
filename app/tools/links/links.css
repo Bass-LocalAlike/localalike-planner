@@ -119,8 +119,6 @@
 .links-more{border:1px solid var(--border);border-radius:12px;background:var(--card)}
 .links-more summary{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
 .links-more summary::-webkit-details-marker{display:none}
-.links-more summary::before{content:"▸";color:var(--muted-foreground);transition:transform .15s}
-.links-more[open] summary::before{transform:rotate(90deg)}
 .links-more summary small{margin-left:auto;color:var(--muted-foreground);font-weight:400}
 .links-utm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 12px 12px}
 .links-advanced{display:grid;gap:10px;padding:2px 12px 12px}

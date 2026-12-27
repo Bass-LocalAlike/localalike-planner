@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Planner dropdown and disclosure reference
+
+Use the Program performance ChevronDown for dropdowns and text disclosures, including portal dialogs. The shared CSS mirrors its 16px box and rounded path. Preserve directional navigation and icon-only menus. Verify the nested promotion editor. Previous Worker version for rollback is 25d77f79-5520-48fc-ba43-42eabe16c6a4.
+
 ## Program popup chevrons
 
 Use the same compact down chevron for selects and disclosures in both states. Check Bulk pricing, Booking & availability and Advanced group rules. Previous Worker version for rollback is 3a708f66-4696-4c70-a21a-cc3b392ee18f.
