@@ -25,5 +25,7 @@ for (const a of allowed) assert.equal(attackInAddress(a), false, "allowed: " + a
 // The website enforces its policy and allows exactly Google Fonts from outside for styles and fonts.
 assert.match(SITE_CONTENT_SECURITY_POLICY, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com/);
 assert.match(SITE_CONTENT_SECURITY_POLICY, /font-src 'self' data: https:\/\/fonts\.gstatic\.com/);
-assert.match(SITE_CONTENT_SECURITY_POLICY, /form-action 'self' https:\/\/accounts\.google\.com https:\/\/www\.facebook\.com https:\/\/checkout\.stripe\.com/);
+// Booking and payment-link forms post to us and are sent on (303) to Stripe Checkout on our own pay. domain; the
+// browser checks that onward address against form-action, so it must be listed or payment is blocked.
+assert.match(SITE_CONTENT_SECURITY_POLICY, /form-action 'self' https:\/\/accounts\.google\.com https:\/\/www\.facebook\.com https:\/\/checkout\.stripe\.com https:\/\/pay\.localalike\.com(;|$)/);
 console.log(`PASS address block: ${blocked.length} attack addresses refused, ${allowed.length} ordinary addresses pass; website CSP allows Google Fonts and the three form targets.`);
