@@ -7,6 +7,8 @@ import { Copy, Users, ExternalLink, Plus } from "lucide-react";
 type Grant = {
   email: string;
   name: string | null;
+  organization: string | null;
+  teammates: number;
   expires: string;
   audience: string;
   pending: number;
@@ -82,7 +84,7 @@ export function Directory({
     [copy, setCopy] = useState("Copy link");
   const rows = grants.filter(
     (g) =>
-      [g.name, g.email, g.audience]
+      [g.organization, g.name, g.email, g.audience]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
@@ -93,8 +95,9 @@ export function Directory({
       <header className="flex flex-wrap items-center gap-3">
         <Users size={19} />
         <h2 className="mr-auto font-semibold">
-          Reseller access · {grants.filter((g) => g.expires >= today).length} of{" "}
-          {grants.length} current
+          Partner organizations ·{" "}
+          {grants.filter((g) => g.expires >= today).length} of {grants.length}{" "}
+          current
         </h2>
         <a
           className="inline-flex items-center gap-1 text-primary"
@@ -192,7 +195,8 @@ export function Directory({
             className="partner-entry"
           >
             <div>
-              <strong>{g.name || g.email}</strong>
+              <strong>{g.organization || g.name || g.email}</strong>
+              <small>Main admin · {g.email}</small>
               {g.expires >= today && !g.name && (
                 <small>
                   Rates only · Confirm a business name under Manage to enable
@@ -211,8 +215,7 @@ export function Directory({
                 </a>
               )}
               <small>
-                {g.name ? g.email + " · " : ""}
-                {g.audience}
+                {g.audience} · Team of {1 + g.teammates}
               </small>
             </div>
             <div>
@@ -272,7 +275,7 @@ export function Directory({
                         required
                         maxLength={90}
                         pattern=".*\S.*"
-                        defaultValue={g.name || ""}
+                        defaultValue={g.name || g.organization || ""}
                       />
                     </label>
                     <Submit

@@ -918,6 +918,10 @@ async function test() {
   const bookGrid=()=>postPartner({option:"0",slug:sample.slug,total:"82500",guests:"3",ref:"Grid price",guest:"grid@example.invalid",day:"2099-01-01",client:quoted.match(/name="client" value="(\d+)"/)[1]})
   values.rows[0].on=false
   const partnerView=async()=>(await partnerCatalogue(hotel)).find(x=>x.grid.slug===sample.slug).grid
+  assert.equal((await postPartner({...record,role:"Sales"})).status,303)
+  asPartner(teammate)
+  assert.deepEqual({...await api.membership(teammate)},{org:hotel,role:"Sales"})
+  assert.match(await (await partnerPage.GET(new Request(origin+"/partner-rates?mode=compare&guests=3&day=2099-01-01"))).text(),/825 total/)
   const mirror=await partnerView()
   assert.equal(mirror.rows[0].rates[1].override,27500)
   const off=await saveProgramme(mirror,false,[null,27400])
@@ -927,6 +931,8 @@ async function test() {
   assert.deepEqual((await ch.rules()).get(sample.slug),[second,"aff:example"])
   assert.equal((await bookGrid()).status,409)
   values.rows[0].on=true
+  asPartner(hotel)
+  assert.equal((await postPartner({...record,role:"Remove"})).status,303)
   const enabled=await saveGrid((await grid()).initial,values)
   assert.equal((await bookGrid()).status,303)
   values.rows[0].prices[1]=null
