@@ -2,7 +2,16 @@
 
 ## Desktop gallery
 
-Desktop reduced motion keeps the curved gallery still. Play and pause are per page load. Previous Worker 782a89b7-491a-4e9b-8866-39529c985ffa.
+Desktop reduced motion keeps the curved gallery still. Play and pause are per page load. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
+## www is the website's main address · 27 December 2026
+
+- **DNS (owner):** at NS1, `www` is a CNAME to `localalike-planner-gateway.pages.dev`. It was `ext-sq.squarespace.com`. The bare `localalike.com` had no A record when this was checked; its Squarespace values were 198.49.23.144, 198.49.23.145, 198.185.159.144 and 198.185.159.145. MX is unchanged. In the Cloudflare zone, which is not in use yet, `www` still points to Squarespace: change it before moving the nameservers.
+- **Gateway:** `www.localalike.com` is a custom domain of the Pages project `localalike-planner-gateway`, and the gateway now also forwards www and the bare domain. Live deployment `acc11425`; rollback `9a021da1` from the Cloudflare dashboard, which takes www offline.
+- **App:** `WEBSITE_ORIGIN` and `INDEXED_HOSTS` are www. `proxy.ts` sends every page of www2 and of the bare domain to the same page on www with a 301. The API and files still answer on www2 for pages opened before the move. A customer signed in on www2 keeps My trips and payment links there until signing out, because a sign-in belongs to one address; on www they sign in once more.
+- **Customer sign-in:** www uses the Planner return address (state `ww-`), as www2 does (`w2-`). Nothing changes at Google.
+- **Old addresses:** `lib/website/old-addresses.ts` holds the 301s from [redirects-301.csv](redirects-301.csv). A real page or a renamed item at the same address wins.
+- **After release:** submit https://www.localalike.com/sitemap.xml in Google Search Console.
+- Previous Worker 782a89b7-491a-4e9b-8866-39529c985ffa. Rolling back makes www2 the main address again and marks www noindex.
 
 ## Phone booking journey
 
