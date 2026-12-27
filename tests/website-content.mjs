@@ -137,6 +137,11 @@ console.log('website content checks passed');
   for(const part of ['data-stage="hero"','id="experiences"','id="places"','id="services"','hp-feel','hp-imp-row','hp-strips','hp-reads','id="contact"','id="hp-search"'])assert.ok(home.html.includes(part),part);
   // Every province that can be pressed on the map can also be picked by name.
   {const ids=re=>[...new Set([...home.html.matchAll(re)].map(m=>m[1]))].sort();assert.deepEqual(ids(/data-pick="(\w+)"/g),ids(/data-list="(\w+)"/g));assert.ok(ids(/data-pick="(\w+)"/g).length>1);}
+  const [featured,...regions]=home.html.split('class="hp-rail hp-destination-cards"');
+  assert.ok(regions.length>1);
+  const catalog=new Set(cards(featured));
+  const provinceCards=regions.flatMap(region=>cards(region.split('</ul>')[0]));
+  assert.ok(provinceCards.length && provinceCards.every(url=>catalog.has(url)), 'destination cards use the experience catalog');
   // No review is invented: without real ones the page does not say it shows any.
   for(const html of [home.html,old.html])assert.ok(!/hp-says|hp-sample|Emma L\.|Traveller reviews/.test(html));
   for(const id of ['places','plan'])assert.ok(home.html.includes('id="'+id+'"'),'the menu link to '+id);

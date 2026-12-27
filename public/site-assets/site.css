@@ -6896,7 +6896,6 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
   .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #913d2d; }
   .tile-date .ico { width: 15px; height: 15px; }
   .hp .hp-cards li .hp-when { display: none; }
-  .hp .hp-rail .hp-cards li { width: min(82vw, 350px); }
   body button.save-trip, body button.save-trip:hover {
     display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
     border: 1px solid #0001; border-radius: 50%; background: white; color: var(--ink);

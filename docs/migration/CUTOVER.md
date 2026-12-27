@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Phone homepage cards
+
+Experience and province lists use the same trip tiles with single-card paging. Test province changes and narrow phone gutters. Previous Worker 3289d2dd-a940-4078-886e-f8c24c5ed218.
+
 ## Phone navigation
 
 Five mobile tabs share one layout. Saved uses browser-local trip slugs and the current public catalog. Verify heart toggles, filter refreshes and booking clearance. Previous Worker fc42f5b7-92eb-4f63-97c9-c13fa32d6f98.
