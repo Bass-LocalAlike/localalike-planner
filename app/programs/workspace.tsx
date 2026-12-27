@@ -26,7 +26,7 @@ function Frame({title,detail,close,children}:{title:ReactNode;detail:string;clos
  return <RecordPopup className="trip-dialog" onClose={close}><RecordPopupHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{detail}</DialogDescription></RecordPopupHeader>{children}</RecordPopup>
 }
 type TripDraft={data?:Trip;revision:number;edit:boolean;publish:boolean;fresh:boolean};
-type ProgramProps={promos?:boolean;rules?:{policy?:Trip["pricing"]};projectIds:string[];rename?:boolean;partners?:ReactNode;slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
+type ProgramProps={footer?:ReactNode;promos?:boolean;rules?:{policy?:Trip["pricing"]};projectIds:string[];rename?:boolean;partners?:ReactNode;slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
 export function ProgramRecord(p:ProgramProps){
  const router=useRouter();
  const [order,pick]=useState<string>();
@@ -59,9 +59,7 @@ export function ProgramRecord(p:ProgramProps){
  <p>{trip.options?.length||0} options · {p.dates.length} departures</p></div></section>}
  {trip&&p.trip&&<div className="website-manager program-trip" hidden={!["Overview","Itinerary","Pricing"].includes(tab)}>
  <fieldset className="wm-form" disabled={!p.trip.edit||saving}><TripForm panel={tab} value={trip} isNew={p.trip.fresh} canPublish={p.trip.publish} onChange={v=>{update(v);setDirty(true)}}/></fieldset>
- <div className="rate-actions">{error&&<p role="alert">{error}</p>}
- {!p.trip.fresh&&p.trip.data?.published&&<a href={"/site/trips/p/"+p.slug} target="_blank" rel="noreferrer">View trip ↗</a>}
- {p.trip.edit?<Button disabled={saving||!dirty} onClick={saveTrip}>{saving?"Saving…":"Save program"}</Button>:<p>View only</p>}</div></div>}
+</div>}
  <div className="program-form" data-tab={tab} hidden={!["Itinerary","Pricing","Departures"].includes(tab)||!!trip} onChange={()=>setDirty(true)}>{p.children}</div>
  {tab==="Departures"&&p.trip&&<TripOperations sales slug={p.slug} title={p.title}/> }
  {tab==="Departures"&&!p.trip&&p.trips.slice(1).map(slug=><TripOperations key={slug} sales slug={slug} title={slug.replaceAll("-"," ")}/>)}
@@ -70,11 +68,16 @@ export function ProgramRecord(p:ProgramProps){
  {p.partners&&<div hidden={tab!=="Partners"}>{p.partners}</div>}
  {tab==="Marketing"&&p.promos&&<ProgramOffers slug={p.slug}/>}
  {p.rules&&<div hidden={tab!=="Marketing"}><details className="pm-rules"><summary>Advanced group rules</summary><GroupPricing contract changed={()=>setDirty(true)} initial={p.rules.policy}/></details></div>}
- {tab==="Marketing"&&trip&&p.trip?.edit&&(trip.pricing||trip.booking==="online"&&(trip.perPerson||!!trip.rates?.length))&&<details className="pm-rules"><summary>Advanced group rules</summary><GroupPricing initial={trip.pricing} mixed={!!trip.rates?.length} onChange={pricing=>{update({...trip,pricing});setDirty(true)}}/>{error&&<p role="alert">{error}</p>}<Button disabled={!dirty||saving} onClick={saveTrip}>Save program</Button></details>}
- {dirty&&(p.rename||p.rules)&&!["Itinerary","Pricing","Departures"].includes(tab)&&<div className="rate-actions"><Button form="program-edit" type="submit">Save program</Button></div>}
+ {tab==="Marketing"&&trip&&p.trip?.edit&&(trip.pricing||trip.booking==="online"&&(trip.perPerson||!!trip.rates?.length))&&<details className="pm-rules"><summary>Advanced group rules</summary><GroupPricing initial={trip.pricing} mixed={!!trip.rates?.length} onChange={pricing=>{update({...trip,pricing});setDirty(true)}}/></details>}
  {(tab==="Tasks"||tab==="Marketing"&&p.studio)&&<ProgramWork projects={p.projectIds} studio={p.studio} slug={p.slug} title={p.title} sales={p.sales} marketing={tab==="Marketing"}/>}
  {tab==="Performance"&&p.performance}
- </div></Frame>
+ </div>
+ <footer className="pm-footer" onChange={()=>setDirty(true)}>
+ {trip&&p.trip?<>{error&&<p role="alert">{error}</p>}
+ {!p.trip.fresh&&p.trip.data?.published&&<a href={"/site/trips/p/"+p.slug} target="_blank" rel="noreferrer">View trip ↗</a>}
+ {p.trip.edit?<Button disabled={saving||!dirty} onClick={saveTrip}>{saving?"Saving…":"Save program"}</Button>:<p>View only</p>}</>:p.footer}
+ </footer>
+ </Frame>
 }
 type Tour={slug:string;title:string;join:boolean};
 export function DepartureWorkspace({trips,dates,today,trip,date,account}:{account:string;trips:Tour[];dates:Day[];today:string;trip?:string;date?:string}){

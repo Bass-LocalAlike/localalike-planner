@@ -273,7 +273,22 @@ export default async function Library({
         trip={{data:trip?.data,fresh,revision:trip?.revision||0,edit:a.draft&&(a.publish||!trip?.data.published),publish:a.publish}}
         performance={a.report&&trip&&<Performance program={slug} trips={[]} calendar={calendar} standard={reportType==="standard"}/>}/>}
       {all.filter(t=>t===selected).map((t) => (
-        <ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} rename={a.edit} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} promos={a.promos} rules={a.owner?{policy:t.pricing}:undefined} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
+        <ProgramRecord footer={ <>
+            {a.publish && (
+              <label>
+                <input
+                  type="checkbox"
+                  form="program-edit" name="published"
+                  defaultChecked={t.published && rated(t)}
+                  disabled={!rated(t)}
+                />{" "}
+                Published
+              </label>
+            )}
+            {a.edit && !a.publish && (
+              <p>Changes return this program to draft for Marketing review.</p>
+            )}
+            {(a.edit || a.publish || (a.configure&&types[t.slug]==="standard")) && <Button type="submit" form="program-edit">Save program</Button>}</>} projectIds={projectIds} partners={partnerPanel} methods={methods} rename={a.edit} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} promos={a.promos} rules={a.owner?{policy:t.pricing}:undefined} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} calendar={calendar} standard={reportType==="standard"} />}
           overview={<>
@@ -310,12 +325,13 @@ export default async function Library({
           <details className="rate-sheet pm-availability space-y-3"><summary>Booking & availability · {t.travelDays?.length??7} days a week</summary>
 
             {types[t.slug]==="standard"?<>
+              <div className="pm-schedule">
               <label className="block text-sm">Booking method
                 <select name="method" defaultValue={t.bookingMethod||"confirm"} disabled={!a.configure}>
                   {Object.entries(methodsById).map(([id,label])=><option value={id} key={id}>{label}</option>)}
                 </select>
               </label>
-              <fieldset disabled={!a.configure} className="space-y-2">
+              <fieldset disabled={!a.configure} className="pm-days">
                 <legend className="text-sm font-semibold">Weekly travel days</legend>
                 <input type="hidden" name="schedule" value="1"/>
                 <div className="flex flex-wrap gap-2">
@@ -326,19 +342,19 @@ export default async function Library({
                     </label>
                   })}
                 </div>
-                <p className="text-sm">Select at least one day.</p>
+                <p className="pm-hint">Select at least one day.</p>
+              </fieldset>
+              </div>
+              <fieldset disabled={!a.configure} className="pm-limits">
                 <input type="hidden" name="availability" value="1"/>
-                <div className="grid gap-4 border-t pt-3 md:grid-cols-2">
+
                   <OffDates initial={t.offDates??[]}/>
-                  <div className="grid gap-2 text-sm">
                     <label>Minimum advance notice (days)
                       <input type="number" min="1" max="3650" name="leadDays" placeholder="Next day" defaultValue={t.leadDays}/>
                     </label>
                     <label>Daily capacity across services
                       <input type="number" min="1" name="dailyCap" placeholder="No daily limit" defaultValue={t.dailyCap}/>
                     </label>
-                  </div>
-                </div>
               </fieldset>
               <p className="text-sm text-muted-foreground">Use instant payment only for guaranteed dates. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
@@ -375,22 +391,7 @@ export default async function Library({
               </details>
             )}
             </div>
-            <div className="rate-actions">
-            {a.publish && (
-              <label>
-                <input
-                  type="checkbox"
-                  name="published"
-                  defaultChecked={t.published && rated(t)}
-                  disabled={!rated(t)}
-                />{" "}
-                Published
-              </label>
-            )}
-            {a.edit && !a.publish && (
-              <p>Changes return this program to draft for Marketing review.</p>
-            )}
-            {(a.edit || a.publish || (a.configure&&types[t.slug]==="standard")) && <Button>Save program</Button>}</div>
+
           </form>
         </ProgramRecord>
       ))}

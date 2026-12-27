@@ -115,7 +115,8 @@ export default function RateSheet({
           />
         </label>
       </div>
-      <div className="rounded-xl bg-muted p-4" aria-live="polite">
+      <div className="pm-quote">
+      <div aria-live="polite">
 
         {quote ? (
           <>
@@ -128,8 +129,8 @@ export default function RateSheet({
           <strong>{reason}</strong>
         )}
       </div>
-      <p className="text-sm">
-        Per person · {start} – {end}
+      <div className="pm-terms">
+      <p>Per person · {start} – {end}
 
       </p>
       {owner&&<details className="rate-bulk"><summary>Bulk pricing · {bulk}% default</summary><div className="rate-tools">
@@ -137,6 +138,8 @@ export default function RateSheet({
         <button type="button" disabled={!bulkOK} onClick={()=>apply(false)}>Apply to all services</button>
         <button type="button" disabled={invalid>=0} onClick={()=>apply(true)}>Round up to multiples of ฿10</button>
       </div></details>}
+      </div>
+      </div>
       <table className="program-rates">
         <thead>
           <tr>
