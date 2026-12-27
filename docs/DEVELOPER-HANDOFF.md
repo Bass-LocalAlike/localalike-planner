@@ -28,7 +28,7 @@ Desktop reduced motion keeps the curved gallery still. Only a loaded hero video 
 
 ## Next 16.5.3 and package updates · 27 December 2026
 
-Not released until this section says so. No change to storage, secrets or variables.
+Live since 27 December 2026, 14:12 UTC: PR #677, source `8ddc10b3`, Worker `localalike-planner-web` version `d0381281-490d-454e-9d1f-7454244f2f5a` at 100%. Rollback: `82aa7667-3d92-4289-92d8-b8b46b7f2cab`, which also has the security fixes below. No change to storage, secrets or variables.
 
 - `next` and `eslint-config-next` 16.4.6 to 16.5.3, `react` and `react-dom` 19.2.6 to 19.3.1, `@opennextjs/cloudflare` 1.21.2 (it needs Next 16.5.2 or later), `wrangler` 4.177.0. Next 16.5.2 fixes published advisories that `npm audit` did not list; this app uses no Server Actions and no `next/image`, and `proxy.ts` decides no access from the query.
 - The retired vinext build moved too, because `react-server-dom-webpack` 19.2.6 had a critical advisory: vinext 1.4.9, vite 8.4.6, `@vitejs/plugin-rsc` 0.5.41, `@cloudflare/vite-plugin` 1.72.4, `react-server-dom-webpack` 19.3.1. It compiles, then stops on `.openai/hosting.json`, which is not in the repository.
