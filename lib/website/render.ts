@@ -5,6 +5,7 @@ import { accountMenu, megaMenu } from "./mega-menu";
 import { brandPage, shopPage, type ShopData } from "../commerce/storefront";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
+import { tripLanguages } from "./trip-languages";
 import { attractionCard, attractionDetail, attractionRow, attractionsIndex, placeCount, provincePicker, tripRow } from "./attraction-pages";
 import { provinceById } from "./attractions";
 import { ACTIVITIES, activitiesOf, searchAttractions, searchTrips } from "./search";
@@ -264,10 +265,16 @@ function matchImpactStat(src: string, alt: string) {
 }
 
 function langHref(ctx: RenderContext, code: LanguageCode) {
-  const q = new URLSearchParams(ctx.queryBase || "");
+  const q = new URLSearchParams(ctx.queryBase || ""), asked = (q.get("q") || "").trim().toLowerCase();
+  // An activity picked in one language is searched by its name in the next, so its chip stays chosen.
+  const activity = asked && ACTIVITIES.find((a) => Object.values(a.names).some((name) => name.toLowerCase() === asked));
+  if (activity) q.set("q", activity.names[code]);
   q.set("lang", code);
   return "?" + esc(q.toString());
 }
+
+/** Searches and filters show the same trips in another order. Crawlers are asked not to follow them into every language. */
+const quietFilters = (html: string) => html.replace(/href="(?:(?:\/site)?\/(?:trips|map))?\?(?:[^"]*&amp;)?(?:q|kind|region|province|date|budget|saved)=[^"]*"/g, '$& rel="nofollow"');
 
 /** Asks each browser once. Hidden until site.js runs, because the answer is kept in the browser. */
 const cookieBox = (ctx: RenderContext) => `<section id="cookie-note" class="cookie-note" aria-label="คุกกี้" hidden><div><strong>เว็บไซต์นี้ใช้คุกกี้</strong><p>เราใช้เฉพาะคุกกี้ที่จำเป็นต่อการจอง ทริปของฉัน และภาษาที่เลือก</p><a href="${link(ctx, "/cookie-policy")}">นโยบายคุกกี้</a></div><button type="button" class="btn btn-brand">ยืนยัน</button></section>`;
@@ -311,6 +318,8 @@ export function layout(
     article?: boolean;
     /** Structured data for search engines. */
     schema?: object[];
+    /** The languages this page is really written in, when not all of them. */
+    languages?: LanguageCode[];
   },
 ): string {
   const { settings, pages } = ctx.site,
@@ -326,8 +335,9 @@ export function layout(
     ? `${page.title} | Local Alike`
     : "Local Alike | ท่องเที่ยวโดยชุมชน เที่ยวดี มีผลลัพธ์ที่ยั่งยืน";
   const activeLang: LanguageCode = ctx.lang || (ctx.thai ? "th" : "en");
-  const canonical = pageUrl(ctx, page.path, activeLang);
   const enabled = enabledLanguages(settings);
+  const listed = page.languages ? enabled.filter((l) => page.languages!.includes(l.code)) : enabled;
+  const canonical = pageUrl(ctx, page.path, page.languages && !page.languages.includes(activeLang) ? "en" : activeLang);
   const currentMeta = LANGUAGES.find((l) => l.code === activeLang) || LANGUAGES[1];
   const currentLabel = enabled.find((l) => l.code === activeLang)?.label || currentMeta.short;
   const langLinks = enabled.map((item) => {
@@ -345,7 +355,7 @@ export function layout(
   ];
   const markup = `<!DOCTYPE html><html lang="${activeLang}"${RTL_CODES.includes(activeLang) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(page.description)}">
-${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${enabled.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(pageUrl(ctx, page.path, l.code))}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(ctx, page.path))}">` : `<meta name="robots" content="noindex, nofollow">`}
+${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${listed.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(pageUrl(ctx, page.path, l.code))}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(ctx, page.path))}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : activeLang === "ar" ? "&family=Noto+Sans+Arabic:wght@400;500;600;700" : activeLang === "he" ? "&family=Noto+Sans+Hebrew:wght@400;500;600;700" : ""}&display=swap`)}
@@ -359,7 +369,7 @@ ${menu.desktop}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
 ${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=8" defer></script><script src="/site-assets/site.js?v=8" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
-  const localized = localize(markup, activeLang, settings);
+  const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
 
@@ -819,6 +829,7 @@ ${photos.length > 1 ? `<script>document.querySelectorAll('.thumb').forEach(funct
       description: plain(trip.description, 160),
       active: "trips",
       path: tripPath(trip),
+      languages: tripLanguages(rawTrip, enabledLanguages(ctx.site.settings).map((l) => l.code)),
       body,
       image: photos[0],
     }),
