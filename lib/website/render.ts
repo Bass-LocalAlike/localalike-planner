@@ -40,7 +40,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "64";
+export const ASSET_VERSION = "65";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -372,7 +372,7 @@ ${menu.desktop}
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/site.js?v=9" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
+${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/site.js?v=10" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
   const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
