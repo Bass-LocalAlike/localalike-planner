@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Compact public trips search
+
+On /trips the title and map/group actions share a wrapping header inside the live results. Check regional search and mobile activity expansion with stylesheet v50. Previous Worker version for rollback is 88e67873-6330-4c66-9bf3-a9af7660f9ac.
+
 ## Planner dropdown and disclosure reference
 
 Use the Program performance ChevronDown for dropdowns and text disclosures, including portal dialogs. The shared CSS mirrors its 16px box and rounded path. Preserve directional navigation and icon-only menus. Verify the nested promotion editor. Previous Worker version for rollback is 25d77f79-5520-48fc-ba43-42eabe16c6a4.
