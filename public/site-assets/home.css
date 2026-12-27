@@ -76,7 +76,7 @@ html:lang(ja) .hp :is(h1, h2) {
 .hp [tabindex]:focus-visible,
 .hp-dock-bar:focus-visible,
 .hp-search :focus-visible {
-  outline: 3px solid var(--jade);
+  outline: 3px solid var(--brand-deep);
   outline-offset: 3px;
 }
 
@@ -156,7 +156,8 @@ html:lang(ja) .hp :is(h1, h2) {
   transform: rotate(90deg);
 }
 .hp-round:hover {
-  background: var(--brand);
+  background: var(--brand-deep);
+  color: white;
 }
 .hp-ring {
   display: flex;
@@ -301,7 +302,7 @@ html:lang(ja) .hp :is(h1, h2) {
   background: #e4e4e4;
 }
 .hp-tab[aria-pressed="true"] {
-  background: var(--jade);
+  background: var(--brand-deep);
   color: #fff;
 }
 .hp-cards {
@@ -511,8 +512,8 @@ html:lang(ja) .hp :is(h1, h2) {
 }
 .hp-sv-tabs button[aria-selected="true"] {
   border-color: var(--brand);
-  background: var(--brand);
-  color: var(--ink);
+  background: var(--brand-deep);
+  color: white;
 }
 /* Every panel keeps its place, so the heading and the tabs do not move when the tab changes. */
 .hp-sv-panels {
@@ -972,8 +973,8 @@ html:lang(ja) .hp :is(h1, h2) {
 }
 .hp-contact .brief > summary:hover,
 .hp-contact .brief[open] > summary {
-  background: var(--brand);
-  color: var(--ink);
+  background: var(--brand-deep);
+  color: white;
 }
 .hp-contact .brief > summary::after {
   content: none;
@@ -1008,8 +1009,8 @@ html:lang(ja) .hp :is(h1, h2) {
 }
 .hp-brief-tabs button:hover,
 .hp-brief-tabs button.is-on {
-  background: var(--brand);
-  color: var(--ink);
+  background: var(--brand-deep);
+  color: white;
 }
 .hp-contact .briefs.has-tabs {
   display: block;
@@ -1105,7 +1106,8 @@ body.cookie-on .hp-dock {
 }
 .hp-dock-go {
   border-radius: 999px;
-  background: var(--brand);
+  background: var(--brand-deep);
+  color: white;
 }
 .hp-dock .ico {
   width: 18px;
@@ -1825,7 +1827,7 @@ body.hp-searching .chat .chat-open {
     padding: 12px 16px;
     background: white;
     border: 1px solid #1a1a1a25;
-    border-radius: 14px;
+    border-radius: 999px;
     font-size: 17px;
   }
   .hp-book {
@@ -1842,7 +1844,7 @@ body.hp-searching .chat .chat-open {
   .hp-book nav a:active svg { color: var(--brand-deep); background: var(--salmon-wash); }
   .hp-book nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
   .hp-book nav a { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 5px; font-size: clamp(12px, 3.3vw, 14px); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
-  .hp-book nav svg { width: 38px; height: 38px; padding: 8px; border-radius: 50%; color: var(--jade); background: var(--jade-wash); }
+  .hp-book nav svg { width: 38px; height: 38px; padding: 8px; border-radius: 50%; color: var(--brand-deep); background: var(--salmon-wash); }
   .hp .hp-quick {
     margin: auto;
     border: 1px solid #1a1a1a30;
@@ -1858,7 +1860,7 @@ body.hp-searching .chat .chat-open {
     font-size: 16px;
     font-weight: 600;
   }
-  .hp-quick b { display: grid; place-items: center; margin-inline-start: auto; flex: 0 0 44px; height: 44px; background: var(--brand); border-radius: 50%; }
+  .hp-quick b { display: grid; place-items: center; margin-inline-start: auto; flex: 0 0 44px; height: 44px; background: var(--brand-deep); color: white; border-radius: 50%; }
   .hp-quick svg { width: 20px; height: 20px; }
   .hp .hp-sec { padding-block: 28px; }
   .hp h2, .hp-search h2 { font-size: var(--phone-heading); line-height: 1.35; }

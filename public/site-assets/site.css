@@ -1,8 +1,6 @@
 :root {
-  --brand: #f9644e; /* Bright salmon pairs with charcoal. */
+  --brand: #f9644e; /* Bright accents, deep salmon behind white labels. */
   --brand-deep: #c54b39;
-  --jade: #087c64;
-  --jade-wash: #e9f5f1;
   --salmon-wash: #fff0ed;
   --brand-hover: #1a1a1a;
   --brand-ink: #1a1a1a;
@@ -68,12 +66,12 @@ img {
   stroke-linejoin: round;
 }
 ::selection {
-  background: var(--brand);
+  background: var(--brand-deep);
   color: #fff;
 }
 html {
   scrollbar-color: #f2f2f2 var(--canvas);
-  accent-color: var(--jade);
+  accent-color: var(--brand-deep);
 }
 :focus-visible {
   outline: 2px solid var(--brand);
@@ -150,7 +148,7 @@ html {
   font-size: 13px;
 }
 .btn-brand {
-  background: var(--brand);
+  background: var(--brand-deep);
   color: #fff;
 }
 .btn-brand:hover {
@@ -596,8 +594,8 @@ html {
   background: var(--field);
 }
 .filter.is-active {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
   color: #fff;
 }
 .empty {
@@ -1340,7 +1338,7 @@ main {
 }
 .trip-price .ico {
   float: right;
-  color: var(--jade);
+  color: var(--brand-deep);
 }
 .trip-price b {
   color: var(--ink);
@@ -1368,7 +1366,7 @@ main {
   font-size: 22px;
 }
 .journal a:hover {
-  color: var(--jade);
+  color: var(--brand-deep);
   text-decoration: underline;
 }
 .page-head {
@@ -1757,8 +1755,8 @@ h3,
 }
 .btn-brand,
 button:not(.thumb) {
-  color: #1a1a1a;
-  background: var(--brand);
+  color: white;
+  background: var(--brand-deep);
 }
 .btn-brand:hover,
 button:not(.thumb):hover {
@@ -2285,7 +2283,8 @@ main {
   text-underline-offset: 4px;
 }
 .cal button[aria-pressed]:not(.thumb) {
-  background: var(--brand);
+  background: var(--brand-deep);
+  color: white;
   font-weight: 700;
 }
 .cal button:not(.thumb):disabled {
@@ -6342,7 +6341,7 @@ html:not(.scrolled) body:not(.landing) .mast::before {
   margin-left: 6px;
   padding: 0 7px;
   border-radius: 12px;
-  background: var(--brand);
+  background: var(--brand-deep);
   color: #fff;
   font-size: 13px;
   vertical-align: middle;
@@ -6521,9 +6520,9 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 .mega-card > span:last-child { font-size: 13px; line-height: 1.45; color: var(--muted); }
 .mega-card-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft, #fde9e2); color: var(--brand-ink, var(--brand)); }
 .mega-card-ico .ico { display: block; width: 18px; height: 18px; }
-.mega-card.is-brand { background: var(--brand); border-color: var(--brand); color: var(--ink); }
-.mega-card.is-brand > span:last-child { color: var(--ink); }
-.mega-card.is-brand .mega-card-ico { background: #ffffff2e; color: var(--ink); }
+.mega-card.is-brand { background: var(--brand-deep); border-color: var(--brand-deep); color: white; }
+.mega-card.is-brand > span:last-child { color: white; }
+.mega-card.is-brand .mega-card-ico { background: #ffffff2e; color: white; }
 .mega-wide { flex: 1; }
 .mega-cards-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mega-posts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -6584,7 +6583,7 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 .mast .mega-card-photo, .mast .mega-post img { object-fit: cover; }
 .mega-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mega-cards-4 .mega-card.has-photo { min-height: 230px; }
-.mega-card-tag { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.mega-card-tag { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--brand-deep); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 @media (max-width: 1240px) { .mega-cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mega-cards-4 .mega-card.has-photo { min-height: 170px; } }
 /* Coupon and points on the payment form */
 .book-promo { margin: 4px 0 2px; border: 1px dashed var(--line, #e4e1da); border-radius: 12px; padding: 0 12px; }
@@ -6669,7 +6668,7 @@ html:not(.scrolled) body:not(.landing) .mast::before {
 }
 .member-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }
 .member-steps li { display: flex; gap: 10px; padding: 14px; border-radius: 14px; background: #f7f5f0; font-size: 14px; line-height: 1.45; }
-.member-steps b { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; }
+.member-steps b { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-deep); color: #fff; font-size: 13px; }
 .member-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
 .member-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
 .member-form .is-wide { grid-column: 1 / -1; }
@@ -6932,7 +6931,7 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
   }
   .trip-tile .trip-card .trip-body { padding: 12px 14px 14px; gap: 5px; }
   .trip-tile .trip-card .trip-body strong { font-size: var(--phone-body); line-height: 1.4; overflow-wrap: anywhere; }
-  .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--jade); }
+  .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--brand-deep); }
   .tile-date .ico { width: 15px; height: 15px; }
   .hp .hp-cards li .hp-when { display: none; }
 
@@ -7003,7 +7002,7 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
   .compact-ready:has(.phone-filter[aria-expanded=false]) :is(.list-tools, .finder label:not(:first-of-type)) { display: none; }
   .compact-ready:has(.phone-filter[aria-expanded=false]) .finder {
     grid-template-columns: minmax(0,1fr) auto; padding: 6px 6px 6px 16px; align-items: center;
-    gap: 6px; border-radius: 30px; box-shadow: none; border: 1px solid #dedbd9;
+    gap: 6px; border-radius: 999px; box-shadow: none; border: 1px solid #dedbd9;
   }
   .compact-ready:has(.phone-filter[aria-expanded=false]) .finder label:first-of-type {
     display: flex; grid-column: 1; align-items: center; font-size: 0; gap: 0;
@@ -7085,13 +7084,18 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
 /* Shared trip listings, detail pages and booking controls. */
 .trip-tile .trip-card { border-radius: var(--radius); overflow: hidden; }
 .trip-tile .trip-body strong { font-weight: 700; line-height: 1.4; }
-.trip-tile .trip-where .ico, .finder label > .ico { color: var(--jade); }
+.trip-tile .trip-where .ico, .finder label > .ico { color: var(--brand-deep); }
 .trip-price b, .book-price b { font-variant-numeric: tabular-nums; }
 :lang(th):is(h1,h2,h3,.block-title,.trip-body strong) { letter-spacing: normal; line-height: 1.4; }
 :is(.trip-card,.btn,.phone-tabs a,.book input,.book select,.mast a):focus-visible {
-  outline: 2px solid var(--jade); outline-offset: 2px; box-shadow: 0 0 0 2px white;
+  outline: 2px solid var(--brand-deep); outline-offset: 2px; box-shadow: 0 0 0 2px white;
 }
 @media (hover:hover) {
-  .trip-tile .trip-card:hover { box-shadow: 0 0 0 1px var(--jade), 0 6px 18px #1a1a1a0d; }
+  .trip-tile .trip-card:hover { box-shadow: 0 0 0 1px var(--brand-deep), 0 6px 18px #1a1a1a0d; }
   .trip-tile .trip-card:hover .trip-body strong { text-decoration: underline; text-underline-offset: 3px; }
 }
+
+.btn, .book button[type=submit], .finder :is(input,select), .phone-filter, .trip-search input[type=search] { border-radius: 999px; }
+.btn.btn-brand, button.btn-brand:not(.thumb) { background: var(--brand-deep); color: white; }
+.btn.btn-brand:hover, button.btn-brand:not(.thumb):hover { background: #a2392b; color: white; }
+.btn.btn-brand .ico { color: inherit; }
