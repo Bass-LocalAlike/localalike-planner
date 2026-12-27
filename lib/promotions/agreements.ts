@@ -5,13 +5,14 @@ import { contractPrice, retailRate, type Policy } from "../website/group-price";
 
 export async function partnerDB() {
   const db = env.DB!;
-  await oncePerDatabase(db, "partner-contract-v1", () =>
+  await oncePerDatabase(db, "partner-contract-v2", () =>
     db.batch(
       [
         "CREATE TABLE IF NOT EXISTS partner_directory(account TEXT PRIMARY KEY,organization TEXT,contact TEXT,phone TEXT,logo TEXT)",
         "CREATE TABLE IF NOT EXISTS partner_members(email TEXT PRIMARY KEY,org TEXT NOT NULL,role TEXT NOT NULL)",
         "CREATE TABLE IF NOT EXISTS partner_terms(org TEXT PRIMARY KEY,plan TEXT NOT NULL DEFAULT 'Standard',promo INTEGER NOT NULL DEFAULT 0)",
         "CREATE TABLE IF NOT EXISTS partner_prices(org TEXT,slug TEXT,service TEXT,band TEXT,net INTEGER NOT NULL,PRIMARY KEY(org,slug,service,band))",
+        "CREATE TABLE IF NOT EXISTS program_partner_net(org TEXT,slug TEXT,service TEXT,band TEXT,net INTEGER NOT NULL,PRIMARY KEY(org,slug,service,band))",
         "CREATE TABLE IF NOT EXISTS partner_booking(id TEXT PRIMARY KEY,org TEXT,agent TEXT,public INTEGER,client INTEGER,collected TEXT,transfer TEXT)",
         "CREATE TABLE IF NOT EXISTS partner_log(org TEXT,actor TEXT,action TEXT,details TEXT,stamp TEXT DEFAULT CURRENT_TIMESTAMP)",
       ].map((s) => db.prepare(s)),
@@ -33,7 +34,7 @@ export const priceKey = (slug: string, service: string, band: string) =>
   JSON.stringify([slug, service, band]);
 export async function agreement(org: string) {
   const db = await partnerDB();
-  const [t, rows, profile] = await Promise.all([
+  const [t, rows, profile, overrides] = await Promise.all([
     db
       .prepare("SELECT plan,promo FROM partner_terms WHERE org=?")
       .bind(org)
@@ -59,6 +60,12 @@ export async function agreement(org: string) {
         phone: string;
         contact: string;
       }>(),
+    db
+      .prepare(
+        "SELECT slug,service,band,net FROM program_partner_net WHERE org=?",
+      )
+      .bind(org)
+      .all<{ slug: string; service: string; band: string; net: number }>(),
   ]);
   const plan = t?.plan || "Standard";
   const rates = new Map<string, number>();
@@ -68,6 +75,8 @@ export async function agreement(org: string) {
       (plan === "Preferred" && r.org === "Preferred")
     )
       rates.set(priceKey(r.slug, r.service, r.band), r.net);
+  for (const r of overrides.results)
+    rates.set(priceKey(r.slug, r.service, r.band), r.net);
   return { plan, rates, promo: t?.promo || 0, profile };
 }
 export type Terms = Awaited<ReturnType<typeof agreement>>;
@@ -145,6 +154,7 @@ export async function revoke(org: string, actor: string) {
       "DELETE FROM partner_members WHERE org=?",
       "DELETE FROM partner_terms WHERE org=?",
       "DELETE FROM partner_prices WHERE org=?",
+      "DELETE FROM program_partner_net WHERE org=?",
     ]
       .map((s) => db.prepare(s).bind(org))
       .concat(logChange(org, actor, "remove", dateTH())),

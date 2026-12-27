@@ -30,7 +30,7 @@ type ProgramProps={footer?:ReactNode;promos?:boolean;rules?:{policy?:Trip["prici
 export function ProgramRecord(p:ProgramProps){
  const router=useRouter();
  const [order,pick]=useState<string>();
- const [tab,setTab]=useState(p.panel==="Marketing"&&(p.promos||p.studio||p.rules||p.trip?.edit)?"Marketing":p.panel==="Pricing"?"Pricing":p.panel==="Tasks"&&!p.trip?.fresh?"Tasks":"Overview"),[dirty,setDirty]=useState(false);
+ const [tab,setTab]=useState(p.panel==="Partners"&&p.partners?"Partners":p.panel==="Marketing"&&(p.promos||p.studio||p.rules||p.trip?.edit)?"Marketing":p.panel==="Pricing"?"Pricing":p.panel==="Tasks"&&!p.trip?.fresh?"Tasks":"Overview"),[dirty,setDirty]=useState(false);
  const [trip,update]=useState(()=>p.trip?.fresh?blank("trip") as Trip:p.trip?.data);
  const [saving,busy]=useState(false),[error,fail]=useState("");
  const icons:Record<string,typeof Info>={Overview:Info,Itinerary:Route,Pricing:Tags,Departures:CalendarDays,Bookings:Ticket,Tasks:ListChecks,Partners:Handshake,Marketing:Megaphone,Performance:ChartColumn};
@@ -72,11 +72,11 @@ export function ProgramRecord(p:ProgramProps){
  {(tab==="Tasks"||tab==="Marketing"&&p.studio)&&<ProgramWork projects={p.projectIds} studio={p.studio} slug={p.slug} title={p.title} sales={p.sales} marketing={tab==="Marketing"}/>}
  {tab==="Performance"&&p.performance}
  </div>
- <footer className="pm-footer" onChange={()=>setDirty(true)}>
+ {tab!=="Partners"&&<footer className="pm-footer" onChange={()=>setDirty(true)}>
  {trip&&p.trip?<>{error&&<p role="alert">{error}</p>}
  {!p.trip.fresh&&p.trip.data?.published&&<a href={"/site/trips/p/"+p.slug} target="_blank" rel="noreferrer">View trip ↗</a>}
  {p.trip.edit?<Button disabled={saving||!dirty} onClick={saveTrip}>{saving?"Saving…":"Save program"}</Button>:<p>View only</p>}</>:p.footer}
- </footer>
+ </footer>}
  </Frame>
 }
 type Tour={slug:string;title:string;join:boolean};
