@@ -87,25 +87,26 @@ export function DepartureWorkspace({trips,dates,today,trip,date,account}:{accoun
  const chosen=trips.find(t=>t.slug===active);
  const titles=new Map(trips.map(t=>[t.slug,t.title]));
  const matches=(t:string)=>t.toLowerCase().includes(q.trim().toLowerCase());
- const items=rows.filter(d=>matches(titles.get(d.slug)||d.slug)&&(!stage||d.stage===stage));
+ const items=rows.filter(d=>matches([titles.get(d.slug),d.slug,d.date,format(d.date)].join(" "))&&(!stage||d.stage===stage));
  function show(slug:string,day=""){select(day);setActive(slug)}
  function close(){setActive("");if(trip)window.history.replaceState(null,"","/programs/departures")}
  const first=new Date(month+"-01T12:00:00Z");
  function step(n:number){first.setUTCMonth(first.getUTCMonth()+n);setMonth(first.toISOString().slice(0,7))}
  const days=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
  const events=items.flatMap(d=>[{d,when:d.date,label:"Departure"},{d,when:d.deadline,label:"Close"}]).filter(e=>e.when).sort((a,b)=>a.when.localeCompare(b.when));
- const card=(d:Day,label:string)=><button key={label+d.slug+d.date} className="trip-line" onClick={()=>show(d.slug,d.date)}><strong>{label}</strong> · {titles.get(d.slug)||d.slug} · {d.stage}{d.decision!=="open"?" · "+d.decision:""}</button>;
+ const card=(d:Day,label:string)=><button key={label+d.slug+d.date} className="trip-line" onClick={()=>show(d.slug,d.date)}><strong>{label}{view==="List"&&<small className="sales-deadline">{d.deadline?(d.deadline<today?"Closed ":"Closes ")+format(d.deadline):"No deadline"}</small>}</strong><span>{titles.get(d.slug)||d.slug}</span><small className="sales-state" data-stage={d.stage}>{d.stage}{d.decision!=="open"?" · "+d.decision:""}</small></button>;
  return <div className="trip-work"><TripBar sales dates account={account}/>
+ <div className="sales-heading"><h2>Departures <small role="status">{items.length} of {rows.length}</small></h2><select value="" aria-label="Manage a trip" onChange={e=>show(e.target.value)}><option value="" disabled>Manage trip or add date…</option>{trips.map(t=><option key={t.slug} value={t.slug}>{t.title}{t.join?"":" · Other"}</option>)}</select></div>
  <div className="trip-controls">
- <input type="search" value={q} placeholder="Search trips" aria-label="Search trips" onChange={e=>search(e.target.value)}/>
+ <input type="search" value={q} placeholder="Trip name, code or date" aria-label="Search trips" onChange={e=>search(e.target.value)}/>
  <select aria-label="Departure status" value={stage} onChange={e=>filter(e.target.value)}><option value="">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="historical">History</option></select>
- {["List","Calendar","Timeline"].map((v,i)=>{const Icon=[List,CalendarDays,GanttChart][i];return <Button key={v} variant={view===v?"default":"outline"} onClick={()=>setView(v)}><Icon/>{v}</Button>})}
+ {["List","Calendar","Timeline"].map((v,i)=>{const Icon=[List,CalendarDays,GanttChart][i];return <Button key={v} aria-pressed={view===v} variant={view===v?"default":"outline"} onClick={()=>setView(v)}><Icon/>{v}</Button>})}
  </div>
- <div className="trip-controls"><select value="" aria-label="Manage a trip" onChange={e=>show(e.target.value)}><option value="" disabled>Manage trip or add date…</option>{trips.map(t=><option key={t.slug} value={t.slug}>{t.title}{t.join?"":" · Other"}</option>)}</select><small>{items.length} departures</small></div>
+
  {view==="Calendar"?<>
  <div className="trip-controls"><Button variant="outline" aria-label="Previous month" onClick={()=>step(-1)}><ChevronLeft/></Button><strong>{first.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</strong><Button variant="outline" aria-label="Next month" onClick={()=>step(1)}><ChevronRight/></Button><Button variant="ghost" onClick={()=>setMonth(today.slice(0,7))}>Today</Button></div>
- <div className="trip-grid">{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(w=><strong key={w}>{w}</strong>)}{Array.from({length:days},(_,i)=>{const day=month+"-"+String(i+1).padStart(2,"0");return <div key={day} style={{gridColumnStart:i===0?first.getUTCDay()+1:undefined}}><strong>{i+1}</strong>{events.filter(e=>e.when===day).map(e=>card(e.d,e.label))}</div>})}</div></>:view==="Timeline"?events.map(e=>card(e.d,format(e.when)+" · "+e.label)):items.map(d=>card(d,format(d.date)+" · Closes "+format(d.deadline)))}
- {!items.length&&<p>No matching departures.</p>}
+ {items.length>0&&!events.some(e=>e.when.startsWith(month))&&<p role="status">No departures or deadlines this month.</p>}<div className="trip-grid">{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(w=><strong key={w}>{w}</strong>)}{Array.from({length:days},(_,i)=>{const day=month+"-"+String(i+1).padStart(2,"0");return <div key={day} style={{gridColumnStart:i===0?first.getUTCDay()+1:undefined}}><strong>{i+1}</strong>{events.filter(e=>e.when===day).map(e=>card(e.d,e.label))}</div>})}</div></>:view==="Timeline"?events.map(e=>card(e.d,format(e.when)+" · "+e.label)):[...items].sort((a,b)=>Number(a.date<today)-Number(b.date<today)||(a.date<today?b.date.localeCompare(a.date):a.date.localeCompare(b.date))).map(d=>card(d,format(d.date)))}
+ {!items.length&&<p className="sales-empty">No matching departures. <Button variant="ghost" onClick={()=>{filter("");search("")}}>Clear filters</Button></p>}
  {chosen&&<Frame title={chosen.title} detail={selected?format(selected):"Trip settings"} close={close}><div className="trip-scroll"><TripOperations sales slug={chosen.slug} title={chosen.title} focusDate={selected} onRefresh={next=>setRows(old=>[...old.filter(d=>d.slug!==chosen.slug),...next.map(d=>({slug:chosen.slug,date:d.date,deadline:d.deadline,stage:d.stage,decision:d.goStatus}))].sort((a,b)=>a.date.localeCompare(b.date)))}/></div></Frame>}
  </div>
 }

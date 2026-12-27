@@ -20,6 +20,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
     }>(),
     [message, msg] = useState(""),
     [busy, setBusy] = useState(false);
+  const [query,search]=useState("");
   const turn = useRef(0);
   // Only the newest reply is used, and a failed refresh keeps the rows already on screen.
   async function load(page=data?.page||0) {
@@ -39,19 +40,23 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
     if(!data) void load();
     return ()=>document.removeEventListener("visibilitychange",update);
   }, [data?.page]);
-  if (!data) return message ? <p>{message}</p> : null;
+  if (!data) return message ? <p role="alert">{message}</p> : <p role="status">Loading requests…</p>;
+  const matches=(l:Lead)=>[l.name,l.email,l.title,l.day,l.phone].join(" ").toLowerCase().includes(query.trim().toLowerCase());
   return (
     <details open={expanded} className="panel web-inbox" style={{ padding: 16 }}>
       <summary style={{ cursor: "pointer" }}>
         Website requests · {data.fresh} new
-      </summary><a className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" href="/programs">Tour programs</a><a className="rounded-lg border px-3 py-2 text-sm" href="/programs/departures">Join tour departures</a>
-      <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button>
+      </summary>
+      <div className="quote-tools">
+      <input type="search" aria-label="Search requests on this page" placeholder="Search this page by customer, trip or date" value={query} onChange={e=>search(e.target.value)}/>
+      <Button size="sm" variant="outline" disabled={busy} onClick={()=>{msg("");void load()}}>Refresh requests</Button></div>
+      {!!data.items.length&&!data.items.some(matches)&&<p className="sales-empty">No matches on this page. <Button variant="ghost" onClick={()=>search("")}>Clear search</Button></p>
       {!data.items.length && <p>No website requests yet.</p>}
       <p role="status">{message}</p>
       {data.items.map((l) => (
-        <details data-request key={l.id + "-" + l.revision} style={{ padding: 12 }}>
+        <details data-request hidden={!matches(l)} key={l.id + "-" + l.revision} style={{ padding: 12 }}>
           <summary>
-            <WebsiteSource label={l.share?"Website · Proposal shared":"Website · No shared proposal"}/> {l.day} · {l.name} · {l.title} ·{" "}
+            <WebsiteSource label={l.share?"Website · Proposal shared":"Website · No shared proposal"}/><span className="quote-person"><strong>{l.name}</strong><small>{l.title}</small></span><time>{/^\d{4}-\d{2}-\d{2}$/.test(l.day)?new Date(l.day+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):l.day}</time><span className="sales-state">
             {l.kind.startsWith("cancelled-")
               ? "Cancelled by customer"
               : l.confirmed
@@ -60,7 +65,7 @@ export default function WebsiteRequests({ refresh, expanded=false }: { refresh: 
                 ? "Shared"
                 : l.booking
                   ? "Taken"
-                  : "New"}
+                  : "New"}</span>
           </summary>
           <p>
             {l.email} · {l.phone} · {l.guests} travellers · {l.kind.replace("cancelled-", "")==="individual"?"Standard · Check availability":l.kind.replace("cancelled-", "")}{" "}

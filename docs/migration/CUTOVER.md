@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Sales workspace
+
+Shared headings and filters across Sales. List departures prioritize upcoming dates. Quotation search applies to the loaded page. Previous Worker 9b33f7e7-9053-42d9-a672-a1bf978bd482.
+
 ## Program partners
 
 Owner-only reseller directory, renewal, portal link, pending booking counts and searchable program access. Existing grants and channel rules remain authoritative. Previous Worker e420f36c-2c59-4a7e-80ce-498f4c4f12a5.
