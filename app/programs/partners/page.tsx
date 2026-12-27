@@ -1,5 +1,7 @@
+import "./directory.css";
+import { Directory } from "./directory";
 import "../program-design.css";
-import {catalog,update,saveProfile} from "./access";
+import { catalog, update, saveProfile } from "./access";
 import Link from "next/link";
 import { Selection } from "./selection";
 import {
@@ -41,8 +43,12 @@ async function verify(f: FormData) {
       Math.round(Number(f.get("amount")) * 100),
     ))
   )
-    redirect("/programs/partners?error=verify");
-  redirect("/programs/partners");
+    redirect("/programs/partners?error=verify#hotel-sales");
+  redirect(
+    f.get("name")
+      ? "/programs/partners?saved=reseller"
+      : "/programs/partners#hotel-sales",
+  );
 }
 async function manage(f: FormData) {
   "use server";
@@ -68,7 +74,7 @@ async function manage(f: FormData) {
       .bind(email, type, expires)
       .run();
   else throw Error("Check expiry");
-  redirect("/programs/partners");
+  redirect("/programs/partners?saved=reseller");
 }
 export default async function Partners({
   searchParams,
@@ -81,7 +87,7 @@ export default async function Partners({
   }>;
 }) {
   const a = await access();
-  const { view, saved, program } = await searchParams,
+  const { view, saved, program, error } = await searchParams,
     affiliates = view === "affiliates";
   const options = view === "access" ? await catalog() : null,
     allowed = options ? await rules() : null;
@@ -106,17 +112,27 @@ export default async function Partners({
       : [];
   return (
     <Home initialPage="Tour Programs">
-      <section className="mx-auto max-w-6xl space-y-5 p-4">
-        <Link prefetch={false} href="/programs">← Programs</Link>
-        <h1 className="text-2xl font-semibold">Partners</h1>
-        <nav className="flex flex-wrap gap-2">
+      <section className="mx-auto w-full max-w-7xl min-w-0 space-y-4 p-4">
+        <Link prefetch={false} href="/programs">
+          ← Programs
+        </Link>
+        <h1 className="text-2xl font-semibold">Program partners</h1>
+        <nav
+          aria-label="Partner management"
+          className="flex flex-wrap gap-1 rounded-xl border bg-muted p-1 text-sm font-medium"
+        >
           {["Resellers", "Affiliates", "Program access"].map((label, i) => (
-            <Link prefetch={false} scroll={false}
+            <Link
+              prefetch={false}
+              scroll={false}
               key={label}
+              aria-current={
+                (options ? 2 : affiliates ? 1 : 0) === i ? "page" : undefined
+              }
               className={
-                "rounded-lg px-4 py-2 " +
+                "rounded-lg px-3 py-2 " +
                 ((options ? 2 : affiliates ? 1 : 0) === i
-                  ? "bg-blue-600 text-white"
+                  ? "bg-background text-foreground shadow-sm"
                   : "bg-muted")
               }
               href={
@@ -133,17 +149,22 @@ export default async function Partners({
         </nav>
         {options && allowed && selected ? (
           <article className="rounded-xl border p-5">
-            <form className="flex flex-wrap gap-3">
+            <form key={selected.slug} className="flex flex-wrap gap-3">
               <input type="hidden" name="view" value="access" />
               <select
-                className="min-w-0 max-w-full rounded-lg border bg-background p-2"
+                className="flex-auto min-w-0 max-w-full rounded-lg border bg-background p-2"
                 aria-label="Program"
                 name="program"
                 defaultValue={selected.slug}
               >
                 {options.items.map((i) => (
                   <option key={i.slug} value={i.slug}>
-                    {i.title} · {i.slug}
+                    {i.title} · {i.slug} ·{" "}
+                    {allowed.has(i.slug)
+                      ? allowed.get(i.slug)?.length
+                        ? "Selected partners"
+                        : "Direct only"
+                      : "All approved"}
                   </option>
                 ))}
               </select>
@@ -156,7 +177,8 @@ export default async function Partners({
             >
               <h2 className="mb-3 text-lg">{selected.title}</h2>
               <input type="hidden" name="slug" value={selected.slug} />
-              <Selection saveProfile={saveProfile}
+              <Selection
+                saveProfile={saveProfile}
                 people={options.people}
                 saved={allowed.get(selected.slug)}
               />
@@ -166,6 +188,8 @@ export default async function Partners({
               )}
             </form>
           </article>
+        ) : options ? (
+          <p>No programs available.</p>
         ) : affiliates ? (
           <div className="cm pr">
             <a href="https://www2.localalike.com/my-trips?view=affiliate">
@@ -177,10 +201,35 @@ export default async function Partners({
           <>
             {a.owner && (
               <>
-                <h2 className="font-semibold">
-                  Hotel bookings · {sales.length}
+                {saved === "reseller" && <p role="status">Reseller updated.</p>}
+                <Directory
+                  today={dateTH()}
+                  manage={manage}
+                  verify={verify}
+                  grants={grants.map((g) => ({
+                    ...g,
+                    pending: sales.filter(
+                      (o) => o.email === g.email && !o.receipt,
+                    ).length,
+                  }))}
+                />
+                <h2
+                  id="hotel-sales"
+                  className="scroll-mt-20 border-t pt-4 font-semibold"
+                >
+                  Hotel bookings · {sales.filter((o) => !o.receipt).length}{" "}
+                  pending
                 </h2>
-                {(await searchParams).error && (
+                {!sales.length && (
+                  <p className="text-sm text-muted-foreground">
+                    Hotel bookings will appear here for availability and payment
+                    checks.
+                  </p>
+                )}
+                {sales.length === 200 && (
+                  <small>Showing up to 200 bookings, pending first.</small>
+                )}
+                {error && (
                   <p role="alert">
                     Check the receipt, amount and booking status.
                   </p>
@@ -232,74 +281,6 @@ export default async function Partners({
                     )}
                   </article>
                 ))}
-                <details open id="partners" className="rounded-xl border p-4">
-                  <summary className="cursor-pointer">
-                    Reseller access · {grants.length}
-                  </summary>
-                  <p className="my-3">
-                    Hotels and travel partners sign in with an approved Google
-                    account to see net prices.
-                  </p>
-                  <input
-                    aria-label="Share link"
-                    readOnly
-                    className="w-full bg-transparent"
-                    value="https://office.localalike.com/partner-rates"
-                  />
-                  {grants.map((g) => (
-                    <form
-                      action={verify}
-                      key={g.email}
-                      className="my-3 flex flex-wrap items-center gap-2"
-                    >
-                      {g.email}
-                      <input type="hidden" name="email" value={g.email} />
-                      <input
-                        className="rounded border p-2"
-                        name="name"
-                        required
-                        defaultValue={g.name || ""}
-                        placeholder="Guest-facing hotel name"
-                      />
-                      <Button>Save name</Button>
-                    </form>
-                  ))}
-                  {grants.map((g) => (
-                    <form
-                      className="flex flex-wrap items-center gap-2"
-                      action={manage}
-                      key={g.email}
-                    >
-                      <input type="hidden" name="email" value={g.email} />
-                      {g.email} · {g.audience} · {g.expires}
-                      <Button variant="outline" name="type" value="Remove">
-                        Revoke
-                      </Button>
-                    </form>
-                  ))}
-                  <form action={manage} className="mt-3 flex flex-wrap gap-3">
-                    <input
-                      className="rounded border bg-transparent p-2"
-                      type="email"
-                      name="email"
-                      required
-                      placeholder="Partner email"
-                    />
-                    <select name="type" aria-label="Account type">
-                      <option>Hotel</option>
-                      <option>Partner</option>
-                    </select>
-                    <input
-                      type="date"
-                      aria-label="Access until"
-                      name="expires"
-                      min={dateTH()}
-                      max="2027-10-31"
-                      required
-                    />
-                    <Button>Grant access</Button>
-                  </form>
-                </details>
               </>
             )}
           </>

@@ -265,8 +265,8 @@ export default async function Library({
         </p>
       )}
       {params.saved && <p>Saved · Published changes sync automatically.</p>}
-{a.owner&&<Link prefetch={false} className="inline-block font-medium text-blue-600" href="/programs/partners">Manage partners →</Link>}
-      <Catalog rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
+
+      <Catalog partners={a.owner} rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
       {(trip||fresh)&&<ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
         title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}
         sales={a.sales} promos={a.promos} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}

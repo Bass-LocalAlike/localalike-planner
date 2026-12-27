@@ -1,0 +1,75 @@
+.partner-book {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.partner-book :is(input, select),
+.partner-search {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--background);
+  min-height: 38px;
+  padding: 7px 12px;
+  max-width: 100%;
+  font-size: 14px;
+}
+.partner-book select {
+  padding-right: 36px;
+}
+.partner-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 1fr 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.partner-entry small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.partner-entry details {
+  display: contents;
+}
+.partner-entry details:not([open]) > .partner-edit {
+  display: none;
+}
+.partner-edit {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.partner-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  min-width: 0;
+}
+.partner-book summary + form {
+  margin-top: 14px;
+}
+.partner-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .partner-entry {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .partner-entry > div:first-child {
+    grid-column: 1/-1;
+  }
+  .partner-fields,
+  .partner-fields label {
+    width: 100%;
+  }
+}

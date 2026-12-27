@@ -2,7 +2,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { MapPin } from "lucide-react";
+import Link from "next/link";
+import { Users, MapPin } from "lucide-react";
 import { useSalesFilter } from "../sales/workspace-nav";
 export type Offer = {
   slug: string;
@@ -37,12 +38,12 @@ const empty: Filters = {
 export function Catalog({
   rows,
   account,
-  create,
+  partners,create,
   initial,
 }: {
   rows: Offer[][];
   account: string;
-  create: boolean;
+  partners?:boolean; create: boolean;
   initial: Partial<Filters> & { page?: string };
 }) {
   const router = useRouter(),
@@ -115,13 +116,14 @@ export function Catalog({
   const offers = rows.flat();
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto text-lg font-semibold">
           Programs{" "}
           <small className="text-muted-foreground" role="status">
             {pending ? "Opening program…" : `${matches.length} of ${rows.length}`}
           </small>
         </h2>
+        {partners&&<Link prefetch={false} href="/programs/partners" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"><Users size={16}/>Manage partners</Link>}
         {create && (
           <Button disabled={pending} onClick={() => open()}>
             + New program

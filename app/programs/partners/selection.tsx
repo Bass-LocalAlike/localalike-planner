@@ -38,6 +38,8 @@ export function Selection({
   saved?: string[];
 }) {
   const [all, setAll] = useState(saved === undefined);
+  const [query,search]=useState("");
+  const matches=(p:Person)=>[p.organization,p.contact,p.email,p.label,p.phone].join(" ").toLowerCase().includes(query.trim().toLowerCase());
   return (
     <fieldset className="space-y-2 py-3">
       <legend className="font-semibold">Allowed partners</legend>
@@ -50,7 +52,9 @@ export function Selection({
         />
         Select all · including future approved accounts
       </label>
-      {people.map(p=><Partner key={p.id} person={p} all={all} checked={saved?.includes(p.id)??true} save={saveProfile}/>)}
+      <input type="search" className="w-full rounded-lg border bg-background p-2" placeholder="Search organization, contact or email" aria-label="Search approved partners" value={query} onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault()}}/>
+      <small role="status">{people.filter(matches).length} of {people.length} approved accounts · {all?"All approved accounts have access":"Filtering keeps selections outside the results"}</small>
+      {people.map(p=><div key={p.id} hidden={!matches(p)}><Partner person={p} all={all} checked={saved?.includes(p.id)??true} save={saveProfile}/></div>)}
       {!all && (
         <small>
           Leave everyone unchecked to restrict this program to direct sales.
