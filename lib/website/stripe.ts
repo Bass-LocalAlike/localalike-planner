@@ -39,7 +39,7 @@ export async function paymentMethods(key: string): Promise<string[] | null> {
   } catch { return null; }
 }
 
-export type CheckoutInput = { orderId: string; attempt?: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string };
+export type CheckoutInput = { orderId: string; attempt?: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string; note?: string };
 /** How long a payment page stays open. Stripe allows no less than 30 minutes; an unpaid booking holds its seats until then. */
 export const PAGE_MINUTES = 35;
 /**
@@ -66,6 +66,8 @@ export function checkoutParams(input: CheckoutInput) {
   params.set("line_items[0][price_data][unit_amount]", String(input.unitAmount));
   params.set("line_items[0][price_data][product_data][name]", input.name.slice(0, 250));
   if (input.description) params.set("line_items[0][price_data][product_data][description]", input.description.slice(0, 500));
+  // Shown by the pay button: a website booking must be paid within 10 minutes (lib/website/payment-window.ts).
+  if (input.note) params.set("custom_text[submit][message]", input.note.slice(0, 1200));
   return params;
 }
 export async function createCheckoutSession(input: CheckoutInput, key: string): Promise<{ id: string; url: string }> {

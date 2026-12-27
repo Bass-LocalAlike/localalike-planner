@@ -15,6 +15,7 @@ import {credit} from "../promotions/channels";
 import { TRAVELLERS } from "./traveller-form";
 import { seatCheck, seatLimit } from "../projects/trip-live-seats";
 import { formSource, attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
+import { PAY_WINDOW_NOTE } from "./payment-window";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
 // customer is at Google. It is only a choice: the price always comes from the stored trip.
@@ -126,7 +127,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     try {
       if (priced && discount) await holdBooking(sub, id, usesOf(priced));
       const description = [quote.optionLabel, quote.travelDate, discount ? `Discount ฿${(discount / 100).toLocaleString("en-US")}` : "", `Booking ${id}`].filter(Boolean).join(" · ");
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description, unitAmount: discount || trip.group ? amount : quote.unitAmount, quantity: discount || trip.group || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
+      const session = await createCheckoutSession({ note: PAY_WINDOW_NOTE, orderId: id, name: trip.title, description, unitAmount: discount || trip.group ? amount : quote.unitAmount, quantity: discount || trip.group || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       // A visitor who came through an affiliate link: the booking is credited to that affiliate. Never blocks paying.
       await credit(request,id,trip.slug,amount,sub||await travellerSub(profile).catch(()=>""),account?.email||"").catch(()=>console.error("Channel credit failed",id));

@@ -11,6 +11,17 @@ export async function verifyScheduler(request:Request,body:string,secret:string)
  return crypto.subtle.verify('HMAC',key,Uint8Array.from(sig.match(/../g)!,v=>parseInt(v,16)),new TextEncoder().encode(timestamp+'.'+body));
 }
 
+/** A key of its own for the minute-by-minute close of unpaid website bookings, derived from the shared Worker secret:
+ * a publishing or sync signature never authorizes it, nor the reverse. Empty when the shared secret is not set. */
+export async function paymentExpiryKey(env:{PLANNER_PUBLISH_SIGNING_KEY?:string}){
+ const shared=env.PLANNER_PUBLISH_SIGNING_KEY||'';
+ if(shared.length<32)return '';
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(shared),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const scoped=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('planner.localalike.com/payment-expiry/v1'));
+ return [...new Uint8Array(scoped)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+export const PAYMENT_EXPIRY_BODY='payment-expiry:close-unpaid-bookings';
+
 /** Derive a separate hourly sync key from the shared Worker secret.
  * A signature for a publishing job must never authorize a sync or vice versa.
  * Installations without the shared key retain their existing sync-only secret. */
