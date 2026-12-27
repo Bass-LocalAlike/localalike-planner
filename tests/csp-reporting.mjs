@@ -13,6 +13,8 @@ assert.doesNotMatch(SITE_CONTENT_SECURITY_POLICY, /connect-src[^;]* https:;|medi
 assert.match(SITE_REPORT_ONLY_POLICY, /script-src 'self'; script-src-attr 'none';/);
 assert.doesNotMatch(SITE_REPORT_ONLY_POLICY, /script-src 'self' 'unsafe-inline'/);
 assert.doesNotMatch(SITE_REPORT_ONLY_POLICY, /report-uri/);
+assert.doesNotMatch(SITE_REPORT_ONLY_POLICY, /upgrade-insecure-requests/, "ignored (with a console error) in report-only");
+assert.match(SITE_CONTENT_SECURITY_POLICY, /upgrade-insecure-requests/);
 assert.match(SITE_REPORT_ONLY_POLICY, /report-to csp$/);
 const proxy = readFileSync("proxy.ts", "utf8");
 assert.match(proxy, /"Reporting-Endpoints":'csp="\/api\/site\/csp-report"'/);
