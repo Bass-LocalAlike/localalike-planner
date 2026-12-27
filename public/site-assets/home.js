@@ -41,23 +41,49 @@
 
   /* ---------- Sideways rows: an arrow each way while there is more that way ---------- */
   const rails = $$(".hp-rail").map((rail) => ({ row: $(".hp-row", rail), back: $(".hp-go.is-back", rail), next: $(".hp-go:not(.is-back)", rail) }));
-  function syncRails() {
-    rails.forEach(({ row, back, next }) => { const spare = row.scrollWidth - row.clientWidth; back.hidden = spare < 8 || row.scrollLeft < 8; next.hidden = spare < 8 || row.scrollLeft > spare - 8; });
-  }
-  rails.forEach(({ row, back, next }) => {
-    const go = (way) => { const item = row.querySelector("li:not([hidden])"), gap = parseFloat(getComputedStyle(row).columnGap) || 16, pad = parseFloat(getComputedStyle(row).paddingLeft) || 0, each = item ? item.offsetWidth + gap : row.clientWidth; row.scrollBy({ left: way * Math.max(each, Math.floor((row.clientWidth - pad * 2 + gap) / each) * each), behavior: calm.matches ? "auto" : "smooth" }); };
+  function syncRails() { rails.forEach(rail => rail.sync()); }
+  rails.forEach(rail => {
+    const { row, back, next } = rail;
+    const counter = document.createElement("span");
+    counter.className = "hp-position";
+    if (row.classList.contains("hp-cards")) row.after(counter);
+    const direction = getComputedStyle(row).direction === "rtl" ? -1 : 1;
+    const step = () => (row.querySelector("li:not([hidden])")?.offsetWidth || row.clientWidth) + (parseFloat(getComputedStyle(row).columnGap) || 16);
+    rail.sync = () => {
+      if (!row.clientWidth) return;
+      const spare = row.scrollWidth - row.clientWidth, left = Math.abs(row.scrollLeft);
+      const single = phone.matches && counter.isConnected && spare >= 8;
+      back.hidden = next.hidden = spare < 8;
+      if (!single) {
+        back.hidden ||= left < 8;
+        next.hidden ||= left > spare - 8;
+      }
+      back.disabled = left < 8;
+      next.disabled = left > spare - 8;
+      counter.hidden = !single;
+      if (single) {
+        const count = $$("li:not([hidden])", row).length;
+        const value = Math.min(count, Math.round(left / step()) + 1) + " / " + count;
+        if (counter.textContent !== value) counter.textContent = value;
+      }
+    };
+    const go = way => {
+      const each = step(), pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+      const per = Math.max(1, Math.floor((row.clientWidth - pad * 2 + (parseFloat(getComputedStyle(row).columnGap) || 16)) / each));
+      row.scrollBy({ left: direction * way * each * per, behavior: calm.matches ? "auto" : "smooth" });
+    };
     back.addEventListener("click", () => go(-1)); next.addEventListener("click", () => go(1));
-    row.addEventListener("scroll", syncRails, { passive: true });
+    row.addEventListener("scroll", rail.sync, { passive: true });
   });
   addEventListener("resize", syncRails); addEventListener("load", syncRails); syncRails();
 
   /* ---------- Choosing a kind of experience, and a province ---------- */
-  const cards = $(".hp-cards"), tabs = $$(".hp-tab");
+  const cards = $(".hp-exp .hp-cards"), tabs = $$(".hp-tab");
   let chosen = false; // the visitor pressed a province since the last tab
   const items = cards ? $$("li", cards) : [];
   const number = () => items.filter((li) => !li.hidden).forEach((li, i) => li.style.setProperty("--i", Math.min(i, 6)));
   // The row keeps the height of its tallest card whichever kind is chosen, so nothing on the screen moves.
-  const lockCards = () => { if (!cards) return; const off = items.filter((li) => li.hidden); cards.style.minHeight = ""; off.forEach((li) => { li.hidden = false; }); const h = cards.offsetHeight; off.forEach((li) => { li.hidden = true; }); cards.style.minHeight = h + "px"; };
+  const lockCards = () => { if (!cards || phone.matches) return; const off = items.filter((li) => li.hidden); cards.style.minHeight = ""; off.forEach((li) => { li.hidden = false; }); const h = cards.offsetHeight; off.forEach((li) => { li.hidden = true; }); cards.style.minHeight = h + "px"; };
   const replay = () => { cards.classList.add("is-wait"); void cards.offsetWidth; cards.classList.remove("is-wait"); };
   tabs.forEach((tab) => {
     const pick = () => {
@@ -78,6 +104,9 @@
     if (!provinces.has(id)) return;
     for (const [key, a] of provinces) { a.classList.toggle("is-on", key === id); if (key === id) { a.setAttribute("aria-current", "true"); a.parentNode.append(a); } else a.removeAttribute("aria-current"); }
     lists.forEach((l) => { l.hidden = l.dataset.list !== id; });
+    const selected = $(".hp-prov:not([hidden]) .hp-row");
+    if (selected && phone.matches) selected.scrollLeft = 0;
+    syncRails();
     $$("[data-all]").forEach((a) => { a.hidden = a.dataset.all !== id; });
     picks.forEach((a) => { if (a.dataset.pick === id) { a.setAttribute("aria-current", "true"); $(".prov-pick-name").textContent = $("span", a).textContent; } else a.removeAttribute("aria-current"); });
   };

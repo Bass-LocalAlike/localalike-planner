@@ -1,7 +1,7 @@
 // The new home page: one story told by scrolling. The page is complete without scripts;
 // home.js adds the movement, and only for visitors who have not asked for less of it.
 import { HERO_PHOTOS, IMPACTS, SERVICES, type Review } from "./home-content";
-import { attractionCover, attractionRow, placeCount, provincePicker, tripRow } from "./attraction-pages";
+import { attractionCard, attractionCover, attractionRow, placeCount, provincePicker, tripRow } from "./attraction-pages";
 import { PROVINCES, placesByProvince, provinceOf, type Place } from "./map";
 import { optionDate, topicOf, type Post, type Trip } from "./model";
 import { activitiesOf, offered } from "./search";
@@ -52,18 +52,18 @@ function destinations(ctx: RenderContext) {
   if (!open.length) return "";
   const first = [...open].sort((a, b) => groups.get(b.id)!.trips.length - groups.get(a.id)!.trips.length)[0], fallback = HERO_PHOTOS;
   const name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en), to = (id: string) => link(ctx, "/map?province=" + id);
-  // An attraction always has a place in the short list, also where there are many trips.
-  // Keep one attraction in the desktop preview. Phone visitors can browse the full list.
   const rows = ({ trips, attractions }: Place) => {
-    const split = SHOWN - Math.min(attractions.length, 1);
-    const items = [...trips.slice(0, split).map(t => tripRow(ctx, t)), ...attractions.map(a => attractionRow(ctx, a)), ...trips.slice(split).map(t => tripRow(ctx, t))];
-    return items.map((item, i) => i < SHOWN ? item : item.replace("<li>", '<li class="hp-extra">')).join("");
+    const preview = [...trips.slice(0, SHOWN - Math.min(attractions.length, 1)).map(t => tripRow(ctx, t)),
+      ...attractions.slice(0, SHOWN).map(a => attractionRow(ctx, a))].slice(0, SHOWN);
+    const cards = [...trips.map(t => tripCard(ctx, t)), ...attractions.map(a => `<div class="trip-tile">${attractionCard(ctx, a)}</div>`)];
+    return `<ul class="map-trips">${preview.join("")}</ul>
+      <div class="hp-rail hp-destination-cards"><ul class="hp-row hp-cards">${cards.map(card => `<li>${card}</li>`).join("")}</ul>${railArrows()}</div>`;
   };
   const photoOf = ({ trips, attractions }: Place) => trips.map(cover).find(Boolean) || attractions.map(attractionCover).find(Boolean);
   // The province name is also a menu. Without scripts each choice opens that province on the map page.
   const picker = provincePicker(ctx, groups, first, to, open.map((p) => `<a class="hp-prov-all" data-all="${p.id}" href="${to(p.id)}"${p === first ? "" : " hidden"}>${placeCount(ctx, groups.get(p.id)!)} ${icon("arrow")}</a>`).join(""));
   return `<div class="hp-layer hp-map"><span id="places" class="hp-mark"></span><div class="hp-wrap hp-map-grid"><div class="map-art">${provinceArt(ctx, groups, first, to).main}</div>
-<div class="hp-map-side"><h2>Explore by destination</h2>${picker}<div class="hp-provs">${open.map((p, i) => `<div class="hp-prov" role="group" aria-label="${esc(name(p))}" data-list="${p.id}" data-photo="${esc(imageCopy(photoOf(groups.get(p.id)!) || fallback[i % fallback.length], 750))}"${p === first ? "" : " hidden"}><ul class="map-trips">${rows(groups.get(p.id)!)}</ul></div>`).join("")}</div>${MAP_CREDIT}</div></div></div>`;
+<div class="hp-map-side"><h2>Explore by destination</h2>${picker}<div class="hp-provs">${open.map((p, i) => `<div class="hp-prov" role="group" aria-label="${esc(name(p))}" data-list="${p.id}" data-photo="${esc(imageCopy(photoOf(groups.get(p.id)!) || fallback[i % fallback.length], 750))}"${p === first ? "" : " hidden"}>${rows(groups.get(p.id)!)}</div>`).join("")}</div>${MAP_CREDIT}</div></div></div>`;
 }
 
 function services(ctx: RenderContext) {
@@ -123,7 +123,7 @@ function contact(ctx: RenderContext) {
 const dock = (ctx: RenderContext) => `<div class="hp-dock"><a class="hp-dock-bar" href="${link(ctx, "/trips")}" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hp-search"><span class="hp-dock-part">${icon("pin")}What or where</span><span class="hp-dock-part is-wide">${icon("compass")}Region</span><span class="hp-dock-part is-wide">${icon("calendar")}Travel date</span><span class="hp-dock-go">${icon("search")}<span>Find experiences</span></span></a></div>
 <div id="hp-search" class="hp-search" role="dialog" aria-modal="true" aria-label="Find experiences" hidden><button type="button" class="hp-search-close" aria-label="Close">${icon("close")}</button><div class="hp-search-in"><h2>Where do you want to go?</h2>${finder(ctx)}<p>Suggested activities</p><div class="hp-search-acts">${offered(ctx.site.trips).slice(0, 10).map((a) => `<a href="${link(ctx, "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))}">${esc(a.names[ctx.lang || "en"])}</a>`).join("")}</div></div></div>`;
 
-export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}-phone2"><script>${RING_WAIT}</script><div class="hp">${hero(ctx)}
+export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}-phone3"><script>${RING_WAIT}</script><div class="hp">${hero(ctx)}
 <section class="hp-ab" data-stage="ab"><div class="hp-pin">${experiences(ctx)}${destinations(ctx)}<canvas class="hp-morph" aria-hidden="true"></canvas></div></section>
 <section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx)}</div></section>
-${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}-phone2" defer></script>`;
+${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}-phone3" defer></script>`;
