@@ -6877,7 +6877,7 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
     width: 44px; height: 44px; min-height: 44px; padding: 0;
     border-radius: 50%; background: white; color: var(--ink); border: 1px solid #1a1a1a25;
   }
-  .mast-right .chat-open .ico { width: 21px; height: 21px; }
+  .mast-right .chat-open .ico { display: block; width: 21px; height: 21px; }
   body:has(.phone-tabs) .chat-open span, .mast-right .acct { display: none; }
   .trip-tile {
     display: flex; position: relative; width: 100%; min-width: 0;
@@ -6903,7 +6903,7 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
     box-shadow: 0 2px 8px #0001;
   }
   .trip-tile .save-trip { position: absolute; top: 10px; inset-inline-end: 10px; }
-  .trip-head .save-trip { float: inline-end; margin-inline-start: 8px; }
+  .trip-head .save-trip { scroll-margin-bottom: calc(var(--tabs-height) + 70px); float: inline-end; margin-inline-start: 8px; }
   .save-trip .ico { width: 22px; height: 22px; }
   .save-trip[aria-pressed="true"] .ico { fill: #f07b64; stroke: #a03925; }
 }
