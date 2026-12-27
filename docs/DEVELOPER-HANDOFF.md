@@ -35,13 +35,23 @@ Live since 27 December 2026, 14:12 UTC: PR #677, source `8ddc10b3`, Worker `loca
 - `npm audit`: 33 findings (2 critical, 8 high) to 21 (none critical or high). The rest are in build tools.
 - `scripts/build-cloudflare.mjs` finds the HTTP parser without relying on the bundler's one-letter names, and still stops if there is not exactly one. Miniflare 5 takes the older options through `convertV4MiniflareOptions` (`tests/meta-worker-runtime.cjs`).
 
+## Unpaid website bookings are cancelled after ten minutes · 27 December 2026
+
+Not live until recorded in `docs/migration/CUTOVER.md`. Two Workers change: release `localalike-planner-web` first, then the scheduler (`npx wrangler deploy --config cloudflare/wrangler.database-bridge.jsonc`). No new secret, variable, table or cron.
+
+- **Rule** (`lib/website/unpaid-rule.ts`): a booking made on the website and not paid ten minutes after it was made is cancelled (`payment='expired'`, `handling='cancelled'`, `handled_by='Automatic: not paid in time'`). Its seats, coupon and points go back and traveller details are deleted. `cancelLate` (`lib/website/unpaid.ts`) closes the page at Stripe first; if the customer has finished paying it waits for the webhook. A payment that still arrives goes to review.
+- **Who asks:** the scheduler Worker, every minute and only when something is late (`cloudflare/unpaid-orders-scheduler.ts` → signed `POST /api/internal/unpaid-orders`); My trips, for that visitor; and paying again. `replaceSession` refuses a late booking in its own UPDATE.
+- **Left open:** any booking with `handled_by` set, so those the team recorded, gave a payment link for, or changed the follow-up of. The team cancels them.
+- **Approved requests:** the request keeps its confirmation and price and loses the cancelled booking (`order_id=''`), so the customer can press Pay again, which makes a new booking.
+- **First run:** older unpaid website bookings are cancelled too, ten a minute. Sales Performance does not count these as lost sales.
+
 ## Security review: ten access and booking fixes · 27 December 2026
 
 Live since 27 December 2026, 13:36 UTC: PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100%. Rollback: `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`. Version `82aa7667-3d92-4289-92d8-b8b46b7f2cab` (PR #673) replaced it at 13:39 UTC and keeps these fixes; roll that one back to `86fc76b6`, because `346fe5cb` does not have them. One new table (`website_pay_devices`, created on first use); no other storage change, no new secret or variable.
 
 - **Payment links:** pressing Pay no longer opens the booking to that device. `payWithLink` notes the device with its Stripe session (`rememberPayer`), and `applyPaymentEvent` ties the booking to it when that session is paid (`openForPayer`). Pressing Pay on a booking the team recorded also removes devices the old rule had let in. Bookings already paid keep the devices they have.
 - **Paying again:** `lib/website/pay-seats.ts` checks the departure and the day's limit before a new payment page opens, and `replaceSession` enforces the limit in its own UPDATE. A failed or expired booking has given its seats back; one waiting for payment still holds them. The team's payment link ignores a closed departure but not a full one.
-- **Unpaid bookings:** payment pages close after 35 minutes (`PAGE_MINUTES`; Stripe allows no less than 30), one customer holds at most five unpaid bookings (`tooManyOpen`), the site-wide limit is 400 in ten minutes, and it no longer applies to bookings the team records.
+- **Unpaid bookings:** payment pages close after 35 minutes (`PAGE_MINUTES`; Stripe allows no less than 30; since then a website booking is cancelled, and its page closed, after ten), one customer holds at most five unpaid bookings (`tooManyOpen`), the site-wide limit is 400 in ten minutes, and it no longer applies to bookings the team records.
 - **Coupons:** `holdBooking` checks uses per customer, total uses and budget in the statement that writes the use, and gives the points back when it refuses.
 - **Rate limits** count an IPv6 visitor by /64 network (`lib/network-address.ts`).
 - **Project finance:** `revenueSources` holds every paid booking only for someone who can allocate receipts; others get the ones the Project already counts. Costs, payments and credits need the budget or expense view.

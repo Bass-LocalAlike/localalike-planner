@@ -39,8 +39,11 @@ export async function paymentMethods(key: string): Promise<string[] | null> {
   } catch { return null; }
 }
 
-export type CheckoutInput = { orderId: string; attempt?: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string };
-/** How long a payment page stays open. Stripe allows no less than 30 minutes; an unpaid booking holds its seats until then. */
+export type CheckoutInput = { orderId: string; attempt?: string; name: string; description: string; unitAmount: number; quantity: number; currency: string; email?: string; askPhone?: boolean; successUrl: string; cancelUrl: string; /** The booking is cancelled at this time (milliseconds) if it is not paid. */ payBy?: number };
+/**
+ * When Stripe closes a payment page by itself. It allows no less than 30 minutes, so the 10-minute limit of a website
+ * booking (unpaid-rule.ts) is ours: the page is closed early when the booking is cancelled.
+ */
 export const PAGE_MINUTES = 35;
 /**
  * Form body for POST /v1/checkout/sessions. Separate from the request so it can be tested.
@@ -52,6 +55,10 @@ export function checkoutParams(input: CheckoutInput) {
   const params = new URLSearchParams();
   params.set("mode", "payment");
   params.set("expires_at", String(Math.floor(Date.now() / 1000) + PAGE_MINUTES * 60));
+  if (input.payBy) {
+    const time = new Date(input.payBy + 7 * 3600_000).toISOString().slice(11, 16);
+    params.set("custom_text[submit][message]", `Please pay by ${time} (Thailand time). After that, this booking is cancelled. · กรุณาชำระเงินก่อนเวลา ${time} น. หลังจากนั้นการจองนี้จะถูกยกเลิก`);
+  }
   params.set("success_url", input.successUrl);
   params.set("cancel_url", input.cancelUrl);
   params.set("client_reference_id", input.orderId);

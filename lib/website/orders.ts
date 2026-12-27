@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError, type Quote } from "./model";
 import { confirmBooking, releaseBooking } from "../promotions/store";
+import { unpaidSince } from "./unpaid-rule";
 import { ensureAttributionColumn, readAttribution, storeAttribution, type Attribution } from "../performance/attribution";
 
 // Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
@@ -84,14 +85,15 @@ export async function attachSession(id: string, session: string) {
 }
 /**
  * A new payment page replaces the stored one, only if the booking is still unpaid and nothing changed since it was read.
+ * Never for a website booking past its time to pay (unpaid-rule.ts).
  * A failed or expired booking gave its seats back, so with `seats` it must still fit; one waiting for payment holds its own.
  */
 export async function replaceSession(id: string, previous: string, session: string, seats: { slug: string; date: string; max: number } | null = null) {
   const db = await database(), at = new Date().toISOString();
-  const update = "UPDATE website_orders SET stripe_session=?,payment='pending',updated_at=? WHERE id=? AND stripe_session=? AND payment IN ('pending','failed','expired') AND handling<>'cancelled'";
+  const update = "UPDATE website_orders SET stripe_session=?,payment='pending',updated_at=? WHERE id=? AND stripe_session=? AND payment IN ('pending','failed','expired') AND handling<>'cancelled' AND (handled_by<>'' OR created_at>?)", since = unpaidSince();
   const done = seats
-    ? await db.prepare(`${update} AND (payment='pending' OR (${held}) + max(0,quantity) <= ?)`).bind(session, at, id, previous, seats.slug, seats.date, seats.max).run()
-    : await db.prepare(update).bind(session, at, id, previous).run();
+    ? await db.prepare(`${update} AND (payment='pending' OR (${held}) + max(0,quantity) <= ?)`).bind(session, at, id, previous, since, seats.slug, seats.date, seats.max).run()
+    : await db.prepare(update).bind(session, at, id, previous, since).run();
   return done.meta.changes > 0;
 }
 export async function markCheckoutFailed(id: string) {

@@ -6,7 +6,8 @@ import {allowedTotal} from "./group-price";
 // to the phone that made it (as a website booking is): a link may be forwarded, and pressing Pay proves nothing.
 // After paying they land on traveller details, where they are asked to sign in with Google so the trip
 // moves into their account. A link stays the same until the booking is paid, so a QR code shown once keeps working;
-// the team can replace it, which closes the old one.
+// the team can replace it, which closes the old one. A booking with a link is the team's to follow up, so it is not
+// cancelled after ten minutes as other website bookings are (unpaid-rule.ts): `handled_by` says so.
 import { ContentError, bookableOptions, quoteBooking } from "./model";
 import { createOrder, listOrders, newOrderId, rememberPayer, replaceSession, validOrderId, validateCustomer, type Order } from "./orders";
 import { keyForSession, setupOf, stripeKeys } from "./payment-keys";
@@ -27,10 +28,14 @@ async function database() {
   ready ||= db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS website_pay_links (token TEXT PRIMARY KEY,order_id TEXT NOT NULL,created_at TEXT NOT NULL,created_by TEXT NOT NULL,closed_at TEXT NOT NULL DEFAULT '')"),
     db.prepare("CREATE INDEX IF NOT EXISTS web_pay_links_order ON website_pay_links(order_id,closed_at)"),
+    // Links made before that rule.
+    db.prepare("UPDATE website_orders SET handled_by=coalesce((SELECT created_by FROM website_pay_links l WHERE l.order_id=website_orders.id AND l.closed_at='' ORDER BY created_at DESC LIMIT 1),'') WHERE handled_by='' AND payment IN ('pending','failed','expired') AND id IN (SELECT order_id FROM website_pay_links WHERE closed_at='')"),
   ]).then(() => undefined).catch((error) => { ready = null; throw error; });
   await ready;
   return db;
 }
+
+export const payLinkTable = async () => void (await database());
 
 /** Why a booking cannot take a payment now, or "" when it can. The same rules as paying again from My trips. */
 export function notPayable(order: Pick<Order, "payment" | "handling" | "travelDate" | "amount">, today: string) {
@@ -104,6 +109,9 @@ export async function payLink(actor: string, orderId: unknown, fresh = false): P
   const reason = notPayable(order, dayToday());
   if (reason) throw new ContentError(reason, 409);
   const db = await database(), at = new Date().toISOString();
+  await db.prepare("UPDATE website_orders SET handled_by=? WHERE id=? AND handled_by='' AND handling<>'cancelled'").bind(actor, orderId).run();
+  // It may have been cancelled for not being paid a moment ago.
+  if ((await listOrders(1, orderId))[0]?.handling === "cancelled") throw new ContentError("This booking was cancelled.", 409);
   if (fresh) await db.prepare("UPDATE website_pay_links SET closed_at=? WHERE order_id=? AND closed_at=''").bind(at, orderId).run();
   else { const open = await currentPayLink(orderId); if (open) return open; }
   const token = newToken();

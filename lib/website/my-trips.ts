@@ -6,6 +6,7 @@ import type { pageWindow } from "../list-pager";
 import { canRemove, type Details, type TravellerTrip } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
 import { travellersOpen } from "./travellers";
+import { UNPAID_MINUTES } from "./unpaid-rule";
 
 /** The address people see. The proxy hands it to the route below; forms post to the route itself. */
 export const MY_TRIPS = "/my-trips";
@@ -30,6 +31,7 @@ export type MyTripsData = {
   /** Email of the Google account this device is signed in to. */
   account?: string;
 };
+const LATE: [en: string, th: string] = [`This booking was not paid within ${UNPAID_MINUTES} minutes, so it was cancelled. You can book again.`, `การจองนี้ไม่ได้ชำระเงินภายใน ${UNPAID_MINUTES} นาที จึงถูกยกเลิกแล้ว คุณจองใหม่ได้`];
 const NOTICES: Record<string, [en: string, th: string, bad?: boolean]> = {
   sent: ["Request sent. Our team will reply by email or phone.", "ส่งคำขอแล้ว ทีมงานจะติดต่อกลับทางอีเมลหรือโทรศัพท์"],
   cancelled: ["Booking cancelled. No payment was taken.", "ยกเลิกการจองแล้ว ไม่มีการเก็บเงิน"],
@@ -39,6 +41,7 @@ const NOTICES: Record<string, [en: string, th: string, bad?: boolean]> = {
   "pay-paid": ["This booking is already paid or its payment is being processed.", "การจองนี้ชำระเงินแล้วหรือกำลังดำเนินการชำระเงิน"],
   "pay-later": ["The payment page could not open just now. Please try again in a few minutes.", "ยังเปิดหน้าชำระเงินไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้งในอีกสักครู่", true],
   "pay-closed": ["This booking can no longer be paid online. Please contact our team.", "การจองนี้ชำระเงินออนไลน์ไม่ได้แล้ว กรุณาติดต่อทีมงาน", true],
+  "pay-late": [...LATE, true],
   "pay-missing": ["This booking cannot be paid here.", "ชำระเงินการจองนี้จากหน้านี้ไม่ได้", true],
   confirmed: ["Booking confirmed.", "ยืนยันการจองแล้ว"],
   saved: ["Your details are saved.", "บันทึกข้อมูลของคุณแล้ว"],
@@ -107,11 +110,11 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
   };
   /** Where a booking stands, in the customer's words. One source for the list, the full booking and Home. */
   function orderState(o: Extract<TravellerTrip, { source: "order" }>["order"]): [Step, Tone, string, number] {
-    const gone = o.travelDate < today();
+    const gone = o.travelDate < today(), limit = o.timed && !gone ? t(`Pay within ${UNPAID_MINUTES} minutes of booking, or this booking is cancelled.`, `กรุณาชำระเงินภายใน ${UNPAID_MINUTES} นาทีหลังจอง มิฉะนั้นการจองนี้จะถูกยกเลิก`) + "<br>" : "";
     return (
-        o.handling === "cancelled" ? [["Cancelled", "ยกเลิกแล้ว"], "off", "", 1]
-        : o.payment === "failed" || o.payment === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", gone ? t("No payment was taken for this booking.", "การจองนี้ยังไม่มีการตัดเงิน") : t("No payment was taken. You can pay again below.", "ยังไม่มีการตัดเงิน กดชำระเงินอีกครั้งได้ด้านล่าง"), 1]
-        : o.payment === "pending" ? [["Waiting for payment", "รอการชำระเงิน"], "wait", t("PromptPay and some banks can take a few minutes to confirm.", "พร้อมเพย์และบางธนาคารอาจใช้เวลาสักครู่ในการยืนยัน"), 1]
+        o.handling === "cancelled" ? [["Cancelled", "ยกเลิกแล้ว"], "off", o.late ? t(...LATE) : "", 1]
+        : o.payment === "failed" || o.payment === "expired" ? [["Not paid", "ไม่ได้ชำระเงิน"], "off", gone ? t("No payment was taken for this booking.", "การจองนี้ยังไม่มีการตัดเงิน") : limit + t("No payment was taken. You can pay again below.", "ยังไม่มีการตัดเงิน กดชำระเงินอีกครั้งได้ด้านล่าง"), 1]
+        : o.payment === "pending" ? [["Waiting for payment", "รอการชำระเงิน"], "wait", limit + t("PromptPay and some banks can take a few minutes to confirm.", "พร้อมเพย์และบางธนาคารอาจใช้เวลาสักครู่ในการยืนยัน"), 1]
         : o.payment === "review" ? [["Payment under review", "กำลังตรวจสอบการชำระเงิน"], "wait", t("Our team is checking this payment and will contact you.", "ทีมงานกำลังตรวจสอบการชำระเงินและจะติดต่อคุณ"), 1]
         : gone ? [["Travelled", "เดินทางแล้ว"], "good", "", 3]
         : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]

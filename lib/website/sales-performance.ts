@@ -2,6 +2,7 @@ import 'server-only';
 // Sales Performance on D1: paid website bookings, published proposals, sales targets and month-end pipeline snapshots.
 import {requests,today} from './requests';
 import {orderTable} from './orders';
+import {UNPAID_BY} from './unpaid-rule';
 import {performanceRows,performanceTables,pipelineSnapshot,parseTarget,type MonthSnapshot,type PerformanceOrder,type PerformanceRequest,type SalesTarget} from './sales-performance-model';
 
 const SCHEMA=[
@@ -12,9 +13,10 @@ const SCHEMA=[
 ];
 async function db(){const d=await requests();for(const s of SCHEMA)await d.prepare(s).run();return d;}
 
+// A checkout nobody paid was never a sale to lose, so one cancelled by the time limit is left out.
 const ORDERS=`SELECT o.id,o.payment,o.handling,o.trip_title,o.quantity,o.amount,o.currency,o.customer_name,o.paid_at,o.created_at,o.updated_at,
  coalesce(nullif(l.booking,''),r.booking,'') AS owner FROM website_orders o LEFT JOIN website_order_links l ON l.order_id=o.id LEFT JOIN website_requests r ON r.order_id=o.id
- WHERE o.payment IN ('paid','review') OR o.handling='cancelled'`;
+ WHERE o.payment IN ('paid','review') OR (o.handling='cancelled' AND o.handled_by<>'${UNPAID_BY}')`;
 const REQUESTS=`SELECT id,kind,title,name,amount,share,confirmed,order_id,created,booking FROM website_requests WHERE share<>'' OR kind LIKE 'cancelled-%'`;
 
 export async function salesPerformance(){

@@ -1,4 +1,5 @@
 import {runPlanSweep,runStudioPublishSchedule} from './studio-publish-scheduler';
+import {runUnpaidOrders} from './unpaid-orders-scheduler';
 import {runMetaSchedule,type SchedulerEnv} from './meta-scheduler';
 /** Candidate for the EXISTING Worker. Inactive until explicitly configured.
  * No CORS, arbitrary outbound destination, public sign-in or paid binding. */
@@ -25,7 +26,9 @@ export async function bridgeFetch(request:Request,env:Env){
 }
 export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number;cron?:string},env:Env&SchedulerEnv&{PLANNER_PUBLISH_SCHEDULER_ENABLED?:string}){
  if(event.cron==='* * * * *'){
-  await runStudioPublishSchedule(env);
+  // Beside publishing, not after it: a slow or failed post never keeps an unpaid booking open.
+  const unpaid=runUnpaidOrders(env).catch(error=>console.error('Unpaid bookings',error instanceof Error?error.message:''));
+  try{await runStudioPublishSchedule(env);}finally{await unpaid;}
   if(Math.floor(event.scheduledTime/60000)%15===2)await checkAutomation(env,event.scheduledTime);
   if(Math.floor(event.scheduledTime/60000)%15===7)await runPlanSweep(env,event.scheduledTime).catch(()=>null);
  }
