@@ -1,36 +1,41 @@
-/* Local Alike interface foundation: white canvas, slate ink, hairline borders, one blue for action. */
+/* Local Alike interface foundation: salmon actions, jade navigation, neutral reading surfaces. */
 :root {
+  --la-salmon: #f9644e;
+  --la-deep: #c54b39;
+  --la-peach: #ff8d77;
+  --la-jade: #087c64;
+  --la-ink: #1a1a1a;
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #0f172a;
+  --foreground: var(--la-ink);
   --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: #2563eb;
+  --primary: var(--la-jade);
   --primary-foreground: #ffffff;
-  --action-fill: #2563eb;
-  --action-hover: #1d4ed8;
+  --action-fill: var(--la-deep);
+  --action-hover: #a2392b;
   --on-action: #ffffff;
   --on-accent: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #334155;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --subtle-foreground: #64748b;
-  --accent: #eff6ff;
-  --accent-foreground: #1d4ed8;
+  --secondary: #f2f2f2;
+  --secondary-foreground: #373737;
+  --muted: #f2f2f2;
+  --muted-foreground: #606060;
+  --subtle-foreground: #606060;
+  --accent: #e7f5f0;
+  --accent-foreground: #066550;
   --destructive: #b42334;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #2563eb;
+  --border: #e5e5e5;
+  --input: #cdcdcd;
+  --ring: var(--la-jade);
   --surface-raised: #ffffff;
-  --surface-inset: #f8fafc;
+  --surface-inset: #fafafa;
   --material: #ffffff;
-  --rail: #f8fafc;
-  --scrim: rgb(15 23 42 / .4);
-  --shadow-rgb: 15 23 42;
+  --rail: #fafafa;
+  --scrim: rgb(26 26 26 / .4);
+  --shadow-rgb: 26 26 26;
   --shadow-sm: 0 1px 2px rgb(var(--shadow-rgb) / .04);
   --shadow-panel: 0 4px 16px rgb(var(--shadow-rgb) / .06);
   --shadow-overlay: 0 12px 32px rgb(var(--shadow-rgb) / .12);
@@ -55,7 +60,7 @@
   --teal-border: #a9d5d8;
   --teal-solid: #0f6e75;
   /* One meaning per colour, for every status badge and card: blue ready or scheduled, green finished, orange urgent, red overdue or failed, grey draft, purple waiting on a review or on other work. */
-  --status-ready: var(--primary);
+  --status-ready: #255cb4;
   --status-done: var(--success);
   --status-urgent: var(--warning);
   --status-danger: var(--danger);
@@ -65,28 +70,29 @@
   --space-page: clamp(16px, 2.2vw, 32px);
 }
 .dark {
+  --status-ready: #93bdff;
   color-scheme: dark;
   --background: #000000;
   --foreground: #fafafa;
   --card: #0a0a0a;
   --popover: #111111;
-  --primary: #3b82f6;
+  --primary: #71dfc2;
   --primary-foreground: #0b0f17;
-  --action-fill: #3b82f6;
-  --action-hover: #60a5fa;
-  --on-action: #0b0f17;
+  --action-fill: var(--la-salmon);
+  --action-hover: var(--la-peach);
+  --on-action: var(--la-ink);
   --secondary: #1c1c1f;
   --secondary-foreground: #e4e4e7;
   --muted: #141416;
   --muted-foreground: #a1a1aa;
   --subtle-foreground: #a1a1aa;
-  --accent: #1e293b;
-  --accent-foreground: #60a5fa;
+  --accent: #11372f;
+  --accent-foreground: #8de6cd;
   --destructive: #ff9ca6;
   --destructive-foreground: #351318;
   --border: #222225;
   --input: #34343a;
-  --ring: #3b82f6;
+  --ring: #71dfc2;
   --surface-raised: #111111;
   --surface-inset: #050505;
   --material: #000000;
@@ -206,7 +212,7 @@ button:disabled {cursor:not-allowed;}
 .studio-page {--studio-ready-surface:var(--action-fill);--studio-ready-label:var(--primary);}
 
 /* Group with surfaces and spacing; retain focus, validation and semantic selections. */
-:root {--border:#e2e8f0;--input:#cbd5e1}
+
 .dark {--border:#222225;--input:#34343a}
 .company-shell :is(.panel,.ugc-panel,.master-panel,.sp-panel,.sales-filter-panel,.planner-table-panel,.kpi-panel,.kpi-card,.metric-card,.focus-card,.today-card,.sync-card,.studio-assign-panel,.workspace-header,.ideas-filters,.module-table-wrap) {border:1px solid var(--border);box-shadow:none}
 .company-shell :is(.ugc-metric-grid,.ugc-overview-panels,.master-metrics,.sp-kpis,.marketing-overview-kpis,.performance-metrics,.sales-performance-metrics,.kpi-summary,.kpi-overview)>:is(button,section,article,div) {border:1px solid var(--border);box-shadow:none}
@@ -253,7 +259,7 @@ button:disabled {cursor:not-allowed;}
    Native selects need an image, while disclosure masks can follow the theme directly. */
 :root {
   --planner-chevron-size:16px;
-  --planner-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' d='m8 5 8 7-8 7' stroke='%2364748b' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --planner-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' d='m8 5 8 7-8 7' stroke='%23606060' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .dark {
   --planner-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' d='m8 5 8 7-8 7' stroke='%23a1a1aa' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -361,7 +367,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
 .company-shell :is(.eyebrow,.structure-eyebrow):has(+ :is(h1,h2,h3)) {display:none}
 @media(max-width:760px) {.company-shell .workspace>.topbar {display:none!important}}
 
-/* Buttons: solid blue for the one main action, hairline for the rest. */
+/* Buttons: deep salmon for the main action, hairline for the rest. */
 .company-shell [data-slot=button]:is([data-variant=default],:not([data-variant])),:is([role=dialog],[data-slot=sheet-content],[data-slot=popover-content]) [data-slot=button][data-variant=default],.company-shell :is(.request-primary,.structure-action,.studio-new-record) {border:1px solid transparent;background:var(--action-fill);color:var(--on-action);box-shadow:none}
 .company-shell [data-slot=button]:is([data-variant=default],:not([data-variant])):hover:not(:disabled),:is([role=dialog],[data-slot=sheet-content],[data-slot=popover-content]) [data-slot=button][data-variant=default]:hover:not(:disabled),.company-shell :is(.request-primary,.structure-action,.studio-new-record):hover:not(:disabled) {background:var(--action-hover);border-color:transparent}
 .company-shell [data-slot=button][data-variant=ghost] {border:1px solid transparent;background:transparent;color:var(--muted-foreground);box-shadow:none}
@@ -1255,3 +1261,33 @@ button.project-assign-link{display:inline-flex;align-items:center;gap:6px;min-he
 button.project-assign-link:hover{text-decoration:underline;text-underline-offset:3px}
 .assign-work-toast{position:fixed;left:50%;bottom:88px;z-index:80;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:10px 16px;border-radius:10px;background:var(--foreground);color:var(--background);font-size:13px;box-shadow:0 8px 24px rgb(0 0 0/.18)}
 .company-shell .page-fade[data-busy] {pointer-events:none;cursor:progress}
+
+/* Keep dense controls in the system font. Use installed brand faces for headings. */
+.company-shell :is(h1,h2,.workspace-title) {
+  font-family: Manrope, Prompt, system-ui, sans-serif;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+.company-shell .company-page-row.selected {
+  box-shadow: inset 3px 0 var(--la-salmon);
+}
+.company-shell .trip-tabs :is([aria-current=page],[aria-pressed=true]) {
+  color: var(--accent-foreground);
+  font-weight: 650;
+  box-shadow: inset 0 -3px var(--la-salmon), var(--shadow-sm);
+}
+.company-shell .trip-state[data-status=Published] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.company-shell .company-bottom-bar > .company-bar-add {
+  background: var(--la-salmon);
+  color: var(--la-ink);
+}
+.company-shell .company-bottom-bar > button[aria-current=page]:not(.company-bar-add) {
+  color: var(--accent-foreground);
+  box-shadow: inset 0 3px var(--la-salmon);
+}
+@media (pointer:coarse) {
+  .company-shell .trip-tabs > *, .company-shell .company-page-link { min-height: 44px; }
+}
