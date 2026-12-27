@@ -36,6 +36,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   const signedIn = personal && !!(await travellerAccount(travellerOf(request)).catch(() => null));
   // Only owner-approved, published, consented reviews; a storage problem never breaks the page.
   const parts = path.map((part) => part.toLowerCase()), reviews = parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicReviews({ tripSlug: parts[2], placement: "trip", limit: 9 }).catch(() => []) : parts[0] === "traveller-reviews" ? await publicReviews({ placement: "stories", limit: 60 }).catch(() => []) : [];
+  const storefront = ["shop", "food", "goods"].includes(parts[0]);
+  const catalog = storefront || !main ? await shopData().catch(() => ({ products: [] })) : undefined;
   const page = renderSite(
     {
       site,
@@ -52,10 +54,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       reviews,
       // Seats left from departure Projects, only for a trip that has live seats switched on; a problem shows the page as before.
       departures: parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicDepartures(parts[2], today).catch(() => null) : null,
-      // The product shop is shown on the website preview only until it is approved for the public site.
-      shop: !main && path[0]?.toLowerCase() === "shop" ? await shopData().catch(() => ({ products: [] })) : undefined,
-      // The Local Products menu lists only categories with products on sale, where the shop is shown.
-      menuProducts: main ? undefined : (await shopData().catch(() => ({ products: [] }))).products.map((p) => ({ brand: p.brand, category: p.category })),
+      shop: storefront ? catalog : undefined,
+      menuProducts: catalog?.products.map(({brand, category}) => ({brand, category})),
     },
     path.map((part) => part.toLowerCase()),
     url.searchParams,
@@ -80,7 +80,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
       // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
-      "Cache-Control": live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
+      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });

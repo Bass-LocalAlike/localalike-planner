@@ -27,12 +27,12 @@ export function megaMenu(ctx: RenderContext, esc: Esc, link: Link, icon: Icon, a
     if (pick) used.add(pick);
     return pick;
   };
-  const home = link(ctx, "/"), trips = ctx.site.trips.filter((t) => t.published);
+  const trips = ctx.site.trips.filter((t) => t.published);
   const regions = count(trips, (t) => t.region).slice(0, TOP);
   const kinds = count(trips.filter((t) => t.kind !== "Group Tour"), (t) => t.kind).slice(0, TOP);
   const posts = ctx.site.posts.filter((p) => p.published && ["story", "news"].includes(topicOf(p))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   const pages = new Set(ctx.site.pages.map((p) => p.slug));
-  const shopOpen = !!ctx.menuProducts;
+
 
   const col = (title: string, rows: string[], all?: [string, string]) =>
     `<div class="mega-col"><p class="mega-col-title">${title}</p><ul>${rows.map((r) => `<li>${r}</li>`).join("")}${all ? `<li class="mega-all"><a href="${all[1]}">${all[0]} ${icon("arrow")}</a></li>` : ""}</ul></div>`;
@@ -61,21 +61,21 @@ export function megaMenu(ctx: RenderContext, esc: Esc, link: Link, icon: Icon, a
   // 2. For Organizations: trips planned for a group, and community development.
   panels.push({
     id: "organizations", label: "For Organizations", href: link(ctx, "/trips/plan/proposal"), on: active === "service",
-    body: `<div class="mega-cols">${col("Trips for", organizationLinks)}</div><div class="mega-side"><p class="mega-side-title">Work with us</p><div class="mega-cards">${card(link(ctx, "/trips/plan/proposal"), "mail", "Request a proposal", "Share your goals, group size and budget.", photo(), "is-brand")}${card(link(ctx, "/service"), "users", "Community development", "Programs that build community skills and income.", photo())}${card(link(ctx, "/impacts"), "leaf", "Our impacts", "What trips have changed for communities.", photo())}${card(link(ctx, shopOpen ? "/shop/local-alot" : "/goods"), "bag", "Corporate gifts", "Community-made gifts for teams and partners.", photo())}</div></div>`,
-    mobile: [...organizationLinks, a(link(ctx, "/trips/plan/proposal"), "Request a proposal"), a(link(ctx, "/service"), "Community development"), a(link(ctx, "/impacts"), "Our impacts"), a(link(ctx, shopOpen ? "/shop/local-alot" : "/goods"), "Corporate gifts")],
+    body: `<div class="mega-cols">${col("Trips for", organizationLinks)}</div><div class="mega-side"><p class="mega-side-title">Work with us</p><div class="mega-cards">${card(link(ctx, "/trips/plan/proposal"), "mail", "Request a proposal", "Share your goals, group size and budget.", photo(), "is-brand")}${card(link(ctx, "/service"), "users", "Community development", "Programs that build community skills and income.", photo())}${card(link(ctx, "/impacts"), "leaf", "Our impacts", "What trips have changed for communities.", photo())}${card(link(ctx, "/goods"), "bag", "Corporate gifts", "Community-made gifts for teams and partners.", photo())}</div></div>`,
+    mobile: [...organizationLinks, a(link(ctx, "/trips/plan/proposal"), "Request a proposal"), a(link(ctx, "/service"), "Community development"), a(link(ctx, "/impacts"), "Our impacts"), a(link(ctx, "/goods"), "Corporate gifts")],
   });
 
   // 3. Local Products: each brand's categories that have products on sale.
   const brandCol = (id: string) => {
-    const brand = BRANDS.find((b) => b.id === id)!, path = shopOpen ? "/shop/" + id : id === "local-aroi" ? "/food" : "/goods";
+    const brand = BRANDS.find((b) => b.id === id)!, path = id === "local-aroi" ? "/food" : "/goods";
     const used = new Set((ctx.menuProducts || []).filter((p) => p.brand === id).map((p) => p.category));
     const cats = brand.categories.filter((c) => used.has(c.id)).slice(0, TOP);
     return col(brand.name, cats.map((c) => a(link(ctx, path + "?category=" + encodeURIComponent(c.id)), ctx.thai ? c.labelTh : c.label)), ["Shop all " + brand.name, link(ctx, path)]);
   };
   panels.push({
-    id: "products", label: "Local Products", href: link(ctx, shopOpen ? "/shop" : "/food"), on: ["food", "goods", "shop"].includes(active),
-    body: `<div class="mega-cols">${brandCol("local-aroi")}${brandCol("local-alot")}</div><div class="mega-side"><p class="mega-side-title">Made by the communities we travel with</p><div class="mega-cards">${card(link(ctx, shopOpen ? "/shop?category=gift-sets" : "/food"), "spark", "Gift sets", "Ready-made sets from both brands.", photo())}${card(link(ctx, "/trips"), "bag", "Add to your trip", "Products handed to you on your tour.", photo())}${card(link(ctx, "/stories"), "users", "Meet the makers", "The people behind each product.", photo())}${card(`${home}#plan`, "award", "Corporate gifts", "Gifts for teams, events and partners.", photo())}</div></div>`,
-    mobile: [a(link(ctx, shopOpen ? "/shop/local-aroi" : "/food"), "Local Aroi"), a(link(ctx, shopOpen ? "/shop/local-alot" : "/goods"), "Local Alot")],
+    id: "products", label: "Local Products", href: link(ctx, "/shop"), on: ["food", "goods", "shop"].includes(active),
+    body: `<div class="mega-cols">${brandCol("local-aroi")}${brandCol("local-alot")}</div><div class="mega-side"><p class="mega-side-title">Made by the communities we travel with</p><div class="mega-cards">${card(link(ctx, "/food?category=gift-sets"), "spark", "Gift sets", "Ask about community-made gift sets.", photo())}${card(link(ctx, "/trips"), "bag", "Plan a visit", "Explore community experiences.", photo())}${card(link(ctx, "/stories"), "users", "Meet the makers", "The people behind each product.", photo())}${card(link(ctx, "/goods"), "award", "Corporate gifts", "Gifts for teams, events and partners.", photo())}</div></div>`,
+    mobile: [a(link(ctx, "/food"), "Local Aroi"), a(link(ctx, "/goods"), "Local Alot")],
   });
 
   // 4. Journal: the latest stories.

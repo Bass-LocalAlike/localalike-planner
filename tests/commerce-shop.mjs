@@ -19,6 +19,18 @@ assert.ok(index.html.includes('/site/shop/product/example-coffee'));
 assert.ok(index.html.includes('noindex'), 'the preview shop is never indexed');
 const aroi = page(['shop', 'local-aroi']);
 assert.ok(aroi.html.includes('Example Hill Coffee') && !aroi.html.includes('Example Tote'), 'brand pages are scoped');
+for (const [slug, product, other] of [['food','Example Hill Coffee','Example Tote'], ['goods','Example Tote','Example Hill Coffee']]) {
+  const brandSite = {...site,pages:[{slug,published:true,sections:[[{type:'text',text:'Maker story test'}]]}]};
+  const html = page([slug],none,{site:brandSite,base:''}).html;
+  assert.ok(html.includes(product) && !html.includes(other));
+  assert.ok(html.includes('Maker story test') && html.indexOf(product)<html.indexOf('Maker story test'));
+  assert.ok(!html.includes('name="guests"'));
+  const blank = page([slug],none,{shop:{products:[]}}).html;
+  assert.ok(blank.includes('Ask for a quote') && !blank.includes('class="panel trip-card shop-card"'));
+}
+const enquiryShop = {products:[{...shop.products[0],selling:'enquiry',listings:[]}]};
+const enquiry = page(['shop','product','example-coffee'], none, {shop:enquiryShop}).html;
+assert.ok(enquiry.includes('data-chat-draft') && !enquiry.includes('฿250') && !enquiry.includes('Only a few left'));
 const detail = page(['shop', 'product', 'example-coffee']);
 assert.equal(detail.status, 200);
 for (const secret of ['PRIVATE SUPPLIER', 'PRIVATE NOTE', 'EX-1', '>30<']) assert.ok(!detail.html.includes(secret), 'no private detail: ' + secret);

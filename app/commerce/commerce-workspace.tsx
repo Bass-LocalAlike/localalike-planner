@@ -1,4 +1,5 @@
 'use client';
+import { WEBSITE_ORIGIN } from '@/lib/website/hosts';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {Plus,Search,LayoutList,LayoutGrid,Boxes,AlertTriangle,PackageCheck,RefreshCw,X,Copy} from 'lucide-react';
@@ -96,7 +97,7 @@ function CommerceView({page,brand}:{page:CommercePage;brand?:Scope}){
     <span className="c-sku">{v?.sku}</span><span className="c-price">{baht(v?.price||0)}{v?.promoPrice!==undefined&&<small>Promo {baht(v.promoPrice)}</small>}</span>
     <span className="c-stock"><span className="cm-stock" data-state={p.status==='active'?st:'ok'} title={p.bundle?'Sets that can be made from the parts in stock':undefined}>{total(p)}</span></span><span className="c-web"><span className="cm-chip" data-web={p.website}>{p.website==='published'?'Published':p.website==='ready'?'Ready':'Hidden'}</span></span>
     <span className="c-status"><span className="cm-chip" data-status={p.status}>{p.status==='active'?st==='out'?'Out of stock':st==='low'?'Low stock':'Active':p.status==='draft'?'Draft':'Archived'}</span>{p.missing.length>0&&<small className="cm-warn">{p.missing.length} missing</small>}</span>
-    <span className="c-act" onClick={e=>e.stopPropagation()}>{can?.manageStock&&!p.bundle&&<button type="button" className="cm-tool" onClick={()=>setStockFor({product:p,variantId:v.id})}>Stock</button>}{p.website==='published'&&<button type="button" className="cm-icon" aria-label="Copy product link" onClick={()=>{void navigator.clipboard?.writeText(location.origin+'/site/shop/product/'+p.slug);setToast('Product link copied.');}}><Copy size={15}/></button>}</span>
+    <span className="c-act" onClick={e=>e.stopPropagation()}>{can?.manageStock&&!p.bundle&&<button type="button" className="cm-tool" onClick={()=>setStockFor({product:p,variantId:v.id})}>Stock</button>}{p.status==='active'&&p.website==='published'&&<button type="button" className="cm-icon" aria-label="Copy product link" onClick={()=>{void navigator.clipboard?.writeText(WEBSITE_ORIGIN+'/shop/product/'+p.slug);setToast('Product link copied.');}}><Copy size={15}/></button>}</span>
    </div>;})}</div>}
   {editing&&data&&can&&<ProductEditor key={editing==='new'?'new':editing.id+':'+editing.revision} product={editing==='new'?undefined:editing} brand={editing==='new'?newBrand:editing.brand} can={can} balances={data.balances} onClose={()=>setEditing(null)} onSaved={p=>{setEditing(null);setToast((editing==='new'?'Created ':'Saved ')+p.name+'.');void load();}} onStock={vid=>{const p=editing==='new'?null:editing;if(p){setEditing(null);setStockFor({product:p,variantId:vid});}}}/>}
   {stockFor&&data&&<StockDialog product={stockFor.product} variantId={stockFor.variantId} balances={data.balances} onClose={()=>setStockFor(null)} onSaved={()=>{setStockFor(null);setToast('Stock updated.');void load();}}/>}

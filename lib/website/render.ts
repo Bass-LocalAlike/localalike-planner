@@ -2,7 +2,7 @@ import { isPlan, plans, planKind, type Plan } from "./plans";
 import { runsOn, earliestDay } from "./group-price";
 import { RTL_CODES } from "./language-names";
 import { accountMenu, megaMenu } from "./mega-menu";
-import { shopPage, type ShopData } from "../commerce/storefront";
+import { brandPage, shopPage, type ShopData } from "../commerce/storefront";
 import photoSizes from "./image-sizes.json";
 import { keepThaiWords, localize, localizeTrip, resolveLanguage } from "./language";
 import { attractionCard, attractionDetail, attractionRow, attractionsIndex, placeCount, provincePicker, tripRow } from "./attraction-pages";
@@ -38,7 +38,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "51";
+export const ASSET_VERSION = "52";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -63,9 +63,9 @@ export type RenderContext = {
   paymentOff?: string[];
   /** Owner-approved, published traveller reviews for this page (Surveys & Insights). */
   reviews?: PublicReview[];
-  /** Public product views for /shop, loaded only on the website preview. */
+  /** Public products for the shop and brand pages. */
   shop?: ShopData;
-  /** Each product's brand and category, for the Local Products menu (website preview only, like the shop). */
+  /** Each product's brand and category, for the Local Products menu. */
   menuProducts?: import("./mega-menu").MenuProduct[];
 };
 export type Rendered = { status: number; html: string };
@@ -345,7 +345,7 @@ ${menu.desktop}
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=6" defer></script><script src="/site-assets/chat.js?v=1" defer></script></body></html>`;
+${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=6" defer></script><script src="/site-assets/chat.js?v=2" defer></script></body></html>`;
   const localized = localize(markup, activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
@@ -1149,6 +1149,14 @@ export function renderSite(
     return policyPage(ctx, POLICY_ALIASES[first]);
   }
   if (!first) return home(ctx);
+  if (ctx.shop) {
+    const slug = segments.length === 1 ? first : first === "shop" && segments.length === 2
+      ? ({ "local-aroi": "food", "local-alot": "goods" } as Record<string,string>)[second] : "";
+    if (slug === "food" || slug === "goods") {
+      const story = ctx.site.pages.find(p => p.slug === slug && p.published);
+      return brandPage(ctx, slug, query, ctx.shop, story ? storyHtml(ctx, story.sections) : "");
+    }
+  }
   if (first === "shop" && ctx.shop) return shopPage(ctx, segments, query, ctx.shop, notFound);
   // The address the new home page had while it was a preview; links to it were shared.
   if (first === "home-preview" && !second) return home({ ...ctx, indexable: false });
