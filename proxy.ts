@@ -55,9 +55,20 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 // 00:00 in Bangkok) it is required.
 const TOKEN_REQUIRED_FROM = Date.UTC(2026, 11, 23, 17);
 
+// Until the zone's own firewall can be switched on (the domain's nameservers are not on Cloudflare yet), addresses that
+// carry an obvious attack are refused here, before any page or API runs. Only the address is read, never a body.
+const ATTACK = /<\s*script|javascript:|\bon(?:error|load)\s*=|\.\.[\/\\]|\/etc\/passwd|\bunion\s+(?:all\s+)?select\b|'\s*or\s*'?1'?\s*=\s*'?1/i;
+const decoded = (value: string) => { let out = value; for (let i = 0; i < 2; i++) { try { const next = decodeURIComponent(out.replace(/\+/g, " ")); if (next === out) break; out = next; } catch { break; } } return out; };
+export function attackInAddress(pathAndQuery: string) {
+  return ATTACK.test(pathAndQuery) || ATTACK.test(decoded(pathAndQuery));
+}
+
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
+  if (attackInAddress(pathname + search)) {
+    return new NextResponse("Request blocked.", { status: 403, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
+  }
 
   // Search engines and bookmarks move to the main address for good. The API and our files still answer here, for
   // pages that were open before the move. A sign-in belongs to one address, so a customer who has one here keeps
@@ -84,7 +95,7 @@ export function proxy(request: NextRequest) {
       destination.pathname = plain;
       if (payLink) destination.searchParams.set("t", payLink);
       const response = NextResponse.rewrite(destination);
-      for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+      for (const [name, value] of Object.entries(SITE_SECURITY_HEADERS)) response.headers.set(name, value);
       return response;
     }
     const old = pathname === "/api/site/requests" ? "/my-trips" : pathname === "/api/site/travellers" ? "/my-trips/travellers" : "";
@@ -115,7 +126,7 @@ export function proxy(request: NextRequest) {
     const destination = request.nextUrl.clone();
     if (!isFile && pathname !== "/site" && !pathname.startsWith("/site/")) destination.pathname = `/site${pathname === "/" ? "" : pathname}`;
     const response = isFile ? NextResponse.next({ request: { headers: trusted } }) : NextResponse.rewrite(destination, { request: { headers: trusted } });
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+    for (const [name, value] of Object.entries(SITE_SECURITY_HEADERS)) response.headers.set(name, value);
     return response;
   }
 
@@ -227,6 +238,26 @@ const SECURITY_HEADERS:Record<string,string>={
   "Referrer-Policy":"strict-origin-when-cross-origin",
   "Content-Security-Policy-Report-Only":CONTENT_SECURITY_POLICY,
 };
+// The public website enforces its policy. Its pages load only our own files, Google Fonts (stylesheet and font files)
+// and images and the homepage video from https; forms go to us, Google sign-in, Facebook and Stripe Checkout.
+// The back office stays report-only above.
+export const SITE_CONTENT_SECURITY_POLICY=[
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https:",
+  "frame-src 'self' blob:",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com",
+  "upgrade-insecure-requests",
+].join("; ");
+const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
+const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY};
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.svg).*)"],
