@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program sidebar
+
+The icon rail omits submenu content. Opening a program uses the existing count for progress so rows stay in place. Previous Worker e5326d74-9deb-4db7-9cc6-b10d30e41108.
+
 ## Community support
 
 About Us and the footer link to /community-support for visits, product enquiries and project proposals. Community development stays on /service. Previous Worker eed01ff1-42e7-4b90-95e1-5973dd36a2f2.
