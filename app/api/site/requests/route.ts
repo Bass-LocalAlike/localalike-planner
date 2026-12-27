@@ -37,6 +37,8 @@ import { allowed } from "@/lib/website/rate";
 import { TRAVELLER_COOKIE, retireProfile, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrip, travellerTrips, removeTrip } from "@/lib/website/traveller";
 import { cancelTrip } from "@/lib/website/cancel";
 import { repayOrder } from "@/lib/website/repay";
+import { sweepUnpaid } from "@/lib/website/unpaid";
+import { payBy } from "@/lib/website/unpaid-rule";
 import { clearBuyCookie } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
@@ -75,6 +77,8 @@ async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
    if(await db.prepare("SELECT name FROM sqlite_master WHERE name='hotel_sales'").first())
     await db.prepare("INSERT OR IGNORE INTO website_order_profiles(order_id,profile,claimed,created) SELECT id,?,0,? FROM hotel_sales WHERE guest=? AND receipt IS NOT NULL").bind(own,Date.now(),account.email.toLowerCase()).run();
   }
+  // A booking not paid in time is cancelled before it is shown, so the page never offers to pay for it.
+  if (own) await sweepUnpaid(own).catch(() => undefined);
   const [{ site }, mine, details, keys, empty] = await Promise.all([publicSite(), travellerTrips(own, Number(query.get("page")) - 1), travellerDetails(own), stripeKeys(), hasNothing(own)]);
   const one = tab === "booking" && own ? await travellerTrip(own, query.get("id") || "") : null;
   if (tab === "booking" && own && !one) return back(p, "gone", query.get("lang") || "");
@@ -253,6 +257,7 @@ export async function POST(req: NextRequest) {
         email: l.email,
         successUrl: origin + TRAVELLERS + "?order=" + id,
         cancelUrl: origin + MY_TRIPS,
+        payBy: payBy(new Date().toISOString()),
       }, keys.secretKey).catch(async (e) => {
         await markCheckoutFailed(id);
         throw e;

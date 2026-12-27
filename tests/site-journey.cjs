@@ -677,6 +677,14 @@ async function test() {
       db.prepare("UPDATE website_orders SET payment='paid' WHERE id=?").run(id);assert.equal(await repay(id,mine),"pay-paid");assert.ok(!(await (await open(mine)).text()).includes("Pay again"))
       {const home=await (await open(mine,"?")).text();assert.ok(!home.includes("Pay again")&&!home.includes("Payment needed")&&home.includes("Payment received"),"a paid trip asks for no payment on Home")}
       db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled' WHERE id=?").run(id);assert.equal(await repay(id,mine),"pay-closed");assert.equal(created.length,1)
+      // Not paid within ten minutes: My trips shows it cancelled, in the reader's language, and only offers to book again.
+      db.prepare("UPDATE website_orders SET payment='pending',handling='new',handled_by='' WHERE id=?").run(id)
+      assert.ok((await (await open(mine)).text()).includes("Pay within 10 minutes of booking"));assert.ok((await (await open(mine,"?view=upcoming&lang=fr")).text()).includes("Payez dans les 10 minutes suivant"))
+      db.prepare("UPDATE website_orders SET created_at=? WHERE id=?").run(new Date(Date.now()-11*60000).toISOString(),id)
+      {const late=await (await open(mine)).text();assert.ok(late.includes("not paid within 10 minutes")&&late.includes("Book again")&&!late.includes("Pay now")&&!late.includes("Pay again"));assert.equal(orderOf(id).handling,"cancelled")}
+      assert.ok((await (await open(mine,"?view=upcoming&lang=ko")).text()).includes("10분 안에 결제되지"));assert.ok((await (await open(mine,"?view=upcoming&lang=th")).text()).replace(/<[^>]+>|\u2060|\u200b/g,"").includes("ไม่ได้ชำระเงินภายใน 10 นาที"))
+      assert.equal(await repay(id,mine),"pay-late");assert.equal(created.length,1)
+      assert.ok((await (await open(mine,"?notice=pay-late")).text()).includes("You can book again"))
       globalThis.fetch=base
     }
     // An unpaid trip can be cancelled, but only by the one who made it, and only once Stripe has closed the payment page.

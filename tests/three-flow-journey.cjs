@@ -398,26 +398,29 @@ async function main() {
   assert.ok((await fin()).awaiting.some((a) => a.key === "request:" + idP && /Confirmed by the customer/.test(a.state)));
   html = await myTrips(pp);
   r = await send({ action: "pay", id: idP, revision: button(html, idP, "pay") }, pp); assert.match(r.headers.get("location") || "", /^https:\/\/checkout\.stripe\.com\//);
-  const privId = request(idP).order_id, firstSession = orderRow(privId).stripe_session;
+  let privId = request(idP).order_id, firstSession = orderRow(privId).stripe_session;
   checkSession(privId, "/my-trips");
   j = await journey(); row = rowOf(j, "order:" + privId);
   assert.equal(row.flow, "private"); assert.equal(FLOWS.private.steps[row.step], "Pay"); assert.equal(rowOf(j, "request:" + idP), undefined);
-  // The customer leaves the payment page open until Stripe closes it (checkout.session.expired).
-  later(24 * 3600_000);
-  stripe.sessions.get(firstSession).status = "expired";
-  r = await deliver(sessionEvent("checkout.session.expired", privId, { status: "expired", payment_status: "unpaid" }));
-  assert.equal(r.status, 200); assert.equal(orderRow(privId).payment, "expired");
+  // The customer leaves the payment page open. After ten minutes that booking is cancelled and its page closed at Stripe;
+  // the confirmed request stays, with its price, and can be paid with a new booking.
+  const leftId = privId, leftSession = firstSession;
+  later(11 * 60_000);
   html = await myTrips(pp);
-  assert.equal(status(html, idP), "Not paid"); assert.match(card(html, idP), /No payment was taken\. You can pay again below/);
-  assert.ok(card(html, idP).includes('name="action" value="repay"') && card(html, idP).includes("Pay again"), "a pay-again button");
+  assert.deepEqual([orderRow(leftId).payment, orderRow(leftId).handling], ["expired", "cancelled"]); assert.ok(stripe.expired.includes(leftSession));
+  r = await deliver(sessionEvent("checkout.session.expired", leftId, { status: "expired", payment_status: "unpaid" }));
+  assert.equal(r.status, 200); assert.equal(orderRow(leftId).handling, "cancelled");
+  assert.equal(status(html, idP), "Booking confirmed"); assert.ok(!card(html, idP).includes('name="action" value="repay"'), "that booking cannot be paid again");
   money = await fin();
-  // OBSTACLE 8: while the quote's booking waits for a new payment, Sales and Finance lose it. After the checkout
-  // expires, Sales › Trips & requests drops the order (buildJourney keeps only pending/paid/review) and the request
-  // (it has an order_id), and Finance › awaiting lists neither (delivery-model.ts buildPayments skips requests with
-  // an order_id and keeps only pending orders from the last day). A confirmed 18,000 THB private tour vanishes.
-  const salesSees = !!rowOf(await journey(), "order:" + privId) || !!rowOf(await journey(), "request:" + idP), finSees = money.awaiting.some((a) => a.key === "request:" + idP || a.key === "order:" + privId);
+  // OBSTACLE 8: while the quote waits for a new payment, Sales and Finance must not lose it.
+  const salesSees = !!rowOf(await journey(), "request:" + idP), finSees = money.awaiting.some((a) => a.key === "request:" + idP);
   obstacle(8, !salesSees && !finSees, `after the checkout expired, the confirmed private booking is on Sales' list: ${salesSees}, in Finance awaiting: ${finSees}`);
-  // Pay again from My trips: the old page is closed at Stripe, a new session opens and is paid.
+  assert.ok(salesSees && finSees);
+  r = await send({ action: "pay", id: idP, revision: button(html, idP, "pay") }, pp); assert.match(r.headers.get("location") || "", /^https:\/\/checkout\.stripe\.com\//);
+  privId = request(idP).order_id; firstSession = orderRow(privId).stripe_session; assert.notEqual(privId, leftId);
+  // Within the ten minutes, pay again from My trips: the old page is closed at Stripe, a new session opens and is paid.
+  later(2 * 60_000);
+  html = await myTrips(pp); assert.ok(card(html, idP).includes('name="action" value="repay"'), "a pay button");
   r = await send({ action: "repay", id: idP }, pp); assert.match(r.headers.get("location") || "", /^https:\/\/checkout\.stripe\.com\//, r.headers.get("location"));
   assert.ok(stripe.expired.includes(firstSession), "the old session was asked to expire");
   assert.notEqual(orderRow(privId).stripe_session, firstSession); assert.equal(orderRow(privId).payment, "pending");

@@ -3,6 +3,7 @@ import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError } from "./model";
 import { orderTable, validOrderId, validateCustomer, type Order } from "./orders";
 import { key, requests, today, validDay, type Lead } from "./requests";
+import { UNPAID_BY } from "./unpaid-rule";
 import { moveChat } from "./chat";
 import type { GooglePerson } from "./google-login";
 
@@ -44,8 +45,8 @@ export async function linkOrder(profile: string, orderId: string, claimed = fals
   await db.prepare("INSERT OR IGNORE INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,?,?)").bind(orderId, profile, claimed ? 1 : 0, Date.now()).run();
 }
 
-const OPEN_LIMIT = 5, OPEN_WINDOW = 40 * 60_000; // unpaid bookings one customer may hold; a payment page closes sooner than this
-/** Whether this customer already holds as many unpaid bookings as one person may. Each keeps its seats until its page closes. */
+const OPEN_LIMIT = 5, OPEN_WINDOW = 40 * 60_000; // unpaid bookings one customer may hold; each is cancelled or its page closed sooner than this
+/** Whether this customer already holds as many unpaid bookings as one person may. Each keeps its seats until it is cancelled. */
 export async function tooManyOpen(profile: string, email: string) {
   const row = await (await database()).prepare("SELECT count(*) AS total FROM website_orders WHERE payment='pending' AND handling='new' AND handled_by='' AND created_at>?1 AND ((?2<>'' AND customer_email=?2) OR (?3<>'' AND id IN (SELECT order_id FROM website_order_profiles WHERE profile=?3 AND claimed=0)))").bind(new Date(Date.now() - OPEN_WINDOW).toISOString(), email.toLowerCase(), profile).first<{ total: number }>();
   return Number(row?.total || 0) >= OPEN_LIMIT;
@@ -160,7 +161,7 @@ export async function retireProfile(profile: string) {
 /** `past`: travelled, cancelled or not paid. These come after the trips still ahead. */
 export type TravellerTrip =
   | { source: "request"; past: boolean; lead: Lead; people: number; payment: string; handling: string; sent: boolean }
-  | { source: "order"; past: boolean; order: Pick<Order, "id" | "createdAt" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling" | "customerName" | "customerEmail" | "customerPhone"> & { sent?: number; own?: number } };
+  | { source: "order"; past: boolean; order: Pick<Order, "id" | "createdAt" | "tripSlug" | "tripTitle" | "optionLabel" | "travelDate" | "quantity" | "amount" | "payment" | "handling" | "customerName" | "customerEmail" | "customerPhone"> & { sent?: number; own?: number; /** Must be paid within the time limit. */ timed?: number; /** Cancelled because it was not. */ late?: number } };
 const MINE = `WITH mine AS (
   SELECT 'request' AS source,id,day,created,CASE WHEN day>=?2 AND kind NOT LIKE 'cancelled-%' THEN 1 ELSE 0 END AS ahead FROM website_requests WHERE profile=?1
   UNION ALL
@@ -211,7 +212,7 @@ async function fill(profile: string, rows: Mine[]) {
     coalesce((SELECT payment FROM website_orders w WHERE w.id=r.order_id),'') AS payment,
     coalesce((SELECT handling FROM website_orders w WHERE w.id=r.order_id),'') AS handling,
     EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=r.order_id) AS sent FROM website_requests r WHERE r.id IN (${marks(asked)})`).bind(...asked).all<Lead & { sent: number; handling: string }>()).results : [];
-  const orders = paid.length ? (await db.prepare(`SELECT id,created_at AS createdAt,customer_name AS customerName,customer_email AS customerEmail,customer_phone AS customerPhone,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,CASE WHEN option_label LIKE 'Booked via %' THEN 0 ELSE amount END AS amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent,EXISTS(SELECT 1 FROM website_order_profiles p WHERE p.order_id=website_orders.id AND p.profile=? AND p.claimed=0) AS own FROM website_orders WHERE id IN (${marks(paid)})`).bind(profile, ...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
+  const orders = paid.length ? (await db.prepare(`SELECT id,created_at AS createdAt,customer_name AS customerName,customer_email AS customerEmail,customer_phone AS customerPhone,trip_slug AS tripSlug,trip_title AS tripTitle,option_label AS optionLabel,travel_date AS travelDate,quantity,CASE WHEN option_label LIKE 'Booked via %' THEN 0 ELSE amount END AS amount,payment,handling,EXISTS(SELECT 1 FROM website_travellers s WHERE s.order_id=website_orders.id) AS sent,EXISTS(SELECT 1 FROM website_order_profiles p WHERE p.order_id=website_orders.id AND p.profile=? AND p.claimed=0) AS own,handled_by='' AS timed,handled_by='${UNPAID_BY}' AS late FROM website_orders WHERE id IN (${marks(paid)})`).bind(profile, ...paid).all<Extract<TravellerTrip, { source: "order" }>["order"]>()).results : [];
   return rows.flatMap((row): TravellerTrip[] => {
     const past = !row.ahead;
     if (row.source === "order") { const order = orders.find((o) => o.id === row.id); return order ? [{ source: "order", past, order }] : []; }
