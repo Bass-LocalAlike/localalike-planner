@@ -25,8 +25,14 @@ function hero(ctx: RenderContext) {
   const photos = saved.length ? Array.from({ length: Math.ceil(10 / saved.length) }, () => saved).flat() : [];
   return `<section class="hp-hero" data-stage="hero"><div class="hp-pin"><img class="hp-hero-bg" fetchpriority="high" ${imageAttrs(s.hero.image, 1500, "(max-width: 760px) 548px, 100vw")} alt=""><div class="hp-hero-out"></div>
 <div class="hp-hero-text"><h1>Thailand&#39;s best community-based tourism</h1><p>Explore Thailand with local hosts. Share a meal, learn a craft and discover the stories behind each place.</p><div class="hp-cta"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience</a><a class="hp-round" href="#experiences" aria-label="See the experiences">${icon("arrow")}</a></div></div>
+<div class="hp-ring" aria-hidden="true">${photos.map((src, i) => `<img decoding="async" ${i < 3 ? `fetchpriority="low" ${imageAttrs(src, 750, RING)}` : imageAttrs(src, 750, RING, "data-")} alt="" draggable="false">`).join("")}</div></div></section>
+<div class="hp-book">
 <a class="hp-quick" href="${link(ctx, "/trips")}" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hp-search">${icon("pin")}What or where<b>${icon("search")}</b></a>
-<div class="hp-ring" aria-hidden="true">${photos.map((src, i) => `<img decoding="async" ${i < 3 ? `fetchpriority="low" ${imageAttrs(src, 750, RING)}` : imageAttrs(src, 750, RING, "data-")} alt="" draggable="false">`).join("")}</div></div></section>`;
+<nav>
+<a href="${link(ctx, "/trips")}">${icon("compass")}Experiences</a>
+<a href="#places">${icon("pin")}Destinations</a>
+<a href="${link(ctx, "/stories")}">${icon("news")}Community stories</a>
+</nav></div>`;
 }
 
 function experiences(ctx: RenderContext) {
@@ -47,7 +53,12 @@ function destinations(ctx: RenderContext) {
   const first = [...open].sort((a, b) => groups.get(b.id)!.trips.length - groups.get(a.id)!.trips.length)[0], fallback = HERO_PHOTOS;
   const name = (p: (typeof PROVINCES)[number]) => (ctx.thai ? p.th : p.en), to = (id: string) => link(ctx, "/map?province=" + id);
   // An attraction always has a place in the short list, also where there are many trips.
-  const rows = ({ trips, attractions }: Place) => [...trips.slice(0, SHOWN - Math.min(attractions.length, 1)).map((t) => tripRow(ctx, t)), ...attractions.map((a) => attractionRow(ctx, a))].slice(0, SHOWN).join("");
+  // Keep one attraction in the desktop preview. Phone visitors can browse the full list.
+  const rows = ({ trips, attractions }: Place) => {
+    const split = SHOWN - Math.min(attractions.length, 1);
+    const items = [...trips.slice(0, split).map(t => tripRow(ctx, t)), ...attractions.map(a => attractionRow(ctx, a)), ...trips.slice(split).map(t => tripRow(ctx, t))];
+    return items.map((item, i) => i < SHOWN ? item : item.replace("<li>", '<li class="hp-extra">')).join("");
+  };
   const photoOf = ({ trips, attractions }: Place) => trips.map(cover).find(Boolean) || attractions.map(attractionCover).find(Boolean);
   // The province name is also a menu. Without scripts each choice opens that province on the map page.
   const picker = provincePicker(ctx, groups, first, to, open.map((p) => `<a class="hp-prov-all" data-all="${p.id}" href="${to(p.id)}"${p === first ? "" : " hidden"}>${placeCount(ctx, groups.get(p.id)!)} ${icon("arrow")}</a>`).join(""));
@@ -112,7 +123,7 @@ function contact(ctx: RenderContext) {
 const dock = (ctx: RenderContext) => `<div class="hp-dock"><a class="hp-dock-bar" href="${link(ctx, "/trips")}" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hp-search"><span class="hp-dock-part">${icon("pin")}What or where</span><span class="hp-dock-part is-wide">${icon("compass")}Region</span><span class="hp-dock-part is-wide">${icon("calendar")}Travel date</span><span class="hp-dock-go">${icon("search")}<span>Find experiences</span></span></a></div>
 <div id="hp-search" class="hp-search" role="dialog" aria-modal="true" aria-label="Find experiences" hidden><button type="button" class="hp-search-close" aria-label="Close">${icon("close")}</button><div class="hp-search-in"><h2>Where do you want to go?</h2>${finder(ctx)}<p>Suggested activities</p><div class="hp-search-acts">${offered(ctx.site.trips).slice(0, 10).map((a) => `<a href="${link(ctx, "/trips?q=" + encodeURIComponent(a.names[ctx.lang || "en"]))}">${esc(a.names[ctx.lang || "en"])}</a>`).join("")}</div></div></div>`;
 
-export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}-phone1"><script>${RING_WAIT}</script><div class="hp">${hero(ctx)}
+export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}-phone2"><script>${RING_WAIT}</script><div class="hp">${hero(ctx)}
 <section class="hp-ab" data-stage="ab"><div class="hp-pin">${experiences(ctx)}${destinations(ctx)}<canvas class="hp-morph" aria-hidden="true"></canvas></div></section>
 <section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx)}</div></section>
-${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}-phone1" defer></script>`;
+${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}-phone2" defer></script>`;

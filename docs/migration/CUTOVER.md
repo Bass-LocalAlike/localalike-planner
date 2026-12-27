@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Phone destinations
+
+Use the province picker and swipe through results on phones. The desktop map retains its credit. Previous Worker 48afb06f-0936-4f9d-8372-323c6c0ac6d8.
+
 ## Mobile homepage
 
 Phone layouts use a static hero and inline trip search. Check search and desktop motion after resizing. Previous Worker c8c287cc-a849-46df-a932-c87968ffeb57.
