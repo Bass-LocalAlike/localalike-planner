@@ -34,7 +34,8 @@ export default function SalesDesk({account,page,canView,onNavigate,onTourOperati
  }
  return <section className="website-manager sales-desk">
   <div className="sales-desk-head"><SalesNav page={page} account={account} allowed={canView} navigate={id=>{if(isDeskPage(id)){setOrder('');onNavigate(id)}}}/>
-   {page!=='Proposals & Quotations'&&canView('Bookings')&&<Button size="sm" onClick={()=>setRecording(true)}><Plus/> Record a booking</Button>}</div>
+   <div className="sales-heading"><h2>{page==="Bookings"?"Bookings":page==="Sales Pipeline"?"Requests":"Quotations"}</h2>
+   {page!=='Proposals & Quotations'&&canView('Bookings')&&<Button size="sm" onClick={()=>setRecording(true)}><Plus/> Record a booking</Button>}</div></div>
   {recording&&<RecordBooking onClose={()=>setRecording(false)} onRecorded={recorded}/>}
   {page!=='Proposals & Quotations'&&<JourneyBoard account={account} key={account+turn} stage={page==='Bookings'?'bookings':'requests'} onOpen={open}/>}
   {page==='Bookings'&&<>

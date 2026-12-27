@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Users, MapPin } from "lucide-react";
+import { SlidersHorizontal, Users, MapPin } from "lucide-react";
 import { useSalesFilter } from "../sales/workspace-nav";
 export type Offer = {
   slug: string;
@@ -58,6 +58,8 @@ export function Catalog({
       filters = { ...empty, ...JSON.parse(saved) };
     } catch {}
   const f = local || filters;
+  const [more,setMore]=useState(false);
+  const extra=[f.method,f.booking,f.rates].filter(Boolean).length;
   function change(next: Filters) {
     set(next);
     remember(JSON.stringify(next));
@@ -116,8 +118,8 @@ export function Catalog({
   const offers = rows.flat();
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-semibold">
+      <div className="sales-heading">
+        <h2 className="mr-auto">
           Programs{" "}
           <small className="text-muted-foreground" role="status">
             {pending ? "Opening program…" : `${matches.length} of ${rows.length}`}
@@ -153,15 +155,18 @@ export function Catalog({
           "All statuses",
           offers.map((o) => o.state),
         )}
+        <Button variant="outline" aria-expanded={more} aria-controls="rate-filters" onClick={()=>setMore(!more)}><SlidersHorizontal/>Pricing filters{extra?" · "+extra:""}</Button>
+        <Button variant="ghost" onClick={() => change(empty)}>
+          Reset
+        </Button>
+        <div id="rate-filters" hidden={!more}>
         {select(
           "method",
           "All pricing",
           offers.map((o) => o.method),
         )}
         {select("booking","All booking methods", offers.map(o=>o.booking))}{select("rates", "All rates", ["ready", "missing"])}
-        <Button variant="ghost" onClick={() => change(empty)}>
-          Reset
-        </Button>
+        </div>
       </div>
       {matches.slice((current - 1) * 20, current * 20).map(([o, ...other]) => (
         <div className="program-listing" key={o.slug}>

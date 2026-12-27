@@ -57,6 +57,7 @@ createRoot(document.querySelector("main")).render(<Catalog rows={rows} account="
       await pick("All regions", "South");
       await pick("All statuses", "Draft");
       assert.equal(await p.getByRole("status").innerText(), "5 of 120");
+      await click("Pricing filters");
       await pick("All rates", "Needs rates");
       assert.equal(await p.locator(".trip-row").count(), 2);
       await pick("All pricing", "Group rates");
