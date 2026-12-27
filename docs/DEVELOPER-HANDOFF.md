@@ -26,6 +26,15 @@ Desktop reduced motion keeps the curved gallery still. Only a loaded hero video 
 - **After release:** submit https://www.localalike.com/sitemap.xml in Google Search Console.
 - Live in Worker 76b4dd3f-3487-486f-9033-9a5e82390d03; 100 live checks passed on 27 December. Previous Worker 782a89b7-491a-4e9b-8866-39529c985ffa. Rolling back makes www2 the main address again and marks www noindex.
 
+## Next 16.5.3 and package updates · 27 December 2026
+
+Not released until this section says so. No change to storage, secrets or variables.
+
+- `next` and `eslint-config-next` 16.4.6 to 16.5.3, `react` and `react-dom` 19.2.6 to 19.3.1, `@opennextjs/cloudflare` 1.21.2 (it needs Next 16.5.2 or later), `wrangler` 4.177.0. Next 16.5.2 fixes published advisories that `npm audit` did not list; this app uses no Server Actions and no `next/image`, and `proxy.ts` decides no access from the query.
+- The retired vinext build moved too, because `react-server-dom-webpack` 19.2.6 had a critical advisory: vinext 1.4.9, vite 8.4.6, `@vitejs/plugin-rsc` 0.5.41, `@cloudflare/vite-plugin` 1.72.4, `react-server-dom-webpack` 19.3.1. It compiles, then stops on `.openai/hosting.json`, which is not in the repository.
+- `npm audit`: 33 findings (2 critical, 8 high) to 21 (none critical or high). The rest are in build tools.
+- `scripts/build-cloudflare.mjs` finds the HTTP parser without relying on the bundler's one-letter names, and still stops if there is not exactly one. Miniflare 5 takes the older options through `convertV4MiniflareOptions` (`tests/meta-worker-runtime.cjs`).
+
 ## Security review: ten access and booking fixes · 27 December 2026
 
 Live since 27 December 2026, 13:36 UTC: PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100%. Rollback: `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`. Version `82aa7667-3d92-4289-92d8-b8b46b7f2cab` (PR #673) replaced it at 13:39 UTC and keeps these fixes; roll that one back to `86fc76b6`, because `346fe5cb` does not have them. One new table (`website_pay_devices`, created on first use); no other storage change, no new secret or variable.

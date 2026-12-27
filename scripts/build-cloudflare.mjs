@@ -6,8 +6,9 @@ import {readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 // Workers require precompiled wasm modules. Fail closed if the bundler changes.
 const server='.open-next/server-functions/default/';
 const bundle=readFileSync(server+'handler.mjs','utf8');
-const wasm='new WebAssembly.Module(j.readFileSync(new URL("./llhttp/llhttp.wasm",Se)))';
-if(bundle.split(wasm).length!==2)throw Error('Review llhttp bundling');
+// The one place that compiles the parser. The one-letter names are the bundler's and change between versions.
+const wasm=/new WebAssembly\.Module\(\w+\.readFileSync\(new URL\("\.\/llhttp\/llhttp\.wasm",\w+\)\)\)/g;
+if(bundle.match(wasm)?.length!==1||bundle.split('new WebAssembly.Module(').length!==2)throw Error('Review llhttp bundling');
 copyFileSync('node_modules/next/dist/compiled/@mswjs/interceptors/ClientRequest/llhttp/llhttp.wasm',server+'http-parser.wasm');
 writeFileSync(server+'handler.mjs',"import plannerHttpParser from './http-parser.wasm';\n"+bundle.replace(wasm,'plannerHttpParser'));
 // Finish JSON responses within the request scope before returning the stream.
