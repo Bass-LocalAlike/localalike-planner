@@ -216,14 +216,23 @@ console.log('website content checks passed');
   assert.ok(sitemap(site,'https://www.localalike.com').includes('<loc>'+address+'</loc>'));
   // Search engines and AI assistants are told they may read, where the sitemap is, and what stays private.
   const {robots,llms,AI_AGENTS}=await import('../lib/website/crawlers.ts'),{isIndexedHost}=await import('../lib/website/hosts.ts');
-  const rules=robots('https://www2.localalike.com'),groups=rules.trim().split('\n\n');
-  assert.ok(isIndexedHost('www2.localalike.com')&&!isIndexedHost('office.localalike.com')&&!isIndexedHost('planner.localalike.com'));
-  assert.equal(groups.length,3); assert.equal(groups[2],'Sitemap: https://www2.localalike.com/sitemap.xml');
+  const rules=robots('https://www.localalike.com'),groups=rules.trim().split('\n\n');
+  assert.ok(isIndexedHost('www.localalike.com')&&!isIndexedHost('www2.localalike.com')&&!isIndexedHost('office.localalike.com')&&!isIndexedHost('planner.localalike.com'));
+  assert.equal(groups.length,3); assert.equal(groups[2],'Sitemap: https://www.localalike.com/sitemap.xml');
   for(const name of ['*','GPTBot','ClaudeBot','PerplexityBot','Google-Extended'])assert.ok(rules.includes('User-agent: '+name+'\n'),name);
   for(const group of groups.slice(0,2)){assert.ok(/\nAllow: \/\n/.test(group)&&group.includes('ai-input=yes')&&!/Disallow: \/\s*$/m.test(group));for(const closed of ['/api/','/booking/','/my-trips'])assert.ok(group.includes('Disallow: '+closed));}
   assert.equal(groups[1].split('\n').filter(l=>l.startsWith('User-agent:')).length,AI_AGENTS.length);
-  const guide=llms({...site,attractions:[linked]},'https://www2.localalike.com');
-  assert.ok(guide.startsWith('# Local Alike\n\n> ')&&guide.includes('](https://www2.localalike.com/attractions/'+lotus.slug+')')&&guide.includes('## Trips and experiences'));
+  // Addresses of the old website: the closest page here, whatever the letter case, encoding or trailing slash.
+  {const {oldAddress}=await import('../lib/website/old-addresses.ts'),at=(path,q='')=>oldAddress(path,new URLSearchParams(q)),{readFileSync}=await import('node:fs');
+   const rows=readFileSync('docs/migration/redirects-301.csv','utf8').trim().split(/\r?\n/).slice(1).map(l=>l.split(','));let checked=0;
+   for(const [from,to,kind] of rows){if(kind!=='301'&&kind!=='same')continue;const u=new URL(from),found=at(u.pathname.split('/').slice(1),u.search);
+    if(kind==='same'){assert.equal(found,null,from);continue}
+    checked++;const want=new URL(to,'https://x'),got=new URL(found?.to||'/missing','https://x');assert.equal(got.pathname,want.pathname,from);assert.equal(got.searchParams.get('region'),want.searchParams.get('region'),from)}
+   assert.equal(checked,25);
+   assert.equal(at(['Update','Category','LOCAL%20story','']).to,'/stories');assert.equal(at(['update'],'category=Local+PR').to,'/news');assert.ok(at(['update'],'category=Local+PR').always);
+   for(const none of [['nothing'],['constructor'],['__proto__'],['update','category','toString'],['%E0%A4%A'],[]])assert.equal(at(none),null);assert.equal(at(['update'],'category=other'),null);}
+  const guide=llms({...site,attractions:[linked]},'https://www.localalike.com');
+  assert.ok(guide.startsWith('# Local Alike\n\n> ')&&guide.includes('](https://www.localalike.com/attractions/'+lotus.slug+')')&&guide.includes('## Trips and experiences'));
   assert.ok(!/\[[^\]]*\[/.test(guide),'a title cannot break a link');
   // Wording that staff set for a language is text: markup is refused when saved and escaped when shown.
   assert.throws(()=>validateDoc('settings',{...DEFAULT_SETTINGS,languages:[{code:'en',enabled:true,overrides:{'My trips':'<img src=x onerror=alert(1)>'}}]}),ContentError);

@@ -336,7 +336,7 @@ async function test() {
   }
   // Google sign-in: one account opens the same trips on every device, and forged answers open nothing.
   {
-    const back=load(path.resolve("app/api/site/google/route.ts")), realFetch=global.fetch, site="https://www.localalike.com"
+    const back=load(path.resolve("app/api/site/google/route.ts")), realFetch=global.fetch, site="https://localalike.com" // a website host with its own return address
     const api=async(values,p="")=>client.POST(new (require("next/server").NextRequest)(site+"/api/site/requests",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(p?{cookie:"__Host-la-traveller="+p}:{})},body:new URLSearchParams(values)}))
     assert.ok((await api({action:"google"})).headers.get("location").includes("google-failed"),"off until the owner switches it on")
     Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
@@ -365,19 +365,25 @@ async function test() {
       const answer=(query,cookie)=>shared.GET(new Req(at+query,{headers:cookie?{cookie}:{}})), state="?code=c&state="+to.searchParams.get("state")
       const staffJar="__Secure-authjs.state=x"
       for(const [query,cookie] of [["?code=c&state=staff",jar+"; "+staffJar],[state,staffJar],["?code=c",jar+"; "+staffJar]])assert.equal(await (await answer(query,cookie)).text(),"staff","a staff answer stays with the staff sign-in")
-      // A sign-in that began on the back office or on www2 has its cookies there: the answer is passed on unchanged.
+      // A sign-in that began on the back office or on the website has its cookies there: the answer is passed on unchanged.
       const office=await answer("?code=c&state=staff",""); assert.equal(office.status,302); assert.equal(office.headers.get("location"),"https://office.localalike.com/api/auth/callback/google?code=c&state=staff")
-      const www2="https://www2.localalike.com", begin2=await client.POST(new Req(www2+"/api/site/requests",{method:"POST",headers:{origin:www2,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"google",lang:"th"})}))
+      {
+        // A sign-in that began on a www2 page opened before the move to www still returns there.
+        const earlier="https://www2.localalike.com", begun=await client.POST(new Req(earlier+"/api/site/requests",{method:"POST",headers:{origin:earlier,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"google",lang:"th"})})), its=new URL(begun.headers.get("location")).searchParams
+        assert.equal(its.get("redirect_uri"),at); assert.ok(its.get("state").startsWith("w2-"))
+        assert.equal((await answer("?code=c&state="+its.get("state"),staffJar)).headers.get("location"),earlier+"/api/site/google?code=c&state="+its.get("state"))
+      }
+      const main="https://www.localalike.com", begin2=await client.POST(new Req(main+"/api/site/requests",{method:"POST",headers:{origin:main,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"google",lang:"th"})}))
       const to2=new URL(begin2.headers.get("location")), jar2=begin2.headers.get("set-cookie").split(";")[0], state2=to2.searchParams.get("state")
-      assert.equal(to2.searchParams.get("redirect_uri"),at); assert.ok(/^w2-[\w-]{40}$/.test(state2))
-      const relay=await answer("?code=c&state="+state2,staffJar); assert.equal(relay.status,302); assert.equal(relay.headers.get("location"),www2+"/api/site/google?code=c&state="+state2)
+      assert.equal(to2.searchParams.get("redirect_uri"),at); assert.ok(/^ww-[\w-]{40}$/.test(state2))
+      const relay=await answer("?code=c&state="+state2,staffJar); assert.equal(relay.status,302); assert.equal(relay.headers.get("location"),main+"/api/site/google?code=c&state="+state2)
       const nonce=to.searchParams.get("nonce"); to.searchParams.set("nonce",to2.searchParams.get("nonce"))
       const home=await load(path.resolve("app/api/site/google/route.ts")).GET(new Request(relay.headers.get("location"),{headers:{cookie:jar2}}))
-      assert.ok(home.headers.get("location").includes("notice=google&lang=th")&&/la-traveller=[a-f0-9]{32}/.test(home.headers.get("set-cookie")),"a www2 customer is signed in on www2")
+      assert.ok(home.headers.get("location").includes("notice=google&lang=th")&&/la-traveller=[a-f0-9]{32}/.test(home.headers.get("set-cookie")),"a website customer is signed in on the website")
       // Signing out gives the account a new name and moves its trips there: a copy of the old cookie opens nothing.
       const signed=/la-traveller=([a-f0-9]{32})/.exec(home.headers.get("set-cookie"))[1],keep="LA-000000-KEEPME01",count=p=>db.prepare("SELECT count(*) AS n FROM website_accounts WHERE profile=?").get(p).n
       db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,0,1)").run(keep,signed); assert.equal(count(signed),1)
-      const out=await client.POST(new Req(www2+"/api/site/requests",{method:"POST",headers:{origin:www2,cookie:"__Host-la-traveller="+signed,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"logout"})}))
+      const out=await client.POST(new Req(main+"/api/site/requests",{method:"POST",headers:{origin:main,cookie:"__Host-la-traveller="+signed,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({action:"logout"})}))
       const renamed=db.prepare("SELECT profile FROM website_order_profiles WHERE order_id=?").get(keep).profile
       assert.ok(/la-traveller=;/.test(out.headers.get("set-cookie"))&&renamed!==signed&&count(renamed)===1&&count(signed)===0,"sign-out retires the cookie value"); db.prepare("DELETE FROM website_order_profiles WHERE order_id=?").run(keep)
       to.searchParams.set("nonce",nonce)
@@ -624,7 +630,7 @@ async function test() {
     }
     // With Google sign-in on, nobody buys before signing in: Google first, then back to the trip with the same choice, then pay.
     {
-      const site="https://www.localalike.com", google=load("app/api/site/google/route.ts"), stripeFetch=globalThis.fetch
+      const site="https://localalike.com", google=load("app/api/site/google/route.ts"), stripeFetch=globalThis.fetch
       Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
       const orderCount=()=>db.prepare("SELECT count(*) AS n FROM website_orders").get().n, before=orderCount()
       const jarOf=r=>r.headers.getSetCookie().map(x=>x.split(";")[0]).filter(x=>!x.endsWith("=")).join("; ")

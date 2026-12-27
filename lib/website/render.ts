@@ -100,7 +100,7 @@ export const BACKDROP = "(max-width: 760px) 60vw, 100vw";
 export function imageAttrs(src: string, width: number, sizes = SLOTS[width] || "100vw", prefix = "") {
   const given = image(src, width), found = /^(.*?)(\/site-assets\/(community|tours)\/)([^/?#]+\.webp)$/.exec(given);
   // A photograph stored on one of our own hosts is the same file here: ask this host for it, with no second connection.
-  const own = !!found && /^https:\/\/(planner|www2|office)\.localalike\.com$/.test(found[1]), ours = own || (!!found && !/^[a-z]+:|^\/\//i.test(found[1])), folder = found ? (own ? "" : found[1]) + found[2] : "";
+  const own = !!found && /^https:\/\/(planner|www2?|office)\.localalike\.com$/.test(found[1]), ours = own || (!!found && !/^[a-z]+:|^\/\//i.test(found[1])), folder = found ? (own ? "" : found[1]) + found[2] : "";
   const url = found ? folder + found[4] : given, known = found && PHOTO_SIZES[found[3] === "community" ? found[4] : "tours/" + found[4]];
   if (!found || !ours || !known || known.length < 3) return `${prefix}src="${esc(url)}"`;
   const set = [...known.slice(2).map((w) => `${folder}w${w}/${found[4]} ${w}w`), `${url} ${known[0]}w`].join(", ");
@@ -142,15 +142,6 @@ export function link(ctx: RenderContext, href: string) {
     String(href || "")
       .trim()
       .replace(OLD_ORIGIN, "") || "/";
-  if (
-    [
-      "/cherish-privileges-partners",
-      "/services-group-events-retreat-1",
-      "/cherish-for-partners",
-    ].includes(url) &&
-    !ctx.site.pages.some((p) => url === "/" + p.slug)
-  )
-    return "https://www.localalike.com" + esc(url);
   if (url === "/bcaw/#freetour") url = "/bcaw#freetour";
   if (/^\/(?!\/)/.test(url))
     return esc(ctx.base + (url === "/" && ctx.base ? "" : url) || "/");

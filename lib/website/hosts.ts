@@ -3,16 +3,19 @@ export const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", 
 export const isSiteHost = (host: string) => SITE_HOSTS.has(host);
 /**
  * The one address offered to search engines and AI assistants, so the same page is never listed twice.
- * www2 is the website's address until the main one moves here; change this and WEBSITE_ORIGIN together then.
+ * www took over from www2 on 27 December 2026; www2 and the bare domain send visitors here (proxy.ts).
  */
-const INDEXED_HOSTS = new Set(["www2.localalike.com"]);
+const INDEXED_HOSTS = new Set(["www.localalike.com"]);
 export const isIndexedHost = (host: string) => INDEXED_HOSTS.has(host);
 
 export const PLANNER_ORIGIN = "https://planner.localalike.com";
 export const OFFICE_ORIGIN = "https://office.localalike.com";
-export const WEBSITE_ORIGIN = "https://www2.localalike.com";
-/** Marks a customer sign-in that began on www2, so the Planner return address knows where to send the answer. */
-export const WEBSITE_STATE = "w2-";
+export const WEBSITE_ORIGIN = "https://www.localalike.com";
+/**
+ * Marks a customer sign-in that began on a website address, so the Planner return address knows where to send the
+ * answer. www2 stays here for sign-ins that began on a page opened before the move.
+ */
+export const WEBSITE_STATES: Record<string, string> = { [WEBSITE_ORIGIN]: "ww-", "https://www2.localalike.com": "w2-" };
 
 /** The staff address this request came to: the back office when it is used, otherwise the configured sign-in address. */
 export const staffOrigin = (request: Request) => (new URL(request.url).origin === OFFICE_ORIGIN ? OFFICE_ORIGIN : process.env.AUTH_URL || "");
@@ -27,8 +30,9 @@ export const staffOrigins = () => [process.env.AUTH_URL || "", ...(process.env.A
 export function passOn(request: Request, started: RegExp): Response | null {
   const url = new URL(request.url);
   if (url.origin !== PLANNER_ORIGIN || process.env.AUTH_URL !== PLANNER_ORIGIN) return null;
-  const website = url.pathname === "/api/auth/callback/google" && (url.searchParams.get("state") || "").startsWith(WEBSITE_STATE);
+  const state = url.searchParams.get("state") || "";
+  const website = url.pathname === "/api/auth/callback/google" && Object.keys(WEBSITE_STATES).find((origin) => state.startsWith(WEBSITE_STATES[origin]));
   if (!website && started.test(request.headers.get("cookie") || "")) return null;
-  const to = website ? WEBSITE_ORIGIN + "/api/site/google" : OFFICE_ORIGIN + url.pathname;
+  const to = website ? website + "/api/site/google" : OFFICE_ORIGIN + url.pathname;
   return new Response(null, { status: 302, headers: { Location: to + url.search, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
