@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Mobile homepage
+
+Phone layouts use a static hero and inline trip search. Check search and desktop motion after resizing. Previous Worker c8c287cc-a849-46df-a932-c87968ffeb57.
+
 ## Sales workspace
 
 Shared headings and filters across Sales. List departures prioritize upcoming dates. Quotation search applies to the loaded page. Previous Worker 9b33f7e7-9053-42d9-a672-a1bf978bd482.

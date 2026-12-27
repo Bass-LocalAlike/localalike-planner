@@ -1736,3 +1736,48 @@ body.hp-searching .chat .chat-open {
     background: #1a1a1a73;
   }
 }
+
+.hp-quick { display: none; }
+
+@media (max-width: 760px), (pointer: coarse) and (max-width: 960px) {
+  html:has(.hp) { scroll-behavior: auto; }
+  body.landing:has(.hp) .mast { top: 0; color: var(--ink); transition: none; }
+  body.landing:has(.hp) .mast::before { background: white; backdrop-filter: none; transition: none; }
+  body.landing:has(.hp) .mast .brand img { filter: none; }
+  body.landing:has(.hp) .mast .menu-toggle { background: var(--ink); border-color: var(--ink); color: white; }
+  .hp *, .hp *::before, .hp *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .hp .hp-hero .hp-pin {
+    min-height: 0;
+    padding: calc(var(--topbar) + 85px) 5% 24px;
+    justify-content: flex-end;
+    gap: 20px;
+  }
+  .hp-hero .hp-pin::before { background: linear-gradient(#0001, #000a 80%); }
+  .hp .hp-hero-text { width: 100%; max-width: 480px; text-align: start; }
+  .hp .hp-hero h1 { font-size: clamp(26px, 7.2vw, 34px); text-wrap: balance; line-height: 1.15; }
+  .hp .hp-hero p, .hp .hp-cta, .hp .hp-ring, body .hp-dock { display: none; }
+  .hp .hp-quick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 480px;
+    padding: 6px 6px 6px 18px;
+    border-radius: 40px;
+    background: white;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .hp-quick b { display: grid; place-items: center; margin-inline-start: auto; flex: 0 0 44px; height: 44px; background: #f07b64; border-radius: 50%; }
+  .hp-quick svg { width: 20px; height: 20px; }
+  .hp .hp-sec, .hp .hp-exp { padding-block: 24px; }
+  .hp h2 { font-size: 23px; }
+  .hp-exp .hp-tabs { padding-block: 12px; }
+  .hp-mark { scroll-margin-top: calc(var(--topbar) + 10px); }
+  body:has(.hp-dock) .foot { padding-bottom: 40px; }
+}
