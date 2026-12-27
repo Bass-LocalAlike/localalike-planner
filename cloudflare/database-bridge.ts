@@ -25,12 +25,24 @@ export async function bridgeFetch(request:Request,env:Env){
 }
 export default {fetch:bridgeFetch,async scheduled(event:{scheduledTime:number;cron?:string},env:Env&SchedulerEnv&{PLANNER_PUBLISH_SCHEDULER_ENABLED?:string}){
  if(event.cron==='* * * * *'){
+  // Website bookings not paid within 10 minutes: the Planner closes their payment page and cancels them.
+  await closeUnpaidBookings(env).catch(()=>null);
   await runStudioPublishSchedule(env);
   if(Math.floor(event.scheduledTime/60000)%15===2)await checkAutomation(env,event.scheduledTime);
   if(Math.floor(event.scheduledTime/60000)%15===7)await runPlanSweep(env,event.scheduledTime).catch(()=>null);
  }
  else await runMetaSchedule(env,event.scheduledTime);
 }};
+
+import {PAYMENT_EXPIRY_BODY,paymentExpiryKey} from '../lib/platform/scheduler-security';
+/** Asks the Planner to close unpaid website bookings past their 10 minutes. Off until the publishing secret is set. */
+export async function closeUnpaidBookings(env:{PLANNER_PUBLISH_SIGNING_KEY?:string},send:typeof fetch=fetch){
+ const key=await paymentExpiryKey(env);
+ if(!key)return 0;
+ const signed=await signScheduler(PAYMENT_EXPIRY_BODY,key);
+ const response=await send('https://planner.localalike.com/api/internal/payment-expiry',{method:'POST',body:PAYMENT_EXPIRY_BODY,redirect:'manual',signal:AbortSignal.timeout(45000),headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature}});
+ return response.status;
+}
 
 // Never use a real job ID. Health messages have a separate signed payload and no write action.
 import {signScheduler,metaSyncKey} from '../lib/platform/scheduler-security';

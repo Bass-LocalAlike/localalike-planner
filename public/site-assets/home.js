@@ -517,6 +517,26 @@
   document.fonts?.ready.then(redo);
   redo();
 
+  // With reduced motion switched on in the system, the still arc keeps turning on its own, slowly (Bass, 28 Dec):
+  // the layout stays the same, and it holds still under the mouse, while anything in the hero has focus, and off screen.
+  if (A) {
+    let over = false, inView = true, from = 0, on = 0;
+    A.pin.addEventListener("pointerenter", () => { over = true; });
+    A.pin.addEventListener("pointerleave", () => { over = false; });
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(A.pin);
+    const drift = (now) => {
+      on = 0;
+      if (!root.classList.contains("still-ring")) { from = 0; return; }
+      const dt = Math.min(50, now - (from || now)); from = now;
+      if (!over && inView && !document.hidden && !A.pin.contains(document.activeElement)) runRing(now, dt * 0.6, true);
+      on = requestAnimationFrame(drift);
+    };
+    const startDrift = () => { if (!on && root.classList.contains("still-ring")) on = requestAnimationFrame(drift); };
+    for (const target of [reduced, phone, short]) target.addEventListener("change", startDrift);
+    addEventListener("resize", startDrift);
+    startDrift();
+  }
+
   /* ---------- Search: a bar at the bottom that opens to the whole screen ---------- */
   const bar = $(".hp-dock-bar"), box = $("#hp-search");
   if (bar && box) {

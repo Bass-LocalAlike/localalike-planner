@@ -16,7 +16,7 @@ const COLUMNS = "id,created_at,updated_at,payment,handling,trip_slug,trip_title,
 const toOrder = (row: Row): Order => ({ id: row.id, createdAt: row.created_at, updatedAt: row.updated_at, payment: row.payment as PaymentState, handling: row.handling as HandlingState, tripSlug: row.trip_slug, tripTitle: row.trip_title, optionLabel: row.option_label, travelDate: row.travel_date, quantity: row.quantity, unitAmount: row.unit_amount, amount: row.amount, currency: row.currency, customerName: row.customer_name, customerEmail: row.customer_email, customerPhone: row.customer_phone, customerNote: row.customer_note, stripeSession: row.stripe_session, stripePaymentIntent: row.stripe_payment_intent, paidAt: row.paid_at, staffNote: row.staff_note, handledBy: row.handled_by, revision: row.revision, attribution: readAttribution(row.attribution) });
 
 let ready: Promise<void> | null = null;
-async function database() {
+export async function database() {
   if (!env.DB) throw new ContentError("Booking storage is unavailable.", 503);
   const db = env.DB;
   ready ||= (async () => {
