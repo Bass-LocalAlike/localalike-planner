@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Next 16.5.3 · 27 December 2026
+
+PR #677, source `8ddc10b3`, Worker `localalike-planner-web` version `d0381281-490d-454e-9d1f-7454244f2f5a` at 100% since 14:12 UTC. Previous Worker `82aa7667-3d92-4289-92d8-b8b46b7f2cab`. 71 read-only live checks passed. For a few seconds after the switch some script files answered 404 while the version spread; eight later rounds had none. My Tasks, Studio, Website and Sales performance opened with live data in a signed-in browser. No payment was made.
+
 ## Security review fixes · 27 December 2026
 
 PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100% since 13:36 UTC. Previous Worker `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`; rolling back needs no data change (the new table `website_pay_devices` is ignored). 36 read-only live checks passed: website pages, trips, price previews, sign-in, and private API refusals. No payment was made on the live site. Version `82aa7667-3d92-4289-92d8-b8b46b7f2cab` (PR #673) replaced it at 13:39 UTC and keeps these fixes; roll that one back to `86fc76b6`, because `346fe5cb` does not have them.
