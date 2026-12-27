@@ -1,4 +1,5 @@
 "use client";
+import { ProgrammeList, type Actions } from "./programme-list";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,8 @@ import { Copy, Users, ExternalLink, Plus } from "lucide-react";
 type Grant = {
   email: string;
   name: string | null;
+  organization: string | null;
+  teammates: number;
   expires: string;
   audience: string;
   pending: number;
@@ -67,18 +70,21 @@ export function Directory({
   today,
   manage,
   verify,
-}: {
+  catalogue,
+  saveProgramme,
+}: Actions & {
   grants: Grant[];
   today: string;
   manage: Action;
   verify: Action;
 }) {
+  const [opened, open] = useState<string[]>([]);
   const [query, search] = useState(""),
     [filter, choose] = useState("All accounts"),
     [copy, setCopy] = useState("Copy link");
   const rows = grants.filter(
     (g) =>
-      [g.name, g.email, g.audience]
+      [g.organization, g.name, g.email, g.audience]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
@@ -89,8 +95,9 @@ export function Directory({
       <header className="flex flex-wrap items-center gap-3">
         <Users size={19} />
         <h2 className="mr-auto font-semibold">
-          Reseller access · {grants.filter((g) => g.expires >= today).length} of{" "}
-          {grants.length} current
+          Partner organizations ·{" "}
+          {grants.filter((g) => g.expires >= today).length} of {grants.length}{" "}
+          current
         </h2>
         <a
           className="inline-flex items-center gap-1 text-primary"
@@ -181,10 +188,15 @@ export function Directory({
               : "Add a reseller to give them access to net rates."}
           </p>
         )}
-        {rows.map((g) => (
-          <article key={g.email} className="partner-entry">
+        {grants.map((g) => (
+          <article
+            style={rows.includes(g) ? undefined : { display: "none" }}
+            key={g.email}
+            className="partner-entry"
+          >
             <div>
-              <strong>{g.name || g.email}</strong>
+              <strong>{g.organization || g.name || g.email}</strong>
+              <small>Main admin · {g.email}</small>
               {g.expires >= today && !g.name && (
                 <small>
                   Rates only · Confirm a business name under Manage to enable
@@ -203,8 +215,7 @@ export function Directory({
                 </a>
               )}
               <small>
-                {g.name ? g.email + " · " : ""}
-                {g.audience}
+                {g.audience} · Team of {1 + g.teammates}
               </small>
             </div>
             <div>
@@ -231,9 +242,26 @@ export function Directory({
             ) : (
               <small>No pending bookings listed</small>
             )}
-            <details>
+            <details
+              onToggle={(e) => {
+                if (e.currentTarget.open && !opened.includes(g.email))
+                  open((ids) => [...ids, g.email]);
+              }}
+            >
               <summary className="cursor-pointer font-medium">Manage</summary>
               <div className="partner-edit">
+                {opened.includes(g.email) &&
+                  (g.expires >= today ? (
+                    <ProgrammeList
+                      email={g.email}
+                      catalogue={catalogue}
+                      saveProgramme={saveProgramme}
+                    />
+                  ) : (
+                    <p className="w-full">
+                      Renew access to edit program sales.
+                    </p>
+                  ))}
                 <form action={manage} className="partner-fields">
                   <Fields today={today} g={g} />
                 </form>
@@ -247,7 +275,7 @@ export function Directory({
                         required
                         maxLength={90}
                         pattern=".*\S.*"
-                        defaultValue={g.name || ""}
+                        defaultValue={g.name || g.organization || ""}
                       />
                     </label>
                     <Submit

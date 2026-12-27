@@ -1955,3 +1955,7 @@ Use the existing transfer flow. Confirm availability, record client collection a
 ## Program partner editor
 
 Programs → Partners lists active resellers. A saved program_partner_net price takes precedence over the organisation plan for that service and group band. Clear the cell and save to restore inheritance. The partner promotion remains organisation-wide. Disabling sales on an unrestricted program creates an explicit channel list and retains current approved affiliates. New accounts then require selection. Reverting to 7bea8652-d024-4546-b7bb-2efc65d467a6 ignores the overrides, so reconcile any active exceptions before reverting. Run the SQLite journey and PARTNER_BROWSER checks.
+
+### Reseller program editor
+
+Reseller access → Manage loads group programs on demand. Saving a row uses the program Partners writer and existing channel_rules and program_partner_net records. Reload other open tabs after saving. No migration. Previous Worker 92304de3-05c0-404f-8c71-ea1ed4297f76. Regression coverage in tests/site-journey.cjs.

@@ -1,5 +1,6 @@
+import { catalogue, saveProgramme } from "./program-partners";
 import { Contracts } from "./contracts";
-import { revoke } from "@/lib/promotions/agreements";
+import { partnerDB, revoke } from "@/lib/promotions/agreements";
 import "./directory.css";
 import { Directory } from "./directory";
 import "../program-design.css";
@@ -60,6 +61,16 @@ async function manage(f: FormData) {
     type = String(f.get("type")),
     expires = String(f.get("expires"));
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Error("Invalid email");
+  if (
+    type !== "Remove" &&
+    (await (await partnerDB())
+      .prepare("SELECT 1 FROM partner_members WHERE email=?")
+      .bind(email)
+      .first())
+  )
+    throw Error(
+      "Already on an organization team. Manage sales from its organization.",
+    );
   if (type === "Remove") await revoke(email, a.email);
   else if (
     ["Hotel", "Partner"].includes(type) &&
@@ -94,16 +105,19 @@ export default async function Partners({
     options?.items.find((i) => i.slug === (program || saved)) ||
     options?.items[0];
   const sales = options || affiliates ? [] : await hotelSales();
+  const db = await partnerDB();
   const grants =
     !options && !affiliates && a.owner
       ? (
-          await env
-            .DB!.prepare(
-              "SELECT email,audience,expires,(SELECT name FROM reseller_names n WHERE n.email=tour_partners.email) AS name FROM tour_partners ORDER BY email",
+          await db
+            .prepare(
+              "SELECT email,audience,expires,(SELECT organization FROM partner_directory WHERE account=tour_partners.email) AS organization,(SELECT count(*) FROM partner_members WHERE org=tour_partners.email) AS teammates,(SELECT name FROM reseller_names n WHERE n.email=tour_partners.email) AS name FROM tour_partners ORDER BY email",
             )
             .all<{
               email: string;
               name: string;
+              organization: string | null;
+              teammates: number;
               audience: string;
               expires: string;
             }>()
@@ -218,6 +232,8 @@ export default async function Partners({
               <>
                 {saved === "reseller" && <p role="status">Reseller updated.</p>}
                 <Directory
+                  catalogue={catalogue}
+                  saveProgramme={saveProgramme}
                   today={dateTH()}
                   manage={manage}
                   verify={verify}
