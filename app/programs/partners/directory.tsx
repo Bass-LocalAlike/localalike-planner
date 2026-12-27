@@ -1,4 +1,5 @@
 "use client";
+import { ProgrammeList, type Actions } from "./programme-list";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -67,12 +68,15 @@ export function Directory({
   today,
   manage,
   verify,
-}: {
+  catalogue,
+  saveProgramme,
+}: Actions & {
   grants: Grant[];
   today: string;
   manage: Action;
   verify: Action;
 }) {
+  const [opened, open] = useState<string[]>([]);
   const [query, search] = useState(""),
     [filter, choose] = useState("All accounts"),
     [copy, setCopy] = useState("Copy link");
@@ -181,8 +185,12 @@ export function Directory({
               : "Add a reseller to give them access to net rates."}
           </p>
         )}
-        {rows.map((g) => (
-          <article key={g.email} className="partner-entry">
+        {grants.map((g) => (
+          <article
+            style={rows.includes(g) ? undefined : { display: "none" }}
+            key={g.email}
+            className="partner-entry"
+          >
             <div>
               <strong>{g.name || g.email}</strong>
               {g.expires >= today && !g.name && (
@@ -231,9 +239,26 @@ export function Directory({
             ) : (
               <small>No pending bookings listed</small>
             )}
-            <details>
+            <details
+              onToggle={(e) => {
+                if (e.currentTarget.open && !opened.includes(g.email))
+                  open((ids) => [...ids, g.email]);
+              }}
+            >
               <summary className="cursor-pointer font-medium">Manage</summary>
               <div className="partner-edit">
+                {opened.includes(g.email) &&
+                  (g.expires >= today ? (
+                    <ProgrammeList
+                      email={g.email}
+                      catalogue={catalogue}
+                      saveProgramme={saveProgramme}
+                    />
+                  ) : (
+                    <p className="w-full">
+                      Renew access to edit program sales.
+                    </p>
+                  ))}
                 <form action={manage} className="partner-fields">
                   <Fields today={today} g={g} />
                 </form>

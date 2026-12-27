@@ -1,3 +1,4 @@
+import {catalogue,saveProgramme} from "./program-partners";
 import { Contracts } from "./contracts";
 import { revoke } from "@/lib/promotions/agreements";
 import "./directory.css";
@@ -218,6 +219,7 @@ export default async function Partners({
               <>
                 {saved === "reseller" && <p role="status">Reseller updated.</p>}
                 <Directory
+                  catalogue={catalogue} saveProgramme={saveProgramme}
                   today={dateTH()}
                   manage={manage}
                   verify={verify}
