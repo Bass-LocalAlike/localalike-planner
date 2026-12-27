@@ -370,7 +370,7 @@
     const url = new URL(location.href);
     const path = url.pathname.replace(/\/$/, "");
     const current = document.querySelector(".saved-trips") ? "heart"
-      : path.endsWith("/my-trips") && url.searchParams.get("view") === "upcoming" ? "bag"
+      : path.endsWith("/my-trips") && ["upcoming", "booking", "history"].includes(url.searchParams.get("view")) ? "bag"
       : path.includes("/my-trips") ? "user"
       : document.querySelector(".hp") || !path ? "home"
       : /\/(trips|map|attractions)(\/|$)/.test(path) ? "compass" : "";

@@ -7146,3 +7146,70 @@ body label > :is(input[type=checkbox],input[type=radio]):not([hidden]) {
 @media (max-width:370px) {
   .trip-search:has(.phone-filter[aria-expanded=true]) .finder {grid-template-columns:minmax(0,1fr)}
 }
+
+/* The same account destinations are reachable from every member page. */
+.page-head.account-head {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:0; margin:0 0 22px; text-align:start;
+}
+.page-head.account-head h1 {font-size:clamp(26px,3vw,38px); line-height:1.25; letter-spacing:-.025em; margin:0}
+.page-head.account-head p {font-size:14px; line-height:1.45; overflow-wrap:anywhere}
+.account-head .my-account {flex-wrap:wrap; gap:6px}
+.account-head .my-account svg {width:16px; height:16px}
+.account-head .my-out .btn {font-size:14px; min-height:44px}
+.account-layout {display:grid; grid-template-columns:224px minmax(0,1fr); gap:24px; align-items:start}
+.account-content {min-width:0; overflow-wrap:anywhere}
+.account-content > .notice {margin:0 0 16px; padding:12px 18px; border-radius:22px; font-size:14px}
+.account-content > .notice:not(.notice-bad) {background:white; color:var(--ink)}
+.account-nav {padding:10px; background:white; border-radius:22px; min-width:0}
+.account-nav :is(a,summary) {
+  display:flex; align-items:center; gap:10px; padding:9px 14px;
+  min-height:44px; box-sizing:border-box; color:var(--ink);
+  font-size:14px; font-weight:500; line-height:1.4; text-decoration:none;
+  border-radius:999px; cursor:pointer; overflow-wrap:anywhere;
+}
+.account-nav .ico {width:18px; height:18px; flex:none; color:inherit}
+.account-nav :is(small,.mega-caret,.ico:last-child) {margin-inline-start:auto}
+.account-nav small {font-size:12px; font-weight:600; min-width:22px; line-height:22px; text-align:center; background:#7771; border-radius:999px}
+.account-nav :is(a,summary):hover {background:var(--canvas)}
+.account-nav :is(a[aria-current=page],summary.is-current) {background:var(--brand-deep);color:white;font-weight:600}
+.account-nav a[aria-current=page] small {background:#fff3}
+.account-secondary,.account-more > div {border-top:1px solid #e6e6e6;margin-top:8px;padding-top:8px}
+.account-more {display:none}
+.account-more summary::-webkit-details-marker {display:none}
+.account-more[open] .mega-caret {rotate:180deg}
+@media(min-width:1001px) and (min-height:760px) {
+  .account-nav {position:sticky;top:96px;max-height:calc(100dvh - 120px);overflow-y:auto}
+}
+@media(max-width:1000px) {
+  .account-layout {grid-template-columns:minmax(0,1fr);gap:16px}
+  .account-nav {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; padding:5px;border-radius:26px}
+  .account-primary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+  .account-primary a,.account-more summary {justify-content:center; padding:6px 10px; gap:6px; text-align:center}
+  .account-secondary {display:none}
+  .account-more {display:block}
+  .account-more[open] {grid-column:1/-1}
+  .account-nav:has(.account-more[open]) .account-primary {grid-column:1/-1}
+  .account-more[open] > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-more[open] summary {justify-content:flex-start;padding-inline:14px}
+  .account-more .mega-caret {margin-inline-start:4px}
+}
+@media(max-width:650px) {
+  .page-head.account-head {margin-bottom:14px;align-items:flex-start}
+  .page-head.account-head h1 {font-size:24px}
+  .account-head .my-out .btn {padding-inline:12px;font-size:13px}
+  .account-head .my-account span {min-width:0}
+  .account-nav {grid-template-columns:minmax(0,1fr);border-radius:20px}
+  .account-primary a {font-size:13px;flex-wrap:wrap;gap:4px;padding:6px 3px}
+  .account-primary small {margin-inline-start:0}
+  .account-primary .ico {display:none}
+  .account-more summary {padding-inline:14px;justify-content:flex-start}
+  .account-more summary .mega-caret {margin-inline-start:auto}
+  .account-more summary:not(.is-current) {background:var(--canvas)}
+  .account-more a {padding:8px 10px;gap:7px;font-size:13px}
+  .account-nav .ico:last-child {display:none}
+}
+@media(max-width:370px) {
+  .account-more[open] > div {grid-template-columns:minmax(0,1fr)}
+  .account-primary small {display:none}
+}
