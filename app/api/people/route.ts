@@ -2,7 +2,8 @@ import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {callStudio} from '@/lib/studio/server';
 import {directory,peopleCaps} from '@/lib/people/directory';
-import {cleanProfile,emailOf,reportingLoop} from '@/lib/people/model';
+import {listMembers,OWNER_EMAIL} from '@/lib/access';
+import {accessRefusal,blocksAccess,cleanProfile,emailOf,reportingLoop} from '@/lib/people/model';
 import {orderUnits,PeopleError,saveProfile,saveUnit,seedUnits} from '@/lib/people/store';
 
 const headers={'Cache-Control':'no-store'};
@@ -35,7 +36,14 @@ export async function POST(request:Request){try{
  if(body?.action==='organization'){
   const email=emailOf(body.email);if(!/^\S+@\S+\.\S+$/.test(email)&&!/^team:[\w.-]{1,80}$/.test(email))throw new PeopleError('Choose a person.');
   const patch=cleanProfile(body.fields,'org'),{people}=await directory(caps);
-  if(!people.some(person=>keyOf(person)===email))throw new PeopleError('Person not found.',404);
+  const current=people.find(person=>keyOf(person)===email);if(!current)throw new PeopleError('Person not found.',404);
+  // Inactive and Resigned stop someone signing in, so moving in or out of them is an access change with its own rules.
+  if(patch.status!==undefined&&blocksAccess(patch.status)!==blocksAccess(current.status)){
+   const member=(await listMembers()).find(m=>m.email.toLowerCase()===email);
+   const refused=accessRefusal({email:caps.email,role:caps.role,permissions:null},OWNER_EMAIL,{email,role:member?.role},null);
+   if(refused)throw new PeopleError(refused,403);
+   if(member&&!blocksAccess(patch.status)&&!caps.access&&!caps.admin)throw new PeopleError('Only people who manage access can let a suspended account sign in again.',403);
+  }
   if(patch.manager!==undefined&&patch.manager){
    if(!people.some(person=>person.email===patch.manager))throw new PeopleError('Choose a reporting manager from the directory.');
    if(reportingLoop(Object.fromEntries(people.map(person=>[person.email,person.manager])),email,patch.manager))throw new PeopleError('That would make a reporting loop: this manager already reports, directly or indirectly, to this person.',409);

@@ -7,7 +7,7 @@ import { projectAssignees } from '@/lib/projects/grant-studio';
 import { recordAccess } from '@/lib/approvals/access';
 import { APPROVAL_STAGE, cleanDeadline, cleanMode, cleanPurpose, ordered, type Approval } from '@/lib/approvals/model';
 import { addEvent, approvalDb, ensureApprovals, insertApproval, recordApprovals } from '@/lib/approvals/store';
-import { evaluateRecord, peers, recordDeadline, reviewerRefusal, timeline } from '@/lib/approvals/engine';
+import { evaluateRecord, peers, recordDeadline, reviewerRefusal, selfApprovalRefusal, timeline } from '@/lib/approvals/engine';
 import { templateDepartments } from '@/lib/approvals/template-departments';
 import { ACCEPTANCE_DEPARTMENTS } from '@/lib/assignments/head-policy';
 import { BUILT_IN, cleanSteps, stepDate, type TemplateScope, type TemplateStep, type WorkflowTemplate } from '@/lib/approvals/templates';
@@ -107,6 +107,8 @@ export async function POST(request: Request) {
         if (!person) return fail(`Choose an approver for step ${i + 1}: ${step.title}.`, 422);
         const refusal = await reviewerRefusal(person.email, { recordType: record.type, recordId: record.id, purpose: cleanPurpose(step.approval?.purpose) });
         if (refusal) return fail(`Step ${i + 1} (${person.name}): ${refusal}`, 422);
+        const own = await selfApprovalRefusal(person.email, [actor.email], cleanPurpose(step.approval?.purpose));
+        if (own) return fail(`Step ${i + 1}: ${own}`, 422);
         approvers.set(i, person);
       }
       const created: string[] = [], existing = peers(data, record.type, record.id);

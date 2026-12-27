@@ -3,6 +3,8 @@
 // so an order keeps its discount as a separate figure for finance.
 
 export class PromotionError extends Error { constructor(message: string, public status = 400) { super(message); } }
+/** The offer reached one of its limits after the booking was priced. `points`: it was the points program, not a coupon. */
+export class OfferUsedUp extends PromotionError { constructor(public points: boolean) { super("This offer has been fully used.", 409); } }
 
 /** Spending ฿10 earns 100 points. Only whole baht count. */
 export const POINTS_PER_BAHT_SPENT = 10;

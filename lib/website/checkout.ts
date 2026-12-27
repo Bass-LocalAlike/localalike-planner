@@ -7,9 +7,9 @@ import { paymentOffTrips, setupOf, stripeKeys } from "./payment-keys";
 import { key, today as dayToday } from "./requests";
 import { publicSite } from "./store";
 import { StripeError, createCheckoutSession } from "./stripe";
-import { linkOrder, travellerAccount, travellerCookie, travellerSub } from "./traveller";
+import { linkOrder, tooManyOpen, travellerAccount, travellerCookie, travellerSub } from "./traveller";
 import { priceBooking, travelTypeOf, usesOf } from "../promotions/checkout";
-import { PromotionError } from "../promotions/model";
+import { OfferUsedUp, PromotionError } from "../promotions/model";
 import { holdBooking, releaseBooking } from "../promotions/store";
 import {credit} from "../promotions/channels";
 import { TRAVELLERS } from "./traveller-form";
@@ -103,6 +103,8 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
       const start = await startGoogle(new URL(request.url).origin, choice.lang);
       return start ? { location: start.url, cookies: [start.cookie, buyCookie(pack(choice), 600)] } : back("login");
     }
+    // Unpaid bookings hold seats, so one customer cannot fill a departure with them.
+    if (await tooManyOpen(profile, account?.email || "")) return back("busy");
     // A coupon and points come off before payment. The stored amount is what Stripe must collect, so the payment check holds.
     const wantsDeal = !!(choice.coupon || choice.points);
     const sub = wantsDeal ? await travellerSub(profile).catch(() => "") : "";
@@ -134,7 +136,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     } catch (error) {
       await markCheckoutFailed(id).catch(() => undefined);
       await releaseBooking(id).catch(() => undefined);
-      if (error instanceof PromotionError) return back("points");
+      if (error instanceof PromotionError) return back(error instanceof OfferUsedUp && !error.points ? "coupon" : "points");
       throw error;
     }
   } catch (error) {

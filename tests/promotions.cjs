@@ -84,6 +84,18 @@ await store.confirmBooking('LA-270110-DDDDDDDD');await store.releaseBooking('LA-
 assert.equal(await store.pointsBalance(ann),500);
 assert.equal((await store.pointsHistory(ann))[0].reason,'redeem');
 
+// The offer's own limits hold when two bookings were priced before either was made, and a refused one keeps nothing.
+{const race=async(id,limits)=>{await store.savePromotion(model.cleanPromotion({...base,id,kind:'coupon',name:id,code:id.toUpperCase(),discount:{type:'amount',value:20000},limits},staff),staff);
+  return (await Promise.allSettled([1,2,3].map(n=>store.holdBooking('racer-'+(limits.perCustomer?'one':n),'LA-RACE-'+id+n,[{promotion:id,discount:20000,points:0}])))).map(x=>x.status==='fulfilled'?'held':x.reason.constructor.name);};
+ assert.deepEqual((await race('race-total',{totalUses:2})).sort(),['OfferUsedUp','held','held']);
+ assert.deepEqual((await race('race-mine',{perCustomer:1})).sort(),['OfferUsedUp','OfferUsedUp','held']);
+ assert.deepEqual((await race('race-budget',{budget:50000})).sort(),['OfferUsedUp','held','held'],'a budget of 500 baht pays for two discounts of 200');
+ const before=await store.pointsBalance(ann);
+ await assert.rejects(store.holdBooking(ann,'LA-RACE-BOTH',[{promotion:'points-jan',discount:100,points:100},{promotion:'race-total',discount:20000,points:0}]),/fully used/);
+ assert.equal(await store.pointsBalance(ann),before,'the points come back when the coupon ran out');
+ assert.equal(sqlite.prepare("SELECT count(*) n FROM promo_uses WHERE order_id='LA-RACE-BOTH' AND state<>'released'").get().n,0);
+ sqlite.exec("DELETE FROM promo_promotions WHERE id LIKE 'race-%'");}
+
 // Referrals: points only; the friend's are usable now, the inviter's after the friend travels.
 assert.equal((await store.acceptInvite(bo,'NOPE123',false,day)).ok,false);
 const code=await store.referralCode(ann);assert.equal(await store.referralCode(ann),code);assert.match(code,/^[A-Z2-9]{7}$/);

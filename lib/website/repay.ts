@@ -1,8 +1,9 @@
 // A customer pays again for a booking whose payment did not go through. Never for one that is paid,
 // under review, cancelled or already travelled.
 import { listOrders, replaceSession } from "./orders";
-import { keyForSession, setupOf, stripeKeys } from "./payment-keys";
+import { keyForSession, paymentOffTrips, setupOf, stripeKeys } from "./payment-keys";
 import { requests, today } from "./requests";
+import { seatsGone, seatsToPay } from "./pay-seats";
 import { closeCheckoutSession, createCheckoutSession } from "./stripe";
 import { travellerDatabase } from "./traveller";
 
@@ -30,17 +31,19 @@ export async function repayOrder(profile: string, id: string, origin: string, su
   if (order.payment === "paid" || order.payment === "review") return "pay-paid";
   if (order.handling === "cancelled" || order.travelDate < today() || !(order.amount > 0) || !["pending", "failed", "expired"].includes(order.payment)) return "pay-closed";
   const keys = await stripeKeys();
-  if (!setupOf(keys).ready) return "pay-closed";
+  if (!setupOf(keys).ready || (await paymentOffTrips()).includes(order.tripSlug)) return "pay-closed";
   if (order.stripeSession) {
     const state = await closeCheckoutSession(order.stripeSession, await keyForSession(order.stripeSession));
     if (state === "paid") return "pay-paid";
     if (state !== "closed") return "pay-later";
   } else if (order.payment === "pending") return "pay-later"; // its first payment page is still being opened
+  const seats = await seatsToPay(order, true);
+  if (seats === "closed") return "pay-closed";
   const session = await createCheckoutSession({ orderId: order.id, attempt: crypto.randomUUID(), name: order.tripTitle, description: [order.optionLabel, order.travelDate, `Booking ${order.id}`].filter(Boolean).join(" · "), unitAmount: order.amount, quantity: 1, currency: order.currency, email: order.customerEmail || undefined, askPhone: !order.customerPhone, successUrl: origin + successBase + encodeURIComponent(order.id), cancelUrl: origin + cancelUrl }, keys.secretKey);
-  if (!(await replaceSession(order.id, order.stripeSession, session.id))) {
-    // Something changed meanwhile (a payment arrived, or another tab got here first): the new page must not stay open.
+  if (!(await replaceSession(order.id, order.stripeSession, session.id, seats.limit))) {
+    // Something changed meanwhile (a payment arrived, another tab got here first, or the last seat went): the new page must not stay open.
     await closeCheckoutSession(session.id, keys.secretKey);
-    return "pay-later";
+    return (await seatsGone(order, seats.limit)) ? "pay-closed" : "pay-later";
   }
   return { url: session.url };
 }

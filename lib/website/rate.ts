@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { visitorNetwork } from "../network-address";
 
 let ready: Promise<unknown> | undefined;
 /**
@@ -18,7 +19,7 @@ export async function allowed(request: Request, action: string, limit: number, w
       db.prepare("DELETE FROM website_rate WHERE at<?").bind(now - 86_400_000),
     ]).catch((error) => { ready = undefined; throw error; });
     await ready;
-    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${action}|${address}|${process.env.AUTH_SECRET || ""}`));
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${action}|${visitorNetwork(address)}|${process.env.AUTH_SECRET || ""}`));
     const who = [...new Uint8Array(bytes)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
     const added = await db.prepare("INSERT INTO website_rate(who,at) SELECT ?,? WHERE (SELECT count(*) FROM website_rate WHERE who=? AND at>?)<?").bind(who, now, who, now - windowMs, limit).run();
     return !!added.meta.changes;

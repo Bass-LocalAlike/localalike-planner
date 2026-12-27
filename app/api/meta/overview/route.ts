@@ -4,7 +4,7 @@ import { connectedPages,analyticsPage,analyticsReader,requireAnalytics,graph as 
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { getRole,pageAccess } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
 const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
@@ -17,6 +17,7 @@ function metric(data:Insight[]|undefined,names:string[]){for(const name of names
 
 export async function GET(request:Request){
  const user=await getChatGPTUser(),role=user?await getRole(user.email):null;if(!user||!role)return NextResponse.json({error:"Sign in required"},{status:401});
+ const allowed=await Promise.all((["marketing.performance","marketing.overview"] as const).map(key=>pageAccess(user.email,key)));if(!allowed.some(page=>page.view))return NextResponse.json({error:"Marketing Performance access is required."},{status:403,headers:{"Cache-Control":"no-store"}});
  const stored=await env.DB!.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)return NextResponse.json({error:"Connect Meta first"},{status:409});
  try{
   const url=new URL(request.url),days=Math.max(1,Math.min(90,Number(url.searchParams.get("days")||7)||7)),platform=url.searchParams.get("platform")||"all",until=new Date(),since=new Date(until.getTime()-(days-1)*86400000),sinceDate=since.toISOString().slice(0,10),untilDate=new Date(until.getTime()+86400000).toISOString().slice(0,10);

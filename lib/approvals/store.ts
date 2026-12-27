@@ -134,5 +134,5 @@ export async function approvalsReferencing(task: string) {
 }
 export async function lastEvent(task: string, kind: string) {
   const db = approvalDb(); await ensureApprovals(db);
-  return db.prepare('SELECT at FROM task_approval_events WHERE task_id=? AND kind=? ORDER BY id DESC LIMIT 1').bind(task, kind).first<{ at: string }>();
+  return db.prepare('SELECT at,actor FROM task_approval_events WHERE task_id=? AND kind=? ORDER BY id DESC LIMIT 1').bind(task, kind).first<{ at: string; actor: string }>();
 }

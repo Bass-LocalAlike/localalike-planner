@@ -3,7 +3,7 @@ import { callStudio } from '@/lib/studio/server';
 import { value, type Dataset, type RecordRow, type Table } from '@/lib/studio/model';
 /** Same rule as lib/studio/workflow-order.mjs completionStatus (kept local so every test loader can import this file). */
 const completionStatus = (value: unknown) => /^(completed|done)$/i.test(String(value || '').trim());
-import { OWNER_EMAIL, pageAccess } from '@/lib/access';
+import { OWNER_EMAIL, getRole, pageAccess } from '@/lib/access';
 import { projectGrant } from '@/lib/projects/function-access-store';
 import { studioAssetAccessFor } from '@/lib/studio/creative-access';
 import { addEvent, approvalEvents, approvalsReferencing, liveApprovals, getApproval, mightAffect, recordApprovals, updateApproval } from './store';
@@ -37,6 +37,15 @@ export function recordDeadline(data: Dataset, type: Approval['recordType'], id: 
   if (!raw || Number.isNaN(Date.parse(raw))) return null;
   // A date without a time counts as the end of that Bangkok day.
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T23:59:00+07:00').toISOString() : new Date(raw).toISOString();
+}
+/**
+ * Someone else must approve: a request cannot be decided by the person who asked for it, or by the person who moved it
+ * to themselves. The Owner and Admins may. Publishing steps have their own authority check on every decision, so they are left to it.
+ */
+export async function selfApprovalRefusal(approver: string, people: string[], purpose: Approval['purpose']): Promise<string | null> {
+  if (isPublishing(purpose) || isFinalPublish(purpose) || !people.some((email) => lower(email) === lower(approver))) return null;
+  const role = await getRole(approver);
+  return role === 'owner' || role === 'admin' ? null : 'You cannot approve your own request. Choose someone else.';
 }
 /** Why this person cannot decide on this record; null when they can. Granting an approval never grants record access. */
 export async function reviewerRefusal(email: string, a: Pick<Approval, 'recordType' | 'recordId' | 'purpose'>): Promise<string | null> {

@@ -2,17 +2,19 @@ import {allowedTotal} from "./group-price";
 // Bookings the team records by hand, and the payment link the team gives the customer for one of them.
 //
 // The customer pays first and signs in afterwards: the link opens our own page with the booking and a Pay
-// button. Pressing it ties the booking to that phone (as a website booking is) and opens Stripe for the stored
-// amount. After paying they land on traveller details, where they are asked to sign in with Google so the trip
+// button. Pressing it opens Stripe for the stored amount. Only once Stripe reports that payment is the booking tied
+// to the phone that made it (as a website booking is): a link may be forwarded, and pressing Pay proves nothing.
+// After paying they land on traveller details, where they are asked to sign in with Google so the trip
 // moves into their account. A link stays the same until the booking is paid, so a QR code shown once keeps working;
 // the team can replace it, which closes the old one.
 import { ContentError, bookableOptions, quoteBooking } from "./model";
-import { createOrder, listOrders, newOrderId, replaceSession, validOrderId, validateCustomer, type Order } from "./orders";
+import { createOrder, listOrders, newOrderId, rememberPayer, replaceSession, validOrderId, validateCustomer, type Order } from "./orders";
 import { keyForSession, setupOf, stripeKeys } from "./payment-keys";
 import { today as dayToday } from "./requests";
+import { seatsGone, seatsToPay } from "./pay-seats";
 import { publicSite } from "./store";
 import { closeCheckoutSession, createCheckoutSession } from "./stripe";
-import { linkOrder, travellerDatabase } from "./traveller";
+import { travellerDatabase } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
 
 export const PAY_PATH = "/pay/";
@@ -70,7 +72,7 @@ export async function recordOrder(actor: string, input: RecordInput): Promise<Or
     if (amount !== quote.amount) staffNote = `Total set by ${actor}: ${reason}`;
   }
   const id = newOrderId(today);
-  await createOrder(id, trip, { ...quote, amount, unitAmount: amount === quote.amount ? quote.unitAmount : amount, quantity: amount === quote.amount ? quote.quantity : guests }, customer,null,trip.group?.dailyCap??null);
+  await createOrder(id, trip, { ...quote, amount, unitAmount: amount === quote.amount ? quote.unitAmount : amount, quantity: amount === quote.amount ? quote.quantity : guests }, customer,null,trip.group?.dailyCap??null,true);
   await (await database()).prepare("UPDATE website_orders SET staff_note=?,handled_by=?,updated_at=? WHERE id=?").bind(staffNote ? `Recorded in Planner by ${actor}. ${staffNote}` : `Recorded in Planner by ${actor}.`, actor, new Date().toISOString(), id).run();
   const order = (await listOrders(1, id))[0];
   if (!order) throw new ContentError("The booking was saved but could not be read back. Reload the list.", 503);
@@ -118,9 +120,9 @@ export async function orderForLink(token: string): Promise<Order | null> {
 
 export type LinkPayResult = { url: string; profile: string } | "pay-paid" | "pay-later" | "pay-missing" | "pay-closed";
 /**
- * The customer pressed Pay. The booking is tied to this device first, so traveller details and signing in
- * find it afterwards. Then, as when paying again from My trips, any older payment page is closed at Stripe
- * before a new one opens, so one booking never has two pages that both take money.
+ * The customer pressed Pay. As when paying again from My trips, any older payment page is closed at Stripe
+ * before a new one opens, so one booking never has two pages that both take money. The device is only noted with
+ * its payment page; traveller details and signing in find the booking once that page is paid (orders.ts openForPayer).
  */
 export async function payWithLink(token: string, profile: string, newProfile: () => string, origin: string, base: string): Promise<LinkPayResult> {
   const order = await orderForLink(token);
@@ -134,13 +136,17 @@ export async function payWithLink(token: string, profile: string, newProfile: ()
     if (state === "paid") return "pay-paid";
     if (state !== "closed") return "pay-later";
   }
+  const seats = await seatsToPay(order);
+  if (seats === "closed") return "pay-closed";
   const device = profile || newProfile();
-  await linkOrder(device, order.id);
+  // Before this rule, pressing Pay opened a booking the team recorded to any device. Nobody has paid it yet, so take those back.
+  if (/^Recorded in Planner by /.test(order.staffNote)) await (await database()).prepare("DELETE FROM website_order_profiles WHERE order_id=? AND claimed=0").bind(order.id).run();
   const session = await createCheckoutSession({ orderId: order.id, attempt: crypto.randomUUID(), name: order.tripTitle, description: [order.optionLabel, order.travelDate, `Booking ${order.id}`].filter(Boolean).join(" · "), unitAmount: order.amount, quantity: 1, currency: order.currency, email: order.customerEmail || undefined, askPhone: !order.customerPhone, successUrl: `${origin}${base}${TRAVELLERS}?order=${encodeURIComponent(order.id)}`, cancelUrl: `${origin}${base}${PAY_PATH}${token}` }, keys.secretKey);
-  if (!(await replaceSession(order.id, order.stripeSession, session.id))) {
-    // Something changed meanwhile (a payment arrived, or another tap got here first): the new page must not stay open.
+  if (!(await replaceSession(order.id, order.stripeSession, session.id, seats.limit))) {
+    // Something changed meanwhile (a payment arrived, another tap got here first, or the last seat went): the new page must not stay open.
     await closeCheckoutSession(session.id, keys.secretKey);
-    return "pay-later";
+    return (await seatsGone(order, seats.limit)) ? "pay-closed" : "pay-later";
   }
+  await rememberPayer(session.id, order.id, device);
   return { url: session.url, profile: device };
 }

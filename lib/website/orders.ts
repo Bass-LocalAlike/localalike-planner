@@ -22,6 +22,8 @@ async function database() {
   ready ||= (async () => {
     await db.prepare("CREATE TABLE IF NOT EXISTS website_orders (id TEXT PRIMARY KEY,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,payment TEXT NOT NULL,handling TEXT NOT NULL,trip_slug TEXT NOT NULL,trip_title TEXT NOT NULL,option_label TEXT NOT NULL,travel_date TEXT NOT NULL,quantity INTEGER NOT NULL,unit_amount INTEGER NOT NULL,amount INTEGER NOT NULL,currency TEXT NOT NULL,customer_name TEXT NOT NULL,customer_email TEXT NOT NULL,customer_phone TEXT NOT NULL,customer_note TEXT NOT NULL,stripe_session TEXT NOT NULL DEFAULT '',stripe_payment_intent TEXT NOT NULL DEFAULT '',paid_at TEXT NOT NULL DEFAULT '',staff_note TEXT NOT NULL DEFAULT '',handled_by TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 0)").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS website_orders_created ON website_orders (created_at)").run();
+    // Who opened a payment page from the team's link, kept until that page is paid (lib/website/pay-links.ts).
+    await db.prepare("CREATE TABLE IF NOT EXISTS website_pay_devices (session TEXT PRIMARY KEY,order_id TEXT NOT NULL,profile TEXT NOT NULL,created INTEGER NOT NULL)").run();
     // The campaign the booking was made from (lib/performance/attribution.ts). Added to tables made before it existed.
     await ensureAttributionColumn(db, "website_orders");
   })().catch((error) => { ready = null; throw error; });
@@ -46,7 +48,7 @@ export function validateCustomer(input: { name?: unknown; email?: unknown; phone
 export const newOrderId = (today: string) => `LA-${today.replace(/-/g, "").slice(2)}-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 export const validOrderId = (value: unknown): value is string => typeof value === "string" && /^LA-\d{6}-[0-9A-F]{8}$/.test(value);
 
-const RECENT_LIMIT = 40; // unpaid checkouts started in the last ten minutes, across all visitors
+const RECENT_LIMIT = 400; // unpaid checkouts started in the last ten minutes, across all visitors: only a flood reaches it
 /** Stores a pending order before the visitor is sent to pay. */
 /** The departure has no seat left for this many travellers. Nothing was stored. */
 export class SeatsFull extends ContentError {
@@ -62,9 +64,9 @@ export async function fitsDay(slug:string,date:string,quantity:number,cap?:numbe
   const used=await (await database()).prepare("SELECT ("+held+") AS used").bind(slug,date).first<{used:number}>();
   return Number(used?.used)+quantity<=cap;
 }
-export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null) {
+export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null, staff = false) {
   const db = await database(), at = new Date().toISOString();
-  const recent = await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
+  const recent = staff ? null : await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
   if ((recent?.total || 0) >= RECENT_LIMIT) throw new ContentError("Too many bookings are being started right now. Please try again in a few minutes.", 429);
   const values = [id, at, at, trip.slug, trip.title, quote.optionLabel, quote.travelDate, quote.quantity, quote.unitAmount, quote.amount, quote.currency, customer.name, customer.email, customer.phone, customer.note, storeAttribution(attribution)];
   const insert = "INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,attribution) ";
@@ -80,10 +82,16 @@ export async function attachSession(id: string, session: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET stripe_session=?,updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(session, new Date().toISOString(), id).run();
 }
-/** A new payment page replaces the stored one, only if the booking is still unpaid and nothing changed since it was read. */
-export async function replaceSession(id: string, previous: string, session: string) {
-  const db = await database();
-  const done = await db.prepare("UPDATE website_orders SET stripe_session=?,payment='pending',updated_at=? WHERE id=? AND stripe_session=? AND payment IN ('pending','failed','expired') AND handling<>'cancelled'").bind(session, new Date().toISOString(), id, previous).run();
+/**
+ * A new payment page replaces the stored one, only if the booking is still unpaid and nothing changed since it was read.
+ * A failed or expired booking gave its seats back, so with `seats` it must still fit; one waiting for payment holds its own.
+ */
+export async function replaceSession(id: string, previous: string, session: string, seats: { slug: string; date: string; max: number } | null = null) {
+  const db = await database(), at = new Date().toISOString();
+  const update = "UPDATE website_orders SET stripe_session=?,payment='pending',updated_at=? WHERE id=? AND stripe_session=? AND payment IN ('pending','failed','expired') AND handling<>'cancelled'";
+  const done = seats
+    ? await db.prepare(`${update} AND (payment='pending' OR (${held}) + max(0,quantity) <= ?)`).bind(session, at, id, previous, seats.slug, seats.date, seats.max).run()
+    : await db.prepare(update).bind(session, at, id, previous).run();
   return done.meta.changes > 0;
 }
 export async function markCheckoutFailed(id: string) {
@@ -100,6 +108,23 @@ export async function cancelUnpaid(id: string) {
 }
 
 export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string } };
+/** Remembers which device a payment page was opened for. It gives that device nothing until Stripe reports the payment. */
+export async function rememberPayer(session: string, orderId: string, profile: string) {
+  const db = await database(), now = Date.now();
+  await db.batch([
+    db.prepare("DELETE FROM website_pay_devices WHERE created<?").bind(now - 30 * 86400_000),
+    db.prepare("INSERT OR REPLACE INTO website_pay_devices(session,order_id,profile,created) VALUES(?,?,?,?)").bind(session, orderId, profile, now),
+  ]);
+}
+/** The device that opened this exact payment page paid, so the booking is now its own. Safe to run again. */
+async function openForPayer(orderId: string, session: string) {
+  const db = await database();
+  if (!(await db.prepare("SELECT 1 AS one FROM website_pay_devices WHERE session=? AND order_id=?").bind(session, orderId).first())) return;
+  await db.batch([
+    db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) SELECT order_id,profile,0,? FROM website_pay_devices WHERE session=? AND order_id=? ON CONFLICT(order_id,profile) DO UPDATE SET claimed=0").bind(Date.now(), session, orderId),
+    db.prepare("DELETE FROM website_pay_devices WHERE order_id=?").bind(orderId),
+  ]);
+}
 /**
  * Applies a verified Stripe event. Safe to receive more than once. A payment whose amount or
  * session does not match the stored order, or whose booking was cancelled, is parked as "review" instead of being marked paid.
@@ -107,7 +132,11 @@ export type PaymentEvent = { orderId: string; session: string; outcome: "paid" |
 export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentState | "unknown"> {
   const db = await database(), row = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(event.orderId).first<Row>();
   if (!row) return "unknown";
-  if (row.payment === "paid" || row.payment === "review") return row.payment as PaymentState; // never downgrade a settled order
+  if (row.payment === "paid" || row.payment === "review") { // never downgrade a settled order
+    // Stripe sends the event again when the first try stopped halfway: finish opening the booking for its payer.
+    if (event.outcome === "paid" && row.stripe_session === event.session) await openForPayer(row.id, event.session);
+    return row.payment as PaymentState;
+  }
   const at = new Date().toISOString();
   if (event.outcome !== "paid") {
     if (row.stripe_session && row.stripe_session !== event.session) return row.payment as PaymentState;
@@ -120,6 +149,7 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
   if (event.customer) await fillCustomer(row.id, event.customer);
   // The coupon and points it held become used. A failure here never undoes the payment; the hold simply stays.
   if (next === "paid") await confirmBooking(row.id).catch(() => undefined);
+  await openForPayer(row.id, event.session);
   return next;
 }
 /** Adds contact details to a booking that was paid before they were known. Never replaces any that are there. */

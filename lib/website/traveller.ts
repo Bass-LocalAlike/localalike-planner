@@ -44,6 +44,13 @@ export async function linkOrder(profile: string, orderId: string, claimed = fals
   await db.prepare("INSERT OR IGNORE INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,?,?)").bind(orderId, profile, claimed ? 1 : 0, Date.now()).run();
 }
 
+const OPEN_LIMIT = 5, OPEN_WINDOW = 40 * 60_000; // unpaid bookings one customer may hold; a payment page closes sooner than this
+/** Whether this customer already holds as many unpaid bookings as one person may. Each keeps its seats until its page closes. */
+export async function tooManyOpen(profile: string, email: string) {
+  const row = await (await database()).prepare("SELECT count(*) AS total FROM website_orders WHERE payment='pending' AND handling='new' AND handled_by='' AND created_at>?1 AND ((?2<>'' AND customer_email=?2) OR (?3<>'' AND id IN (SELECT order_id FROM website_order_profiles WHERE profile=?3 AND claimed=0)))").bind(new Date(Date.now() - OPEN_WINDOW).toISOString(), email.toLowerCase(), profile).first<{ total: number }>();
+  return Number(row?.total || 0) >= OPEN_LIMIT;
+}
+
 const CLAIM_TRIES = 8, CLAIM_WINDOW = 3600_000;
 /** Adds a booking made elsewhere. The number and the email on the booking must both match; tries are limited per email. */
 export async function claimOrder(profile: string, orderId: string, email: string) {
@@ -100,7 +107,7 @@ export async function moveProfile(code: string, current: string) {
   const db = await database(), from = await db.prepare("DELETE FROM website_transfer WHERE code=? AND expires>? RETURNING profile").bind(codeOf(code), Date.now()).first<string>("profile");
   if (!from) return "";
   const to = key();
-  await db.batch(["website_requests", "website_order_profiles", "website_profiles"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(to, from)));
+  await db.batch(["website_requests", "website_order_profiles", "website_profiles", "website_pay_devices"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(to, from)));
   await moveChat(from, to);
   // A Google account linked on either side keeps opening the same trips.
   await db.prepare("UPDATE website_accounts SET profile=?1 WHERE profile=?2 OR profile=?3").bind(to, from, current || from).run();
@@ -127,7 +134,7 @@ export async function signInTraveller(person: GooglePerson, current: string) {
   const own = (await db.prepare("SELECT profile FROM website_accounts WHERE sub=?").bind(person.sub).first<string>("profile"))!;
   if (current && current !== own && !(await travellerAccount(current))) {
     await db.batch([
-      ...["website_requests", "website_order_profiles", "website_profiles"].map((table) => db.prepare(`UPDATE OR IGNORE ${table} SET profile=? WHERE profile=?`).bind(own, current)),
+      ...["website_requests", "website_order_profiles", "website_profiles", "website_pay_devices"].map((table) => db.prepare(`UPDATE OR IGNORE ${table} SET profile=? WHERE profile=?`).bind(own, current)),
       // What could not move is already in the account: the same booking, or saved details it keeps.
       ...["website_order_profiles", "website_profiles", "website_transfer"].map((table) => db.prepare(`DELETE FROM ${table} WHERE profile=?`).bind(current)),
     ]);
@@ -144,7 +151,7 @@ export async function retireProfile(profile: string) {
   if (!profile || !(await travellerAccount(profile))) return;
   const db = await database(), fresh = key();
   await db.batch([
-    ...["website_requests", "website_order_profiles", "website_profiles", "website_accounts"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(fresh, profile)),
+    ...["website_requests", "website_order_profiles", "website_profiles", "website_pay_devices", "website_accounts"].map((table) => db.prepare(`UPDATE ${table} SET profile=? WHERE profile=?`).bind(fresh, profile)),
     db.prepare("DELETE FROM website_transfer WHERE profile=?").bind(profile),
   ]);
   await moveChat(profile, fresh);

@@ -25,11 +25,11 @@ const call=async b=>{log.push(b.action);
 // Access: the owner, a marketing approver with publishing authority, a writer with task edit, an outsider with nothing.
 const access={'approver@example.test':{content:'edit',tasks:'edit',approve:true},'writer@example.test':{content:'edit',tasks:'edit',approve:false},'out@example.test':{}};
 const page=(e,key)=>{if(e===OWNER)return {view:true,edit:true};const a=access[e]||{};if(key==='marketing.content_studio')return {view:!!a.content,edit:a.content==='edit'};if(key==='marketing.tasks')return {view:!!a.tasks,edit:a.tasks==='edit'};return {view:false,edit:false};};
-let grants={};
+let grants={};const admins=new Set();
 // Department templates: the approver heads Marketing, the writer is a Marketing member, the outsider belongs nowhere.
 const teamOf={'approver@example.test':{member:['marketing'],manage:['marketing']},'writer@example.test':{member:['marketing'],manage:[]}};
 const mocks={'server-only':{},'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>email?{email,fullName:email}:null},'@/lib/studio/server':{callStudio:call},
- '@/lib/access':{OWNER_EMAIL:OWNER,pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[]},
+ '@/lib/access':{OWNER_EMAIL:OWNER,pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':admins.has(e)?'admin':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[]},
  '@/lib/projects/function-access-store':{projectGrant:async e=>grants[e]||null},
  '@/lib/projects/grant-studio':{projectAssignees:async()=>['Ext Editor','Approver One']},
  '@/lib/studio/creative-access':{studioAssetAccessFor:async(id,e)=>{if(e===OWNER)return {canApprove:true};if(grants[e])return {canApprove:grants[e].authority.approve};const a=access[e]||{};if(!a.content)throw Error('Content access is not assigned.');return {canApprove:!!a.approve};}},
@@ -84,7 +84,7 @@ let engine;
 
  // ---- Scenario B: insert between steps; numbering moves, records and deadlines intact ----
  tasks=[task('B1','Caption',1024),task('B2','Artwork',2048)];tasks[1].values[col('Deadline')]='2026-12-23';
- r=await post({action:'create',record:'Content:M900',title:'Approve caption',approver:'approver@example.test',mode:'previous',before:'B2',after:'B1',requestId:'b1'});
+ r=await post({action:'create',record:'Content:M900',title:'Approve caption',approver:'approver@example.test',mode:'previous',before:'B2',after:'B1',requestId:'b1'},'writer@example.test');
  assert.equal(r.status,200,JSON.stringify(r.body));const B=r.body.approval.task;
  const order=[...tasks].sort((x,y)=>x.values[8]-y.values[8]).map(t=>t.id);assert.deepEqual(order,['B1',B,'B2'],'inserted between 1 and 2');
  assert.equal(tasks.find(t=>t.id==='B2').values[col('Deadline')],'2026-12-23','existing deadline untouched');
@@ -92,19 +92,19 @@ let engine;
 
  // ---- Scenario C: immediate request on an existing record ----
  tasks=[task('C1','Draft',1024,'Completed')];
- r=await post({action:'create',record:'Content:M900',title:'Quick decision',approver:'approver@example.test',mode:'immediate',requestId:'c1'});
+ r=await post({action:'create',record:'Content:M900',title:'Quick decision',approver:'approver@example.test',mode:'immediate',requestId:'c1'},'writer@example.test');
  assert.equal(r.body.approval.state,'active','sent at once');
  // A retried create for the same task never adds a second approval record (INSERT OR IGNORE on the task ID).
  assert.equal(await store.insertApproval({...(await store.getApproval(r.body.approval.task)),state:'planned'}),false);
 
  // ---- Scenario D: four tasks, approval depends on 1 and 3 only ----
  tasks=[task('D1','One',1024),task('D2','Two',2048),task('D3','Three',3072),task('D4','Four',4096)];
- r=await post({action:'create',record:'Content:M900',title:'Selective',approver:'approver@example.test',mode:'selected',prerequisites:['D1','D3'],requestId:'d1'});const D=r.body.approval.task;
+ r=await post({action:'create',record:'Content:M900',title:'Selective',approver:'approver@example.test',mode:'selected',prerequisites:['D1','D3'],requestId:'d1'},'writer@example.test');const D=r.body.approval.task;
  await setStatus('D1','Completed');await setStatus('D3','Completed');assert.equal((await store.getApproval(D)).state,'active','2 and 4 do not delay it');
 
  // ---- Scenario E: request changes reopens only the chosen task; same step, new round ----
  tasks=[task('E1','Write caption',1024,'Completed'),task('E2','Design artwork',2048,'Completed')];
- r=await post({action:'create',record:'Content:M900',title:'Approve creative',approver:'approver@example.test',mode:'selected',prerequisites:['E1','E2'],requestId:'e1'});const E=r.body.approval.task;
+ r=await post({action:'create',record:'Content:M900',title:'Approve creative',approver:'approver@example.test',mode:'selected',prerequisites:['E1','E2'],requestId:'e1'},'writer@example.test');const E=r.body.approval.task;
  a=await store.getApproval(E);assert.equal(a.state,'active','already-completed prerequisites: active straight away');
  assert.equal((await post({action:'decide',task:E,decision:'changes',reason:''},'approver@example.test')).status,400,'a reason is required');
  assert.equal((await post({action:'decide',task:E,decision:'changes',reason:'Update the opening scene'},'approver@example.test')).status,400,'choose the work to revise');
@@ -117,10 +117,10 @@ let engine;
 
  // ---- Prerequisite deleted / reopened ----
  tasks=[task('F1','One',1024),task('F2','Two',2048)];
- r=await post({action:'create',record:'Content:M900',title:'After F',approver:'approver@example.test',mode:'selected',prerequisites:['F1','F2'],requestId:'f1'});const F=r.body.approval.task;
+ r=await post({action:'create',record:'Content:M900',title:'After F',approver:'approver@example.test',mode:'selected',prerequisites:['F1','F2'],requestId:'f1'},'writer@example.test');const F=r.body.approval.task;
  tasks=tasks.filter(t=>t.id!=='F2');await engine.evaluateAfterWrite({sheet:'Tracker',id:'F2'},'x');
  a=await store.getApproval(F);assert.equal(a.state,'attention');assert.match(a.attention,/F2/);
- tasks=[task('G1','One',1024,'Completed')];r=await post({action:'create',record:'Content:M900',title:'After G',approver:'approver@example.test',mode:'selected',prerequisites:['G1'],requestId:'g1'});const G=r.body.approval.task;
+ tasks=[task('G1','One',1024,'Completed')];r=await post({action:'create',record:'Content:M900',title:'After G',approver:'approver@example.test',mode:'selected',prerequisites:['G1'],requestId:'g1'},'writer@example.test');const G=r.body.approval.task;
  assert.equal((await store.getApproval(G)).state,'active');await setStatus('G1','In Progress');assert.equal((await store.getApproval(G)).state,'planned','reopened prerequisite: back to waiting');
 
  // ---- Group completion and cascades never close an open approval ----
@@ -140,6 +140,23 @@ let engine;
  r=await post({action:'remind',task:X},'ext@example.test');assert.equal(r.status,200);assert.equal((await post({action:'remind',task:X},'ext@example.test')).status,429,'controlled reminders');
  r=await post({action:'reassign',task:X,approver:OWNER},'ext@example.test');assert.equal(r.body.approval.approverName,'Bass');
  r=await post({action:'cancel',task:X},'ext@example.test');assert.equal(r.body.approval.state,'cancelled');assert.equal(status(X),'Cancelled');
+
+ // ---- Nobody approves their own request: not when asking, not by moving it to themselves, not one made before this rule ----
+ {tasks=[task('S1','Budget table',1024,'Completed')];const own=/own request/,ask=(more,who)=>post({action:'create',record:'Content:M900',title:'Own work',mode:'immediate',...more},who);
+ r=await ask({approver:'approver@example.test',requestId:'s1'},'approver@example.test');assert.equal(r.status,422);assert.match(r.body.error,own);
+ r=await ask({approver:'approver@example.test',requestId:'s2'},'writer@example.test');const S=r.body.approval.task;assert.equal(r.body.approval.state,'active');
+ assert.equal((await post({action:'reassign',task:S,approver:'writer@example.test'},'writer@example.test')).status,422,'the requester cannot move it to themselves');
+ assert.equal((await post({action:'reassign',task:S,approver:'writer@example.test'},'approver@example.test')).status,422,'nor can anyone hand it back to them');
+ await db.prepare("UPDATE task_approvals SET approver='writer@example.test' WHERE task_id=?").bind(S).run();
+ r=await post({action:'decide',task:S,decision:'approve'},'writer@example.test');assert.equal(r.status,403,'an older request is checked when it is decided');assert.match(r.body.error,own);assert.equal((await store.getApproval(S)).state,'active');
+ r=await post({action:'decide',task:S,decision:'reject',reason:'Withdrawn'},'writer@example.test');assert.equal(r.status,200,'turning down your own request is fine');
+ r=await ask({approver:OWNER,requestId:'s3'},'writer@example.test');const M=r.body.approval.task;
+ assert.equal((await post({action:'reassign',task:M,approver:'approver@example.test'},'approver@example.test')).status,422,'someone else on the record cannot appoint themselves');
+ assert.equal((await post({action:'reassign',task:M,approver:'approver@example.test'},'writer@example.test')).status,200);
+ r=await post({action:'decide',task:M,decision:'approve'},'approver@example.test');assert.equal(r.body.approval.state,'approved','a colleague chosen by the requester still decides');
+ r=await ask({approver:OWNER,requestId:'s4'},OWNER);assert.equal((await post({action:'decide',task:r.body.approval.task,decision:'approve'},OWNER)).status,200,'the Owner may');
+ admins.add('approver@example.test');r=await ask({approver:'approver@example.test',requestId:'s5'},'approver@example.test');assert.equal(r.status,200,'and an Admin may');admins.clear();
+ email='approver@example.test';r=await read(await templates.POST(req('/api/workflow-templates','POST',{action:'apply',record:'Content:M900',template:'builtin-artwork',approvers:{2:'approver@example.test'},requestId:'s6'})));assert.equal(r.status,422);assert.match(r.body.error,own);email='writer@example.test';}
 
  // ---- Publishing approval = Save + Approve Auto-post, per destination ----
  tasks=[task('P1','Final media',1024,'Completed')];
