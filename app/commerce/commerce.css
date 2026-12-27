@@ -75,10 +75,10 @@
 .cm-fieldset{border:0;margin:0;padding:0;min-width:0}
 .cm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;min-width:0}.cm-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cm-grid label,.cm-sheet .cm-grid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--muted-foreground);min-width:0}
-.cm-grid :is(input,select,textarea){width:100%;color:var(--foreground);font-size:15px}
+.cm-grid :is(input:not([type=checkbox]),select,textarea){width:100%;color:var(--foreground);font-size:15px}
 .cm-grid .span-2{grid-column:1/-1}.cm-grid-4 .span-2{grid-column:span 2}
 .cm-check{flex-direction:row!important;align-items:center;gap:8px!important;color:var(--foreground)!important}.cm-check input,.cm-checks input{width:18px!important;height:18px;flex:none}
-.cm-checks{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}.cm-checks legend{font-size:13px;font-weight:500;color:var(--muted-foreground);margin-bottom:6px}.cm-checks label{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--foreground)}
+.cm-checks{border:0;margin:0;padding:0;min-width:0}.cm-checks legend{font-size:13px;font-weight:500;color:var(--muted-foreground);margin-bottom:6px}.cm-checks label{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--foreground)}
 .cm-more summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:8px}
 .cm-stack{display:flex;flex-direction:column;gap:12px}
 .cm-row-edit{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
@@ -88,7 +88,7 @@
 .cm-inline{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:12px}
 .cm-subtitle{display:flex!important;flex-wrap:wrap;gap:6px}
 .cm-chip[data-brand=local-aroi]{background:var(--warning-soft)}.cm-chip[data-brand=local-alot]{background:var(--accent)}
-.cm-popup .cm-tabs{display:flex;flex-wrap:wrap!important;gap:4px;overflow:visible!important;height:auto!important}.cm-tabs button{white-space:nowrap;text-decoration:none!important}
+.cm-popup .cm-tabs{display:flex;flex-wrap:nowrap!important;gap:4px;overflow-x:auto!important;overflow-y:hidden!important;height:auto!important}.cm-tabs button{white-space:nowrap;text-decoration:none!important}
 .cm-footer{display:flex;align-items:center;gap:8px}.cm-footer-note{font-weight:600}
 .cm-scan{position:relative;display:flex;align-items:center}.cm-scan svg{position:absolute;left:10px;color:var(--muted-foreground)}.cm-scan input{padding-left:32px!important}
 .cm-balance{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0;padding:12px;border-radius:12px;background:var(--surface-inset)}.cm-balance div{display:flex;flex-direction:column}.cm-balance dt{font-size:12px;color:var(--muted-foreground)}.cm-balance dd{margin:0;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}.cm-balance .is-bad{color:var(--status-danger)}
@@ -104,10 +104,67 @@
  .cm-products .c-name{flex:1 1 100%}.cm-products .c-sku{display:none}.cm-products .c-act{display:flex;margin-left:auto}
  .cm-orow{grid-template-columns:1fr auto;gap:6px}.cm-orow>span:nth-child(2){grid-column:1/-1;font-size:13px;color:var(--muted-foreground)}
  .cm-grid,.cm-grid-4{grid-template-columns:1fr}.cm-grid .span-2,.cm-grid-4 .span-2{grid-column:auto}
- .cm-grid :is(input,select,textarea){font-size:16px;min-height:44px}
+ .cm-grid :is(input:not([type=checkbox]),select,textarea){font-size:16px;min-height:44px}
  .cm-sheet-backdrop{place-items:end stretch;padding:0}.cm-sheet{width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
  .cm-footer{position:sticky;bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}.cm-footer button{min-height:44px}
  .cm-row-actions{position:static;justify-content:flex-end}
  .cm-bars li{grid-template-columns:90px 1fr auto}
 }
 @media(prefers-reduced-motion:reduce){.cm-skeleton span{animation:none}}
+
+/* Keep each option and its native checkbox together, including in narrow sheets. */
+.cm-choices {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));
+  gap:8px;
+}
+.cm-grid .cm-checks label, .cm-grid label.cm-check {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:8px 14px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--card);
+  color:var(--foreground);
+  font-size:14px;
+  line-height:1.4;
+  cursor:pointer;
+  overflow-wrap:anywhere;
+}
+.cm-grid :is(.cm-checks,.cm-check) input[type=checkbox] {
+  flex:0 0 18px;
+  height:18px!important;
+  margin:0;
+  accent-color:var(--action-fill);
+  cursor:inherit;
+}
+.cm-grid :is(.cm-checks label,label.cm-check):has(:checked) {
+  border-color:var(--action-fill);
+  background:color-mix(in srgb,var(--action-fill) 9%,var(--card));
+}
+.cm-grid :is(.cm-checks label,label.cm-check):has(:disabled) {cursor:default}
+@media (hover:hover) {
+  .cm-grid :is(.cm-checks label,label.cm-check):has(:enabled):hover {border-color:var(--action-fill)}
+}
+.cm-grid :is(.cm-checks label,label.cm-check):has(:focus-visible),
+.cm-editor .cm-more summary:focus-visible {
+  outline:2px solid var(--action-fill);
+  outline-offset:2px;
+}
+.cm-editor .cm-more summary {min-height:40px;line-height:1.5;padding-block:9px}
+.cm-editor .cm-form {scroll-padding-block:18px}
+.cm-editor .cm-tabs button {flex:none;scroll-margin-inline:6px}
+.cm-editor .cm-row-actions {position:static;justify-content:flex-end;flex-wrap:wrap}
+.cm-editor .cm-row-actions :is(button,a) {width:36px;height:36px}
+.cm-editor .cm-footer button:disabled {cursor:default}
+@layer control-shapes {
+  .cm-grid :is(.cm-checks,.cm-check) input[type=checkbox] {min-height:0!important;height:18px!important;width:18px!important}
+  .cm-editor .cm-tabs, .cm-editor .cm-footer button {border-radius:999px!important}
+  @media (pointer:coarse) {
+    .cm-editor .cm-tabs button, .cm-editor .cm-footer button {min-height:44px!important}
+    .cm-editor .cm-row-actions :is(button,a) {width:44px;height:44px}
+  }
+}
