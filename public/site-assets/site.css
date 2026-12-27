@@ -6889,8 +6889,8 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
     top: auto; bottom: 12px; max-width: calc(100% - 24px);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .trip-tile .trip-card .trip-body { padding: 14px 16px 16px; gap: 6px; }
-  .trip-tile .trip-card .trip-body strong { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+  .trip-tile .trip-card .trip-body { padding: 12px 14px 14px; gap: 5px; }
+  .trip-tile .trip-card .trip-body strong { font-size: var(--phone-body); line-height: 1.4; overflow-wrap: anywhere; }
   .tile-date { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #913d2d; }
   .tile-date .ico { width: 15px; height: 15px; }
   .hp .hp-cards li .hp-when { display: none; }
@@ -6908,6 +6908,10 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
 .phone-filter, .trip-search .finder .btn .phone-search-icon { display: none; }
 @media (max-width: 760px), (pointer: coarse) and (max-width: 960px) {
   body:has(.phone-tabs) {
+    --phone-title: 1.375rem;
+    --phone-heading: 1.125rem;
+    --phone-body: .9375rem;
+    --phone-label: .875rem;
     --phone-space: 16px;
     --phone-radius: 18px;
   }
@@ -6923,10 +6927,26 @@ main:has(> .journal-heading) { padding-top: 24px; gap: 20px; }
   body:has(.phone-tabs) main :is(input,select,textarea,summary,.btn) {
     scroll-margin-block: 8px 16px;
   }
+  body:has(.phone-tabs) main { font-size: var(--phone-body); line-height: 1.5; }
+  body:has(.phone-tabs) main :is(.page-head h1, .article-head h1, .place h1, .planning h1) {
+    font-size: var(--phone-title); line-height: 1.25;
+  }
+  body:has(.phone-tabs) main :is(.block-title, .panel h2, .program h2, .program-intro h2, .prose h2, .book-price b) {
+    font-size: var(--phone-heading); line-height: 1.35;
+  }
+  body:has(.phone-tabs) main :is(.program, .program-intro, .prose, .timeline, .my-box, .my-google, .trip-main) :is(p,li,dd,h4) {
+    font-size: var(--phone-body); line-height: 1.5;
+  }
+  body:has(.phone-tabs) main :is(.trip-where, .trip-price, .timeline-time, .my-account, .post-excerpt) {
+    font-size: var(--phone-label); line-height: 1.45;
+  }
+  .trip-main > .panel { padding: 16px; }
+  .trip-main .program-facts { gap: 10px; margin-top: 14px; padding: 14px; grid-template-columns: minmax(0,1fr); }
+  .trip-main .timeline > li { padding-bottom: 16px; }
   .trip-search #list, #reserve { scroll-margin-top: 0; }
   .trip-search .trip-search-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
   body:has(.phone-tabs) :is(.trip-search-top, .my-head, .saved-trips, .trip-head) h1 {
-    margin: 0; font-size: clamp(22px, 6vw, 27px); line-height: 1.25; font-weight: 600;
+    margin: 0; font-size: var(--phone-title); line-height: 1.25; font-weight: 600;
     letter-spacing: -.025em; overflow-wrap: anywhere;
   }
   .trip-search-top h1 { flex: 1; min-width: 130px; }
