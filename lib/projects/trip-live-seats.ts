@@ -9,7 +9,7 @@ import { departureAt, departuresForTrip, ensureTripLinks } from "./trip-links-st
 // exactly as before. A storage problem never blocks a booking: the page falls back to today's display.
 
 type Db = NonNullable<typeof env.DB>;
-export type PublicDeparture = { date: string; left: number | null; open: boolean };
+export type PublicDeparture = { date: string; left: number | null; open: boolean; draft?: boolean };
 export type SeatCheck = "ok" | "full" | "closed";
 
 function database(): Db {
@@ -46,7 +46,7 @@ export const bookable = (d: { goStatus: string; deadline: string; date: string; 
 /** Departures for the public page, or null when the switch is off (the page then shows what it always has). */
 export async function publicDepartures(tripSlug: string, today: string, db: Db = database()): Promise<PublicDeparture[] | null> {
   if (!(await liveSeatsOn(tripSlug, db))) return null;
-  return (await departuresForTrip(tripSlug, db)).filter((d) => d.date >= today).map((d) => ({ date: d.date, left: d.left, open: bookable(d, today) && d.left !== 0 }));
+  return (await departuresForTrip(tripSlug, db)).filter((d) => d.date >= today).map((d) => ({ date: d.date, left: d.left, ...(d.stage === "draft" ? { draft: true } : {}), open: bookable(d, today) && d.left !== 0 }));
 }
 
 /**

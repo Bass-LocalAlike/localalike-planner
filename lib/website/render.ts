@@ -39,11 +39,11 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "56";
+export const ASSET_VERSION = "57";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
-  departures?: Array<{ date: string; left: number | null; open: boolean }> | null;
+  departures?: Array<{ date: string; left: number | null; open: boolean; draft?: boolean }> | null;
   /** Customers sign in with Google before paying. */
   signIn?: boolean;
   /** This visitor is signed in, so the trip can be bought. */
@@ -695,10 +695,21 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
         : "";
     return `${brief(ctx, "private", trip)}<div id="book">${message}${href ? `<a class="btn btn-brand" href="${link(ctx, href)}"${/^https:/i.test(href) ? ' target="_blank" rel="noopener"' : ""}>จองทริปนี้</a>` : ""}</div>`;
   }
-  const needsDate = choices.some((o) => !o.date);
-  // A join tour with live seats picks its date from the departures, each with its seats, instead of any day.
-  const runs = needsDate ? (ctx.departures || []).filter((d) => d.date > ctx.today).sort((a, b) => a.date.localeCompare(b.date)) : [];
-  const allClosed = !!ctx.departures && choices.every((o) => (o.date ? seatNote(ctx, o.date).closed : runs.length > 0 && runs.every((d) => !d.open)));
+  // Filter after assigning indices: checkout reads the original option index.
+  const drafts = new Set(ctx.departures?.filter(d => d.draft).map(d => d.date));
+  const visible = choices.filter(o => !o.date || !drafts.has(o.date));
+  const needsDate = visible.some(o => !o.date);
+  const scheduled = needsDate ? (ctx.departures || []).filter(d => d.date > ctx.today) : [];
+  const runs = scheduled.filter(d => !d.draft).sort((a, b) => a.date.localeCompare(b.date));
+  // A draft-only schedule must never fall back to a free date picker.
+  const allClosed = visible.every(o => o.date ? seatNote(ctx, o.date).closed : scheduled.length > 0 && !runs.some(d => d.open));
+  if (allClosed) {
+    const contact = ctx.site.settings.contact;
+    const title = ctx.thai ? "ยังไม่มีรอบที่เปิดรับจอง" : "No dates available to book";
+    const ask = ctx.thai ? "สอบถามวันเดินทางรอบถัดไป" : "Ask about upcoming dates";
+    const fallback = contact.line || contact.email ? "" : `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${ask}</a>`;
+    return `<div id="book" class="booking-unavailable" role="status">${message}<strong>${title}</strong>${fallback || `<p>${ask}</p>`}</div>`;
+  }
   // Nobody buys without signing in: until then the form only leads to Google, and the choice comes back with the visitor.
   const locked = !request && !!ctx.signIn && !ctx.signedIn;
   const chosen = { option: query.get("option"), guests: Number(query.get("guests")), date: query.get("date") || "", counts: query.getAll("count").map(Number) };
@@ -706,8 +717,7 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   return `<form id="book" class="book-form" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
 <input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="lang" value="${esc(ctx.lang || "en")}">
-<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${choices.map((o) => { const seat = seatNote(ctx, o.date); return `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${seat.closed ? " disabled" : String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>
-${allClosed ? `<p class="book-note" role="status">${ctx.thai ? "ทุกรอบเต็มหรือปิดรับจองแล้ว กรุณาติดต่อเราทาง LINE หรืออีเมล" : "Every date is full or closed. Contact us on LINE or by email."}</p>` : ""}
+<label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${visible.map((o) => { const seat = seatNote(ctx, o.date); return `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${seat.closed ? " disabled" : String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>
 ${needsDate && runs.length ? `<label class="field" data-date-field><span>วันเดินทาง</span><select name="date"><option value="">${ctx.thai ? "เลือกวันเดินทาง" : "Choose a date"}</option>${runs.map((d) => { const seat = seatNote(ctx, d.date); return `<option value="${d.date}"${seat.closed ? " disabled" : d.date === chosen.date ? " selected" : ""}>${esc(dayLabel(d.date, ctx.lang || "en"))}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>` : needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"${/^\d{4}-\d\d-\d\d$/.test(chosen.date) ? ` value="${chosen.date}"` : ""}></label>` : ""}
 ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${chosen.counts.length === trip.rates!.length && whole(chosen.counts[i], 0, 20) ? chosen.counts[i] : i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="${whole(chosen.guests, 1, MAX_GUESTS) ? chosen.guests : 1}" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
@@ -717,7 +727,7 @@ ${extrasField()}
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>` : ""}
 <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
 ${request ? "" : trip.pricing ? promoFields(query).split("<script>")[0] : promoFields(query)}
-<p class="book-total">ราคารวม <s data-subtotal hidden></s> <b data-total>${price(trip.rates?.[0]?.price ?? choices[0].price)}</b></p>
+<p class="book-total">ราคารวม <s data-subtotal hidden></s> <b data-total>${price(trip.rates?.[0]?.price ?? (visible.find(o => !seatNote(ctx, o.date).closed) ?? visible[0]).price)}</b></p>
 ${trip.pricing?priceWidget(ctx,false):""}
 ${request ? "" : `<ol class="book-steps">${[locked ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
 ${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>Sign in with Google</span></button>
@@ -772,14 +782,15 @@ function tripDetail(
     : "";
   // The booking form's own list already shows each option with its price.
   const box = bookingBox(ctx, trip, query),
-    listed = !trip.group && !trip.rates?.length && box.includes('name="option"');
+    unavailable = box.includes('class="booking-unavailable"'),
+    listed = unavailable || (!trip.group && !trip.rates?.length && box.includes('name="option"'));
   const basis = !trip.priceFrom || trip.group ? "" : trip.perPerson || trip.rates?.length ? "ต่อคน" : "ต่อการจอง";
   const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, "/trips")}">Experiences</a><span>/</span><span>${esc(trip.title)}</span></nav>
 <div class="trip-layout"><article class="trip-main">${gallery || `<div class="missing-cover">${icon("compass")} ${esc(tripWhere(trip) || "Local Alike")}</div>`}<header class="trip-head">${saveTrip(ctx, trip)}<p class="trip-tags">${activityNames(ctx, rawTrip, 4).map((name) => `<span class="tag tag-soft">${esc(name)}</span>`).join("")}</p><h1>${esc(trip.title)}</h1>${tripWhere(trip) ? `<p class="trip-where">${icon("pin")}${esc(tripWhere(trip))}${provinceOf(rawTrip) ? ` <a href="${link(ctx, "/map?province=" + provinceOf(rawTrip)!.id)}">${ctx.thai ? "ดูบนแผนที่" : "See on the map"}</a>` : ""}</p>` : ""}</header>
-<a class="jump btn btn-brand" href="#reserve">ดูราคาและวันเดินทาง ${icon("arrow")}</a>${tripProgram(ctx, trip.description)}</article>
+<a class="jump btn btn-brand" href="#reserve">${unavailable ? (ctx.thai ? "สอบถามวันเดินทาง" : "Enquire about dates") : "ดูราคาและวันเดินทาง"} ${icon("arrow")}</a>${tripProgram(ctx, trip.description)}</article>
 <aside id="reserve" class="panel book"><p class="book-price">${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>${basis ? ` <span>${basis}</span>` : ""}` : "<b>สอบถามราคา</b>"}</p>${listed ? "" : options}
 ${box}
-<div class="book-ask">${c.line ? `<a class="btn btn-soft" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</div></aside></div>
+<div class="book-ask">${c.line ? `<a class="btn ${unavailable ? "btn-brand" : "btn-soft"}" href="${link(ctx, c.line)}" target="_blank" rel="noopener">${icon("chat")}สอบถามทาง LINE</a>` : ""}${c.email ? `<a class="btn btn-soft" href="mailto:${esc(c.email)}?subject=${subject}">${icon("mail")}สอบถามทางอีเมล</a>` : ""}</div></aside></div>
 ${reviewCards(ctx.reviews || [], { thai: !!ctx.thai })}<section class="block">${head("เที่ยวต่อในพื้นที่เดียวกัน")}<div class="trip-grid">${ctx.site.trips
     .filter((t) => t.slug !== trip.slug && t.region && t.region === trip.region)
     .slice(0, 4)
