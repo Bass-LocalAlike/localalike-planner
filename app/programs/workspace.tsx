@@ -6,6 +6,8 @@ import {TripForm,blank} from "../website/website-manager";
 import type {Trip} from "@/lib/website/model";
 import {useState,type ReactNode} from "react";
 import {Info, Route, Tags, Ticket, ListChecks, Handshake, Megaphone, ChartColumn, CalendarDays, MapPin, List, GanttChart} from "lucide-react";
+import ProgramOffers from "../promotions/program-offers";
+import GroupPricing from "./group-pricing";
 import RecordPopup,{RecordPopupHeader} from "@/app/studio/record-popup";
 import {DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
@@ -24,15 +26,15 @@ function Frame({title,detail,close,children}:{title:ReactNode;detail:string;clos
  return <RecordPopup className="trip-dialog" onClose={close}><RecordPopupHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{detail}</DialogDescription></RecordPopupHeader>{children}</RecordPopup>
 }
 type TripDraft={data?:Trip;revision:number;edit:boolean;publish:boolean;fresh:boolean};
-type ProgramProps={projectIds:string[];rename?:boolean;partners?:ReactNode;slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
+type ProgramProps={promos?:boolean;rules?:{policy?:Trip["pricing"]};projectIds:string[];rename?:boolean;partners?:ReactNode;slug:string;title:string;place:string;state:string;methods?:string;sales:boolean;studio:boolean;trips:string[];dates:Day[];orders?:Booking[];performance?:ReactNode;overview?:ReactNode;children?:ReactNode;trip?:TripDraft;panel?:string;related?:{slug:string;group:boolean;title:string}[]};
 export function ProgramRecord(p:ProgramProps){
  const router=useRouter();
  const [order,pick]=useState<string>();
- const [tab,setTab]=useState(p.panel==="Pricing"?"Pricing":p.panel==="Tasks"&&!p.trip?.fresh?"Tasks":"Overview"),[dirty,setDirty]=useState(false);
+ const [tab,setTab]=useState(p.panel==="Marketing"&&(p.promos||p.studio||p.rules||p.trip?.edit)?"Marketing":p.panel==="Pricing"?"Pricing":p.panel==="Tasks"&&!p.trip?.fresh?"Tasks":"Overview"),[dirty,setDirty]=useState(false);
  const [trip,update]=useState(()=>p.trip?.fresh?blank("trip") as Trip:p.trip?.data);
  const [saving,busy]=useState(false),[error,fail]=useState("");
  const icons:Record<string,typeof Info>={Overview:Info,Itinerary:Route,Pricing:Tags,Departures:CalendarDays,Bookings:Ticket,Tasks:ListChecks,Partners:Handshake,Marketing:Megaphone,Performance:ChartColumn};
- const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.partners?["Partners"]:[]),...(p.studio?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
+ const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.partners?["Partners"]:[]),...(p.studio||p.promos||p.rules||p.trip?.edit?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
  const leave=()=>!saving&&(!dirty||confirm("Discard unsaved program changes?"));
  const close=()=>{if(leave())router.replace("/programs",{scroll:false})};
  async function saveTrip(){
@@ -66,8 +68,11 @@ export function ProgramRecord(p:ProgramProps){
  {tab==="Bookings"&&<><h3 className="pm-heading">Bookings · {p.orders?.length}</h3>{p.orders?.map(o=><button type="button" className="trip-line pm-booking w-full" key={o.id} onClick={()=>pick(o.id)}><b>{format(o.travel_date)}</b><span>{o.quantity} guests</span><span className="pm-status">{o.payment}</span><span>{o.id}</span><ChevronRight/></button>)}{!p.orders?.length&&<p className="pm-empty">No website bookings yet.</p>}
  {order&&<WebsiteBookings sales popupOnly order={order} onClose={()=>pick(undefined)}/>}</>}
  {p.partners&&<div hidden={tab!=="Partners"}>{p.partners}</div>}
- {dirty&&p.rename&&!["Itinerary","Pricing","Departures"].includes(tab)&&<div className="rate-actions"><Button form="program-edit" type="submit">Save program</Button></div>}
- {(tab==="Tasks"||tab==="Marketing")&&<ProgramWork projects={p.projectIds} studio={p.studio} slug={p.slug} title={p.title} sales={p.sales} marketing={tab==="Marketing"}/>}
+ {tab==="Marketing"&&p.promos&&<ProgramOffers slug={p.slug}/>}
+ {p.rules&&<div hidden={tab!=="Marketing"}><details className="pm-rules"><summary>Advanced group rules</summary><GroupPricing contract changed={()=>setDirty(true)} initial={p.rules.policy}/></details></div>}
+ {tab==="Marketing"&&trip&&p.trip?.edit&&(trip.pricing||trip.booking==="online"&&(trip.perPerson||!!trip.rates?.length))&&<details className="pm-rules"><summary>Advanced group rules</summary><GroupPricing initial={trip.pricing} mixed={!!trip.rates?.length} onChange={pricing=>{update({...trip,pricing});setDirty(true)}}/>{error&&<p role="alert">{error}</p>}<Button disabled={!dirty||saving} onClick={saveTrip}>Save program</Button></details>}
+ {dirty&&(p.rename||p.rules)&&!["Itinerary","Pricing","Departures"].includes(tab)&&<div className="rate-actions"><Button form="program-edit" type="submit">Save program</Button></div>}
+ {(tab==="Tasks"||tab==="Marketing"&&p.studio)&&<ProgramWork projects={p.projectIds} studio={p.studio} slug={p.slug} title={p.title} sales={p.sales} marketing={tab==="Marketing"}/>}
  {tab==="Performance"&&p.performance}
  </div></Frame>
 }

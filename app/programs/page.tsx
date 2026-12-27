@@ -57,6 +57,7 @@ async function access() {
     sales: owner || canView(p, "sales.pipeline"),
     configure:owner || canEdit(p,"sales.pipeline"),
     bookings: owner || (canView(p,"sales.pipeline") && canView(p,"website.bookings")),
+    promos:owner||canView(p,"marketing.promotions"),
     studio: owner || canView(p,"marketing.content_studio"),
     edit: owner || canEdit(p, "operations.bookings"),
     publish: owner || canEdit(p, "marketing.website"),
@@ -268,11 +269,11 @@ export default async function Library({
       <Catalog rows={rows} account={a.email} create={a.catalog&&a.draft} initial={initial}/>
       {(trip||fresh)&&<ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} key={slug+"-"+trip?.revision} slug={slug} panel={params.panel} related={related}
         title={trip?.data.title||"New program"} place={trip?.data.place||""} state={trip?.data.published?"Published":"Hidden"}
-        sales={a.sales} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}
+        sales={a.sales} promos={a.promos} studio={a.studio} trips={keys} dates={dates.filter(d=>d.slug===slug)} orders={orders}
         trip={{data:trip?.data,fresh,revision:trip?.revision||0,edit:a.draft&&(a.publish||!trip?.data.published),publish:a.publish}}
         performance={a.report&&trip&&<Performance program={slug} trips={[]} calendar={calendar} standard={reportType==="standard"}/>}/>}
       {all.filter(t=>t===selected).map((t) => (
-        <ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} rename={a.edit} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
+        <ProgramRecord projectIds={projectIds} partners={partnerPanel} methods={methods} rename={a.edit} key={t.slug+"-"+t.revision} slug={t.slug} title={t.title} place={t.place} state={state(t)} sales={a.sales} promos={a.promos} rules={a.owner?{policy:t.pricing}:undefined} studio={a.studio} panel={params.panel} related={related} trips={programKeys(t.slug,links)} dates={dates.filter(d=>programKeys(t.slug,links).includes(d.slug))}
           orders={orders?.filter(o=>programKeys(t.slug,links).includes(o.trip_slug))}
           performance={a.report && <Performance program={t.slug} trips={programKeys(t.slug, links).slice(1)} calendar={calendar} standard={reportType==="standard"} />}
           overview={<>

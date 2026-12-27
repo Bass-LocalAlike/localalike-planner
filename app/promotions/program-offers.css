@@ -1,0 +1,185 @@
+.po-panel,
+.po-box,
+.po-form {
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  min-width: 0;
+}
+.po-panel,
+.po-editor {
+  color: var(--foreground);
+  font-size: 14px;
+}
+.po-panel {
+  margin-block: 0 14px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.po-line,
+.po-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.po-line > *:last-child {
+  margin-left: auto;
+}
+.po-row {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.po-panel p,
+.po-editor small {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.po-panel a,
+.po-panel summary,
+.po-editor summary {
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 500;
+}
+.po-editor summary svg {
+  display: inline;
+  vertical-align: text-bottom;
+}
+.studio-popup-ui.po-editor {
+  width: min(740px, 96vw);
+  max-width: 96vw;
+  height: auto;
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.po-editor .studio-entity-header {
+  padding: 20px 76px 16px 22px;
+}
+.po-scroll {
+  overflow: auto;
+  min-height: 0;
+  background: var(--muted);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.po-scroll > * {
+  flex: none;
+}
+.po-form,
+.po-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.po-pair {
+  grid-template-columns: minmax(0, 1fr) 108px;
+}
+.po-wide {
+  grid-column: 1/-1;
+}
+.po-editor label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+}
+.po-editor :is(input:not([type="checkbox"]), select),
+.po-panel input[type="search"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 10px;
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  margin-top: 4px;
+}
+.po-box > * + * {
+  margin-top: 10px;
+}
+.po-list {
+  max-height: 150px;
+  overflow: auto;
+}
+.po-list label {
+  display: flex;
+  gap: 9px;
+  padding: 7px;
+  align-items: center;
+}
+.po-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-radius: 10px;
+  padding: 12px;
+}
+.po-totals b {
+  display: block;
+  font-size: clamp(14px, 2vw, 20px);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.po-totals div:nth-child(2) b {
+  color: var(--primary);
+}
+.po-notice {
+  border-left: 3px solid var(--primary);
+  padding: 10px 14px;
+  background: var(--card);
+  font-size: 13px;
+}
+.po-footer {
+  justify-content: flex-end;
+  padding: 12px 18px;
+  flex: none;
+  border-top: 1px solid var(--border);
+}
+.po-footer [role="alert"] {
+  color: var(--destructive);
+  width: 100%;
+}
+@media (max-width: 580px) {
+  .po-scroll,
+  .po-panel,
+  .po-form,
+  .po-box,
+  .po-footer {
+    padding: 10px;
+  }
+  .po-editor input[type="datetime-local"] {
+    appearance: none;
+    min-height: 38px;
+  }
+  .po-form label:has(input[type="datetime-local"]) {
+    grid-column: 1/-1;
+  }
+  .po-form {
+    gap: 8px;
+  }
+  .po-editor .studio-entity-header {
+    padding: 12px 70px 12px 14px;
+  }
+  .po-footer button {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+}

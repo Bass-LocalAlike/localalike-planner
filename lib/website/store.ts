@@ -143,6 +143,12 @@ let cache: { at: number; site: Site } | null = null;
 const CACHE_MS = 60_000;
 /** Published content for the public pages. Falls back to the imported seed if storage cannot be reached. */
 export async function publicSite(): Promise<{ site: Site; live: boolean }> {
+  const result=await baseSite();
+  if(!result.live)return result;
+  const {applyOffers}=await import("../promotions/program-store");
+  return {site:{...result.site,trips:await applyOffers(result.site.trips)},live:true};
+}
+async function baseSite(): Promise<{ site: Site; live: boolean }> {
   if (cache && Date.now() - cache.at < CACHE_MS) return { site: cache.site, live: true };
   try {
     const site = assembleSite(await readDocs());

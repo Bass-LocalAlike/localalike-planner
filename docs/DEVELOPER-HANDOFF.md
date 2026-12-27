@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Scheduled program promotions
+
+Programs > Marketing and Marketing > Promotions & Bundles > Program promotions share the same editor. program_offer_log is additive D1 storage with version-checked writes. Booking times include both boundary minutes in Bangkok. The newest approved matching offer wins without stacking. Pricing owners and Marketing heads resolve overlaps. Existing quote rules and price floors still apply. Rollback Worker 56a83423-46c3-422e-99ae-3580d7d71932 ignores this schedule, so check active offers first. No booking migration.
+
 ## Editable group rates
 
 Owner edits store retailSatang per band in the program JSON. Absent overrides retain the original 20% calculation. Website and checkout read the same rates. No booking migration. Before reverting to a build without override support, check for custom rates as older builds ignore them.
