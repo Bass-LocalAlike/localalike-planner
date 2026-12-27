@@ -300,7 +300,7 @@ const th: Record<string, string> = {
   "Founder & team": "ผู้ก่อตั้งและทีมงาน",
   "The people who run Local Alike.": "ทีมงานเบื้องหลัง Local Alike",
   "Press and recognition.": "ข่าวและการยอมรับ",
-  "Support community": "สนับสนุนชุมชน",
+  "Community support": "สนับสนุนชุมชน",
   "Ways to support community work.": "ร่วมสนับสนุนงานของชุมชน",
   Communities: "ชุมชน",
   Partners: "พันธมิตร",

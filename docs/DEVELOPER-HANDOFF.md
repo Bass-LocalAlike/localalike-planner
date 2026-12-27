@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Community support
+
+About Us and the footer link to /community-support for visits, product enquiries and project proposals. Community development stays on /service. Previous Worker eed01ff1-42e7-4b90-95e1-5973dd36a2f2.
+
 ## Journal categories
 
 Stories and news support multiple categories in the website editor. Published categories appear under /journal/{category}, in the menu and sitemap. Existing articles use default categories until an editor chooses or clears them. No database migration. Rollback Worker 05d6b87a-4d71-4c7a-ba99-d5d9e7e8c6f0.
