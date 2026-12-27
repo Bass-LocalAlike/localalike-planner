@@ -1,0 +1,4 @@
+Contact: mailto:pai@localalike.com
+Expires: 2027-12-27T00:00:00.000Z
+Preferred-Languages: th, en
+Canonical: https://www.localalike.com/.well-known/security.txt

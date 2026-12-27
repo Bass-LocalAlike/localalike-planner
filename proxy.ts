@@ -233,7 +233,7 @@ const SECURITY_HEADERS:Record<string,string>={
   "X-Frame-Options":"SAMEORIGIN",
   "X-Content-Type-Options":"nosniff",
   // Every address here is served over https only.
-  "Strict-Transport-Security":"max-age=31536000",
+  "Strict-Transport-Security":"max-age=31536000; includeSubDomains",
   "Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=()",
   "Referrer-Policy":"strict-origin-when-cross-origin",
   "Content-Security-Policy-Report-Only":CONTENT_SECURITY_POLICY,
@@ -257,7 +257,10 @@ export const SITE_CONTENT_SECURITY_POLICY=[
   "upgrade-insecure-requests",
 ].join("; ");
 const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
-const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY};
+// Google sign-in and Stripe Checkout are full-page moves, not popups, and the website frames nothing from outside, so
+// the website can isolate its window. credentialless (not require-corp) keeps outside pictures and Google Fonts loading.
+const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY,
+  "Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-site","Cross-Origin-Embedder-Policy":"credentialless"};
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.svg).*)"],
