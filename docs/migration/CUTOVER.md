@@ -2,7 +2,7 @@
 
 ## Security review fixes · 27 December 2026
 
-PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100% since 13:36 UTC. Previous Worker `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`; rolling back needs no data change (the new table `website_pay_devices` is ignored). 36 read-only live checks passed: website pages, trips, price previews, sign-in, and private API refusals. No payment was made on the live site.
+PR #674, source `98ff9800`, Worker `localalike-planner-web` version `86fc76b6-a246-4e10-9e52-39d705c117d4` at 100% since 13:36 UTC. Previous Worker `346fe5cb-3e1a-40fe-93ae-f93474dc9e3a`; rolling back needs no data change (the new table `website_pay_devices` is ignored). 36 read-only live checks passed: website pages, trips, price previews, sign-in, and private API refusals. No payment was made on the live site. Version `82aa7667-3d92-4289-92d8-b8b46b7f2cab` (PR #673) replaced it at 13:39 UTC and keeps these fixes; roll that one back to `86fc76b6`, because `346fe5cb` does not have them.
 
 ## Join tour availability
 
