@@ -1758,7 +1758,7 @@ body.hp-searching .chat .chat-open {
   }
   .hp-hero .hp-pin::before { background: linear-gradient(#0001, #000a 80%); }
   .hp .hp-hero-text { width: 100%; max-width: 480px; text-align: start; }
-  .hp .hp-hero h1 { font-size: clamp(26px, 7.2vw, 34px); text-wrap: balance; line-height: 1.15; }
+  .hp .hp-hero h1 { font-size: clamp(1.5rem, 6.5vw, 1.75rem); text-wrap: balance; line-height: 1.15; }
   .hp .hp-hero p, .hp .hp-cta, .hp .hp-ring, body .hp-dock { display: none; }
   .hp .hp-map .map-art, .hp .map-credit, .hp .hp-prov-all, .hp .hp-prov[hidden] { display: none; }
   .hp .hp-map .map-trips { display: none; }
@@ -1857,7 +1857,11 @@ body.hp-searching .chat .chat-open {
   .hp-quick b { display: grid; place-items: center; margin-inline-start: auto; flex: 0 0 44px; height: 44px; background: #f07b64; border-radius: 50%; }
   .hp-quick svg { width: 20px; height: 20px; }
   .hp .hp-sec { padding-block: 28px; }
-  .hp h2 { font-size: 23px; }
+  .hp h2, .hp-search h2 { font-size: var(--phone-heading); line-height: 1.35; }
+  .hp .hp-head .hp-all, .hp .hp-tabs .hp-tab { font-size: var(--phone-label); min-height: 44px; }
+  .hp .hp-head .hp-all { padding-inline: 12px; }
+  .hp .hp-map-side .prov-pick summary { font-size: var(--phone-body); }
+  .hp .hp-cards .trip-tile .trip-body strong { font-size: var(--phone-body); }
   .hp-exp .hp-tabs { padding-block: 12px; }
   .hp-mark { scroll-margin-top: calc(var(--topbar) + 10px); }
   body:has(.hp-dock) .foot { padding-bottom: 40px; }
