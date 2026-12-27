@@ -1,8 +1,8 @@
 // Show the seasonal welcome once per tab, through 7 January in Thailand.
 (() => {
   const logo = document.querySelector(".mast .brand img");
-  if (!logo || location.hash || scrollY || Date.now() >= Date.parse("2028-01-08T00:00:00+07:00")) return;
-  const key = "la-welcome-2028";
+  if (!logo || location.hash || scrollY || Date.now() >= Date.parse("2027-01-08T00:00:00+07:00")) return;
+  const key = "la-welcome-2027";
   try {
     if (sessionStorage.getItem(key)) return;
   } catch { return; }
@@ -10,7 +10,7 @@
   if (!welcome.showModal) return;
   welcome.className = "hp-welcome";
   welcome.setAttribute("aria-labelledby", "la-wish");
-  welcome.innerHTML = '<strong id="la-wish" lang="en">Happy New Year 2028,</strong><span lang="en">Our Beloved Local Aliker</span><button type="button"></button>';
+  welcome.innerHTML = '<strong id="la-wish" lang="en">Happy New Year 2027,</strong><span lang="en">Our Beloved Local Aliker</span><button type="button"></button>';
   const skip = welcome.querySelector("button");
   skip.textContent = document.documentElement.lang.startsWith("th") ? "ข้าม" : "Skip";
   const mark = logo.cloneNode(false);
