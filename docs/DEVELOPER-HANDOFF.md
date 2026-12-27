@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Phone booking journey
+
+Explore keeps advanced filters in a disclosure. Check activity links, date selection, the trip booking anchor and signed-out profile. Previous Worker 46a490ea-38b2-4033-9ebd-e443eae0dbbb.
+
 ## Phone homepage cards
 
 Experience and province lists use the same trip tiles with single-card paging. Test province changes and narrow phone gutters. Previous Worker 3289d2dd-a940-4078-886e-f8c24c5ed218.

@@ -164,12 +164,27 @@
   }
   if (document.getElementById("live")) {
     const here = location.pathname;
+    const phone = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 960px)");
+    const search = document.querySelector("#live.trip-search");
+    if (search) {
+      search.classList.add("compact-ready");
+      search.addEventListener("click", e => {
+        const toggle = e.target.closest(".phone-filter");
+        if (!toggle) return;
+        toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+      });
+      search.addEventListener("invalid", () => search.querySelector(".phone-filter")?.setAttribute("aria-expanded", "true"), true);
+    }
     document.addEventListener("click", (e) => {
       const a = e.target.closest("#live a[href]");
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const url = new URL(a.getAttribute("href"), location.href);
       if (url.origin !== location.origin || url.pathname !== here) return;
       e.preventDefault();
+      if (search && phone.matches && a.closest(".activity-chips")) {
+        const values = new FormData(search.querySelector("form.finder"));
+        for (const [key, value] of values) if (key !== "q" && value) url.searchParams.set(key, value);
+      }
       const toList = !!a.closest(".pages") || (a.hasAttribute("data-keep") && matchMedia("(max-width: 1080px)").matches);
       url.hash = "";
       visit(url.href, { toList });
@@ -180,10 +195,11 @@
       e.preventDefault();
       const url = new URL(form.action);
       for (const [name, value] of new FormData(form)) if (value) url.searchParams.set(name, value);
-      visit(url.href);
+      if (search && phone.matches) document.activeElement?.blur();
+      visit(url.href, { toList: !!search && phone.matches });
     });
     // A changed list choice applies at once; typed words wait for the button or Enter.
-    document.addEventListener("change", (e) => { if (e.target.matches("#live .finder select, #live .finder input[type=hidden][name=date]")) e.target.form.requestSubmit(); });
+    document.addEventListener("change", (e) => { if (!(search && phone.matches) && e.target.matches("#live .finder select, #live .finder input[type=hidden][name=date]")) e.target.form.requestSubmit(); });
     addEventListener("popstate", () => { if (location.pathname === here) visit(location.href, { push: false }); });
   }
 
@@ -314,6 +330,27 @@
 (() => {
   const nav = document.querySelector(".phone-tabs");
   if (!nav) return;
+  const mobile = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 960px)");
+  const sections = [...document.querySelectorAll(".foot-col")].map((section, i) => {
+    const heading = section.querySelector("h2"), links = section.querySelector("ul");
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.textContent = heading.textContent;
+    links.id = "foot-links-" + i;
+    trigger.setAttribute("aria-controls", links.id);
+    const expand = open => {
+      links.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    };
+    trigger.addEventListener("click", () => expand(links.hidden));
+    return () => {
+      heading.replaceChildren(mobile.matches ? trigger : trigger.textContent);
+      expand(!mobile.matches);
+    };
+  });
+  const adjust = () => sections.forEach(update => update());
+  adjust();
+  mobile.addEventListener("change", adjust);
   const key = "localalike.savedTrips.v1";
   const message = document.querySelector(".save-message");
   const thai = document.documentElement.lang === "th";

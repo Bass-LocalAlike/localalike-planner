@@ -57,6 +57,9 @@ assert.equal(cards(savedTrips).length,45,'saved trips can include experiences be
 assert.equal((savedTrips.match(/data-save="/g)||[]).length,45);
 assert.deepEqual([...savedTrips.matchAll(/data-tab-icon="([^"]+)"/g)].map(m=>m[1]),['home','compass','bag','heart','user']);
 assert.ok(savedTrips.includes('/site/my-trips?view=details') && savedTrips.includes('/site/my-trips?view=upcoming'));
+const explore=listPage(['trips'],'region=North');
+assert.ok(explore.includes('aria-controls="trip-finder"') && explore.includes('id="trip-finder"'));
+assert.ok(explore.includes('enterkeyhint="search"') && explore.includes('name="budget"'));
 const shownTrips=[1,2,3].map(n=>cards(listPage(['trips'],`page=${n}`)));
 assert.deepEqual(shownTrips.map(list=>list.length),[20,20,5]);assert.equal(new Set(shownTrips.flat()).size,45,'every trip appears once');
 for(const odd of ['','page=0','page=-3','page=x'])assert.deepEqual(cards(listPage(['trips'],odd)),shownTrips[0],odd);
