@@ -42,26 +42,27 @@ export function megaMenu(ctx: RenderContext, esc: Esc, link: Link, icon: Icon, a
 
   const panels: Array<{ id: string; label: string; href: string; on: boolean; body: string; mobile: string[] }> = [];
 
+  const organizationLinks = [a(link(ctx, "/trips/plan/corporate"), "Corporate & team building"), a(link(ctx, "/trips/plan/csr"), "CSR & community programs"), a(link(ctx, "/trips/plan/education"), "Education & study trips"), a(link(ctx, "/trips/plan/government"), "Government & funded projects")];
   // 1. Travel: places and kinds of trip, then the three ways to travel.
   // Four ways to travel, each a photo box: a ready program, one made for you, joining others, or travelling as your own team.
   const groupTrip = trips.find((t) => t.kind === "Join Tour");
   const travelCards = [
     card(link(ctx, "/trips"), "compass", "Pick from programs", "Ready-made trips with prices by group size.", photo(trips.find((t) => t !== groupTrip)?.images[0]), "", "Popular"),
-    card(`${home}#plan`, "spark", "Personalized for you", "Tell us your plan. We send a custom itinerary and quotation.", photo(), "", "Best"),
+    card(link(ctx, "/trips/plan/personalized"), "spark", "Personalized for you", "Tell us your plan. We send a custom itinerary and quotation.", photo(), "", "Best"),
     card(link(ctx, groupTrip ? "/trips?kind=Join%20Tour" : "/trips"), "users", "Travel with others", "Join a tour. It goes ahead once enough people sign up.", photo(groupTrip?.images[0]), "", "Join tour"),
-    card(`${home}#plan`, "users", "Travel as a team", "Friends, family or colleagues on your own private trip.", photo(), "", "Team"),
+    card(link(ctx, "/trips/plan/team"), "users", "Travel as a team", "Friends, family or colleagues on your own private trip.", photo(), "", "Team"),
   ];
   panels.push({
     id: "travel", label: "Travel", href: link(ctx, "/trips"), on: ["trips", "map", "attractions"].includes(active),
     body: `<div class="mega-cols">${col("Destinations", regions.map(([r]) => a(link(ctx, "/trips?region=" + encodeURIComponent(r)), r)), ["View all", link(ctx, "/map")])}${col("Experiences", kinds.map(([k]) => a(link(ctx, "/trips?kind=" + encodeURIComponent(k)), k)), ["View all", link(ctx, "/trips")])}</div><div class="mega-side"><p class="mega-side-title">How would you like to travel?</p><div class="mega-cards mega-cards-4">${travelCards.join("")}</div></div>`,
-    mobile: [a(link(ctx, "/trips"), "All experiences"), a(link(ctx, "/map"), "Map"), a(link(ctx, groupTrip ? "/trips?kind=Join%20Tour" : "/trips"), "Join tour"), a(`${home}#plan`, "Personalized trip")],
+    mobile: [a(link(ctx, "/trips"), "All experiences"), a(link(ctx, "/map"), "Map"), a(link(ctx, groupTrip ? "/trips?kind=Join%20Tour" : "/trips"), "Join tour"), a(link(ctx, "/trips/plan/personalized"), "Personalized trip"), a(link(ctx, "/trips/plan/team"), "Travel as a team")],
   });
 
   // 2. For Organizations: trips planned for a group, and community development.
   panels.push({
-    id: "organizations", label: "For Organizations", href: `${home}#plan`, on: active === "service",
-    body: `<div class="mega-cols">${col("Trips for", [a(`${home}#plan`, "Corporate & team building"), a(`${home}#plan`, "CSR & community programs"), a(`${home}#plan`, "Education & study trips"), a(`${home}#plan`, "Government & funded projects")])}</div><div class="mega-side"><p class="mega-side-title">Work with us</p><div class="mega-cards">${card(`${home}#plan`, "mail", "Request a proposal", "Share your goals, group size and budget.", photo(), "is-brand")}${card(link(ctx, "/service"), "users", "Community development", "Programs that build community skills and income.", photo())}${card(link(ctx, "/impacts"), "leaf", "Our impacts", "What trips have changed for communities.", photo())}${card(link(ctx, shopOpen ? "/shop/local-alot" : "/goods"), "bag", "Corporate gifts", "Community-made gifts for teams and partners.", photo())}</div></div>`,
-    mobile: [a(`${home}#plan`, "Request a proposal"), a(link(ctx, "/service"), "Community development"), a(link(ctx, "/impacts"), "Our impacts")],
+    id: "organizations", label: "For Organizations", href: link(ctx, "/trips/plan/proposal"), on: active === "service",
+    body: `<div class="mega-cols">${col("Trips for", organizationLinks)}</div><div class="mega-side"><p class="mega-side-title">Work with us</p><div class="mega-cards">${card(link(ctx, "/trips/plan/proposal"), "mail", "Request a proposal", "Share your goals, group size and budget.", photo(), "is-brand")}${card(link(ctx, "/service"), "users", "Community development", "Programs that build community skills and income.", photo())}${card(link(ctx, "/impacts"), "leaf", "Our impacts", "What trips have changed for communities.", photo())}${card(link(ctx, shopOpen ? "/shop/local-alot" : "/goods"), "bag", "Corporate gifts", "Community-made gifts for teams and partners.", photo())}</div></div>`,
+    mobile: [...organizationLinks, a(link(ctx, "/trips/plan/proposal"), "Request a proposal"), a(link(ctx, "/service"), "Community development"), a(link(ctx, "/impacts"), "Our impacts"), a(link(ctx, shopOpen ? "/shop/local-alot" : "/goods"), "Corporate gifts")],
   });
 
   // 3. Local Products: each brand's categories that have products on sale.

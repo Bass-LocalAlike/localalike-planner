@@ -1,3 +1,4 @@
+import { isPlan, plans, planKind, type Plan } from "./plans";
 import { runsOn, earliestDay } from "./group-price";
 import { RTL_CODES } from "./language-names";
 import { accountMenu, megaMenu } from "./mega-menu";
@@ -37,7 +38,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "50";
+export const ASSET_VERSION = "51";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -466,10 +467,12 @@ function priceWidget(ctx:RenderContext,group:boolean){
 })()</script>`;
 }
 
-export function brief(ctx: RenderContext, kind: string, trip?: Trip, about = "") {
+export function brief(ctx: RenderContext, kind: string, trip?: Trip, about = "", plan?: Plan) {
   const corporate = kind === "corporate";
-  return `<details class="panel brief"${about ? " open" : ""}><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : trip?.group ? (ctx.thai?"สอบถามวันว่าง":"Check availability") : "Private trip · ขอใบเสนอราคา"}</summary>
+  const heading = `<details class="panel brief"${about ? " open" : ""}><summary>${corporate ? "Corporate & CSR · ส่งบรีฟ" : trip?.group ? (ctx.thai?"สอบถามวันว่าง":"Check availability") : "Private trip · ขอใบเสนอราคา"}</summary>`;
+  return `${plan ? "" : heading}
   <form class="book-form" method="post" action="/api/site/requests">
+  ${plan ? `<input type="hidden" name="plan" value="${plan}">` : ""}
   <input type="hidden" name="kind" value="${kind}"><input type="hidden" name="trip" value="${esc(trip?.slug)}">
   <label class="field">ชื่อ / Name<input name="name" required maxlength="120"></label><label class="field">Email<input type="email" name="email" required></label><label class="field">Phone<input name="phone" type="tel" required></label>
   ${trip?.group?`<label class="field">${ctx.thai?"เลือกบริการ":"Service"}<select name="option" required>${trip.group.variants.map((v,i)=>`<option value="${i}">${i+1}. ${/transportation/i.test(v.label)?(ctx.thai?"รวมรถรับส่ง":"With transfer"):(ctx.thai?"พบที่จุดนัดหมาย":"Meet on site")}${/electric/i.test(v.label)?" · Electric":/classic/i.test(v.label)?" · Classic":""}</option>`).join("")}</select></label>`:""}
@@ -477,7 +480,7 @@ export function brief(ctx: RenderContext, kind: string, trip?: Trip, about = "")
   <label class="field">Travellers<input name="guests" type="number" min="1" max="${trip?.group?.variants[0].bands.at(-1)?.split("-").pop()||10000}" value="1" required></label>
   <label class="field">${corporate ? "Organization, goals and budget" : trip?.group?"Special requests or preferred meeting point":"Destination, budget and special requests"}<textarea name="note" maxlength="1000" ${trip?.group?"":"required"}>${about ? esc(about) + "\n" : ""}</textarea></label>${extrasField()}
   ${trip?.group?priceWidget(ctx,true):""}
-  <button type="submit" class="btn btn-brand">Submit request</button></form></details>`;
+  <button type="submit" class="btn btn-brand">Submit request</button></form>${plan ? "" : "</details>"}`;
 }
 export const MAP_CREDIT = `<p class="map-credit">Map by <a href="https://github.com/VictorCazanave/svg-maps" title="Simplified from svg-maps" target="_blank" rel="noopener">svg-maps</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
 export const briefs = (ctx: RenderContext) =>
@@ -516,6 +519,21 @@ export function pages(
 }
 export const pageOf = (total: number, query: URLSearchParams) =>
   pageWindow(total, Number(query.get("page")) - 1);
+
+function planningPage(ctx: RenderContext, key: Plan): Rendered {
+  const kind = planKind(key);
+  const title = plans[key][ctx.thai ? 1 : 0];
+  const description = plans[key][ctx.thai ? 3 : 2];
+  const path = `/trips/plan/${key}`;
+  const choices = (Object.keys(plans) as Plan[]).filter(k => planKind(k) === kind);
+  const label = kind === "private" ? (ctx.thai ? "ทริปส่วนตัว" : "Private trips") : (ctx.thai ? "สำหรับองค์กร" : "For Organizations");
+  const body = `<div class="planning">
+    <header><p class="camp-eyebrow">${label}</p><h1>${esc(title)}</h1><p>${esc(description)}</p>
+    <nav aria-label="${label}">${choices.map(k => `<a href="${link(ctx, "/trips/plan/" + k)}"${k === key ? ' aria-current="page"' : ""}>${esc(plans[k][ctx.thai ? 1 : 0])}${icon("arrow")}</a>`).join("")}</nav></header>
+    <section class="panel"><h2>${ctx.thai ? "รายละเอียดการเดินทาง" : "Trip details"}</h2>${brief(ctx, kind, undefined, "", key)}</section>
+  </div>`;
+  return { status: 200, html: layout(ctx, { title, description, path, active: kind === "private" ? "trips" : "service", body }) };
+}
 
 function tripsIndex(ctx: RenderContext, query: URLSearchParams): Rendered {
   const all = ctx.site.trips,
@@ -1134,6 +1152,7 @@ export function renderSite(
   if (first === "shop" && ctx.shop) return shopPage(ctx, segments, query, ctx.shop, notFound);
   // The address the new home page had while it was a preview; links to it were shared.
   if (first === "home-preview" && !second) return home({ ...ctx, indexable: false });
+  if (first === "trips" && second === "plan" && segments.length === 3 && isPlan(third)) return planningPage(ctx, third);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
   if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "attractions" && !second) return attractionsIndex(ctx, query);

@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Trip planning pages
+
+/trips/plan/{personalized,team,proposal,corporate,csr,education,government} reuse private and corporate requests. Only recognized matching categories prefix the request note. Check desktop and mobile menu routes. Rollback Worker d3673f88-87d6-4283-bbf2-a82dd5ef9c4d.
+
 ## Compact public trips search
 
 On /trips the title and map/group actions share a wrapping header inside the live results. Check regional search and mobile activity expansion with stylesheet v50. Previous Worker version for rollback is 88e67873-6330-4c66-9bf3-a9af7660f9ac.

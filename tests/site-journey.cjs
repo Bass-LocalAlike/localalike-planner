@@ -438,6 +438,14 @@ async function test() {
   const render=load(path.resolve('lib/website/render.ts'))
   const site=model.assembleSite(await store.readDocs())
   const ctx={site,base:'/site',today:'2026-12-18',indexable:false,origin}
+  for (const plan of ["personalized","team","proposal","corporate","csr","education","government"]) {
+    const result = render.renderSite(ctx, ["trips","plan",plan], new URLSearchParams())
+    assert.equal(result.status,200)
+    assert.ok(result.html.includes(`href="/site/trips/plan/${plan}"`))
+    assert.ok(result.html.includes(`name="plan" value="${plan}"`))
+    assert.ok(result.html.includes(`name="kind" value="${["personalized","team"].includes(plan)?"private":"corporate"}"`))
+  }
+  assert.equal(render.renderSite(ctx, ["trips","plan","unknown"], new URLSearchParams()).status,404)
   const page=render.renderSite(ctx,['trips','p',trip.slug],new URLSearchParams()).html
   assert.ok(page.includes('Show your interest')&&page.includes('data-rate="200"')&&!page.includes('/api/site/checkout'))
   assert.ok(!page.includes('src="https://images.squarespace'))
@@ -487,7 +495,10 @@ async function test() {
   stubs["@/lib/access"].pageAccess=previousAccess
   console.log("PASS Sales catalogue draft, permission gates, unique address, publish, sync and hide")
   for(const kind of ["corporate","private"]){
-    assert.equal((await post({...brief,kind,trip:"",email:kind+"@example.invalid"})).status,303)
+    const plan = kind === "corporate" ? "education" : "team"
+    assert.equal((await post({...brief,kind,plan,trip:"",email:kind+"@example.invalid"})).status,303)
+    const row = db.prepare("SELECT note FROM website_requests WHERE email=?").get(kind+"@example.invalid")
+    assert.ok(row.note.startsWith(plan === "education" ? "Education & study trips" : "Travel as a team"))
   }
   const policy=load(path.resolve("lib/page-permissions.ts"))
   for(const role of ["sales_head","sales_staff"]){

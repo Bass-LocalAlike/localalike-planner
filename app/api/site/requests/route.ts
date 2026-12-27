@@ -1,3 +1,4 @@
+import { isPlan, plans, planKind } from "@/lib/website/plans";
 import {env} from "cloudflare:workers";
 import {QuoteRequired} from "@/lib/website/group-price";
 import { NextRequest } from "next/server";
@@ -276,6 +277,9 @@ export async function POST(req: NextRequest) {
       phone: v("phone"),
       note: v("note"),
     });
+    const plan = v("plan");
+    if (!slug && isPlan(plan) && planKind(plan) === kind)
+      customer.note = [plans[plan][0], customer.note].join(" · ").slice(0, 1000);
     customer.note = withExtras(form, customer.note);
     const {programs,retail,groupQuote}=await import("@/lib/website/programs");
     // A group program keeps its quote rules even after Sales customises its address.
