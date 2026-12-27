@@ -59,6 +59,10 @@
     native.dataset.ready = "1";
     shown.type = "text"; shown.inputMode = "none"; shown.autocomplete = "off"; shown.className = "date-shown";
     shown.required = native.required;
+    shown.setAttribute("aria-expanded", "false");
+    for (const attr of ["aria-label", "aria-labelledby", "aria-describedby"]) {
+      if (native.hasAttribute(attr)) shown.setAttribute(attr, native.getAttribute(attr));
+    }
     shown.placeholder = say("e.g. ", "เช่น ") + short(shift(first, 7));
     shown.setAttribute("aria-haspopup", "dialog");
     const show = () => { shown.value = native.value ? short(native.value) : ""; };
@@ -124,7 +128,7 @@
     shown.addEventListener("click", () => { if (shown.getAttribute("aria-expanded") !== "true") open(); });
     shown.addEventListener("keydown", (e) => {
       if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); open()(); }
-      else if (e.key === "Escape") close();
+      else if (e.key === "Escape" && shown.getAttribute("aria-expanded") === "true") { e.stopPropagation(); close(); }
     });
   }
   const dates = (root) => root.querySelectorAll('input[type="date"]').forEach(enhance);
@@ -172,6 +176,13 @@
         const toggle = e.target.closest(".phone-filter");
         if (!toggle) return;
         toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+      });
+      search.addEventListener("keydown", e => {
+        const toggle = search.querySelector(".phone-filter");
+        if (e.key !== "Escape" || !phone.matches || toggle?.getAttribute("aria-expanded") !== "true") return;
+        if (search.querySelector('.date-shown[aria-expanded="true"]')) return;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
       });
       search.addEventListener("invalid", () => search.querySelector(".phone-filter")?.setAttribute("aria-expanded", "true"), true);
     }

@@ -7108,3 +7108,41 @@ body :is(.trip-grid, .trip-head) button.save-trip { display: grid; scroll-margin
     border-radius: 999px !important;
   }
 }
+
+/* Shared booking, account and discovery interactions. */
+body :is(a[href],button,summary,input,select,textarea,[role=tab]):focus-visible {
+  outline:2px solid var(--brand-deep);
+  outline-offset:2px;
+  box-shadow:0 0 0 2px white;
+}
+body :is(.member-check,.agree,.program-opt,.book-points,label:has(> input[name=extra])):not([hidden]):has(> input[type=checkbox]) {
+  display:flex;align-items:center;gap:10px;min-height:44px;line-height:1.45;
+}
+body label:has(> :is(input[type=checkbox],input[type=radio]):enabled) {cursor:pointer}
+body label > :is(input[type=checkbox],input[type=radio]):not([hidden]) {
+  flex:none; width:18px; height:18px; min-height:0; margin:0; accent-color:var(--brand-deep);
+}
+@media (max-width:760px), (pointer:coarse) and (max-width:960px) {
+  html {scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .trip-search .list-tools .map-link {display:none}
+  .trip-search:has(.phone-filter[aria-expanded=true]) .finder label {
+    font-size:14px;line-height:1.4;letter-spacing:normal;
+  }
+  .trip-search:has(.phone-filter[aria-expanded=true]) .finder :is(input:not([type=hidden]),select) {
+    box-sizing:border-box;
+    min-width:0;max-width:100%;margin-top:5px;padding:8px 12px;
+    border:1px solid #ccc;background-color:white;color:var(--ink);
+    font-size:16px;line-height:1.4;text-overflow:ellipsis;
+  }
+  .trip-search:has(.phone-filter[aria-expanded=true]) .finder :is(input,select):focus {
+    border-color:var(--brand-deep);box-shadow:0 0 0 1px var(--brand-deep);
+  }
+  .trip-search .phone-filter[aria-expanded=true] {background:var(--brand-deep);color:white;border-color:var(--brand-deep)}
+  .trip-search .phone-filter[aria-expanded=true] .ico {color:inherit}
+  body :is(.mobile-close,.menu-toggle,.save-trip,.foot-col button,.chat-close) {min-height:44px}
+  body :is(.mobile-close,.menu-toggle,.save-trip,.chat-close) {min-width:44px}
+  body :is(textarea,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range])):focus {font-size:max(16px,1em)}
+}
+@media (max-width:370px) {
+  .trip-search:has(.phone-filter[aria-expanded=true]) .finder {grid-template-columns:minmax(0,1fr)}
+}

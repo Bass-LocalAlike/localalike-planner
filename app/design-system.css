@@ -1350,3 +1350,55 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
     padding-inline: 8px !important;
   }
 }
+
+/* One target per short choice. Keep long descriptions and permission lists free to wrap. */
+@layer control-shapes {
+  :is(.crm-checks,.pr-checks) > label:has(> input[type=checkbox]) {
+    display:inline-flex!important;
+    padding:7px 14px!important;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:999px!important;
+    font-size:14px;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  :is(.crm-checks,.pr-checks) > label:has(> input:checked) {
+    border-color:var(--action-fill);
+    background:color-mix(in srgb,var(--action-fill) 9%,var(--card));
+  }
+  label:is(.crm-check,.cm-check,.wm-check,.people-check,.approval-check,.approval-radio,.request-check,.kpi-checkbox,.links-check,.ib-check,.ugc-check):has(> :is(input[type=checkbox],input[type=radio])) {
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    gap:9px!important;
+    min-height:36px;
+    line-height:1.4;
+  }
+  label:is(.crm-check,.cm-check,.wm-check,.people-check,.approval-check,.approval-radio,.request-check,.kpi-checkbox,.links-check,.ib-check,.ugc-check) > :is(input[type=checkbox],input[type=radio]) {
+    flex:0 0 18px!important;
+    width:18px!important;
+    height:18px!important;
+    min-height:0!important;
+    margin:0!important;
+    accent-color:var(--action-fill);
+  }
+  :is(.company-shell,[role=dialog]) label:has(> :is(input[type=checkbox],input[type=radio]):enabled) {cursor:pointer}
+  :is(.company-shell,[role=dialog],[data-slot=popover-content]) :is(a[href],button,summary,[role=tab],input,select,textarea):focus-visible {
+    outline:2px solid var(--action-fill)!important;
+    outline-offset:2px;
+    scroll-margin-block:12px;
+  }
+  .company-page-row.selected .company-page-link:focus-visible,
+  .company-shell .studio-calendar-item:focus-visible {outline-offset:-3px}
+  .company-page-row.selected .company-page-link:focus-visible {outline-color:white!important}
+  .studio-popup-ui .studio-editor-scroll {scroll-padding-block:16px;overscroll-behavior:contain}
+  .studio-popup-ui .popup-nav button {scroll-margin-inline:8px}
+  @media (pointer:coarse) {
+    label:is(.crm-check,.cm-check,.wm-check,.people-check,.approval-check,.approval-radio,.request-check,.kpi-checkbox,.links-check,.ib-check,.ugc-check):has(> input),
+    .studio-popup-ui :is(.popup-nav,.studio-editor-actions) button,
+    .company-shell :is(.company-drawer-close,.company-nav-toggle,.company-search-dismiss,.company-sidebar-search) {min-height:44px!important}
+    .studio-popup-ui .popup-nav {height:auto!important;min-height:52px!important}
+    :is(.company-shell,[role=dialog],[data-slot=popover-content]) :is(textarea,select,input:not([type=radio],[type=checkbox],[type=file],[type=range],[type=color],[type=hidden])):focus {font-size:max(16px,1em)!important}
+  }
+}
