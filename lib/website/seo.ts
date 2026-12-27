@@ -1,7 +1,7 @@
 // What search engines read: page addresses per language, structured data and the sitemap.
 import { attractionPath, categoriesOf } from "./attractions";
 import type { Province } from "./map";
-import { enabledLanguages, topicOf, type Attraction, type LanguageCode, type Site } from "./model";
+import { visibleCategories, enabledLanguages, topicOf, type Attraction, type LanguageCode, type Site } from "./model";
 
 type Where = { origin: string; base: string; lang?: LanguageCode };
 const xml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -28,7 +28,7 @@ export const schemaHtml = (data: object[]) => data.map((d) => `<script type="app
 export function sitemap(site: Site, origin: string) {
   const at = { origin, base: "" }, langs = enabledLanguages(site.settings).map((l) => l.code), topics = new Set(site.posts.map(topicOf));
   const paths = ["/", "/trips", "/map", ...(site.attractions.length ? ["/attractions", ...site.attractions.map(attractionPath)] : []), ...site.trips.map((t) => `/trips/p/${t.slug}`),
-    "/update", "/stories", "/news", ...(topics.has("review") ? ["/reviews"] : []), ...(topics.has("award") ? ["/awards"] : []), ...(topics.has("partner") ? ["/partners"] : []), ...site.posts.map((p) => `/update/${p.slug}`), ...site.pages.map((p) => `/${p.slug}`)];
+    "/update", "/stories", "/news", ...visibleCategories(site.posts).map(([id])=>"/journal/"+id), ...(topics.has("review") ? ["/reviews"] : []), ...(topics.has("award") ? ["/awards"] : []), ...(topics.has("partner") ? ["/partners"] : []), ...site.posts.map((p) => `/update/${p.slug}`), ...site.pages.map((p) => `/${p.slug}`)];
   const rows = [...new Set(paths)].flatMap((path) => {
     const links = langs.map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${xml(pageUrl(at, path, code))}"/>`).join("");
     return langs.map((code) => `<url><loc>${xml(pageUrl(at, path, code))}</loc>${links}</url>`);

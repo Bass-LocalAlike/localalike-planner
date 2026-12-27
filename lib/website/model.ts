@@ -78,10 +78,38 @@ export type Trip = { pricing?:Policy; group?: import("./group-price").Availabili
 export const TOPICS = ["story", "news", "review", "award", "partner"] as const;
 export type Topic = (typeof TOPICS)[number];
 /** role and rating belong to a traveller review: who they are and one to five stars. */
-export type Post = { role?: string; rating?: number; topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+export const JOURNAL_CATEGORIES = [
+  ["guides", "Travel guides", "คู่มือท่องเที่ยว"],
+  ["food", "Local food", "อาหารท้องถิ่น"],
+  ["culture", "Culture & traditions", "วัฒนธรรมและประเพณี"],
+  ["crafts", "Crafts & makers", "งานฝีมือและช่างชุมชน"],
+  ["nature", "Nature & outdoors", "ธรรมชาติและกิจกรรมกลางแจ้ง"],
+  ["festivals", "Festivals & events", "เทศกาลและกิจกรรม"],
+  ["sustainability", "Sustainable travel", "การท่องเที่ยวยั่งยืน"],
+  ["impact", "Community impact", "ผลลัพธ์ต่อชุมชน"],
+  ["tips", "Travel tips", "เคล็ดลับการเดินทาง"],
+  ["people", "Local voices", "เสียงจากชุมชน"],
+] as const;
+export type JournalCategory = typeof JOURNAL_CATEGORIES[number][0];
+export type Post = { journalCategories?: JournalCategory[]; role?: string; rating?: number; topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 // Imported articles that are news; they were written before the topic existed.
 const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title-three-gjz6p"]);
 export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
+// Existing stories retain their original sections. An explicit empty list clears these defaults.
+const legacyCategories = new Map<string, JournalCategory[]>([
+  ["4placetovisitnorththailand", ["guides", "nature", "sustainability"]],
+  ["post", ["food", "culture", "festivals"]],
+  ["2ejn4epy3jb36t32tt6wf7lgt8d4te", ["food", "culture", "festivals"]],
+  ["blog-post-title-one-mw4l2", ["sustainability"]],
+  ["blog-post-title-two-hlcp2", ["sustainability"]],
+]);
+export const journalCategories = (post: Post): JournalCategory[] =>
+  post.journalCategories ?? legacyCategories.get(post.slug) ?? [];
+export const visibleCategories = (posts: Post[]) => {
+  const used = new Set(posts.filter(p => p.published && ["story", "news"].includes(topicOf(p))).flatMap(journalCategories));
+  return JOURNAL_CATEGORIES.filter(([id]) => used.has(id));
+};
+
 export type Page = { slug: string; title: string; group: string; sections: Block[][]; published: boolean; order: number };
 export type AttractionTranslation = { title?: string; excerpt?: string; bestTime?: string; body?: string };
 /** A place the team can take people to. `province` is an id from thailand.json; `categories` are ids from attractions.ts. */
@@ -231,7 +259,8 @@ export function validateTrip(value: unknown): Trip {
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
-  return { ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), ...(v.role ? { role: text(v.role, "About the traveller", 60) } : {}), ...(Number.isInteger(v.rating) && Number(v.rating) >= 1 && Number(v.rating) <= 5 ? { rating: Number(v.rating) } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+  const selected = v.journalCategories;
+  return { ...(Array.isArray(selected) ? {journalCategories: JOURNAL_CATEGORIES.map(([id])=>id).filter(id=>selected.includes(id))} : {}), ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), ...(v.role ? { role: text(v.role, "About the traveller", 60) } : {}), ...(Number.isInteger(v.rating) && Number(v.rating) >= 1 && Number(v.rating) <= 5 ? { rating: Number(v.rating) } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
 }
 export function validateAttraction(value: unknown): Attraction {
   const v = record(value, "Attraction"), province = text(v.province, "Province", 10);

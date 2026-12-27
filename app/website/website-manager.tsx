@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { DEFAULT_LANGUAGES, LANGUAGES, MAILING_ADDRESS, topicOf, type Attraction, type AttractionTranslation, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
+import { JOURNAL_CATEGORIES, journalCategories, DEFAULT_LANGUAGES, LANGUAGES, MAILING_ADDRESS, topicOf, type Attraction, type AttractionTranslation, type Block, type DocData, type DocKind, type LanguageCode, type LanguageSetting, type Page, type Post, type Settings, type SiteDoc, type Trip } from "@/lib/website/model";
 import { CATEGORIES, provinceById } from "@/lib/website/attractions";
 import { PROVINCES } from "@/lib/website/map";
 import { HERO_PHOTOS, IMPACTS, SERVICES } from "@/lib/website/home-content";
@@ -300,6 +300,14 @@ function PostForm({ value, isNew, onChange }: { value: Post; isNew: boolean; onC
     <Group title="Article"><Identity value={value} isNew={isNew} prefix="/update/" onChange={onChange}/>
       <Field label="Date"><Input type="date" value={value.date} onChange={(event) => onChange({ ...value, date: event.target.value })}/></Field>
       <Field label="Shown under" hint="Awards and partners use the cover photo as the logo. For a customer review, the title is the traveller’s name, the cover photo is their picture and the summary is what they said."><select className="wm-select" value={topicOf(value)} onChange={(event) => onChange({ ...value, topic: event.target.value as Post["topic"] })}><option value="story">Community stories</option><option value="news">News and awards</option><option value="review">Customer reviews</option><option value="award">Awards</option><option value="partner">Partners</option></select></Field>
+      {["story","news"].includes(topicOf(value)) && <div className="wm-field wide" role="group" aria-label="Journal categories">
+        <span>Journal categories</span>
+        <div className="wm-cats">{JOURNAL_CATEGORIES.map(([id,label]) => {
+          const selected = journalCategories(value);
+          return <label key={id}><input type="checkbox" checked={selected.includes(id)} onChange={event=>onChange({...value, journalCategories:event.target.checked?[...selected,id]:selected.filter(key=>key!==id)})}/> {label}</label>;
+        })}</div>
+        <small>Choose all that apply. Categories appear in the Journal when an article is published.</small>
+      </div>}
       {topicOf(value) === "review" && <><Field label="About the traveller" hint="For example: Family trip, Japan"><Input value={value.role ?? ""} maxLength={60} onChange={(event) => onChange({ ...value, role: event.target.value })}/></Field><Field label="Stars"><select className="wm-select" value={value.rating ?? ""} onChange={(event) => onChange({ ...value, rating: Number(event.target.value) || undefined })}><option value="">No stars</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select></Field></>}
       <Field label="Cover photo address"><Input value={value.image} placeholder="https://" onChange={(event) => onChange({ ...value, image: event.target.value })}/></Field>
       <Field label="Summary" hint="Shown on the list of articles." wide><Textarea rows={3} value={value.excerpt} onChange={(event) => onChange({ ...value, excerpt: event.target.value })}/></Field>
