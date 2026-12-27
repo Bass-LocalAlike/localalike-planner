@@ -138,6 +138,11 @@ console.log('website content checks passed');
   // Awards, partners and reviews are articles with their own list, and stay out of the journal.
   const made=['award','partner','review'].map((topic,i)=>validateDoc('post',{slug:'sample-'+topic,title:'Sample '+topic,topic,date:'2026-01-0'+(i+1),excerpt:'Short text',image:'https://a.example/photo.webp',sections:[]}));
   const more={...live,site:assembleSite([...docs,...made.map(data=>({kind:'post',data}))])},page=path=>renderSite(more,path,none).html;
+  const support = page(["community-support"]);
+  assert.ok(support.includes('class="community-support"'));
+  for(const path of ["/trips","/shop","/trips/plan/csr","/impacts"]) assert.ok(support.split("<main")[1].split("</main>")[0].includes(path));
+  assert.ok(page([]).includes('/community-support"') && page([]).includes('/service"'));
+  assert.ok(!page(["service"]).includes('class="community-support"'));
   const tagged=validateDoc('post',{...made[0],topic:'story',slug:'woven',title:'A woven basket',published:true,journalCategories:['crafts','crafts','people','invalid']});
   assert.deepEqual(tagged.journalCategories,['crafts','people']);
   const journal={...live,site:{...live.site,posts:[tagged,{...tagged,slug:'draft',published:false,journalCategories:['tips']},{...tagged,slug:'logo',topic:'partner'}]}};

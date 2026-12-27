@@ -38,7 +38,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "53";
+export const ASSET_VERSION = "54";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -220,6 +220,7 @@ const NAV: [
   ["attractions", "/attractions", "Attractions", "compass", true],
   ["food", "/food", "อาหาร", "bowl", false],
   ["goods", "/goods", "สินค้า", "bag", false],
+  ["community-support", "/community-support", "Community support", "leaf", true],
   ["service", "/service", "พัฒนาชุมชน", "users", true],
   ["impacts", "/impacts", "ผลลัพธ์", "leaf", false],
   ["our-story", "/our-story", "เรื่องราว", "book", false],
@@ -344,7 +345,7 @@ ${menu.desktop}
 <div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="เมนู">${icon("close")}</button></div>${menu.mobile}<div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/my-trips">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
-${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
+${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
 ${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=7" defer></script><script src="/site-assets/site.js?v=6" defer></script><script src="/site-assets/chat.js?v=2" defer></script></body></html>`;
   const localized = localize(markup, activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
@@ -1008,6 +1009,35 @@ ${MAP_CREDIT}`;
   return { status: 200, html: layout(ctx, { title: ctx.thai ? "แผนที่" : "Map", description: ctx.thai ? "เลือกประสบการณ์และสถานที่ท่องเที่ยวทั่วประเทศไทยจากแผนที่" : "Choose community trips and attractions across Thailand on a map", active: "map", path: "/map", body }) };
 }
 
+function communitySupport(ctx: RenderContext): Rendered {
+  const t = (en: string, th: string) => ctx.thai ? th : en;
+  const title = t("Community support", "สนับสนุนชุมชน");
+  const description = t("Visit local hosts, choose community-made goods or bring your team into a community project.",
+    "เที่ยวกับเจ้าบ้าน เลือกซื้อสินค้าจากชุมชน หรือชวนทีมของคุณมาร่วมทำโครงการกับคนในพื้นที่");
+  const options = [
+    ["/trips", "30a5a9af-9490-476d-80c7-54fa684e7d44",
+      t("Travel with local hosts", "เที่ยวกับเจ้าบ้าน"),
+      t("Join a village walk or learn a recipe in a family kitchen. Choose an experience led by the people who live there.", "เดินชมหมู่บ้านหรือเรียนทำอาหารในครัวของครอบครัวเจ้าบ้าน เลือกกิจกรรมที่คนในพื้นที่เป็นผู้นำ"),
+      t("Find an experience", "ค้นหากิจกรรม")],
+    ["/shop", "ce2d9d1b-e11a-4ecb-ba85-977c6d9ab193",
+      t("Choose community products", "เลือกซื้อสินค้าชุมชน"),
+      t("Explore Local Aroi food gifts and Local Alot crafts. Ask about available designs, quantities and prices for your occasion.", "เลือกของฝากจาก Local Aroi และงานฝีมือจาก Local Alot สอบถามรูปแบบ จำนวน และราคาที่เหมาะกับโอกาสของคุณ"),
+      t("Explore products", "ดูสินค้า")],
+    ["/trips/plan/csr", "f6bcb6d9-9cb8-485d-b7f6-92533e1ebdf5",
+      t("Partner with a community", "ร่วมโครงการกับชุมชน"),
+      t("Tell us what your team can contribute and where you can travel. We’ll help you plan a project around local priorities.", "บอกเราว่าทีมของคุณมีความถนัดอะไรและเดินทางไปที่ไหนได้บ้าง เราจะช่วยวางแผนโครงการตามความต้องการของชุมชน"),
+      t("Plan a project", "วางแผนโครงการ")],
+  ];
+  const body = `<div class="community-support">
+    <header class="journal-heading"><p class="camp-eyebrow">${t("About us","เกี่ยวกับเรา")}</p><h1>${title}</h1><p>${description}</p></header>
+    <div class="support-options">${options.map(([path,photo,heading,copy,action])=>`<a class="panel" href="${link(ctx,path)}">
+      <img src="/site-assets/community/${photo}.webp" alt=""><h2>${heading}</h2><p>${copy}</p>
+      <span>${action} ${icon("arrow")}</span></a>`).join("")}</div>
+    <a class="link-more" href="${link(ctx,"/impacts")}">${t("See what has changed in communities","ดูผลลัพธ์ที่เกิดขึ้นในชุมชน")} ${icon("arrow")}</a>
+  </div>`;
+  return {status:200,html:layout(ctx,{title,description,active:"community-support",path:"/community-support",body})};
+}
+
 function contentPage(ctx: RenderContext, page: Page): Rendered {
   const body = `<header class="page-head"><h1>${esc(page.title)}</h1></header>${(CAMPAIGN_PAGES.has(page.slug) ? campaignHtml(ctx, page) : storyHtml(ctx, page.sections)) || `<div class="panel empty"><p>เนื้อหาหน้านี้กำลังจะมาเร็ว ๆ นี้</p></div>`}${briefs(ctx)}${page.slug === "contact" ? "" : contactPanel(ctx)}`;
   return {
@@ -1164,6 +1194,7 @@ export function renderSite(
   if (first === "home-preview" && !second) return home({ ...ctx, indexable: false });
   if (first === "trips" && second === "plan" && segments.length === 3 && isPlan(third)) return planningPage(ctx, third);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
+  if (first === "community-support" && !second) return communitySupport(ctx);
   if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "attractions" && !second) return attractionsIndex(ctx, query);
   if (first === "attractions" && second && segments.length === 2) {
