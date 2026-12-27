@@ -4598,15 +4598,16 @@ a.camp-card:hover {
   bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
-  align-items: center;
-  gap: 20px;
-  width: min(540px, calc(100vw - 40px));
-  padding: 18px 20px;
+  align-items: flex-end;
+  gap: 12px;
+  width: min(360px, calc(100vw - 40px));
+  padding: 14px 16px;
   border: 1px solid #1a1a1a22;
   border-radius: 18px;
   background: #fff;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.45;
 }
 .cookie-note[hidden] {
   display: none;
@@ -4616,7 +4617,7 @@ a.camp-card:hover {
   min-width: 0;
 }
 .cookie-note strong {
-  font-size: 15px;
+  font-size: 14px;
 }
 .cookie-note p {
   text-wrap: pretty;
