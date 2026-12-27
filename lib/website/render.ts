@@ -327,6 +327,9 @@ export function layout(
     : "Local Alike | ท่องเที่ยวโดยชุมชน เที่ยวดี มีผลลัพธ์ที่ยั่งยืน";
   const activeLang: LanguageCode = ctx.lang || (ctx.thai ? "th" : "en");
   const canonical = pageUrl(ctx, page.path, activeLang);
+  // Social sites fetch the preview picture from outside, so it needs a full address.
+  const sharePicture = page.image ? image(page.image, 1500) : "";
+  const shareImage = sharePicture && !/^https?:\/\//.test(sharePicture) ? (ctx.origin || "https://www.localalike.com") + (sharePicture.startsWith("/") ? "" : "/") + sharePicture : sharePicture;
   const enabled = enabledLanguages(settings);
   const currentMeta = LANGUAGES.find((l) => l.code === activeLang) || LANGUAGES[1];
   const currentLabel = enabled.find((l) => l.code === activeLang)?.label || currentMeta.short;
@@ -346,7 +349,8 @@ export function layout(
   const markup = `<!DOCTYPE html><html lang="${activeLang}"${RTL_CODES.includes(activeLang) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(page.description)}">
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${enabled.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(pageUrl(ctx, page.path, l.code))}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(ctx, page.path))}">` : `<meta name="robots" content="noindex, nofollow">`}
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}">${page.image ? `<meta property="og:image" content="${esc(image(page.image, 1500))}">` : ""}
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}"><meta property="og:site_name" content="Local Alike">${ctx.indexable ? `<meta property="og:url" content="${esc(canonical)}">` : ""}${shareImage ? `<meta property="og:image" content="${esc(shareImage)}">` : ""}
+<meta name="twitter:card" content="${shareImage ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(page.description)}">${shareImage ? `<meta name="twitter:image" content="${esc(shareImage)}"><meta name="twitter:image:alt" content="${esc(title)}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : activeLang === "ar" ? "&family=Noto+Sans+Arabic:wght@400;500;600;700" : activeLang === "he" ? "&family=Noto+Sans+Hebrew:wght@400;500;600;700" : ""}&display=swap`)}
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-devices1"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
