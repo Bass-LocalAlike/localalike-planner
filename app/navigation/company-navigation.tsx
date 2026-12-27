@@ -135,7 +135,7 @@ export default function CompanyNavigation({managePartners,keyCategories={},kinds
      const tier=sections[index-1]?.tier!==section.tier?SIDEBAR_TIERS.find(entry=>entry.id===section.tier):undefined;
      return <Fragment key={section.id}>{tier?.label&&<p className="company-nav-tier" aria-hidden={iconOnly||undefined}>{tier.label}</p>}<section className={'company-nav-section'+(current?' current':'')}>
       <h3><button type="button" className="company-nav-toggle" aria-expanded={open} aria-controls={panel} aria-label={iconOnly?section.label:undefined} title={iconOnly?section.label:undefined} onClick={()=>toggleSection(section.id)}><section.icon aria-hidden="true"/><span>{section.label}</span><ChevronRight aria-hidden="true"/></button></h3>
-      <div id={panel} className="company-nav-panel" hidden={!open}>{sectionBlocks(section)}</div>
+      <div id={panel} className="company-nav-panel" hidden={!open}>{!iconOnly&&sectionBlocks(section)}</div>
      </section></Fragment>;
     })}
    </nav>

@@ -119,7 +119,7 @@ export function Catalog({
         <h2 className="text-lg font-semibold">
           Programs{" "}
           <small className="text-muted-foreground" role="status">
-            {matches.length} of {rows.length}
+            {pending ? "Opening program…" : `${matches.length} of ${rows.length}`}
           </small>
         </h2>
         {create && (
@@ -161,7 +161,6 @@ export function Catalog({
           Reset
         </Button>
       </div>
-      {pending && <span role="status">Opening program…</span>}
       {matches.slice((current - 1) * 20, current * 20).map(([o, ...other]) => (
         <div className="program-listing" key={o.slug}>
           <button
