@@ -121,7 +121,7 @@ export default function CompanyNavigation({managePartners,keyCategories={},kinds
   {mobileOpen&&<button type="button" className="company-mobile-backdrop" aria-label="Close menu" onClick={()=>closeDrawer(true)}/>}
   <aside ref={drawerRef} id="company-sidebar" className={'company-navigation'+(iconOnly?' collapsed':'')+(mobileOpen?' mobile-open':'')} aria-label="Company navigation" onKeyDown={trapFocus}>
    <div className="company-sidebar-head">
-    <a className="company-logo" href="/" onClick={event=>{if(home){event.preventDefault();go(home);}}}><img src="/brand/back-office-icon.png" alt=""/><span><strong>Local Alike</strong>Back Office</span></a>
+    <a className="company-logo" href="/" onClick={event=>{if(home){event.preventDefault();go(home);}}}><img src="/site-assets/favicon.png" alt=""/><span><strong>Local Alike</strong>Back Office</span></a>
     <button type="button" className="company-drawer-close" onClick={()=>closeDrawer(true)} aria-label="Close menu"><X aria-hidden="true"/></button>
    </div>
    <button type="button" className="company-sidebar-search" onClick={()=>{closeDrawer();setSearchOpen(true);}} aria-label="Search pages" title={iconOnly?'Search pages':undefined}><Search aria-hidden="true"/><span>Search pages</span><kbd>Ctrl K</kbd></button>

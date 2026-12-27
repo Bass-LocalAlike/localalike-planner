@@ -1337,3 +1337,16 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
     }
   }
 }
+
+/* Multi-day records share the same ends in week, month and overflow views.
+   Leave the grid wrapper square so dates and drag targets stay aligned. */
+@layer control-shapes {
+  .studio-week-span .studio-calendar-item,
+  .studio-duration-card {
+    border-radius: 999px !important;
+    padding-inline: 12px !important;
+  }
+  .studio-calendar-compact .studio-week-span .studio-calendar-item {
+    padding-inline: 8px !important;
+  }
+}
