@@ -50,6 +50,21 @@ export async function publicDepartures(tripSlug: string, today: string, db: Db =
 }
 
 /**
+ * Trips with live seats switched on and no departure open to book today. A trip page with nothing to book suggests
+ * other trips, and must not suggest one of these.
+ */
+export async function closedLiveSeatTrips(today: string, db: Db = database()): Promise<string[]> {
+  await ensure(db);
+  const on = ((await db.prepare("SELECT trip_slug FROM trip_live_seats WHERE enabled=1").all<{ trip_slug: string }>()).results || []).map((r) => r.trip_slug);
+  const closed: string[] = [];
+  for (const slug of on) {
+    const open = (await departuresForTrip(slug, db)).some((d) => d.date >= today && bookable(d, today) && d.left !== 0);
+    if (!open) closed.push(slug);
+  }
+  return closed;
+}
+
+/**
  * The most seats bookings may hold on this date, or null when nothing limits them: switch off, no departure, or no
  * maximum. The booking insert itself enforces it in one statement (lib/website/orders.ts), so two customers paying
  * for the last seat at the same moment cannot both get it.

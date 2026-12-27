@@ -46,6 +46,11 @@ const order=(id,date,qty,payment)=>sql.prepare('INSERT INTO website_orders VALUE
  assert.equal(await live.seatLimit(TRIP,'2027-01-25'),4,'an active departure does');
  assert.equal(await live.seatCheck(TRIP,'2027-04-01',9,TODAY),'ok','a date with no departure is never refused');
  assert.equal(await live.seatCheck(TRIP,'not-a-date',1,TODAY),'ok');
+ // Closed trips for "open to book now": TRIP has 25 Jan open, so it is not closed; OTHER with seats on and no departure is.
+ await live.setLiveSeats(OTHER,true,ME);
+ assert.deepEqual(await live.closedLiveSeatTrips(TODAY),[OTHER],'a trip with an open date is never listed as closed');
+ assert.deepEqual((await live.closedLiveSeatTrips('2027-01-26')).sort(),[OTHER,TRIP].sort(),'after 25 Jan TRIP has only full, no-go and draft dates: both closed');
+ await live.setLiveSeats(OTHER,false,ME);assert.deepEqual(await live.closedLiveSeatTrips(TODAY),[],'switch off: never listed');
  await live.setLiveSeats(TRIP,false,ME);assert.equal(await live.publicDepartures(TRIP,TODAY),null,'turning it off restores the page');
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM website_orders').get().n,4,'bookings untouched');
  // ---- The page: seat notes on dated options; closed ones can't be picked ----
@@ -53,7 +58,8 @@ const order=(id,date,qty,payment)=>sql.prepare('INSERT INTO website_orders VALUE
  assert.match(render,/function seatNote\(ctx: RenderContext/);assert.match(render,/seat\.closed \? " disabled"/);assert.equal(at("2027-02-20").draft,true);
  // ---- Wiring ----
  const route=fs.readFileSync('app/site/[[...path]]/route.ts','utf8'),checkout=fs.readFileSync('lib/website/checkout.ts','utf8'),api=fs.readFileSync('app/api/trip-links/route.ts','utf8');
- assert.match(route,/departures: [^\n]*publicDepartures\(parts\[2\], today\)\.catch\(\(\) => null\)/,'a storage problem shows the page as before');
+ assert.match(route,/const departures = [^\n]*publicDepartures\(parts\[2\], today\)\.catch\(\(\) => null\)/,'a storage problem shows the page as before');
+ assert.match(route,/const closedTrips = departures && !departures\.some\(\(d\) => d\.open\) \? await closedLiveSeatTrips\(today\)\.catch\(\(\) => null\) : null/,'closed trips are read only when nothing is open, and a problem suggests nothing');
  assert.match(checkout,/seatCheck\(trip\.slug, quote\.travelDate, quote\.quantity, today\)\.catch\(\(\) => "ok"\)\) !== "ok"\) return back\("gone"\)/,'refused before the order or payment is made');
  assert.ok(checkout.indexOf('seatCheck(')<checkout.indexOf('createOrder('),'the seat check comes before the order');
  assert.match(api,/case "setLiveSeats": \{\s*\/\/[^\n]*\n\s*if \(!who\.editType\) return refuse/,'Sales edit access only');

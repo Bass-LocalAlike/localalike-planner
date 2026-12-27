@@ -11,7 +11,7 @@ import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
 import { affiliateCode, trackVisit } from "@/lib/promotions/affiliates";
-import { publicDepartures } from "@/lib/projects/trip-live-seats";
+import { closedLiveSeatTrips, publicDepartures } from "@/lib/projects/trip-live-seats";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +50,10 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   const parts = path.map((part) => part.toLowerCase()), reviews = parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicReviews({ tripSlug: parts[2], placement: "trip", limit: 9 }).catch(() => []) : parts[0] === "traveller-reviews" ? await publicReviews({ placement: "stories", limit: 60 }).catch(() => []) : [];
   const storefront = ["shop", "food", "goods"].includes(parts[0]);
   const catalog = storefront || !main ? await shopData().catch(() => ({ products: [] })) : undefined;
+  // Seats left from departure Projects, only for a trip that has live seats switched on; a problem shows the page as before.
+  const departures = parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicDepartures(parts[2], today).catch(() => null) : null;
+  // Nothing open on this trip: the page suggests trips open to book now, never another trip whose dates are all closed.
+  const closedTrips = departures && !departures.some((d) => d.open) ? await closedLiveSeatTrips(today).catch(() => null) : null;
   const page = renderSite(
     {
       site,
@@ -64,8 +68,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       cookieLang,
       acceptLanguage,
       reviews,
-      // Seats left from departure Projects, only for a trip that has live seats switched on; a problem shows the page as before.
-      departures: parts[0] === "trips" && parts[1] === "p" && parts[2] ? await publicDepartures(parts[2], today).catch(() => null) : null,
+      departures,
+      closedTrips,
       shop: storefront ? catalog : undefined,
       menuProducts: catalog?.products.map(({brand, category}) => ({brand, category})),
     },

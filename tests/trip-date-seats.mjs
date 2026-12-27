@@ -64,4 +64,25 @@ for (const lang of ["th","en"]) {
   assert.equal((options.match(/<option /g)||[]).length,1);
   assert.match(options, /value="3" data-price="1650"/);
 }
+// Nothing to book: suggest trips open now, same region first, never this trip or another trip whose dates are all closed.
+{
+  const others = site.trips.filter(t => t.slug !== trekking.slug && t.booking === "online" && t.published);
+  const closedOther = others.find(t => t.options.some(o => o.price > 0));
+  const page = (closedTrips, lang = "en") => renderSite({...base,today:"2026-12-27",payments:true,departures:drafts,closedTrips},["trips","p",trekking.slug],new URLSearchParams("lang="+lang)).html;
+  const suggested = html => { const s = html.indexOf('id="open-now"'); return s < 0 ? [] : [...html.slice(s, html.indexOf("</section>", s)).matchAll(/href="[^"]*\/trips\/p\/([^"?]+)/g)].map(m => m[1]); };
+  const open = page([trekking.slug, closedOther.slug]);
+  unavailable(open);
+  const list = suggested(open);
+  assert.ok(list.length > 0 && list.length <= 4, "suggests up to four trips");
+  assert.ok(!list.includes(trekking.slug) && !list.includes(closedOther.slug), "never this trip or a closed one");
+  assert.match(open, /class="open-now-link" href="#open-now">See trips open to book now/);
+  const region = list.map(s => site.trips.find(t => t.slug === s).region), same = region.filter(r => r === trekking.region).length;
+  assert.ok(region.slice(0, same).every(r => r === trekking.region), "same region first");
+  assert.match(page([trekking.slug], "th"), /เปิดรับจองตอนนี้/);
+  // Unknown which trips are closed: suggest nothing and keep the usual region section.
+  assert.deepEqual(suggested(page(null)), []);
+  assert.doesNotMatch(page(null), /open-now/);
+  // A trip with dates open shows no suggestions.
+  assert.doesNotMatch(renderSite({...base,today:"2026-12-27",payments:true,departures:drafts.map((d,i)=>i===1?{...d,open:true,draft:false}:d),closedTrips:[]},["trips","p",trekking.slug],new URLSearchParams()).html, /open-now/);
+}
 console.log(`PASS trip date seats: ${trip.slug} lists its departures with seats left, full and closed dates can't be picked, and the form is unchanged with the switch off or no departures.`);

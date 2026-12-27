@@ -3114,6 +3114,19 @@ main:has(> .story-sec) .page-head {
 .book-ask > :only-child {
   grid-column: 1 / -1;
 }
+.booking-unavailable .open-now-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.booking-unavailable .open-now-link svg {
+  width: 16px;
+  height: 16px;
+}
 .book .book-ask .btn {
   padding-inline: 6px;
   gap: 6px;
