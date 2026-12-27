@@ -4,7 +4,6 @@
 }
 .pm-body{padding-top:16px;font-size:13px}
 .pm-body [data-slot=button]:hover{filter:brightness(.94)}
-.pm-body .rate-actions{z-index:3}
 .pm-body .pm-cover{display:flex;align-items:stretch;gap:0;background:var(--wash,var(--muted));border-radius:16px;overflow:hidden}
 .pm-cover img{min-width:0;width:47%;object-fit:cover;height:clamp(205px,31vh,310px)}
 .pm-cover>div{padding:clamp(16px,2vw,32px);display:flex;align-items:start;flex-direction:column;justify-content:center;gap:7px}
@@ -19,7 +18,6 @@
 .pm-body .program-form[data-tab=Pricing] .pm-availability{display:none}
 .pm-body .pm-availability,.pm-body .pm-location,.pm-body .pm-rules{background:var(--wash,var(--muted));padding:12px 16px;border:none;border-radius:12px}
 .pm-body summary{cursor:pointer;font-size:14px}
-.pm-body section.rate-sheet>[aria-live]{background:var(--accent);padding:10px 14px;border-left:3px solid var(--primary);border-radius:5px}
 .pm-body .rate-sheet :is(td,th){padding-block:4px}
 .pm-body .rate-sheet td input{padding-block:5px}
 .pm-body .rate-sheet thead,.pm-body .pm-range,.pm-body .pm-visits{background:var(--wash,var(--muted))}
@@ -81,8 +79,8 @@
 .pm-weekday:focus-within{outline:2px solid var(--primary)}
 .pm-body .pm-tags-label:has(+ div:empty){display:none}
 .pm-body .pm-tags-label+div span{background:var(--wash,var(--muted));border-radius:6px;font-size:12px}
-.pm-body .pm-availability fieldset>div:first-of-type{flex-wrap:nowrap;gap:4px}
-.pm-body .pm-availability fieldset>div:first-of-type label:has(:disabled){cursor:default}
+.pm-body .pm-availability .pm-days>div:first-of-type{flex-wrap:nowrap;gap:4px}
+.pm-body .pm-availability .pm-days>div:first-of-type label:has(:disabled){cursor:default}
 .pm-body .pm-availability [aria-live]:empty{display:none}
 .pm-body .pm-availability fieldset>div:last-child{gap:10px}
 @media(max-width:720px){
@@ -97,7 +95,6 @@
  .pm-body .pm-total{margin-top:6px;padding:6px 10px}
  .pm-body .pm-range{padding:6px}
  .pm-body .pm-reports{margin-bottom:5px}
- .pm-body>.rate-actions{padding:5px 0;border:0}
 }
 .pm-body .studio-linked-tasks .task-timeline-step{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
 .pm-body .studio-linked-tasks .task-timeline-number{display:grid;place-items:center;background:var(--accent);color:var(--primary);height:24px;width:24px;border-radius:50%;font-weight:600}
@@ -135,10 +132,40 @@
 .pm-body :is(section.rate-sheet,.pm-availability,.pm-cover,.it-work,.pm-facts,.pm-box,.pm-location,.pm-classify,.program-metrics){background:var(--card);border:1px solid var(--border);border-radius:14px}
 .pm-body :is(section.rate-sheet,.pm-availability,.it-work,.pm-facts,.pm-location,.pm-classify,.program-metrics){padding:16px}
 .pm-body .program-form:not([hidden]),.pm-body #program-edit{min-height:100%;display:flex;flex-direction:column}
-.pm-body #program-edit>.rate-actions,.trip-dialog .pm-body>.rate-actions{margin-top:auto;margin-inline:calc(-1 * var(--edge));padding:12px var(--edge) max(12px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}
 @media(max-width:700px){
  .trip-dialog .trip-scroll.pm-body{--edge:10px;padding-top:10px;margin-top:8px}
  .pm-body :is(section.rate-sheet,.pm-availability,.it-work,.pm-location,.pm-classify,.program-metrics){padding:8px}
 }
 .trip-dialog textarea.pm-title{font:inherit;font-size:clamp(17px,2vw,23px);font-weight:700;letter-spacing:-.035em;line-height:1.3;border:1px solid transparent;padding:0;background:transparent}
 .trip-dialog textarea.pm-title:not(:read-only):is(:hover,:focus){border-color:var(--border)}
+
+/* Only the panel scrolls. The header and actions share the dialog edges. */
+.trip-dialog .trip-scroll.pm-body{flex:1 1 0;min-height:0;padding-bottom:var(--edge);scroll-padding-bottom:16px}
+.trip-dialog .pm-footer{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:8px 14px;flex-wrap:wrap;background:var(--card);border-top:1px solid var(--border);padding:12px 24px max(12px,env(safe-area-inset-bottom));font-size:13px}
+.pm-footer:empty{display:none}
+.pm-footer label{display:inline-flex;align-items:center;gap:8px}
+.pm-footer a{color:var(--primary)}
+.pm-footer p{margin-right:auto;color:var(--muted-foreground)}
+.pm-footer [role=alert]{color:var(--destructive)}
+.pm-body details>summary{display:flex;align-items:center;gap:8px;list-style:none}
+.pm-body summary::-webkit-details-marker{display:none}
+.pm-body details>summary::before{content:"";flex:none;width:20px;height:20px;background:currentColor;mask:var(--planner-chevron) center/contain no-repeat;transform:rotate(-90deg)}
+.pm-body details[open]>summary::before{transform:none}
+.pm-quote,.pm-schedule,.pm-limits{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pm-quote{align-items:center;background:var(--accent);padding:10px 14px;border-radius:10px}
+.pm-quote [aria-live]{padding-left:12px}
+.pm-terms{display:grid;gap:4px;justify-items:start}
+.pm-terms p,.pm-body .pm-hint,.pm-limits small{color:var(--muted-foreground);font-size:12px}
+.pm-schedule{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.pm-days,.pm-limits{min-width:0}
+.pm-days legend,.pm-schedule>label,.pm-limits label{font-size:14px;font-weight:500}
+.pm-days legend{margin-bottom:4px}
+.pm-days p{margin-top:4px}
+.pm-schedule select,.pm-limits>label>input{margin-top:4px}
+.pm-body .pm-limits{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));border-top:1px solid var(--border);padding-top:12px;align-items:start}
+.pm-limits button{border-color:var(--border);background:var(--card)}
+@media(max-width:850px){
+ .pm-quote,.pm-schedule,.pm-body .pm-limits{grid-template-columns:minmax(0,1fr);gap:10px}
+ .pm-quote{padding:10px}
+ .trip-dialog .pm-footer{padding:10px 14px max(10px,env(safe-area-inset-bottom))}
+}

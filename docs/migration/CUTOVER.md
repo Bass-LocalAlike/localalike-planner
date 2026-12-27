@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Program popup footer
+
+Program actions now sit outside the scroll area. Check form ownership, all tabs, compact pricing and availability on desktop and mobile. Use the thin rounded down chevron for selects and disclosures throughout Planner. No data changes. Previous Worker version for rollback is e6e06777-676d-4fc6-9458-b3c3820aec84.
+
 ## Scheduled program promotions
 
 Programs > Marketing and Marketing > Promotions & Bundles > Program promotions share the same editor. program_offer_log is additive D1 storage with version-checked writes. Booking times include both boundary minutes in Bangkok. The newest approved matching offer wins without stacking. Pricing owners and Marketing heads resolve overlaps. Existing quote rules and price floors still apply. Rollback Worker 56a83423-46c3-422e-99ae-3580d7d71932 ignores this schedule, so check active offers first. No booking migration.
