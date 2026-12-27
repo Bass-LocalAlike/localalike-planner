@@ -2,7 +2,7 @@
 import { localizeAttraction, provinceById } from "./attractions";
 import { offered } from "./search";
 import { EXTRAS } from "./extras";
-import { topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
+import { visibleCategories, topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
 export { topicOf, type Topic };
 import { esc, icon, image, link, lite, safeImage, tripCard, type RenderContext } from "./render";
 import {programHTML} from "./program-html";
@@ -32,7 +32,7 @@ export function articleTrips(ctx: RenderContext, post: Post) {
   if (!shown.length) return "";
   return `<section class="article-trips"><div class="article-cta"><div><h2>Go and meet them</h2><p>${about.length ? "Trips to the communities in this story, led by local people." : "Trips led by people in the communities we work with."}</p></div><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a></div><div class="trip-grid">${shown.map((t) => tripCard(ctx, t)).join("")}</div></section>`;
 }
-export const topicTabs = (ctx: RenderContext, topic: Topic | "") => `<nav class="tabs topic-tabs" aria-label="เรื่องเล่า">${([["", "/update", "All articles"], ["story", "/stories", "Community stories"], ["news", "/news", "News and awards"], ["review", "/reviews", "Traveller reviews"], ["award", "/awards", "Our awards"], ["partner", "/partners", "Our partners"]] as const).filter(([key]) => !["review", "award", "partner"].includes(key) || ctx.site.posts.some((p) => topicOf(p) === key)).map(([key, path, label]) => `<a href="${link(ctx, path)}"${key === topic ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
+export const topicTabs = (ctx: RenderContext, topic: Topic | "", category = "") => `<nav class="tabs topic-tabs" aria-label="เรื่องเล่า">${([["", "/update", "All articles"], ["story", "/stories", "Community stories"], ["news", "/news", "News and awards"], ["review", "/reviews", "Traveller reviews"], ["award", "/awards", "Our awards"], ["partner", "/partners", "Our partners"]] as const).filter(([key]) => !["review", "award", "partner"].includes(key) || ctx.site.posts.some((p) => topicOf(p) === key)).map(([key, path, label]) => `<a href="${link(ctx, path)}"${!category && key === topic ? ' aria-current="page"' : ""}>${label}</a>`).join("")}${visibleCategories(ctx.site.posts).map(([id,en,th])=>`<a href="${link(ctx,"/journal/"+id)}"${category===id?' aria-current="page"':""}>${ctx.thai?th:en}</a>`).join("")}</nav>`;
 
 const PROJECTS = ["cherish-andaman", "thaivibes", "bcaw"];
 const firstPhoto = (page: Page) => (page.sections.flat().find((b) => b.type === "image" && !!safeImage(b.src)) as { src: string } | undefined)?.src || "";

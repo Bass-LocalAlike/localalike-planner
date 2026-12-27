@@ -24,7 +24,7 @@ import {
   LANGUAGES,
   MAILING_ADDRESS,
   MAX_GUESTS,
-  TOPICS,
+  TOPICS, journalCategories, visibleCategories, type JournalCategory,
   bookableOptions,
   enabledLanguages,
   type Block,
@@ -38,7 +38,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "52";
+export const ASSET_VERSION = "53";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -1057,17 +1057,19 @@ export const TOPIC_PAGES: Record<Topic, { path: string; title: string; about: st
   partner: { path: "/partners", title: "Our partners", about: "The organizations that work with us and the communities." },
 };
 export const postCard = (ctx: RenderContext, p: Post) => `<a class="panel trip-card" href="${link(ctx, "/update/" + p.slug)}"><span class="trip-photo">${safeImage(p.image) ? `<img loading="lazy" ${imageAttrs(p.image, 750)} alt="">` : ""}</span><span class="trip-body"><strong>${esc(p.title)}</strong><small>${esc(postDate(p.date, ctx.lang))}</small>${p.excerpt ? `<span class="post-excerpt">${esc(plain(p.excerpt, 140))}</span>` : ""}</span></a>`;
-function postsIndex(ctx: RenderContext, query: URLSearchParams, topic: Topic | "" = ""): Rendered {
-  const { path, title, about } = topic ? TOPIC_PAGES[topic] : { path: "/update", title: "อัปเดตและเรื่องเล่า", about: "ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย" },
+function postsIndex(ctx: RenderContext, query: URLSearchParams, topic: Topic | "" = "", category?: JournalCategory): Rendered {
+  const selected = category && visibleCategories(ctx.site.posts).find(([id])=>id===category);
+  if (category && !selected) return notFound(ctx);
+  const { path, title, about } = selected ? {path:"/journal/"+category,title:selected[ctx.thai?2:1],about:""} : topic ? TOPIC_PAGES[topic] : { path: "/update", title: "อัปเดตและเรื่องเล่า", about: "ข่าว กิจกรรม และเรื่องราวจากชุมชนที่เราทำงานด้วย" },
     logos = topic === "award" || topic === "partner",
-    posts = ctx.site.posts.filter((p) => (topic ? topicOf(p) === topic : ["story", "news"].includes(topicOf(p)))),
+    posts = ctx.site.posts.filter((p) => p.published && (topic ? topicOf(p) === topic : ["story", "news"].includes(topicOf(p))) && (!category || journalCategories(p).includes(category))),
     view = pageOf(posts.length, query);
-  const body = `<header class="page-head"><h1>${title}</h1><p>${about}</p></header>${topicTabs(ctx, topic)}
+  const body = `<header class="journal-heading"><h1>${title}</h1>${about ? `<p>${about}</p>` : ""}</header>${topicTabs(ctx, topic, category)}
 ${posts.length ? `<div id="list" class="trip-grid${logos ? " logo-grid" : ""}">${posts.slice(view.start, view.end).map((p) => postCard(ctx, p)).join("")}</div>${pages(ctx, path, query, view, posts.length)}` : `<div class="panel empty"><p>ยังไม่มีบทความ</p></div>`}${topic === "news" ? partnerProjects(ctx) : ""}${topic === "story" ? `<section class="article-trips"><div class="article-cta"><div><h2>Go and meet them</h2><p>Trips led by people in the communities we work with.</p></div><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book a trip to a community ${icon("arrow")}</a></div></section>` : ""}`;
   return {
     status: 200,
     html: layout(ctx, {
-      title: topic ? title : "อัปเดต",
+      title: topic || category ? title : "อัปเดต",
       description: topic ? about : "ข่าวและเรื่องราวจาก Local Alike",
       active: topic === "news" ? "news" : "stories",
       path: view.page ? `${path}?page=${view.page + 1}` : path,
@@ -1175,6 +1177,10 @@ export function renderSite(
   if (first === "booking" && second === "success" && segments.length === 2)
     return bookingSuccess(ctx, query);
   if (first === "traveller-reviews" && !second) return travellerReviews(ctx);
+  if (first === "journal" && segments.length === 2) {
+    const match = visibleCategories(ctx.site.posts).find(([id]) => id === second);
+    return match ? postsIndex(ctx, query, "", match[0]) : notFound(ctx);
+  }
   if (first === "update" && !second) return postsIndex(ctx, query);
   const topic = TOPICS.find((t) => TOPIC_PAGES[t].path === "/" + first);
   if (topic && !second) return postsIndex(ctx, query, topic);

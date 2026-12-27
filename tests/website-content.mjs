@@ -138,6 +138,17 @@ console.log('website content checks passed');
   // Awards, partners and reviews are articles with their own list, and stay out of the journal.
   const made=['award','partner','review'].map((topic,i)=>validateDoc('post',{slug:'sample-'+topic,title:'Sample '+topic,topic,date:'2026-01-0'+(i+1),excerpt:'Short text',image:'https://a.example/photo.webp',sections:[]}));
   const more={...live,site:assembleSite([...docs,...made.map(data=>({kind:'post',data}))])},page=path=>renderSite(more,path,none).html;
+  const tagged=validateDoc('post',{...made[0],topic:'story',slug:'woven',title:'A woven basket',published:true,journalCategories:['crafts','crafts','people','invalid']});
+  assert.deepEqual(tagged.journalCategories,['crafts','people']);
+  const journal={...live,site:{...live.site,posts:[tagged,{...tagged,slug:'draft',published:false,journalCategories:['tips']},{...tagged,slug:'logo',topic:'partner'}]}};
+  for(const id of ['crafts','people']){
+    const result=renderSite(journal,['journal',id],none);
+    assert.equal(result.status,200);
+    assert.ok(result.html.includes('/update/woven')&&!result.html.includes('/update/logo'));
+    assert.ok(result.html.includes('/journal/'+id+'" aria-current="page"'));
+  }
+  assert.equal(renderSite(journal,['journal','tips'],none).status,404);
+  assert.ok(!renderSite(journal,['stories'],none).html.includes('/journal/tips'));
   assert.ok(page([]).includes('hp-says'),'a real review is shown');
   assert.equal(validateDoc('post',{...made[2],role:'Family trip',rating:5}).rating,5);assert.equal(validateDoc('post',{...made[2],rating:9}).rating,undefined);
   for(const post of made){

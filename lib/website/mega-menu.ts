@@ -1,3 +1,4 @@
+import { visibleCategories } from "./model";
 import { topicOf } from "./sections";
 // The website's main menu: five full-width dropdowns, built from live content so they never list an empty place.
 // Wording is English; language.ts and the translation tables turn it into the visitor's language.
@@ -78,11 +79,15 @@ export function megaMenu(ctx: RenderContext, esc: Esc, link: Link, icon: Icon, a
     mobile: [a(link(ctx, "/food"), "Local Aroi"), a(link(ctx, "/goods"), "Local Alot")],
   });
 
-  // 4. Journal: the latest stories.
+  const journalLinks = [
+    a(link(ctx, "/update"), "All articles"), a(link(ctx, "/stories"), "Community stories"),
+    ...visibleCategories(ctx.site.posts).map(([id,en,th])=>a(link(ctx,"/journal/"+id),ctx.thai?th:en)),
+    a(link(ctx, "/traveller-reviews"), "What travellers say"), a(link(ctx, "/news"), "News & awards")
+  ];
   panels.push({
-    id: "journal", label: "Journal", href: link(ctx, "/stories"), on: ["stories", "news"].includes(active),
-    body: `<div class="mega-cols">${col("Read", [a(link(ctx, "/stories"), "All stories"), a(link(ctx, "/traveller-reviews"), "What travellers say"), a(link(ctx, "/news"), "News & awards")])}</div><div class="mega-side"><p class="mega-side-title">Latest</p><div class="mega-cards mega-posts">${posts.map((p) => `<a class="mega-post" href="${link(ctx, "/update/" + p.slug)}">${own(p.image) ? `<img src="${esc(sized(p.image!, 480))}" alt="" loading="lazy" width="240" height="150">` : ""}<strong>${esc(p.title)}</strong></a>`).join("")}</div></div>`,
-    mobile: [a(link(ctx, "/stories"), "All stories"), a(link(ctx, "/traveller-reviews"), "What travellers say"), a(link(ctx, "/news"), "News & awards")],
+    id: "journal", label: "Journal", href: link(ctx, "/update"), on: ["stories", "news"].includes(active),
+    body: `<div class="mega-cols">${col("Read", journalLinks)}</div><div class="mega-side"><p class="mega-side-title">Latest</p><div class="mega-cards mega-posts">${posts.map((p) => `<a class="mega-post" href="${link(ctx, "/update/" + p.slug)}">${own(p.image) ? `<img src="${esc(sized(p.image!, 480))}" alt="" loading="lazy" width="240" height="150">` : ""}<strong>${esc(p.title)}</strong></a>`).join("")}</div></div>`,
+    mobile: journalLinks,
   });
 
   // 5. About Us.

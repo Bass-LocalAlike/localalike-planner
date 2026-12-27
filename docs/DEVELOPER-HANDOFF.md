@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Journal categories
+
+Stories and news support multiple categories in the website editor. Published categories appear under /journal/{category}, in the menu and sitemap. Existing articles use default categories until an editor chooses or clears them. No database migration. Rollback Worker 05d6b87a-4d71-4c7a-ba99-d5d9e7e8c6f0.
+
 ## Public brand shops
 
 /food and /goods show active, published Commerce products before the published brand story. /shop/local-aroi and /shop/local-alot use the same layout. Enquiries use the website chat inbox. Marketplace links are external, with sales recorded through the existing back office. No website checkout or automatic reservations. Product links use the public origin. Rollback Worker cead58aa-e207-4317-8126-c01a2f9e9a31.
