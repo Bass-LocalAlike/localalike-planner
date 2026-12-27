@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 // The old address. Its pages now live on the back office and on the website address; see lib/website/hosts.ts.
 const PLANNER_HOST = "planner.localalike.com";
 const OFFICE_HOST = "office.localalike.com";
-const WEBSITE_HOST = "www2.localalike.com";
+const WEBSITE_HOST = "www.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
 // Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
 const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
@@ -43,6 +43,10 @@ const DASHBOARD_PATHS = new Set([
   "data-deletion",
 ]);
 
+// Earlier addresses of the website. Their pages are the same pages on WEBSITE_HOST.
+const FORMER_SITE_HOSTS = new Set(["www2.localalike.com", "localalike.com"]);
+const TRAVELLER_COOKIE = "__Host-la-traveller";
+
 // A request that changes something must come from our own pages. See guardApi below.
 const TOKEN_COOKIE = "__Host-la-token";
 const TOKEN_HEADER = "x-la-token";
@@ -54,6 +58,20 @@ const TOKEN_REQUIRED_FROM = Date.UTC(2026, 11, 23, 17);
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
+
+  // Search engines and bookmarks move to the main address for good. The API and our files still answer here, for
+  // pages that were open before the move. A sign-in belongs to one address, so a customer who has one here keeps
+  // My trips and payment links here until they sign out.
+  if (FORMER_SITE_HOSTS.has(host) && (request.method === "GET" || request.method === "HEAD") && !/^\/(?:api|site-assets|brand|_next)\//.test(pathname)) {
+    const theirs = /^\/(?:my-trips|pay)(?:\/|$)/.test(pathname) && !!request.cookies.get(TRAVELLER_COOKIE)?.value;
+    if (!theirs) {
+      const response = NextResponse.redirect(`https://${WEBSITE_HOST}${pathname}${search}`, 301);
+      response.headers.set("Cache-Control", "public, max-age=3600");
+      response.headers.set("Vary", "Cookie");
+      response.headers.set("Strict-Transport-Security", SECURITY_HEADERS["Strict-Transport-Security"]);
+      return response;
+    }
+  }
 
   // My trips has a plain address. The page itself is made by the website's API route, so the address is handed
   // to it here, and anyone who opens the old address in a tab is sent to the plain one.

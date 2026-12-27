@@ -192,7 +192,7 @@ export default async function Partners({
           <p>No programs available.</p>
         ) : affiliates ? (
           <div className="cm pr">
-            <a href="https://www2.localalike.com/my-trips?view=affiliate">
+            <a href="https://www.localalike.com/my-trips?view=affiliate">
               Creator dashboard ↗
             </a>
             <AffiliatesPanel />

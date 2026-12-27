@@ -1,4 +1,4 @@
-import { PLANNER_ORIGIN, SITE_HOSTS, WEBSITE_ORIGIN, WEBSITE_STATE } from "./hosts";
+import { PLANNER_ORIGIN, SITE_HOSTS, WEBSITE_STATES } from "./hosts";
 
 // Optional customer sign-in with Google for My trips. Separate from the staff sign-in (lib/auth): it only
 // proves who the visitor is and never opens Planner. Google asks for the name and email, nothing else.
@@ -16,8 +16,8 @@ export const googleLoginReady = () => process.env.SITE_GOOGLE_SIGN_IN === "on" &
 function callbackFor(origin: string) {
   const { protocol, host } = new URL(origin);
   if (origin === process.env.AUTH_URL) return origin + SHARED_CALLBACK;
-  // www2 has no return address of its own with Google yet: the Planner one passes the answer back to it.
-  if (origin === WEBSITE_ORIGIN) return process.env.AUTH_URL === PLANNER_ORIGIN ? PLANNER_ORIGIN + SHARED_CALLBACK : "";
+  // The website has no return address of its own with Google yet: the Planner one passes the answer back to it.
+  if (WEBSITE_STATES[origin]) return process.env.AUTH_URL === PLANNER_ORIGIN ? PLANNER_ORIGIN + SHARED_CALLBACK : "";
   return protocol === "https:" && SITE_HOSTS.has(host) ? origin + GOOGLE_CALLBACK : "";
 }
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
@@ -26,7 +26,7 @@ const secret = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 export async function startGoogle(origin: string, lang: string) {
   const redirect = callbackFor(origin);
   if (!googleLoginReady() || !redirect) return null;
-  const verifier = secret(), nonce = secret(), state = origin === WEBSITE_ORIGIN ? WEBSITE_STATE + secret().slice(WEBSITE_STATE.length) : secret();
+  const verifier = secret(), nonce = secret(), mark = WEBSITE_STATES[origin] || "", state = mark + secret().slice(mark.length);
   const challenge = encode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
   const query = new URLSearchParams({
     client_id: process.env.AUTH_GOOGLE_ID!, redirect_uri: redirect, response_type: "code", scope: "openid email profile",

@@ -5,6 +5,7 @@ import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
 import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
 import { movedTo, type MoveKind } from "@/lib/website/slug-moves";
+import { oldAddress } from "@/lib/website/old-addresses";
 import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
@@ -20,12 +21,23 @@ function readCookie(header: string | null, name: string): string | null {
   try { return match ? decodeURIComponent(match[1]) : null; } catch { return null; }
 }
 
+/** 301 to the page that replaced an old address. The query is kept, except the part that chose the old page. */
+function movedPage(to: string, url: URL, main: boolean) {
+  const [pathname, own = ""] = to.split("?"), query = new URLSearchParams(own);
+  for (const [name, value] of url.searchParams) if (name !== "category" && !query.has(name)) query.append(name, value);
+  const search = query.toString(), path = main ? pathname : "/site" + (pathname === "/" ? "" : pathname);
+  return new Response(null, { status: 301, headers: { Location: path + (search ? "?" + search : ""), "Cache-Control": "public, max-age=3600" } });
+}
+
 /** Public website. A Route Handler, so it never passes through the signed-in dashboard layout. */
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const { path = [] } = await context.params, url = new URL(request.url);
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase(), main = isSiteHost(host), indexed = isIndexedHost(host);
   // Customer surveys are personal to a departure: never cached, never indexed.
   if (path[0]?.toLowerCase() === "survey") return surveySitePage(request, path.map((part) => part.toLowerCase()), url, readCookie(request.headers.get("cookie"), "la_site_lang"), main ? "" : "/site");
+  // An address of the old website whose page exists, but not with this query.
+  const old = oldAddress(path, url.searchParams);
+  if (old?.always) return movedPage(old.to, url, main);
   try {
   const { site, live } = await publicSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
@@ -69,6 +81,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       next.pathname = (main ? "" : "/site") + found[2] + to;
       return new Response(null, { status: 301, headers: { Location: next.pathname + next.search, "Cache-Control": "no-store" } });
     }
+    // An address of the old website that has no page here: search engines and saved links go to the closest page.
+    if (old) return movedPage(old.to, url, main);
   }
   // A visitor arriving through an affiliate link is remembered for the booking they may make; a problem never breaks the page.
   const aff = affiliateCode(url.searchParams.get("aff")), affCookie = aff && page.status === 200 ? await trackVisit(aff, today).catch(() => "") : "";

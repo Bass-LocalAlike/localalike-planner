@@ -1,0 +1,66 @@
+old_url,new_path,kind,note
+https://www.localalike.com/,/,same,
+https://localalike.com/,/,host,Bare domain: send every path to https://www.localalike.com with the same path
+http://localalike.com/,/,host,http to https and bare to www
+http://www.localalike.com/,/,host,http to https
+https://www.localalike.com/our-story,/our-story,same,
+https://www.localalike.com/update/blog-post-title-three-gjz6p,/update/blog-post-title-three-gjz6p,same,
+https://www.localalike.com/trips,/trips,same,
+https://www.localalike.com/contact,/contact,same,
+https://www.localalike.com/work,/work,same,
+https://www.localalike.com/thaivibes,/thaivibes,same,
+https://www.localalike.com/service,/service,same,
+https://www.localalike.com/food,/food,same,
+https://www.localalike.com/update/4placetovisitnorththailand,/update/4placetovisitnorththailand,same,
+https://www.localalike.com/update,/update,same,
+https://www.localalike.com/goods,/goods,same,
+https://www.localalike.com/impacts,/impacts,same,
+https://www.localalike.com/bcaw,/bcaw,same,
+https://www.localalike.com/bcaw/,/bcaw,same,The new site already removes the trailing slash (308)
+https://www.localalike.com/cherish-andaman,/cherish-andaman,same,
+https://www.localalike.com/update/blog-post-title-two-hlcp2,/update/blog-post-title-two-hlcp2,same,
+https://www.localalike.com/update/blog-post-title-one-mw4l2,/update/blog-post-title-one-mw4l2,same,
+https://www.localalike.com/update/2ejn4epy3jb36t32tt6wf7lgt8d4te,/update/2ejn4epy3jb36t32tt6wf7lgt8d4te,same,
+https://www.localalike.com/update?category=Local Impact,/impacts,301,Match on the query string; the new site has no category filter
+https://www.localalike.com/trips/p/bangkok-chinatown-and-yaowarat-street-food-tuk-tuk-tour,/trips/p/bangkok-chinatown-and-yaowarat-street-food-tuk-tuk-tour,same,
+https://www.localalike.com/trips/p/bangkok-kudeejeen-heritage-tour-thai-portuguese-culture-and-food,/trips/p/bangkok-kudeejeen-heritage-tour-thai-portuguese-culture-and-food,same,
+https://www.localalike.com/trips/p/bangkok-night-walk-perfect-strangers-tuk-tuk-and-secret-bar,/trips/p/bangkok-night-walk-perfect-strangers-tuk-tuk-and-secret-bar,same,
+https://www.localalike.com/trips/p/doi-tung-starry-night,/trips/p/doi-tung-starry-night,same,
+https://www.localalike.com/trips/p/join-tour-ban-chulabhorn-phatthana-12-from-jungle-to-peace-3-days-2-nights,/trips/p/join-tour-ban-chulabhorn-phatthana-12-from-jungle-to-peace-3-days-2-nights,same,
+https://www.localalike.com/trips/p/join-tour-chulabhorn-phatthana-9-community-based-tourism-nature-mist-and-forest-adventure,/trips/p/join-tour-chulabhorn-phatthana-9-community-based-tourism-nature-mist-and-forest-adventure,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw-x2gc3,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw-x2gc3,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw-8ff39,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw-8ff39,same,
+https://www.localalike.com/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw-pb9mf,/trips/p/chiang-rai-akha-village-private-tour-cooking-and-cultural-experience-3k7jx-nnh9t-a3mtw-pb9mf,same,
+https://www.localalike.com/home,/,301,Old duplicate of the home page
+https://localalike.com/about-us/,/our-story,301,
+https://www.localalike.com/tours,/trips,301,Already missing on the old site
+https://www.localalike.com/projects,/,301,No projects index on the new site; projects are linked from the home page and footer
+https://www.localalike.com/new-dropdown,/bcaw,301,The old site already sent this to /bcaw
+https://www.localalike.com/new-page-3,/,301,Already missing on the old site
+https://www.localalike.com/heritage-vibes,/thaivibes,301,Thai Vibes sub-page; the new site keeps Thai Vibes as one page
+https://www.localalike.com/deal-vibes,/thaivibes,301,Thai Vibes sub-page
+https://www.localalike.com/taste-of-the-town,/thaivibes,301,Thai Vibes sub-page
+https://www.localalike.com/thailand-culture,/thaivibes,301,Thai Vibes sub-page
+https://www.localalike.com/new-page-5,/thaivibes,301,Old title River Life; Thai Vibes sub-page
+https://www.localalike.com/cherish-privileges-partners,/cherish-andaman,301,Cherish Andaman sub-page
+https://www.localalike.com/cherish-for-partners,/cherish-andaman,301,Cherish Andaman sub-page
+https://www.localalike.com/update/-,/update/post,301,Same story: Hod Isan Hod Ban Duea
+https://www.localalike.com/update/category/Local Wisdom,/stories,301,Categories became Stories and News
+https://www.localalike.com/update/category/Local Story,/stories,301,Categories became Stories and News
+https://www.localalike.com/update/category/Local Event,/news,301,Categories became Stories and News
+https://www.localalike.com/update/category/Local PR,/news,301,Categories became Stories and News
+https://www.localalike.com/update/category/Local Impact,/impacts,301,Impact posts go to the Impact page
+https://www.localalike.com/trips/p/bangkok-exploring-yaowarat-street-food-heaven,/trips/p/bangkok-chinatown-and-yaowarat-street-food-tuk-tuk-tour,301,Same area and theme: Yaowarat street food
+https://www.localalike.com/trips/p/chiang-mai-authentic-hmong-cuisine-culture-a-hidden-culinary-journey-in-chiang-mai-1,/trips/p/join-tour-mae-sa-noi-dong-seng-sacred-forest,301,Chiang Mai Hmong village experience
+https://www.localalike.com/trips/p/chiang-mai-nature-trail-with-the-secret-coffee-recipe-of-karen-tribe-2,/trips/p/group-16,301,Mae Klang Luang: Karen village coffee and nature trail
+https://www.localalike.com/trips/p/chiang-mai-harvesting-happiness-in-chiang-mai-vibrant-agricultural-heartland-1,/trips?region=Chiang%20Mai,301,No matching trip; Chiang Mai trips list
+https://www.localalike.com/trips/p/chiang-mai-unveiling-the-magic-discovering-a-symphony-of-nature-culture-and-tea-crafting-1,/trips?region=Chiang%20Mai,301,No matching trip; Chiang Mai trips list
+https://catalog.localalike.com/,,other-host,Separate site; decide whether to keep it or send it to /trips
+https://thai-vibes.localalike.com/,,other-host,Separate site; decide whether to keep it or send it to /thaivibes
+https://go.localalike.com/mae-sa-noi,,keep,Short link service: do not change
+https://go.localalike.com/csr01,,keep,Short link service: do not change
+https://go.localalike.com/service,,keep,Short link service: do not change

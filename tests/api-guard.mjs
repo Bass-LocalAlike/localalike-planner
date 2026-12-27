@@ -17,9 +17,9 @@ const ask=(path,{host=office,method='POST',origin='https://'+host,cookie='__Secu
 const passes=r=>assert.ok(r.passed,'expected to reach the route, got '+r.status+' '+JSON.stringify(r.body)),refusedAs=(r,status=403)=>{assert.ok(!r.passed);assert.equal(r.status,status)};
 
 // My trips has a plain address on the website: it is handed to the API route, and the old address opened in a tab goes to the plain one.
-{const w='www2.localalike.com',get=(path,headers={})=>ask(path,{host:w,method:'GET',origin:'',cookie:'',sent:'',headers});
+{const w='www.localalike.com',get=(path,headers={})=>ask(path,{host:w,method:'GET',origin:'',cookie:'',sent:'',headers});
  assert.match(get('/my-trips?view=details').rewrite,/\/api\/site\/requests\?view=details$/);assert.match(get('/my-trips/travellers?order=LA-1').rewrite,/\/api\/site\/travellers\?order=LA-1$/);
- assert.match(get('/api/site/requests?lang=th',{'sec-fetch-dest':'document'}).location,/www2\.localalike\.com\/my-trips\?lang=th$/);
+ assert.match(get('/api/site/requests?lang=th',{'sec-fetch-dest':'document'}).location,/www\.localalike\.com\/my-trips\?lang=th$/);
  passes(get('/api/site/requests?contact=1',{'sec-fetch-dest':'empty'}));passes(get('/api/site/requests?contact=1',{'sec-fetch-dest':'document'}));
  assert.ok(!ask('/my-trips',{host:w,origin:'https://'+w,cookie:'',sent:''}).rewrite?.includes('/api/'),'a POST is never handed to the API route');
  assert.ok(!ask('/my-trips',{method:'GET',cookie:'',sent:'',origin:''}).rewrite,'the back office has no such page');}
@@ -52,7 +52,17 @@ const page=ask('/studio',{method:'GET',cookie:'',sent:'',headers:{'x-public-proj
 passes(page);assert.match(page.cookie.value,/^[a-f0-9]{48}$/);assert.equal(page.cookie.name,'__Host-la-token');assert.ok(page.cookie.secure&&page.cookie.path==='/'&&!page.cookie.domain);
 assert.equal(page.request.headers.get('x-public-project-view'),'0');assert.equal(page.request.headers.get('x-dashboard-return-to'),'/studio');
 assert.equal(ask('/studio',{method:'GET'}).cookie,undefined,'an existing token is kept');
-const site=ask('/nothing.php',{host:'www2.localalike.com',method:'GET',cookie:'',sent:'',headers:{'x-public-project-view':'1'}});
+const site=ask('/nothing.php',{host:'www.localalike.com',method:'GET',cookie:'',sent:'',headers:{'x-public-project-view':'1'}});
 assert.ok(site.rewrite.endsWith('/site/nothing.php'),'a wrong address on the website gets the website\'s own page');assert.equal(site.request.headers.get('x-public-project-view'),null);assert.equal(site.cookie,undefined);
-assert.ok(ask('/robots.txt',{host:'www2.localalike.com',method:'GET',cookie:'',sent:''}).passed);
+assert.ok(ask('/robots.txt',{host:'www.localalike.com',method:'GET',cookie:'',sent:''}).passed);
+// The earlier addresses send every page to the same page on www for good; the API, our files and a customer's own sign-in stay.
+for(const host of ['www2.localalike.com','localalike.com']){const get=(path,cookie='',method='GET')=>ask(path,{host,method,origin:'',cookie,sent:''}),own='__Host-la-traveller='+'a'.repeat(32);
+ for(const path of ['/','/trips?lang=th&utm_source=x','/robots.txt','/sitemap.xml','/survey/abc','/my-trips','/pay/'+'a'.repeat(32),'/nothing.php'])for(const method of ['GET','HEAD']){const r=get(path,'',method);assert.equal(r.status,301,path);assert.equal(r.location,'https://www.localalike.com'+path)}
+ assert.equal(get('/trips',own).status,301);
+ assert.match(get('/my-trips?view=details',own).rewrite,/\/api\/site\/requests\?view=details$/);assert.match(get('/pay/'+'a'.repeat(32),own).rewrite,/\/api\/site\/pay/);
+ passes(get('/api/site/google?code=1'));passes(get('/site-assets/site.css'));passes(get('/_next/image'));passes(ask('/api/site/checkout',{host,cookie:own,sent:''}));}
+assert.ok(!ask('/',{host:'www.localalike.com',method:'GET',cookie:'',sent:''}).location,'www never redirects to itself');
+assert.match(ask('/site/trips?a=1',{method:'GET'}).location,/^https:\/\/www\.localalike\.com\/trips\?a=1$/);
+// The gateway forwards every address the app answers.
+{const gateway=fs.readFileSync('cloudflare/gateway/public/_worker.js','utf8');for(const h of ['planner.','office.','www.','www2.',''])assert.ok(gateway.includes('"'+h+'localalike.com"'),h);}
 console.log('API guard checks passed');
