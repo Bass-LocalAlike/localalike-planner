@@ -11,6 +11,7 @@ import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
 import { spread } from "@/lib/shared-cache.mjs";
+import { htmlPolicy, listPictures } from "@/lib/website/csp";
 import { affiliateCode, trackVisit } from "@/lib/promotions/affiliates";
 import { closedLiveSeatTrips, publicDepartures } from "@/lib/projects/trip-live-seats";
 
@@ -96,6 +97,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     headers: {
       ...(affCookie ? { "Set-Cookie": affCookie } : {}),
       "Content-Type": "text/html; charset=utf-8",
+      ...(main ? { "Content-Security-Policy": htmlPolicy(page.html, listPictures(site)) } : {}),
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
       // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
@@ -107,6 +109,6 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     // The reason stays in the log; the visitor sees a plain page with a way on.
     console.error("website page failed", error instanceof Error ? error.message : "unknown");
     const lang = url.searchParams.get("lang") || readCookie(request.headers.get("cookie"), "la_site_lang") || ((request.headers.get("accept-language") || "").toLowerCase().startsWith("th") ? "th" : "en");
-    return new Response(errorPage(lang, main ? "/" : "/site"), { status: 500, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+    return new Response(errorPage(lang, main ? "/" : "/site"), { status: 500, headers: { "Content-Type": "text/html; charset=utf-8", ...(main ? { "Content-Security-Policy": htmlPolicy("") } : {}), "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
   }
 }

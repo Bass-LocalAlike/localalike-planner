@@ -1,6 +1,7 @@
 # Files are read only as the type they are sent as.
 /*
   X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 # Photographs, styles and scripts of the public website. Photographs have unique names and styles and scripts
 # carry ?v=<number> that changes with their content, so browsers may keep them for a month.
