@@ -165,15 +165,25 @@ export async function refundedOrders(ids: string[]) {
   return out;
 }
 /**
- * Trip points given for a booking that was refunded in full afterwards are taken back: one minus row per booking, so
- * running it again does nothing. The balance can go below zero when the points were already spent; nothing can be spent
- * until it is positive again. Runs before a customer's balance is shown or used.
+ * Trip points are taken back in step with what was refunded: refunded amount / amount paid x points earned for the
+ * booking, rounded down, counted over all of the booking's succeeded refunds together. A full refund takes everything
+ * that is left. Each run writes only the difference between what should be taken by now and what already was, in one
+ * statement, and the row is keyed on the booking and its refunded total, so running it again, or twice at once, does
+ * nothing. Never more than the booking earned. The balance can go below zero when the points were already spent;
+ * nothing can be spent until it is positive again. Runs before a customer's balance is shown or used.
  */
 export async function reclaimRefunded(sub: string) {
   const db = await ready();
   if (!sub || !(await refunds(db))) return 0;
-  const result = await db.prepare(`INSERT OR IGNORE INTO promo_ledger(sub,points,reason,ref,note,created) SELECT l.sub,-l.points,'trip-refund',l.ref,'Booking refunded; points taken back',?2
-    FROM promo_ledger l JOIN website_orders o ON o.id=l.ref WHERE l.sub=?1 AND l.reason='trip' AND l.points>0 AND ${REFUNDED}`).bind(sub, Date.now()).run();
+  // `taken` also counts the one row per booking written before part refunds were followed (its ref is the booking id).
+  const result = await db.prepare(`INSERT OR IGNORE INTO promo_ledger(sub,points,reason,ref,note,created)
+    SELECT t.sub,-(t.due-t.taken),'trip-refund',t.id||'@'||t.refunded,CASE WHEN t.due>=t.earned THEN 'Booking refunded; points taken back' ELSE 'Booking partly refunded; points taken back in proportion' END,?2
+    FROM (SELECT s.sub,s.id,s.earned,s.refunded,CASE WHEN s.refunded>=s.amount THEN s.earned ELSE CAST(s.earned*s.refunded/s.amount AS INTEGER) END AS due,
+        (SELECT coalesce(-sum(x.points),0) FROM promo_ledger x WHERE x.sub=s.sub AND x.reason='trip-refund' AND (x.ref=s.id OR substr(x.ref,1,length(s.id)+1)=s.id||'@')) AS taken
+      FROM (SELECT l.sub,o.id,o.amount,l.points AS earned,(SELECT coalesce(sum(r.amount),0) FROM booking_refunds r WHERE r.order_id=o.id AND r.status='succeeded' AND r.currency=lower(o.currency)) AS refunded
+        FROM promo_ledger l JOIN website_orders o ON o.id=l.ref WHERE l.sub=?1 AND l.reason='trip' AND l.points>0 AND o.amount>0) s
+      WHERE s.refunded>0) t
+    WHERE t.due>t.taken`).bind(sub, Date.now()).run();
   return Number(result.meta?.changes || 0);
 }
 

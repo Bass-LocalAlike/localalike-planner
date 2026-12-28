@@ -147,9 +147,30 @@ export type ProjectCost = {
 export const itemTrip = (i: Item): Trip => ({ ...i.trip, tier: i.tiers?.length ? tierFor(i.tiers, i.trip.pax) : undefined, book: i.book || undefined, date: i.date || undefined });
 export const itemResult = (i: Item) => calculate(i.lines, i.policy, itemTrip(i));
 export function quoteTotals(items: Item[]) { const r = items.map(itemResult), sum = (k: "total" | "cost" | "net" | "profit" | "vat" | "community" | "commission" | "withheld") => (r.length && r.every((x) => x[k] !== null) ? r2(r.reduce((n, x) => n + x[k]!, 0)) : null), net = sum("net"), profit = sum("profit"), cost = sum("cost"); return { results: r, total: sum("total"), cost, net, profit, vat: sum("vat"), community: sum("community"), commission: sum("commission"), withheld: sum("withheld"), margin: profit !== null && net ? r2((profit / net) * 100) : null, markup: profit !== null && cost ? r2((profit / cost) * 100) : null, blocked: r.flatMap((x) => x.blocked), warnings: r.flatMap((x) => x.warnings) }; }
-/** Why a quotation needs approval, in words. Empty = within the limits. */
-export function quoteNeeds(q: Quote, s: Settings): string[] {
-  const out: string[] = []; for (const i of q.items) { const r = itemResult(i), n = i.title || "An item"; if (r.profit !== null && r.profit < 0 && s.triggers.belowCost) out.push(`${n} is priced below cost`); const m = s.policy.approvalMargin ?? i.policy.approvalMargin; if (s.triggers.margin && known(m) && r.grossMargin !== null && r.grossMargin / 100 < m - 1e-9) out.push(`${n}: gross margin ${r.grossMargin.toFixed(1)}% is below ${(m * 100).toFixed(0)}%`); const d = s.policy.maxDiscount ?? i.policy.maxDiscount; if (s.triggers.discount && known(d) && r.list && r.discount && r.discount / r.list > d + 1e-9) out.push(`${n}: the discount is above ${(d * 100).toFixed(0)}%`); if (s.triggers.projectOverride && i.lines.some((l) => l.override && !l.off)) out.push(`${n} uses special project rates`); } return out;
+export type Limits = { approvalMargin: number | null; maxDiscount: number | null };
+/**
+ * The limits that decide whether a quotation item needs approval: the lowest gross margin and the largest discount
+ * allowed without it. They are never read from the item, which the person quoting can write. In this order:
+ *  1. Settings, when it gives the limit.
+ *  2. The stored product and variant the item was made from (the variant first).
+ *  3. When that gives nothing (the item names no product, the product is gone, or it carries no limit): the strictest
+ *     limit any product or variant that is not archived carries, so taking the product off an item, or naming one
+ *     without a limit, cannot loosen it.
+ * Only when no limit is set anywhere is there none. `recs` are the stored records; without them only Settings counts.
+ */
+export function approvalLimits(i: Pick<Item, "productId" | "variantId">, s: Settings, recs: readonly Rec[] = []): Limits {
+  const rules = (r?: Rec) => ((r?.data as { policy?: Partial<Policy> | null } | undefined)?.policy || {}) as Partial<Policy>;
+  const product = i.productId ? recs.find((r) => r.kind === "product" && r.id === i.productId) : undefined, variant = product && i.variantId ? recs.find((r) => r.kind === "variant" && r.id === i.variantId && r.parent === product.id) : undefined;
+  const one = (k: keyof Limits, strictest: (...n: number[]) => number): number | null => {
+    for (const v of [s.policy[k], rules(variant)[k], rules(product)[k]]) if (known(v)) return v;
+    const any = recs.filter((r) => (r.kind === "product" || r.kind === "variant") && r.status !== "archived").map((r) => rules(r)[k]).filter((v): v is number => known(v));
+    return any.length ? strictest(...any) : null;
+  };
+  return { approvalMargin: one("approvalMargin", Math.max), maxDiscount: one("maxDiscount", Math.min) };
+}
+/** Why a quotation needs approval, in words. Empty = within the limits. The limits come from `approvalLimits`, not from the items. */
+export function quoteNeeds(q: Quote, s: Settings, recs: readonly Rec[] = []): string[] {
+  const out: string[] = []; for (const i of q.items) { const r = itemResult(i), n = i.title || "An item", limits = approvalLimits(i, s, recs); if (r.profit !== null && r.profit < 0 && s.triggers.belowCost) out.push(`${n} is priced below cost`); const m = limits.approvalMargin; if (s.triggers.margin && known(m) && r.grossMargin !== null && r.grossMargin / 100 < m - 1e-9) out.push(`${n}: gross margin ${r.grossMargin.toFixed(1)}% is below ${(m * 100).toFixed(0)}%`); const d = limits.maxDiscount; if (s.triggers.discount && known(d) && r.list && r.discount && r.discount / r.list > d + 1e-9) out.push(`${n}: the discount is above ${(d * 100).toFixed(0)}%`); if (s.triggers.projectOverride && i.lines.some((l) => l.override && !l.off)) out.push(`${n} uses special project rates`); } return out;
 }
 /** A quotation or scenario item made from a product. The published price is used where there is one, so Sales quotes what was approved. */
 export function itemFrom(p: Rec<Product>, v: Rec<Variant>, w: World, prices: Rec<Price>[], o: { book: string; pax: number; date?: string }): Item {
@@ -200,9 +221,12 @@ export type RequestData = { type: "rate" | "price" | "quote" | "budget" | "booki
 // ---------- Access ----------
 export const canSee = (c: Caps, a: Area | "profit") => c[a] !== "none";
 const hideLines = (ls?: Line[] | null) => ls ? ls.map((l) => ({ id: l.id, name: l.name, category: l.category, method: l.method, source: l.source, paidBy: l.paidBy, off: l.off, rate: null })) : ls;
+/** The lines of an approval request that state profit. */
+export const PROFIT_FACTS: readonly string[] = ["Gross profit", "Gross margin"];
 /** What a person may receive. Costs, margins and rules a person cannot see never leave the server. */
 export function shape(r: Rec, c: Caps): Rec | null {
-  if (r.kind === "request") return c.approve !== "none" || canSee(c, "prices") ? (canSee(c, "costs") ? r : { ...r, data: { ...(r.data as RequestData), facts: [], summary: "" } }) : null;
+  // A request's figures need costs. Its profit figures, and the reason a quotation needs approval (which states the margin), need profit too.
+  if (r.kind === "request") { if (c.approve === "none" && !canSee(c, "prices")) return null; const q = r.data as RequestData; if (!canSee(c, "costs")) return { ...r, data: { ...q, facts: [], summary: "" } }; return canSee(c, "profit") ? r : { ...r, data: { ...q, facts: q.facts.filter((f) => !PROFIT_FACTS.includes(f.label)), summary: q.type === "quote" ? "" : q.summary } }; }
   if (r.kind !== "settings" && !canSee(c, AREA[r.kind])) return null;
   const seeCost = canSee(c, "costs"), seeProfit = seeCost && canSee(c, "profit"); if (seeProfit) return r; const d = structuredClone(r.data) as Record<string, unknown>, rules = { vat: DEFAULTS.policy.vat, markup: null, round: null, uplift: null };
   const items = (x: unknown) => (x as Item[]).map((i) => { const t = itemResult(i); return { ...i, policy: { ...rules, vat: i.policy.vat }, lines: seeCost ? i.lines : (hideLines(i.lines) as Line[]), trip: { ...i.trip, override: t.list } }; });
@@ -210,7 +234,7 @@ export function shape(r: Rec, c: Caps): Rec | null {
   if (r.kind === "product" || r.kind === "variant") { d.policy = null; if (!seeCost) { d.lines = []; d.patches = {}; d.templates = []; } }
   if (r.kind === "price") { d.snapshot = null; if (!seeCost) d.costs = {}; }
   if (r.kind === "scenario" || r.kind === "quote") d.items = items(d.items);
-  if (r.kind === "project") { d.policy = rules; d.sheet = null; d.final = null; if (!seeCost) { d.product = null; d.sales = hideLines(d.sales as Line[]); d.budget = hideLines(d.budget as Line[]); } }
+  if (r.kind === "project") { d.policy = rules; d.sheet = null; d.final = null; if (!seeCost) { d.product = null; d.sales = hideLines(d.sales as Line[]); d.budget = hideLines(d.budget as Line[]); d.versions = (d.versions as ProjectCost["versions"]).map((v) => ({ ...v, total: null })); } } // a version's total is the cost at that moment
   return { ...r, data: d };
 }
 

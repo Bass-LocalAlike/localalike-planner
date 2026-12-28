@@ -11,7 +11,8 @@ import type { Amount, Balance, Move, Payout } from "@/lib/website/stripe-money";
 
 type Tab = "money" | "trips" | "keys";
 type TripSwitch = { slug: string; title: string; on: boolean; group: boolean };
-type Settings = { payments: PaymentStatus; manage: boolean; trips: TripSwitch[] };
+/** `money`: may see the Stripe balance, bank transfers and movements (Finance and Admins). */
+type Settings = { payments: PaymentStatus; manage: boolean; money?: boolean; trips: TripSwitch[] };
 type OrderRef = { id: string; customer: string; trip: string };
 type Money = { set: KeySet; manage: boolean; balance: Balance; payouts: Payout[]; moves: Move[]; more: boolean; orders: Record<string, OrderRef>; ordered: Record<string, { by: string; at: string }> };
 type PayoutDetail = { payout: Payout; moves: Move[]; more: boolean; orders: Record<string, OrderRef> };
@@ -155,19 +156,20 @@ function KeyCard({ set, status, manage, webhookUrl, onSaved }: { set: KeySet; st
 /** Finance's own door to the same money view: the balance, what was sent to the bank, and the button that sends it. Keys and switches stay under Website. */
 export function BankTransfers() {
   const [start, setStart] = useState<KeySet | null>(null), [error, setError] = useState(""), [order, setOrder] = useState("");
-  const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then((reply) => setStart(reply.payments.mode === "test" ? "test" : "live"), (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
+  const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then((reply) => reply.money === false ? setError("Only Finance and Admins can see the Stripe balance and bank transfers.") : setStart(reply.payments.mode === "test" ? "test" : "live"), (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
   useEffect(load, [load]);
   if (order) return <div className="website-manager"><div className="wp-bar"><Button variant="outline" size="sm" onClick={() => { history.replaceState(null, "", location.pathname); setOrder(""); }}><ArrowLeft/> Bank transfers</Button></div><WebsiteBookings/></div>;
   return <div className="website-manager"><div className="wp">{start ? <MoneyView start={start} onOrder={(id) => { history.replaceState(null, "", location.pathname + "?order=" + encodeURIComponent(id)); setOrder(id); }}/> : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>}</div></div>;
 }
 
 export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => void }) {
-  const [tab, setTab] = useState<Tab>("money"), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(""), [shown, setShown] = useState<KeySet | null>(null);
+  const [chosen, setTab] = useState<Tab | null>(null), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(""), [shown, setShown] = useState<KeySet | null>(null);
   const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then(setSettings, (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
   useEffect(load, [load]);
   const webhookUrl = typeof location === "undefined" ? "" : `${location.origin}/api/stripe/webhook`;
   if (!settings) return error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>;
-  const { payments, manage, trips } = settings, mode = payments.mode, moneySet: KeySet = shown ?? (mode === "test" ? "test" : "live");
+  // The Money tab is the company's Stripe account: only Finance and Admins get it. Everyone else starts on Per trip.
+  const { payments, manage, trips } = settings, money = settings.money !== false, tabs = TABS.filter((item) => money || item.key !== "money"), tab: Tab = chosen && tabs.some((item) => item.key === chosen) ? chosen : tabs[0].key, mode = payments.mode, moneySet: KeySet = shown ?? (mode === "test" ? "test" : "live");
   async function switchMode(next: PaymentMode) {
     if (next === mode || busy) return;
     if (next === "live" && !await askConfirm("Switch to live? Visitors will pay real money from now on.", "Switch to live")) return;
@@ -183,7 +185,7 @@ export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => 
     catch (problem) { failed("Not changed")(problem); } finally { setBusy(""); }
   }
   return <div className="wp">
-    <div className="wp-bar"><div className="wp-tabsrow"><div className="wp-seg" role="tablist" aria-label="Payments">{TABS.map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
+    <div className="wp-bar"><div className="wp-tabsrow"><div className="wp-seg" role="tablist" aria-label="Payments">{tabs.map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
       {tab === "money" && <div className="wp-seg" role="group" aria-label="Stripe mode shown">{(["live", "test"] as const).map((item) => <button key={item} type="button" className={moneySet === item ? "active" : ""} aria-pressed={moneySet === item} onClick={() => setShown(item)}>{item === "live" ? "Live money" : "Test money"}</button>)}</div>}</div>
       <span className={`wp-mode ${mode}`}>{mode === "off" ? "Online payment is off" : mode === "test" ? "Test mode" : "Live"}</span></div>
     {tab === "money" && <MoneyView key={moneySet} start={moneySet} inRow onOrder={onOrder}/>}
