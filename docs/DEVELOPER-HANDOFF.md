@@ -1984,7 +1984,7 @@ Choose a basis and baseline in Compare years. Each pair shares a scale. Save one
 
 Open an item or section in the annual plan. Preview changes before saving the section. Single photos and groups share a gallery block. The editor preserves earlier media references on reorder. Do not use older editors to save gallery revisions. Prior Worker 4c2d8603-7aa9-46a4-a8b2-cf05042cd0de.
 
-## Dates, Admin rights, kept reads and frames · 28 December 2026 (not released)
+## Dates, Admin rights, kept reads and frames · 28 December 2026
 
 - **Dates.** Every back-office date box is `components/ui/date-input.tsx` (`DateInput`, also behind `Input type="date"`). It shows and accepts DD/MM/YYYY on every device; the value handed to the code is still `yyyy-mm-dd`. `tests/date-text.mjs` fails if a screen goes back to a plain `<input type="date">`.
 - **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing still follows named grants. Actions reserved for the Owner are unchanged.
