@@ -1,8 +1,18 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Unused subdomains go to www · 29 December 2026
+
+By the owner's order, eight names that were being looked up but had no DNS record now answer and send visitors to the website: `travel`, `thai-vibes`, `cherish-rep`, `engage`, `catalog`, `marketplace`, `backoffice`, `admin`. Cloudflare zone `localalike.com`, done in the dashboard at about 20:25 UTC on 28 December:
+
+- **DNS:** one proxied `A` record each, content `192.0.2.1` (a placeholder, the same as the bare domain; no server is behind it). Before: no record.
+- **Redirect rule** "Old subdomains to www", second after "localalike.com to www": `http.host in {…the eight names…}` → `https://www.localalike.com/`, 302, path and query dropped. 302 so a name can be put to use later without browsers remembering the redirect.
+- **To go back:** delete the rule and the eight `A` records. To add a name: add its `A` record and put it in the rule's list; a name with a record but not in the rule shows a Cloudflare error page.
+
+Checked with `curl -I`: each name answers 302 to `https://www.localalike.com/` over HTTP and HTTPS; `localalike.com`, `www`, `office`, `partners`, `go` and `planner` answer as before. Left alone: `mail` (no record, about 110 lookups a day) and the mail-only names (`default._bimi`, `_dmarc.www`, `selector2._domainkey.planner`), which are not websites.
+
 ## HSTS for the whole zone · 29 December 2026
 
-Cloudflare, zone `localalike.com`, SSL/TLS → Edge Certificates → HTTP Strict Transport Security, switched on by the owner's order on 28 December 2026, 20:05 UTC: max-age 12 months, include subdomains on, preload off, No-Sniff on. Before: off (the app sent the header itself on `www`, `office`, `partners`, `planner` and `www2`; the bare domain and `go` sent none). To go back: Change HSTS Settings → switch it off; browsers that have seen the header keep HTTPS for up to a year, so every web subdomain must keep a valid certificate. No code or Worker change. SSL mode is Full (strict).
+Cloudflare, zone `localalike.com`, SSL/TLS → Edge Certificates → HTTP Strict Transport Security, switched on by the owner's order on 28 December 2026, 20:05 UTC: max-age 12 months, include subdomains on, preload off, No-Sniff on. The owner then changed it in the dashboard to max-age 6 months with preload on; on 29 December 2026 every host sends `max-age=15552000; includeSubDomains; preload`, and Cloudflare's value replaces the one the app sends. The preload list only takes a max-age of a year or more, so the domain is not on it and nobody has submitted it. Before: off (the app sent the header itself on `www`, `office`, `partners`, `planner` and `www2`; the bare domain and `go` sent none). To go back: Change HSTS Settings → switch it off; browsers that have seen the header keep HTTPS for up to a year, so every web subdomain must keep a valid certificate. No code or Worker change. SSL mode is Full (strict).
 
 Checked with `curl -I`: `localalike.com`, `go`, `www`, `office`, `partners`, `planner` and `www2` each send one `Strict-Transport-Security: max-age=31536000; includeSubDomains` and one `nosniff`; `localalike.com` answers 301 to `https://www.localalike.com/` with the path and query kept. `pay` is Stripe's and sends its own. Web subdomains in DNS that day: `www`, `www2`, `office`, `partners`, `planner`, `go`, `pay`. Do not switch on preload without the owner's word: leaving the preload list takes months.
 
