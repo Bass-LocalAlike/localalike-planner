@@ -24,6 +24,9 @@ async function handle(req:Request,write:boolean){
  }
  const prior=await db.prepare('SELECT rev,body,updated FROM md_boards WHERE year=? ORDER BY rev DESC LIMIT 1').bind(year).first<{rev:number;body:string;updated:string}>();
  if(!write)return json({rev:prior?.rev||0,updated:prior?.updated,board:prior?JSON.parse(prior.body):null});
+ // Once a year has been moved to the annual workspace this copy is kept as history and no longer changes.
+ const moved=await db.prepare('SELECT 1 AS n FROM mdw_plans WHERE id=?').bind('PLAN-'+year).first().catch(()=>null);
+ if(moved)return json({error:'This year is now edited in the annual plan. The earlier dashboard is kept as it was.'},409);
  if(revision!==(prior?.rev||0))return json({error:'A newer revision exists. Reload before editing.'},409);
  if(Number(req.headers.get('content-length'))>15000000)return json({error:'Import exceeds 15 MB.'},413);
  const body=validBoard(await req.json().catch(()=>null),year);

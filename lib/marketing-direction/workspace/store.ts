@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../../once-per-database";
 import { type Board, validBoard } from "../dashboard";
 import { type Bodies, type Change, type Component, type Content, type Dataset, type Entity, type Kind, type Media, type Metric, type Plan, type Section, type Status, type Value, KINDS, METRICS, SECTIONS, WorkspaceError, cleanBody, isId, metricId, newId, planId, sectionId } from "./model";
-import { type Actor, type Grant, type Right, LEVELS, SCOPES, can, rightAt } from "./permissions";
+import { type Actor, type Grant, type Right, LEVELS, SCOPES, anyAccess, can, rightAt } from "./permissions";
 import { cleanComponent, filled, get, has, mediaIn, wordsOf } from "./registry";
 import { buildLegacy, webpSize } from "./migrate";
 
@@ -100,12 +100,13 @@ export async function years(a: Actor, db?: DB) {
 }
 /** The year without its content: plan, section tree, and a light index of components for navigation and completion. */
 export async function openYear(a: Actor, year: number, db?: DB) {
+  if (!anyAccess(a)) throw new WorkspaceError("The annual plan has not been shared with your account.", 403);
   const d = await workspaceDb(db), g = await ground(d, [year]), [comps, sets, metrics] = await Promise.all([listKind(d, "component", "year=?", year), listKind(d, "dataset", "year=?", year), listKind(d, "metric")]);
   const data = new Map(sets.map((x) => [x.id, x])), sections = await asSeen(d, await visibleSections(d, a, g, year)), right = rightAt(a, { year });
   const index = comps.filter((c) => visible(a, g, c, data.get(c.body.dataset))).map((c) => ({ id: c.id, section: c.body.section, type: c.body.type, title: c.body.title, archived: c.archived, status: c.status, filled: filled(c.body, data.get(c.body.dataset)?.body), updatedAt: c.updatedAt }));
   const draft = right.agent ? null : await d.prepare("SELECT body,at FROM mdw_drafts WHERE who=? AND year=?").bind(a.email, year).first<{ body: string; at: string }>();
   const plan = g.plans.get(year), level = Object.fromEntries(sections.map((s) => [s.id, rightAt(a, { year, sections: pathOf(g, s.id) }).level]));
-  return { plan: plan && (sections.length || can(right, "view")) ? plan : null, sections, index, metrics, values: await values(a, [year], d), rights: { ...right, owner: a.owner, sections: level }, draft: draft ? { at: draft.at, changes: JSON.parse(draft.body) as Change[] } : null };
+  return { plan: plan && (sections.length || can(right, "view")) ? plan : null, sections, index, metrics: sections.length || can(right, "view") ? metrics : [], values: await values(a, [year], d), rights: { ...right, owner: a.owner, sections: level }, draft: draft ? { at: draft.at, changes: JSON.parse(draft.body) as Change[] } : null };
 }
 export async function openSections(a: Actor, year: number, ids: string[], db?: DB) {
   const d = await workspaceDb(db), g = await ground(d, [year]), want = ids.filter((i) => g.sections.get(i)?.year === year).slice(0, 80);

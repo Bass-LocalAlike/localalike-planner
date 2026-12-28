@@ -35,6 +35,7 @@ export class Workspace {
   private get key() { return `mdx-draft:${this.me.email}:${this.year}`; }
 
   async open() {
+    this.closed = false;
     try {
       const y = await api.get<{ plan: Doc<"plan"> | null; sections: Doc<"section">[]; index: IndexRow[]; metrics: Doc<"metric">[]; values: Doc<"value">[]; rights: Rights; draft: { at: string; changes: Change[] } | null }>({ view: "year", year: this.year });
       if (this.closed) return;
