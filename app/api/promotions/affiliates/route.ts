@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { pageAccess } from "@/lib/access";
+import { isAdmin, pageAccess } from "@/lib/access";
 import { PromotionError } from "@/lib/promotions/model";
 import {
   affiliateSettings, affiliateTotals, decideAffiliate, listAffiliates, listPayouts, markPayoutPaid, payable, payoutCsv, payoutLines,
@@ -18,24 +18,28 @@ async function access(edit: boolean) {
   const page = await pageAccess(user.email, "marketing.promotions");
   if (!page.view) throw new PromotionError("Promotions access required.", 403);
   if (edit && !page.edit) throw new PromotionError("You can view affiliates but not change them.", 403);
-  return { user, canEdit: page.edit };
+  // An affiliate's email and phone are for the people who work with them: editors of this page and Admins.
+  return { user, canEdit: page.edit, contacts: page.edit || (await isAdmin(user.email)) };
 }
 function failure(error: unknown) {
   const known = error instanceof PromotionError;
   return NextResponse.json({ error: known ? error.message : error instanceof SyntaxError ? "Invalid affiliate request." : "Affiliate storage is unavailable. Try again." }, { status: known ? error.status : error instanceof SyntaxError ? 400 : 503, headers });
 }
 
-/** The affiliates with their figures, the settings, what is payable and the payout lists. `?payout=ID` downloads one list as CSV. */
+/**
+ * The affiliates with their figures, the settings, what is payable and the payout lists. `?payout=ID` downloads one list as CSV.
+ * Someone who can only view the page gets names and amounts; email and phone are left empty, in the list and in the CSV.
+ */
 export async function GET(request: Request) {
   try {
-    const { canEdit } = await access(false), day = bangkokDay(), payout = new URL(request.url).searchParams.get("payout");
+    const { canEdit, contacts } = await access(false), day = bangkokDay(), payout = new URL(request.url).searchParams.get("payout");
     if (payout) {
-      return new Response(payoutCsv(await payoutLines(payout)), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${payout.replace(/[^A-Z0-9-]/gi, "")}.csv"` } });
+      return new Response(payoutCsv((await payoutLines(payout)).map((line) => (contacts ? line : { ...line, email: "", phone: "" }))), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${payout.replace(/[^A-Z0-9-]/gi, "")}.csv"` } });
     }
     await settleCommissions(day);
-    const affiliates = await listAffiliates();
+    const affiliates = (await listAffiliates()).map((a) => (contacts ? a : { ...a, email: "", phone: "" }));
     const withTotals = await Promise.all(affiliates.map(async (a) => ({ ...a, totals: a.status === "applied" ? null : await affiliateTotals(a.sub, a.code, day) })));
-    return NextResponse.json({ affiliates: withTotals, settings: await affiliateSettings(), payable: (await payable()).map(({ affiliate, ...rest }) => ({ ...rest, name: affiliate?.name || "", code: affiliate?.code || "" })), payouts: await listPayouts(), canEdit }, { headers });
+    return NextResponse.json({ affiliates: withTotals, settings: await affiliateSettings(), payable: (await payable()).map(({ affiliate, ...rest }) => ({ ...rest, name: affiliate?.name || "", code: affiliate?.code || "" })), payouts: await listPayouts(), canEdit, contacts }, { headers });
   } catch (error) { return failure(error); }
 }
 
