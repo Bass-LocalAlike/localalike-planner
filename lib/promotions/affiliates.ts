@@ -128,11 +128,16 @@ export async function trackVisit(code: string, day: string) {
 }
 /**
  * A booking was made by a visitor who came through an affiliate link. Commission is fixed now, on what the customer pays,
- * and earned only after the trip. An affiliate's own bookings never earn.
+ * and earned only after the trip. An affiliate's own bookings never earn: not with their account, not with their email
+ * (lowercase, trimmed) on the booking or on the buyer's account, and not from an account on their device profile.
  */
-export async function attributeOrder(code: string, orderId: string, amount: number, buyerSub: string) {
-  const a = await affiliateByCode(code);
-  if (!a || a.status !== "approved" || (buyerSub && buyerSub === a.sub) || !(amount > 0)) return false;
+export async function attributeOrder(code: string, orderId: string, amount: number, buyerSub: string, buyerEmail = "") {
+  const a = await affiliateByCode(code), own = text(a?.email, 200).toLowerCase();
+  if (!a || a.status !== "approved" || (buyerSub && buyerSub === a.sub) || (own && own === buyerEmail.trim().toLowerCase()) || !(amount > 0)) return false;
+  // Before the website's tables exist nobody has an account or a booking to compare.
+  const self = await (await ready()).prepare(`SELECT 1 AS one WHERE EXISTS(SELECT 1 FROM website_orders o WHERE o.id=?3 AND trim(o.customer_email)<>'' AND lower(trim(o.customer_email)) IN (?4,(SELECT lower(trim(email)) FROM website_accounts WHERE sub=?1)))
+    OR EXISTS(SELECT 1 FROM website_accounts me JOIN website_accounts x ON x.sub=?2 WHERE me.sub=?1 AND (x.profile=me.profile OR (trim(x.email)<>'' AND lower(trim(x.email)) IN (?4,lower(trim(me.email))))))`).bind(a.sub, buyerSub, orderId, own).first().catch(() => null);
+  if (self) return false;
   const commission = Math.floor((amount * a.rate) / 10000);
   const done = await (await ready()).prepare("INSERT OR IGNORE INTO promo_affiliate_orders(order_id,code,sub,amount,rate,commission,state,created) VALUES(?,?,?,?,?,?,'pending',?)").bind(orderId, a.code, a.sub, amount, a.rate, commission, Date.now()).run();
   return !!done.meta?.changes;

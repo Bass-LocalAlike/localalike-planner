@@ -15,20 +15,23 @@ const OUTCOMES: Record<string, PaymentEvent["outcome"]> = { "checkout.session.as
  * Stripe calls this when a website booking is paid, fails or expires. Only requests carrying a
  * valid signature for the webhook signing secret are acted on. Stripe sends every endpoint all of the
  * account's events, so payments taken elsewhere (the earlier website, payment links) arrive here too: they
- * carry no booking number of this website and are answered 200 without touching any booking. A storage failure answers 503 so that
+ * were not made by this website's payment page and are answered 200 without touching any booking. A storage failure answers 503 so that
  * Stripe retries; everything else that is signed answers 200.
  */
 export async function POST(request: Request) {
-  // A payment started in one mode may finish after the switch moved, so the secret of either mode is accepted.
-  const secrets = (await stripeKeys()).webhookSecrets;
-  if (!secrets.length) return reply(503, { error: "Webhook is not configured." });
+  // A payment started in one mode may finish after the switch moved, so the secret of either mode is accepted,
+  // but each only for its own mode: a notice signed with the test secret must say it is a test notice.
+  const keys = await stripeKeys(), sets = keys.webhookSets;
+  if (!sets.length) return reply(503, { error: "Webhook is not configured." });
   const raw = await request.text();
   const signature = request.headers.get("stripe-signature"), now = Math.floor(Date.now() / 1000);
-  let signed = false;
-  if (raw.length <= 500_000) for (const secret of secrets) if (await verifyWebhook(raw, signature, secret, now)) { signed = true; break; }
-  if (!signed) return reply(400, { error: "Invalid signature." });
-  let event: { type?: unknown; data?: { object?: Record<string, unknown> } };
+  const signedFor = new Set<string>();
+  if (raw.length <= 500_000) for (const { set, secret } of sets) if (await verifyWebhook(raw, signature, secret, now)) signedFor.add(set);
+  if (!signedFor.size) return reply(400, { error: "Invalid signature." });
+  let event: { type?: unknown; livemode?: unknown; data?: { object?: Record<string, unknown> } };
   try { event = JSON.parse(raw); } catch { return reply(400, { error: "Invalid payload." }); }
+  const mode = event.livemode === true ? "live" : event.livemode === false ? "test" : "";
+  if (!mode || !signedFor.has(mode)) return reply(400, { error: "This notice does not belong to the mode of its signing secret." });
   const type = typeof event.type === "string" ? event.type : "", session = event.data?.object;
   // A refund made in Stripe: record Stripe's current refunds of that booking (the event itself is not trusted for
   // amounts, so late or out-of-order events cannot leave a wrong state). Nothing is refunded or paid here.
@@ -45,11 +48,13 @@ export async function POST(request: Request) {
   if (!session || !type.startsWith("checkout.session.")) return reply(200, { received: true, ignored: true });
   // "completed" only means paid when the payment has actually settled; delayed methods settle later.
   const outcome = type === "checkout.session.completed" ? (session.payment_status === "paid" ? "paid" : null) : OUTCOMES[type] || null;
-  const metadata = session.metadata as Record<string, unknown> | null | undefined, orderId = validOrderId(session.client_reference_id) ? session.client_reference_id : metadata?.order_id;
-  if (!outcome || !validOrderId(orderId) || typeof session.id !== "string") return reply(200, { received: true, ignored: true });
+  // Only a payment page this website made counts: createCheckoutSession writes the booking number in both places.
+  // A payment link, or anything else on the account, cannot carry both, and its id names the mode it was made in.
+  const metadata = session.metadata as Record<string, unknown> | null | undefined, orderId = session.client_reference_id;
+  if (!outcome || !validOrderId(orderId) || metadata?.order_id !== orderId || typeof session.id !== "string" || !session.id.startsWith(`cs_${mode}_`)) return reply(200, { received: true, ignored: true });
   const details = (session.customer_details || {}) as Record<string, unknown>, known = (name: string) => (typeof details[name] === "string" ? (details[name] as string) : "");
   try {
-    const state = await applyPaymentEvent({ customer: { name: known("name"), email: known("email") || (typeof session.customer_email === "string" ? session.customer_email : ""), phone: known("phone") }, orderId, session: session.id, outcome, amount: Number(session.amount_total), currency: String(session.currency || ""), paymentIntent: typeof session.payment_intent === "string" ? session.payment_intent : "" });
+    const state = await applyPaymentEvent({ customer: { name: known("name"), email: known("email") || (typeof session.customer_email === "string" ? session.customer_email : ""), phone: known("phone") }, orderId, session: session.id, outcome, amount: Number(session.amount_total), currency: String(session.currency || ""), paymentIntent: typeof session.payment_intent === "string" ? session.payment_intent : "", mode, siteMode: keys.mode });
     return reply(200, { received: true, state });
   } catch { return reply(503, { error: "Booking storage is unavailable." }); }
 }

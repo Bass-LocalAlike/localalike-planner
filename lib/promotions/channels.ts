@@ -97,7 +97,7 @@ export async function credit(
   if (!code) return;
   const channel = await eligible(code, slug, buyer);
   if (!channel) return;
-  await attributeOrder(code, id, amount, sub);
+  await attributeOrder(code, id, amount, sub, buyer);
 }
 import { agreement, membership, partnerDB, quote } from "./agreements";
 import { applyOffers } from "./program-store";
