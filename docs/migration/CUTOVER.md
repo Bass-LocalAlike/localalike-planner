@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Access rules, My trips countdown and Thai line breaks · 29 December 2026
+
+PRs #739 to #747, by the owner's standing order to release once the fixes were done and checked. Released as Worker version `a0fb4b10-9950-495a-afa6-c06807d7eb24` from main `1a72fb492f5699c56991b73c8a2727b5eb930fe1`; `ASSET_VERSION` 76. Rollback: `npx wrangler versions deploy "b234c33a-62f8-4aea-a1c6-52eb13c3c677@100%" --config cloudflare/wrangler.web.jsonc`.
+
+- **Contents:** access rules decided after the API review (#745, see its description), time left to pay and a steady photo on My trips (#746), Thai lines broken only between words (#747), and the earlier API fixes (#739 to #744).
+- **Checked at 0%** with the version header: 16 website pages in Thai and English, 3 trip pages, `site.css` and `site.js`; 9 staff APIs refuse signed-out calls and forged identity headers with 401; 3 scheduler routes refuse unsigned calls; a malformed external token gets 400. The same script passed after 100%, and 15 answers in a row came from the new version. An 85-second live tail showed no exceptions.
+- **Not checked:** the changed back-office screens signed in, and Safari or Firefox for the Thai line breaks.
+- **Not done:** `workers_dev: false` is in the config only (rollback value `true`); it takes effect with `wrangler triggers deploy`. `PLANNER_SCHEDULER_NONCE=required` is not set, so scheduler calls without a nonce are still accepted.
+
+**Scheduler Worker missing (open).** After this release `localalike-planner` was found not to exist on the account (Cloudflare error 10007). Its last hourly receipt in `portable_scheduler_receipts` is 28 December 2026, 12:01 UTC, before this release. Who removed it is not known. Until it is back, unpaid bookings are not cancelled after 10 minutes, scheduled Facebook and Instagram posts are not sent, and the hourly Meta refresh does not run.
+
 ## Powered by Stripe badge in the website footer · 29 December 2026
 
 PR #738, by the owner's order: Stripe's own white "Powered by Stripe" badge on the last line of the public website footer, linking to stripe.com. The picture is `public/site-assets/powered-by-stripe-white.svg`, served from our own address; `ASSET_VERSION` 72. Released as Worker version `b234c33a-62f8-4aea-a1c6-52eb13c3c677` from main `d8e5de224ce0806cd5b00fcb5d441fdf31c3d421`; rollback `d4c111de-4e6c-4c88-bd6d-bf66551a0164`.
