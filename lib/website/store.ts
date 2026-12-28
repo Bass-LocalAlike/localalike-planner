@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
+import { oneRead, spread } from "../shared-cache.mjs";
 import { moveStatements, type MoveKind } from "./slug-moves";
 import { ContentError, DOC_KINDS, assembleSite, docId, seedDocs, seedSite, validateDoc, validSlug, type DocData, type DocKind, type Site, type SiteDoc } from "./model";
 
@@ -135,11 +136,11 @@ export async function saveDoc(actor: string, body: { kind?: unknown; revision?: 
   }
   const saved = await db.prepare("SELECT id,kind,revision,data_json,updated_by,updated_at FROM website_content WHERE id=?").bind(id).first<Row>();
   if (!saved || saved.revision !== revision || saved.data_json !== json || saved.updated_by !== actor) throw new ContentError("Someone else saved this item. Reload it before saving yours.", 409);
-  cache = null;
+  cache = null; saves++;
   return toDoc(saved)!;
 }
 
-let cache: { at: number; site: Site } | null = null;
+let cache: { until: number; site: Site } | null = null, saves = 0;
 const CACHE_MS = 60_000;
 /** Published content for the public pages. Falls back to the imported seed if storage cannot be reached. */
 export async function publicSite(): Promise<{ site: Site; live: boolean }> {
@@ -148,8 +149,13 @@ export async function publicSite(): Promise<{ site: Site; live: boolean }> {
   const {applyOffers}=await import("../promotions/program-store");
   return {site:{...result.site,trips:await applyOffers(result.site.trips)},live:true};
 }
+/** Visitors who arrive together after the minute is up wait for one read. Copies of the app expire at different moments. */
 async function baseSite(): Promise<{ site: Site; live: boolean }> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return { site: cache.site, live: true };
+  if (cache && Date.now() < cache.until) return { site: cache.site, live: true };
+  return oneRead("site@" + saves, readSite);
+}
+async function readSite(): Promise<{ site: Site; live: boolean }> {
+  const started = saves;
   try {
     const site = assembleSite(await readDocs());
     // Prefer Sales classifications to legacy marketing labels. Never change the pricing or checkout fields.
@@ -163,7 +169,8 @@ async function baseSite(): Promise<{ site: Site; live: boolean }> {
     // If only the group programs cannot be read, keep the last ones shown and ask again soon.
     const groups=await programs().then(list=>list.map(retail),()=>null);
     site.trips.push(...(groups||cache?.site.trips.filter(trip=>trip.group)||[]));
-    cache = { at: groups ? Date.now() : Date.now() - CACHE_MS + 5_000, site };
+    // A save made while this was being read is not in it: show it to these visitors, but do not keep it.
+    if (started === saves) cache = { until: Date.now() + spread(groups ? CACHE_MS : 5_000), site };
     return { site, live: true };
   } catch {
     return { site: cache?.site || seedSite(), live: false };

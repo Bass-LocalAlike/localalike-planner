@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 import { useState, useEffect } from "react";
 import { Tags, Plus, CalendarDays } from "lucide-react";
 import { DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -277,7 +278,7 @@ function Editor({
           </label>
           <label>
             Bookings open
-            <input
+            <DateInput
               type="datetime-local"
               value={o.starts}
               onChange={(e) => update({ starts: e.target.value })}
@@ -285,7 +286,7 @@ function Editor({
           </label>
           <label>
             Booking deadline
-            <input
+            <DateInput
               type="datetime-local"
               value={o.ends}
               onChange={(e) => update({ ends: e.target.value })}
@@ -297,7 +298,7 @@ function Editor({
             </summary>
             <label>
               Only for this departure
-              <input
+              <DateInput
                 type="date"
                 value={o.travel}
                 onChange={(e) => update({ travel: e.target.value })}

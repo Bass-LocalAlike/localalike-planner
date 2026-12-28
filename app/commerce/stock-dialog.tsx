@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
@@ -27,7 +28,7 @@ export default function StockDialog({product,variantId,balances,onClose,onSaved}
     <label>Location<select value={location} onChange={e=>setLocation(e.target.value)}>{LOCATIONS.map(l=><option key={l} value={l}>{LOCATION_LABEL[l]}</option>)}</select></label>
     {kind==='transfer'&&<label>To<select value={to} onChange={e=>setTo(e.target.value)}>{LOCATIONS.filter(l=>l!==location).map(l=><option key={l} value={l}>{LOCATION_LABEL[l]}</option>)}</select></label>}
     {food&&<label>Batch or lot<input list="cm-batches" value={batch} maxLength={60} onChange={e=>setBatch(e.target.value)} placeholder="e.g. LOT-2026-12"/><datalist id="cm-batches">{batches.map(b=><option key={b} value={b}/>)}</datalist></label>}
-    {food&&['in','receive'].includes(kind)&&<label>Expiry date<input type="date" value={expires} onChange={e=>setExpires(e.target.value)}/></label>}
+    {food&&['in','receive'].includes(kind)&&<label>Expiry date<DateInput type="date" value={expires} onChange={e=>setExpires(e.target.value)}/></label>}
     <label>Reason<select value={reason} onChange={e=>setReason(e.target.value)}>{REASONS[kind].map(r=><option key={r}>{r}</option>)}</select></label>
     <label>Reference<input value={reference} maxLength={120} placeholder="Optional: delivery note, order, count sheet" onChange={e=>setReference(e.target.value)}/></label>
    </div>

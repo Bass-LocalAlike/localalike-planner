@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 // "Add step → Task" has two paths:
 //  • Task for a person: choose a department or an active project, then the person. The usual task editor opens with them assigned.
 //  • Task for AI: choose a department, then one of its agents, then the brief. Saved through AI Workforce (its rules apply).
@@ -74,7 +75,7 @@ export function TaskForAi({parent,onClose,onSaved}:{parent:{source:'Planner'|'Pr
     {profile&&<>
      <label>Task<input data-plain type="text" value={title} maxLength={200} placeholder="What should the agent deliver?" onChange={e=>setTitle(e.target.value)}/></label>
      <label>Brief<textarea data-plain rows={4} value={brief} maxLength={6000} placeholder="Context, sources and what good looks like" onChange={e=>setBrief(e.target.value)}/></label>
-     <div className="task-assign-dates"><label>Start<input data-plain type="date" value={start} onChange={e=>setStart(e.target.value)}/></label><label>Deadline<input data-plain type="date" value={deadline} min={start} onChange={e=>setDeadline(e.target.value)}/></label></div>
+     <div className="task-assign-dates"><label>Start<DateInput data-plain type="date" value={start} onChange={e=>setStart(e.target.value)}/></label><label>Deadline<DateInput data-plain type="date" value={deadline} min={start} onChange={e=>setDeadline(e.target.value)}/></label></div>
      <label>Accountable person<select data-plain value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Who owns the result?</option>{everyone.map(p=><option key={p.email} value={p.name}>{p.name}</option>)}</select></label>
      <label>Next action<input data-plain type="text" value={next} maxLength={500} placeholder="The agent’s first step" onChange={e=>setNext(e.target.value)}/></label>
      {profile==='quality'&&<label>Current CI link<input data-plain type="url" value={ci} placeholder="https://…" onChange={e=>setCi(e.target.value)}/></label>}

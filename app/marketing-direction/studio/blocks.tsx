@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 // Draws every registered component by its `view`. The same drawing is used on the canvas, in comparison and in
 // presentation; only the canvas passes `set`, which turns each text into an editable field in place.
 import { type CSSProperties, type ReactNode, Suspense, createContext, lazy, memo, useContext, useEffect, useRef, useState } from "react";
@@ -113,7 +114,7 @@ export function Input({ f, v, set, label }: { f: Field; v: unknown; set: (v: unk
   const { records, pick, w } = useEnv();
   if (f.kind === "select") return <select aria-label={label} value={str(v)} onChange={(e) => set(e.target.value || undefined)}>{!f.options?.includes("") && !v && <option value="">Choose</option>}{f.options?.map((o) => <option key={o} value={o}>{o || "–"}</option>)}</select>;
   if (f.kind === "number") return <input type="number" step="any" aria-label={label} value={str(v)} onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />;
-  if (f.kind === "date") return <input type="date" aria-label={label} value={str(v)} onChange={(e) => set(e.target.value || undefined)} />;
+  if (f.kind === "date") return <DateInput type="date" aria-label={label} value={str(v)} onChange={(e) => set(e.target.value || undefined)} />;
   if (f.kind === "bool") return <input type="checkbox" className="mdx-switch" role="switch" aria-label={label} checked={v === true} onChange={(e) => set(e.target.checked)} />;
   if (f.kind === "color") return <span className="mdx-color"><input type="color" aria-label={label} value={/^#[0-9a-f]{6}$/i.test(str(v)) ? str(v) : "#F9644E"} onChange={(e) => set(e.target.value.toUpperCase())} /><code>{str(v) || "–"}</code></span>;
   if (f.kind === "url") return <input type="url" aria-label={label} placeholder="https://" defaultValue={str(v)} onBlur={(e) => { const t = e.target.value.trim(); if (!t || /^https:\/\/\S{4,}$/.test(t)) { e.target.setCustomValidity(""); set(t || undefined); } else { e.target.setCustomValidity("Start with https://"); e.target.reportValidity(); } }} />;

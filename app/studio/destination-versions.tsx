@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Camera,BriefcaseBusiness,SquarePlay,Music2,Globe} from 'lucide-react';
 import {ChevronDown} from '@/components/ui/chevron';
@@ -164,7 +165,7 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
     <label>Format<select value={current.format} disabled={locked} onChange={e=>changeFormat(e.target.value)}><option value="">Choose format</option>{(auto?autoPublishFormats(current.channel):['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
    </div>
    <label className="content-field">Planned date & time · Bangkok
-    <input type="datetime-local" disabled={locked||routingLocked||publishingInProgress||!!current.liveUrl} value={current.plannedAt?new Date(current.plannedAt+25200000).toISOString().slice(0,16):''} onChange={event=>edit({plannedAt:event.target.value?Date.parse(event.target.value+'+07:00'):undefined})}/>
+    <DateInput type="datetime-local" disabled={locked||routingLocked||publishingInProgress||!!current.liveUrl} value={current.plannedAt?new Date(current.plannedAt+25200000).toISOString().slice(0,16):''} onChange={event=>edit({plannedAt:event.target.value?Date.parse(event.target.value+'+07:00'):undefined})}/>
     <small>Save a plan before adding media. Auto-publishing requires approval and scheduling below.</small>
    </label>
    {schedule?.(current)}

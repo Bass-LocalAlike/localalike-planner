@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {RefreshCw,QrCode,Download,Copy,Plus,GripVertical,Trash2,Eye,Star,ShieldCheck,TriangleAlert,Smartphone,Monitor,X} from 'lucide-react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -123,7 +124,7 @@ function AddDeparture({onClose,onSaved}:{onClose:()=>void;onSaved:(d:Departure)=
  return <RecordPopup onClose={onClose} className="si-popup"><RecordPopupHeader><DialogTitle>Add departure survey</DialogTitle><DialogDescription>For private, corporate or event groups without a website booking.</DialogDescription></RecordPopupHeader>
   <form className="si-form" onSubmit={async e=>{e.preventDefault();try{const r=await post<{departure:Departure}>({action:'create-departure',...f,tripSlug:f.tripSlug||slug(f.tripTitle)});onSaved(r.departure);}catch(x){setErr(x instanceof Error?x.message:'Could not save.');}}}>
    <label><span>Trip or group name</span><input className="si-input" required value={f.tripTitle} onChange={e=>setF({...f,tripTitle:e.target.value})}/></label>
-   <div className="si-two"><label><span>First day</span><input className="si-input" type="date" required value={f.startDate} onChange={e=>setF({...f,startDate:e.target.value})}/></label><label><span>Last day</span><input className="si-input" type="date" value={f.endDate} onChange={e=>setF({...f,endDate:e.target.value})}/></label></div>
+   <div className="si-two"><label><span>First day</span><DateInput className="si-input" type="date" required value={f.startDate} onChange={e=>setF({...f,startDate:e.target.value})}/></label><label><span>Last day</span><DateInput className="si-input" type="date" value={f.endDate} onChange={e=>setF({...f,endDate:e.target.value})}/></label></div>
    <label><span>Community</span><input className="si-input" value={f.community} onChange={e=>setF({...f,community:e.target.value})}/></label>
    <label><span>Type</span><select className="si-input" value={f.kind} onChange={e=>setF({...f,kind:e.target.value})}><option value="join-tour">Join tour</option><option value="private-tour">Private tour</option><option value="corporate-csr">Corporate & CSR</option><option value="community">Community experience</option><option value="event">Event & exhibition</option></select></label>
    {err&&<p className="si-error" role="alert">{err}</p>}
@@ -134,8 +135,8 @@ function AddDeparture({onClose,onSaved}:{onClose:()=>void;onSaved:(d:Departure)=
 function useFilters(){const [f,setF]=useState({from:'',to:'',template:'',language:'',source:'',by:'trip'});const qs=Object.entries(f).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');return {f,setF,qs};}
 function Filters({f,setF,templates,groupBy}:{f:ReturnType<typeof useFilters>['f'];setF:(v:ReturnType<typeof useFilters>['f'])=>void;templates?:Tpl[];groupBy?:boolean}){
  return <div className="si-filters">
-  <label><span>From</span><input className="si-input" type="date" value={f.from} onChange={e=>setF({...f,from:e.target.value})}/></label>
-  <label><span>To</span><input className="si-input" type="date" value={f.to} onChange={e=>setF({...f,to:e.target.value})}/></label>
+  <label><span>From</span><DateInput className="si-input" type="date" value={f.from} onChange={e=>setF({...f,from:e.target.value})}/></label>
+  <label><span>To</span><DateInput className="si-input" type="date" value={f.to} onChange={e=>setF({...f,to:e.target.value})}/></label>
   {templates&&<label><span>Template</span><select className="si-input" value={f.template} onChange={e=>setF({...f,template:e.target.value})}><option value="">All templates</option>{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
   <label><span>Language</span><select className="si-input" value={f.language} onChange={e=>setF({...f,language:e.target.value})}><option value="">All</option><option value="en">English</option><option value="th">Thai</option></select></label>
   <label><span>Source</span><select className="si-input" value={f.source} onChange={e=>setF({...f,source:e.target.value})}><option value="">All</option><option value="personal">Personal link</option><option value="group">Group QR / link</option></select></label>
@@ -196,7 +197,7 @@ function CaseDialog({c,onClose,onSaved}:{c:Case;onClose:()=>void;onSaved:(m:stri
  return <RecordPopup onClose={onClose} className="si-popup"><RecordPopupHeader><DialogTitle>{c.reason}</DialogTitle><DialogDescription>{c.tripTitle} · {day(c.startDate||'')} · from response {c.responseId}</DialogDescription></RecordPopupHeader>
   <div className="si-form">
    <div className="si-two"><label><span>Status</span><select className="si-input" value={f.status} onChange={e=>setF({...f,status:e.target.value})}>{Object.entries(CASE_LABEL).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label><label><span>Priority</span><select className="si-input" value={f.priority} onChange={e=>setF({...f,priority:e.target.value})}><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option></select></label></div>
-   <div className="si-two"><label><span>Owner (email)</span><input className="si-input" type="email" value={f.owner} onChange={e=>setF({...f,owner:e.target.value})}/></label><label><span>Deadline</span><input className="si-input" type="date" value={f.due} onChange={e=>setF({...f,due:e.target.value})}/></label></div>
+   <div className="si-two"><label><span>Owner (email)</span><input className="si-input" type="email" value={f.owner} onChange={e=>setF({...f,owner:e.target.value})}/></label><label><span>Deadline</span><DateInput className="si-input" type="date" value={f.due} onChange={e=>setF({...f,due:e.target.value})}/></label></div>
    <label><span>Department</span><select className="si-input" value={f.department} onChange={e=>setF({...f,department:e.target.value})}>{DEPT.map(d=><option key={d} value={d}>{deptLabel(d)}</option>)}</select></label>
    <label><span>Resolution summary</span><textarea className="si-input" rows={3} value={f.resolution} onChange={e=>setF({...f,resolution:e.target.value})}/></label>
    <label><span>Add note</span><textarea className="si-input" rows={2} value={f.note} onChange={e=>setF({...f,note:e.target.value})}/></label>

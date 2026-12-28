@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useState} from 'react';
 import {CalendarClock} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -46,7 +47,7 @@ export default function PostSchedule(p:Props){
  return <section className="post-schedule" aria-label={'Schedule for '+row.destination.channel}>
   <header><strong role={/Overdue|Check publishing/.test(status)?'alert':'status'}><CalendarClock size={17}/>{status}</strong>
    {editable&&<>
-    <label>Date<input type="date" value={date} onChange={e=>setDay(e.target.value)}/></label>
+    <label>Date<DateInput type="date" value={date} onChange={e=>setDay(e.target.value)}/></label>
     <label>Bangkok<input aria-label="Time (Bangkok)" type="time" value={hour} onChange={e=>setClock(e.target.value)}/></label>
     <Button type="button" size="sm" disabled={p.busy||p.dirty||!selected.length||invalid} onClick={()=>p.save(selected.map(r=>({...r,time})))}>
      {saved?'Update schedule':'Schedule post'}

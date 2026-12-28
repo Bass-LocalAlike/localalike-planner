@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 import { inProgramScope } from "@/lib/programs/program-trip-links";
 import {ChevronDown} from "@/components/ui/chevron";
 import {useState,useEffect} from "react";
@@ -126,8 +127,8 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  {scope&&<nav className="pm-reports" aria-label="Performance reports">{["Sales","Sources","Traffic",...(data?.departures?["Finance"]:[])].map(view=>
  <button type="button" key={view} aria-pressed={view===reportView} onClick={()=>setReportView(view)}>{view}</button>)}</nav>}
  {scope&&reportView!=="Finance"&&<div className="pm-range"><strong>Activity dates <small>Bangkok time</small></strong>
- <label>From<input type="date" aria-label="Activity from" value={from} max={until||undefined} onChange={e=>setFrom(e.target.value)}/></label>
- <label>To<input type="date" aria-label="Activity to" value={until} min={from||undefined} onChange={e=>setUntil(e.target.value)}/></label>
+ <label>From<DateInput type="date" aria-label="Activity from" value={from} max={until||undefined} onChange={e=>setFrom(e.target.value)}/></label>
+ <label>To<DateInput type="date" aria-label="Activity to" value={until} min={from||undefined} onChange={e=>setUntil(e.target.value)}/></label>
  </div>}
  <div className="la-controls" data-report={scope?reportView:""}>
  {!scope&&<select aria-label="Journey" value={flow} onChange={e=>setFlow(e.target.value)}><option value="">All journeys</option>{Object.entries(names).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select>}
@@ -140,7 +141,7 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
      return list.length?<optgroup key={label} label={label}>{list.map(day=>
        <option key={day} value={day}>{dayFormat.format(Date.parse(day))}{calendar[day]?" · "+calendar[day]:""}</option>)}</optgroup>:null;
    })}
- </select>:<input type="date" value={date} onChange={e=>setDate(e.target.value)}/>}</label>}
+ </select>:<DateInput type="date" value={date} onChange={e=>setDate(e.target.value)}/>}</label>}
  <Button type="button" variant="ghost" size="sm" onClick={()=>{setFrom("");setUntil("");setCampaign("");setDate("");setFlow("");setProgram(scope)}}>Reset</Button>
  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={load}><RefreshCw/>{busy?"Loading…":"Refresh"}</Button>
  </div>
@@ -168,7 +169,7 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  return <div className="pm-campaign" key={label}><span>{label.replaceAll("_"," ")}</span><span>{stats.enquiries}</span><span>{stats.bookings}</span></div>
  })}
  </section>)}
- {!channels.length&&<p>No matching sources yet.</p>}
+ {!channels.length&&<p className="list-empty">No matching sources yet.</p>}
  </div>
  <p>Campaigns are included in the source totals. Untagged records stay unattributed when the source is unknown.</p>
  </section><section hidden={reportView!=="Sales"}>
@@ -203,7 +204,7 @@ export function Performance({program:scope="",trips=[],calendar={},standard=fals
  <div className="la-results">{[...groups].map(([key,items])=>{
  const r=items[0],g=totals(items);
  return <button type="button" key={key} onClick={()=>{if(!scope)setProgram(r.slug);setFlow(r.flow);setDate(r.day)}}><span><strong>{scope?"Current program":r.slug.replaceAll("-"," ")||"Custom trip"}</strong><small>{names[r.flow]} · {r.day||"Date to agree"}</small></span><span>{g.enquiries} requests · {g.bookings} paid · {g.pax} travellers{data.money&&<small>{amounts(g)}</small>}</span></button>
- })}</div></>:<p>No website bookings or requests match these filters.</p>)}
+ })}</div></>:<p className="list-empty">No website bookings or requests match these filters.</p>)}
  {(!scope||reportView==="Finance")&&data?.departures&&!busy&&(!invalid||!!scope)&&<Departures report={data.departures} inScope={inScope} date={date} canMark={!!data.canMarkCosts} reload={()=>void load()}/>}
  </div>}
  </div>

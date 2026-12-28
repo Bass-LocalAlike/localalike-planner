@@ -1423,3 +1423,36 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
   overscroll-behavior:contain;
 }
 .studio-popup-ui.wm-booking-popup > :is(.popup-expand,[data-slot=dialog-close]) {z-index:4}
+
+/* Frames: one surface inside a rounded frame, the same inner margin for title, tabs and body, and room for the
+   focus outline, so nothing touches an edge or meets a corner as a grey square. */
+.list-empty {margin:0;padding:48px 20px;color:var(--muted-foreground);font-size:14px;text-align:center}
+.studio-page .studio-list {overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.studio-page .studio-list-header {border-radius:0}
+.module-form {margin-inline:-8px;padding:8px}
+.ugc-error-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.kpi-workspace:not(.kpi-embedded) {background:var(--card)}
+.kpi-workspace:not(.kpi-embedded)>.kpi-workspace-scroll {background:var(--card);padding:16px 24px 24px}
+.company-shell .kpi-workspace:not(.kpi-embedded)>.kpi-main-tabs,.kpi-dashboard-dialog .kpi-main-tabs {padding:4px 24px 8px!important}
+.studio-popup-ui.request-popup.request-compose>.popup-nav {margin-bottom:0}
+.studio-popup-ui.request-popup.request-compose>.studio-editor-scroll {background:var(--card)}
+@media(max-width:760px) {
+ .kpi-workspace:not(.kpi-embedded)>.kpi-workspace-scroll {padding:12px 16px 20px}
+ .company-shell .kpi-workspace:not(.kpi-embedded)>.kpi-main-tabs,.kpi-dashboard-dialog .kpi-main-tabs {padding:4px 16px 8px!important}
+}
+.module-form :is(input,textarea,button) {font-weight:400}
+/* A tab strip directly under a popup title starts where the title and the fields start. */
+.studio-popup-ui:is(.studio-parent-workspace,.studio-content-editor,.studio-task-editor)>.popup-nav.popup-nav-local {width:calc(100% - 2 * var(--popup-space));max-width:calc(100% - 2 * var(--popup-space));margin:0 var(--popup-space) 4px;border-radius:999px}
+/* A search field keeps its text clear of its icon; date filters keep their label on one line. */
+.company-shell .workspace .ugc-search input {padding-left:40px!important}
+.ugc-filter-row>label {white-space:nowrap}
+.ugc-filter-row :is(button,summary) {border-radius:999px!important;min-height:36px;padding-inline:14px}
+.ugc-filter-row .date-field {width:150px}
+@media(max-width:760px) {
+ .workspace-command-navigation:has(>.studio-custom-range) {flex-wrap:wrap!important}
+ .workspace-command-navigation:has(>.studio-custom-range)>h3 {flex:1;white-space:nowrap;text-align:center}
+ .workspace-command-navigation:has(>.studio-custom-range)>select {flex:1 1 100px}
+ .workspace-command-navigation>.studio-custom-range {flex:1 0 100%;gap:8px}
+ .ugc-filter-row>label {display:grid;grid-template-columns:36px minmax(0,1fr);flex:1 1 100%}
+ .ugc-filter-row .date-field {width:100%}
+}

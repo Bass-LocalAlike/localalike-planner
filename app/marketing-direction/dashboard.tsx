@@ -251,7 +251,7 @@ export default function Dashboard({year}:{year:number}){
     <div className="db-metrics">{board.metrics.map(([value,label],i)=><div key={i}><strong>{value}</strong>{label}</div>)}</div>
     <div className="db-switch"><nav aria-label="Dashboard sections">{board.sections.map((s,i)=><button key={i} aria-pressed={!needle&&i===current} onClick={()=>{setCurrent(i);setQuery('')}}>{s.name} · {items(s).length}</button>)}</nav>
     <input type="search" aria-label="Search dashboard" placeholder="Find a figure or topic" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-    {!matches.length&&<p>No matching topics.</p>}
+    {!matches.length&&<p className="list-empty">No matching topics.</p>}
     {matches.map(s=><div className="db-topic" key={board.sections.indexOf(s)}>
       <h2>{s.name}</h2><p>{s.intro||(!s.blocks.length&&!s.pages.length?'–':'')}</p>
       <button className="md-btn" onClick={()=>begin(board.sections.indexOf(s),-1)}>Edit section · Add or reorder</button>

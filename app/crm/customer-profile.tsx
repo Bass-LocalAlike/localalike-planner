@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 import { Measures } from "@/app/performance/panel";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -129,7 +130,7 @@ function Activity({ data, run }: { data: Profile; run: Run }) {
       <label className="wm-field wide"><span>What happened</span><textarea name="summary" required rows={2} maxLength={2000} placeholder="A short summary. Don't paste whole conversations or sensitive details." /></label>
       <label className="wm-field"><span>Outcome (optional)</span><input name="outcome" maxLength={500} /></label>
       <label className="wm-field"><span>Next action (optional)</span><input name="nextAction" maxLength={300} /></label>
-      <label className="wm-field"><span>By (optional)</span><input name="nextDate" type="date" /></label>
+      <label className="wm-field"><span>By (optional)</span><DateInput name="nextDate" type="date" /></label>
       <label className="crm-check"><input type="checkbox" name="restricted" /> Only me and Sales heads</label>
       <div className="sj-actions"><Button size="sm" type="submit" disabled={saving}>{saving ? "Saving…" : "Record activity"}</Button></div>
     </form>}

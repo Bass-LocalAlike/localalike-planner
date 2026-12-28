@@ -75,7 +75,8 @@ export function normalizeRole(value:string):RolePreset{
   return "custom";
 }
 export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
-  const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{})};
+  // An Admin opens and edits every page. Page settings stored on the account earlier do not take any away.
+  const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{}),...(preset==="admin"?ROLE_PERMISSIONS.admin:{})};
   if(preset==="sales_head"||preset==="sales_staff"){
     const pipeline=result["sales.pipeline"];
     if(!overrides || !Object.hasOwn(overrides,"website.bookings")) result["website.bookings"]=pipeline;
