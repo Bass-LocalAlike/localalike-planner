@@ -9,12 +9,17 @@ import { createRequire } from 'node:module';
 import { chromium } from '@playwright/test';
 const require = createRequire(import.meta.url), { open } = require('../scripts/preview-fixtures/marketing-workspace.cjs'), { registry, sheet } = open(), types = registry.COMPONENTS;
 const quick = process.argv.includes('--quick'), shots = process.argv.slice(2).find((a) => !a.startsWith('--')), only = process.env.ONLY, port = await new Promise((ok) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+// Cloudflare's build machine has no Chrome. GitHub runs this test on the same code before a merge, so only that build leaves it out.
+if (process.env.WORKERS_CI === '1') { console.log('SKIPPED on Cloudflare Workers Builds: no Chrome there. GitHub Actions runs this browser test.'); process.exit(0); }
+// Chrome opens before the preview starts: if it is missing, the test fails at once and leaves nothing running.
+const browser = await chromium.launch({ channel: 'chrome' });
 const server = spawn(process.execPath, ['scripts/preview-app.cjs'], { env: { ...process.env, PREVIEW_PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
+process.on('exit', () => server.kill());
 await new Promise((ok, no) => { server.stdout.on('data', (d) => /ready/i.test(String(d)) && ok()); server.on('exit', () => no(new Error('The preview did not start'))); });
 const base = `http://127.0.0.1:${port}`, api = base + '/api/marketing-direction/workspace', call = async (body, as = '') => { const r = await fetch(api, { method: 'POST', headers: { 'content-type': 'application/json', ...(as && { 'x-preview-as': as }) }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; }, view = async (q, as = '') => { const r = await fetch(api + '?' + q, { headers: as ? { 'x-preview-as': as } : {} }); return { status: r.status, body: await r.json() }; };
 let serial = 0; const save = async (changes) => { const r = await call({ op: 'save', requestId: 'browser-test-' + ++serial, changes }); assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300)); return r.body; };
 const id = (p) => p + '-' + String(++serial).padStart(6, '0') + 'TEST';
-const browser = await chromium.launch({ channel: 'chrome' }), errors = [];
+const errors = [];
 async function page(width, height, options = {}) {
   const c = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...options }), p = await c.newPage();
   p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/script tag while rendering|Failed to load resource|400|403|409/.test(m.text())) errors.push(m.text().slice(0, 300)); });
