@@ -14,7 +14,7 @@ const preset=entries=>({...all('none'),overview:'read',...known(entries)});
 const grant=(keys,level)=>Object.fromEntries(keys.map(key=>[key,level]));
 const marketingAll=PAGE_KEYS.filter(key=>key.startsWith('marketing.')),projectAll=PAGE_KEYS.filter(key=>key.startsWith('project.'));
 const ROLE_PERMISSIONS={
- owner:all('edit'),admin:all('edit'),
+ owner:all('edit'),admin:{...all('edit'),...grant(PAGE_KEYS.filter(key=>key.startsWith('pricing.')),'none')},
  marketing_head:preset({...grant(marketingAll,'edit'),'project.marketing_tracks':'read'}),
  marketing_chat_admin:preset(grant(['marketing.overview','marketing.chats','marketing.content_studio','marketing.calendar','marketing.leads','marketing.comments','marketing.engagement','marketing.reports'],'edit')),
  marketing_outsource:preset({...grant(['marketing.content_studio','marketing.calendar','marketing.assets','marketing.tasks'],'edit'),'marketing.projects':'read','marketing.team':'read'}),
