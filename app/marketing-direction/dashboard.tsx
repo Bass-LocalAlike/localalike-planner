@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Pencil,Expand,X,Settings2} from 'lucide-react';
-import {type Board,yearView,indicators,topics,delta,withFigure} from '@/lib/marketing-direction/dashboard';
+import {type Board,yearView,indicators,topics,delta,withFigure,compactMedia,items,validBoard} from '@/lib/marketing-direction/dashboard';
 
 type Block=Board['sections'][number]['blocks'][number];
 function Chart({block:b}:{block:Block}){
@@ -89,6 +89,8 @@ function Compare({board,revision,onSaved}:{board:Board;revision:number;onSaved:(
  </section>
 }
 function Graphic({block:b}:{block:Block}){
+ if(!b.rows.length)return <p>Add a row to preview {b.title}.</p>;
+ if(['bars','line','donut'].includes(b.mode)&&b.rows.some(r=>!r[1]?.trim()||!Number.isFinite(+r[1])||+r[1]<0))return <p>Enter a nonnegative number in the second column for each row.</p>;
  const [head,...lines]=b.rows;
  const max=Math.max(1,...b.rows.map(r=>Number(r[1])||0));
  return <section className="db-panel">
@@ -114,19 +116,70 @@ export default function Dashboard({year}:{year:number}){
  useEffect(()=>{let alive=true;void fetch(api,{cache:'no-store'}).then(async r=>{const data=await r.json() as Snapshot&{error?:string};if(!r.ok)throw Error(data.error);if(alive)setState(data)}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[api]);
  const board=state?yearView(year,state.board):undefined;
  const [compare,setCompare]=useState(false);
+ const [part,setPart]=useState<number>(),[loading,setLoading]=useState(false);
+ const active=draft??board;
+ const topic=draft?.sections[current];
+ const selected=part!=null?topic?.blocks[part]:undefined;
+ function refresh(){if(draft)setDraft({...draft})}
+ function begin(i:number,k:number){
+  if(!board)return;
+  const copy=structuredClone(board);
+  copy.pages.forEach((p,j)=>p.priorIndex=j+1);
+  const s=copy.sections[i];s.blocks=items(s);
+  setCurrent(i);setDraft(copy);setPart(k);setEditing(true);setError('');setQuery('');
+ }
+ const picture=(n:number)=>{
+  const p=active?.pages[n-1];
+  return p?.image?'data:image/webp;base64,'+p.image:image(p?.priorIndex??n);
+ };
+ const show=(v:Block)=>v.mode!=='gallery'?<Graphic block={v}/>:<section className="db-panel"><h3>{v.title}</h3>
+ <div className="db-gallery">{v.rows.map(([id])=>{
+  const n=Number(id),p=active?.pages[n-1];
+  return p&&<button key={id} onClick={()=>{setFigure(n);setZoom(false);dialog.current?.showModal()}}>
+   <img loading="lazy" src={picture(n)} alt={p.title}/><span>{p.title}<Expand size={16}/></span></button>
+ })}</div><p>{v.note}</p></section>;
+ async function upload(files:File[],replace?:number){
+  if(!draft||!selected||!files.length)return;
+  setLoading(true);setError('');
+  try{
+   const prepared=[];
+   for(const file of files){
+    const bitmap=await createImageBitmap(file);
+    const canvas=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+    canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+    const data=canvas.toDataURL('image/webp',.86).split(',')[1];
+    if(!data.startsWith('UklGR')||data.length>1100000)throw Error();
+    prepared.push({title:file.name.slice(0,180),text:'',image:data});
+   }
+   if(replace!==undefined)draft.pages[replace-1].image=prepared[0].image;
+   else for(const p of prepared)selected.rows.push([String(draft.pages.push(p))]);
+   refresh();
+  }catch{setError('Choose a smaller PNG, JPEG or WebP image.')}finally{setLoading(false)}
+ }
+ function controls<T,>(list:T[],i:number,select?:(j:number)=>void){
+  const move=(j:number)=>{list.splice(j,0,...list.splice(i,1));select?.(j);refresh()};
+  return <div className="studio-controls">
+   <button disabled={!i} aria-label="Move up" onClick={()=>move(i-1)}>↑</button>
+   <button disabled={i===list.length-1} aria-label="Move down" onClick={()=>move(i+1)}>↓</button>
+   <button onClick={()=>{list.splice(i,1);select?.(-1);refresh()}}>Remove</button></div>
+ }
  const save=async()=>{
   if(!draft||!state||pending)return;
   setPending(true);setError('');
   try{
-   const r=await fetch(api+'&rev='+state.rev,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)});
+   const output=part==null?draft:compactMedia(draft,current);
+   if(!validBoard(output,year))throw Error('Check titles, image selection, numeric chart values and colour codes. Up to 70 images per year.');
+   const r=await fetch(api+'&rev='+state.rev,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(output)});
    const result=await r.json() as Snapshot&{error?:string};if(!r.ok)throw Error(result.error);
-   setState(result);setEditing(false);setDraft(undefined);setCurrent(0);setQuery('');
+   setState(result);setEditing(false);setDraft(undefined);setPart(undefined);setQuery('');
   }catch(e){setError(e instanceof Error?e.message:'Check the saved revision before retrying.')}finally{setPending(false)}
  };
  const section=board?.sections[current];
  const needle=query.trim().toLowerCase();
  const matches=board?.sections.filter(s=>!needle?s===section:[s.name,s.intro,...s.blocks.flatMap(b=>[b.title,b.note,...b.rows.flat()])].join(' ').toLowerCase().includes(needle)||s.pages.some(p=>JSON.stringify(board.pages[p-1]).toLowerCase().includes(needle)))||[];
  const image=(p:number)=>api+'&rev='+state?.rev+'&page='+p;
+ const creationName=(b:Board)=>'Section '+(b.sections.length+1);
  const start=()=>{setError('');setDraft(board?{...structuredClone(board),pages:board.pages.map((p,i)=>({...p,priorIndex:i+1}))}:{year,title:'Local Alike',subtitle:'',status:'Draft',metrics:[],pages:[],sections:[{name:'Priorities',intro:'',pages:[],blocks:[]}]});setEditing(true)};
  return <div className="db-home">
   <div className="db-tools"><span>Annual dashboard　/　{year}　·　Owner only{state?.rev?'　·　Revision '+state.rev:''}</span>
@@ -134,8 +187,46 @@ export default function Dashboard({year}:{year:number}){
   {!editing&&board&&<div className="db-switch"><nav aria-label="View"><button aria-pressed={!compare} onClick={()=>setCompare(false)}>Annual plan</button><button aria-pressed={compare} onClick={()=>setCompare(true)}>Compare years</button></nav></div>}
   {error&&<p role="alert" className="md-error">{error}</p>}
   {!state&&!error&&<p>Loading dashboard…</p>}
-  {editing&&draft&&<section className="db-panel db-editor">
+  {editing&&draft&&topic&&part!=null&&<div className="studio-layout">
+   <fieldset className="db-panel db-editor studio-side" disabled={pending||loading}>
+    <div className="studio-head"><strong>{topic.name}</strong><button className="md-btn" onClick={()=>{setEditing(false);setDraft(undefined);setError('');setPart(undefined)}}>Cancel</button>
+    <button className="md-btn is-primary" onClick={()=>void save()}>{pending?'Saving…':'Save section'}</button></div>
+    {error&&<p role="alert">{error}</p>}
+    <select aria-label="Edit item" value={part} onChange={e=>setPart(+e.target.value)}>
+     <option value={-1}>Section introduction</option>
+     {topic.blocks.map((v,j)=><option key={j} value={j}>{j+1} · {v.title}</option>)}</select>
+    <select aria-label="Add item" value="" onChange={e=>{
+     const m=e.target.value as Block['mode'];
+     setPart(topic.blocks.length);topic.blocks.push({mode:m,title:m==='gallery'?'Photos':'New '+m,rows:m==='gallery'?[]:m==='palette'?[['Primary','#F9644E']]:m==='table'?[['Label','Value'],['','']]:[['','']]});refresh();
+    }}><option value="" disabled>＋ Add item</option>{['bars','line','donut','table','gallery','grid','palette','path'].map(m=><option value={m} key={m}>{m==='gallery'?'Image or gallery':m}</option>)}</select>
+    {!selected?<>{current>=topics.length&&<label>Section name<input value={topic.name} onChange={e=>{topic.name=e.target.value;refresh()}}/></label>}
+    <label>Introduction<textarea rows={5} value={topic.intro} onChange={e=>{topic.intro=e.target.value;refresh()}}/></label>
+    {topic.blocks.map((v,j)=><div key={j} className="studio-line"><button onClick={()=>setPart(j)}>{j+1}. {v.title}</button>{controls(topic.blocks,j,()=>setPart(-1))}</div>)}</>:<>
+    <label>Title<input value={selected.title} onChange={e=>{selected.title=e.target.value;refresh()}}/></label>
+    {controls(topic.blocks,part,setPart)}
+    {selected.mode==='gallery'?<><label>Add photos<input type="file" multiple accept="image/png,image/webp,image/jpeg" onChange={e=>void upload(Array.from(e.target.files??[]))}/></label>
+    {selected.rows.map(([id],j)=>{const p=draft.pages[+id-1];return <details key={id}><summary>{j+1} · {p.title}</summary>
+    <label>Caption<input value={p.title} onChange={e=>{p.title=e.target.value;refresh()}}/></label>
+    <label>Description<textarea value={p.text} onChange={e=>{p.text=e.target.value;refresh()}}/></label>
+    <label>Replace image<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e=>void upload(Array.from(e.target.files??[]),+id)}/></label>
+    {controls(selected.rows,j)}</details>})}</>:<>
+    <label>Format<select value={selected.mode} onChange={e=>{selected.mode=e.target.value as Block['mode'];refresh()}}>{['bars','line','donut','table','grid','path','palette'].map(m=><option key={m}>{m}</option>)}</select></label>
+    <p>{selected.mode==='table'?'First row contains column names.':selected.mode==='palette'?'Name, hex colour and description.':'Label, value and optional details.'}</p>
+    <div className="studio-sheet">{selected.rows.map((r,j)=><div key={j} className="studio-line"><span>{j+1}</span>
+    {r.map((v,k)=><textarea key={k} aria-label={'Row '+(j+1)+' column '+(k+1)} rows={v.length>45?4:1} value={v} onChange={e=>{r[k]=e.target.value;if(k===1&&r[2]&&['bars','line','donut'].includes(selected.mode))r[2]='';refresh()}}/>)}{controls(selected.rows,j)}</div>)}</div>
+    <div className="studio-controls"><button disabled={selected.rows.length>=80} onClick={()=>{selected.rows.push(Array(selected.rows[0]?.length||2).fill(''));refresh()}}>＋ Row</button>
+    <button disabled={selected.rows.some(r=>r.length>=12)} onClick={()=>{selected.rows.forEach(r=>r.push(''));refresh()}}>＋ Column</button>
+    <button onClick={()=>{selected.rows.forEach(r=>{if(r.length>1)r.pop()});refresh()}}>Remove last column</button></div>
+    </>}
+    <label>Note<textarea value={selected.note||''} onChange={e=>{selected.note=e.target.value;refresh()}}/></label></>}
+   </fieldset>
+   <div className="studio-live"><strong>Live preview · {topic.name}</strong><p>{topic.intro}</p>
+   {(selected?[selected]:topic.blocks).map((v,i)=><div key={i}>{show(v)}</div>)}</div>
+  </div>}
+  {editing&&draft&&part==null&&<section className="db-panel db-editor">
    <h3>Edit {year}</h3>
+   <section className="db-hero"><div><b>{draft.status}</b><h2>{draft.title}</h2><p>{draft.subtitle}</p></div></section>
+   <div className="db-metrics">{draft.metrics.map(([v,l],i)=><div key={i}><strong>{v}</strong>{l}</div>)}</div>
    <label>Import dashboard JSON for {year}<input type="file" accept=".json" onChange={async e=>{
     const file=e.target.files?.[0];if(!file)return;
     try{if(file.size>15000000)throw Error();const {validBoard}=await import('@/lib/marketing-direction/dashboard');const input=validBoard(JSON.parse(await file.text()),year);if(!input)throw Error();setDraft(yearView(year,input));setError('')}catch{setError('Check the dashboard file and selected year. Nothing was saved.')}
@@ -146,32 +237,7 @@ export default function Dashboard({year}:{year:number}){
    <p>Use full amounts in THB and whole counts. Leave unknown values blank.</p>
    {indicators.map(key=><div className="annual-entry" key={key}><strong>{key}</strong>{(['actual','target'] as const).map(k=><label key={k}>{k}<input type="number" min="0" aria-label={key+' '+k} value={draft.figures?.[key]?.[k]??''} onChange={e=>setDraft({...draft,figures:{...draft.figures,[key]:{...draft.figures?.[key],[k]:e.target.value===''?undefined:+e.target.value}}})}/></label>)}</div>)}</details>
    <p>{draft.sections.length} sections · {draft.pages.length} images</p>
-   {draft.sections.map((s,i)=><details key={i}><summary>{s.name||'New section'}</summary>
-    {i>=topics.length&&<label>Section name<input value={s.name} onChange={e=>setDraft({...draft,sections:draft.sections.map((v,j)=>i===j?{...v,name:e.target.value}:v)})}/></label>
-    }<label>Context<textarea value={s.intro} onChange={e=>setDraft({...draft,sections:draft.sections.map((v,j)=>i===j?{...v,intro:e.target.value}:v)})}/></label>
-    <label>Add an image to this section<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{
-     const file=e.target.files?.[0];if(!file)return;
-     try{
-      const bitmap=await createImageBitmap(file);
-      const canvas=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));
-      canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
-      canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-      const image=canvas.toDataURL('image/webp',0.86).split(',')[1];
-      if(!image.startsWith('UklGR')||image.length>1100000)throw Error();
-      setDraft(old=>old&&({...old,pages:[...old.pages,{title:file.name,text:'',image}],sections:old.sections.map((v,j)=>j===i?{...v,pages:[...v.pages,old.pages.length+1]}:v)}));
-     }catch{setError('Use a smaller JPEG, PNG or WebP file.')}
-    }}/></label>
-    {s.pages.map((p,index)=><div className="annual-entry" key={p}><img width={90} src={draft.pages[p-1].image?'data:image/webp;base64,'+draft.pages[p-1].image:image(draft.pages[p-1].priorIndex??p)} alt=""/><label>Image label<input value={draft.pages[p-1].title} onChange={e=>{draft.pages[p-1].title=e.target.value;setDraft({...draft})}}/></label><div className="md-actions">
-    <button className="md-btn" disabled={!index} onClick={()=>{s.pages.splice(index,1);s.pages.splice(index-1,0,p);setDraft({...draft})}}>Move earlier</button>
-    <button className="md-btn" onClick={()=>{draft.pages.splice(p-1,1);for(const section of draft.sections)section.pages=section.pages.filter(v=>v!==p).map(v=>v>p?v-1:v);setDraft({...draft})}}>Remove image</button></div></div>)}
-    {s.blocks.map((b,k)=><fieldset key={k}><label>Chart or table title<input value={b.title} onChange={e=>{b.title=e.target.value;setDraft({...draft})}}/></label>
-     <label>Format<select value={b.mode} onChange={e=>{b.mode=e.target.value as Block['mode'];setDraft({...draft})}}>{['grid','bars','line','donut','table','palette','path'].map(m=><option key={m}>{m}</option>)}</select></label>
-     <label>Rows · {['bars','line','donut'].includes(b.mode)?'Label | number | optional display value':b.mode==='palette'?'Label | hex colour | use':'separate columns with |'}<textarea rows={5} value={b.rows.map(r=>r.join('|')).join('\n')} onChange={e=>{b.rows=e.target.value.split('\n').map(v=>v.split('|'));setDraft({...draft})}}/></label>
-     <label>Source note<input value={b.note||''} onChange={e=>{b.note=e.target.value;setDraft({...draft})}}/></label>
-     <button className="md-btn" onClick={()=>{s.blocks.splice(k,1);setDraft({...draft})}}>Remove block</button></fieldset>)}
-    <button className="md-btn" onClick={()=>{s.blocks.push({title:'Priorities',mode:'grid',rows:[['Focus','Details']]});setDraft({...draft})}}>Add block</button>
-   </details>)}
-   <div className="md-actions"><button className="md-btn" onClick={()=>setDraft({...draft,sections:[...draft.sections,{name:'New section',intro:'',pages:[],blocks:[]}]})}>Add section</button>
+   <div className="md-actions"><button className="md-btn" onClick={()=>setDraft({...draft,sections:[...draft.sections,{name:creationName(draft),intro:'',pages:[],blocks:[]}]})}>Add section</button>
    <button className="md-btn" disabled={pending} onClick={()=>{setEditing(false);setDraft(undefined);setError('')}}>Cancel</button>
    <button className="md-btn is-primary" disabled={pending} onClick={save}>{pending?'Saving…':'Save dashboard'}</button></div>
   </section>}
@@ -183,21 +249,19 @@ export default function Dashboard({year}:{year:number}){
     </section>
     <div className="db-metrics">{indicators.slice(0,5).map(key=><div key={key}><strong>{board.figures?.[key]?.target?.toLocaleString()??'–'}</strong>{key} · target</div>)}</div>
     <div className="db-metrics">{board.metrics.map(([value,label],i)=><div key={i}><strong>{value}</strong>{label}</div>)}</div>
-    <div className="db-switch"><nav aria-label="Dashboard sections">{board.sections.map((s,i)=><button key={i} aria-pressed={!needle&&i===current} onClick={()=>{setCurrent(i);setQuery('')}}>{s.name}</button>)}</nav>
+    <div className="db-switch"><nav aria-label="Dashboard sections">{board.sections.map((s,i)=><button key={i} aria-pressed={!needle&&i===current} onClick={()=>{setCurrent(i);setQuery('')}}>{s.name} · {items(s).length}</button>)}</nav>
     <input type="search" aria-label="Search dashboard" placeholder="Find a figure or topic" value={query} onChange={e=>setQuery(e.target.value)}/></div>
     {!matches.length&&<p>No matching topics.</p>}
     {matches.map(s=><div className="db-topic" key={board.sections.indexOf(s)}>
       <h2>{s.name}</h2><p>{s.intro||(!s.blocks.length&&!s.pages.length?'–':'')}</p>
-      {s.blocks.map((b,i)=><Graphic block={b} key={i}/>)}
-      {!!s.pages.length&&<div className="db-gallery">{s.pages.map(p=><button key={p} onClick={()=>{setFigure(p);setZoom(false);dialog.current?.showModal()}}>
-       <img loading="lazy" src={image(p)} alt={board.pages[p-1].title}/><span>{board.pages[p-1].title}<Expand size={16}/></span>
-      </button>)}</div>}
+      <button className="md-btn" onClick={()=>begin(board.sections.indexOf(s),-1)}>Edit section · Add or reorder</button>
+      {items(s).map((v,i)=><div key={i}><button className="md-btn" onClick={()=>begin(board.sections.indexOf(s),i)}><Pencil size={14}/> Edit {v.title}</button>{show(v)}</div>)}
     </div>)}
-    <dialog className="db-detail" ref={dialog} onClose={()=>setFigure(0)} aria-label="Image detail">
-     {figure>0&&<><header><b>{board.pages[figure-1].title}</b><button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button><button aria-label="Close detail" onClick={()=>dialog.current?.close()}><X/></button></header>
-     <div><img style={{width:zoom?'1920px':'100%'}} src={image(figure)} alt={board.pages[figure-1].title}/></div>
-     {board.pages[figure-1].text&&<details><summary>Description</summary><p>{board.pages[figure-1].text}</p></details>}</>}
-    </dialog>
   </>}
+  {active&&    <dialog className="db-detail" ref={dialog} onClose={()=>setFigure(0)} aria-label="Image detail">
+     {figure>0&&<><header><b>{active.pages[figure-1].title}</b><button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button><button aria-label="Close detail" onClick={()=>dialog.current?.close()}><X/></button></header>
+     <div><img style={{width:zoom?'1920px':'100%'}} src={picture(figure)} alt={active.pages[figure-1].title}/></div>
+     {active.pages[figure-1].text&&<details><summary>Description</summary><p>{active.pages[figure-1].text}</p></details>}</>}
+    </dialog>}
  </div>
 }
