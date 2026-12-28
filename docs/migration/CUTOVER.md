@@ -10,7 +10,7 @@ To roll back, first switch every trip off and check departures with contract boo
 
 ## Admin is the highest level · 28 December 2026
 
-PR #722, source `b272c7c1`, Worker `localalike-planner-web` version `d3130223-9a83-4570-b35a-3fc8b24b72e9` at 100%, previous `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b` (#720). The user approved this for the six Admins of that day. Every full Admin now has what only the main account had, pricing and the annual plan included; see DEVELOPER-HANDOFF. Bindings and runtime unchanged. Live checks when signed out: the pricing page opens without any prices or costs in it, private APIs refuse the visitor, and the public website answers 200. Signed-in screens were not opened with a real Admin account; the rules were tested with the real access code and test accounts. No data, DNS or secret change. To undo it, return to the previous version.
+PR #722, source `b272c7c1`, Worker `localalike-planner-web` version `d3130223-9a83-4570-b35a-3fc8b24b72e9` at 100%, previous `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b` (#720). The user approved this for the six Admins of that day. Every full Admin now has what only the main account had, pricing and the annual plan included; see DEVELOPER-HANDOFF. Bindings and runtime unchanged. Live checks when signed out: the pricing page opens without any prices or costs in it, private APIs refuse the visitor, and the public website answers 200. Later the same day a real Admin account opened every tab of Products & Pricing and every section of both annual plans without errors, and all rows still matched the load. Other roles were tested with test accounts only. No data, DNS or secret change. To undo it, return to the previous version.
 
 ## Website styles, pictures, fonts and HSTS · 28 December 2026
 
