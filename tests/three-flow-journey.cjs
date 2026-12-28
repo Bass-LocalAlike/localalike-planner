@@ -58,7 +58,7 @@ function load(file) {
   cache.set(file, out);
   new Function("exports", "require", ts.transpile(fs.readFileSync(file, "utf8"), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }))(
     out,
-    (n) => stubs[n] || (n.startsWith("@/") ? load(n.slice(2) + ".ts") : n.startsWith(".") ? load(path.resolve(path.dirname(file), n + ".ts")) : require(n)),
+    (n) => stubs[n] || (n.startsWith("@/") ? load(n.slice(2) + ".ts") : n.startsWith(".") ? load(path.resolve(path.dirname(file), n + (n.endsWith(".mjs") ? "" : ".ts"))) : require(n)),
   );
   return out;
 }

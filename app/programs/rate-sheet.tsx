@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 import { useState } from "react";
 import {
   contractPrice,
@@ -105,7 +106,7 @@ export default function RateSheet({
         </label>
         <label>
           Travel date
-          <input
+          <DateInput
             form="preview-only"
             type="date"
             min={start}

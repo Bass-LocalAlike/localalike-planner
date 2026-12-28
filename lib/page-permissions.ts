@@ -81,6 +81,9 @@ export function normalizeRole(value:string):RolePreset{
 export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
   if(role==="owner")return all("edit");
   const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{})};
+  // An Admin opens and edits every page, whatever was stored on the account earlier. Supplier costs and margins are
+  // the one exception: they follow what the Owner granted by name.
+  if(preset==="admin")for(const key of PAGE_KEYS)if(!pricingAll.includes(key))result[key]="edit";
   if(preset==="sales_head"||preset==="sales_staff"){
     const pipeline=result["sales.pipeline"];
     if(!overrides || !Object.hasOwn(overrides,"website.bookings")) result["website.bookings"]=pipeline;

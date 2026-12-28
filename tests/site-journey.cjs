@@ -60,7 +60,7 @@ function load(file) {
       (n.startsWith("@/")
         ? load(path.resolve(n.slice(2) + ".ts"))
         : n.startsWith(".")
-          ? load(path.resolve(path.dirname(file), n + ".ts"))
+          ? load(path.resolve(path.dirname(file), n + (n.endsWith(".mjs") ? "" : ".ts")))
           : require(n)),
   );
   return out;

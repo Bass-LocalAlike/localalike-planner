@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 import { ProgrammeList, type Actions } from "./programme-list";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -44,7 +45,7 @@ function Fields({ today, g }: { today: string; g?: Grant }) {
       </label>
       <label>
         Access until
-        <input
+        <DateInput
           type="date"
           name="expires"
           min={today}

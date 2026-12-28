@@ -10,6 +10,7 @@ import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
+import { spread } from "@/lib/shared-cache.mjs";
 import { affiliateCode, trackVisit } from "@/lib/promotions/affiliates";
 import { closedLiveSeatTrips, publicDepartures } from "@/lib/projects/trip-live-seats";
 
@@ -98,7 +99,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
       // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
-      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
+      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? `public, max-age=0, s-maxage=${spread(120)}, stale-while-revalidate=600` : "no-store",
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });

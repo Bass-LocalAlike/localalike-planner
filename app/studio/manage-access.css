@@ -31,7 +31,7 @@
 .ma-add-grid,.ma-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .ma-add-grid label,.ma-fields label{display:grid;gap:4px;font-size:12.5px;font-weight:600}
 .ma-fields small{font-weight:400;color:var(--muted-foreground)}
-.ma-dialog select,.ma-dialog input[type=date]{height:36px;border:1px solid var(--input);border-radius:8px;padding:0 8px;background:var(--background);font-size:14px;font-weight:400;color:var(--foreground)}
+.ma-dialog select,.ma-dialog .date-input{height:36px;border:1px solid var(--input);border-radius:8px;padding:0 8px;background:var(--background);font-size:14px;font-weight:400;color:var(--foreground)}
 .ma-add-actions{display:flex;justify-content:flex-end;gap:8px}
 /* Filters and list */
 .ma-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

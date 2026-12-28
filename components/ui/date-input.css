@@ -1,0 +1,10 @@
+/* The DD/MM/YYYY box: our text in front, the browser's date box unseen beneath it, a calendar button at the end. */
+.date-field{position:relative;display:inline-flex;align-items:center;max-width:100%;min-width:0}
+:is(label,[data-slot=field],.studio-date-control)>.date-field{width:100%}
+.date-field>.date-input{flex:1 1 auto;width:100%;min-width:0;max-width:100%;padding-inline-end:38px!important;font-variant-numeric:tabular-nums}
+.date-field>.date-native{position:absolute!important;inset:0!important;z-index:-1;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.date-field>.date-open{position:absolute!important;inset-inline-end:5px;top:50%;display:inline-flex!important;align-items:center;justify-content:center;width:28px!important;min-width:0!important;height:28px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--muted-foreground)!important;cursor:pointer;transform:translateY(-50%)}
+.date-field>.date-open:hover:not(:disabled){background:var(--muted)!important;color:var(--foreground)!important}
+.date-field>.date-open:disabled{opacity:.45;cursor:not-allowed}
+.date-field>.date-open svg{width:16px!important;height:16px!important}
+.date-field>.date-input[aria-invalid=true]{border-color:var(--danger)!important}

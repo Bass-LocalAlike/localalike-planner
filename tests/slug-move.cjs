@@ -14,7 +14,7 @@ function load(file) {
   if (cache.has(file)) return cache.get(file);
   const out = {};
   cache.set(file, out);
-  new Function("exports", "require", ts.transpile(fs.readFileSync(file, "utf8"), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }))(out, (name) => stubs[name] || (name.startsWith("@/") ? load(path.resolve(name.slice(2) + ".ts")) : name.startsWith(".") ? load(path.resolve(path.dirname(file), name + ".ts")) : require(name)));
+  new Function("exports", "require", ts.transpile(fs.readFileSync(file, "utf8"), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }))(out, (name) => stubs[name] || (name.startsWith("@/") ? load(path.resolve(name.slice(2) + ".ts")) : name.startsWith(".") ? load(path.resolve(path.dirname(file), name + (name.endsWith(".mjs") ? "" : ".ts"))) : require(name)));
   return out;
 }
 (async () => {

@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
@@ -83,8 +84,8 @@ function PromotionEditor({initial,kind,canEdit,onClose,onSaved}:{initial:Promoti
     <label className="span-2">Name<input autoFocus={!initial} maxLength={120} value={form.name} placeholder={kind==='coupon'?'e.g. New Year 2027':kind==='points'?'e.g. Points in 2027':''} onChange={e=>set('name',e.target.value)}/></label>
     <label>Status<select value={form.status} onChange={e=>set('status',e.target.value as Form['status'])}><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label>
     <span/>
-    <label>Starts<input type="date" value={form.starts} onChange={e=>set('starts',e.target.value)}/></label>
-    <label>Ends<input type="date" value={form.ends} onChange={e=>set('ends',e.target.value)}/></label>
+    <label>Starts<DateInput type="date" value={form.starts} onChange={e=>set('starts',e.target.value)}/></label>
+    <label>Ends<DateInput type="date" value={form.ends} onChange={e=>set('ends',e.target.value)}/></label>
    </div>
    {kind==='coupon'&&<><h4 className="pr-h">Offer</h4><div className="cm-grid">
     <label>Coupon code<input maxLength={24} value={form.code} placeholder="NEWYEAR27" onChange={e=>set('code',e.target.value.toUpperCase())}/></label>

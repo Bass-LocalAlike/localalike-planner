@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
@@ -74,7 +75,7 @@ export default function RequestDetail({onTask,id,actorEmail,context,names,onClos
     {!source&&!r.execution.length&&<li className="request-muted">No linked records yet. A task is linked when the receiving team accepts.</li>}
    </ul>}
    {panel&&<section ref={panelRef} className="request-panel" aria-label="Action">
-    {panel==='accept'&&<><h3>Accept this request</h3><div className="request-grid"><label>Responsible person<select value={owner} onChange={e=>setOwner(e.target.value)}>{!(direct&&!lead)&&<option value="">Assign later (team queue)</option>}{owners.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label><label>Confirmed deadline<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="span-2">Agreed scope<textarea rows={3} maxLength={12000} value={scope} onChange={e=>setScope(e.target.value)}/></label></div>{d.requested&&date&&date!==d.requested&&<p className="request-muted">The requester asked for {dateText(d.requested)}. Both dates stay in the history.</p>}</>}
+    {panel==='accept'&&<><h3>Accept this request</h3><div className="request-grid"><label>Responsible person<select value={owner} onChange={e=>setOwner(e.target.value)}>{!(direct&&!lead)&&<option value="">Assign later (team queue)</option>}{owners.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label><label>Confirmed deadline<DateInput type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="span-2">Agreed scope<textarea rows={3} maxLength={12000} value={scope} onChange={e=>setScope(e.target.value)}/></label></div>{d.requested&&date&&date!==d.requested&&<p className="request-muted">The requester asked for {dateText(d.requested)}. Both dates stay in the history.</p>}</>}
     {panel==='ask'&&<><h3>Ask the requester</h3><label>Questions, one per line<textarea rows={4} maxLength={12000} value={text} onChange={e=>setText(e.target.value)} autoFocus/></label></>}
     {panel==='decline'&&<><h3>Decline</h3><label>Reason for the requester<textarea rows={3} maxLength={12000} value={text} onChange={e=>setText(e.target.value)} autoFocus/></label></>}
     {panel==='answer'&&<><h3>Your answer</h3><label>Answer the questions above<textarea rows={4} maxLength={12000} value={text} onChange={e=>setText(e.target.value)} autoFocus/></label></>}

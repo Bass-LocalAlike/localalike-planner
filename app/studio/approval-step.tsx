@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink,Sparkles} from 'lucide-react';
 import {ChevronDown} from '@/components/ui/chevron';
@@ -80,7 +81,7 @@ export function ApprovalEditor({record,tasks,people,placement,convert,preselect,
    {mode==='immediate'&&<p className="approval-note">The request is sent to the approver as soon as you add it.</p>}
    {mode==='manual'&&<p className="approval-note">Planned only. Use Send for approval when the work is ready.</p>}
    <label>Response deadline<select data-plain value={deadline} onChange={e=>setDeadline(e.target.value)}>{DEADLINES.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
-   {deadline==='fixed'&&<label>Date and time (Bangkok)<input data-plain type="datetime-local" value={fixed} onChange={e=>setFixed(e.target.value)}/></label>}
+   {deadline==='fixed'&&<label>Date and time (Bangkok)<DateInput data-plain type="datetime-local" value={fixed} onChange={e=>setFixed(e.target.value)}/></label>}
    <label>Message<textarea data-plain rows={3} value={message} maxLength={2000} placeholder="What should the approver check?" onChange={e=>setMessage(e.target.value)}/></label>
    <label className="approval-check"><input type="checkbox" checked={blocking} onChange={e=>setBlocking(e.target.checked)}/>Block the following steps until approved</label>
    {!blocking&&<p className="approval-note">Non-blocking review: later steps can continue. Required approvals elsewhere stay enforced.</p>}

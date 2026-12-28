@@ -251,7 +251,7 @@ export function PartnerGrid({
             })}
           </tbody>
         </table>
-        {!matches.length && <p>No matching approved partners.</p>}
+        {!matches.length && <p className="list-empty">No matching approved partners.</p>}
         <small>
           Clear a net price to inherit the agreement. Discounts apply across the
           partner’s catalogue. Client prices use base retail before date and

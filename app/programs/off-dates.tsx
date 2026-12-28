@@ -1,4 +1,5 @@
 "use client";
+import {DateInput} from '@/components/ui/date-input';
 import { useState } from "react";
 
 export default function OffDates({ initial }: { initial: string[] }) {
@@ -7,7 +8,7 @@ export default function OffDates({ initial }: { initial: string[] }) {
   return <div className="grid gap-2">
     <div className="flex flex-wrap items-end gap-2">
       <label className="grid gap-1 text-sm">Specific off dates
-        <input type="date" value={date} onChange={e=>setDate(e.target.value)} />
+        <DateInput type="date" value={date} onChange={e=>setDate(e.target.value)} />
       </label>
       <button type="button" className="rounded-lg border px-3 py-2 disabled:opacity-50"
         disabled={!date || dates.includes(date)}
