@@ -58,6 +58,6 @@ if (live) setInterval(async () => {
     const next = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("[data-live]");
     if (next && next.innerHTML !== live.innerHTML) live.innerHTML = next.innerHTML;
     const note = document.querySelector("[data-live-note]");
-    if (note) note.textContent = (thai ? "อัปเดตอัตโนมัติทุก 30 วินาที · ล่าสุด " : "Refreshes by itself every 30 seconds · last at ") + new Date().toLocaleTimeString(thai ? "th-TH" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (note) note.textContent = (thai ? "หน้านี้อัปเดตให้ทุก 30 วินาที · ล่าสุด " : "This list updates every 30 seconds · last at ") + new Date().toLocaleTimeString(thai ? "th-TH" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   } catch { /* offline: the next round tries again */ }
 }, 30000);

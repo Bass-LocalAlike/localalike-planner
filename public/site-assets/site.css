@@ -7237,9 +7237,9 @@ select.fit { max-width: 100%; min-width: 0; }
 .developers p { text-wrap: pretty; }
 .developers .btn-soft { background: #fff; }
 .developers :is(li,.dev-file) p { margin: 6px 0 0; color: var(--muted); line-height: 1.6; }
-.dev-top { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 32px 48px; align-items: center; }
+.dev-top { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 32px 48px; align-items: center; }
 .dev-top h1 { font-size: clamp(30px,3.6vw,48px); line-height: 1.2; margin: 8px 0 14px; }
-.dev-top h1 + p { font-size: 18px; line-height: 1.6; max-width: 34em; }
+.dev-top h1 + p { font-size: 18px; line-height: 1.6; max-width: none; }
 .dev-top .btn-row { margin-top: 24px; }
 .developers .btn-row .btn { min-width: 150px; justify-content: center; }
 .dev-top figure { min-width: 0; margin: 0; padding: 24px; border-radius: 20px; background: var(--ink); color: #fff; }
@@ -7253,7 +7253,8 @@ select.fit { max-width: 100%; min-width: 0; }
 .dev-pay { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .dev-pay li { padding: 24px; border-radius: 20px; background: #fff; }
 .dev-file { display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; }
-.dev-file > div { max-width: 44em; }
+.dev-file > div { min-width: 0; }
+.dev-file p { max-width: none; }
 .dev-file .btn { flex: none; }
 @media (max-width: 1000px) { .dev-does { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 760px) {

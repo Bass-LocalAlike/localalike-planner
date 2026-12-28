@@ -3,8 +3,8 @@
 export type Lang = "th" | "en";
 export type Say = (th: string, en: string) => string;
 export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const VERSION = "2";
-const LOGO = "/partner-assets/logo.png";
+const VERSION = "3";
+const LOGO = "/partner-assets/logo.png", NAME = "Localalike for Partners";
 const LANG_COOKIE = "la-partner-lang";
 export function langOf(request: Request): Lang {
   const saved = new RegExp(`(?:^|;\\s*)${LANG_COOKIE}=(th|en)(?:;|$)`).exec(request.headers.get("cookie") || "")?.[1];
@@ -25,9 +25,9 @@ export function page(options: { lang: Lang; link: (path: string) => string; path
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "no-store, private");
   if (path === "/account") headers.set("X-Robots-Tag", "noindex");
-  return new Response(`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(options.title)} | Local Alike</title>
+  return new Response(`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${options.title ? esc(options.title) + " | " : ""}${NAME}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/partner-assets/partner.css?v=${VERSION}"><link rel="icon" href="/favicon.svg"><script src="/partner-assets/partner.js?v=${VERSION}" defer></script></head><body>
+<link rel="stylesheet" href="/partner-assets/partner.css?v=${VERSION}"><link rel="icon" type="image/png" sizes="96x96" href="/partner-assets/favicon.png?v=${VERSION}"><link rel="apple-touch-icon" href="/partner-assets/apple-touch-icon.png?v=${VERSION}"><script src="/partner-assets/partner.js?v=${VERSION}" defer></script></head><body>
 <a class="skip" href="#content">${say("ข้ามไปยังเนื้อหา", "Skip to content")}</a>
 <header class="top"><div class="wrap"><a class="logo" href="${link("/")}"><img src="${LOGO}" alt="Local Alike" width="90" height="46"><span>${say("สำหรับพาร์ตเนอร์", "for Partners")}</span></a>
 <nav aria-label="${say("เมนูหลัก", "Main")}">${nav.map(([to, label]) => `<a href="${link(to)}"${to === path ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
