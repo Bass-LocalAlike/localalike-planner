@@ -266,8 +266,8 @@ const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = 
 // the website can isolate its window. credentialless (not require-corp) keeps outside pictures and Google Fonts loading.
 // A page adds its own policy, which names the hosts of its pictures. Two policies on one page would both apply.
 const SITE_PAGE_HEADERS:Record<string,string>={...BASE_HEADERS,
-  "Reporting-Endpoints":'csp="/api/site/csp-report"',
-  "Report-To":JSON.stringify({group:"csp",max_age:10886400,endpoints:[{url:"https://www.localalike.com/api/site/csp-report"}]}),
+  // The full address: some scanners reject a relative one. The older Report-To header is retired.
+  "Reporting-Endpoints":'csp="https://www.localalike.com/api/site/csp-report"',
   "Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-site","Cross-Origin-Embedder-Policy":"credentialless"};
 const SITE_SECURITY_HEADERS:Record<string,string>={...SITE_PAGE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY};
 

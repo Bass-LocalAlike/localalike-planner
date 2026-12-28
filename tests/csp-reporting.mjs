@@ -34,8 +34,8 @@ const styleOk = (html, where) => {
 };
 for (const lang of ["en", "th"]) styleOk(errorPage(lang, "/"), "error page");
 const proxy = readFileSync("proxy.ts", "utf8");
-assert.match(proxy, /"Reporting-Endpoints":'csp="\/api\/site\/csp-report"'/);
-assert.match(proxy, /"Report-To":JSON\.stringify\(\{group:"csp"/);
+assert.match(proxy, /"Reporting-Endpoints":'csp="https:\/\/www\.localalike\.com\/api\/site\/csp-report"'/);
+assert.doesNotMatch(proxy, /"Report-To"/);
 
 // No page carries a script or event handler of its own, apart from the one allowed above and search-engine data.
 const site = seedSite(), ctx = { site, origin: "https://www.localalike.com", base: "", lang: "en", thai: false, today: "2026-12-28", indexable: true };
