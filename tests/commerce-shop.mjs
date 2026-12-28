@@ -39,7 +39,9 @@ assert.ok(detail.html.includes('https://example.test/s') && !detail.html.include
 assert.ok(detail.html.includes('฿250') && detail.html.includes('฿280'), 'promotion shown against the regular price');
 assert.ok(/being prepared/.test(detail.html), 'never claims online checkout that is not switched on');
 const th = page(['shop', 'product', 'example-coffee'], new URLSearchParams('lang=th'));
-assert.ok(th.html.includes('กาแฟตัวอย่าง') && th.html.includes('ซื้อสินค้านี้ได้ที่'), 'Thai page');
+// Thai words carry line-break marks (lib/website/thai/wrap.ts); the wording is checked without them.
+const thText = th.html.replace(/<\/?la-[tw]>|<wbr>/g, "");
+assert.ok(thText.includes('กาแฟตัวอย่าง') && thText.includes('ซื้อสินค้านี้ได้ที่'), 'Thai page');
 const soldOut = page(['shop', 'product', 'example-tote']);
 assert.ok(soldOut.html.includes('Sold out'));
 const gone = page(['shop', 'product', 'no-longer-made']);

@@ -4940,6 +4940,12 @@ img[src*="52fe7521-da12-47ef-b29c-0df354fd232f"] {
 }
 
 /* ---------- Thai words kept whole, banner on phones ---------- */
+/* A Thai page arrives with every Thai word in <la-w> and a <wbr> between two words that touch
+   (lib/website/thai/wrap.ts), all inside one <la-t> per text. A line may then end only between words or at a
+   space: the browser's own Thai word list, which cuts names and compound words in the middle, has no say inside
+   a word. word-break: keep-all does not do this for Thai (measured in Chromium), so the words are nowrap.
+   Words over 16 letters are sent unwrapped and still break as before, so nothing can push a phone screen wide;
+   overflow-wrap on a parent has no effect inside la-w, which is why the limit is there. */
 la-w {
   white-space: nowrap;
 }
