@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Website styles, pictures, fonts and HSTS · 28 December 2026
+
+PR #720, source `79206f26`, Worker `localalike-planner-web` version `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b` at 100% since 10:10 UTC, checked at 0% first. Previous Worker `95aa9be3-1194-411a-bc41-15aabab0a9b2`. Read-only live checks passed: security headers on 14 addresses, 54 page views at 1366 and 390 px with no policy violation, broken picture or missing font, private APIs refused when signed out, the old address and go.localalike.com still forwarding. Signed-in member pages and an open payment link were not opened live. No DNS, gateway, secret, schema or data change.
+
 ## Home motion, script rules, dates, Admin rights and kept reads · 28 December 2026
 
 PRs #717 and #718, source `2bd39161`, Worker `localalike-planner-web` version `95aa9be3-1194-411a-bc41-15aabab0a9b2` at 100% since about 09:20 UTC, checked at 0% first. Previous Worker `79e8f2c8-89af-4e5f-8442-e65c2fad7c3a`. Read-only live checks passed: pages, script policy, private APIs refused when signed out, the home rows moving in opposite directions at 1366 and 390 px. Signed-in back-office screens were checked with synthetic data only. No DNS, gateway, secret, schema or data change.
