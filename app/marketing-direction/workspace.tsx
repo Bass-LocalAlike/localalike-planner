@@ -1,5 +1,7 @@
 'use client';
-import Dashboard from './dashboard';
+import {lazy,Suspense} from 'react';
+import {api as annualApi,type Home} from './studio/state';
+import type {StudioItem} from './studio/blocks';
 import {AnnualBriefs} from './annual';
 import {withinPlan} from '@/lib/marketing-direction/model';
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
@@ -16,6 +18,9 @@ type Payload={can:Caps;settings:Settings;links:Link[];records:DirectionRecord[];
 type Studio={content:ContentItem[];projects:ProjectItem[]}|{error:string};
 const TABS=['Dashboard','Overview','Strategy','Audience','Content Pillars','Content Ideas','Roadmap','Performance'] as const;type Tab=typeof TABS[number];
 const NEW:Record<Tab,[string,Kind]|null>={Dashboard:null,Overview:['New Direction','direction'],Strategy:['New Strategy','direction'],Audience:['New Audience','audience'],'Content Pillars':['New Pillar','pillar'],'Content Ideas':null,Roadmap:['New Milestone','milestone'],Performance:['New Review','review']};
+// The annual workspace is its own download, so the other tabs stay as light as before.
+const Annual=lazy(()=>import('./studio/studio'));
+const TAB_LABEL:Partial<Record<Tab,string>>={Dashboard:'Annual plan'};
 const PREFS='md-prefs-v1';
 const QUARTERS=['All','Q1','Q2','Q3','Q4'] as const;
 const day=(d:string)=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
@@ -41,6 +46,10 @@ export default function MarketingDirection(){
  useEffect(()=>{void load();},[load]);
  // Studio is read once, only after this workspace opens; nothing here calls Meta or the sheets again on each click.
  useEffect(()=>{void fetch('/api/studio',{cache:'no-store'}).then(async r=>{const j=await r.json() as Dataset&{error?:string};if(!r.ok)throw new Error(j.error||'Studio is unavailable.');setStudio(studioItems(j as Dataset));}).catch(e=>setStudio({error:e instanceof Error?e.message:'Studio is unavailable.'}));},[]);
+ const [home,setHome]=useState<Home|null>(null),[homeError,setHomeError]=useState('');
+ const loadHome=useCallback(async()=>{try{setHome(await annualApi.get<Home>({view:'home'}));setHomeError('');}catch(e){setHomeError(e instanceof Error?e.message:'The annual plan is unavailable.');}},[]);
+ useEffect(()=>{void loadHome();},[loadHome]);
+ const annual=!!home&&(home.open||home.me.owner),linkable=useMemo<StudioItem[]|null>(()=>studio&&'projects' in studio?[...studio.projects.map(p=>({id:p.id,title:p.title,kind:'project' as const,start:p.start})),...studio.content.map(c=>({id:c.id,title:c.title,kind:'content' as const,start:c.date,status:c.status}))]:studio?[]:null,[studio]);
  useEffect(()=>{localStorage.setItem(PREFS,JSON.stringify(prefs));},[prefs]);
  useEffect(()=>{const u=new URL(location.href);u.searchParams.set('tab',tab);u.searchParams.set('year',String(prefs.year));history.replaceState(null,'',u);},[tab,prefs.year]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3500);return ()=>clearTimeout(t);},[toast]);
@@ -62,24 +71,24 @@ export default function MarketingDirection(){
  const go=(a:Alert)=>{setTab(a.target.tab as Tab);const r=data?.records.find(x=>x.id===a.target.id);if(r)setOpen({kind:r.kind,record:r});};
  const action=NEW[tab],can=data?.can;
  const match=(s:string)=>!q||s.toLowerCase().includes(q.toLowerCase());
- return <div className="md">
+ return <div className={'md'+(tab==='Dashboard'?' is-annual':'')}>
   <header className="md-head">
-   <div className="md-filters">
+   {tab!=='Dashboard'&&<div className="md-filters">
     <select aria-label="Year" value={prefs.year} onChange={e=>setPrefs(p=>({...p,year:Number(e.target.value)}))}>{years.map(y=><option key={y}>{y}</option>)}</select>
-    {tab!=='Dashboard'&&<><select aria-label="Quarter"  value={prefs.quarter} onChange={e=>setPrefs(p=>({...p,quarter:e.target.value}))}>{QUARTERS.map(x=><option key={x} value={x}>{x==='All'?'Full year':x}</option>)}</select>
-    <select aria-label="Brand" value={prefs.brand} onChange={e=>setPrefs(p=>({...p,brand:e.target.value}))}><option>All brands</option>{data?.meta.brands.map(b=><option key={b}>{b}</option>)}</select></>}
-   </div>
-   <nav className="md-tabs" aria-label="Marketing Direction">{TABS.filter(t=>t!=='Dashboard'||can?.owner).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+    <select aria-label="Quarter"  value={prefs.quarter} onChange={e=>setPrefs(p=>({...p,quarter:e.target.value}))}>{QUARTERS.map(x=><option key={x} value={x}>{x==='All'?'Full year':x}</option>)}</select>
+    <select aria-label="Brand" value={prefs.brand} onChange={e=>setPrefs(p=>({...p,brand:e.target.value}))}><option>All brands</option>{data?.meta.brands.map(b=><option key={b}>{b}</option>)}</select>
+   </div>}
+   <nav className="md-tabs" aria-label="Marketing Direction">{TABS.filter(t=>t!=='Dashboard'||annual).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{TAB_LABEL[t]||t}</button>)}</nav>
    {tab!=='Dashboard'&&<div className="md-tools">
     <label className="md-search"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search…" aria-label="Search"/></label>
     {action&&can?.edit&&<button type="button" className="md-btn is-primary" onClick={()=>setOpen({kind:action[1],seed:action[1]==='direction'?defaults:undefined})}><Plus size={16}/>{action[0]}</button>}
    </div>}
   </header>
+  {tab==='Dashboard'&&(homeError?<p className="md-error" role="alert">{homeError} <button type="button" className="md-link" onClick={()=>void loadHome()}>Try again</button></p>:!home?<p className="md-muted">Loading…</p>:annual?<Suspense fallback={<p className="md-muted">Loading…</p>}><Annual home={home} year={prefs.year} items={linkable} onYear={y=>setPrefs(p=>({...p,year:y}))} reload={loadHome}/></Suspense>:<p>The annual plan has not been shared with your account.</p>)}
   {error&&<p className="md-error" role="alert">{error}</p>}
   {!data&&!error&&<p className="md-muted">Loading…</p>}
   {data&&<>
-   {tab==='Dashboard'&&(can?.owner?<Dashboard key={prefs.year} year={prefs.year}/>:<p>This dashboard requires owner access.</p>)}
-   {tab==='Strategy'&&can?.owner&&<button className="md-btn" onClick={()=>setTab('Dashboard')}>Open {prefs.year} dashboard</button>}
+   {tab==='Strategy'&&annual&&<button className="md-btn" onClick={()=>setTab('Dashboard')}>Open the {prefs.year} annual plan</button>}
    {(tab==='Strategy'||tab==='Overview')&&<AnnualBriefs rows={tab==='Strategy'?visible:visible.filter(r=>r.status==='active')}/> }
   {tab==='Overview'&&<Overview directions={directions} pillars={pillars} dist={dist} alerts={alerts} projects={projects} milestones={of<Milestone>('milestone')} from={from} to={to} can={data.can} studioError={studio&&'error' in studio?studio.error:''} onAlert={go} onOpen={r=>setOpen({kind:r.kind,record:r})} onTab={setTab}/>}
    {tab==='Strategy'&&<Strategy list={visible} meta={data.meta} can={data.can} existing={scoped.map(d=>d.data.priority)} onOpen={(r,seed)=>setOpen({kind:'direction',record:r,seed:{...defaults,...seed}})}/>}

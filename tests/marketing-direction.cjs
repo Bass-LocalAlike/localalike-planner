@@ -66,6 +66,12 @@ const mil=await store.saveRecord('mk@example.test',staff,{kind:'milestone',data:
 await assert.rejects(store.saveRecord('mk@example.test',staff,{kind:'milestone',data:{title:'x',start:'2027-04-10',end:'2027-04-01'}}),/before the start/);
 const s=await store.saveRecord('mk@example.test',staff,{kind:'settings',data:{coverageMin:3,leadTimes:[{days:7,label:'Review'},{days:30,label:'Approve'}]}});assert.equal(s.id,'SET-GLOBAL');assert.equal((await store.readSettings()).leadTimes[0].days,30);
 assert.equal((await store.listRecords()).length,10);
+// The earlier dashboard stops taking changes for a year once that year has an annual plan; it can still be read.
+mocks['@/app/chatgpt-auth']={getChatGPTUser:async()=>({email:'boss@example.test'})};mocks['@/lib/marketing-direction/access']={directionCaps:async()=>({owner:true})};
+const old=load('app/api/marketing-direction/dashboard/route.ts'),at=(year,method='GET')=>old[method](new Request('https://office.example.test/api/marketing-direction/dashboard?rev=0&year='+year,method==='GET'?{}:{method,headers:{origin:'https://office.example.test','content-type':'application/json'},body:'{}'}));
+assert.equal((await at(2026,'POST')).status,400);
+sqlite.exec("CREATE TABLE mdw_plans (id TEXT PRIMARY KEY);INSERT INTO mdw_plans VALUES('PLAN-2026')");
+const refused=await at(2026,'POST');assert.equal(refused.status,409);assert.match((await refused.json()).error,/annual plan/);assert.equal((await at(2027,'POST')).status,400);assert.equal((await at(2026)).status,200);
 console.log('Marketing Direction checks passed');
 })().catch(e=>{console.error(e);process.exit(1);});
 const {withinPlan}=load('lib/marketing-direction/model.ts');
