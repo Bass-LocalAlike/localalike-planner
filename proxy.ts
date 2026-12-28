@@ -6,6 +6,8 @@ const PLANNER_HOST = "planner.localalike.com";
 const OFFICE_HOST = "office.localalike.com";
 const WEBSITE_HOST = "www.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
+// Where other sellers connect: the partner API, its guide and their tokens. Nothing else answers there.
+const PARTNERS_HOST = "partners.localalike.com";
 // Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
 const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
 const SITE_FILES = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.svg", "/apple-touch-icon.png"]);
@@ -70,6 +72,9 @@ export function proxy(request: NextRequest) {
   if (attackInAddress(pathname + search)) {
     return new NextResponse("Request blocked.", { status: 403, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
   }
+
+  const partnerApi = pathname.startsWith("/api/v1/") || pathname.startsWith("/api/partner-site/");
+  if (partnerApi || host === PARTNERS_HOST || pathname === "/partner-site" || pathname.startsWith("/partner-site/")) return partnerSite(request, host, pathname, partnerApi);
 
   // Search engines and bookmarks move to the main address for good. The API and our files still answer here, for
   // pages that were open before the move. A sign-in belongs to one address, so a customer who has one here keeps
@@ -183,6 +188,18 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
+/** The partner site and API: on their own address (and a local server) only, and nothing else of ours is there. */
+function partnerSite(request: NextRequest, host: string, pathname: string, api: boolean) {
+  const here = host === PARTNERS_HOST, local = LOCAL_HOSTS.has(host);
+  if ((!here && !local) || (!api && /^\/(?:api|mcp)(?:\/|$)/.test(pathname))) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
+  const refusal = api ? guardApi(request, host, pathname) : null;
+  const destination = request.nextUrl.clone(), isFile = /^\/(?:partner-assets|brand)\//.test(pathname) || pathname === "/favicon.svg" || pathname === "/apple-touch-icon.png";
+  destination.pathname = `/partner-site${pathname === "/" ? "" : pathname}`;
+  const response = refusal || (api || isFile || pathname === "/partner-site" || pathname.startsWith("/partner-site/") ? NextResponse.next() : NextResponse.rewrite(destination));
+  for (const [name, value] of Object.entries(PARTNER_SECURITY_HEADERS)) response.headers.set(name, value);
+  return response;
+}
+
 const refused = (error: string) => NextResponse.json({ error }, { status: 403, headers: { "Cache-Control": "no-store" } });
 
 /**
@@ -192,7 +209,7 @@ const refused = (error: string) => NextResponse.json({ error }, { status: 403, h
  * 2. A request that carries cookies must also repeat the token our own pages hold. Another site cannot read it.
  * Callers without cookies (Stripe, the schedulers) are not signed in to anything here; their routes check their
  * own secrets. Sign-in has its own token, the website's forms cannot send a header, and /mcp is called by tools
- * rather than pages, so those three rely on 1.
+ * rather than pages, so those three rely on 1. So do the partner site's forms; the partner API reads no cookie at all.
  */
 function guardApi(request: NextRequest, host: string, pathname: string) {
   if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return null;
@@ -203,7 +220,7 @@ function guardApi(request: NextRequest, host: string, pathname: string) {
     if (from !== host) return refused("This action can only be done from our own pages.");
   }
   if (request.headers.get("sec-fetch-site") === "cross-site") return refused("This action can only be done from our own pages.");
-  if (!request.headers.get("cookie") || pathname.startsWith("/api/auth/") || pathname.startsWith("/api/site/") || pathname === "/mcp") return null;
+  if (!request.headers.get("cookie") || pathname.startsWith("/api/auth/") || pathname.startsWith("/api/site/") || pathname.startsWith("/api/v1/") || pathname.startsWith("/api/partner-site/") || pathname === "/mcp") return null;
   if (LOCAL_HOSTS.has(host) || Date.now() < TOKEN_REQUIRED_FROM) return null;
   const token = request.cookies.get(TOKEN_COOKIE)?.value || "", sent = request.headers.get(TOKEN_HEADER) || "";
   if (token.length < 32 || sent !== token) return refused("Please reload this page, then try again.");
@@ -253,6 +270,10 @@ const SITE_PAGE_HEADERS:Record<string,string>={...BASE_HEADERS,
   "Report-To":JSON.stringify({group:"csp",max_age:10886400,endpoints:[{url:"https://www.localalike.com/api/site/csp-report"}]}),
   "Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-site","Cross-Origin-Embedder-Policy":"credentialless"};
 const SITE_SECURITY_HEADERS:Record<string,string>={...SITE_PAGE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY};
+
+// The partner site shows tokens, so it loads only our own files, sends forms only to us and Google, and is never framed.
+const PARTNER_SECURITY_HEADERS: Record<string, string> = { ...BASE_HEADERS, "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'" };
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.svg).*)"],

@@ -10,6 +10,7 @@ import { callStudio } from "@/lib/studio/server";
 import { bookableTrips, currentPayLink, notPayable, payLink, recordOrder, PAY_PATH } from "@/lib/website/pay-links";
 import { WEBSITE_ORIGIN } from "@/lib/website/hosts";
 import { today } from "@/lib/website/requests";
+import { partnerSources } from "@/lib/partner-api/holds";
 import { mayCreateProjects, projectForOrder } from "@/lib/projects/trip-auto";
 
 const headers = { "Cache-Control": "no-store" };
@@ -36,12 +37,12 @@ export async function GET(req: Request) {
     if(query.has("travellers")) return NextResponse.json({travellers:await readTravellers(query.get("travellers")||"")},{headers});
     // The trips a booking can be recorded for, with today's options and prices.
     if(query.has("trips")) return NextResponse.json({trips:await bookableTrips()},{headers});
-    const linked=async(orders:Order[])=>{const links=pipeline.view?await orderLinks(orders.map(o=>o.id)):{};return orders.map(o=>({...o,booking:links[o.id]}))};
+    const linked=async(orders:Order[])=>{const ids=orders.map(o=>o.id),[links,partners]=await Promise.all([pipeline.view?orderLinks(ids):{} as Record<string,string>,partnerSources(ids)]);return orders.map(o=>({...o,booking:links[o.id],partner:partners[o.id]}))};
     if(id){
       const [order]=await linked(await listOrders(1,id));
       if(!order) throw new ContentError("This booking was not found.",404);
       // An unpaid booking shows its open payment link, so the same QR code can be shown again.
-      const link=notPayable(order,today())?null:await currentPayLink(order.id);
+      const link=notPayable(order,today())||order.partner?.kind==="contract"?null:await currentPayLink(order.id);
       return NextResponse.json({order,payLink:link&&payLinkView(link)},{headers});
     }
     const list=await pageOrders({filter:query.get("filter")||"all",q:query.get("q")||"",page:Number(query.get("page"))||0});

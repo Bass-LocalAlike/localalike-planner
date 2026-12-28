@@ -1,5 +1,6 @@
 import { catalogue, saveProgramme } from "./program-partners";
 import { Contracts } from "./contracts";
+import { ApiAccess } from "./api-access";
 import { partnerDB, revoke } from "@/lib/promotions/agreements";
 import "./directory.css";
 import { Directory } from "./directory";
@@ -94,10 +95,13 @@ export default async function Partners({
     saved?: string;
     error?: string;
     program?: string;
+    tab?: string;
+    partner?: string;
+    errors?: string;
   }>;
 }) {
   const a = await access();
-  const { org, view, saved, program, error } = await searchParams,
+  const { org, view, saved, program, error, tab, partner, errors } = await searchParams,
     affiliates = view === "affiliates";
   const options = view === "access" ? await catalog() : null,
     allowed = options ? await rules() : null;
@@ -134,27 +138,29 @@ export default async function Partners({
           aria-label="Partner management"
           className="flex flex-wrap gap-1 rounded-xl border bg-muted p-1 text-sm font-medium"
         >
-          {["Resellers", "Affiliates", "Program access", "Rate agreements"].map(
+          {["Resellers", "Affiliates", "Program access", "Rate agreements", "API"].map(
             (label, i) => (
               <Link
                 prefetch={false}
                 scroll={false}
                 key={label}
                 aria-current={
-                  (view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
+                  (view === "api" ? 4 : view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
                   i
                     ? "page"
                     : undefined
                 }
                 className={
                   "rounded-lg px-3 py-2 " +
-                  ((view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
+                  ((view === "api" ? 4 : view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
                   i
                     ? "bg-background text-foreground shadow-sm"
                     : "bg-muted")
                 }
                 href={
-                  i === 3
+                  i === 4
+                    ? "/programs/partners?view=api"
+                    : i === 3
                     ? "/programs/partners?view=rates"
                     : i === 2
                       ? "/programs/partners?view=access"
@@ -168,7 +174,16 @@ export default async function Partners({
             ),
           )}
         </nav>
-        {view === "rates" ? (
+        {view === "api" ? (
+          <ApiAccess
+            tab={tab}
+            partner={partner}
+            errors={errors}
+            resellers={grants
+              .filter((g) => g.expires >= dateTH())
+              .map((g) => ({ email: g.email, name: g.organization || g.name || g.email }))}
+          />
+        ) : view === "rates" ? (
           <Contracts
             org={org}
             people={grants.filter((g) => g.expires >= dateTH())}

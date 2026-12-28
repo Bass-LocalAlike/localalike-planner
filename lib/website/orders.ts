@@ -6,7 +6,9 @@ import { ensureAttributionColumn, readAttribution, storeAttribution, type Attrib
 
 // Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
 // staff can change the handling state and their note, never the amount or payment state.
-export const PAYMENT_STATES = ["pending", "paid", "failed", "expired", "review"] as const;
+// "contract": a partner with an approved contract confirmed it and pays later (lib/partner-api). It holds its seats like
+// a paid booking, but no money has been received: every total of money received must leave it out.
+export const PAYMENT_STATES = ["pending", "paid", "failed", "expired", "review", "contract"] as const;
 export const HANDLING_STATES = ["new", "contacted", "confirmed", "cancelled"] as const;
 export type PaymentState = (typeof PAYMENT_STATES)[number];
 export type HandlingState = (typeof HANDLING_STATES)[number];
@@ -56,20 +58,32 @@ export class SeatsFull extends ContentError {
 }
 /**
  * With `seatsMax`, the booking is stored only if it still fits: seats are counted as lib/projects/trip-links-model.ts
- * seatsFor counts them (paid, in review, or checkout open; never cancelled), inside the same statement as the insert.
+ * seatsFor counts them (paid, in review, on a partner contract, or checkout open; never cancelled), inside the same statement as the insert.
  */
-const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending')";
+const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending','contract')";
 export async function fitsDay(slug:string,date:string,quantity:number,cap?:number){
   if(!cap)return true;
   const used=await (await database()).prepare("SELECT ("+held+") AS used").bind(slug,date).first<{used:number}>();
   return Number(used?.used)+quantity<=cap;
 }
-export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null, staff = false) {
+/** What a partner booking adds: a condition checked inside the insert, and rows stored with it or not at all. */
+export type OrderExtra = { guard: { sql: string; args: unknown[] }; also: (db: Awaited<ReturnType<typeof database>>) => D1PreparedStatement[] };
+export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null, staff = false, extra: OrderExtra | null = null) {
   const db = await database(), at = new Date().toISOString();
-  const recent = staff ? null : await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
+  // Partners have their own cap on open holds, so theirs neither meet this limit nor use it up for the website's visitors.
+  const recent = staff || extra ? null : await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>? AND coalesce(attribution,'') NOT LIKE '{\"source\":\"partner-api\"%'").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
   if ((recent?.total || 0) >= RECENT_LIMIT) throw new ContentError("Too many bookings are being started right now. Please try again in a few minutes.", 429);
   const values = [id, at, at, trip.slug, trip.title, quote.optionLabel, quote.travelDate, quote.quantity, quote.unitAmount, quote.amount, quote.currency, customer.name, customer.email, customer.phone, customer.note, storeAttribution(attribution)];
   const insert = "INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,attribution) ";
+  if (extra) {
+    const seats = seatsMax === null ? "" : ` AND (${held}) + ? <= ?`;
+    const [stored] = await db.batch([
+      db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${extra.guard.sql})${seats}`).bind(...values, ...extra.guard.args, ...(seatsMax === null ? [] : [trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax])),
+      ...extra.also(db),
+    ]);
+    if (!stored.meta.changes) throw new SeatsFull();
+    return;
+  }
   if (seatsMax === null) {
     await db.prepare(insert + "VALUES (?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...values).run();
     return;
@@ -98,10 +112,10 @@ export async function markCheckoutFailed(id: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET payment='failed',updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(new Date().toISOString(), id).run();
 }
-/** The customer cancelled before paying. Changes nothing once a payment has arrived. */
-export async function cancelUnpaid(id: string) {
+/** The customer, or the partner who made it, cancelled before paying. Changes nothing once a payment has arrived. */
+export async function cancelUnpaid(id: string, by = "Customer") {
   const db = await database();
-  const result = await db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled',handled_by='Customer',updated_at=?,revision=revision+1 WHERE id=? AND payment IN ('pending','failed','expired')").bind(new Date().toISOString(), id).run();
+  const result = await db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled',handled_by=?,updated_at=?,revision=revision+1 WHERE id=? AND payment IN ('pending','failed','expired')").bind(by, new Date().toISOString(), id).run();
   // Points and a coupon it held go back to the customer.
   if (result.meta.changes) await releaseBooking(id).catch(() => undefined);
   return !!result.meta.changes;
@@ -137,6 +151,7 @@ export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentSta
     if (event.outcome === "paid" && row.stripe_session === event.session) await openForPayer(row.id, event.session);
     return row.payment as PaymentState;
   }
+  if (row.payment === "contract") return "contract"; // it never had a payment page
   const at = new Date().toISOString();
   if (event.outcome !== "paid") {
     if (row.stripe_session && row.stripe_session !== event.session) return row.payment as PaymentState;
@@ -162,7 +177,7 @@ export async function setExtrasNote(id: string, note: string) {
   await (await database()).prepare("UPDATE website_orders SET customer_note=? WHERE id=? AND (customer_note='' OR customer_note LIKE 'Extra services: %')").bind(note, id).run();
 }
 
-const SETTLED = "payment IN ('paid','review')", ORDER_FILTERS: Record<string, string> = { open: `${SETTLED} AND handling IN ('new','contacted')`, paid: SETTLED, all: "1=1" };
+const SETTLED = "payment IN ('paid','review')", ORDER_FILTERS: Record<string, string> = { open: `payment IN ('paid','review','contract') AND handling IN ('new','contacted')`, paid: SETTLED, partner: `attribution LIKE '{"source":"partner-api"%'`, all: "1=1" };
 /** One page of bookings, newest first, filtered and counted in the database. */
 export async function pageOrders(query: { filter?: string; q?: string; page?: number }): Promise<{ orders: Order[]; total: number; page: number }> {
   const db = await database(), search = (query.q || "").trim().toLowerCase().slice(0, 120), filter = Object.hasOwn(ORDER_FILTERS, query.filter || "") ? query.filter! : "all";

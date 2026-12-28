@@ -30,9 +30,11 @@ export function flowOf(order: Pick<DeliveryOrder, "source_kind" | "trip_slug">, 
   if (types[order.trip_slug] === "join") return "join";
   return ["private", "corporate"].includes(order.trip_slug) || types[order.trip_slug] === "private" ? "private" : "standard";
 }
-const live = (o: DeliveryOrder) => o.handling !== "cancelled" && (o.payment === "paid" || o.payment === "review");
+const live = (o: DeliveryOrder) => o.handling !== "cancelled" && ["paid", "review", "contract"].includes(o.payment);
+/** Money received for a booking. A partner's contract booking travels like any other, but nothing has been paid yet. */
+const received = (o: DeliveryOrder) => (o.payment === "contract" ? 0 : o.amount);
 
-/** Every paid trip, one row per departure: a join tour's or standard trip's date, or one private tour. */
+/** Every paid or partner-contract trip, one row per departure: a join tour's or standard trip's date, or one private tour. */
 export function buildTrips(input: { orders: DeliveryOrder[]; links: DeliveryLink[]; departures: DeliveryDeparture[]; types: Record<string, string>; today: string }): DeliveryTrip[] {
   const { links, departures, types, today } = input, groups = new Map<string, { flow: Flow; orders: DeliveryOrder[] }>();
   for (const o of input.orders.filter(live)) {
@@ -46,7 +48,7 @@ export function buildTrips(input: { orders: DeliveryOrder[]; links: DeliveryLink
     const first = orders[0], date = first.travel_date, sources = new Set(orders.flatMap((o) => [o.id, o.request_id].filter(Boolean)));
     const link = flow === "join" ? links.find((l) => l.type === "join" && l.trip_slug === first.trip_slug && l.travel_date === date) : links.find((l) => l.request_id && sources.has(l.request_id));
     const departure = link ? departures.find((d) => d.project_id === link.project_id) : undefined;
-    const bookings = orders.map((o) => ({ id: o.id, customer: o.customer_name || "Name not given yet", people: o.quantity, confirmed: o.handling === "confirmed", check: o.payment === "review", owner: ownerName(o.owner), amount: o.amount }));
+    const bookings = orders.map((o) => ({ id: o.id, customer: o.customer_name || "Name not given yet", people: o.quantity, confirmed: o.handling === "confirmed", check: o.payment === "review", owner: ownerName(o.owner), amount: received(o) }));
     const toConfirm = bookings.filter((b) => !b.confirmed).length, toCheck = bookings.filter((b) => b.check).length, untaken = orders.filter((o) => !o.owner).length;
     let stage: TripStage, next: string;
     if (departure?.go_status === "no_go") [stage, next] = ["confirm", "This date was called off. Move or refund every traveller, then tell them."];
@@ -62,7 +64,7 @@ export function buildTrips(input: { orders: DeliveryOrder[]; links: DeliveryLink
     else [stage, next] = ["ready", "Confirmed. Book the guide, transport and suppliers in the Project's tasks."];
     trips.push({
       key, flow, ...(flow === "standard" && !first.source_kind && !types[first.trip_slug] ? { unconfirmed: true } : {}), slug: first.trip_slug, title: first.trip_title, date, people: orders.reduce((n, o) => n + o.quantity, 0),
-      amount: orders.reduce((n, o) => n + o.amount, 0), currency: first.currency, bookings,
+      amount: orders.reduce((n, o) => n + received(o), 0), currency: first.currency, bookings,
       owners: [...new Set(bookings.map((b) => b.owner).filter(Boolean))], projectId: link?.project_id || "", seatsMax: departure?.seats_max ?? null, stage, next,
     });
   }

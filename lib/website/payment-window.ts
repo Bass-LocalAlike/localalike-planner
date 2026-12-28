@@ -8,6 +8,7 @@ import { requests } from "./requests";
 import { releaseBooking } from "../promotions/store";
 import { keyForSession } from "./payment-keys";
 import { closeCheckoutSession } from "./stripe";
+import { partnerHold } from "../partner-api/holds";
 
 export const PAY_MINUTES = 10;
 /** True once a website booking made at `createdAt` may no longer be paid. */
@@ -29,6 +30,8 @@ export async function cancelLate(id: string) {
  * When that cannot be read the answer is "yes": a booking is never cancelled on a guess. */
 export async function staffLinked(id: string) {
   try {
+    // A partner's booking also gets a payment link, but it was made on its own and keeps the 10 minutes.
+    if (await partnerHold(id)) return false;
     const db = await travellerDatabase();
     const table = await db.prepare("SELECT 1 AS yes FROM sqlite_master WHERE type='table' AND name='website_pay_links'").first<{ yes: number }>();
     if (!table) return false;
@@ -58,6 +61,8 @@ export async function closeLateBookings(now = Date.now(), close = closeCheckoutS
   const out: SweepResult = { cancelled: [], paid: [], retry: [] };
   for (const row of rows.results || []) {
     if (!(await timedBooking(row.id))) continue;
+    // A partner with a contract may have asked for a longer hold (lib/partner-api/bookings.ts).
+    if (((await partnerHold(row.id))?.expires ?? 0) > now) continue;
     if (row.stripe_session) {
       const state = await close(row.stripe_session, await keyFor(row.stripe_session));
       if (state === "paid") { out.paid.push(row.id); continue; }

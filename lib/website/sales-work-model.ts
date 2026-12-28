@@ -21,12 +21,12 @@ export function salesWorkItems(area: SalesArea, journey: Journey, orders: Journe
       } satisfies WorkItem;
     });
   return orders
-    .filter((o) => o.payment === "paid" || o.payment === "review")
+    .filter((o) => ["paid", "review", "contract"].includes(o.payment))
     .map((o) => {
       const date = day(o.travel_date), email = o.owner.includes("@") ? o.owner : "";
       return {
         key: `sales-master:TOUR OPERATIONS:${o.id}`, kind: "sales-master.tour", label: "Tour operation", department: area === "projects" ? "projects" : "operations",
-        title: o.trip_title || o.id, status: o.handling === "cancelled" ? "Cancelled" : date && date < today ? "Completed" : o.payment === "review" ? "Paid · in review" : "Paid",
+        title: o.trip_title || o.id, status: o.handling === "cancelled" ? "Cancelled" : date && date < today ? "Completed" : o.payment === "contract" ? "Partner contract · not paid yet" : o.payment === "review" ? "Paid · in review" : "Paid",
         owner: email ? email.split("@")[0] : "", ownerEmail: email || undefined, start: date, end: date,
         source: { system: SYSTEM, table: "TOUR OPERATIONS", id: o.id, href: "/bookings?order=" + encodeURIComponent(o.id) },
       } satisfies WorkItem;

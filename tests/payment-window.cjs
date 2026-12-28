@@ -78,7 +78,10 @@ function resolve(target) {
   const src = (f) => fs.readFileSync(f, "utf8");
   assert.match(src("lib/website/checkout.ts"), /createCheckoutSession\(\{ note: PAY_WINDOW_NOTE,/);
   assert.match(src("lib/website/repay.ts"), /createCheckoutSession\(\{ note: timed \? PAY_WINDOW_NOTE : undefined,/);
-  for (const f of ["lib/website/pay-links.ts", "app/api/site/requests/route.ts"]) assert.doesNotMatch(src(f), /PAY_WINDOW_NOTE/, f + ": staff links and confirmed requests are not timed");
+  assert.doesNotMatch(src("app/api/site/requests/route.ts"), /PAY_WINDOW_NOTE/, "confirmed requests are not timed");
+  // A link staff sent is not timed either. Only a booking a partner made through the API says so on its payment page.
+  assert.equal(src("lib/website/pay-links.ts").match(/PAY_WINDOW_NOTE/g).length, 2);
+  assert.match(src("lib/website/pay-links.ts"), /createCheckoutSession\(\{ \.\.\.\(partner \? \{ note: PAY_WINDOW_NOTE \} : \{\}\),/);
   // Paying again after the window is refused, and closes and cancels the booking first.
   assert.match(src("lib/website/repay.ts"), /const timed = await timedBooking\(order\.id\);\s*if \(timed && payWindowOver\(order\.createdAt\)\) \{[\s\S]{0,260}cancelLate\(order\.id\)[\s\S]{0,40}return "pay-closed"/);
 
