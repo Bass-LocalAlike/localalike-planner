@@ -3,8 +3,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const sqlite=new DatabaseSync(':memory:');let serial=Promise.resolve();
 const stmt=(query,values=[])=>({bind(...v){return stmt(query,v);},async first(){return sqlite.prepare(query).get(...values)||null;},async all(){return {results:sqlite.prepare(query).all(...values)};},async run(){const r=sqlite.prepare(query);if(/^\s*select/i.test(query)){r.all(...values);return {meta:{changes:0}};}return {meta:{changes:Number(r.run(...values).changes)}};}});
 const db={prepare:q=>stmt(q),batch(list){const job=serial.then(async()=>{sqlite.exec('BEGIN');try{const out=[];for(const s of list)out.push(await s.run());sqlite.exec('COMMIT');return out;}catch(e){sqlite.exec('ROLLBACK');throw e;}});serial=job.catch(()=>{});return job;}};
-const mocks={'cloudflare:workers':{env:{DB:db}}},cache=new Map();
-function load(file){file=path.resolve(file);if(file.endsWith(path.join('lib','access.ts')))return {OWNER_EMAIL:'bass@localalike.com'};if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);new Function('require','module','exports',ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}))(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts'):n.startsWith('.')?load(path.resolve(path.dirname(file),n+'.ts')):require(n),m,m.exports);return m.exports;}
+// Staff access for the Back Office API checks near the end: who is signed in, their page levels, and who has an account.
+let signedIn='',pages={};const members=new Set(['ops.owner@example.test']);
+const accessStub={OWNER_EMAIL:'bass@localalike.com',isAdmin:async()=>false,getRole:async e=>members.has(e)?'custom':null,pageAccess:async(e,key)=>({view:['read','edit'].includes(pages[key]),edit:pages[key]==='edit'})};
+const mocks={'cloudflare:workers':{env:{DB:db}},'server-only':{},'next/server':{NextResponse:{json:(body,init)=>({status:init?.status||200,body})}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>signedIn?{email:signedIn}:null}},cache=new Map();
+function load(file){file=path.resolve(file);if(file.endsWith(path.join('lib','access.ts')))return accessStub;if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);new Function('require','module','exports',ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}))(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts'):n.startsWith('.')?load(path.resolve(path.dirname(file),n+'.ts')):require(n),m,m.exports);return m.exports;}
 (async()=>{const model=load('lib/surveys/model.ts'),store=load('lib/surveys/store.ts');let k=0;const key=()=>'test-client-key-'+String(++k).padStart(6,'0');
 const today=model.bangkokDate(),plus=d=>new Date(Date.parse(today+'T00:00:00Z')+d*86400000).toISOString().slice(0,10);
 
@@ -92,6 +95,29 @@ assert.equal(tpl.current,2);assert.equal(tpl.versions.length,2);assert.equal(tpl
 assert.throws(()=>model.cleanQuestions([{id:'overall',type:'short',text:{en:'x'}}]).find(q=>q.id==='overall').type!=='emoji5'||(()=>{throw Error('protected');})(),/protected/);
 assert.equal(rows.every(x=>x.version===1),true,'existing responses keep the version they answered');
 const copy=await store.saveTemplate('mkt@example.test',{duplicateOf:'tpl-standard',expectedRevision:0});assert.match(copy.name,/copy/);
+// Back Office API: changing a feedback case needs edit access for the case's side; review moderation needs Marketing edit.
+{const api=load('app/api/surveys/route.ts'),caps=load('lib/surveys/access.ts'),origin='https://office.example.test',post=b=>api.POST(new Request(origin+'/api/surveys',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(b)}));
+ assert.equal(caps.canEditCase({editMarketing:false,editOperations:true,editSales:false},'operations'),true);assert.equal(caps.canEditCase({editMarketing:false,editOperations:true,editSales:false},'sales'),false);
+ assert.equal(caps.canEditCase({editMarketing:false,editOperations:false,editSales:true},'local-aroi'),true);assert.equal(caps.canEditCase({editMarketing:false,editOperations:true,editSales:true},'marketing'),false);assert.equal(caps.canEditCase({editMarketing:true,editOperations:false,editSales:false},'executive'),true);
+ let c=(await store.listCases())[0];c=await store.updateCase('admin@example.test',{id:c.id,expectedRevision:c.revision,department:'operations',status:'assigned'});
+ const change=(more={})=>post({action:'update-case',change:{id:c.id,expectedRevision:c.revision,...more}});
+ assert.equal((await change({status:'in-progress'})).status,401);
+ signedIn='ops.viewer@example.test';pages={'operations.bookings':'read'};
+ assert.equal((await change({status:'in-progress'})).status,403,'view access cannot change a case');assert.equal((await post({action:'case-request',id:c.id})).status,403,'view access cannot send a department request');
+ pages={'sales.pipeline':'edit'};assert.equal((await change({status:'in-progress'})).status,404,'Sales does not reach an Operations case');
+ pages={'marketing.performance':'read','sales.pipeline':'edit'};assert.equal((await change({status:'in-progress'})).status,403,'seeing every case does not make another side editable');
+ pages={'operations.bookings':'edit'};
+ assert.equal((await change({department:'sales'})).status,403,'only Marketing editors re-route');
+ assert.equal((await change({owner:'stranger@example.test'})).status,400,'the owner must have an account');
+ let r=await change({status:'in-progress',owner:' Ops.Owner@example.test ',requestId:'REQ-FORGED'});assert.equal(r.status,200);assert.equal(r.body.case.owner,'ops.owner@example.test');assert.equal(r.body.case.requestId,'','a request is never linked from the caller\'s own value');c=r.body.case;
+ r=await change({owner:''});assert.equal(r.status,200,'the owner can be cleared');c=r.body.case;
+ c=await store.updateCase('admin@example.test',{id:c.id,expectedRevision:c.revision,department:'local-alot'});
+ assert.equal((await change({priority:'high'})).status,404);pages={'sales.pipeline':'read'};assert.equal((await change({priority:'high'})).status,403,'Sales view cannot change a Sales case');
+ pages={'sales.pipeline':'edit'};r=await change({priority:'high'});assert.equal(r.status,200,'Sales editors change Sales-side cases');assert.equal(r.body.case.priority,'high');
+ const review=(await store.listReviews())[0],organise={action:'review',decision:{action:'organise',id:review.id,expectedRevision:review.revision,placements:['trip']}};
+ pages={'marketing.performance':'read'};assert.equal((await post(organise)).status,403,'Marketing view cannot moderate reviews');
+ pages={'marketing.performance':'edit'};assert.notEqual((await post(organise)).status,403,'Marketing editors still can');
+ signedIn='';}
 // Customer page and website component: no private data, escaped text, only what publicReviews returns.
 const page=load('lib/surveys/page.ts'),html=load('lib/surveys/reviews-html.ts');
 const hiddenPage=page.surveyPage({mode:'shared',token:'a'.repeat(40),lang:'en',tripTitle:'<b>Trip</b>',community:'',startDate:'2027-02-15',state:'hidden',opensOn:'2027-02-15',questions:[],publicReviews:false,base:'/site'});

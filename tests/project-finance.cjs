@@ -32,8 +32,8 @@ const ready=(async()=>{const store=load('lib/company/store.ts'),api=load('app/ap
  direct={details:'view',budget:'hide',finance:'view'};seen=await get();
  assert.deepEqual([seen.expenses,seen.budgets,seen.payments,seen.credits],[[],[],[],[]]);assert.equal(seen.summary.actualExpensesSatang,null);assert.equal(seen.summary.totalPaymentsSatang,null);assert.equal(seen.summary.revenueReceivedSatang,50000);
  assert.ok(!/Synthetic supplier|payment-proof/.test(JSON.stringify(seen)),'no supplier or payment evidence');
- assert.ok(seen.events.every(e=>e.action==='revenue'));
- direct={details:'view',budget:'view',finance:'hide'};seen=await get();assert.ok(seen.expenses.length&&seen.payments.length);assert.deepEqual(seen.revenueSources,[]);
+ assert.ok(seen.events.every(e=>e.action==='revenue'));assert.deepEqual(seen.revenueLinks.map(l=>l.source),['order:LA-OURS']);
+ direct={details:'view',budget:'view',finance:'hide'};seen=await get();assert.ok(seen.expenses.length&&seen.payments.length);assert.deepEqual(seen.revenueSources,[]);assert.deepEqual(seen.revenueLinks,[],'linked receipts need Financial records: View');assert.ok(!JSON.stringify(seen).includes('LA-OURS'));
  direct=null;admin=true;receipts=[];}
  console.log('PASS project Finance: existing expense/budget authority, exact decimal quantities/tax, approval/CSRF/project gates, partial advance clearing, returns, installments, withholding remittance, credit/refund cash versus cost, immutable paid facts, exact replay, stale rejection and atomic head/claim rollback. Synthetic SQLite only.');
  return {api,sql,db,model,money,ledger,setAuthority(value){admin=value.admin??true;edit=value.edit??true;view=value.view??true;projectAllowed=value.projectAllowed??true;}};

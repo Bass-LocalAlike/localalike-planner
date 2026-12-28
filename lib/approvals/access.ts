@@ -1,5 +1,6 @@
 import 'server-only';
-import { isAdmin, directProjects, ownedProjects, pageAccess } from '@/lib/access';
+import { isAdmin, directProjects, getProjectScope, ownedProjects, pageAccess } from '@/lib/access';
+import { allowsProject } from '@/lib/project-access-policy';
 import { projectGrant } from '@/lib/projects/function-access-store';
 import { canChange, canSee } from '@/lib/projects/function-access';
 import { contentProjectId } from '@/lib/studio/project-scope';
@@ -23,7 +24,8 @@ export async function recordAccess(email: string, data: Dataset, type: Approval[
   const staffView = type === 'Content'
     ? (await pageAccess(email, 'marketing.content_studio')).view
     : (await pageAccess(email, 'workspace.projects')).view || (await pageAccess(email, 'marketing.projects')).view;
-  if (staffView) return { view: true, manage: tasks.edit || (type === 'Project' && (await pageAccess(email, 'workspace.projects')).edit), project, scoped: false };
+  // An account limited to selected projects keeps the Projects page, so the staff rule covers it only inside those projects.
+  if (staffView && allowsProject(await getProjectScope(email), project)) return { view: true, manage: tasks.edit || (type === 'Project' && (await pageAccess(email, 'workspace.projects')).edit), project, scoped: false };
   if (project && (await ownedProjects(email)).includes(project)) return { view: true, manage: true, project, scoped: true };
   if (project && (await directProjects(email)).includes(project)) {
     const grant = await projectGrant(email, project).catch(() => null);
