@@ -14,8 +14,9 @@ const photo = (src: string, width = 750, cls = "", sizes?: string) => `<img load
 const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
 const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
 
-/** Until home.js lays the hero photographs out as a ring, they wait unseen, so they do not jump from a row into the ring. If the script never comes, they show as a row after four seconds. */
-const RING_WAIT = `(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-height: 559px), (max-width: 760px), (pointer: coarse) and (max-width: 960px)").matches)return;d.classList.add("ring-wait");setTimeout(function(){d.classList.remove("ring-wait")},4000)})()`;
+/** The only script written into a page: proxy.ts allows it by its fingerprint, so a change here needs a new one there (tests/csp-reporting.mjs prints it).
+ * Until home.js lays the hero photographs out as a ring, they wait unseen, so they do not jump from a row into the ring. If the script never comes, they show as a row after four seconds. */
+export const RING_WAIT = `(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-height: 559px), (max-width: 760px), (pointer: coarse) and (max-width: 960px)").matches)return;d.classList.add("ring-wait");setTimeout(function(){d.classList.remove("ring-wait")},4000)})()`;
 /** Arrows beside a sideways row, shown by home.js only while there is more to see that way. */
 const railArrows = () => `<button type="button" class="hp-go is-back" aria-label="Previous" hidden>${icon("arrow")}</button><button type="button" class="hp-go" aria-label="Next" hidden>${icon("arrow")}</button>`;
 

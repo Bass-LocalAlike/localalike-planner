@@ -1,8 +1,12 @@
-// The website reports policy violations, watches a stricter policy without enforcing it, and the language cookie is
+// The website reports policy violations, refuses scripts written into its pages, and the language cookie is
 // set by the server as HttpOnly.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SITE_CONTENT_SECURITY_POLICY, SITE_REPORT_ONLY_POLICY } from "../proxy.ts";
+import { createHash } from "node:crypto";
+import { SITE_CONTENT_SECURITY_POLICY } from "../proxy.ts";
+import { RING_WAIT } from "../lib/website/home-page.ts";
+import { seedSite } from "../lib/website/model.ts";
+import { renderSite } from "../lib/website/render.ts";
 import { POST as report } from "../app/api/site/csp-report/route.ts";
 import { POST as lang } from "../app/api/site/lang/route.ts";
 
@@ -10,15 +14,24 @@ assert.match(SITE_CONTENT_SECURITY_POLICY, /report-uri \/api\/site\/csp-report; 
 assert.match(SITE_CONTENT_SECURITY_POLICY, /media-src 'self' blob:;/);
 assert.match(SITE_CONTENT_SECURITY_POLICY, /connect-src 'self' https:\/\/images\.squarespace-cdn\.com https:\/\/res\.cloudinary\.com;/);
 assert.doesNotMatch(SITE_CONTENT_SECURITY_POLICY, /connect-src[^;]* https:;|media-src[^;]* https:;/);
-assert.match(SITE_REPORT_ONLY_POLICY, /script-src 'self'; script-src-attr 'none';/);
-assert.doesNotMatch(SITE_REPORT_ONLY_POLICY, /script-src 'self' 'unsafe-inline'/);
-assert.doesNotMatch(SITE_REPORT_ONLY_POLICY, /report-uri/);
-assert.doesNotMatch(SITE_REPORT_ONLY_POLICY, /upgrade-insecure-requests/, "ignored (with a console error) in report-only");
+const allowed = "sha256-" + createHash("sha256").update(RING_WAIT).digest("base64");
+assert.ok(SITE_CONTENT_SECURITY_POLICY.includes(`script-src 'self' '${allowed}'; script-src-attr 'none';`), "proxy.ts needs " + allowed);
+assert.doesNotMatch(SITE_CONTENT_SECURITY_POLICY, /script-src[^;]*unsafe/);
 assert.match(SITE_CONTENT_SECURITY_POLICY, /upgrade-insecure-requests/);
-assert.match(SITE_REPORT_ONLY_POLICY, /report-to csp$/);
 const proxy = readFileSync("proxy.ts", "utf8");
 assert.match(proxy, /"Reporting-Endpoints":'csp="\/api\/site\/csp-report"'/);
 assert.match(proxy, /"Report-To":JSON\.stringify\(\{group:"csp"/);
+
+// No page carries a script or event handler of its own, apart from the one allowed above and search-engine data.
+const site = seedSite(), ctx = { site, origin: "https://www.localalike.com", base: "", lang: "en", thai: false, today: "2026-12-28", indexable: true };
+const paths = [[], ["trips"], ["map"], ["contact"], ["stories"], ["attractions"], ["no-such-page"], ...site.pages.map((p) => [p.slug]), ...site.trips.map((t) => ["trips", "p", t.slug]), ...site.posts.slice(0, 20).map((p) => ["update", p.slug])];
+for (const path of paths) {
+  const { html } = renderSite(ctx, path, new URLSearchParams());
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) assert.ok(/\bsrc=/.test(attrs) || /application\/ld\+json/.test(attrs) || body === RING_WAIT, "inline script on /" + path.join("/"));
+  assert.doesNotMatch(html.replace(/<script\b[\s\S]*?<\/script>/g, ""), /<[^>"]*(?:"[^"]*"[^>"]*)*\son[a-z]+=/, "inline handler on /" + path.join("/"));
+}
+for (const file of ["render", "member", "member-page", "traveller-form", "home-page", "sections", "requests", "my-trips", "pay-page"]) assert.doesNotMatch(readFileSync(`lib/website/${file}.ts`, "utf8").replace("<script>${RING_WAIT}", ""), /<script>|\son(?:click|load|focus|error|change|submit)=/, file);
+assert.doesNotMatch(readFileSync("lib/surveys/reviews-html.ts", "utf8"), /<script/);
 
 // Reports in both browser formats are accepted and answered 204; junk is ignored the same way.
 const post = (body, type = "application/csp-report") => report(new Request("https://www.localalike.com/api/site/csp-report", { method: "POST", headers: { "content-type": type }, body }));
@@ -41,4 +54,4 @@ assert.equal((await ask("thx")).status, 400);
 assert.equal((await ask("t%3Bh")).status, 400);
 const js = readFileSync("public/site-assets/language.js", "utf8");
 assert.doesNotMatch(js, /document\.cookie/, "page scripts never write or read the language cookie");
-console.log("PASS CSP reporting: report-uri/report-to, stricter report-only policy, narrowed media and connect sources; reports accepted without query strings; la_site_lang set by the server, HttpOnly and Secure, own pages only.");
+console.log("PASS CSP reporting: report-uri/report-to, no inline scripts or handlers on any page, narrowed media and connect sources; reports accepted without query strings; la_site_lang set by the server, HttpOnly and Secure, own pages only.");

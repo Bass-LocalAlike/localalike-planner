@@ -225,32 +225,33 @@
     box.prepend(row); box.classList.add("has-tabs"); show();
   });
 
-  /* ---------- Partners and awards: always moving, and free to swipe ---------- */
+  /* ---------- Partners, awards and reviews: always moving ---------- */
+  // Nothing stops these rows: not a resting mouse, a click, a drag, the keyboard or the reduced-motion setting (asked for on
+  // 28 Dec). A drag, a swipe or a sideways wheel only pushes the row along; it keeps flowing meanwhile and afterwards.
   const strips = $$(".hp [data-way]").map((ul) => {
-    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0 };
-    s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? ul.children[each].offsetLeft - ul.children[0].offsetLeft : ul.scrollWidth + gap; };
-    s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
-    const hold = (ms) => { s.rest = performance.now() + ms; };
-    // A mouse resting on the row never stops it; a swipe, a drag or the keyboard does.
-    ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(400), { passive: true }); ul.addEventListener("touchcancel", () => hold(400), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
-    // A click or a tap on a logo must not park the row; only someone tabbing through it with the keyboard holds it still.
-    ul.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold(1e7); }); ul.addEventListener("focusout", () => { if (s.rest - performance.now() > 5000) hold(600); });
-    // Drag with a mouse as well; a drag is not a click on the logo under it.
+    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, put: 0, seen: false, loop: 0 };
+    s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? Math.abs(ul.children[each].offsetLeft - ul.children[0].offsetLeft) : ul.scrollWidth + gap; };
+    s.rtl = getComputedStyle(ul).direction === "rtl" ? -1 : 1;
+    s.show = () => { s.at = ((s.at % s.loop) + s.loop) % s.loop; ul.scrollLeft = s.at * s.rtl; s.put = ul.scrollLeft; };
+    s.size(); s.show();
+    // Drag with a mouse or a finger; a drag is not a click on the logo under it. Up and down still scrolls the page.
     let from = null, moved = 0;
-    ul.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && !e.button) { from = { x: e.clientX, left: ul.scrollLeft }; moved = 0; } });
-    addEventListener("pointermove", (e) => { if (!from) return; moved = Math.max(moved, Math.abs(e.clientX - from.x)); ul.scrollLeft = from.left - (e.clientX - from.x); hold(1200); });
-    addEventListener("pointerup", () => { if (from) hold(moved > 6 ? 400 : 0); from = null; });
+    ul.addEventListener("pointerdown", (e) => { moved = 0; if (e.isPrimary && !e.button) from = { id: e.pointerId, x: e.clientX }; });
+    addEventListener("pointermove", (e) => { if (!from || e.pointerId !== from.id) return; const dx = e.clientX - from.x; from.x = e.clientX; moved += Math.abs(dx); s.at -= dx * s.rtl; });
+    const drop = (e) => { if (from && e.pointerId === from.id) from = null; };
+    addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
     ul.addEventListener("click", (e) => { if (moved > 6) { e.preventDefault(); moved = 0; } }, true);
     ul.addEventListener("dragstart", (e) => e.preventDefault());
     new IntersectionObserver(([e]) => { s.seen = e.isIntersecting; wake(); }).observe(ul);
     return s;
   });
-  const runStrips = (now, dt) => strips.forEach((s) => {
+  const runStrips = (dt) => strips.forEach((s) => {
     if (!s.seen) return;
-    if (now < s.rest) { s.at = s.ul.scrollLeft; return; }
+    // The wheel or the keyboard scrolled the row itself: carry on from there.
+    const moved = s.ul.scrollLeft - s.put;
+    if (Math.abs(moved) > 1) s.at += moved * s.rtl;
     s.at += s.way * dt * s.speed * (phone.matches ? 0.65 : 1);
-    if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
-    s.ul.scrollLeft = s.at;
+    s.show();
   });
 
   /* ---------- Sections that arrive ---------- */
@@ -471,11 +472,11 @@
   let frame = 0, last = 0, still = 0, jump = true;
   function tick(now) {
     frame = 0;
-    if (reduced.matches || document.hidden) return;
+    if (document.hidden) return;
     const dt = Math.min(50, now - (last || now)); last = now;
-    // Phones animate only the visible partner and award rows.
-    if (phone.matches) {
-      runStrips(now, dt);
+    // On phones, and with reduced motion, only the rows that flow by themselves move here.
+    if (calm.matches) {
+      runStrips(dt);
       wake();
       return;
     }
@@ -483,11 +484,11 @@
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
     jump = false;
     let alive = strips.some((s) => s.seen);
-    if (!calm.matches) runStrips(now, dt);
+    runStrips(dt);
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
   }
-  function wake() { if (!frame && !reduced.matches && !document.hidden && (!phone.matches || strips.some((s) => s.seen))) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !document.hidden && (!calm.matches || strips.some((s) => s.seen))) frame = requestAnimationFrame(tick); }
   const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
   const redo = () => {
     setMotion();
@@ -517,18 +518,16 @@
   document.fonts?.ready.then(redo);
   redo();
 
-  // With reduced motion switched on in the system, the still arc keeps turning on its own, slowly (Bass, 28 Dec):
-  // the layout stays the same, and it holds still under the mouse, while anything in the hero has focus, and off screen.
+  // With reduced motion switched on in the system, the arc keeps turning on its own whatever the visitor does (asked for on
+  // 28 Dec). The layout stays the same; it rests only while it is off screen.
   if (A) {
-    let over = false, inView = true, from = 0, on = 0;
-    A.pin.addEventListener("pointerenter", () => { over = true; });
-    A.pin.addEventListener("pointerleave", () => { over = false; });
+    let inView = true, from = 0, on = 0;
     new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(A.pin);
     const drift = (now) => {
       on = 0;
       if (!root.classList.contains("still-ring")) { from = 0; return; }
       const dt = Math.min(50, now - (from || now)); from = now;
-      if (!over && inView && !document.hidden && !A.pin.contains(document.activeElement)) runRing(now, dt * 0.6, true);
+      if (inView && !document.hidden) runRing(now, dt, true);
       on = requestAnimationFrame(drift);
     };
     const startDrift = () => { if (!on && root.classList.contains("still-ring")) on = requestAnimationFrame(drift); };
@@ -543,19 +542,17 @@
     const behind = [$(".mast"), $("main > .hp"), $(".hp-dock"), $(".foot")];
     const quick = $(".hp-quick");
     const trigger = () => phone.matches && quick ? quick : bar;
-    let wait = 0, back = null, armed = true; // armed again once the pointer has left the bar
+    let back = null;
     const open = () => {
       if (!box.hidden) return;
       trigger().setAttribute("aria-expanded", "true");
-      clearTimeout(wait); back = scrollY; box.hidden = false; box.scrollTop = 0;
+      back = scrollY; box.hidden = false; box.scrollTop = 0;
       document.body.classList.add("hp-searching"); behind.forEach((el) => { if (el) el.inert = true; });
       $("input[name=q]", box).focus({ preventScroll: true });
     };
-    const close = () => { box.hidden = true; document.body.classList.remove("hp-searching"); bar.setAttribute("aria-expanded", "false"); quick?.setAttribute("aria-expanded", "false"); behind.forEach((el) => { if (el) el.inert = false; }); armed = false; trigger().focus({ preventScroll: true }); if (back !== null) scrollTo({ top: back, behavior: "instant" }); };
+    const close = () => { box.hidden = true; document.body.classList.remove("hp-searching"); bar.setAttribute("aria-expanded", "false"); quick?.setAttribute("aria-expanded", "false"); behind.forEach((el) => { if (el) el.inert = false; }); trigger().focus({ preventScroll: true }); if (back !== null) scrollTo({ top: back, behavior: "instant" }); };
     document.body.append(box); // above the chat button and outside everything made inert
-    bar.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && armed) wait = setTimeout(open, 260); });
-    bar.addEventListener("pointerleave", () => { clearTimeout(wait); armed = true; });
-    addEventListener("pointermove", (e) => { if (!armed && box.hidden && !bar.contains(e.target)) armed = true; }, { passive: true });
+    // It opens on a press only, never because the mouse passes over it.
     for (const button of [bar, quick].filter(Boolean)) {
       button.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(); });
       button.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); open(); } });

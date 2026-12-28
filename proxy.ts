@@ -241,9 +241,12 @@ const SECURITY_HEADERS:Record<string,string>={
 // The public website enforces its policy. Its pages load only our own files, Google Fonts (stylesheet and font files)
 // and images and the homepage video from https; forms go to us, Google sign-in, Facebook and Stripe Checkout.
 // The back office stays report-only above.
+// Scripts come from our own files only. The one script inside a page (RING_WAIT in lib/website/home-page.ts) is allowed
+// by its fingerprint; anything else written into a page, and every inline event handler, is refused by the browser.
 export const SITE_CONTENT_SECURITY_POLICY=[
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'sha256-FtxWL20+6Hyhw2Rdq82vPCL+IdAHsdPI/cSstpxVxrY='",
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   // Pictures stay open to any https host: CMS blocks and Google profile photos come from many places.
   "img-src 'self' data: blob: https:",
@@ -261,18 +264,10 @@ export const SITE_CONTENT_SECURITY_POLICY=[
   "report-uri /api/site/csp-report",
   "report-to csp",
 ].join("; ");
-// Watched, not enforced: the same policy without inline scripts, the step after this one. Reports are batched by the
-// browser (report-to only), so it adds at most one small request per page.
-export const SITE_REPORT_ONLY_POLICY=SITE_CONTENT_SECURITY_POLICY
-  .replace("script-src 'self' 'unsafe-inline'","script-src 'self'; script-src-attr 'none'")
-  .replace("; report-uri /api/site/csp-report","")
-  // Browsers ignore this one in a report-only policy and say so in the console; the enforced policy carries it.
-  .replace("; upgrade-insecure-requests","");
 const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
 // Google sign-in and Stripe Checkout are full-page moves, not popups, and the website frames nothing from outside, so
 // the website can isolate its window. credentialless (not require-corp) keeps outside pictures and Google Fonts loading.
 const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY,
-  "Content-Security-Policy-Report-Only":SITE_REPORT_ONLY_POLICY,
   "Reporting-Endpoints":'csp="/api/site/csp-report"',
   "Report-To":JSON.stringify({group:"csp",max_age:10886400,endpoints:[{url:"https://www.localalike.com/api/site/csp-report"}]}),
   "Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-site","Cross-Origin-Embedder-Policy":"credentialless"};
