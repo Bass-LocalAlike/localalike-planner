@@ -20,7 +20,7 @@ export async function runStudioPublishSchedule(env:SchedulerEnv&{DB:D1Database;P
    const signed=await signScheduler(body,env.PLANNER_PUBLISH_SIGNING_KEY||env.PLANNER_META_SCHEDULER_SECRET||'');
    const response=await send('https://planner.localalike.com/api/internal/studio-publish',{
     method:'POST',redirect:'manual',body,signal:AbortSignal.timeout(55000),
-    headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,
+    headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,...signed.once,
      ...(env.VERCEL_AUTOMATION_BYPASS_SECRET?{'x-vercel-protection-bypass':env.VERCEL_AUTOMATION_BYPASS_SECRET}:{})},
    });
    code=response.status;
@@ -62,7 +62,7 @@ export async function runPlanSweep(env:SchedulerEnv&{DB:D1Database;PLANNER_PUBLI
  try{
   const signed=await signScheduler(PLAN_SWEEP,env.PLANNER_PUBLISH_SIGNING_KEY||env.PLANNER_META_SCHEDULER_SECRET||'');
   const response=await send('https://planner.localalike.com/api/internal/studio-publish',{method:'POST',redirect:'manual',body:PLAN_SWEEP,signal:AbortSignal.timeout(55000),
-   headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature}});
+   headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,...signed.once}});
   status=response.status;
  }catch{}
  await env.DB.prepare("INSERT INTO meta_settings(key,encrypted_value,updated_by,updated_at) VALUES (?,?,'scheduler-monitor',?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at")

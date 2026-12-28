@@ -12,6 +12,10 @@ export function visibleSourceResult<T>(result:T,body:Record<string,unknown>,poli
  const scrub=(schema:any)=>{for(const field of schema?.fields||[])if(['Project','Preference ID','Campaign / Project ID'].includes(field.name)&&Array.isArray(field.options))field.options=field.options.filter((option:string)=>!policy.names.has(option)&&!policy.blocked.has(option));};
  if(value.tables){for(const [name,table]of Object.entries(value.tables) as Array<[string,any]>){if(name==='Project')table.rows=table.rows.filter((row:any)=>!policy.blocked.has(row.id));scrub(table.schema);}}
  for(const key of ['events','items','projects'])if(Array.isArray(value[key]))value[key]=value[key].filter((row:any)=>!policy.blocked.has(row.id||row.recordId||row['Project ID']));
- if(body.sheet==='Project'&&Array.isArray(value.rows)){value.rows=value.rows.filter((row:any)=>!policy.blocked.has(row.id)&&!policy.positions.has(row.row));if(typeof value.total==='number')value.total=value.rows.length;}
+ // The source already leaves hidden projects out before it cuts a page, so its total and hasMore describe only what this person may see and are kept:
+ // replacing the total with this page's length told the caller a longer list had ended. If a hidden row still reaches this point it is dropped here,
+ // and the total then falls back to the rows served, so it never counts a project the person cannot see. Callers that need every row
+ // read on while hasMore is set, in fixed steps (see projectRows in /api/marketing-operations).
+ if(body.sheet==='Project'&&Array.isArray(value.rows)){const served=value.rows.length;value.rows=value.rows.filter((row:any)=>!policy.blocked.has(row.id)&&!policy.positions.has(row.row));if(value.rows.length!==served&&typeof value.total==='number')value.total=value.rows.length;}
  for(const key of ['kpis','records','projects','budgetAllocations'])if(Array.isArray(value[key])&&String(body.action).startsWith('kpi.'))value[key]=value[key].filter((row:any)=>!policy.blocked.has(row.projectId||row.id));scrub(value.schema);if(value.fields)scrub(value);if(value.dropdowns?.Project)value.dropdowns.Project=value.dropdowns.Project.filter((option:string)=>!policy.names.has(option));return value as T;
 }

@@ -92,7 +92,19 @@ let n = 0; const req = () => "request-" + ++n, ok = [], pass = (m) => ok.push(m)
   await assert.rejects(save(agent, [edit(now, { title: "bot" })]), (e) => e.status === 403, "an AI agent never writes, whatever level it was given");
   const a2 = await store.requestApproval(staff, { kind: "component", id: tid, revision: now.revision }); await save(staff, [edit(await get("component", tid), { title: "Newest" })]); await assert.rejects(store.decide(owner, { id: a2.id, decision: "approved" }), /newer version/);
   await store.comment(viewer, { kind: "component", id: tid, text: "Looks good" }); assert.equal((await store.comments(owner, "component", tid)).length, 1);
-  pass("approvals: exact version, no duplicates, superseded by edits, approved copy stays visible; AI reads approved only");
+  // Separation of duties: a requester never decides their own request; a manager gives only what they hold.
+  { const head = "head@example.test", mgr = "manager@example.test", rich = "rich@example.test"; await grant({ who: head, role: "Head of Marketing", level: "approve", sensitive: true, scope: "module" }); await grant({ who: mgr, role: "Custom", level: "manage", sensitive: false, scope: "module" }); await grant({ who: rich, role: "Administrator", level: "manage", sensitive: true, scope: "module" });
+    const h = await as(head), m = await as(mgr), r = await as(rich), ask = async (who) => store.requestApproval(who, { kind: "component", id: tid, revision: (await get("component", tid)).revision });
+    const own = await ask(h); await assert.rejects(store.decide(h, { id: own.id, decision: "approved" }), /your own request/); await assert.rejects(store.decide(h, { id: own.id, decision: "changes", comment: "x" }), /your own request/);
+    assert.equal((await get("component", tid)).status, "review", "a refused decision changes nothing"); await store.decide(h, { id: own.id, decision: "cancelled" });
+    const theirs = await ask(staff); await store.decide(h, { id: theirs.id, decision: "approved" }); assert.equal((await get("component", tid)).status, "approved", "someone else with approval access decides");
+    await save(staff, [edit(await get("component", tid), { title: "Once more" })]); const admins = await ask(owner); await store.decide(owner, { id: admins.id, decision: "approved" });
+    await assert.rejects(store.setGrant(m, { who: "z@example.test", level: "view", scope: "module", sensitive: true }), /financial figures you do not have/); await assert.rejects(store.setGrant(m, { who: "z@example.test", level: "manage", scope: "module" }), /Only an Admin/);
+    await store.setGrant(m, { who: "z@example.test", level: "approve", scope: "module" }); assert.equal((await as("z@example.test")).grants[0].sensitive, false);
+    await store.setGrant(r, { who: "z@example.test", level: "view", scope: "module", sensitive: true }); assert.equal((await as("z@example.test")).grants[0].sensitive, true, "a manager who sees the figures can share them");
+    const fsx = require("node:fs"), panel = fsx.readFileSync("app/marketing-direction/studio/panel.tsx", "utf8"), dialogs = fsx.readFileSync("app/marketing-direction/studio/dialogs.tsx", "utf8");
+    assert.ok(panel.includes("approve && (me.owner || open.requested_by !== me.email) && <>"), "the decision buttons are hidden on your own request"); assert.ok(dialogs.includes("disabled={!money}"), "the financial-figures box is off for a manager without them"); }
+  pass("approvals: exact version, no duplicates, superseded by edits, approved copy stays visible; AI reads approved only; no self-approval; managers grant only what they hold");
 
   // Rollover to an isolated 2028: no results carried, files shared, nothing written by the preview, never twice.
   const plan28 = { year: 2028, from: 2026, sections: Object.fromEntries(y26.sections.map((s) => [s.id, "content"])) }, at0 = counts(), pre = await store.createYear(owner, { ...plan28, preview: true });
