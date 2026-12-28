@@ -155,3 +155,15 @@ export function projectSections(enabled: readonly string[]) {
     const selected = new Set([...enabled, 'overview', 'history']);
     return PROJECT_SECTIONS.filter(s => selected.has(s));
 }
+
+/**
+ * The catalog as an account limited to selected projects gets it: enough to pick a category for its own project and nothing more.
+ * Current category names (plus any the project already uses, so it still reads correctly); no archived ones, no record of who changed the list.
+ */
+export function pickerCatalog(catalog: CategoryCatalog, inUse: Array<string | undefined> = []): CategoryCatalog {
+    return {
+        revision: catalog.revision,
+        categories: catalog.categories.filter((c) => !c.archived || inUse.includes(c.id)).map(({ id, name, archived, order, department, parent, icon }) => ({ id, name, archived, order, ...(department ? { department } : {}), ...(parent ? { parent } : {}), ...(icon ? { icon } : {}) })),
+        receipts: [],
+    };
+}
