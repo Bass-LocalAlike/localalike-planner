@@ -7,7 +7,15 @@ Trip booking panels omit draft departures and offer enquiries when no date is bo
 
 ## Website scripts
 
-The website's Content-Security-Policy has no 'unsafe-inline' for scripts (proxy.ts). Put page behaviour in public/site-assets/page.js, never in a <script> or an on... attribute: the browser refuses both. The only script inside a page is RING_WAIT in lib/website/home-page.ts, allowed by its SHA-256 fingerprint; after changing it, copy the new value that tests/csp-reporting.mjs prints into proxy.ts. Bump page.js?v= in lib/website/render.ts when page.js changes. The back office keeps its report-only policy.
+The website's Content-Security-Policy has no 'unsafe-inline' for scripts (`lib/website/csp.ts`). Put page behaviour in public/site-assets/page.js, never in a <script> or an on... attribute: the browser refuses both. The only script inside a page is RING_WAIT in lib/website/home-page.ts, allowed by its SHA-256 fingerprint; after changing it, copy the new value that tests/csp-reporting.mjs prints into `lib/website/csp.ts`. Bump page.js?v= in lib/website/render.ts when page.js changes. The back office keeps its report-only policy.
+
+Styles follow the same rule: no style="…" attribute anywhere on the website, use a class of site.css (progress bars use progressClass). The four fixed <style> blocks (shop, payment page, trip sheet, error page) are allowed by fingerprint; tests/csp-reporting.mjs prints the value to put in STYLES after a change. JavaScript may still set element.style.
+
+Pictures: the policy lists the usual hosts, and each page adds the hosts of the pictures on it (htmlPolicy), so an editor can still use a picture from any https address. A route that returns a website page must send htmlPolicy(html) itself; proxy.ts sends the plain policy only with files.
+
+Fonts: public/site-assets/fonts.css is our copy of the list Google Fonts sends; the font files still come from fonts.gstatic.com. To add a family or weight, add its @font-face lines and raise ?v= in render.ts and document.css.
+
+Scanner findings that stay on purpose: "Absence of Anti-CSRF Tokens" (website pages are cached and shared, so a token cannot be written into them; guardApi in proxy.ts refuses any change sent from another site) and "Cookie No HttpOnly Flag" for __Host-la-token on the back office (our pages must read it to repeat it in the x-la-token header; it is not a sign-in). Violation reports use report-to only.
 
 ## Desktop gallery
 

@@ -2,7 +2,7 @@ import { accountNav } from "./account-nav";
 // The visitor's own page: their bookings in one list, one booking in full, and saved details. Pure rendering.
 import { communityPhoto } from "./photo";
 import { eligible, isCancelled, today, validDay } from "./requests";
-import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, image, layout, link, optionText, pages, price, safeImage, words, type RenderContext } from "./render";
+import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, image, layout, link, optionText, pages, price, progressClass, safeImage, words, type RenderContext } from "./render";
 import type { pageWindow } from "../list-pager";
 import { canRemove, type Details, type TravellerTrip } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
@@ -81,7 +81,7 @@ export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
       facts = [[t("Travel date", "วันเดินทาง"), view.day ? dayLabel(view.day, activeLang) : t("To be agreed", "รอตกลง")], [t("Travellers", "ผู้เดินทาง"), view.guests], [t("Total", "ราคารวม"), view.option.startsWith("Booked via ")?t("Paid through partner","ชำระผ่านพันธมิตร"):view.amount ? price(view.amount / 100) : t("Awaiting a quotation", "รอใบเสนอราคา")], [t("Booking number", "หมายเลขการจอง"), view.reference]];
     return `<li class="booking"><span class="booking-photo">${cover}</span><div class="booking-main"><div class="booking-top"><h2>${full ? esc(view.title) : `<a href="${open}">${esc(view.title)}</a>`}</h2><span class="status status-${view.tone}">${t(...view.status)}</span></div>
 ${view.option ? `<p class="booking-option">${esc(optionText(view.option, activeLang))}</p>` : ""}<dl class="booking-facts">${[...facts, ...more].map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
-${view.past ? "" : `<ol class="steps" style="--p:${Math.min(1, Math.max(0, view.done) / Math.max(1, view.steps.length - 1)).toFixed(3)}" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
+${view.past ? "" : `<ol class="steps ${progressClass(Math.min(1, Math.max(0, view.done) / Math.max(1, view.steps.length - 1)))}" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
 ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-row">${view.actions}${full ? "" : `<a class="btn btn-soft" href="${open}">${t("View booking details", "ดูรายละเอียดการจอง")}</a>`}${href && (full || view.past) ? `<a class="btn btn-soft" href="${href}">${view.past ? t("Book again", "จองอีกครั้ง") : t("Open the trip page", "เปิดหน้าทริป")}</a>` : ""}${!view.past && contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Ask on LINE", "สอบถามทาง LINE")}</a>` : ""}</div>${view.cancel}</div></li>`;
   }
   const photoFor = (slug: string, images = "[]") => {
