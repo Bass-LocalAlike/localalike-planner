@@ -7262,3 +7262,19 @@ select.fit { max-width: 100%; min-width: 0; }
   .dev-top, .dev-steps, .dev-does, .dev-pay { grid-template-columns: minmax(0,1fr); }
   .dev-file { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------- Powered by Stripe badge on the last footer line ---------- */
+.foot-base .foot-pay {
+  flex: none;
+  opacity: 0.86;
+  transition: opacity 0.15s ease;
+}
+.foot-base .foot-pay:hover,
+.foot-base .foot-pay:focus-visible {
+  opacity: 1;
+}
+.foot-base .foot-pay img {
+  display: block;
+  width: 119px;
+  height: 27px;
+}
