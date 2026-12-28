@@ -7,8 +7,8 @@
 
 /** RING_WAIT in lib/website/home-page.ts. */
 const SCRIPTS = ["sha256-FtxWL20+6Hyhw2Rdq82vPCL+IdAHsdPI/cSstpxVxrY="];
-/** The <style> of the shop (lib/commerce/storefront.ts), the payment page, a printed trip sheet and the error page. */
-const STYLES = ["sha256-AufnKZ/sfnumFxB9S8n+gY2WhLHw438N6butmp/TuDc=", "sha256-VBX/czTMssaFIX/4/i5PhS+MagCNgGCzw/U+JbHPyBg=", "sha256-KsGYxgZnC90cq1azNsn4MvT04EP010Ju72m1r3m7A8c=", "sha256-w/Jnzsf4QBnDfqirOoWqCCA44wjvh5O/WpM7xog/ILQ="];
+/** The <style> of the shop (lib/commerce/storefront.ts), the payment page and the error page. */
+const STYLES = ["sha256-AufnKZ/sfnumFxB9S8n+gY2WhLHw438N6butmp/TuDc=", "sha256-VBX/czTMssaFIX/4/i5PhS+MagCNgGCzw/U+JbHPyBg=","sha256-w/Jnzsf4QBnDfqirOoWqCCA44wjvh5O/WpM7xog/ILQ="];
 /** Where pictures of the website come from today. Google shows the visitor's own profile photo. */
 const PICTURES = ["images.squarespace-cdn.com", "res.cloudinary.com", "upload.wikimedia.org", "planner.localalike.com", "www.localalike.com", "lh3.googleusercontent.com"];
 

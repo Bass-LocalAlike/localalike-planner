@@ -14,10 +14,10 @@ export async function GET(
 ) {
   const { key } = await params;
   const missing = () =>
-    new Response("Proposal unavailable", {
-      status: 404,
-      headers: privateHeaders,
-    });
+    sheet(
+      '<h1>This proposal is no longer open</h1><p>Ask your contact at Local Alike for a new link.</p><nav><a href="https://www.localalike.com/contact">Contact us</a></nav>',
+      404,
+    );
   if (!/^[a-f0-9]{32}$/.test(key)) return missing();
   const db = await requests();
   const row = await db
@@ -42,6 +42,6 @@ export async function GET(
       : missing();
   }
   return sheet(
-    `<h1>${esc(row.title)}</h1><p>${row.day} · ${row.guests} travellers</p>${(JSON.parse(row.images) as string[]).map((url) => '<img alt="" src="' + esc(communityPhoto(url)) + '">').join("")}<p>${esc(row.body)}</p>${row.amount ? "<h2>฿" + (row.amount / 100).toLocaleString("en-US") + " total</h2>" : ""}<nav>${row.has_pdf ? '<a href="?pdf">Download uploaded PDF</a> · ' : ""}<button onclick="window.print()">Print / Save as PDF</button></nav>`,
+    `<h1>${esc(row.title)}</h1><p>${String(row.day).split("-").reverse().join("/")} · ${row.guests} travellers</p>${(JSON.parse(row.images) as string[]).map((url) => '<img alt="" src="' + esc(communityPhoto(url)) + '">').join("")}<p>${esc(row.body)}</p>${row.amount ? "<h2>฿" + (row.amount / 100).toLocaleString("en-US") + " total</h2>" : ""}<nav>${row.has_pdf ? '<a href="?pdf">Download uploaded PDF</a>' : ""}<button type="button" data-print>Print / Save as PDF</button></nav>`,
   );
 }

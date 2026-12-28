@@ -301,6 +301,7 @@ const th: Record<string, string> = {
   "The people who run Local Alike.": "ทีมงานเบื้องหลัง Local Alike",
   "Press and recognition.": "ข่าวและการยอมรับ",
   "Community support": "สนับสนุนชุมชน",
+  "For developers": "สำหรับนักพัฒนา",
   "Ways to support community work.": "ร่วมสนับสนุนงานของชุมชน",
   Communities: "ชุมชน",
   Partners: "พันธมิตร",

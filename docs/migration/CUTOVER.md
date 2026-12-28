@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Nameservers are at Cloudflare · 28 December 2026
+
+- **Nameservers (owner):** `amber.ns.cloudflare.com` and `dax.ns.cloudflare.com` at the registry (`connect1.squarespacedns.com` and `connect2.squarespacedns.com` before). DNSSEC is on with Cloudflare's key (tag 2371), so a move back must first remove that DS record at the registrar.
+- **Bare domain:** the zone held no address for `localalike.com` after the move, so new visitors could not open it. Added a proxied A record `192.0.2.1`, a placeholder that is never reached: the redirect rule "localalike.com to www" answers first, with a 301 to the same path and query on www. To undo, delete that record; the Squarespace addresses were 198.49.23.144, 198.49.23.145, 198.185.159.144 and 198.185.159.145.
+- **Security and cache settings (28 December, values before in brackets):** custom rule "Block scanners looking for secrets, WordPress and PHP files" on every host except `go.localalike.com` (no rule), Smart Tiered Cache on (off), Browser Cache TTL "Respect Existing Headers" (4 hours). A real page must not have `/wp-` in its path or end in `.php` or `.sql`: the rule answers 403.
+- **Left as they were:** SSL mode Full, chosen by Cloudflare; Always Use HTTPS; minimum TLS 1.2; TLS 1.3; the flood rule; the managed WAF rules; Browser integrity check; AI and search crawlers allowed; email hiding on. Bot fight mode stays off: on the free plan it cannot skip Stripe's webhook or the partner API. Pages stay uncached at the edge because the app sends `no-store`. Always Online and Crawler Hints need the owner to accept extra terms.
+- **Checked:** www, www2, office, planner, go, pay and partners answer over HTTPS. MX, SPF, DMARC and the Zoho records are the same at Google's resolver as in the zone. MX still goes to Google. Not tried: sending mail, or signing in with a real account.
+
 ## Partner API, phase 1 · 28 December 2026
 
 PR #723, source `fbf05ca8`, Worker `localalike-planner-web` version `de872443-0dda-4cf2-890e-b1a205a9fa7d` at 100% since 11:01 UTC, checked at 0% first. Previous Worker `d3130223-9a83-4570-b35a-3fc8b24b72e9` (#722). Then the gateway, which now also forwards `partners.localalike.com`: deployment `2bc253d0-aa40-4611-aff1-2f87784d3c58`, previous `acc11425-3047-4810-a18e-f6b3872cad18`. No DNS, secret or scheduler change.

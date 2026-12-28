@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {useState} from "react";
 import {ChevronUp,ChevronDown} from "@/components/ui/chevron";
 import {Plus,Trash2,Pencil} from "lucide-react";
@@ -68,7 +69,7 @@ export default function ItineraryEditor({initial,edit,onChange}:{initial:string;
  <label>Activity<textarea rows={1} readOnly={!edit} value={name} onChange={e=>header(start,finish,e.target.value.replace(/[\r\n]/g," "))}/></label>
  <label>Details<textarea rows={1} readOnly={!edit} value={details} onChange={e=>replace(at+1,end(m),e.target.value.split("\n"))}/></label>
  {edit&&<div className="it-actions"><Button type="button" variant="outline" size="sm" aria-label="Move activity up" disabled={prev?.kind!=="stop"} onClick={()=>move(prev,m)}><ChevronUp/></Button><Button type="button" variant="outline" size="sm" aria-label="Move activity down" disabled={next?.kind!=="stop"} onClick={()=>move(m,next)}><ChevronDown/></Button>
- <Button type="button" variant="ghost" size="sm" onClick={()=>{if(confirm("Remove this activity and its details?")){select(null);replace(at,end(m),[])}}}><Trash2/>Remove</Button><Button type="button" size="sm" className="ml-auto" onClick={()=>select(null)}>Done</Button></div>}
+ <Button type="button" variant="ghost" size="sm" onClick={async()=>{if(await askConfirm("Remove this activity and its details?","Remove",true)){select(null);replace(at,end(m),[])}}}><Trash2/>Remove</Button><Button type="button" size="sm" className="ml-auto" onClick={()=>select(null)}>Done</Button></div>}
  </div>
  })}</div>}
 

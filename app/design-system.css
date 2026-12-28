@@ -1459,3 +1459,19 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
  .ugc-table-tools>.ugc-search {flex:1 1 100%}
  .ugc-table-tools>select {flex:1 1 150px;width:auto}
 }
+
+/* The planner's own question box (components/ui/ask.tsx), above every popup and the save notices. */
+.ask-box{max-width:min(440px,calc(100% - 32px));padding:24px;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--foreground);box-shadow:var(--shadow-overlay)}
+.ask-box [data-slot=button][data-variant=default]{background:var(--primary);color:var(--primary-foreground)}
+.ask-box [data-slot=button][data-variant=default]:hover{filter:brightness(.92)}
+.ask-box p{color:var(--muted-foreground)}
+.ask-box form{display:grid;gap:12px;min-width:0}
+.ask-box h2{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+.ask-box p{margin:0;line-height:1.55;overflow-wrap:anywhere}
+.ask-field{display:grid;gap:8px}
+.ask-field label{font-size:14px;font-weight:500}
+.ask-field input{width:100%;min-height:44px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--background);color:var(--foreground);font:inherit;font-size:16px}
+.ask-field input:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.ask-box [data-slot=alert-dialog-footer]{display:flex;flex-flow:row wrap;justify-content:flex-end;gap:8px;margin-top:8px}
+.ask-box [data-slot=alert-dialog-footer] button{min-width:112px;min-height:44px;border-radius:999px}
+@media (max-width:640px){.ask-box [data-slot=alert-dialog-footer] button{flex:1 1 112px;white-space:normal}}

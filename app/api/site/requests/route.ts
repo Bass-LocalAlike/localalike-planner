@@ -65,7 +65,7 @@ const back = (p: string, notice = "", lang: string | boolean = "", view = "") =>
   });
 };
 const error = (message: string, status = 400) =>
-  sheet(`<h1>${esc(message)}</h1><p><a href="javascript:history.back()">Go back</a> · <a href="${MY_TRIPS}">My trips</a></p>`, status);
+  sheet(`<h1>${esc(message)}</h1><nav><button type="button" data-back>Go back</button><a href="${MY_TRIPS}">My trips</a></nav>`, status);
 async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   const url = new URL(req.url), query = url.searchParams;
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });

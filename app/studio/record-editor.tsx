@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 import {openAssignWork} from '../assignments/assign-work-popup';
 import {ProjectTripLink} from '../website/trip-departures';
@@ -224,7 +225,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  // Cancelling a project (or content) through its status cancels every open linked task: confirm first, naming them.
  if(!cancelStatus&&!cascadeConfirmed.current&&target.record&&cancelsParent({sheet:target.source,id:target.record.id,changes})&&cascadeRows.length){setCascadeConfirm(true);return;}
  cascadeConfirmed.current=false;
- if(approvePost&&(!approvalPrompt||!isContentWorkspace||!target.record||!window.confirm(approvalPrompt)))return;
+ if(approvePost&&(!approvalPrompt||!isContentWorkspace||!target.record||!await askConfirm(approvalPrompt)))return;
  if(!approvePost&&publishingDirty&&isContentWorkspace){
   setSaving(true);setError('');
   try {if(!await destinationSave.current?.save())return;}
@@ -336,7 +337,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
  const afterApproval=async(message='')=>{setApprovalDialog(null);setApprovalNotice(message);await onSaved();setApprovalVersion(v=>v+1);};
  // Never send an approval for unsaved or failed edits: the approver must see what is saved.
  const requestApproval=(dialog:{placement?:{before?:string;after?:string;index:number};preselect?:string[]})=>{if(changed||hasChildChanges){setError('Save your edits before requesting approval, so the approver sees the saved version.');return;}setError('');setApprovalDialog({kind:'create',...dialog});};
- const runApprovalAction=async(task:string,action:'send'|'remind'|'cancel'|'reassign')=>{const a=approvalFor(task);if(!a)return;if(action==='reassign'){setApprovalDialog({kind:'reassign',task});return;}if(action==='cancel'&&!window.confirm('Cancel this approval request? It stays in history.'))return;try{await approvalAction(task,action,a.revision);await afterApproval(action==='remind'?'Reminder sent in the app.':'');}catch(e){setError(e instanceof Error?e.message:'Could not update the approval.');}};
+ const runApprovalAction=async(task:string,action:'send'|'remind'|'cancel'|'reassign')=>{const a=approvalFor(task);if(!a)return;if(action==='reassign'){setApprovalDialog({kind:'reassign',task});return;}if(action==='cancel'&&!await askConfirm('Cancel this approval request? It stays in history.','Cancel request',true))return;try{await approvalAction(task,action,a.revision);await afterApproval(action==='remind'?'Reminder sent in the app.':'');}catch(e){setError(e instanceof Error?e.message:'Could not update the approval.');}};
  const reviewed=reviewing?approvals.find(a=>a.task===reviewing):undefined;
  const production=stepTasks.filter(t=>!t.approval),openApprovals=approvals.filter(a=>['planned','active','changes','rejected','attention'].includes(a.state));
  const approvalPanel=<>{approvalNotice&&<p className="approval-note" role="status">{approvalNotice}</p>}{approvalState.error&&approvalRecord&&<p className="approval-note" role="alert">Approval steps could not be loaded. Tasks are unaffected. <button type="button" onClick={()=>void approvalState.reload()}>Retry</button></p>}
@@ -395,7 +396,7 @@ function RecordEditorForm({inline=false,onDirtyChange,taskFooter,sharedProject,t
    const linked=all.find(e=>e.source==='Tracker'&&e.record.id===row.id&&e.record.row===row.row),flow=linked?taskWorkflow(data,linked):undefined;
    const ready=flow?.label==='Ready to proceed',state=done?'done':quiet?'cancelled':ready?'ready':'blocked';
    const canUpdate=!shared&&!!data.permissions.Tracker?.edit;
-   const removeTask=async()=>{if(!window.confirm('Permanently delete this task? It will be removed from all work views and cannot be restored as a task.'))return;setTaskBusy(row.id);try{await enqueueSave({url:'/api/studio',payload:{sheet:'Tracker',id:row.id,changes:{},intent:'deleteTask',expectedValues:Object.fromEntries(taskTable.schema.headers.map(name=>[name,name==='Remarks'&&row.workforceBaseRaw!==undefined?row.workforceBaseRaw:value(taskTable,row,name)])),requestId:crypto.randomUUID()},label:'Delete task',entity:'Tracker:'+row.id,href:'/studio'});setExpandedTasks(current=>current.filter(id=>id!==row.id));await onSaved();}catch(e){setError(e instanceof Error?e.message:'Could not delete task');}finally{setTaskBusy('');}};
+   const removeTask=async()=>{if(!await askConfirm('Permanently delete this task? It will be removed from all work views and cannot be restored as a task.','Delete task',true))return;setTaskBusy(row.id);try{await enqueueSave({url:'/api/studio',payload:{sheet:'Tracker',id:row.id,changes:{},intent:'deleteTask',expectedValues:Object.fromEntries(taskTable.schema.headers.map(name=>[name,name==='Remarks'&&row.workforceBaseRaw!==undefined?row.workforceBaseRaw:value(taskTable,row,name)])),requestId:crypto.randomUUID()},label:'Delete task',entity:'Tracker:'+row.id,href:'/studio'});setExpandedTasks(current=>current.filter(id=>id!==row.id));await onSaved();}catch(e){setError(e instanceof Error?e.message:'Could not delete task');}finally{setTaskBusy('');}};
    return <div className="task-timeline-step" style={{order:index}} data-timeline-task={row.id} data-last={index===visibleTaskRows.length-1} data-flow={state} data-approval={approvalRow?approval?.state||row.approval?.state||'planned':undefined} data-task-kind={approvalRow?'approval':row.aiAgent?'ai':undefined} key={row.id+':'+row.row}>
     <TaskCard tabIndex={0} title={canSequence?'Drag to reorder. Use Alt and arrow keys to move with the keyboard.':undefined} onKeyDown={event=>{if(event.target!==event.currentTarget||!event.altKey||!canSequence||pointerDrag.current)return;const next=event.key==='ArrowUp'?index-1:event.key==='ArrowDown'?index+1:-1;if(next>=0&&next<taskRows.length){event.preventDefault();void moveTask(row,next);}}} draggable={false} data-reorderable={canSequence&&!taskBusy} onDragStart={event=>event.preventDefault()} onPointerDown={event=>startTaskDrag(event,row)} onPointerMove={moveTaskDrag} onPointerUp={dropTaskDrag} onPointerCancel={()=>endTaskDrag()} onLostPointerCapture={()=>{if(pointerDrag.current)endTaskDrag();}} className={'task-timeline-card'+(mine?' task-timeline-mine':'')+(dragTask===row.id?' task-dragging':'')+(dragTask&&dragTask!==row.id&&dropIndex===index?' task-drop-target':'')} aria-label={'Task '+row.id}>
      <span className="task-timeline-number" aria-label={'Step '+(index+1)}>{index+1}</span>

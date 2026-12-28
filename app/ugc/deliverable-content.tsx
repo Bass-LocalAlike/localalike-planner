@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {useState,useSyncExternalStore} from 'react';
 import {Button} from '@/components/ui/button';
 import {useIntegration} from './use-integration';
@@ -18,7 +19,7 @@ export default function DeliverableContent({id}:{id:string}){
  async function change(contentId:string,intent:'link'|'unlink'){
   const table=data?.tables.Planner,row=table?.rows.find(r=>r.id===contentId),item=index?.content.find(c=>c.id===contentId);
   if(!enabled||!deliverable||!table||!row||!item)return;
-  if(!window.confirm(intent==='link'?'Link this deliverable and content on both records? The deliverable creator will be included.':'Remove the link from both records? Creator IDs, submissions, metrics and history will stay.'))return;
+  if(!await askConfirm(intent==='link'?'Link this deliverable and content on both records? The deliverable creator will be included.':'Remove the link from both records? Creator IDs, submissions, metrics and history will stay.',intent==='link'?'Link both':'Remove link',intent!=='link'))return;
   setBusy(true);setMessage('');try{
    await enqueueSave({url:'/api/ugc/relationships',payload:{requestId:crypto.randomUUID(),intent,contentId,deliverableId:id,expectedCreatorIds:value(table,row,'Creator IDs'),expectedContentDeliverable:value(table,row,'UGC Deliverable ID'),expectedDeliverableContent:deliverable.contentId},label:(intent==='link'?'Link deliverable to ':'Unlink deliverable from ')+item.title,entity:'Planner:'+contentId,href:'/studio?item='+encodeURIComponent('Planner:'+contentId)});
    setMessage('Queued. You can continue; Notifications shows confirmation or recovery.');setLinking(false);

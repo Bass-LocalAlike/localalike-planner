@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm, tell } from "@/components/ui/ask";
 import {DateInput} from '@/components/ui/date-input';
 import { ProgrammeList, type Actions } from "./programme-list";
 import { useState } from "react";
@@ -151,9 +152,7 @@ export function Directory({
               search(email);
               choose("All accounts");
               e.currentTarget.closest("details")!.open = false;
-              window.alert(
-                "Account already listed. Use Manage to update access.",
-              );
+              void tell("Account already listed. Use Manage to update access.");
             }
           }}
         >
@@ -288,13 +287,17 @@ export function Directory({
                 )}
                 <form
                   action={manage}
-                  onSubmit={(e) => {
-                    if (
-                      !window.confirm(
-                        "Revoke net rate access for " + g.email + "?",
-                      )
-                    )
-                      e.preventDefault();
+                  onSubmit={async (e) => {
+                    const form = e.currentTarget;
+                    if (form.dataset.agreed) {
+                      delete form.dataset.agreed;
+                      return;
+                    }
+                    e.preventDefault();
+                    if (await askConfirm("Revoke net rate access for " + g.email + "?", "Revoke access", true)) {
+                      form.dataset.agreed = "1";
+                      form.requestSubmit();
+                    }
                   }}
                 >
                   <input type="hidden" name="email" value={g.email} />

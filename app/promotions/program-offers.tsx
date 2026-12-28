@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {DateInput} from '@/components/ui/date-input';
 import { useState, useEffect } from "react";
 import { Tags, Plus, CalendarDays } from "lucide-react";
@@ -470,10 +471,9 @@ function Editor({
             type="button"
             variant="ghost"
             disabled={busy}
-            onClick={() =>
-              confirm("End this promotion for all its programs?") &&
-              send("cancel")
-            }
+            onClick={async () => {
+              if (await askConfirm("End this promotion for all its programs?", "End promotion", true)) void send("cancel");
+            }}
           >
             End promotion
           </Button>
@@ -516,14 +516,15 @@ function Editor({
                   !o.ends ||
                   !o.starts
                 }
-                onClick={() => {
+                onClick={async () => {
                   if (
                     o.targets.length === 1 ||
-                    confirm(
+                    (await askConfirm(
                       "Save this promotion for " +
                         o.targets.length +
                         " programs?",
-                    )
+                      "Save promotion",
+                    ))
                   )
                     void send("save");
                 }}

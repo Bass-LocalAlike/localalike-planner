@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 // Publishing schedule at the top of a content item's Tasks tab, and the system-run Auto-publish step at the end of
 // its task flow. Both read one plan evaluation from /api/studio/publish-plans; the server makes every decision.
@@ -130,7 +131,7 @@ function PlanEditor({row,tasks,busy,onSave,onCancel}:{row:PlanRow;tasks:PlanOver
   {past&&<p className="pub-note" role="alert">Choose a future time.</p>}
   {row.approval&&<p className="pub-note">Changing the time, links or rights needs a new approval.</p>}
   <div className="pub-actions">
-   {!row.planCancelled&&row.at>0&&<Button type="button" variant="ghost" size="sm" className="pub-cancel" disabled={busy} onClick={()=>{if(window.confirm('Cancel this publication? The plan and its history are kept.'))onSave({planCancelled:true});}}><X size={14}/>Cancel publication</Button>}
+   {!row.planCancelled&&row.at>0&&<Button type="button" variant="ghost" size="sm" className="pub-cancel" disabled={busy} onClick={async()=>{if(await askConfirm('Cancel this publication? The plan and its history are kept.','Cancel publication',true))onSave({planCancelled:true});}}><X size={14}/>Cancel publication</Button>}
    {row.planCancelled&&<Button type="button" variant="ghost" size="sm" disabled={busy} onClick={()=>onSave({planCancelled:null})}>Restore</Button>}
    <span/>
    <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Close</Button>

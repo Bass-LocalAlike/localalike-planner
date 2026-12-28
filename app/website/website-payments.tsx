@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Banknote, Copy, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -75,7 +76,7 @@ function MoneyView({ start, onOrder, inRow = false }: { start: KeySet; onOrder: 
     if (!sending || busy) return;
     const amount = Math.round(Number(sending.amount.replace(/,/g, "")) * 100);
     if (!Number.isFinite(amount) || amount <= 0) { toast.error("Enter an amount above zero."); return; }
-    if (!window.confirm(`Send ${cash(amount, sending.currency)} to the company bank account${set === "test" ? " (test mode, no real money)" : ""}? Stripe cannot take it back once it is sent.`)) return;
+    if (!await askConfirm(`Send ${cash(amount, sending.currency)} to the company bank account${set === "test" ? " (test mode, no real money)" : ""}? Stripe cannot take it back once it is sent.`, "Send money", true)) return;
     setBusy(true);
     try { await ask("/api/website/payments", { action: "payout", set, amount, currency: sending.currency, request: sending.request }); toast.success("Sent to the bank", { description: "It appears under Sent to the bank with its arrival date." }); setSending(null); load(); }
     catch (problem) { failed("Not sent")(problem); } finally { setBusy(false); }
@@ -145,7 +146,7 @@ function KeyCard({ set, status, manage, webhookUrl, onSaved }: { set: KeySet; st
       <label>Publishable key<input type="text" autoComplete="off" spellCheck={false} placeholder={`pk_${set}_…`} value={publishableKey} onChange={(event) => setPublic(event.target.value)}/></label>
       <label>Webhook signing secret<input type="password" autoComplete="off" spellCheck={false} placeholder="whsec_…" value={webhookSecret} onChange={(event) => setHook(event.target.value)}/></label>
       <p className="wm-hint">In Stripe › Developers › Webhooks ({set} mode), add <code>{webhookUrl}</code> for the four <code>checkout.session</code> events, then paste that endpoint’s signing secret.</p>
-      <div className="wp-actions"><Button type="submit" size="sm" disabled={busy || !entered}><Save/> {busy ? "Saving…" : "Save keys"}</Button>{stored && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm(`Remove the ${set} keys entered here?${set === "live" ? " Live payment stops if no keys are set on the deployment." : ""}`)) void send({ action: "clear" }, "Keys removed"); }}>Remove keys</Button>}</div>
+      <div className="wp-actions"><Button type="submit" size="sm" disabled={busy || !entered}><Save/> {busy ? "Saving…" : "Save keys"}</Button>{stored && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={async () => { if (await askConfirm(`Remove the ${set} keys entered here?${set === "live" ? " Live payment stops if no keys are set on the deployment." : ""}`, "Remove keys", true)) void send({ action: "clear" }, "Keys removed"); }}>Remove keys</Button>}</div>
     </form>}
   </article>;
 }
@@ -169,8 +170,8 @@ export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => 
   const { payments, manage, trips } = settings, mode = payments.mode, moneySet: KeySet = shown ?? (mode === "test" ? "test" : "live");
   async function switchMode(next: PaymentMode) {
     if (next === mode || busy) return;
-    if (next === "live" && !window.confirm("Switch to live? Visitors will pay real money from now on.")) return;
-    if (next === "off" && !window.confirm("Switch online payment off? Visitors can no longer pay on the website.")) return;
+    if (next === "live" && !await askConfirm("Switch to live? Visitors will pay real money from now on.", "Switch to live")) return;
+    if (next === "off" && !await askConfirm("Switch online payment off? Visitors can no longer pay on the website.", "Switch off", true)) return;
     setBusy("mode");
     try { const reply = await ask<{ payments: PaymentStatus }>("/api/website/payments", { action: "mode", mode: next }); setSettings((now) => now && { ...now, payments: reply.payments }); toast.success(next === "off" ? "Online payment is off" : `Online payment is in ${next} mode`); }
     catch (problem) { failed("Not switched")(problem); } finally { setBusy(""); }

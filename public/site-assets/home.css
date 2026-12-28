@@ -626,18 +626,11 @@ html:lang(ja) .hp :is(h1, h2) {
   gap: 48px;
   min-height: max-content;
   margin-top: 32px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  cursor: grab;
-  touch-action: pan-y;
+  overflow-x: hidden;
   user-select: none;
   -webkit-user-select: none;
   mask: linear-gradient(90deg, transparent, #000 var(--gap), #000 calc(100% - var(--gap)), transparent);
   -webkit-mask: linear-gradient(90deg, transparent, #000 var(--gap), #000 calc(100% - var(--gap)), transparent);
-}
-.hp-says::-webkit-scrollbar {
-  display: none;
 }
 .hp-says li {
   flex: none;
@@ -809,11 +802,7 @@ html:lang(ja) .hp :is(h1, h2) {
   display: flex;
   gap: 16px;
   margin-top: 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  cursor: grab;
-  touch-action: pan-y;
+  overflow-x: hidden;
   user-select: none;
   -webkit-user-select: none;
 }

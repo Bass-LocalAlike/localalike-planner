@@ -88,7 +88,7 @@ function feels(ctx: RenderContext) {
     return `<li${copy ? ' aria-hidden="true"' : ""}>${r.href ? `<a href="${r.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;
   };
   const times = list.length ? Math.max(2, 2 * Math.ceil(6 / list.length)) : 0;
-  return `<div class="hp-layer hp-feel"><div class="hp-arch" aria-hidden="true">${arch}</div><div class="hp-feel-head">${list.length ? '<span class="hp-pill">Traveller reviews</span>' : ""}<h2>“FEELS the LOCAL”${list.length ? "<span>in our travellers&#39; own words</span>" : ""}</h2></div>${list.length ? `<ul class="hp-says" data-way="1" data-speed="0.026" data-times="${times}" tabindex="0" aria-label="Traveller reviews">${Array.from({ length: times }, (_, n) => list.map((r) => say(r, n > 0)).join("")).join("")}</ul>` : ""}</div>`;
+  return `<div class="hp-layer hp-feel"><div class="hp-arch" aria-hidden="true">${arch}</div><div class="hp-feel-head">${list.length ? '<span class="hp-pill">Traveller reviews</span>' : ""}<h2>“FEELS the LOCAL”${list.length ? "<span>in our travellers&#39; own words</span>" : ""}</h2></div>${list.length ? `<ul class="hp-says" data-way="1" data-speed="0.026" data-times="${times}" aria-label="Traveller reviews">${Array.from({ length: times }, (_, n) => list.map((r) => say(r, n > 0)).join("")).join("")}</ul>` : ""}</div>`;
 }
 
 function impacts(ctx: RenderContext) {
@@ -105,7 +105,7 @@ function strips(ctx: RenderContext) {
   const awards = of("award").length ? of("award").map(written) : [{ href: to, logo: "", title: "SE Award 2025" }, { href: to, logo: "", title: "TAT STAR, 5 stars" }];
   const item = (x: (typeof partners)[number], copy: boolean) => { const inner = x.logo ? `<img loading="lazy" src="${esc(x.logo)}" alt="${copy ? "" : esc(x.title)}"><span aria-hidden="true">${esc(x.title)}</span>` : `${icon("award")}<b>${esc(x.title)}</b>`; return `<li${copy ? ' aria-hidden="true"' : ""} class="${x.logo ? "has-logo" : ""}">${x.href ? `<a href="${x.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`; };
   // Enough copies to pass the widest screen twice, so the row never shows its end.
-  const strip = (title: string, list: typeof partners, way: number) => { const times = Math.max(2, 2 * Math.ceil(9 / list.length)); return list.length ? `<div class="hp-strip"><h2>${title}</h2><ul data-way="${way}" data-times="${times}" tabindex="0" aria-label="${title}">${Array.from({ length: times }, (_, n) => list.map((x) => item(x, n > 0)).join("")).join("")}</ul></div>` : ""; };
+  const strip = (title: string, list: typeof partners, way: number) => { const times = Math.max(2, 2 * Math.ceil(9 / list.length)); return list.length ? `<div class="hp-strip"><h2>${title}</h2><ul data-way="${way}" data-times="${times}" aria-label="${title}">${Array.from({ length: times }, (_, n) => list.map((x) => item(x, n > 0)).join("")).join("")}</ul></div>` : ""; };
   return `<section class="hp-strips hp-sec" data-reveal>${strip("Our partners", partners, 1)}${strip("Our awards", awards, -1)}</section>`;
 }
 

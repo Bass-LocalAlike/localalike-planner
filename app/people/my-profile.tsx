@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {useEffect,useRef,useState} from 'react';
 import {useTheme} from 'next-themes';
 import {Lock,Upload,X} from 'lucide-react';
@@ -53,8 +54,9 @@ export default function MyProfile(){
  const profile=me?.profile,dirty=!!profile&&!!form&&JSON.stringify(form)!==JSON.stringify(formOf(profile));
  const locked=(label:string,value:string)=><div className="people-field locked"><span><Lock size={12} aria-hidden/>{t(label)}</span><output className="people-value">{value||'—'}</output></div>;
  if(!open)return null;
- return <Dialog open onOpenChange={next=>{if(!next&&(!dirty||window.confirm('Close without saving your changes?')))setOpen(false);}}><DialogContent showCloseButton={false} className="people-dialog people-me" aria-describedby="people-me-sub">
-  <header className="people-dialog-head">{profile&&<PersonAvatar person={{...profile,name:me!.name}} size={40}/>}<div><DialogTitle>{t('My profile')}</DialogTitle><DialogDescription id="people-me-sub">{profile?.email||''}</DialogDescription></div><button type="button" className="people-icon" aria-label={t('Close')} onClick={()=>{if(!dirty||window.confirm('Close without saving your changes?'))setOpen(false);}}><X size={18}/></button></header>
+ const leave=async()=>{if(!dirty||await askConfirm('Close without saving your changes?','Close without saving',true))setOpen(false);};
+ return <Dialog open onOpenChange={next=>{if(!next)void leave();}}><DialogContent showCloseButton={false} className="people-dialog people-me" aria-describedby="people-me-sub">
+  <header className="people-dialog-head">{profile&&<PersonAvatar person={{...profile,name:me!.name}} size={40}/>}<div><DialogTitle>{t('My profile')}</DialogTitle><DialogDescription id="people-me-sub">{profile?.email||''}</DialogDescription></div><button type="button" className="people-icon" aria-label={t('Close')} onClick={()=>void leave()}><X size={18}/></button></header>
   <div className="people-dialog-body">{error?<p className="people-error" role="alert">{error}</p>:!profile||!form?<p className="people-empty" role="status">Loading your profile…</p>:<>
    <section className="people-photo">
     {source?<><canvas ref={canvas} width={VIEW} height={VIEW} className="people-crop" aria-label="Photo preview. Drag to move." onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);grab.current={x:event.clientX,y:event.clientY,ox:offset.x,oy:offset.y};}} onPointerMove={event=>{const start=grab.current;if(start)setOffset(clamp({x:start.ox+event.clientX-start.x,y:start.oy+event.clientY-start.y}));}} onPointerUp={()=>{grab.current=null;}} onPointerCancel={()=>{grab.current=null;}} tabIndex={0} onKeyDown={event=>{const step=event.shiftKey?20:6,move={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];if(move){event.preventDefault();setOffset(now=>clamp({x:now.x+move[0],y:now.y+move[1]}));}}}/>
@@ -78,6 +80,6 @@ export default function MyProfile(){
     {locked('Official work email',profile.email)}{locked('Employee ID',profile.employeeId)}{locked('Department',profile.department)}{locked('Position',profile.position)}{locked('Reporting manager',profile.manager)}{locked('Employment type',profile.employmentType)}{locked('Company role',me!.role)}{locked('Projects',me!.projects.join(', '))}
    </section>}
   </>}</div>
-  <footer className="people-dialog-foot"><span className="people-foot-msg">{dirty?t('You have unsaved changes.'):''}</span><Button variant="outline" onClick={()=>{if(!dirty||window.confirm('Close without saving your changes?'))setOpen(false);}}>{t('Close')}</Button><Button disabled={!dirty||saving} onClick={()=>void save()}>{saving?t('Saving…'):t('Save profile')}</Button></footer>
+  <footer className="people-dialog-foot"><span className="people-foot-msg">{dirty?t('You have unsaved changes.'):''}</span><Button variant="outline" onClick={()=>void leave()}>{t('Close')}</Button><Button disabled={!dirty||saving} onClick={()=>void save()}>{saving?t('Saving…'):t('Save profile')}</Button></footer>
  </DialogContent></Dialog>;
 }

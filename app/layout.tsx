@@ -2,6 +2,7 @@ import { SidebarProvider } from "./navigation/sidebar-state";
 import {Suspense} from "react";
 import WorkspaceOpening from "./workspace-opening";
 import {AppearanceProvider} from "./appearance";
+import {AskHost} from "@/components/ui/ask";
 import SaveQueueProvider from "./save-queue/provider";
 import "./save-queue/save-queue.css";
 import { headers } from "next/headers";
@@ -61,5 +62,5 @@ async function AuthorizedWorkspace({children}:{children:React.ReactNode}){
 }
 
 export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
- return <html lang="en" suppressHydrationWarning><body className="antialiased"><script dangerouslySetInnerHTML={{__html:API_TOKEN_SCRIPT}}/><AppearanceProvider><SidebarProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense></SidebarProvider></AppearanceProvider></body></html>;
+ return <html lang="en" suppressHydrationWarning><body className="antialiased"><script dangerouslySetInnerHTML={{__html:API_TOKEN_SCRIPT}}/><AppearanceProvider><SidebarProvider><Suspense fallback={<WorkspaceOpening/>}><AuthorizedWorkspace>{children}</AuthorizedWorkspace></Suspense><AskHost/></SidebarProvider></AppearanceProvider></body></html>;
 }
