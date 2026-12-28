@@ -31,7 +31,7 @@ export const futurePages=[
  ['Budgets','/budgets','finance.budgets','Review budgets, allocations and spending plans.'],
  ['Expenses & Reimbursements','/expenses-reimbursements','finance.expenses','Submit, review and track business expense claims.'],
  ['Invoices & Payments','/invoices-payments','finance.invoices','Track invoices and payment status alongside your accounting system.'],
- ['Bank Transfers','/bank-transfers','website.bookings','See what online payments brought in and send the balance to the company bank account.'],
+ ['Bank Transfers','/bank-transfers','finance.invoices','See what online payments brought in and send the balance to the company bank account.'],
  ['Local Aroi Products','/local-aroi-products','sales.pipeline','Local Aroi food products, prices and channels, with inventory.'],
  ['Local Alot Products','/local-alot-products','sales.pipeline','Local Alot souvenir products, prices and channels, with inventory.'],
  ['Product Orders','/product-orders','sales.pipeline','Product orders from the website, tour add-ons, reorders and marketplaces.'],
