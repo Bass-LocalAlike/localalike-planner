@@ -38,3 +38,13 @@ export function delta(previous?:number,current?:number){
  const format=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2,signDisplay:'exceptZero'});
  return [format(change),previous===0?'–':format(change/previous*100)+'%'];
 }
+
+export function withFigure(plan:Board,key:string,basis:'actual'|'target',raw:string):Board{
+ const text=raw.trim();
+ const money=key.endsWith('(THB)');
+ if(!indicators.includes(key)||text&&(!/^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)(\.[0-9]{1,2})?$/.test(text)||!money&&text.includes('.')))
+  throw Error(money?'Enter a nonnegative THB amount with up to two decimals.':'Enter a nonnegative whole number.');
+ const value=text?Number(text.replaceAll(',','')):undefined;
+ if(value!==undefined&&value>Number.MAX_SAFE_INTEGER/(money?100:1))throw Error('This value is too large.');
+ return {...plan,figures:{...plan.figures,[key]:{...plan.figures?.[key],[basis]:value}}};
+}
