@@ -129,6 +129,22 @@ role='owner';r=await route.POST(req({action:'approve',id}));assert.equal(r.body.
 assert.equal((await route.POST(req({action:'approve',id}))).status,409);
 role='custom';r=await route.POST(req({action:'save',promotion:{...r.body.promotion,name:'Songkran 2027'}}));
 assert.equal(r.body.promotion.approval.state,'none','an approved promotion changed by Marketing needs approval again');
+// A request is withdrawn only while it waits, by the person who sent it or an Admin; a decline is never withdrawn away.
+{const state=async()=>(await store.getPromotion(id)).approval,act=action=>route.POST(req({action,id}));
+ assert.equal((await act('withdraw')).status,409,'nothing to withdraw');
+ assert.equal((await act('request')).status,200);assert.equal((await act('request')).status,409,'already waiting');
+ actor='colleague@example.test';assert.equal((await act('withdraw')).status,403,'someone else\'s request');assert.equal((await state()).by,'marketing@example.test');
+ actor='marketing@example.test';assert.equal((await act('withdraw')).status,200);assert.equal((await state()).state,'none');
+ await act('request');role='owner';actor='admin@example.test';assert.equal((await act('withdraw')).status,200,'an Admin can withdraw any request');
+ role='custom';actor='marketing@example.test';await act('request');role='owner';assert.equal((await act('decline')).status,200);role='custom';
+ assert.equal((await act('withdraw')).status,409,'a declined promotion is not withdrawn back to no approval');assert.equal((await state()).state,'declined');
+ assert.equal((await route.POST(req({action:'save',promotion:{...(await store.getPromotion(id)),name:'Songkran again'}}))).body.promotion.approval.state,'declined','editing keeps the decline');
+ assert.equal((await act('request')).status,200);assert.equal((await state()).afterDecline,true);
+ assert.equal((await act('withdraw')).status,403,'asking again after a decline cannot be withdrawn by Marketing');
+ assert.equal((await route.POST(req({action:'save',promotion:{...(await store.getPromotion(id)),name:'Songkran 2027'}}))).body.promotion.approval.afterDecline,true,'editing keeps it waiting for the Admin');
+ assert.equal(await store.findCoupon('SONGKRAN',day),null,'still not live');
+ role='owner';assert.equal((await act('approve')).status,200);assert.equal((await state()).afterDecline,undefined);
+ role='custom';r=await route.POST(req({action:'save',promotion:{...(await store.getPromotion(id)),name:'Songkran 2027'}}));}
 assert.equal((await route.POST(req({action:'save',promotion:{kind:'coupon',name:'Clash',code:'songkran',discount:{type:'amount',value:100}}}))).status,400);
 actor='';assert.equal((await route.GET()).status,401);
 // Checkout pricing: the coupon and points the customer asks for, checked against their own ledger.

@@ -25,7 +25,8 @@ export type MissionTrigger = (typeof MISSION_TRIGGERS)[number];
 export type Scope = { on: "all" | "trips" | "products"; travelTypes: TravelType[]; trips: string[]; brands: string[]; categories: string[]; products: string[] };
 /** Zero means no limit. Money in satang, share in percent of the covered amount. */
 export type Limits = { minSpend: number; maxShare: number; maxDiscount: number; perCustomer: number; totalUses: number; budget: number };
-export type Approval = { state: "none" | "requested" | "approved" | "declined"; by?: string; at?: string; note?: string };
+/** `afterDecline`: sent for approval again after an Admin declined it; only an Admin can withdraw such a request. */
+export type Approval = { state: "none" | "requested" | "approved" | "declined"; by?: string; at?: string; note?: string; afterDecline?: boolean };
 
 export type Promotion = {
   id: string;
@@ -97,7 +98,7 @@ export function cleanPromotion(input: Record<string, unknown>, actor: string, no
   const promotion: Promotion = {
     id, name, kind, status: oneOf(input.status, STATUSES, "status", "draft"), starts, ends, scope, limits,
     note: text(input.note, 1000),
-    approval: { state: oneOf(a.state, ["none", "requested", "approved", "declined"] as const, "approval state", "none"), ...(a.by ? { by: text(a.by, 160) } : {}), ...(a.at ? { at: text(a.at, 40) } : {}), ...(a.note ? { note: text(a.note, 500) } : {}) },
+    approval: { state: oneOf(a.state, ["none", "requested", "approved", "declined"] as const, "approval state", "none"), ...(a.by ? { by: text(a.by, 160) } : {}), ...(a.at ? { at: text(a.at, 40) } : {}), ...(a.note ? { note: text(a.note, 500) } : {}), ...(a.state === "requested" && a.afterDecline === true ? { afterDecline: true } : {}) },
     updated: now.toISOString(), updatedBy: text(actor, 160),
   };
   if (kind === "coupon") {

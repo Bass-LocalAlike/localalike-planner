@@ -8,7 +8,9 @@ import {drawQr,qrSvg,QR_DEFAULT,QR_LOGO_PATH} from '@/lib/links/qr';
 import type {Question,Template} from '@/lib/surveys/model';
 import './surveys.css';
 
-type Caps={view:boolean;marketing:boolean;editMarketing:boolean;operations:boolean;editOperations:boolean;sales:boolean;owner:boolean};
+type Caps={view:boolean;marketing:boolean;editMarketing:boolean;operations:boolean;editOperations:boolean;sales:boolean;editSales?:boolean;owner:boolean};
+// The same rule as the server (lib/surveys/access.ts canEditCase): Marketing editors any case, Operations and Sales editors their own departments.
+const mayEditCase=(can:Caps,department:string)=>can.editMarketing||can.editOperations&&['operations','projects'].includes(department)||!!can.editSales&&['sales','local-aroi','local-alot'].includes(department);
 type Metrics={responses:number;partial:number;identified:number;anonymous:number;overall:{n:number;average:number|null;csat:number|null};nps:{n:number;score:number|null;promoters:number;passives:number;detractors:number};categories:{id:string;n:number;average:number|null;na:number}[];community:{id:string;n:number;average:number|null}[];small:boolean};
 type Case={id:string;responseId:string;category:string;priority:string;department:string;reason:string;status:string;owner:string;due:string;contactOk:boolean;requestId:string;resolution:string;history:{at:string;actor:string;action:string;note?:string}[];revision:number;createdAt:string;tripTitle?:string;startDate?:string};
 type Review={id:string;tripTitle:string;tripSlug:string;community:string;text:string;displayName:string;name:string;location:string;rating:number|null;showRating:boolean;media:{id:string;kind:string;type:string}[];approvedMedia:string[];status:string;versionHash:string;approvedHash:string;approvedBy:string;approvedAt:string;publishedAt:string;featured:boolean;placements:string[];revision:number;createdAt:string;consents:{type:string;wordingVersion:string;grantedAt:string;withdrawnAt:string}[]};
@@ -187,11 +189,11 @@ function CasesTab({can,toast}:{can:Caps;toast:(s:string)=>void}){
    <span className={'si-pill is-'+c.priority}>{c.priority}</span>
    <div className="si-item-main"><strong>{c.reason}</strong><span>{c.tripTitle} · {day(c.startDate||'')}</span><small>{deptLabel(c.department)}{c.owner?' · '+c.owner:''}{c.due?' · due '+day(c.due):''}{c.requestId?' · '+c.requestId:''}</small></div>
    <span className="si-pill">{CASE_LABEL[c.status]}</span></button></li>)}</ul>
-  {open&&<CaseDialog c={open} onClose={()=>setOpen(null)} onSaved={async(msg)=>{toast(msg);setOpen(null);await load();}}/>}
+  {open&&<CaseDialog can={can} c={open} onClose={()=>setOpen(null)} onSaved={async(msg)=>{toast(msg);setOpen(null);await load();}}/>}
   {routing&&data&&<RoutingDialog routing={data.routing} meta={data.meta} onClose={()=>setRouting(false)} onSaved={async()=>{toast('Routing saved');setRouting(false);await load();}}/>}
  </section>;
 }
-function CaseDialog({c,onClose,onSaved}:{c:Case;onClose:()=>void;onSaved:(m:string)=>void}){
+function CaseDialog({c,can,onClose,onSaved}:{c:Case;can:Caps;onClose:()=>void;onSaved:(m:string)=>void}){const mayEdit=mayEditCase(can,c.department);
  const [f,setF]=useState({status:c.status,owner:c.owner,due:c.due,priority:c.priority,department:c.department,resolution:c.resolution,note:''}),[err,setErr]=useState(''),[contact,setContact]=useState<Record<string,string>|null>(null);
  const save=async()=>{try{await post({action:'update-case',change:{id:c.id,expectedRevision:c.revision,...f,status:f.status!==c.status?f.status:undefined,department:f.department!==c.department?f.department:undefined}});onSaved('Case saved');}catch(e){setErr(e instanceof Error?e.message:'Could not save.');}};
  return <RecordPopup onClose={onClose} className="si-popup"><RecordPopupHeader><DialogTitle>{c.reason}</DialogTitle><DialogDescription>{c.tripTitle} · {day(c.startDate||'')} · from response {c.responseId}</DialogDescription></RecordPopupHeader>
@@ -202,10 +204,10 @@ function CaseDialog({c,onClose,onSaved}:{c:Case;onClose:()=>void;onSaved:(m:stri
    <label><span>Resolution summary</span><textarea className="si-input" rows={3} value={f.resolution} onChange={e=>setF({...f,resolution:e.target.value})}/></label>
    <label><span>Add note</span><textarea className="si-input" rows={2} value={f.note} onChange={e=>setF({...f,note:e.target.value})}/></label>
    <div className="si-contact">{c.contactOk?(contact?<p>{[contact.name,contact.email,contact.phone,contact.preferred&&'prefers '+contact.preferred].filter(Boolean).join(' · ')}</p>:<button type="button" className="si-btn" onClick={async()=>{try{setContact((await call<{contact:Record<string,string>}>('/api/surveys?view=case-contact&id='+c.id)).contact||{});}catch(e){setErr(e instanceof Error?e.message:'');}}}>Show contact details</button>):<p className="si-muted"><ShieldCheck size={14}/> The customer did not ask to be contacted. Do not contact them about this feedback.</p>}</div>
-   {!c.requestId&&<button type="button" className="si-btn" onClick={async()=>{try{const r=await post<{case:Case}>({action:'case-request',id:c.id});onSaved('Request '+r.case.requestId+' sent to '+deptLabel(c.department));}catch(e){setErr(e instanceof Error?e.message:'Could not create the request.');}}}>Send request to {deptLabel(c.department)}</button>}
+   {mayEdit&&!c.requestId&&<button type="button" className="si-btn" onClick={async()=>{try{const r=await post<{case:Case}>({action:'case-request',id:c.id});onSaved('Request '+r.case.requestId+' sent to '+deptLabel(c.department));}catch(e){setErr(e instanceof Error?e.message:'Could not create the request.');}}}>Send request to {deptLabel(c.department)}</button>}
    <ol className="si-history">{c.history.slice().reverse().map((h,i)=><li key={i}><strong>{h.action}</strong><span>{h.actor} · {day(h.at)}</span>{h.note&&<p>{h.note}</p>}</li>)}</ol>
    {err&&<p className="si-error" role="alert">{err}</p>}
-   <div className="si-actions"><button type="button" className="si-btn" onClick={onClose}>Cancel</button><button type="button" className="si-btn is-primary" onClick={()=>void save()}>Save case</button></div>
+   <div className="si-actions"><button type="button" className="si-btn" onClick={onClose}>Cancel</button>{mayEdit&&<button type="button" className="si-btn is-primary" onClick={()=>void save()}>Save case</button>}</div>
   </div></RecordPopup>;
 }
 function RoutingDialog({routing,meta,onClose,onSaved}:{routing:Record<string,string>;meta:Meta;onClose:()=>void;onSaved:()=>void}){
@@ -253,7 +255,7 @@ function ReviewDialog({r,can,meta,onClose,onSaved}:{r:Review;can:Caps;meta:Meta;
    {history&&<ol className="si-history">{history.map((h,i)=><li key={i}><strong>{h.action.replace('review.','')}</strong><span>{h.actor} · {day(h.at)}</span></li>)}</ol>}
    <label><span>Internal note (never shown to the customer)</span><input className="si-input" value={note} onChange={e=>setNote(e.target.value)}/></label>
    {err&&<p className="si-error" role="alert">{err}</p>}
-   {r.status!=='withdrawn'&&<div className="si-actions si-wrap">
+   {r.status!=='withdrawn'&&can.editMarketing&&<div className="si-actions si-wrap">
     {can.owner&&<><button type="button" className="si-btn is-primary" onClick={()=>void act('publish',{},'Approved and published')}>Approve & publish</button><button type="button" className="si-btn" onClick={()=>void act('approve',{},'Approved for later')}>Approve for later</button>{(r.status==='published'||r.status==='approved')&&<button type="button" className="si-btn" onClick={()=>void act('feature',{featured:!r.featured},r.featured?'No longer featured':'Featured')}><Star size={15}/>{r.featured?'Unfeature':'Feature'}</button>}</>}
     {r.status==='published'&&<button type="button" className="si-btn" onClick={()=>void act('unpublish',{},'Unpublished')}>Unpublish</button>}
     {!can.owner&&<button type="button" className="si-btn is-primary" onClick={()=>void act('organise',{},'Placements saved for an Admin')}>Save suggested placements</button>}

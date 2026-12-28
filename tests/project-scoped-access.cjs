@@ -70,6 +70,17 @@ const team=load('lib/studio/project-team-access.ts');await assert.rejects(()=>te
 for(const n of ['server-calculate','meta-refresh','meta-state'])mocks['@/lib/kpi/'+n]={};mocks['@/lib/secure-value']={};
 const kpi=load('app/api/kpi/route.ts');for(const suffix of ['?project=PRJ010','', '?project=PRJ009&share='+'a'.repeat(64)])assert.equal((await kpi.GET(new Request(origin+'/api/kpi'+suffix))).status,403);
 const legacy=load('app/api/marketing-operations/route.ts');assert.equal((await legacy.GET(new Request(origin+'/api/marketing-operations?module=projects'))).status,403);assert.equal((await legacy.POST(post('/api/marketing-operations?module=projects',{id:'PRJ010',changes:{Status:'Active'}}))).status,403);
+// The Projects page a selected-project account keeps does not open approvals, staff identities or photos outside its projects.
+const approvalAccess=load('lib/approvals/access.ts');
+assert.equal((await approvalAccess.recordAccess(email,dataset,'Project','PRJ010')).view,false,'approvals of a project outside the selection stay closed');
+assert.deepEqual(await approvalAccess.recordAccess(email,dataset,'Project','PRJ009'),{view:true,manage:false,project:'PRJ009',scoped:false},'the selected project reads as before');
+{const peopleStore=load('lib/people/store.ts'),insight=load('app/api/people/insight/route.ts'),photo=load('app/api/people/photo/route.ts');
+ await peopleStore.ensureProfiles([email,'colleague@example.test'],'bass@localalike.com');const profiles=await peopleStore.allProfiles(),own=profiles.get(email).id,other=profiles.get('colleague@example.test').id;
+ for(const id of [own,other])sql.prepare('INSERT INTO people_photos(person_id,mime,data,updated_at) VALUES(?,?,?,?)').run(id,'image/png','AAAA','2026-12-29');
+ const identities=async()=>(await (await insight.GET(new Request(origin+'/api/people/insight?view=identities'))).json()).people.map(p=>p.email).sort();
+ assert.deepEqual(await identities(),[email],'a selected-project account gets its own identity only');
+ assert.equal((await photo.GET(new Request(origin+'/api/people/photo?id='+own))).status,200);assert.equal((await photo.GET(new Request(origin+'/api/people/photo?id='+other))).status,404,'and its own photo only');
+ const scopedEmail=email;email='bass@localalike.com';assert.deepEqual(await identities(),['colleague@example.test',scopedEmail].sort(),'staff still get everyone');assert.equal((await photo.GET(new Request(origin+'/api/people/photo?id='+other))).status,200);email=scopedEmail;}
 email='bass@localalike.com';assert.equal(await access.getProjectScope(email),null);result=await studio.GET(new Request(origin+'/api/studio?mode=projects'));assert.equal((await result.json()).tables.Project.rows.length,2);
 assert.equal((await roles.POST(post('/api/roles',{command:'syncDirectory'}))).status,200);
 assert.equal((await roles.POST(post('/api/roles',{email:'synthetic-team@example.test',name:'Synthetic teammate',role:'custom',permissions:{'marketing.tasks':'read'}}))).status,200);
@@ -97,4 +108,35 @@ for(const query of ['mode=projects','workspace=Projects']){
  assert.deepEqual(payload.projectCategories.map(c=>c.id),['government-funded']);
 }
 assert.equal((await studio.GET(new Request(origin+'/api/studio?department=Project&project=PRJ009&kind=Projects'))).status,404);
+email='org-project@example.test';assert.equal((await approvalAccess.recordAccess(email,dataset,'Project','PRJ010')).view,true,'staff without a project selection are unchanged');
+// The older database pages share the Project sheet: each serves and saves only the project types its page, and the person, holds.
+{const server=mocks['@/lib/studio/server'],base=server.callStudio,H=['Project ID','Project Name','Project Type'],saved=[];
+ const sheetRows=[['PRJ101','Campaign','Marketing Project'],['PRJ102','Tour','Join Tour'],['PRJ103','Fair','Trade Fair'],['PRJ104','Partner','Long-Term Partnership']].map((values,i)=>({row:i+2,id:values[0],values}));
+ server.callStudio=async b=>{
+  if(b.action==='v3.readRecords'){assert.equal(b.sheet,'Project');let rows=sheetRows;for(const [k,v] of Object.entries(b.filters||{}))rows=rows.filter(r=>r.values[H.indexOf(k)].toLowerCase()===String(v).toLowerCase());return {ok:true,headers:H,schema:{headers:H},rows:rows.slice(b.offset,b.offset+b.limit),total:rows.length,hasMore:b.offset+b.limit<rows.length};}
+  if(b.action==='v3.writeRecord'){saved.push(b);return {ok:true,id:b.id};}
+  return base(b);};
+ const ops=load('app/api/marketing-operations/route.ts'),save=(module,b)=>ops.POST(post('/api/marketing-operations?module='+module,b));
+ const ids=async q=>{const r=await ops.GET(new Request(origin+'/api/marketing-operations?'+q));assert.equal(r.status,200,await r.clone().text());return (await r.json()).rows.map(x=>x.id);};
+ const member=(e,p)=>{sql.prepare('INSERT INTO members(email,role,permissions_json) VALUES(?,?,?)').run(e,'custom',JSON.stringify(p));email=e;};
+ email='bass@localalike.com';assert.deepEqual(await ids('module=projects'),['PRJ101','PRJ102','PRJ103','PRJ104'],'someone who holds every page sees what they saw before');
+ member('projects-only@example.test',{'marketing.projects':'edit'});
+ assert.deepEqual(await ids('module=projects'),['PRJ101','PRJ104'],'Join Tour and Exhibition rows need their own page');
+ assert.deepEqual(await ids('module=projects&limit=1&offset=1'),['PRJ104'],'paging counts only the rows that are served');
+ assert.equal((await ops.GET(new Request(origin+'/api/marketing-operations?module=joinTours'))).status,403);
+ for(const b of [{row:3,id:'PRJ102',changes:{'Project Name':'x'}},{id:'PRJ103',changes:{'Project Name':'x'}},{row:2,id:'PRJ101',changes:{'Project Type':'Join Tour'}},{row:2,id:'PRJ101',changes:{' project  TYPE':'Trade Fair'}},{changes:{'Project Name':'New','Project Type':'Join Tour'}}])assert.equal((await save('projects',b)).status,403,JSON.stringify(b));
+ assert.equal((await save('projects',{row:9,changes:{'Project Name':'x'}})).status,404);assert.equal(saved.length,0);
+ assert.equal((await save('projects',{row:2,changes:{'Project Name':'Campaign 2'}})).status,200);assert.equal(saved.at(-1).expectedId,'PRJ101','the save is pinned to the record that was checked');
+ assert.equal((await save('projects',{changes:{'Project Name':'New campaign','Project Type':'Marketing Project'}})).status,200);
+ member('tours-only@example.test',{'marketing.join_tour':'edit'});
+ assert.deepEqual(await ids('module=joinTours'),['PRJ102']);assert.equal((await ops.GET(new Request(origin+'/api/marketing-operations?module=projects'))).status,403);
+ const before=saved.length;
+ for(const b of [{row:2,id:'PRJ101',changes:{Status:'x'}},{id:'PRJ101',changes:{Status:'x'}},{row:5,changes:{Status:'x'}},{row:3,id:'PRJ102',changes:{'Project Type':'Marketing Project'}}])assert.equal((await save('joinTours',b)).status,403,JSON.stringify(b));
+ assert.equal(saved.length,before,'a Join Tours editor cannot change other projects, or turn a tour into one');
+ assert.equal((await save('joinTours',{row:3,id:'PRJ102',changes:{'Project Name':'Tour 2'}})).status,200);
+ assert.equal((await save('joinTours',{changes:{'Project Name':'New tour'}})).status,200);assert.equal(saved.at(-1).changes['Project Type'],'Join Tour');
+ member('projects-and-tours@example.test',{'marketing.projects':'edit','marketing.join_tour':'read'});
+ assert.deepEqual(await ids('module=projects'),['PRJ101','PRJ102','PRJ104'],'Join Tour rows show on Projects for someone who also holds Join Tours');
+ assert.equal((await save('projects',{row:3,id:'PRJ102',changes:{'Project Name':'x'}})).status,403,'but are changed only with Join Tours edit');
+ server.callStudio=base;email='bass@localalike.com';}
 })().catch(e=>{console.error(e);process.exitCode=1});
