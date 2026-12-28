@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Partner site, second pass · 28 December 2026
+
+Released 28 December 2026, 13:50 UTC (#726), source `2c3e17c0`, Worker `localalike-planner-web` version `3c11b893-8f52-4c6a-b46c-9276c0b5e543` at 100%; previous `73db5f9c-7a40-474b-8e16-a7758503931f` (#727). Roll back with `npx wrangler versions deploy "73db5f9c-7a40-474b-8e16-a7758503931f@100%" --config cloudflare/wrangler.web.jsonc`; tokens limited to addresses would then work from anywhere again. New column `partner_api_tokens.allow`, added on first use; no secret, variable, DNS or gateway change. Checked at 0% and again live, read-only and signed out: 20 addresses on partners, www, office and planner compared with the version before, 20 checks of the partner pages in Thai and English (new markup, one heading, nothing inline, script policy, API refuses without a token, selling page closed to a signed-out visitor, language switch refuses an outside address), and the home page, guide and sign-in page viewed at 1366 and 390 px. Not checked: anything signed in (account, tokens, history, address limits, selling by link), since that needs a real account, token or booking. Seen and left alone: Cloudflare's analytics script is refused by the partner pages' script policy, as before this release.
+
 ## Developers page, question boxes and plain pages · 28 December 2026
 
 Released 28 December 2026, 12:19 UTC (#727), version `73db5f9c-7a40-474b-8e16-a7758503931f`; previous `de872443-0dda-4cf2-890e-b1a205a9fa7d`. No change to storage, secrets or variables. Checked at 0% and again live: 60 page loads at 1366 and 390 px. Not checked with a signed-in account.
