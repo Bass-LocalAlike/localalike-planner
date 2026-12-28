@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {Expand,X,Settings2} from 'lucide-react';
-import {type Board,yearView,indicators,topics,delta} from '@/lib/marketing-direction/dashboard';
+import {Pencil,Expand,X,Settings2} from 'lucide-react';
+import {type Board,yearView,indicators,topics,delta,withFigure} from '@/lib/marketing-direction/dashboard';
 
 type Block=Board['sections'][number]['blocks'][number];
 function Chart({block:b}:{block:Block}){
@@ -16,17 +16,75 @@ function Chart({block:b}:{block:Block}){
  :sum?<div className="annual-ring" style={{background:'conic-gradient('+values.map((v,i)=>{const start=pos;pos+=v/sum*100;return colors[i%6]+' '+start+'% '+pos+'%'}).join(',')+')'}}><strong>{sum.toLocaleString()}</strong></div>:'–'}
  <div>{b.rows.map(([label,n,detail],i)=><div className="annual-key" key={i}><i style={{background:colors[b.mode==='line'?0:i%6]}}/>{label}<b>{detail||Number(n).toLocaleString()}</b></div>)}</div></div>
 }
-function Compare({board}:{board:Board}){
- const [year,setYear]=useState(board.year-1),[kind,setKind]=useState<'actual'|'target'>('actual');
- const [other,setOther]=useState<Board>(),[failed,setFailed]=useState(false);
- useEffect(()=>{let live=true;setOther(undefined);setFailed(false);
- void fetch('/api/marketing-direction/dashboard?year='+year,{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json() as Snapshot;if(live)setOther(yearView(year,data.board))}).catch(()=>{if(live)setFailed(true)});
- return()=>{live=false}},[year]);
+function Compare({board,revision,onSaved}:{board:Board;revision:number;onSaved:(s:Snapshot)=>void}){
+ const [year,setYear]=useState(board.year-1),[kind,setKind]=useState<'actual'|'target'>(indicators.some(k=>board.figures?.[k]?.actual!=null)?'actual':'target');
+ const [baseline,setBaseline]=useState<Snapshot>(),[failed,setFailed]=useState(false);
+ const [cell,setCell]=useState<{year:number;key:string;raw:string}>(),[busy,setBusy]=useState(false);
+ const [message,setMessage]=useState(''),[warning,setWarning]=useState('');
+ const other=baseline?.board;
+ useEffect(()=>{
+  let live=true;
+  setBaseline(undefined);setFailed(false);setMessage('');
+  void fetch('/api/marketing-direction/dashboard?year='+year,{cache:'no-store'}).then(async r=>{
+   if(!r.ok)throw Error();
+   const data=await r.json() as Snapshot;
+   if(live)setBaseline({...data,board:yearView(year,data.board)});
+  }).catch(()=>{if(live)setFailed(true)});
+  return()=>{live=false};
+ },[year]);
+ async function saveFigure(){
+  if(!cell||busy||!other||!baseline)return;
+  const current=cell.year===board.year;
+  setBusy(true);setWarning('');
+  try{
+   const updated=withFigure(current?board:other,cell.key,kind,cell.raw);
+   const rev=current?revision:baseline.rev;
+   const url='/api/marketing-direction/dashboard?year='+cell.year;
+   const response=await fetch(url+'&rev='+rev,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(updated)});
+   const result=await response.json() as Snapshot&{error?:string};
+   if(!response.ok)throw Error(result.error||'Reload to check the saved year.');
+   const check=await fetch(url,{cache:'no-store'});
+   const saved=await check.json() as Snapshot;
+   if(!check.ok||saved.rev!==rev+1||saved.board?.year!==cell.year||saved.board.figures?.[cell.key]?.[kind]!==updated.figures?.[cell.key]?.[kind])
+    throw Error('The record changed. Reload before editing again.');
+   if(current)onSaved(saved);else setBaseline(saved);
+   setMessage('Saved and verified · '+cell.year+' '+cell.key+' '+kind);setCell(undefined);
+  }catch(e){setWarning(e instanceof Error?e.message:'Reload to check the saved value.')}
+  finally{setBusy(false)}
+ }
+ const format=(v?:number)=>v?.toLocaleString('en-US',{maximumFractionDigits:2})??'–';
  return <section className="db-panel"><div className="db-tools"><h3>Year comparison</h3>
- <label>Baseline <select aria-label="Baseline year" value={year} onChange={e=>setYear(+e.target.value)}>{Array.from({length:Math.max(board.year+2,new Date().getFullYear()+2)-2024},(_,i)=>2025+i).filter(y=>y!==board.year&&y<=2099).map(y=><option key={y}>{y}</option>)}</select></label>
- <select aria-label="Comparison basis" value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="actual">Actuals</option><option value="target">Targets</option></select></div>
+ <label>Baseline <select disabled={!!cell} aria-label="Baseline year" value={year} onChange={e=>setYear(+e.target.value)}>{Array.from({length:Math.max(board.year+2,new Date().getFullYear()+2)-2024},(_,i)=>2025+i).filter(y=>y!==board.year&&y<=2099).map(y=><option key={y}>{y}</option>)}</select></label>
+ <select disabled={!!cell} aria-label="Comparison basis" value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setMessage('')}}><option value="actual">Actuals</option><option value="target">Targets</option></select></div>
  {failed?<p role="alert">Could not load this year.</p>:other?.year!==year?<p>Loading…</p>:<>
- <Graphic block={{title:kind==='actual'?'Annual results':'Annual targets',mode:'table',rows:[['Metric',String(year),String(board.year),'Change','Change %'],...indicators.map(key=>{const a=other.figures?.[key]?.[kind],b=board.figures?.[key]?.[kind];return [key,a?.toLocaleString('en-US')??'–',b?.toLocaleString('en-US')??'–',...delta(a,b)]})],note:'Change is measured from the baseline. A dash means unavailable or undefined.'}}/>
+ <div className="yoy-summary"><h3>{kind==='actual'?'Annual results':'Annual targets'}</h3>
+ <span><i/>{year} baseline</span><span><i/>{board.year}</span></div>
+ <p className="md-muted">Select any value to edit it. Each pair shares a scale. A dash means data is missing or a percentage cannot be calculated.</p>
+ <div role="status">{message}</div>
+ <div className="yoy-grid">{indicators.map(key=>{
+  const source=[other,board];
+  const pair=source.map(b=>b.figures?.[key]?.[kind]);
+  const [diff,pct]=delta(pair[0],pair[1]);
+  const max=Math.max(...pair.map(v=>v??0))||1;
+  return <section className="yoy-item" key={key}>
+   <header><strong>{key}</strong><span aria-label="Change">{diff==='–'?'–':diff+'  ·  '+pct}</span></header>
+   {source.map((plan,i)=>{
+    const v=pair[i],label=plan.year+' '+key+' '+kind;
+    return <div className="yoy-row" key={plan.year}>
+     <span>{plan.year}</span>
+     <div className="yoy-track" data-empty={v==null}><div style={{width:((v??0)/max*100)+'%'}}/></div>
+     {cell?.key===key&&cell.year===plan.year?
+      <form onSubmit={e=>{e.preventDefault();void saveFigure()}}>
+       <input autoFocus disabled={busy} aria-label={label} inputMode={key.endsWith('(THB)')?'decimal':'numeric'} placeholder="–" value={cell.raw} onChange={e=>{setCell({...cell,raw:e.target.value});setWarning('')}}/>
+       <button disabled={busy} type="submit">{busy?'Saving…':!cell.raw.trim()&&v!=null?'Clear':'Save'}</button>
+       <button disabled={busy} type="button" onClick={()=>{setCell(undefined);setWarning('')}}>Cancel</button>
+       {warning&&<small role="alert">{warning}</small>}
+      </form>
+      :<button type="button" disabled={!!cell} aria-label={'Edit '+label+' · '+format(v)} onClick={()=>{setMessage('');setCell({year:plan.year,key,raw:v?.toString()??''})}}>{format(v)} <Pencil size={13}/></button>}
+    </div>
+   })}
+  </section>
+ })}</div>
  <Graphic block={{title:'Direction by topic',mode:'table',rows:[['Topic',String(year),String(board.year)],...topics.map((name,i)=>[name,other.sections[i].intro||'–',board.sections[i].intro||'–'])]}}/></>}
  </section>
 }
@@ -118,7 +176,7 @@ export default function Dashboard({year}:{year:number}){
    <button className="md-btn is-primary" disabled={pending} onClick={save}>{pending?'Saving…':'Save dashboard'}</button></div>
   </section>}
   {!editing&&state&&!board&&<p className="md-empty">No dashboard for {year} yet. Set up this year to add priorities, charts and references.</p>}
-  {!editing&&board&&compare&&<Compare board={board}/> }
+  {!editing&&board&&compare&&<Compare board={board} revision={state?.rev??0} onSaved={setState}/> }
   {!editing&&board&&!compare&&<>
     <section className="db-hero">
       <div><b>{board.status}</b><h2>{board.title}</h2><p>{board.subtitle}</p></div>

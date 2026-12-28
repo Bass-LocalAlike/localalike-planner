@@ -67,3 +67,7 @@ Owner-only Dashboard uses year-specific, versioned snapshots. Import a matching 
 ### Reusable annual reporting
 
 Dashboard uses 13 standard topics. Edit annual figures in full units, leaving unavailable values blank. Compare years uses the selected baseline and keeps actuals separate from targets. Zero baselines have no relative change. Use individual media files for galleries. Retain historical snapshots. Prior Worker ddc94c58-c591-4cd3-a3f6-d2c598339eb8 lacks the new chart types so avoid saving newer records with the previous editor.
+
+### Annual comparison editor
+
+Choose a basis and baseline in Compare years. Each pair shares a scale. Save one cell at a time. Clearing removes the value and preserves zero as a valid entry. A revision check protects against concurrent changes and the editor reads back the saved year. Run node tests/marketing-annual-comparison.cjs to test isolation. Previous web version 53692a92-a080-4cb8-b4db-fbb8780dfe8b uses the same storage.
