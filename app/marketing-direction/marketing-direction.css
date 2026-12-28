@@ -264,3 +264,14 @@
 .db-editor input,.db-editor textarea,.db-editor select{border:1px solid var(--db-line);padding:10px;border-radius:10px;font-weight:400;max-width:100%;min-width:0}
 .db-editor fieldset{border-top:1px solid var(--db-line);padding:12px}
 .db-editor summary,.db-detail summary{cursor:pointer}
+.annual-chart,.annual-entry{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:24px;align-items:center}
+.annual-ring{display:grid;place-items:center;width:min(100%,220px);aspect-ratio:1;border-radius:50%;margin:auto}
+.annual-ring strong{display:grid;place-items:center;width:70%;aspect-ratio:1;background:var(--background);border-radius:50%;font-size:24px}
+.annual-key{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--db-line)}
+.annual-key b{margin-left:auto}
+.annual-key i{width:12px;height:12px;border-radius:50%}
+.db-tools select{border:1px solid var(--db-line);border-radius:24px;padding:10px 18px}
+.db-gallery img{aspect-ratio:auto;max-height:480px}
+.db-gallery button:only-child{grid-column:1/-1}
+.db-gallery button:only-child img{max-height:640px}
+.db-switch nav button{white-space:nowrap}
