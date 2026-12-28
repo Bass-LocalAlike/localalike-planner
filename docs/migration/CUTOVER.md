@@ -13,6 +13,7 @@ By the owner's order, nine names that were being looked up but had no DNS record
 - **Adding or removing a name:** a name needs both its `A` record and a place in a rule. With a record but no rule it shows Cloudflare error 522, as `backoffice` did for a few minutes while the rules were being edited.
 
 Checked with `curl -I` over HTTP and HTTPS: all nine names answer with the target above; `localalike.com`, `www` and `office` answer as before. Left alone: the mail-only names (`default._bimi`, `_dmarc.www`, `selector2._domainkey.planner`), which are not websites.
+
 ## HSTS for the whole zone · 29 December 2026
 
 Cloudflare, zone `localalike.com`, SSL/TLS → Edge Certificates → HTTP Strict Transport Security, switched on by the owner's order on 28 December 2026, 20:05 UTC: max-age 12 months, include subdomains on, preload off, No-Sniff on. The owner then changed it in the dashboard to max-age 6 months with preload on; on 29 December 2026 every host sends `max-age=15552000; includeSubDomains; preload`, and Cloudflare's value replaces the one the app sends. The preload list only takes a max-age of a year or more, so the domain is not on it and nobody has submitted it. Before: off (the app sent the header itself on `www`, `office`, `partners`, `planner` and `www2`; the bare domain and `go` sent none). To go back: Change HSTS Settings → switch it off; browsers that have seen the header keep HTTPS for up to a year, so every web subdomain must keep a valid certificate. No code or Worker change. SSL mode is Full (strict).
