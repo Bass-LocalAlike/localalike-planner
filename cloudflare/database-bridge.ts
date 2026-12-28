@@ -40,7 +40,7 @@ export async function closeUnpaidBookings(env:{PLANNER_PUBLISH_SIGNING_KEY?:stri
  const key=await paymentExpiryKey(env);
  if(!key)return 0;
  const signed=await signScheduler(PAYMENT_EXPIRY_BODY,key);
- const response=await send('https://planner.localalike.com/api/internal/payment-expiry',{method:'POST',body:PAYMENT_EXPIRY_BODY,redirect:'manual',signal:AbortSignal.timeout(45000),headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature}});
+ const response=await send('https://planner.localalike.com/api/internal/payment-expiry',{method:'POST',body:PAYMENT_EXPIRY_BODY,redirect:'manual',signal:AbortSignal.timeout(45000),headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,...signed.once}});
  return response.status;
 }
 
@@ -55,7 +55,7 @@ export async function checkAutomation(env:SchedulerEnv&{DB:D1Database;PLANNER_PU
   let status=0;
   try{
    const signed=await signScheduler(body,secret);
-   const response=await send('https://planner.localalike.com/api/internal/'+path,{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature}});
+   const response=await send('https://planner.localalike.com/api/internal/'+path,{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'text/plain','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,...signed.once}});
    status=response.status===204&&response.headers.get('X-Planner-Probe')!==path?502:response.status;
   }catch{}
   await env.DB.prepare("INSERT INTO meta_settings(key,encrypted_value,updated_by,updated_at) VALUES (?,?,'scheduler-monitor',?) ON CONFLICT(key) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at").bind('scheduler:health:'+path,JSON.stringify({time,status}),new Date().toISOString()).run();

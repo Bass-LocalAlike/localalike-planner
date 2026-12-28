@@ -20,7 +20,7 @@ export async function runMetaSchedule(env:SchedulerEnv,scheduledTime:number,send
   const body=JSON.stringify({hour,...cursor}),signed=await signScheduler(body,secret);
   let next:Cursor|null;
   try{
-  const response=await send(endpoint,{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,...(env.VERCEL_AUTOMATION_BYPASS_SECRET?{'x-vercel-protection-bypass':env.VERCEL_AUTOMATION_BYPASS_SECRET}:{})},body,signal:AbortSignal.timeout(60000)});
+  const response=await send(endpoint,{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','X-Planner-Timestamp':signed.timestamp,'X-Planner-Signature':signed.signature,...signed.once,...(env.VERCEL_AUTOMATION_BYPASS_SECRET?{'x-vercel-protection-bypass':env.VERCEL_AUTOMATION_BYPASS_SECRET}:{})},body,signal:AbortSignal.timeout(60000)});
   if(!response.ok)throw Error('Scheduled sync stopped: '+response.status);
   next=cursorFrom(await response.json(),cursor);
   }catch(error){

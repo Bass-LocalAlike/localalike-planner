@@ -66,15 +66,31 @@ export function attackInAddress(pathAndQuery: string) {
   return ATTACK.test(pathAndQuery) || ATTACK.test(decoded(pathAndQuery));
 }
 
+// The identity headers of the original Sites platform. Only that platform may send them, and this application is not
+// on it: unless the runtime is named "sites" (see sitesIdentityTrusted in app/chatgpt-auth.ts) a caller's copy is
+// dropped before any page or route can read it.
+const IDENTITY_HEADERS = "oai-authenticated-";
+function withoutIdentity(headers: Headers): Headers | null {
+  if (typeof process !== "undefined" && process.env.PLANNER_RUNTIME === "sites" && process.env.VERCEL !== "1") return null;
+  const sent = [...headers.keys()].filter((name) => name.toLowerCase().startsWith(IDENTITY_HEADERS));
+  if (!sent.length) return null;
+  const clean = new Headers(headers);
+  for (const name of sent) clean.delete(name);
+  return clean;
+}
+
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  // Set only when the caller sent identity headers that must not reach the application.
+  const clean = withoutIdentity(request.headers);
+  const forward = clean ? { request: { headers: clean } } : undefined;
   const { pathname, search } = request.nextUrl;
   if (attackInAddress(pathname + search)) {
     return new NextResponse("Request blocked.", { status: 403, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
   }
 
   const partnerApi = pathname.startsWith("/api/v1/") || pathname.startsWith("/api/partner-site/");
-  if (partnerApi || host === PARTNERS_HOST || pathname === "/partner-site" || pathname.startsWith("/partner-site/")) return partnerSite(request, host, pathname, partnerApi);
+  if (partnerApi || host === PARTNERS_HOST || pathname === "/partner-site" || pathname.startsWith("/partner-site/")) return partnerSite(request, host, pathname, partnerApi, forward);
 
   // Search engines and bookmarks move to the main address for good. The API and our files still answer here, for
   // pages that were open before the move. A sign-in belongs to one address, so a customer who has one here keeps
@@ -101,7 +117,7 @@ export function proxy(request: NextRequest) {
       const destination = request.nextUrl.clone();
       destination.pathname = plain;
       if (payLink) destination.searchParams.set("t", payLink);
-      const response = NextResponse.rewrite(destination);
+      const response = NextResponse.rewrite(destination, forward);
       for (const [name, value] of Object.entries(SITE_PAGE_HEADERS)) response.headers.set(name, value);
       return response;
     }
@@ -116,7 +132,7 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/") || pathname === "/mcp") {
     // The website's own API answers only where the website is; the old address keeps the one Google return path.
     if (pathname.startsWith("/api/site/") && !SITE_HOSTS.has(host) && !LOCAL_HOSTS.has(host) && !(host === PLANNER_HOST && (pathname === "/api/site/google" || pathname === "/api/site/survey" || pathname.startsWith("/api/site/survey/")))) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
-    const response = guardApi(request, host, pathname) || NextResponse.next();
+    const response = guardApi(request, host, pathname) || NextResponse.next(forward);
     response.headers.set("X-Content-Type-Options", "nosniff");
     response.headers.set("Strict-Transport-Security", SECURITY_HEADERS["Strict-Transport-Security"]);
     // The website's own API sends its pages with their own policy. Anything else here has no page to show.
@@ -124,7 +140,7 @@ export function proxy(request: NextRequest) {
     return response;
   }
   // Only this file may say that a page is public or where sign-in returns to. A caller's own copy is dropped.
-  const trusted = new Headers(request.headers);
+  const trusted = new Headers(clean || request.headers);
   trusted.delete("x-public-project-view");
   trusted.delete("x-dashboard-return-to");
 
@@ -189,13 +205,13 @@ export function proxy(request: NextRequest) {
 }
 
 /** The partner site and API: on their own address (and a local server) only, and nothing else of ours is there. */
-function partnerSite(request: NextRequest, host: string, pathname: string, api: boolean) {
+function partnerSite(request: NextRequest, host: string, pathname: string, api: boolean, forward?: { request: { headers: Headers } }) {
   const here = host === PARTNERS_HOST, local = LOCAL_HOSTS.has(host);
   if ((!here && !local) || (!api && /^\/(?:api|mcp)(?:\/|$)/.test(pathname))) return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
   const refusal = api ? guardApi(request, host, pathname) : null;
   const destination = request.nextUrl.clone(), isFile = /^\/(?:partner-assets|brand)\//.test(pathname) || pathname === "/favicon.svg" || pathname === "/apple-touch-icon.png";
   destination.pathname = `/partner-site${pathname === "/" ? "" : pathname}`;
-  const response = refusal || (api || isFile || pathname === "/partner-site" || pathname.startsWith("/partner-site/") ? NextResponse.next() : NextResponse.rewrite(destination));
+  const response = refusal || (api || isFile || pathname === "/partner-site" || pathname.startsWith("/partner-site/") ? NextResponse.next(forward) : NextResponse.rewrite(destination, forward));
   for (const [name, value] of Object.entries(PARTNER_SECURITY_HEADERS)) response.headers.set(name, value);
   return response;
 }
