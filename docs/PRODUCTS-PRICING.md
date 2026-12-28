@@ -12,9 +12,9 @@ The working record for the product, cost, pricing, quotation and project costing
 | 14 Reports | Built and tested | Every figure opens its meaning, calculation, inputs and records. Three linked blocks show live figures inside Marketing Direction |
 | 15 Interface | Built and checked | Saved views, bulk editing, column choice. Light, dark, 375, 768 and 1,568 pixels wide |
 | 16 Data quality | Built and tested | Issues appear and clear when the record is fixed |
-| 17 Migration | Rehearsed twice in isolation | See Reconciliation. **Not run in production** |
+| 17 Migration | Done in production, 28 December 2026 | Loaded directly into D1 from the app's own import, after the same file was proven on an empty copy. Every row read back identical: 273 records, 273 first versions, 1,356 ledger rows, 1 import. Nothing was approved. See Reconciliation |
 | 18 QA | Tests A to I and L done on invented data | Test J by role in the live app and Test K are still to do |
-| 19 Production | Not started | |
+| 19 Production | Released, 28 December 2026 | PR #715. The signed-in screens have not been opened with live data yet |
 
 ## Decisions
 
@@ -22,7 +22,7 @@ The working record for the product, cost, pricing, quotation and project costing
 - All records share `pp_records`, with a full copy of every version in `pp_versions`. A stale save is refused by the version key.
 - Issued quotations, confirmed estimates and approved budgets are written to `pp_snapshots`, which the database refuses to change or delete.
 - A change to a rate inside a product, project or quotation stays there. The library changes only through a proposed rate that someone else approves.
-- Access is owner-only until granted by name in People & Access. No role gets it automatically, Admin included. Someone who can manage roles can still grant it.
+- Admins have every pricing page. Every other role gets one only when it is granted by name in People & Access.
 - The import never approves anything. Prices from the sheets are marked "From the sheet".
 
 ## Tables

@@ -18,7 +18,7 @@ function load(file) {
 let level='edit';
 const email='sales@example.invalid';
 stubs['@/app/chatgpt-auth']={getChatGPTUser:async()=>({email})};
-stubs['@/lib/access']={getPermissions:async()=>({'sales.pipeline':level}),getRole:async()=>'member',listMembers:async()=>[{email,permissions:{'sales.pipeline':'edit'}}]};
+stubs['@/lib/access']={canManageRoles:role=>role==='owner'||role==='admin',getPermissions:async()=>({'sales.pipeline':level}),getRole:async()=>'member',listMembers:async()=>[{email,permissions:{'sales.pipeline':'edit'}}]};
 db.exec("CREATE TABLE tour_programs(slug TEXT PRIMARY KEY,record TEXT);INSERT INTO tour_programs VALUES('test',json_object('title','Sample tour'));CREATE TABLE website_content(id TEXT,kind TEXT,data_json TEXT);INSERT INTO website_content VALUES('trip:fixed','trip',json_object('title','Second tour'))");
 const api=load('app/api/program-tasks/route.ts');
 const call=(slug,body,origin='https://example.invalid')=>api[body?'POST':'GET'](new Request('https://example.invalid/api/program-tasks?slug='+slug,body?{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)}:{}));

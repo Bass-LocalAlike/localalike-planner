@@ -4,7 +4,7 @@ const sqlite=new DatabaseSync(':memory:');let serial=Promise.resolve();
 const stmt=(query,values=[])=>({bind(...v){return stmt(query,v);},async first(col){const row=sqlite.prepare(query).get(...values)||null;return col&&row?row[col]:row;},async all(){return {results:sqlite.prepare(query).all(...values)};},async run(){const r=sqlite.prepare(query);if(/^\s*select/i.test(query)){r.all(...values);return {meta:{changes:0}};}return {meta:{changes:Number(r.run(...values).changes)}};}});
 const db={prepare:q=>stmt(q),batch(list){const job=serial.then(async()=>{sqlite.exec('BEGIN');try{const out=[];for(const s of list)out.push(await s.run());sqlite.exec('COMMIT');return out;}catch(e){sqlite.exec('ROLLBACK');throw e;}});serial=job.catch(()=>{});return job;}};
 let actor='marketing@example.test',role='custom',view=true,edit=true;
-const mocks={'cloudflare:workers':{env:{DB:db}},'next/server':{NextResponse:{json:(body,init)=>({status:init?.status||200,body})}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{getRole:async()=>role,pageAccess:async()=>({view,edit})}};const cache=new Map();
+const mocks={'cloudflare:workers':{env:{DB:db}},'next/server':{NextResponse:{json:(body,init)=>({status:init?.status||200,body})}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{isAdmin:async()=>role==='owner'||role==='admin',getRole:async()=>role,pageAccess:async()=>({view,edit})}};const cache=new Map();
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);new Function('require','module','exports',ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}))(n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts'):n.startsWith('.')?load(path.resolve(path.dirname(file),n+'.ts')):require(n),m,m.exports);return m.exports;}
 (async()=>{
 const model=load('lib/promotions/model.ts'),store=load('lib/promotions/store.ts'),staff='marketing@example.test',day='2027-01-10';
@@ -108,7 +108,7 @@ assert.match((await store.acceptInvite(bo,code,false,day)).why,/already used/);
 assert.equal(await store.pointsBalance(bo),300);
 assert.equal(await store.rewardInviter(bo,'LA-270120-EEEEEEEE',day),true);assert.equal(await store.rewardInviter(bo,'LA-270121-FFFFFFFF',day),false);
 assert.equal(await store.pointsBalance(ann),1000);assert.deepEqual(await store.invitesOf(ann),{joined:1,travelled:1});
-// Back office: Marketing edits; only the owner decides on promotions sent for approval.
+// Back office: Marketing edits; only an Admin decides on promotions sent for approval.
 const route=load('app/api/promotions/route.ts'),req=(body)=>({headers:{get:()=>'100'},json:async()=>body});
 assert.equal((await route.GET()).body.promotions.length,3);
 view=false;assert.equal((await route.GET()).status,403);view=true;

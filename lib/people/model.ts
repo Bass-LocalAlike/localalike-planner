@@ -89,17 +89,16 @@ export function accessLevel(access?:AccessView):AccessLevel{
  if(access.directProjects.length&&pages<=1)return 'restricted';
  return access.role==='custom'||overridden(access.role,access.permissions).length?'custom':'role';
 }
-export const ACCESS_LABEL:Record<AccessLevel,string>={owner:'Owner',full:'Full',role:'Role',custom:'Custom',projects:'Selected projects',restricted:'Project editor',none:'No access'};
+export const ACCESS_LABEL:Record<AccessLevel,string>={owner:'Full',full:'Full',role:'Role',custom:'Custom',projects:'Selected projects',restricted:'Project editor',none:'No access'};
 export function roleName(access?:AccessView){
  if(!access||!access.granted&&access.role!=='owner')return 'No access';
- return access.role==='owner'?'Owner':ROLE_LABELS[access.role];
+ return access.role==='owner'?ROLE_LABELS.admin:ROLE_LABELS[access.role];
 }
 /** One line for a table cell: what this person can reach. */
 export function accessSummary(access?:AccessView){
  const level=accessLevel(access);
  if(!access||level==='none')return 'No access';
- if(level==='owner')return 'Full ownership';
- if(level==='full')return 'Every page';
+ if(level==='owner'||level==='full')return 'Every page';
  const view=PAGE_KEYS.filter(key=>access.permissions[key]==='read').length,edit=PAGE_KEYS.filter(key=>access.permissions[key]==='edit').length;
  const parts:string[]=[];
  if(level==='projects')parts.push(access.projectIds!.length+' project'+(access.projectIds!.length===1?'':'s')+' · '+LEVEL_LABEL[access.permissions['marketing.projects']]);
@@ -157,18 +156,18 @@ export function accessNotes(draft:AccessDraft,direct:string[]):string[]{
 export type Actor={email:string;role:string|null;permissions:Partial<PermissionMap>|null};
 /**
  * The server's answer to "may this person save this access?". Returns the reason it is refused, or ''.
- * Owner is fixed; nobody edits their own access; only Owner or Admin hands out Admin or access management;
+ * The main Admin account is fixed; nobody edits their own access; only an Admin hands out Admin or access management;
  * nobody grants a page level above their own.
  */
 export function accessRefusal(actor:Actor,owner:string,target:{email:string;role?:string|null},next:AccessDraft|null):string{
  const me=emailOf(actor.email),them=emailOf(target.email),admin=actor.role==='owner'||actor.role==='admin';
- if(them===emailOf(owner))return 'The Owner role cannot be changed.';
+ if(them===emailOf(owner))return 'The main Admin account cannot be changed.';
  if(them===me)return 'You cannot change your own access. Ask another administrator.';
- if(!admin&&target.role==='admin')return 'Only the Owner or an Admin can change an Admin.';
+ if(!admin&&target.role==='admin')return 'Only an Admin can change an Admin.';
  if(!next||!next.enabled||admin)return '';
- if(next.role==='admin')return 'Only the Owner or an Admin can grant Admin.';
+ if(next.role==='admin')return 'Only an Admin can grant Admin.';
  const wanted=effective(next),rank={none:0,read:1,edit:2};
- if(wanted['settings.roles']!=='none')return 'Only the Owner or an Admin can grant access management.';
+ if(wanted['settings.roles']!=='none')return 'Only an Admin can grant access management.';
  const above=PAGE_KEYS.filter(key=>rank[wanted[key]]>rank[(actor.permissions?.[key] as PagePermission)||'none']);
  return above.length?'You cannot grant more than your own access: '+above.slice(0,4).map(pageLabel).join(', ')+(above.length>4?' and '+(above.length-4)+' more':'')+'.':'';
 }

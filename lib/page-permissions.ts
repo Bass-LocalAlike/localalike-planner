@@ -27,8 +27,6 @@ const all=(value:PagePermission)=>Object.fromEntries(PAGE_KEYS.map(key=>[key,val
 const preset=(entries:Partial<PermissionMap>):PermissionMap=>({...all("none"),overview:"read" as PagePermission,...entries});
 const grant=(keys:PageKey[],level:PagePermission="read")=>Object.fromEntries(keys.map(key=>[key,level])) as Partial<PermissionMap>;
 const marketingAll=PAGE_KEYS.filter(key=>key.startsWith("marketing.")) as PageKey[];
-/** Supplier costs and margins stay with the Owner until granted by name in People & Access. No role receives them automatically, Admin included. */
-const pricingAll=PAGE_KEYS.filter(key=>key.startsWith("pricing.")) as PageKey[];
 const projectAll=PAGE_KEYS.filter(key=>key.startsWith("project.")) as PageKey[];
 
 export const ROLE_LABELS:Record<RolePreset,string>={
@@ -60,7 +58,7 @@ export const PERMISSION_GROUPS=[
 ] as const satisfies ReadonlyArray<{label:string;pages:ReadonlyArray<readonly [PageKey,string]>}>;
 
 export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={
-  admin:{...all("edit"),...grant(pricingAll,"none")},
+  admin:all("edit"),
   marketing_head:preset({...grant(marketingAll,"edit"),"project.marketing_tracks":"read","sales.crm":"read"}),
   marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.content_studio","marketing.calendar","marketing.leads","marketing.comments","marketing.engagement","marketing.reports"],"edit")}),
   marketing_outsource:preset({...grant(["marketing.content_studio","marketing.calendar","marketing.assets","marketing.tasks"],"edit"),"marketing.projects":"read","marketing.team":"read"}),
@@ -81,9 +79,9 @@ export function normalizeRole(value:string):RolePreset{
 export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
   if(role==="owner")return all("edit");
   const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{})};
-  // An Admin opens and edits every page, whatever was stored on the account earlier. Supplier costs and margins are
-  // the one exception: they follow what the Owner granted by name.
-  if(preset==="admin")for(const key of PAGE_KEYS)if(!pricingAll.includes(key))result[key]="edit";
+  // Admin is the highest level: every page, supplier costs and margins included, whatever was stored on the account
+  // earlier. Every other role gets the pricing pages only when they are granted by name in People & Access.
+  if(preset==="admin")for(const key of PAGE_KEYS)result[key]="edit";
   if(preset==="sales_head"||preset==="sales_staff"){
     const pipeline=result["sales.pipeline"];
     if(!overrides || !Object.hasOwn(overrides,"website.bookings")) result["website.bookings"]=pipeline;

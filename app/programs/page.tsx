@@ -18,7 +18,7 @@ import Home from "@/app/sales/sales-shell";
 import {ProgramRecord, TripBar} from "./workspace";
 import { salesDates } from "@/lib/projects/trip-links-store";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getPermissions, getRole } from "@/lib/access";
+import { getPermissions, isAdmin } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
 import { env } from "cloudflare:workers";
 import { programs, retail, dateTH, rated, type Program } from "@/lib/website/programs";
@@ -36,7 +36,7 @@ async function access() {
   if (!user) redirect("/sign-in?callbackUrl=/programs");
   const email = user.email,
     p = await getPermissions(email),
-    owner = (await getRole(email)) === "owner";
+    owner = await isAdmin(email);
   if (
     !owner &&
     !(

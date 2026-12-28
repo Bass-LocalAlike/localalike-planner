@@ -1,3 +1,4 @@
+import { htmlPolicy } from "./csp";
 import { earnFor, travelledTrips } from "../promotions/earn";
 import { acceptInvite, earnFrom, heldPoints, invitesOf, livePromotions, missionProgress, pointsBalance, pointsHistory, referralCode, rewardsFor } from "../promotions/store";
 import { googleLoginReady } from "./google-login";
@@ -52,7 +53,7 @@ export async function memberResponse(request: Request, profile: string, view: Me
     { site, base: isSiteHost(host) ? "" : "/site", today: day, indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: new URLSearchParams({ view }).toString() },
     { view, google: googleLoginReady(), account: account?.email || "", join: join && join !== data.invite?.code ? join : "", notice: query.get("notice") || "", ...data, affiliate },
   );
-  const headers = new Headers({ ...privateHeaders, "Content-Type": "text/html;charset=utf-8" });
+  const headers = new Headers({ ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(html) });
   // The invite waits while the visitor signs in with Google, then brings them back here.
   if (cleanCode(query.get("join"))) headers.append("Set-Cookie", inviteCookie(cleanCode(query.get("join"))));
   return new Response(html, { headers });

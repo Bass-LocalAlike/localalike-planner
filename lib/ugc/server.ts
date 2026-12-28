@@ -1,6 +1,6 @@
 export type UGCRow=Record<string,string|number>;
 export type UGCPage={records:UGCRow[];total:number;nextOffset:number|null};
-export type UGCRights={staff:boolean;marketing:boolean;approve:boolean;finance:boolean;financeEdit?:boolean;email:string};
+export type UGCRights={staff:boolean;marketing:boolean;approve:boolean;finance:boolean;financeEdit?:boolean;admin?:boolean;email:string};
 export type UGCCapabilities={version:string;permissions:UGCRights;writeActions:string[]};
 export const PRIVATE_FIELDS=['Direct Cost (THB)','Gross Profit (THB)','Gross Margin (%)','financials','Reporting Token Reference','Request Fingerprint','Result JSON','Request Error'];
 export const READS=['getCapabilities','getOverview','getCreators','getCreator','getCollaborations','getCollaboration','getDeliverables','getAssessments','getHistory','getGuidelines','getSettings','calculateEligibility'];

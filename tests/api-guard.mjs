@@ -7,7 +7,8 @@ class NextResponse{constructor(body,opts={}){this.body=body;this.status=opts.sta
   static rewrite(url,opts={}){const r=new NextResponse(null);r.rewrite=String(url);r.request=opts.request;return r}
   static redirect(url,status){const r=new NextResponse(null,{status});r.location=String(url);return r}
   static json(body,opts={}){return new NextResponse(body,opts)}}
-const x={exports:{},require:()=>({NextResponse}),Date:Clock,URL,Headers,Uint8Array,crypto:webcrypto,process:{env:{}}};
+const transpile=file=>ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),csp={exports:{}};vm.runInNewContext(transpile('lib/website/csp.ts'),csp);
+const x={exports:{},require:n=>n.endsWith('/csp')?csp.exports:{NextResponse},Date:Clock,URL,Headers,Uint8Array,crypto:webcrypto,process:{env:{}}};
 vm.runInNewContext(ts.transpile(fs.readFileSync('proxy.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),x);
 const token='t'.repeat(48),office='office.localalike.com';
 const ask=(path,{host=office,method='POST',origin='https://'+host,cookie='__Secure-authjs.session-token=s; __Host-la-token='+token,sent=token,headers={}}={})=>{

@@ -6,13 +6,13 @@ import {
 } from "@/lib/promotions/agreements";
 import { partner, programs, retail } from "@/lib/website/programs";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { isAdmin } from "@/lib/access";
 import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 async function save(f: FormData) {
   "use server";
   const user = await getChatGPTUser();
-  if (!user || (await getRole(user.email)) !== "owner") notFound();
+  if (!user || !(await isAdmin(user.email))) notFound();
   const org = String(f.get("org")),
     plan = String(f.get("plan")),
     slug = String(f.get("slug"));

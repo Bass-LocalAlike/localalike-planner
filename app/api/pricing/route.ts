@@ -13,7 +13,7 @@ const headers = { "Cache-Control": "no-store, private", "X-Content-Type-Options"
 const answer = (body: unknown, status = 200) => NextResponse.json(body, { status, headers });
 const failure = (e: unknown) => { if (!(e instanceof PricingError)) console.error("pricing api failed", e instanceof Error ? e.message : "unknown"); return answer({ error: e instanceof PricingError ? e.message : "Products & Pricing is unavailable right now. Try again." }, e instanceof PricingError ? e.status : 502); };
 async function who() { const user = await getChatGPTUser(); if (!user) throw new PricingError("Sign in required.", 401); const email = user.email.trim().toLowerCase(), can = await pricingCaps(email); if (!reaches(can)) throw new PricingError("Products & Pricing is not available for your account.", 403); return { email, can }; }
-const owner = (can: { owner: boolean }) => { if (!can.owner) throw new PricingError("Only the Owner can bring in the pricing sheets.", 403); };
+const owner = (can: { owner: boolean }) => { if (!can.owner) throw new PricingError("Only an Admin can bring in the pricing sheets.", 403); };
 
 export async function GET(request: Request) {
   try {

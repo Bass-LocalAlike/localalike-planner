@@ -69,21 +69,21 @@ await assert.rejects(store.submitReview({responseId:resp.id,secret:resp.secret,r
 const rev=await store.submitReview({responseId:resp.id,secret:resp.secret,review:{text:long,displayName:'first',name:'Alex',location:'Singapore',showRating:true,mediaIds:ids,consent:{review:true,media:true,rights:true}}});
 assert.equal(rev.status,'pending');assert.equal((await store.publicReviews()).length,0,'nothing public before approval');assert.equal(await store.publicMedia(m1.id),null);
 let r=(await store.listReviews())[0];
-await assert.rejects(store.decideReview('marketing.staff@example.test',{action:'publish',id:r.id,expectedRevision:r.revision,placements:['trip']}),/Only Bass/);
-await assert.rejects(store.decideReview('admin@example.test',{action:'approve',id:r.id,expectedRevision:r.revision}),/Only Bass/,'admins cannot bypass');
-r=await store.decideReview('marketing.staff@example.test',{action:'organise',id:r.id,expectedRevision:r.revision,placements:['trip','home']});assert.equal(r.status,'pending','organising never publishes');
+await assert.rejects(store.decideReview('marketing.staff@example.test',{action:'publish',id:r.id,expectedRevision:r.revision,placements:['trip']},false),/Only an Admin/);
+await assert.rejects(store.decideReview('admin@example.test',{action:'approve',id:r.id,expectedRevision:r.revision}),/Only an Admin/,'refused unless the caller checked the role');
+r=await store.decideReview('marketing.staff@example.test',{action:'organise',id:r.id,expectedRevision:r.revision,placements:['trip','home']},false);assert.equal(r.status,'pending','organising never publishes');
 
 // 5. Website publication: Bass approves text and two of three files; withdrawal removes it and its media.
-r=await store.decideReview('Bass@LocalAlike.com',{action:'publish',id:r.id,expectedRevision:r.revision,mediaIds:[m3.id,m1.id],placements:['trip']});assert.equal(r.status,'published');
+r=await store.decideReview('Admin@Example.test',{action:'publish',id:r.id,expectedRevision:r.revision,mediaIds:[m3.id,m1.id],placements:['trip']},true);assert.equal(r.status,'published');
 let pub=await store.publicReviews({tripSlug:'test-trip'});assert.equal(pub.length,1);assert.deepEqual(pub[0].media.map(x=>x.id),[m3.id,m1.id],'only the selected media, in the chosen order');assert.equal(pub[0].name,'Alex');assert.equal(pub[0].rating,5);
 assert.ok(!JSON.stringify(pub).match(/LA-TEST|@example|secret/),'no private data in the public view');
 assert.ok(await store.publicMedia(m1.id));assert.equal(await store.publicMedia(m2.id),null,'excluded media stays private');
 // A changed version needs fresh approval.
 await store.submitReview({responseId:resp.id,secret:resp.secret,review:{text:long+' Edited.',displayName:'nickname',name:'Al',mediaIds:[m1.id],consent:{review:true,media:true,rights:true}}});
 assert.equal((await store.publicReviews()).length,0,'an edited review leaves the website until approved again');
-r=(await store.listReviews())[0];r=await store.decideReview('bass@localalike.com',{action:'publish',id:r.id,expectedRevision:r.revision,mediaIds:[m1.id],placements:['trip','stories']});assert.equal((await store.publicReviews({placement:'stories'})).length,1);
+r=(await store.listReviews())[0];r=await store.decideReview('bass@localalike.com',{action:'publish',id:r.id,expectedRevision:r.revision,mediaIds:[m1.id],placements:['trip','stories']},true);assert.equal((await store.publicReviews({placement:'stories'})).length,1);
 await store.withdrawReview(resp.id,resp.secret);assert.equal((await store.publicReviews()).length,0);assert.equal(await store.publicMedia(m1.id),null,'withdrawn media is no longer served');
-r=(await store.listReviews())[0];await assert.rejects(store.decideReview('bass@localalike.com',{action:'publish',id:r.id,expectedRevision:r.revision,placements:['trip']}),/withdrew/);
+r=(await store.listReviews())[0];await assert.rejects(store.decideReview('bass@localalike.com',{action:'publish',id:r.id,expectedRevision:r.revision,placements:['trip']},true),/withdrew/);
 assert.ok((await store.reviewHistory(r.id)).some(h=>h.action==='review.withdraw'));
 
 // Templates: versioning keeps history; standard questions are protected; custom questions stay separate.

@@ -26,7 +26,7 @@ export default function ProjectWorkspace() {
         const me = (await r.json()) as WorkspaceAccess & { editorProjectNames?: Record<string, string>; editorAccess?: Record<string, Grant> };
         const list = me.editorProjects || [],
           selected = id || list[0];
-        if (selected && (me.role === "owner" || (me.ownedProjects || []).includes(selected))) {
+        if (selected && (me.role === "owner" || me.role === "admin" || (me.ownedProjects || []).includes(selected))) {
           location.replace("/studio?types=Projects&project=" + encodeURIComponent(selected) + (params.get("item") ? "&item=" + encodeURIComponent(params.get("item")!) : ""));
           return;
         }

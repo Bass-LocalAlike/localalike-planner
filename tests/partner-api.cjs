@@ -185,7 +185,7 @@ const minutes = (n) => { shift += n * 60_000; };
   assert.match((await bad("UNPROCESSABLE_ENTITY", 400, liveB, "POST", "/bookings", river1())).errorMessage, /open holds/);
   minutes(11); assert.equal((await window10.closeLateBookings()).cancelled.length, office.OPEN_HOLDS.direct + 1, "the sweep closes them");
 
-  // ---- A contract: approved by the Owner, own prices, confirmed without paying ----
+  // ---- A contract: approved by an Admin, own prices, confirmed without paying ----
   await assert.rejects(store.approveContract(ME, ben.id, { org: "hotel@example.test" }), /reseller/);
   sql.prepare("INSERT INTO tour_partners VALUES ('hotel@example.test','Hotel','2031-01-01')").run();
   await store.approveContract(ME, ben.id, { org: "hotel@example.test", credit: "4000" });

@@ -19,7 +19,7 @@ const mocks={
  "@/lib/website/programs":{programs:async()=>[],dateTH:()=>"2026-01-01"},
  "@/lib/website/store":{readDocs:async()=>[]},
  "@/app/chatgpt-auth":{getChatGPTUser:async()=>({email:"owner@example.test"})},
- "@/lib/access":{getRole:()=>role},
+ "@/lib/access":{isAdmin:async()=>role==='owner'},
  "next/navigation":{notFound:()=>{throw Error("Denied")}}
 };
 const api={};

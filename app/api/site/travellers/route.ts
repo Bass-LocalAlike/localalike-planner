@@ -1,3 +1,4 @@
+import { htmlPolicy } from "@/lib/website/csp";
 import { isSiteHost } from "@/lib/website/hosts";
 import { extrasNote } from "@/lib/website/extras";
 import { resolveLanguage } from "@/lib/website/language";
@@ -15,7 +16,7 @@ const baseOf = (request: Request) => (isSiteHost((request.headers.get("host") ||
 const cookie = (request: Request, name: string) => new RegExp(`(?:^|;\\s*)${name}=([a-z]+)`).exec(request.headers.get("cookie") || "")?.[1];
 
 // Never no-referrer here: browsers then post forms with Origin: null and the origin check refuses them. Cross-site links get the origin only.
-const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
+const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(body) } });
 async function context(request: Request, lang: string | null, queryBase: string) {
   const { site } = await publicSite(), url = new URL(request.url);
   const code = resolveLanguage(lang, cookie(request, "la_site_lang"), request.headers.get("accept-language"), site.settings);

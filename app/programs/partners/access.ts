@@ -7,7 +7,7 @@ import { programs } from "@/lib/website/programs";
 import { readDocs } from "@/lib/website/store";
 import type { Trip } from "@/lib/website/model";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { isAdmin } from "@/lib/access";
 import {oncePerDatabase} from "@/lib/once-per-database";
 import { env } from "cloudflare:workers";
 import { dateTH } from "@/lib/website/programs";
@@ -17,7 +17,7 @@ import { redirect, notFound } from "next/navigation";
 async function access() {
   const user = await getChatGPTUser();
   if (!user) redirect("/sign-in?callbackUrl=/programs/partners");
-  if ((await getRole(user.email)) !== "owner") notFound();
+  if (!(await isAdmin(user.email))) notFound();
   return { owner: true, email: user.email };
 }
 async function directory(){

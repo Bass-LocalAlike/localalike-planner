@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {getRole} from '@/lib/access';
+import {isAdmin} from '@/lib/access';
 import {linkActor,linkFailure,noStore,sameOrigin} from '@/lib/links/actor';
 import {availableLinkAssociations} from '@/lib/link-association-source';
 import {chooseLinkAssociation} from '@/lib/link-associations';
@@ -13,9 +13,9 @@ export async function GET(request:Request){try{
  const owner=await linkActor(),query=new URL(request.url).searchParams;
  if(query.get('mode')==='alias')return NextResponse.json(await aliasState(query.get('value')||''),{headers});
  if(query.get('mode')==='associations')return NextResponse.json({choices:await availableLinkAssociations(owner)},{headers});
- if(query.get('mode')==='unresolved'){if(await getRole(owner)!=='owner')throw new LinkError('Only the Owner account can reconcile links.',403);return NextResponse.json({links:await unresolved()},{headers});}
+ if(query.get('mode')==='unresolved'){if(!await isAdmin(owner))throw new LinkError('Only an Admin can reconcile links.',403);return NextResponse.json({links:await unresolved()},{headers});}
  const data=await library(owner);
- return NextResponse.json({...data,unresolved:await getRole(owner)==='owner'?(await unresolved()).length:0},{headers});
+ return NextResponse.json({...data,unresolved:await isAdmin(owner)?(await unresolved()).length:0},{headers});
 }catch(error){return fail(error);}}
 
 export async function POST(request:Request){try{
@@ -33,7 +33,7 @@ export async function PATCH(request:Request){try{
  else if(body.action==='removeCategory')await removeCategory(owner,String(body.id||''));
  else if(body.action==='orderCategories')await orderCategories(owner,body.ids);
  else if(body.action==='bulk')await bulk(owner,body.ids,body as Record<string,unknown>);
- else if(body.action==='assign'){if(await getRole(owner)!=='owner')throw new LinkError('Only the Owner account can reconcile links.',403);await assignOwner(Number(body.id),String(body.email||''),owner);}
+ else if(body.action==='assign'){if(!await isAdmin(owner))throw new LinkError('Only an Admin can reconcile links.',403);await assignOwner(Number(body.id),String(body.email||''),owner);}
  else saved=await updateLink(owner,Number(body.id),body);
  return NextResponse.json({...await library(owner),saved},{headers});
 }catch(error){return fail(error);}}

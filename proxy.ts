@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sitePolicy } from "./lib/website/csp";
 
 // The old address. Its pages now live on the back office and on the website address; see lib/website/hosts.ts.
 const PLANNER_HOST = "planner.localalike.com";
@@ -69,7 +70,7 @@ export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
   if (attackInAddress(pathname + search)) {
-    return new NextResponse("Request blocked.", { status: 403, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
+    return new NextResponse("Request blocked.", { status: 403, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": SECURITY_HEADERS["Strict-Transport-Security"] } });
   }
 
   const partnerApi = pathname.startsWith("/api/v1/") || pathname.startsWith("/api/partner-site/");
@@ -84,6 +85,7 @@ export function proxy(request: NextRequest) {
       const response = NextResponse.redirect(`https://${WEBSITE_HOST}${pathname}${search}`, 301);
       response.headers.set("Cache-Control", "public, max-age=3600");
       response.headers.set("Vary", "Cookie");
+      response.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
       response.headers.set("Strict-Transport-Security", SECURITY_HEADERS["Strict-Transport-Security"]);
       return response;
     }
@@ -100,7 +102,7 @@ export function proxy(request: NextRequest) {
       destination.pathname = plain;
       if (payLink) destination.searchParams.set("t", payLink);
       const response = NextResponse.rewrite(destination);
-      for (const [name, value] of Object.entries(SITE_SECURITY_HEADERS)) response.headers.set(name, value);
+      for (const [name, value] of Object.entries(SITE_PAGE_HEADERS)) response.headers.set(name, value);
       return response;
     }
     const old = pathname === "/api/site/requests" ? "/my-trips" : pathname === "/api/site/travellers" ? "/my-trips/travellers" : "";
@@ -117,6 +119,8 @@ export function proxy(request: NextRequest) {
     const response = guardApi(request, host, pathname) || NextResponse.next();
     response.headers.set("X-Content-Type-Options", "nosniff");
     response.headers.set("Strict-Transport-Security", SECURITY_HEADERS["Strict-Transport-Security"]);
+    // The website's own API sends its pages with their own policy. Anything else here has no page to show.
+    if (SITE_HOSTS.has(host) && !pathname.startsWith("/api/site/")) response.headers.set("Content-Security-Policy", SITE_CONTENT_SECURITY_POLICY);
     return response;
   }
   // Only this file may say that a page is public or where sign-in returns to. A caller's own copy is dropped.
@@ -131,7 +135,7 @@ export function proxy(request: NextRequest) {
     const destination = request.nextUrl.clone();
     if (!isFile && pathname !== "/site" && !pathname.startsWith("/site/")) destination.pathname = `/site${pathname === "/" ? "" : pathname}`;
     const response = isFile ? NextResponse.next({ request: { headers: trusted } }) : NextResponse.rewrite(destination, { request: { headers: trusted } });
-    for (const [name, value] of Object.entries(SITE_SECURITY_HEADERS)) response.headers.set(name, value);
+    for (const [name, value] of Object.entries(isFile ? SITE_SECURITY_HEADERS : SITE_PAGE_HEADERS)) response.headers.set(name, value);
     return response;
   }
 
@@ -255,39 +259,17 @@ const SECURITY_HEADERS:Record<string,string>={
   "Referrer-Policy":"strict-origin-when-cross-origin",
   "Content-Security-Policy-Report-Only":CONTENT_SECURITY_POLICY,
 };
-// The public website enforces its policy. Its pages load only our own files, Google Fonts (stylesheet and font files)
-// and images and the homepage video from https; forms go to us, Google sign-in, Facebook and Stripe Checkout.
-// The back office stays report-only above.
-// Scripts come from our own files only. The one script inside a page (RING_WAIT in lib/website/home-page.ts) is allowed
-// by its fingerprint; anything else written into a page, and every inline event handler, is refused by the browser.
-export const SITE_CONTENT_SECURITY_POLICY=[
-  "default-src 'self'",
-  "script-src 'self' 'sha256-FtxWL20+6Hyhw2Rdq82vPCL+IdAHsdPI/cSstpxVxrY='",
-  "script-src-attr 'none'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  // Pictures stay open to any https host: CMS blocks and Google profile photos come from many places.
-  "img-src 'self' data: blob: https:",
-  // Nothing on the website plays outside audio or video, and page scripts only call our own address (the homepage
-  // sketch also reads its pictures, and draws them plain when that read is refused).
-  "media-src 'self' blob:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https://images.squarespace-cdn.com https://res.cloudinary.com",
-  "frame-src 'self' blob:",
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com https://www.facebook.com https://checkout.stripe.com https://pay.localalike.com",
-  "upgrade-insecure-requests",
-  "report-uri /api/site/csp-report",
-  "report-to csp",
-].join("; ");
+// The public website enforces its policy, written in lib/website/csp.ts. The back office stays report-only above.
+export const SITE_CONTENT_SECURITY_POLICY=sitePolicy();
 const { "Content-Security-Policy-Report-Only": _reportOnly, ...BASE_HEADERS } = SECURITY_HEADERS;
 // Google sign-in and Stripe Checkout are full-page moves, not popups, and the website frames nothing from outside, so
 // the website can isolate its window. credentialless (not require-corp) keeps outside pictures and Google Fonts loading.
-const SITE_SECURITY_HEADERS:Record<string,string>={...BASE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY,
+// A page adds its own policy, which names the hosts of its pictures. Two policies on one page would both apply.
+const SITE_PAGE_HEADERS:Record<string,string>={...BASE_HEADERS,
   "Reporting-Endpoints":'csp="/api/site/csp-report"',
   "Report-To":JSON.stringify({group:"csp",max_age:10886400,endpoints:[{url:"https://www.localalike.com/api/site/csp-report"}]}),
   "Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Resource-Policy":"same-site","Cross-Origin-Embedder-Policy":"credentialless"};
+const SITE_SECURITY_HEADERS:Record<string,string>={...SITE_PAGE_HEADERS,"Content-Security-Policy":SITE_CONTENT_SECURITY_POLICY};
 
 // The partner site shows tokens, so it loads only our own files, sends forms only to us and Google, and is never framed.
 const PARTNER_SECURITY_HEADERS: Record<string, string> = { ...BASE_HEADERS, "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",

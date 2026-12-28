@@ -11,7 +11,7 @@ import { acceptTerms, accountFor, askContract, cutoffDays, join, listTokens, mak
 
 const day = (at: number | string, say: Say) => new Date(at).toLocaleDateString(say("th-TH-u-ca-buddhist", "en-GB"), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 const formId = () => crypto.randomUUID();
-const TERMS = { th: "ฉันยอมรับ", en: "I accept the" };
+const TERMS = { th: "ฉันยอมรับ", en: "I accept the " };
 
 function home(say: Say, link: (path: string) => string, person: Person | null) {
   return `<section class="hero"><h1>${say("ขายทริปชุมชนของ Local Alike ในระบบของคุณ", "Sell Local Alike community trips in your own system")}</h1>
@@ -32,7 +32,7 @@ function terms(say: Say) {
   ];
   return `<article class="narrow"><h1>${say("ข้อกำหนดการใช้ API", "API terms")}</h1><ol class="terms">${items.map(([th, en]) => `<li>${say(th, en)}</li>`).join("")}</ol><p class="quiet">${say("ฉบับวันที่", "Version")} ${day(TERMS_VERSION, say)}</p></article>`;
 }
-const consent = (say: Say, link: (path: string) => string) => `<label class="check"><input type="checkbox" name="terms" value="${TERMS_VERSION}" required><span>${say(TERMS.th, TERMS.en)}<a href="${link("/terms")}" target="_blank" rel="noopener">${say("ข้อกำหนดการใช้ API", " API terms")}</a></span></label>`;
+const consent = (say: Say, link: (path: string) => string) => `<label class="check"><input type="checkbox" name="terms" value="${TERMS_VERSION}" required><span>${say(TERMS.th, TERMS.en)}<a href="${link("/terms")}" target="_blank" rel="noopener">${say("ข้อกำหนดการใช้ API", "API terms")}</a></span></label>`;
 
 function joinForm(person: Person, say: Say, link: (path: string) => string) {
   return `<article class="narrow"><h1>${say("ลงทะเบียนพาร์ตเนอร์", "Register as a partner")}</h1><form method="post" action="/api/partner-site/join" class="card">

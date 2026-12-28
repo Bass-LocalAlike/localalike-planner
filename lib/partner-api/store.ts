@@ -92,7 +92,7 @@ export async function addPartner(actor: string, input: Profile & { email?: unkno
   return id;
 }
 /**
- * The Owner approves a contract: from now on this partner books without paying first. It needs a reseller agreement
+ * An Admin approves a contract: from now on this partner books without paying first. It needs a reseller agreement
  * that is in force, because its prices come from there; approving never creates one.
  */
 export async function approveContract(actor: string, id: string, input: { org?: unknown; credit?: unknown }) {
