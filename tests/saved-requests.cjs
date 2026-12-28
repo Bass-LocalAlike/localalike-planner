@@ -26,7 +26,11 @@ assert.equal((await route.POST(post({...draft,brief:{...draft.brief,outcome:'Dif
 heads=[{email:'head@example.test',name:'Head',effective:true,departments:['marketing']},{email:'saleshead@example.test',name:'Sales head',effective:true,departments:['sales']}];
 actor='sender@example.test';const cmd=(action,revision,fields={})=>({id:draft.id,action,expectedRevision:revision,mutationId:'review-'+action+'-'+String(revision).padStart(16,'0'),...fields});
 assert.equal((await route.POST(post(cmd('submit',2)))).status,200);
-assert.equal((await route.POST(post(cmd('prepare',3,{prepared:{summary:'Forged review',deliverables:'Work',questions:[]}})))).status,400);
+assert.equal((await route.POST(post(cmd('prepare',3,{prepared:{summary:'Forged review',deliverables:'Work',questions:[]}})))).status,403);
+// Even as a head of the receiving department, the requester cannot receive, decline or accept their own request.
+{heads.push({email:'sender@example.test',name:'Sender',effective:true,departments:['marketing']});
+ for(const [action,fields] of [['prepare',{prepared:{summary:'Own review',deliverables:'Work',questions:[]}}],['decline',{text:'No'}],['accept',{ownerEmail:'sender@example.test',agreedDate:'2026-12-20',scope:'Work'}],['execute',{}]]){const r=await route.POST(post({...cmd(action,3,fields),mutationId:'own-request-'+action+'-0000001'}));assert.equal(r.status,403,action);assert.match((await r.json()).error,/your own request/);}
+ assert.equal(sqlite.prepare('SELECT revision FROM assignment_requests WHERE id=?').get(draft.id).revision,3);heads.pop();}
 actor='saleshead@example.test';assert.equal((await route.POST(post(cmd('prepare',3,{prepared:{summary:'Cross team',deliverables:'Work',questions:[]}})))).status,404);
 actor='head@example.test';const prepare=cmd('prepare',3,{prepared:{summary:'Prepared launch',deliverables:'Assets',questions:['Which audience?']}});
 fenceAllowed=false;assert.equal((await route.POST(post(prepare))).status,409,'concurrent head revocation fences the write');assert.equal(sqlite.prepare('SELECT revision FROM assignment_requests WHERE id=?').get(draft.id).revision,3);fenceAllowed=true;

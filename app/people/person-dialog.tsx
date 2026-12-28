@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {PERMISSION_GROUPS,ROLE_LABELS,ROLE_PERMISSIONS,ROLE_PRESETS,type PageKey,type PagePermission,type RolePreset} from '@/lib/page-permissions';
-import {ACCOUNT_STATUSES,blocksAccess,accessChanges,accessNotes,chain,departmentNames,draftOf,effective,EMPLOYMENT_TYPES,LEVEL_LABEL,overridden,PERSON_KINDS,personStatus,reportingLoop,roleName,shownName,type AccessDraft,type Change,type OrgUnit,type Person} from '@/lib/people/model';
+import {ACCOUNT_STATUSES,blocksAccess,accessChanges,accessNotes,chain,departmentNames,draftOf,effective,EMPLOYMENT_TYPES,isHeadRole,LEVEL_LABEL,overridden,PERSON_KINDS,personStatus,reportingLoop,roleName,shownName,type AccessDraft,type Change,type OrgUnit,type Person} from '@/lib/people/model';
 import {PersonAvatar} from './person-avatar';
 import {useWords} from './words';
 
@@ -149,7 +149,7 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
      {lockedAccess?<p className="people-note">{owner?'The main Admin account always has every page. This cannot be changed.':self?'You cannot change your own access. Ask another administrator.':'Only an Admin can change an Admin.'}</p>:<>
       <div className="people-form">
        <label className="people-check wide"><input type="checkbox" checked={draft.enabled} onChange={event=>setDraft(current=>({...current,enabled:event.target.checked}))}/> {t('Allow sign-in')}</label>
-       <label className="people-field"><span>{t('Company role')}</span><select value={draft.role} disabled={!draft.enabled||draft.projectIds!==null} onChange={event=>chooseRole(event.target.value as RolePreset)}>{ROLE_PRESETS.filter(role=>role!=='admin'||can.admin).map(role=><option key={role} value={role}>{ROLE_LABELS[role]}</option>)}</select></label>
+       <label className="people-field"><span>{t('Company role')}</span><select value={draft.role} disabled={!draft.enabled||draft.projectIds!==null} onChange={event=>chooseRole(event.target.value as RolePreset)}>{ROLE_PRESETS.filter(role=>can.admin||(role!=='admin'&&(!isHeadRole(role)||role===start.role))).map(role=><option key={role} value={role}>{ROLE_LABELS[role]}</option>)}</select></label>
        <div className="people-field"><span>{t('Access preset')}</span><output className="people-value">{changed.size?changed.size+' page'+(changed.size===1?'':'s')+' changed from '+ROLE_LABELS[draft.role]:'Exactly '+ROLE_LABELS[draft.role]}{changed.size>0&&<button type="button" className="people-link" onClick={()=>chooseRole(draft.role)}><RotateCcw size={13}/>{t('Reset to role')}</button>}</output></div>
       </div>
       {notes.map(note=><p className="people-note warn" key={note}>{note}</p>)}
