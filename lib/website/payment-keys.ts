@@ -21,7 +21,7 @@ const emptySlot = (): Slot => ({ secretKey: "", webhookSecret: "", publishableKe
 const setOf = (key: string): KeySet | null => (/^(?:sk|rk|pk)_(test|live)_/.exec(key)?.[1] as KeySet | undefined) || null;
 
 /** `webhookSecrets` holds the signing secrets of both sets: a payment started in one mode may finish after the switch moved. */
-export type StripeKeys = { secretKey: string; webhookSecret: string; stored: { secretKey: boolean; webhookSecret: boolean }; mode: PaymentMode; webhookSecrets: string[] };
+export type StripeKeys = { secretKey: string; webhookSecret: string; stored: { secretKey: boolean; webhookSecret: boolean }; mode: PaymentMode; webhookSecrets: string[]; webhookSets: { set: KeySet; secret: string }[] };
 export type SetStatus = PaymentSetup & { publishableKey: "missing" | "invalid" | "set"; stored: Record<Field, boolean> };
 /** The first four fields describe the set in use, as before; `mode` is the switch and `sets` describes both. */
 export type PaymentStatus = PaymentSetup & { stored: { secretKey: boolean; webhookSecret: boolean }; mode: PaymentMode; sets: Record<KeySet, SetStatus> };
@@ -77,7 +77,9 @@ const forget = () => { cache = null; };
 export async function stripeKeys(): Promise<StripeKeys> {
   const found = await config(), slot = found.mode === "off" ? emptySlot() : found[found.mode];
   const webhookSecrets = [slot.webhookSecret, found.test.webhookSecret, found.live.webhookSecret].filter((secret, index, all) => secret && all.indexOf(secret) === index);
-  return { secretKey: slot.secretKey, webhookSecret: slot.webhookSecret, stored: { secretKey: slot.stored.secretKey, webhookSecret: slot.stored.webhookSecret }, mode: found.mode, webhookSecrets };
+  // Each signing secret with the mode it belongs to: a notice signed for test mode is never taken as a live one.
+  const webhookSets = (["test", "live"] as const).filter((set) => found[set].webhookSecret).map((set) => ({ set, secret: found[set].webhookSecret }));
+  return { secretKey: slot.secretKey, webhookSecret: slot.webhookSecret, stored: { secretKey: slot.stored.secretKey, webhookSecret: slot.stored.webhookSecret }, mode: found.mode, webhookSecrets, webhookSets };
 }
 /** The key that made a Checkout Session (cs_test_ or cs_live_), so it can still be closed or read after the switch moved. */
 export async function keyForSession(session: string) { const found = await config(), set = /^cs_(test|live)_/.exec(session)?.[1] as KeySet | undefined; return set ? found[set].secretKey : found.mode === "off" ? "" : found[found.mode].secretKey; }

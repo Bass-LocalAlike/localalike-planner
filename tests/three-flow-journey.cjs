@@ -182,7 +182,7 @@ async function main() {
   let events = 0;
   const sessionEvent = (type, orderId, extra = {}) => {
     const o = orderRow(orderId), s = stripe.sessions.get(o.stripe_session);
-    return { id: "evt_test_" + ++events, type, data: { object: { id: o.stripe_session, object: "checkout.session", client_reference_id: orderId, metadata: { order_id: orderId }, amount_total: s.amount, currency: "thb", payment_intent: "pi_test_" + events, ...extra } } };
+    return { id: "evt_test_" + ++events, type, livemode: false, data: { object: { id: o.stripe_session, object: "checkout.session", client_reference_id: orderId, metadata: { order_id: orderId }, amount_total: s.amount, currency: "thb", payment_intent: "pi_test_" + events, ...extra } } };
   };
   /** The customer finishes paying at Stripe: Stripe sends checkout.session.completed (twice, as it may). */
   async function completePayment(orderId, extra = {}) {
@@ -657,7 +657,7 @@ async function main() {
     // ---- Approved rules: refunds, net payments, add-ons, break-even (synthetic data, nothing sent anywhere) ----
     const refundOrder = db.prepare("SELECT id, amount, stripe_payment_intent AS pi FROM website_orders WHERE id=?").get(d1);
     const refundRows = () => db.prepare("SELECT refund_id, status, amount FROM booking_refunds WHERE order_id=? ORDER BY refund_id").all(d1).map((x) => [x.refund_id, x.status, x.amount]);
-    const refundEvent = (type) => ({ id: "evt_test_" + ++events, type, data: { object: { id: "ch_test_1", object: "charge", payment_intent: refundOrder.pi } } });
+    const refundEvent = (type) => ({ id: "evt_test_" + ++events, type, livemode: false, data: { object: { id: "ch_test_1", object: "charge", payment_intent: refundOrder.pi } } });
     // Partial refund made in Stripe; Stripe tells the webhook (twice, as it may).
     stripe.refunds.set(refundOrder.pi, [{ id: "re_test_partial1", amount: 50000, currency: "thb", status: "succeeded", created: 1800000000, payment_intent: refundOrder.pi }]);
     for (let i = 0; i < 2; i++) { const w = await deliver(refundEvent("charge.refunded")); assert.deepEqual([w.status, w.body.refunds], [200, 1]); }
@@ -670,7 +670,7 @@ async function main() {
     await deliver(refundEvent("refund.updated"));
     assert.deepEqual(refundRows(), [["re_test_early02", "succeeded", 25000], ["re_test_partial1", "succeeded", 50000]]);
     // A signed refund event for a payment this website does not know changes nothing; an unsigned one is refused.
-    assert.deepEqual((await deliver({ id: "evt_x", type: "charge.refunded", data: { object: { payment_intent: "pi_unknown_123" } } })).body.ignored, true);
+    assert.deepEqual((await deliver({ id: "evt_x", type: "charge.refunded", livemode: false, data: { object: { payment_intent: "pi_unknown_123" } } })).body.ignored, true);
     assert.equal((await deliver(refundEvent("charge.refunded"), "wrong")).status, 400);
     // Finance sees the booking's net payment; Finance's own check gives the same rows (idempotent).
     const finReply = await (await finRoute.GET()).json();
