@@ -2,7 +2,7 @@ import {shown} from '@/lib/shown-error';
 import {editorSections} from '@/lib/project-access-policy';
 import {projectGrant} from '@/lib/projects/function-access-store';
 import {canSee} from '@/lib/projects/function-access';
-import {directProjects,getProjectScope} from '@/lib/access';
+import {directProjects,getProjectScope,isAdmin} from '@/lib/access';
 import {measurementTrends} from '@/lib/kpi/calculate';
 import {calculateSavedResponse} from '@/lib/kpi/server-calculate';
 import {refreshMetaProject} from '@/lib/kpi/meta-refresh';
@@ -61,6 +61,8 @@ export async function POST(request:Request){try{
  if(action==='kpi.records.refreshMeta')return json(await refreshMetaProject(c.user.email,c.projectId,{recordIds:input.recordIds as string[]|undefined,approve:input.approve===true,force:input.force===true,resolution:input.resolution as 'accept'|'keep'|undefined,expectedSourceValue:input.expectedSourceValue as number|undefined}));
  const permission=await permissions(c.user.email,c.projectId),changes=input.changes as Record<string,unknown>|undefined;
  if(action.startsWith('kpi.records.')){const allowed=['kpi.records.create','kpi.records.update','kpi.records.syncMeta'].includes(action)?permission.report:action==='kpi.records.setRule'?permission.admin:permission.edit;if(!allowed)throw new AccessError('You do not have permission for this record action.',403);}else if(action==='kpi.recordProgress'?!permission.report:['kpi.create','kpi.addCategory'].includes(action)?!permission.create:action==='kpi.updateDefinition'?!permission.edit:!permission.admin)throw new AccessError('You do not have permission for this KPI action.',403);
+ // A project's KPI admin gives up to editor. Making someone a KPI admin is for a site Admin; the record service also refuses changing or removing one.
+ if(action==='kpi.setAccess'&&String(input.role)==='admin'&&!await isAdmin(c.user.email))throw new AccessError('Only a site Admin can grant KPI admin.',403);
  if(action==='kpi.records.syncMeta')return json(await refreshMetaProject(c.user.email,c.projectId,{recordIds:[String(input.recordId)],force:true}));
  if(action==='kpi.updateDefinition'&&!permission.admin&&Object.keys(changes||{}).some(h=>measurementFields.includes(h)))throw new AccessError('Only admins can change targets, measurement rules or archive KPIs.',403);
  if(changes?.['Project ID']&&changes['Project ID']!==c.projectId)throw new AccessError('Project mismatch.',400);
