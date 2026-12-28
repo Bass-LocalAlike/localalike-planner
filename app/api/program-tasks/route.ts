@@ -1,6 +1,6 @@
 import {env} from "cloudflare:workers";
 import {getChatGPTUser} from "@/app/chatgpt-auth";
-import {getPermissions,getRole,listMembers} from "@/lib/access";
+import {canManageRoles,getPermissions,getRole,listMembers} from "@/lib/access";
 import {canEdit,canView} from "@/lib/page-permissions";
 import {taskSchema,applyStep,type Step} from "@/lib/programs/direct-tasks";
 import {oncePerDatabase} from "@/lib/once-per-database";
@@ -10,7 +10,7 @@ async function handle(request:Request){
  if(write&&(request.headers.get("origin")!==url.origin||request.headers.get("content-type")!=="application/json"))return reply({error:"Invalid origin."},403);
  const user=await getChatGPTUser();
  if(!user)return reply({error:"Sign in required."},401);
- const p=await getPermissions(user.email),role=await getRole(user.email),owner=role==="owner",staff=role==="sales_staff";
+ const p=await getPermissions(user.email),role=await getRole(user.email),owner=canManageRoles(role),staff=role==="sales_staff";
  const edit=owner||canEdit(p,"sales.pipeline");
  if(!owner&&!canView(p,"sales.pipeline")||write&&!edit)return reply({error:"Program access required."},403);
  const db=env.DB!;

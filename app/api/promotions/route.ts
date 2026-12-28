@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole, pageAccess } from "@/lib/access";
+import { isAdmin, pageAccess } from "@/lib/access";
 import { PromotionError, type Promotion } from "@/lib/promotions/model";
 import { getPromotion, listPromotions, savePromotion } from "@/lib/promotions/store";
 
 // The Promotions page under Marketing: coupons, the points program, referrals, missions and bundles. Marketing edits;
-// a promotion may be sent for approval, and only the owner decides those. Nothing here moves money.
+// a promotion may be sent for approval, and only an Admin decides those. Nothing here moves money.
 const headers = { "Cache-Control": "no-store" };
 const MAX_BODY = 60_000;
 
@@ -15,7 +15,7 @@ async function access(edit: boolean) {
   const page = await pageAccess(user.email, "marketing.promotions");
   if (!page.view) throw new PromotionError("Promotions access required.", 403);
   if (edit && !page.edit) throw new PromotionError("You can view promotions but not change them.", 403);
-  return { user, canEdit: page.edit, canApprove: (await getRole(user.email)) === "owner" };
+  return { user, canEdit: page.edit, canApprove: await isAdmin(user.email) };
 }
 function failure(error: unknown) {
   const known = error instanceof PromotionError;
@@ -29,7 +29,7 @@ export async function GET() {
   } catch (error) { return failure(error); }
 }
 
-/** `{action:"save", promotion}` · `{action:"request"|"withdraw", id}` · `{action:"approve"|"decline", id, note}` (owner only). */
+/** `{action:"save", promotion}` · `{action:"request"|"withdraw", id}` · `{action:"approve"|"decline", id, note}` (Admins only). */
 export async function POST(request: Request) {
   try {
     if (Number(request.headers.get("content-length")) > MAX_BODY) throw new PromotionError("Too much data.", 413);
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     if (body.action === "request") approval = { state: "requested", by: user.email, at };
     else if (body.action === "withdraw") approval = { state: "none" };
     else if (body.action === "approve" || body.action === "decline") {
-      if (!canApprove) throw new PromotionError("Only the owner can decide on promotions sent for approval.", 403);
+      if (!canApprove) throw new PromotionError("Only an Admin can decide on promotions sent for approval.", 403);
       if (current.approval.state !== "requested") throw new PromotionError("This promotion isn't waiting for approval.", 409);
       approval = { state: body.action === "approve" ? "approved" : "declined", by: user.email, at, ...(body.note ? { note: String(body.note).slice(0, 500) } : {}) };
     } else throw new PromotionError("Unknown action.");

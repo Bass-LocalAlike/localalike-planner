@@ -29,6 +29,8 @@ const cache = new Map(),
       getChatGPTUser: async () => ({ email: "test@example.invalid" }),
     },
     "@/lib/access": {
+      isAdmin: async (email) => ["owner", "admin"].includes(await stubs["@/lib/access"].getRole(email)),
+      canManageRoles: (role) => role === "owner" || role === "admin",
       getRole: async () => "test",
       pageAccess: async () => ({ view: true, edit: true }),
     },

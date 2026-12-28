@@ -1,5 +1,5 @@
 import 'server-only';
-import { OWNER_EMAIL, directProjects, ownedProjects, pageAccess } from '@/lib/access';
+import { isAdmin, directProjects, ownedProjects, pageAccess } from '@/lib/access';
 import { projectGrant } from '@/lib/projects/function-access-store';
 import { canChange, canSee } from '@/lib/projects/function-access';
 import { contentProjectId } from '@/lib/studio/project-scope';
@@ -18,7 +18,7 @@ export async function recordAccess(email: string, data: Dataset, type: Approval[
   const row = table?.rows.find((r) => r.id === id);
   if (!row) return { view: false, manage: false, project: '', scoped: false };
   const project = type === 'Project' ? id : contentProjectId(data, row);
-  if (who === OWNER_EMAIL) return { view: true, manage: true, project, scoped: false };
+  if (await isAdmin(who)) return { view: true, manage: true, project, scoped: false };
   const tasks = await pageAccess(email, 'marketing.tasks');
   const staffView = type === 'Content'
     ? (await pageAccess(email, 'marketing.content_studio')).view

@@ -1,5 +1,5 @@
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole, pageAccess } from "@/lib/access";
+import { canManageRoles, getRole, pageAccess } from "@/lib/access";
 import { canView } from "@/lib/page-permissions";
 import { programs, retail, rated } from "@/lib/website/programs";
 import { readDocs } from "@/lib/website/store";
@@ -26,7 +26,7 @@ async function handle(req?: Request) {
     getRole(user.email),
     pageAccess(user.email, "marketing.promotions"),
   ]);
-  const owner = role === "owner",
+  const owner = canManageRoles(role),
     approve = owner || (role === "marketing_head" && p.view),
     edit = owner || (p.edit && p.view);
   if (!owner && !p.view) return error("Promotions access required.", 403);

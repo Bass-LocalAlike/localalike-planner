@@ -137,7 +137,7 @@ export default function ManageAccess({project,onClose}:{project:string;onClose:(
      <span className="ma-who"><b>{c.name||c.email.split('@')[0]}</b><small>{c.email}</small><span className="ma-badges">{!c.internal&&<em>External</em>}{c.warning&&<em className="is-warn">{c.warning}</em>}{expiryText(c)&&!c.warning&&<em>{expiryText(c)}</em>}{d.authority.approve||d.authority.publish?<em className="is-auth">Can {[d.authority.approve&&'approve',d.authority.publish&&'publish'].filter(Boolean).join(' & ')}</em>:null}{isChanged&&<em className="is-changed">Unsaved</em>}</span>{c.note&&<small className="ma-note">{c.note}</small>}</span>
      {c.editable?(removed?<span className="ma-role"><span>{c.levels?'Access removed':'Not added'}</span><Button variant="ghost" size="sm" onClick={()=>{setDrafts(x=>{const n={...x};delete n[c.email];return n;});setAdded(a=>a.filter(e=>e!==c.email));}}>Undo</Button></span>:
       <span className="ma-role"><select aria-label={'Role for '+(c.name||c.email)} value={role||'custom'} onChange={e=>applyPreset(c.email,e.target.value as PresetId)}>{data.presets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}<option value="custom" disabled>Custom</option></select><Button variant="ghost" size="icon" aria-label={'Permissions for '+(c.name||c.email)} onClick={()=>{setContentOpen(false);setView({screen:'person',email:c.email});}}><Settings2/></Button></span>)
-     :<span className="ma-role ma-inherited">{c.kind==='owner'?'Owner':c.kind==='project-owner'?'Project Owner':'Inherited'}</span>}
+     :<span className="ma-role ma-inherited">{c.kind==='owner'?'Admin':c.kind==='project-owner'?'Project Owner':'Inherited'}</span>}
     </li>;})}</ul>
     {status&&<p role="status" className="ma-status">{status}</p>}
    </div>}

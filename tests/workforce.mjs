@@ -105,7 +105,7 @@ table.rows.push(controlRow);
 assert.equal(agentEnabled('social',control),true);
 assert.equal(agentEnabled('ads',control),false);
 const toggle={action:'setAgent',id:'TEST-CONTROL',profile:'social',enabled:false,requestId:'test-toggle-off-001',expectedRemarks:encode(control)};
-await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Marketing Lead/);
+await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Only an Admin/);
 await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);
 const countBeforeReplay=writes;await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);assert.equal(writes,countBeforeReplay);
 assert.equal(agentEnabled('social',controlTask(queue(table)).assignment),false);

@@ -11,7 +11,7 @@ state.Planner=table(['ID','Creator IDs','UGC Deliverable ID'],[['M001','','']],1
 state.Project=table(['Project ID','Project Name','Status'],[['PRJ001','Example','Active']],101);
 let properties={UGC_REPORT_BASE_URL:'https://example.invalid/ugc/report',UGC_REPORT_TTL_DAYS:'90'};
 const now=new Date('2026-12-05T00:00:00Z'),relationshipSecret='test-only-relationship-secret-'.repeat(2),email='bass@localalike.com';let i=0;
-function call(action,body={}){const op=executeMarketingAction(state,{action:'ugc.'+action,userEmail:email,requestId:'synthetic-ugc-request-'+(++i),...body},{properties,now,relationshipSecret});state=op.state;properties=op.properties;return op.result;}
+function call(action,body={},siteAdmin=false){const op=executeMarketingAction(state,{action:'ugc.'+action,userEmail:email,requestId:'synthetic-ugc-request-'+(++i),...body},{properties,now,relationshipSecret,siteAdmin});state=op.state;properties=op.properties;return op.result;}
 const original=JSON.stringify(state);assert.throws(()=>call('getCreators',{userEmail:'unknown@example.invalid'}),/authorized/);assert.equal(JSON.stringify(state),original);
 const creator=call('createCreator',{data:{name:'Synthetic creator',primaryPlatform:'Instagram',instagramFollowers:25000}});assert.equal(creator['Primary Followers'],25000);
 const assessment=call('saveAssessment',{data:{creatorId:creator['Creator ID'],target:'Relevant',followers:25000,editingQuality:'Excellent',additionalContent:'Premium'}});assert.equal(assessment['Total Score'],100);assert.equal(assessment['Suggested Discount (%)'],25);
@@ -29,6 +29,15 @@ call('submitCreatorReport',submit);const count=state['UGC:Activity Log'].rows.le
 const d=call('getCollaboration',{collaborationId:collab['Collaboration ID']}).deliverables[0];assert.equal(d['Total Engagements'],100);assert.equal(d['Engagement Rate (%)'],0.1);
 call('verifyDeliverable',{deliverableId,decision:'Verified',notes:'Checked',expectedUpdatedAt:d['Metrics Updated']});assert.throws(()=>call('submitCreatorReport',{...submit,requestId:'synthetic-new-report-0001'}),/locked/);
 const latest=call('getCollaboration',{collaborationId:collab['Collaboration ID']}).collaboration;call('revokeReportingLink',{collaborationId:collab['Collaboration ID'],expectedUpdatedAt:latest['Updated At']});assert.throws(()=>call('getCreatorReport',{reportingToken:token}),/not found|expired|revoked|credential/);
+// Full sponsorship: an Admin of the site may evaluate it, someone who may only approve may not, and it is never approved without that step.
+properties={...properties,UGC_APPROVER_EMAILS:'approver@example.test'};
+let full=call('createCollaboration',{data:{creatorId:creator['Creator ID'],assessmentId:assessment['Assessment ID'],experience:'Example experience',date:'2026-12-20',guests:1,price:1000,cost:400,type:'Full Sponsorship',proposedDiscount:100}});assert.equal(full['Collaboration Type'],'Full Sponsorship');
+const at=()=>({collaborationId:full['Collaboration ID'],expectedUpdatedAt:full['Updated At']}),admin='admin@example.test';
+assert.throws(()=>call('approveCollaboration',{...at(),discount:100,userEmail:'approver@example.test'}),/An Admin must evaluate/);
+assert.throws(()=>call('reviewSponsorship',{...at(),userEmail:'approver@example.test',siteAdmin:true}),/An Admin must evaluate/,'a request cannot claim to be an Admin');
+assert.equal(call('getCapabilities',{userEmail:'approver@example.test'}).permissions.admin,false);
+full=call('reviewSponsorship',{...at(),userEmail:admin},true);assert.equal(full['Sponsorship Reviewed By'],admin);
+full=call('approveCollaboration',{...at(),discount:100,userEmail:admin},true);assert.equal(full['Approval Status'],'Approved');assert(!JSON.stringify(properties).includes(admin),'the Admin is never saved to the lists');
 assert.equal(isReadAction('ugc.createRelationshipTicket'),true);assert.equal(isReadAction('ugc.submitCreatorReport'),false);
 let opened=false;await assert.rejects(marketingCall({begin(){opened=true;}},{action:'v4.relationship',ticket:forged},{relationshipSecret}),/authorization/);assert.equal(opened,false,'Forged tickets rejected before a receipt can replay');
 assert(!JSON.stringify(properties).includes(relationshipSecret),'Signing key is never persisted');

@@ -112,7 +112,7 @@ const load = (file) => {
   assert.doesNotMatch(editor, /Linked tasks and KPI records keep their current state/);
   // The owner check: dry run is read-only, repair sends the exact reviewed task set.
   const check = fs.readFileSync(path.join(__dirname, '../app/api/studio/cancelled/route.ts'), 'utf8');
-  assert.match(check, /getRole\(user\.email\)\) !== 'owner'/);
+  assert.match(check, /!\(await isAdmin\(user\.email\)\)/);
   assert.ok(!/action: 'v4\.(writeRecord|finishTaskGroup|cancelOpenLinkedTasks)'/.test(check.slice(check.indexOf('export async function GET'), check.indexOf('export async function POST'))), 'GET writes nothing');
   assert.match(check, /action: 'v4\.cancelOpenLinkedTasks', sheet: item\.sheet, id: item\.id, expectedTaskIds: item\.expectedTaskIds/);  console.log('cancel cascade: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

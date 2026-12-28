@@ -1,6 +1,6 @@
 import "server-only";
 import { env } from "cloudflare:workers";
-import { OWNER_EMAIL, getProjectScope, pageAccess } from "@/lib/access";
+import { getProjectScope, isAdmin, pageAccess } from "@/lib/access";
 import type { PageKey } from "@/lib/page-permissions";
 import { expenseAmounts, type ExpenseDetail } from "@/lib/projects/expense-detail";
 import type { Actual, Caps, Level, RequestData } from "./model";
@@ -9,7 +9,7 @@ import { list } from "./store";
 const AREAS = ["products", "costs", "prices", "quotes", "projects", "profit", "approve", "settings"] as const;
 /** Each function has its own page key (None / View / Edit). Accounts limited to chosen projects never reach pricing. */
 export async function pricingCaps(address: string): Promise<Caps> {
-  const email = address.trim().toLowerCase(), owner = email === OWNER_EMAIL, scoped = !owner && (await getProjectScope(email)) !== null;
+  const email = address.trim().toLowerCase(), owner = await isAdmin(email), scoped = !owner && (await getProjectScope(email)) !== null;
   const level = async (key: string): Promise<Level> => { if (owner) return "edit"; if (scoped) return "none"; const p = await pageAccess(email, ("pricing." + key) as PageKey); return p.edit ? "edit" : p.view ? "read" : "none"; };
   const got = await Promise.all(AREAS.map(level)); return { ...(Object.fromEntries(AREAS.map((a, i) => [a, got[i]])) as Record<(typeof AREAS)[number], Level>), owner };
 }

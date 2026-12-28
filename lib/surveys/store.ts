@@ -1,6 +1,5 @@
 import {env} from 'cloudflare:workers';
 import {oncePerDatabase} from '../once-per-database';
-import {OWNER_EMAIL} from '../access';
 import {SurveyError,DEFAULT_TEMPLATES,cleanQuestions,availability,instanceId,validDate,bangkokDate,cleanAnswers,detectIssues,cleanReview,versionHash,publicName,metrics,completionRate,DEFAULT_ROUTING,CONSENT_VERSION,MEDIA_LIMIT,MEDIA_TYPES,REVIEW_STATES,PLACEMENTS,type Template,type TemplateKind,type Answers,type ResponseRow,type ReviewState,type PublicReview,type Availability} from './model';
 type DB=D1Database;
 const SCHEMA=[
@@ -24,7 +23,6 @@ const token=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toStrin
 export async function sha(v:string){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}
 const json=<T,>(v:unknown,fallback:T):T=>{try{return v?JSON.parse(String(v)) as T:fallback;}catch{return fallback;}};
 const audit=(db:DB,actor:string,action:string,ref:string,detail:unknown)=>db.prepare('INSERT INTO survey_audit (id,at,actor,action,ref,detail) VALUES (?,?,?,?,?,?)').bind(rid('AUD'),now(),actor,action,ref,JSON.stringify(detail??{}));
-export const isOwner=(email:string)=>email.trim().toLowerCase()===OWNER_EMAIL;
 
 // ---------- Templates ----------
 function seed(t:typeof DEFAULT_TEMPLATES[number]):Template{return {id:t.id,name:t.name,kind:t.kind,status:'active',master:t.master,current:1,versions:[{version:1,questions:t.questions,collectDays:7,publicReviews:t.publicReviews,createdAt:'2026-12-22T00:00:00.000Z',createdBy:'system'}],updatedAt:'2026-12-22T00:00:00.000Z',updatedBy:'system'};}
@@ -163,10 +161,10 @@ export async function listReviews(db?:DB){const d=await surveyDb(db);const rows=
  return rows.map(r=>({...toReview(r),consents:consents.filter(c=>c.review_id===r.id).map(c=>({type:String(c.type),wordingVersion:String(c.wording_version),grantedAt:String(c.granted_at),withdrawnAt:String(c.withdrawn_at)}))})) as ReviewRecord[];}
 export async function reviewHistory(id:string,db?:DB){const d=await surveyDb(db);return (await d.prepare('SELECT at,actor,action,detail FROM survey_audit WHERE ref=? ORDER BY at').bind(id).all<{at:string;actor:string;action:string;detail:string}>()).results;}
 type ReviewAction={action:'approve'|'publish'|'unpublish'|'reject'|'needs-review'|'archive'|'feature'|'organise';id:string;expectedRevision:number;mediaIds?:string[];placements?:string[];featured?:boolean;note?:string};
-const BASS_ONLY=new Set(['approve','publish','feature']);
-/** The single gate for public reviews. Approval and publication are refused for anyone but the owner account, whatever the caller. */
-export async function decideReview(actor:string,body:ReviewAction,db?:DB){
- const d=await surveyDb(db),email=actor.trim().toLowerCase();if(BASS_ONLY.has(body.action)&&!isOwner(email))throw new SurveyError('Only Bass can approve or publish public reviews.',403);
+const ADMIN_ONLY=new Set(['approve','publish','feature']);
+/** The single gate for public reviews. Approval and publication are refused unless the caller has checked that the actor is an Admin. */
+export async function decideReview(actor:string,body:ReviewAction,admin:boolean,db?:DB){
+ const d=await surveyDb(db),email=actor.trim().toLowerCase();if(ADMIN_ONLY.has(body.action)&&admin!==true)throw new SurveyError('Only an Admin can approve or publish public reviews.',403);
  const row=await d.prepare('SELECT * FROM survey_reviews WHERE id=?').bind(body.id).first<Record<string,unknown>>();if(!row)throw new SurveyError('Review not found.',404);
  const r=toReview(row);if(r.revision!==Number(body.expectedRevision))throw new SurveyError('This review changed. Reload and try again.',409);
  if(r.status==='withdrawn'&&body.action!=='archive')throw new SurveyError('The customer withdrew this review. It cannot be shown.',409);
@@ -191,12 +189,12 @@ export async function decideReview(actor:string,body:ReviewAction,db?:DB){
 }
 /** Only published reviews whose approved version is the current version and whose consent is still valid. */
 export async function publicReviews(filter:{tripSlug?:string;placement?:string;limit?:number}={},db?:DB):Promise<PublicReview[]>{
- const d=await surveyDb(db);const rows=(await d.prepare("SELECT r.* FROM survey_reviews r WHERE r.status='published' AND r.approved_hash=r.version_hash AND r.approved_by=? AND EXISTS (SELECT 1 FROM survey_consents c WHERE c.review_id=r.id AND c.type='review' AND c.version_hash=r.version_hash AND c.withdrawn_at='') ORDER BY r.featured DESC,r.published_at DESC LIMIT 200").bind(OWNER_EMAIL).all<Record<string,unknown>>()).results.map(toReview);
+ const d=await surveyDb(db);const rows=(await d.prepare("SELECT r.* FROM survey_reviews r WHERE r.status='published' AND r.approved_hash=r.version_hash AND r.approved_by<>'' AND EXISTS (SELECT 1 FROM survey_consents c WHERE c.review_id=r.id AND c.type='review' AND c.version_hash=r.version_hash AND c.withdrawn_at='') ORDER BY r.featured DESC,r.published_at DESC LIMIT 200").all<Record<string,unknown>>()).results.map(toReview);
  const mediaOk=new Set((await d.prepare("SELECT review_id FROM survey_consents WHERE type='media' AND withdrawn_at=''").all<{review_id:string}>()).results.map(c=>c.review_id));
  const ratingOk=new Set((await d.prepare("SELECT review_id FROM survey_consents WHERE type='rating' AND withdrawn_at=''").all<{review_id:string}>()).results.map(c=>c.review_id));
  return rows.filter(r=>(!filter.tripSlug||r.tripSlug===filter.tripSlug)&&(!filter.placement||r.placements.includes(filter.placement))).slice(0,filter.limit||12).map(r=>({id:r.id,text:r.text,name:publicName(r),location:r.location,rating:r.showRating&&ratingOk.has(r.id)?r.rating:null,tripSlug:r.tripSlug,tripTitle:r.tripTitle,community:r.community,media:mediaOk.has(r.id)?r.media.filter(m=>r.approvedMedia.includes(m.id)).sort((a,b)=>r.approvedMedia.indexOf(a.id)-r.approvedMedia.indexOf(b.id)).map(m=>({id:m.id,kind:m.kind as 'image'|'video'})):[],featured:r.featured,placements:r.placements,publishedAt:r.publishedAt}));
 }
-/** Public media is served only while its review is published, approved by the owner and consented. */
+/** Public media is served only while its review is published, approved by an Admin and consented. */
 export async function publicMedia(mediaId:string,db?:DB){const reviews=await publicReviews({limit:200},db);if(!reviews.some(r=>r.media.some(m=>m.id===mediaId)))return null;return mediaRecord(mediaId,db);}
 
 // ---------- Feedback cases ----------

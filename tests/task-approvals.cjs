@@ -29,7 +29,7 @@ let grants={};const admins=new Set();
 // Department templates: the approver heads Marketing, the writer is a Marketing member, the outsider belongs nowhere.
 const teamOf={'approver@example.test':{member:['marketing'],manage:['marketing']},'writer@example.test':{member:['marketing'],manage:[]}};
 const mocks={'server-only':{},'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>email?{email,fullName:email}:null},'@/lib/studio/server':{callStudio:call},
- '@/lib/access':{OWNER_EMAIL:OWNER,pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':admins.has(e)?'admin':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[]},
+ '@/lib/access':{OWNER_EMAIL:OWNER,isAdmin:async e=>e===OWNER||admins.has(e),pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':admins.has(e)?'admin':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[]},
  '@/lib/projects/function-access-store':{projectGrant:async e=>grants[e]||null},
  '@/lib/projects/grant-studio':{projectAssignees:async()=>['Ext Editor','Approver One']},
  '@/lib/studio/creative-access':{studioAssetAccessFor:async(id,e)=>{if(e===OWNER)return {canApprove:true};if(grants[e])return {canApprove:grants[e].authority.approve};const a=access[e]||{};if(!a.content)throw Error('Content access is not assigned.');return {canApprove:!!a.approve};}},
