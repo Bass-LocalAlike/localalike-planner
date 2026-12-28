@@ -13,8 +13,8 @@ The working record for the product, cost, pricing, quotation and project costing
 | 15 Interface | Built and checked | Saved views, bulk editing, column choice. Light, dark, 375, 768 and 1,568 pixels wide |
 | 16 Data quality | Built and tested | Issues appear and clear when the record is fixed |
 | 17 Migration | Done in production, 28 December 2026 | Loaded directly into D1 from the app's own import, after the same file was proven on an empty copy. Every row read back identical: 273 records, 273 first versions, 1,356 ledger rows, 1 import. Nothing was approved. See Reconciliation |
-| 18 QA | Tests A to I and L done on invented data | Test J by role in the live app and Test K are still to do |
-| 19 Production | Released, 28 December 2026 | PR #715. The signed-in screens have not been opened with live data yet |
+| 18 QA | Tests A to I and L done on invented data | Test J: signed out and Admin checked live, other roles with test accounts only. Test K: other Back Office pages answered and the earlier marketing records are unchanged |
+| 19 Production | Released, 28 December 2026 | PR #715. Every tab was opened with live data as an Admin, and an unsaved cost change recalculated all group sizes. Read back afterwards: all rows identical |
 
 ## Decisions
 
@@ -88,8 +88,8 @@ Saved views are kept on each device.
 
 ## Remaining work
 
-1. Release, then import in production from Settings, Import: check, run, compare, run again.
-2. Live verification, then `docs/migration/CUTOVER.md` and `docs/DEVELOPER-HANDOFF.md`.
+1. A first real quotation, approval, booking and actual spending. These were tested with invented data only.
+2. A look at the live screens by someone who is not an Admin, and real rates in the Cost Library.
 3. 16 source rows need a decision from the team.
 4. Finance has to confirm which margin the company reports: before or after withholding tax.
 
