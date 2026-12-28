@@ -1,14 +1,41 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowUpRight,Expand,X,Settings2} from 'lucide-react';
-import type {Board} from '@/lib/marketing-direction/dashboard';
+import {Expand,X,Settings2} from 'lucide-react';
+import {type Board,yearView,indicators,topics,delta} from '@/lib/marketing-direction/dashboard';
 
 type Block=Board['sections'][number]['blocks'][number];
+function Chart({block:b}:{block:Block}){
+ const values=b.rows.map(r=>+r[1]),sum=values.reduce((a,b)=>a+b,0),high=Math.max(1,...values);
+ const colors=['#F9644E','#087C64','#45415E','#FFB085','#9374AF','#53849F'];
+ let pos=0;
+ const points=values.map((v,i)=>[values.length===1?240:12+456*i/(values.length-1),166-150*v/high]);
+ return <div className="annual-chart">
+ {b.mode==='line'?<svg viewBox="0 0 480 182" role="img" aria-label={b.title}>
+ {[16,91,166].map(y=><path key={y} d={'M12 '+y+'H468'} stroke="currentColor" opacity=".14"/>)}
+ <polyline fill="none" stroke="#f9644e" strokeWidth="3" points={points.map(p=>p.join(',')).join(' ')}/>
+ {points.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="5" fill="#c54b39"><title>{b.rows[i][0]} · {values[i]}</title></circle>)}</svg>
+ :sum?<div className="annual-ring" style={{background:'conic-gradient('+values.map((v,i)=>{const start=pos;pos+=v/sum*100;return colors[i%6]+' '+start+'% '+pos+'%'}).join(',')+')'}}><strong>{sum.toLocaleString()}</strong></div>:'–'}
+ <div>{b.rows.map(([label,n,detail],i)=><div className="annual-key" key={i}><i style={{background:colors[b.mode==='line'?0:i%6]}}/>{label}<b>{detail||Number(n).toLocaleString()}</b></div>)}</div></div>
+}
+function Compare({board}:{board:Board}){
+ const [year,setYear]=useState(board.year-1),[kind,setKind]=useState<'actual'|'target'>('actual');
+ const [other,setOther]=useState<Board>(),[failed,setFailed]=useState(false);
+ useEffect(()=>{let live=true;setOther(undefined);setFailed(false);
+ void fetch('/api/marketing-direction/dashboard?year='+year,{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json() as Snapshot;if(live)setOther(yearView(year,data.board))}).catch(()=>{if(live)setFailed(true)});
+ return()=>{live=false}},[year]);
+ return <section className="db-panel"><div className="db-tools"><h3>Year comparison</h3>
+ <label>Baseline <select aria-label="Baseline year" value={year} onChange={e=>setYear(+e.target.value)}>{Array.from({length:Math.max(board.year+2,new Date().getFullYear()+2)-2024},(_,i)=>2025+i).filter(y=>y!==board.year&&y<=2099).map(y=><option key={y}>{y}</option>)}</select></label>
+ <select aria-label="Comparison basis" value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="actual">Actuals</option><option value="target">Targets</option></select></div>
+ {failed?<p role="alert">Could not load this year.</p>:other?.year!==year?<p>Loading…</p>:<>
+ <Graphic block={{title:kind==='actual'?'Annual results':'Annual targets',mode:'table',rows:[['Metric',String(year),String(board.year),'Change','Change %'],...indicators.map(key=>{const a=other.figures?.[key]?.[kind],b=board.figures?.[key]?.[kind];return [key,a?.toLocaleString('en-US')??'–',b?.toLocaleString('en-US')??'–',...delta(a,b)]})],note:'Change is measured from the baseline. A dash means unavailable or undefined.'}}/>
+ <Graphic block={{title:'Direction by topic',mode:'table',rows:[['Topic',String(year),String(board.year)],...topics.map((name,i)=>[name,other.sections[i].intro||'–',board.sections[i].intro||'–'])]}}/></>}
+ </section>
+}
 function Graphic({block:b}:{block:Block}){
  const [head,...lines]=b.rows;
  const max=Math.max(1,...b.rows.map(r=>Number(r[1])||0));
  return <section className="db-panel">
   <h3>{b.title}</h3>
-  {b.mode==='table'?<div className="db-scroll"><table><thead><tr>{head.map((v,i)=><th key={i}>{v}</th>)}</tr></thead>
+  {b.mode==='line'||b.mode==='donut'?<Chart block={b}/>:b.mode==='table'?<div className="db-scroll"><table><thead><tr>{head.map((v,i)=><th key={i}>{v}</th>)}</tr></thead>
   <tbody>{lines.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{/^https:\/\/(drive\.google\.com|www\.instagram\.com|www\.facebook\.com)\//.test(v)?<a href={v} target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>Open reference ↗</a>:v}</td>)}</tr>)}</tbody></table></div>
   :b.mode==='bars'?b.rows.map(([label,value,detail],i)=><div key={i} className="db-bar"><span>{label}</span><div><div style={{width:(Number(value)/max*100)+'%'}}/></div><b>{detail||value}</b></div>)
   :<div className={'db-cards db-'+b.mode}>{b.rows.map(([label,...items],i)=><div key={i}>
@@ -27,7 +54,8 @@ export default function Dashboard({year}:{year:number}){
  const [draft,setDraft]=useState<Board>(),[editing,setEditing]=useState(false),[zoom,setZoom]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{let alive=true;void fetch(api,{cache:'no-store'}).then(async r=>{const data=await r.json() as Snapshot&{error?:string};if(!r.ok)throw Error(data.error);if(alive)setState(data)}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[api]);
- const board=state?.board;
+ const board=state?yearView(year,state.board):undefined;
+ const [compare,setCompare]=useState(false);
  const save=async()=>{
   if(!draft||!state||pending)return;
   setPending(true);setError('');
@@ -39,26 +67,30 @@ export default function Dashboard({year}:{year:number}){
  };
  const section=board?.sections[current];
  const needle=query.trim().toLowerCase();
- const matches=board?.sections.filter(s=>!needle?s===section:JSON.stringify(s).toLowerCase().includes(needle)||s.pages.some(p=>JSON.stringify(board.pages[p-1]).toLowerCase().includes(needle)))||[];
+ const matches=board?.sections.filter(s=>!needle?s===section:[s.name,s.intro,...s.blocks.flatMap(b=>[b.title,b.note,...b.rows.flat()])].join(' ').toLowerCase().includes(needle)||s.pages.some(p=>JSON.stringify(board.pages[p-1]).toLowerCase().includes(needle)))||[];
  const image=(p:number)=>api+'&rev='+state?.rev+'&page='+p;
- const start=()=>{setError('');setDraft(board?structuredClone(board):{year,title:'Local Alike',subtitle:'',status:'Draft',metrics:[],pages:[],sections:[{name:'Priorities',intro:'',pages:[],blocks:[]}]});setEditing(true)};
+ const start=()=>{setError('');setDraft(board?{...structuredClone(board),pages:board.pages.map((p,i)=>({...p,priorIndex:i+1}))}:{year,title:'Local Alike',subtitle:'',status:'Draft',metrics:[],pages:[],sections:[{name:'Priorities',intro:'',pages:[],blocks:[]}]});setEditing(true)};
  return <div className="db-home">
   <div className="db-tools"><span>Annual dashboard　/　{year}　·　Owner only{state?.rev?'　·　Revision '+state.rev:''}</span>
-   {state&&!editing&&<button className="md-btn" onClick={start}><Settings2 size={16}/>{board?'Edit dashboard':'Set up year'}</button>}</div>
+   {state&&!editing&&<button className="md-btn" onClick={start}><Settings2 size={16}/>Edit dashboard</button>}</div>
+  {!editing&&board&&<div className="db-switch"><nav aria-label="View"><button aria-pressed={!compare} onClick={()=>setCompare(false)}>Annual plan</button><button aria-pressed={compare} onClick={()=>setCompare(true)}>Compare years</button></nav></div>}
   {error&&<p role="alert" className="md-error">{error}</p>}
   {!state&&!error&&<p>Loading dashboard…</p>}
   {editing&&draft&&<section className="db-panel db-editor">
    <h3>Edit {year}</h3>
    <label>Import dashboard JSON for {year}<input type="file" accept=".json" onChange={async e=>{
     const file=e.target.files?.[0];if(!file)return;
-    try{if(file.size>15000000)throw Error();const {validBoard}=await import('@/lib/marketing-direction/dashboard');const input=validBoard(JSON.parse(await file.text()),year);if(!input)throw Error();setDraft(input);setError('')}catch{setError('Check the dashboard file and selected year. Nothing was saved.')}
+    try{if(file.size>15000000)throw Error();const {validBoard}=await import('@/lib/marketing-direction/dashboard');const input=validBoard(JSON.parse(await file.text()),year);if(!input)throw Error();setDraft(yearView(year,input));setError('')}catch{setError('Check the dashboard file and selected year. Nothing was saved.')}
    }}/></label>
    {(['title','subtitle','status'] as const).map(k=><label key={k}>{k==='subtitle'?'Direction':k==='status'?'Planning label':'Title'}<input value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></label>)}
    <label>Key figures · one value | label per line<textarea value={draft.metrics.map(r=>r.join('|')).join('\n')} onChange={e=>setDraft({...draft,metrics:e.target.value?e.target.value.split('\n').map(line=>line.split('|') as [string,string]):[]})}/></label>
-   <p>{draft.sections.length} sections · {draft.pages.length} source visuals</p>
+   <details><summary>Annual figures · actuals and targets</summary>
+   <p>Use full amounts in THB and whole counts. Leave unknown values blank.</p>
+   {indicators.map(key=><div className="annual-entry" key={key}><strong>{key}</strong>{(['actual','target'] as const).map(k=><label key={k}>{k}<input type="number" min="0" aria-label={key+' '+k} value={draft.figures?.[key]?.[k]??''} onChange={e=>setDraft({...draft,figures:{...draft.figures,[key]:{...draft.figures?.[key],[k]:e.target.value===''?undefined:+e.target.value}}})}/></label>)}</div>)}</details>
+   <p>{draft.sections.length} sections · {draft.pages.length} images</p>
    {draft.sections.map((s,i)=><details key={i}><summary>{s.name||'New section'}</summary>
-    <label>Section name<input value={s.name} onChange={e=>setDraft({...draft,sections:draft.sections.map((v,j)=>i===j?{...v,name:e.target.value}:v)})}/></label>
-    <label>Context<textarea value={s.intro} onChange={e=>setDraft({...draft,sections:draft.sections.map((v,j)=>i===j?{...v,intro:e.target.value}:v)})}/></label>
+    {i>=topics.length&&<label>Section name<input value={s.name} onChange={e=>setDraft({...draft,sections:draft.sections.map((v,j)=>i===j?{...v,name:e.target.value}:v)})}/></label>
+    }<label>Context<textarea value={s.intro} onChange={e=>setDraft({...draft,sections:draft.sections.map((v,j)=>i===j?{...v,intro:e.target.value}:v)})}/></label>
     <label>Add an image to this section<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{
      const file=e.target.files?.[0];if(!file)return;
      try{
@@ -71,9 +103,12 @@ export default function Dashboard({year}:{year:number}){
       setDraft(old=>old&&({...old,pages:[...old.pages,{title:file.name,text:'',image}],sections:old.sections.map((v,j)=>j===i?{...v,pages:[...v.pages,old.pages.length+1]}:v)}));
      }catch{setError('Use a smaller JPEG, PNG or WebP file.')}
     }}/></label>
+    {s.pages.map((p,index)=><div className="annual-entry" key={p}><img width={90} src={draft.pages[p-1].image?'data:image/webp;base64,'+draft.pages[p-1].image:image(draft.pages[p-1].priorIndex??p)} alt=""/><label>Image label<input value={draft.pages[p-1].title} onChange={e=>{draft.pages[p-1].title=e.target.value;setDraft({...draft})}}/></label><div className="md-actions">
+    <button className="md-btn" disabled={!index} onClick={()=>{s.pages.splice(index,1);s.pages.splice(index-1,0,p);setDraft({...draft})}}>Move earlier</button>
+    <button className="md-btn" onClick={()=>{draft.pages.splice(p-1,1);for(const section of draft.sections)section.pages=section.pages.filter(v=>v!==p).map(v=>v>p?v-1:v);setDraft({...draft})}}>Remove image</button></div></div>)}
     {s.blocks.map((b,k)=><fieldset key={k}><label>Chart or table title<input value={b.title} onChange={e=>{b.title=e.target.value;setDraft({...draft})}}/></label>
-     <label>Format<select value={b.mode} onChange={e=>{b.mode=e.target.value as Block['mode'];setDraft({...draft})}}>{['grid','bars','table','palette','path'].map(m=><option key={m}>{m}</option>)}</select></label>
-     <label>Rows · separate columns with |<textarea rows={5} value={b.rows.map(r=>r.join('|')).join('\n')} onChange={e=>{b.rows=e.target.value.split('\n').map(v=>v.split('|'));setDraft({...draft})}}/></label>
+     <label>Format<select value={b.mode} onChange={e=>{b.mode=e.target.value as Block['mode'];setDraft({...draft})}}>{['grid','bars','line','donut','table','palette','path'].map(m=><option key={m}>{m}</option>)}</select></label>
+     <label>Rows · {['bars','line','donut'].includes(b.mode)?'Label | number | optional display value':b.mode==='palette'?'Label | hex colour | use':'separate columns with |'}<textarea rows={5} value={b.rows.map(r=>r.join('|')).join('\n')} onChange={e=>{b.rows=e.target.value.split('\n').map(v=>v.split('|'));setDraft({...draft})}}/></label>
      <label>Source note<input value={b.note||''} onChange={e=>{b.note=e.target.value;setDraft({...draft})}}/></label>
      <button className="md-btn" onClick={()=>{s.blocks.splice(k,1);setDraft({...draft})}}>Remove block</button></fieldset>)}
     <button className="md-btn" onClick={()=>{s.blocks.push({title:'Priorities',mode:'grid',rows:[['Focus','Details']]});setDraft({...draft})}}>Add block</button>
@@ -83,26 +118,27 @@ export default function Dashboard({year}:{year:number}){
    <button className="md-btn is-primary" disabled={pending} onClick={save}>{pending?'Saving…':'Save dashboard'}</button></div>
   </section>}
   {!editing&&state&&!board&&<p className="md-empty">No dashboard for {year} yet. Set up this year to add priorities, charts and references.</p>}
-  {!editing&&board&&<>
+  {!editing&&board&&compare&&<Compare board={board}/> }
+  {!editing&&board&&!compare&&<>
     <section className="db-hero">
       <div><b>{board.status}</b><h2>{board.title}</h2><p>{board.subtitle}</p></div>
-      {board.source&&<a href={board.source} target="_blank" rel="noreferrer">Open original <ArrowUpRight size={16}/></a>}
     </section>
+    <div className="db-metrics">{indicators.slice(0,5).map(key=><div key={key}><strong>{board.figures?.[key]?.target?.toLocaleString()??'–'}</strong>{key} · target</div>)}</div>
     <div className="db-metrics">{board.metrics.map(([value,label],i)=><div key={i}><strong>{value}</strong>{label}</div>)}</div>
     <div className="db-switch"><nav aria-label="Dashboard sections">{board.sections.map((s,i)=><button key={i} aria-pressed={!needle&&i===current} onClick={()=>{setCurrent(i);setQuery('')}}>{s.name}</button>)}</nav>
     <input type="search" aria-label="Search dashboard" placeholder="Find a figure or topic" value={query} onChange={e=>setQuery(e.target.value)}/></div>
     {!matches.length&&<p>No matching topics.</p>}
     {matches.map(s=><div className="db-topic" key={board.sections.indexOf(s)}>
-      <h2>{s.name}</h2><p>{s.intro}</p>
+      <h2>{s.name}</h2><p>{s.intro||(!s.blocks.length&&!s.pages.length?'–':'')}</p>
       {s.blocks.map((b,i)=><Graphic block={b} key={i}/>)}
       {!!s.pages.length&&<div className="db-gallery">{s.pages.map(p=><button key={p} onClick={()=>{setFigure(p);setZoom(false);dialog.current?.showModal()}}>
-       <img loading="lazy" src={image(p)} alt={board.pages[p-1].title}/><span>{p}　{board.pages[p-1].title}<Expand size={16}/></span>
+       <img loading="lazy" src={image(p)} alt={board.pages[p-1].title}/><span>{board.pages[p-1].title}<Expand size={16}/></span>
       </button>)}</div>}
     </div>)}
-    <dialog className="db-detail" ref={dialog} onClose={()=>setFigure(0)} aria-label="Source detail">
+    <dialog className="db-detail" ref={dialog} onClose={()=>setFigure(0)} aria-label="Image detail">
      {figure>0&&<><header><b>{board.pages[figure-1].title}</b><button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button><button aria-label="Close detail" onClick={()=>dialog.current?.close()}><X/></button></header>
      <div><img style={{width:zoom?'1920px':'100%'}} src={image(figure)} alt={board.pages[figure-1].title}/></div>
-     {board.pages[figure-1].text&&<details><summary>Source text</summary><p>{board.pages[figure-1].text}</p></details>}</>}
+     {board.pages[figure-1].text&&<details><summary>Description</summary><p>{board.pages[figure-1].text}</p></details>}</>}
     </dialog>
   </>}
  </div>

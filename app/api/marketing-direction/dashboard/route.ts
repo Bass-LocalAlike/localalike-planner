@@ -30,6 +30,7 @@ async function handle(req:Request,write:boolean){
  if(!body)return json({error:'Check the year, sections, figures and chart values.'},400);
  const next=revision+1,ops=[];
  for(const [i,p] of body.pages.entries()){
+  const oldIndex=p.priorIndex??i+1;delete p.priorIndex;
   if(p.image){
    if(!/^UklGR[A-Za-z0-9+/]+=*$/.test(p.image))return json({error:'Expected WebP image.'},400);
    const raw=atob(p.image);
@@ -38,8 +39,8 @@ async function handle(req:Request,write:boolean){
    ops.push(db.prepare('INSERT INTO md_figures VALUES(?,?,?,?)').bind(year,next,i+1,bytes.buffer));
    delete p.image;
   }else{
-   if(!prior||JSON.parse(prior.body).pages[i]?.title!==p.title)return json({error:'Missing figure.'},400);
-   ops.push(db.prepare('INSERT INTO md_figures SELECT year,?,page,bytes FROM md_figures WHERE year=? AND rev=? AND page=?').bind(next,year,revision,i+1));
+   if(!prior||!JSON.parse(prior.body).pages[oldIndex-1])return json({error:'Missing figure.'},400);
+   ops.push(db.prepare('INSERT INTO md_figures SELECT year,?,page,bytes FROM md_figures WHERE year=? AND rev=? AND page=?').bind(next,year,revision,oldIndex));
   }
  }
  const encoded=JSON.stringify(body);
