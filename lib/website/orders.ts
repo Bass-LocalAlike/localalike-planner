@@ -134,7 +134,7 @@ export async function cancelUnpaid(id: string, by = "Customer") {
   return !!result.meta.changes;
 }
 
-export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string } };
+export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string }; mode?: "test" | "live"; siteMode?: string };
 /** Remembers which device a payment page was opened for. It gives that device nothing until Stripe reports the payment. */
 export async function rememberPayer(session: string, orderId: string, profile: string) {
   const db = await database(), now = Date.now();
@@ -159,6 +159,12 @@ async function openForPayer(orderId: string, session: string) {
 export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentState | "unknown"> {
   const db = await database(), row = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(event.orderId).first<Row>();
   if (!row) return "unknown";
+  // Test and live never mix. A booking belongs to the mode of the payment page opened for it (cs_test_ or cs_live_);
+  // one that has no page yet belongs to the mode the website is switched to. A notice from the other mode changes nothing.
+  if (event.mode) {
+    const made = /^cs_(test|live)_/.exec(row.stripe_session)?.[1] || (event.siteMode === "test" || event.siteMode === "live" ? event.siteMode : "");
+    if (made !== event.mode) return "unknown";
+  }
   if (row.payment === "paid" || row.payment === "review") { // never downgrade a settled order
     // Stripe sends the event again when the first try stopped halfway: finish opening the booking for its payer.
     if (event.outcome === "paid" && row.stripe_session === event.session) await openForPayer(row.id, event.session);
