@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../once-per-database";
 import { partner } from "../website/programs";
+import { allowText, permitted } from "./allow";
 import { PartnerError, type Kind, type Mode, type Scope } from "./model";
 
 // Partners, their tokens, the trips on sale to them and the record of what they asked. Bookings are in bookings.ts.
@@ -23,6 +24,8 @@ export async function partnerDb() {
     "CREATE TABLE IF NOT EXISTS partner_api_sessions(hash TEXT PRIMARY KEY,sub TEXT NOT NULL,email TEXT NOT NULL,name TEXT NOT NULL,expires INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS partner_api_changes(at TEXT NOT NULL,account TEXT NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '')",
   ].map((sql) => db.prepare(sql))));
+  // Added after the first release: where a token may be used from. A database that already has the column says so, and that is fine.
+  await oncePerDatabase(db, "partner_api_v2", () => db.prepare("ALTER TABLE partner_api_tokens ADD COLUMN allow TEXT NOT NULL DEFAULT ''").run().catch((error) => { if (!/duplicate column/i.test(String((error as Error)?.message))) throw error; }));
   return db;
 }
 
@@ -126,8 +129,8 @@ export async function listPartners() {
 }
 
 /* ---------- tokens ---------- */
-export type Token = { id: string; account: string; last: string; name: string; mode: Mode; scopes: string; created: string; created_by: string; expires: number; used: number; revoked: string; replaced_by: string };
-const TOKEN = "id,account,last,name,mode,scopes,created,created_by,expires,used,revoked,replaced_by";
+export type Token = { id: string; account: string; last: string; name: string; mode: Mode; scopes: string; created: string; created_by: string; expires: number; used: number; revoked: string; replaced_by: string; allow: string };
+const TOKEN = "id,account,last,name,mode,scopes,created,created_by,expires,used,revoked,replaced_by,allow";
 const DAY = 86_400_000, MOST_TOKENS = 10;
 /** How long the old token still works after it is replaced, so the partner can change it without a gap. */
 export const OVERLAP_HOURS = 24;
@@ -141,16 +144,16 @@ export async function listTokens(account: string) {
  * Makes a token and gives back its value, the only time it exists outside the partner's hands. `form` is a one-time
  * id: sending the same form again makes nothing and returns null.
  */
-export async function makeToken(actor: string, account: Account, input: { name?: unknown; mode?: unknown; book?: unknown; days?: unknown; form?: unknown; replaces?: string }): Promise<string | null> {
+export async function makeToken(actor: string, account: Account, input: { name?: unknown; mode?: unknown; book?: unknown; days?: unknown; form?: unknown; replaces?: string; allowKind?: unknown; allow?: unknown }): Promise<string | null> {
   if (account.status !== "active") throw new PartnerError("FORBIDDEN", "This partner is suspended.");
   const db = await partnerDb(), at = Date.now();
   const old = input.replaces ? await db.prepare(`SELECT ${TOKEN} FROM partner_api_tokens WHERE id=? AND account=?`).bind(input.replaces, account.id).first<Token>() : null;
   if (input.replaces && !(old && tokenOpen(old) && !old.replaced_by)) throw new PartnerError("BAD_REQUEST", "This token cannot be replaced any more.");
   const form = text(input.form, "Form", 64), name = old ? old.name : text(input.name, "Token name", 60), mode: Mode = old ? old.mode : input.mode === "live" ? "live" : "test";
-  const days = TOKEN_DAYS.includes(Number(input.days)) ? Number(input.days) : 365, scopes = old ? old.scopes : input.book ? "read,book" : "read";
+  const days = TOKEN_DAYS.includes(Number(input.days)) ? Number(input.days) : 365, scopes = old ? old.scopes : input.book ? "read,book" : "read", allow = old ? old.allow : allowText(input.allowKind, input.allow);
   const id = "PT-" + random(9), value = `la_${mode}_${random(32)}`;
-  const made = await db.prepare(`INSERT OR IGNORE INTO partner_api_tokens(id,account,hash,last,name,mode,scopes,created,created_by,expires,form) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM partner_api_tokens WHERE account=? AND revoked='' AND expires>?)<?`)
-    .bind(id, account.id, await hashOf(value), value.slice(-4), name, mode, scopes, new Date(at).toISOString(), actor, at + days * DAY, form, account.id, at, MOST_TOKENS + (old ? 1 : 0)).run();
+  const made = await db.prepare(`INSERT OR IGNORE INTO partner_api_tokens(id,account,hash,last,name,mode,scopes,created,created_by,expires,form,allow) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM partner_api_tokens WHERE account=? AND revoked='' AND expires>?)<?`)
+    .bind(id, account.id, await hashOf(value), value.slice(-4), name, mode, scopes, new Date(at).toISOString(), actor, at + days * DAY, form, allow, account.id, at, MOST_TOKENS + (old ? 1 : 0)).run();
   if (!made.meta.changes) {
     if (await db.prepare("SELECT 1 AS yes FROM partner_api_tokens WHERE form=?").bind(form).first()) return null;
     throw new PartnerError("BAD_REQUEST", `A partner can have ${MOST_TOKENS} open tokens. Revoke one first.`);
@@ -168,6 +171,14 @@ export async function revokeToken(actor: string, account: string, id: string) {
   return !!done.meta.changes;
 }
 
+/** Changes where an open token may be used from. It applies to the next request. */
+export async function setAllow(actor: string, account: string, id: string, kind: unknown, value: unknown) {
+  const db = await partnerDb(), allow = allowText(kind, value);
+  const done = await db.prepare("UPDATE partner_api_tokens SET allow=? WHERE id=? AND account=? AND revoked=''").bind(allow, id, account).run();
+  if (done.meta.changes) await changed(db, account, actor, "token addresses", `${id} · ${allow ? allow.split("\n").length + " listed" : "anywhere"}`).run();
+  return !!done.meta.changes;
+}
+
 export type Caller = { account: Account; token: string; mode: Mode; scopes: Scope[] };
 /** Who is calling. Read again on every request, so revoking or suspending works at once. */
 export async function callerOf(request: Request): Promise<Caller> {
@@ -178,6 +189,8 @@ export async function callerOf(request: Request): Promise<Caller> {
   if (!value) throw refused();
   const db = await partnerDb(), row = await db.prepare(`SELECT ${TOKEN} FROM partner_api_tokens WHERE hash=?`).bind(await hashOf(value)).first<Token>(), at = Date.now();
   if (!row || !tokenOpen(row, at)) throw refused();
+  const address = request.headers.get("cf-connecting-ip");
+  if (!(await permitted(row.allow, address))) throw new PartnerError("FORBIDDEN", `This token cannot be used from your address${address ? ` (${address})` : ""}. Change its allowed addresses in your partner account.`, 403);
   const account = await accountById(row.account);
   if (!account || account.status !== "active") throw new PartnerError("FORBIDDEN", "This partner account is suspended. Contact Local Alike.", 403);
   // A contract partner's prices and right to pay later end with its reseller agreement.
@@ -201,9 +214,9 @@ export async function record(entry: { account: string; token: string; mode: stri
   // Now and then, old rows go. Nothing depends on when.
   if (Math.random() < 0.01) await db.batch([db.prepare("DELETE FROM partner_api_log WHERE at<?").bind(at - LOG_DAYS * DAY), db.prepare("DELETE FROM partner_api_rate WHERE minute<?").bind(Math.floor(at / 60_000) - 60), db.prepare("DELETE FROM partner_api_sessions WHERE expires<?").bind(at)]);
 }
-export type LogRow = { at: number; account: string; business: string | null; mode: string; action: string; status: number; error: string; ms: number };
-export async function recentRequests(options: { account?: string; errors?: boolean } = {}) {
-  return (await (await partnerDb()).prepare("SELECT l.at,l.account,a.business,l.mode,l.action,l.status,l.error,l.ms FROM partner_api_log l LEFT JOIN partner_api_accounts a ON a.id=l.account WHERE (?1='' OR l.account=?1) AND (?2=0 OR l.status>=400) ORDER BY l.at DESC LIMIT 100").bind(options.account || "", options.errors ? 1 : 0).all<LogRow>()).results;
+export type LogRow = { at: number; account: string; business: string | null; token_name: string | null; mode: string; action: string; status: number; error: string; ms: number };
+export async function recentRequests(options: { account?: string; errors?: boolean; mode?: Mode } = {}) {
+  return (await (await partnerDb()).prepare("SELECT l.at,l.account,a.business,t.name AS token_name,l.mode,l.action,l.status,l.error,l.ms FROM partner_api_log l LEFT JOIN partner_api_accounts a ON a.id=l.account LEFT JOIN partner_api_tokens t ON t.id=l.token WHERE (?1='' OR l.account=?1) AND (?2=0 OR l.status>=400) AND (?3='' OR l.mode=?3) ORDER BY l.at DESC LIMIT 100").bind(options.account || "", options.errors ? 1 : 0, options.mode || "").all<LogRow>()).results;
 }
 
 /* ---------- trips on sale to partners, and the cancellation cutoff ---------- */

@@ -79,7 +79,7 @@ async function Partners({ resellers }: { resellers: { email: string; name: strin
       <Popup label="Manage" title={p.business} outline>
         <section><h3>Tokens</h3>
           {!own.length && <p>No open tokens.</p>}
-          {own.map((t) => <div key={t.id} className="api-token"><span>{t.name}<small>{t.mode === "live" ? "Live" : "Test"} · {t.scopes === "read" ? "Read only" : "Read and book"} · ends {t.last} · until {day(t.expires)} · {t.used ? "used " + when(t.used) : "never used"}</small></span>
+          {own.map((t) => <div key={t.id} className="api-token"><span>{t.name}<small>{t.mode === "live" ? "Live" : "Test"} · {t.scopes === "read" ? "Read only" : "Read and book"} · ends {t.last} · {t.allow ? "from " + t.allow.split("\n").join(", ") : "from anywhere"} · until {day(t.expires)} · {t.used ? "used " + when(t.used) : "never used"}</small></span>
             <ActionForm action={act} submit="Revoke" outline confirm="Revoke this token? Systems using it stop working at once."><input type="hidden" name="do" value="revoke"/><input type="hidden" name="id" value={p.id}/><input type="hidden" name="token" value={t.id}/></ActionForm></div>)}
           {p.status === "active" && <details><summary>Make a token</summary><ActionForm action={act} submit="Make token" oneTime><input type="hidden" name="do" value="token"/><input type="hidden" name="id" value={p.id}/>
             <label>Name<input name="name" required maxLength={60}/></label><label>For<select name="mode"><option value="test">Testing</option><option value="live">Live bookings</option></select></label>
