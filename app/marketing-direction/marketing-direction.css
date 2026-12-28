@@ -296,3 +296,22 @@
 .yoy-row input{width:110px;flex:1}
 .yoy-row button[type=submit]{color:#fff;background:#c54b39}
 .yoy-row small{width:100%;color:#c54b39}
+.studio-layout{display:grid;grid-template-columns:minmax(340px,38%) minmax(0,1fr);gap:20px;align-items:start}
+.studio-side,.studio-live{min-width:0;max-height:74dvh;overflow:auto}
+.studio-side{padding-top:0}
+.studio-head,.studio-line,.studio-controls{display:flex;align-items:center;gap:6px}
+.studio-head{position:sticky;top:0;background:var(--background);padding:14px 0;z-index:2;flex-wrap:wrap}
+.studio-head strong,.studio-line>button{margin-right:auto}
+.studio-side>select{width:100%;margin-bottom:10px}
+.studio-controls button,.studio-line>button{padding:6px 10px;border:1px solid var(--db-line);border-radius:14px;font-size:13px}
+.studio-controls button:disabled{opacity:.4}
+.studio-controls button:hover,.studio-line>button:hover{border-color:#f9644e}
+.studio-sheet{overflow:auto;max-height:32vh}
+.studio-sheet .studio-line{width:max-content}
+.studio-line textarea{width:130px;resize:vertical}
+.studio-line{padding:6px 0}
+.studio-live>div,.db-topic>div>.db-panel{margin-top:12px}
+.studio-live>strong{color:#087c64}
+.studio-live .db-panel{overflow:auto}
+.db-switch nav[aria-label="Dashboard sections"]{max-height:146px;overflow:auto}
+@media(max-width:850px){.studio-layout{grid-template-columns:minmax(0,1fr)}.studio-side,.studio-live{max-height:44dvh}.studio-controls{flex-wrap:wrap}}
