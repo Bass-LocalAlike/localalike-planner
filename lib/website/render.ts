@@ -40,7 +40,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "66";
+export const ASSET_VERSION = "67";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -91,6 +91,8 @@ export const words = (ctx: RenderContext) => (en: string, th: string) =>
   ctx.thai ? th : ctx.lang && ctx.lang !== "en" ? localize(en, ctx.lang, ctx.site.settings) : en;
 
 /** The web fonts load beside the page instead of holding its first paint; the text shows in the system font until they arrive. */
+/** How full a bar is, 0 to 1, as a class of site.css: a page carries no style="…". */
+export const progressClass = (share: number) => "p-" + Math.round(Math.min(1, Math.max(0, share || 0)) * 100);
 const fontSheet = (href: string) => `<link rel="preload" as="style" href="${href}"><link rel="stylesheet" href="${href}" media="print" data-late><noscript><link rel="stylesheet" href="${href}"></noscript>`;
 const PHOTO_SIZES = photoSizes as Record<string, number[]>;
 const SLOTS: Record<number, string> = { 300: "160px", 750: "(max-width: 760px) 92vw, 420px", 1000: "(max-width: 760px) 100vw, 900px", 1500: "max(100vw, 150vh)" };
@@ -173,7 +175,7 @@ export const plain = (source: string, max: number) => {
   return text.length > max ? text.slice(0, max - 1).trimEnd() + "…" : text;
 };
 
-const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+const SPRITE = `<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
 <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 20h8M9 7c0-1.5 1.5-1.5 1.5-3M13.5 7c0-1.5 1.5-1.5 1.5-3"/></symbol>
@@ -361,8 +363,8 @@ export function layout(
 ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${listed.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${esc(pageUrl(ctx, page.path, l.code))}">`).join("")}<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(ctx, page.path))}">` : `<meta name="robots" content="noindex, nofollow">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}"><meta property="og:site_name" content="Local Alike">${ctx.indexable ? `<meta property="og:url" content="${esc(canonical)}">` : ""}${shareImage ? `<meta property="og:image" content="${esc(shareImage)}">` : ""}
 <meta name="twitter:card" content="${shareImage ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(page.description)}">${shareImage ? `<meta name="twitter:image" content="${esc(shareImage)}"><meta name="twitter:image:alt" content="${esc(title)}">` : ""}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${fontSheet(`https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600&family=Prompt:wght@400;500;600;700${activeLang === "vi" ? "&family=Be+Vietnam+Pro:wght@400;500;600" : activeLang === "ar" ? "&family=Noto+Sans+Arabic:wght@400;500;600;700" : activeLang === "he" ? "&family=Noto+Sans+Hebrew:wght@400;500;600;700" : ""}&display=swap`)}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+${fontSheet("/site-assets/fonts.css?v=1")}
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-devices1"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
@@ -372,7 +374,7 @@ ${menu.desktop}
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=10" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
+${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=11" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
   const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
@@ -603,7 +605,7 @@ function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
   ${first>end||(limited&&!dates.length)?`<p>${text("No remaining dates at these rates. Contact us below.","กรุณาติดต่อทีมงานเพื่อตรวจสอบวันเดินทาง")}</p>`:`<form class="book-form" id="book" method="post" action="/api/site/${instant?"checkout":"requests"}">
   <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="kind" value="individual"><input type="hidden" name="lang" value="${esc(ctx.lang||"en")}">
   <label class="field">${text("Travel date","วันเดินทาง")}${limited?`${schedule?" · "+esc(schedule):""}<select required name="date"><option value="">${text("Choose a date","เลือกวันเดินทาง")}</option>${dates.map(d=>`<option value="${d}" ${query.get("date")===d?"selected":""}>${esc(dayLabel(d,ctx.lang||"en"))}</option>`).join("")}</select>`:`<input type="date" required name="date" min="${esc(first)}" max="${esc(end)}" value="${esc(query.get("date")||"")}">`}</label>
-  <label class="field">${text("Service","บริการ")}<select name="option" required style="max-width:100%;min-width:0">${variants.map((v,i)=>`<option data-limit="${limits[i]}" value="${i}" ${selected===i?"selected":""}>${i+1}. ${esc(v.label)}</option>`).join("")}</select></label>
+  <label class="field">${text("Service","บริการ")}<select name="option" required class="fit">${variants.map((v,i)=>`<option data-limit="${limits[i]}" value="${i}" ${selected===i?"selected":""}>${i+1}. ${esc(v.label)}</option>`).join("")}</select></label>
   <small data-service>${esc(variants[selected].label)}</small>
   <label class="field">${text("Travellers aged 2+","ผู้เดินทางอายุ 2 ปีขึ้นไป")}<input type="number" name="guests" min="1" max="${limits[selected]}" value="${esc(query.get("guests")||"1")}" required></label>
   <small>${text("Infants travel free. Tell us how many.","เด็กอายุต่ำกว่า 2 ปีเดินทางฟรี โปรดแจ้งจำนวน")}</small>

@@ -1,3 +1,4 @@
+import { htmlPolicy } from "./csp";
 import { env } from "cloudflare:workers";
 import { ContentError } from "./model";
 import { ensureAttributionColumn } from "../performance/attribution";
@@ -110,13 +111,9 @@ export const privateHeaders = {
   "X-Frame-Options": "DENY",
 };
 export function sheet(body: string, status = 200) {
-  return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My trips · Local Alike</title><style>body{max-width:820px;margin:auto;padding:5vw;color:#1a1a1a;font:16px/1.65 system-ui}strong{border-left:6px solid #f07b64;padding-left:12px}article{border-top:1px solid #ddd;padding:24px 0}a{color:#9f3d28}input{padding:12px;border-radius:12px;border:1px solid #bbb;font:inherit;max-width:80%}details{margin:20px 0}summary{cursor:pointer}button{background:#f07b64;color:#1a1a1a;border:0;font:inherit;font-weight:600;border-radius:32px;padding:10px 22px;cursor:pointer}img{width:48%;aspect-ratio:1.5;object-fit:cover;border-radius:18px;margin:1%}p,h1{white-space:pre-wrap;overflow-wrap:anywhere}@media print{button,nav,form,details{display:none}img{break-inside:avoid}}</style><link rel="stylesheet" href="/site-assets/document.css?v=6"><script defer src="/site-assets/language.js?v=9"></script><strong>Local Alike</strong><a class="language" style="float:right" href="?lang=th" hreflang="th">TH</a>${body}</html>`,
-    {
-      status,
-      headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" },
-    },
-  );
+  const html =
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My trips · Local Alike</title><style>body{max-width:820px;margin:auto;padding:5vw;color:#1a1a1a;font:16px/1.65 system-ui}strong{border-left:6px solid #f07b64;padding-left:12px}article{border-top:1px solid #ddd;padding:24px 0}a{color:#9f3d28}a.language{float:right}input{padding:12px;border-radius:12px;border:1px solid #bbb;font:inherit;max-width:80%}details{margin:20px 0}summary{cursor:pointer}button{background:#f07b64;color:#1a1a1a;border:0;font:inherit;font-weight:600;border-radius:32px;padding:10px 22px;cursor:pointer}img{width:48%;aspect-ratio:1.5;object-fit:cover;border-radius:18px;margin:1%}p,h1{white-space:pre-wrap;overflow-wrap:anywhere}@media print{button,nav,form,details{display:none}img{break-inside:avoid}}</style><link rel="stylesheet" href="/site-assets/document.css?v=7"><script defer src="/site-assets/language.js?v=9"></script><strong>Local Alike</strong><a class="language" href="?lang=th" hreflang="th">TH</a>${body}</html>`;
+  return new Response(html, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(html) } });
 }
 export const linkFor = (l: Lead) =>
   "https://go.localalike.com/itinerary-" + l.share;

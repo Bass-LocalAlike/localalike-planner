@@ -1,3 +1,4 @@
+import { htmlPolicy } from "@/lib/website/csp";
 import { isSiteHost } from "@/lib/website/hosts";
 import { resolveLanguage } from "@/lib/website/language";
 import { notPayable, orderForLink, payToken, payWithLink, PAY_PATH } from "@/lib/website/pay-links";
@@ -13,7 +14,7 @@ const baseOf = (request: Request) => (isSiteHost((request.headers.get("host") ||
 const langCookie = (request: Request) => /(?:^|;\s*)la_site_lang=([a-z]+)/.exec(request.headers.get("cookie") || "")?.[1];
 const NOTICES: PayNotice[] = ["paid", "closed", "later", "failed"];
 // Never no-referrer: browsers then post forms with Origin: null and the origin check refuses them.
-const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "X-Robots-Tag": "noindex" } });
+const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(body), "X-Robots-Tag": "noindex" } });
 const go = (location: string, cookies: string[] = []) => { const headers = new Headers({ ...privateHeaders, Location: location }); for (const cookie of cookies) headers.append("Set-Cookie", cookie); return new Response(null, { status: 303, headers }); };
 
 async function page(request: Request, token: string, lang: string | null, notice: PayNotice) {

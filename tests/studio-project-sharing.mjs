@@ -17,6 +17,6 @@ allowed=false;assert.equal((await publicReq()).status,404);allowed=true;
 rows[0].created_at=daysAgo(91);assert.equal((await publicReq()).status,404);user={email:'editor@example.invalid'};assert.equal((await manager.GET(request())).body.token,null);rows[0].created_at=daysAgo(89);user=null;assert.equal((await publicReq()).status,200);
 user={email:'editor@example.invalid'};assert.equal((await manager.DELETE(request('DELETE'))).status,200);user=null;assert.equal((await publicReq()).status,404);
 const invalid=await pub.GET(new Request('https://planner.example/api/shared-project/bad'),{params:Promise.resolve({token:'bad'})});assert.equal(invalid.status,404);
-const proxy=load('proxy.ts',n=>({NextResponse:{next:opts=>({headers:new Headers(),request:opts.request})}}));
+const proxy=load('proxy.ts',n=>n.endsWith('/csp')?load('lib/website/csp.ts'):({NextResponse:{next:opts=>({headers:new Headers(),request:opts.request})}}));
 for(const path of ['/studio','/studio?share='+token,'/roles','/shared/'+token]){const u=new URL(path,'https://planner.example'),r=proxy.proxy({headers:new Headers({'x-public-project-view':'1'}),nextUrl:u});assert.equal(r.request.headers.get('x-public-project-view'),u.pathname==='/shared/'+token?'1':'0');}
 console.log('PASS sharing auth/permissions/origin, no new earlier links, 90-day expiry, private-field exclusion, anonymous GET-only, write rejection, revocation, permission removal and spoofed auth-bypass headers');

@@ -1,3 +1,4 @@
+import { htmlPolicy, listPictures } from "@/lib/website/csp";
 import { isPlan, plans, planKind } from "@/lib/website/plans";
 import {env} from "cloudflare:workers";
 import {QuoteRequired} from "@/lib/website/group-price";
@@ -84,7 +85,7 @@ async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
     { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
     { known: !!own, empty, tab, ...mine, one, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
   );
-  return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
+  return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(html, listPictures(site)) } });
 }
 export async function GET(req: NextRequest) {
   const p = profile(req), query = new URL(req.url).searchParams;
