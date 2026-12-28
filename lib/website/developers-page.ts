@@ -23,7 +23,7 @@ export function developersPage(ctx: RenderContext, icon: (name: string) => strin
     [t("Changes", "การเปลี่ยนแปลง"), t("Update the contact details or ask to cancel a booking.", "แก้ข้อมูลติดต่อ หรือขอยกเลิกการจอง")],
   ];
   const pay = [
-    [t("Pay through Local Alike", "จ่ายผ่าน Local Alike"), t("Start as soon as you register. The traveller pays through our payment link, and the booking is confirmed once it is paid.", "เริ่มได้ทันทีหลังลงทะเบียน ผู้เดินทางจ่ายผ่านลิงก์ของเรา และการจองสำเร็จเมื่อจ่ายแล้ว")],
+    [t("Pay through Local Alike", "จ่ายผ่าน Local Alike"), t("Start as soon as you register. The traveller pays through our payment link, and the booking is confirmed once it is paid.", "เริ่มได้ทันทีหลังลงทะเบียน ผู้เดินทางจ่ายผ่านลิงก์ของเรา จ่ายแล้วการจองสำเร็จ")],
     [t("Contract, pay later", "ทำสัญญา จ่ายภายหลัง"), t("You see your own net prices and confirm at once. Our team approves the contract first.", "เห็นราคาสุทธิของคุณและยืนยันการจองได้ทันที ทีมงานต้องอนุมัติสัญญาก่อน")],
   ];
   const cards = (rows: string[][]) => rows.map(([name, copy]) => `<li><h3>${name}</h3><p>${copy}</p></li>`).join("");
