@@ -136,4 +136,5 @@ test("import: dry run, reconcile, run twice without duplicates or overwriting", 
   await S.run(OWNER, { mutation: mutation(), action: "save", kind: "product", id: p.id, expectedRevision: 1, name: "Edited after import", data: p.data }); r = await I.runImport("owner@example.test", doc); assert.equal((await T.list()).length, n1); assert.equal((await T.read(p.id)).name, "Edited after import"); assert.equal(r.verified.ledger, 1); const wrong = structuredClone(doc); wrong.products[0].variants[0].prices.fit.tiers.p1 = 1; await assert.rejects(I.runImport("o", wrong), /do not reconcile/);
 });
 
-(async () => { let failed = 0; for (const [name, f] of tests) { try { await f(); console.log("ok  " + name); } catch (e) { failed++; console.error("FAIL " + name + "\n" + (e.stack || e)); } } if (failed) { console.error(`${failed} of ${tests.length} failed`); process.exit(1); } console.log(`Products & Pricing: ${tests.length} checks passed`); })();
+module.exports = { setup, world, OWNER, STAFF };
+if (require.main === module) (async () => { let failed = 0; for (const [name, f] of tests) { try { await f(); console.log("ok  " + name); } catch (e) { failed++; console.error("FAIL " + name + "\n" + (e.stack || e)); } } if (failed) { console.error(`${failed} of ${tests.length} failed`); process.exit(1); } console.log(`Products & Pricing: ${tests.length} checks passed`); })();

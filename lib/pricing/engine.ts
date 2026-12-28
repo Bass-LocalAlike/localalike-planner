@@ -47,7 +47,8 @@ export const r2 = (n: number) => dec(n, 2);
 /** Same as the sheets' CEILING. */
 export const roundTo = (n: number, step: number, mode: "up" | "nearest" | "none" = "up") => { if (!step || mode === "none") return r4(n); const q = dec(n / step, 8); return r4((mode === "up" ? Math.ceil(q) : Math.round(q)) * step); };
 export const known = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
-const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+const WHOLE = new Intl.NumberFormat("en-US"), CENTS = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // Kept: making one for every figure was most of the calculation time.
+const money = (n: number) => (Number.isInteger(n) ? WHOLE : CENTS).format(n);
 const pct = (n: number) => `${r4(n * 100)}%`;
 
 export function tierFor(tiers: Tier[], pax: number): Tier | undefined { return tiers.find((t) => pax >= t.min && pax <= t.max); }

@@ -4,7 +4,7 @@ import {Eye,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {MENU_ITEMS,sidebarSections} from '../navigation/company-menu';
-import {PAGE_KEYS,PERMISSION_GROUPS,ROLE_LABELS,ROLE_PERMISSIONS,normalizeRole,type PageKey,type PermissionMap} from '@/lib/page-permissions';
+import {PAGE_KEYS,PERMISSION_GROUPS,ROLE_LABELS,ROLE_PERMISSIONS,normalizeRole,permissionsFor,type PageKey,type PermissionMap} from '@/lib/page-permissions';
 import {LEVEL_LABEL,shownName,type Person} from '@/lib/people/model';
 import {PersonAvatar} from './person-avatar';
 import {pageVisible} from './page-visible';
@@ -23,7 +23,7 @@ export default function AccessPreview({person,projects,onExit}:{person:Person;pr
  const permissions=preview?.permissions||null;
  const sections=useMemo(()=>permissions?sidebarSections(MENU_ITEMS.filter(item=>pageVisible(permissions,item.page))):[],[permissions]);
  const pages=sections.reduce((sum,section)=>sum+section.blocks.reduce((n,block)=>n+block.items.length,0),0);
- const base=preview?.role?ROLE_PERMISSIONS[normalizeRole(preview.role==='owner'?'admin':preview.role)]:null;
+ const base=preview?.role?preview.role==='owner'?permissionsFor('owner'):ROLE_PERMISSIONS[normalizeRole(preview.role)]:null;
  const name=(id:string)=>projects.find(project=>project.id===id)?.name||id;
  const external=!!preview?.granted&&!!permissions&&!PAGE_KEYS.some(key=>permissions[key]!=='none')&&preview.directProjects.length>0;
  return <Dialog open onOpenChange={open=>{if(!open)onExit();}}><DialogContent showCloseButton={false} className="people-dialog people-preview" aria-describedby="people-preview-sub">
