@@ -71,7 +71,8 @@ http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://127.0.0.1');const pathname=decodeURIComponent(url.pathname);
   if(pathname.startsWith('/api/')){
-   if(req.method!=='GET'&&req.method!=='HEAD'){req.resume();return json(res,403,{error:'Preview: writes are disabled'});}
+   if(req.method==='POST'&&fixtures.accepts(pathname)){let raw='';for await(const part of req)raw+=part;const answer=await fixtures.write(pathname,JSON.parse(raw||'{}'));return json(res,answer.__status||200,answer.__status?answer.body:answer);}
+    if(req.method!=='GET'&&req.method!=='HEAD'){req.resume();return json(res,403,{error:'Preview: writes are disabled'});}
    const result=await fixtures.handle(pathname,url.searchParams);
    if(result===undefined)return json(res,404,{error:'Preview: no synthetic data for this page'});
    if(result&&result.__file){const file=path.join(root,'public',result.__file);if(file.startsWith(path.join(root,'public'))&&fs.existsSync(file))return send(res,200,TYPES[path.extname(file).toLowerCase()]||'application/octet-stream',fs.readFileSync(file));return send(res,404,'text/plain','Not found');}
