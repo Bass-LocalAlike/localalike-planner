@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useState } from "react";
-import { ChevronDown, ChevronRight, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight } from "@/components/ui/chevron";
 import { BASES, known, type Book, type Policy, type Result, type Row, type Tier } from "@/lib/pricing/engine";
 import { newId, type Settings } from "@/lib/pricing/model";
 import { Columns, Facts, Field, Num, Pick, fmt, pc, signed, useKept, usePricing } from "./kit";

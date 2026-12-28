@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp } from "@/components/ui/chevron";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DEFAULTS, today, type Caps, type CostItem, type FileRef, type Kind, type Price, type Product, type ProjectCost, type Quote, type Rec, type Settings, type Status, type Template, type Variant, type World } from "@/lib/pricing/model";

@@ -5,10 +5,10 @@
 .pp h1{font-size:22px;line-height:1.25;overflow-wrap:anywhere}.pp h2{font-size:16px}.pp h3{font-size:14px}
 .pp ul,.pp ol{list-style:none;padding:0}
 .pp :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.pp input,.pp select,.pp textarea{min-height:36px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--input,#cdcdcd);border-radius:10px;padding:6px 10px;font:inherit;background:var(--card);color:inherit}
+.pp input,.pp select,.pp textarea{min-height:36px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--input,#cdcdcd);border-radius:10px;padding:6px 10px;font:inherit;background-color:var(--card);color:inherit}
 .pp input[type=checkbox]{width:16px;min-height:16px;height:16px;margin:0;padding:0;accent-color:#c54b39;flex:none}
 .pp input[type=file]{padding:5px 8px}
-.pp input:disabled,.pp select:disabled,.pp textarea:disabled{background:var(--muted);color:var(--pp-soft)}
+.pp input:disabled,.pp select:disabled,.pp textarea:disabled{background-color:var(--muted);color:var(--pp-soft)}
 .pp input[aria-invalid=true]{border-color:var(--danger)}
 .pp input::placeholder,.pp textarea::placeholder{color:var(--pp-soft);opacity:1}
 .pp .pp-num{text-align:right}
