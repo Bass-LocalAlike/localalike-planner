@@ -19,8 +19,8 @@ async function handle(req:Request,write:boolean){
  ]));
  const revision=Number(url.searchParams.get('rev')),page=Number(url.searchParams.get('page'));
  if(!write&&page){
-  const image=await db.prepare('SELECT bytes FROM md_figures WHERE year=? AND rev=? AND page=?').bind(year,revision,page).first<ArrayBuffer>('bytes');
-  return image?new Response(image,{headers:{...headers,'Content-Type':'image/webp'}}):json({error:'Figure unavailable.'},404);
+  const image=await db.prepare('SELECT bytes FROM md_figures WHERE year=? AND rev=? AND page=?').bind(year,revision,page).first<ArrayBuffer|number[]>('bytes');
+  return image?new Response(Array.isArray(image)?Uint8Array.from(image):image,{headers:{...headers,'Content-Type':'image/webp'}}):json({error:'Figure unavailable.'},404);
  }
  const prior=await db.prepare('SELECT rev,body,updated FROM md_boards WHERE year=? ORDER BY rev DESC LIMIT 1').bind(year).first<{rev:number;body:string;updated:string}>();
  if(!write)return json({rev:prior?.rev||0,updated:prior?.updated,board:prior?JSON.parse(prior.body):null});
