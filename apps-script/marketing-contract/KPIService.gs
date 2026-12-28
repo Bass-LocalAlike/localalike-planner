@@ -456,6 +456,8 @@ function laKpiAccessAction_(b) {
     if (!admin)
         throw new Error('Only KPI admins can manage project access.');
     var props = PropertiesService.getScriptProperties(), key = 'LA_KPI_ACCESS_' + id, grants = JSON.parse(props.getProperty(key) || '{}');
+    // Set by the trusted server for this call only, from the signed-in person's role in People & Access.
+    var siteAdmin = String(props.getProperty('KPI_SITE_ADMIN') || '').trim().toLowerCase() === actor.email;
     if (b.action === 'kpi.setAccess') {
         var lock = laLock_();
         lock.waitLock(30000);
@@ -464,6 +466,9 @@ function laKpiAccessAction_(b) {
             var email = String(b.email || '').trim().toLowerCase(), role = String(b.role || '');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || ['viewer', 'reporter', 'editor', 'admin', 'read', 'edit', 'remove'].indexOf(role) < 0)
                 throw new Error('Enter a valid email and permission.');
+            // A project's KPI admin hands out up to editor. Only a site Admin makes, changes or removes a KPI admin.
+            if (!siteAdmin && (role === 'admin' || grants[email] === 'admin'))
+                throw new Error('Only a site Admin has permission to grant, change or remove a KPI admin.');
             if (role === 'remove')
                 delete grants[email];
             else
@@ -475,7 +480,7 @@ function laKpiAccessAction_(b) {
         }
     }
     var inherited = JSON.parse(props.getProperty(LA_KPI.accessKey) || '{}');
-    return { ok: true, grants: grants, inherited: Object.keys(inherited).filter(function (email) { var g = inherited[email]; return typeof g === 'string' || !g.projects || g.projects.indexOf(id) >= 0; }).map(function (email) { var g = inherited[email]; return { email: email, role: typeof g === 'string' ? g : g.role }; }) };
+    return { ok: true, canManageAdmins: siteAdmin, grants: grants, inherited: Object.keys(inherited).filter(function (email) { var g = inherited[email]; return typeof g === 'string' || !g.projects || g.projects.indexOf(id) >= 0; }).map(function (email) { var g = inherited[email]; return { email: email, role: typeof g === 'string' ? g : g.role }; }) };
 }
 function laKpiCategories_(ctx, id) { var result = ['Social Media', 'Content', 'Leads', 'Sales', 'Events', 'Engagement', 'Impact', 'Operations', 'Other']; ctx.kpis.forEach(function (k) { if ((!id || k['Project ID'] === id) && k['KPI Category'] && result.indexOf(k['KPI Category']) < 0)
     result.push(k['KPI Category']); }); if (id)
