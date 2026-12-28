@@ -47,3 +47,15 @@ Team ideas use the same Ideas whiteboard (`lib/ideas`, `/ideation`), not a secon
 - **Conversion.** This still goes through Ideas' existing single conversion (`/api/ideas/convert`, `idea_conversions`). For a team idea, its direction and pillars are added as `md_links` to the new content. Nothing is scheduled, approved or published.
 - **Images.** Images on a team board are visible to team viewers. A teammate may keep an image that is already on the board in the layout.
 - **Deletion.** Deleting a team board is soft, and only its maker or the Owner account can do it. Any team editor can archive it.
+## Annual briefs
+
+Choose the year, quarter and brand before creating a strategy. New directions inherit the period. The Strategy tab includes overlapping and undated records. Review dates before saving. Drafts remain in Strategy, active briefs can also appear in Overview. Historical years with dated directions remain selectable.
+
+Use one description line per section, with spaces around separators. Examples:
+
+    Audience • Families
+    Journey • Discover → Compare → Book
+    Colour • Salmon #F9644E • Jade #087C64
+    Source | https://docs.google.com/presentation/d/example/edit
+
+Source links open separately under Drive permissions. No file is published or copied by the viewer.
