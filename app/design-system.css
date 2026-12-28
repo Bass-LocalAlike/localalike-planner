@@ -1322,16 +1322,16 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
       .sp-navigation nav,.ugc-tabs,.ai-report-tabs,.trip-tabs,.trip-controls,.task-section-tabs)
     > :is(button,a,[role=tab]),
   .workspace-command-bar button:not([role=menuitem],[role=option]),
-  .popup-nav button, .trip-tabs, .task-timeline-controls :is(select,input[type=date],.person-picker-trigger) {
+  .popup-nav button, .trip-tabs, .task-timeline-controls :is(select,.date-input,.person-picker-trigger) {
     border-radius: 999px !important;
   }
-  .task-timeline-controls :is(select,input[type=date],.person-picker-trigger) {
+  .task-timeline-controls :is(select,.date-input,.person-picker-trigger) {
     height: 36px !important;
     min-height: 36px !important;
     padding-inline-start: 12px !important;
   }
   @media (pointer: coarse) {
-    .task-timeline-controls :is(select,input[type=date],.person-picker-trigger) {
+    .task-timeline-controls :is(select,.date-input,.person-picker-trigger) {
       height: 44px !important;
       min-height: 44px !important;
     }
@@ -1455,4 +1455,7 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
  .workspace-command-navigation>.studio-custom-range {flex:1 0 100%;gap:8px}
  .ugc-filter-row>label {display:grid;grid-template-columns:36px minmax(0,1fr);flex:1 1 100%}
  .ugc-filter-row .date-field {width:100%}
+ .ugc-table-tools {flex-wrap:wrap}
+ .ugc-table-tools>.ugc-search {flex:1 1 100%}
+ .ugc-table-tools>select {flex:1 1 150px;width:auto}
 }

@@ -1979,3 +1979,11 @@ Choose a basis and baseline in Compare years. Each pair shares a scale. Save one
 ### Section editing
 
 Open an item or section in the annual plan. Preview changes before saving the section. Single photos and groups share a gallery block. The editor preserves earlier media references on reorder. Do not use older editors to save gallery revisions. Prior Worker 4c2d8603-7aa9-46a4-a8b2-cf05042cd0de.
+
+## Dates, Admin rights, kept reads and frames · 28 December 2026 (not released)
+
+- **Dates.** Every back-office date box is `components/ui/date-input.tsx` (`DateInput`, also behind `Input type="date"`). It shows and accepts DD/MM/YYYY on every device; the value handed to the code is still `yyyy-mm-dd`. `tests/date-text.mjs` fails if a screen goes back to a plain `<input type="date">`.
+- **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing still follows named grants. Actions reserved for the Owner are unchanged.
+- **Kept reads.** `lib/shared-cache.mjs`: lifetimes differ by up to a fifth so copies never expire together, and simultaneous requests for one missing value share one read. The website content uses it (about a minute). Marketing tables are kept in memory against `datasets.updated_at`: each request asks for that time and reads the tables again only when it moved. A manual SQL change that does not move `updated_at` shows after at most about six minutes. There is no Redis. Never keep a person's rights, payments or seats this way.
+- **Frames.** The rules at the end of `app/design-system.css` keep title, tabs and body on one margin, leave room for the focus outline, and centre empty lists (`list-empty`).
+- No migration, setting or new service. Rollback is the previous web Worker version.

@@ -3,7 +3,6 @@
 ## Not done
 
 - Production is not released and 2026 and 2027 are not moved.
-- The backup has not been restored in a test database.
 - The real plans have not been checked in presentation mode. All local checks use invented data.
 - The independent review (Stage 16) has not started.
 - No test with a screen reader, on a real phone, or in Safari or Firefox.

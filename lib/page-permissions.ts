@@ -10,6 +10,7 @@ export const PAGE_KEYS = [
   "marketing.performance","marketing.assets","marketing.website","marketing.promotions","website.bookings",
   "sales.performance","sales.pipeline","sales.itinerary","sales.crm",
   "project.performance","project.operation","project.reports","project.marketing_tracks",
+  "pricing.products","pricing.costs","pricing.prices","pricing.quotes","pricing.projects","pricing.profit","pricing.approve","pricing.settings",
   "settings.roles","settings.connections",
 ] as const;
 
@@ -26,6 +27,8 @@ const all=(value:PagePermission)=>Object.fromEntries(PAGE_KEYS.map(key=>[key,val
 const preset=(entries:Partial<PermissionMap>):PermissionMap=>({...all("none"),overview:"read" as PagePermission,...entries});
 const grant=(keys:PageKey[],level:PagePermission="read")=>Object.fromEntries(keys.map(key=>[key,level])) as Partial<PermissionMap>;
 const marketingAll=PAGE_KEYS.filter(key=>key.startsWith("marketing.")) as PageKey[];
+/** Supplier costs and margins stay with the Owner until granted by name in People & Access. No role receives them automatically, Admin included. */
+const pricingAll=PAGE_KEYS.filter(key=>key.startsWith("pricing.")) as PageKey[];
 const projectAll=PAGE_KEYS.filter(key=>key.startsWith("project.")) as PageKey[];
 
 export const ROLE_LABELS:Record<RolePreset,string>={
@@ -52,11 +55,12 @@ export const PERMISSION_GROUPS=[
  {label:"UGC",pages:[["marketing.ugc","UGC Management"],["ugc.approve","UGC approvals"],["ugc.finance","UGC financial details"]]},
  {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"],["sales.crm","Customers & organisations (CRM)"]]},
  {label:"Project",pages:[["project.performance","Project Performance"],["project.operation","Operation"],["project.reports","Reports"],["project.marketing_tracks","Marketing Tracks"]]},
+ {label:"Products & Pricing",pages:[["pricing.products","Products and experiences"],["pricing.costs","Cost library, supplier rates and cost breakdowns"],["pricing.prices","Price books and publishing prices"],["pricing.quotes","Simulator and quotations"],["pricing.projects","Project costing and budgets"],["pricing.profit","Margins, markup and profit"],["pricing.approve","Pricing approvals"],["pricing.settings","Pricing settings"]]},
  {label:"Settings",pages:[["settings.roles","People & access (manage access)"],["settings.connections","Connection & Sources"]]},
 ] as const satisfies ReadonlyArray<{label:string;pages:ReadonlyArray<readonly [PageKey,string]>}>;
 
 export const ROLE_PERMISSIONS:Record<RolePreset,PermissionMap>={
-  admin:all("edit"),
+  admin:{...all("edit"),...grant(pricingAll,"none")},
   marketing_head:preset({...grant(marketingAll,"edit"),"project.marketing_tracks":"read","sales.crm":"read"}),
   marketing_chat_admin:preset({...grant(["marketing.overview","marketing.chats","marketing.content_studio","marketing.calendar","marketing.leads","marketing.comments","marketing.engagement","marketing.reports"],"edit")}),
   marketing_outsource:preset({...grant(["marketing.content_studio","marketing.calendar","marketing.assets","marketing.tasks"],"edit"),"marketing.projects":"read","marketing.team":"read"}),
@@ -75,8 +79,11 @@ export function normalizeRole(value:string):RolePreset{
   return "custom";
 }
 export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
-  // An Admin opens and edits every page. Page settings stored on the account earlier do not take any away.
-  const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{}),...(preset==="admin"?ROLE_PERMISSIONS.admin:{})};
+  if(role==="owner")return all("edit");
+  const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{})};
+  // An Admin opens and edits every page, whatever was stored on the account earlier. Supplier costs and margins are
+  // the one exception: they follow what the Owner granted by name.
+  if(preset==="admin")for(const key of PAGE_KEYS)if(!pricingAll.includes(key))result[key]="edit";
   if(preset==="sales_head"||preset==="sales_staff"){
     const pipeline=result["sales.pipeline"];
     if(!overrides || !Object.hasOwn(overrides,"website.bookings")) result["website.bookings"]=pipeline;

@@ -1,6 +1,6 @@
 # Component registry
 
-`lib/marketing-direction/workspace/registry.ts` holds one entry for each of the 96 component types. The entry gives the type its picker card, default content, form fields, validation, width limits and data needs. `app/marketing-direction/studio/blocks.tsx` draws it by its `view`.
+`lib/marketing-direction/workspace/registry.ts` holds one entry for each of the 99 component types. The entry gives the type its picker card, default content, form fields, validation, width limits and data needs. `app/marketing-direction/studio/blocks.tsx` draws it by its `view`.
 
 ## What an entry sets
 
@@ -23,6 +23,10 @@
 3. Run `node tests/marketing-workspace.cjs` and `node tests/marketing-workspace-ui.mjs`. Both go through the whole registry, so the new type is included.
 
 If the fields of an existing type change, raise the version and convert older content in `cleanComponent`. Never rename a `type`.
+
+## Commercial blocks
+
+`commercial-metric`, `commercial-chart` and `commercial-product` save only the chosen figure or product. `studio/commercial.tsx` reads `/api/pricing` in the viewer's browser, so each person sees what their own access to Products & Pricing allows and **Restricted** for the rest. A year without a costed trip shows a dash.
 
 ## Test matrix
 

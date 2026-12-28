@@ -44,7 +44,7 @@ const make = (type, section, ord, more = {}) => {
 const results = []; let failed = 0;
 const SWEEPS = /^(every component draws|presentation|screen sizes|accessibility)/;
 async function check(name, run) { if (quick && SWEEPS.test(name)) return; if (only && !only.split('|').some((x) => name.includes(x))) return; const before = errors.length, t = Date.now(); try { await run(); assert.deepEqual(errors.slice(before), [], 'browser errors'); results.push(`PASS ${name} (${Date.now() - t} ms)`); } catch (e) { failed++; results.push(`FAIL ${name}: ${String(e.message).slice(0, 900)}`); if (process.env.TRACE) console.log(e.stack); } console.log(results.at(-1)); }
-const sec = (k) => 'SEC-2026-' + k, home = { Text: 'market', Metrics: 'performance', Charts: 'insights', Tables: 'content', Media: 'creative', Strategy: 'audience', Planning: 'campaigns', Brand: 'workforce', Layout: 'content' };
+const sec = (k) => 'SEC-2026-' + k, home = { Text: 'market', Metrics: 'performance', Charts: 'insights', Tables: 'content', Media: 'creative', Strategy: 'audience', Planning: 'campaigns', Brand: 'workforce', Commercial: 'performance', Layout: 'content' };
 let p = await page(1440, 900);
 
 await check('every component can be added from the picker and saved', async () => {

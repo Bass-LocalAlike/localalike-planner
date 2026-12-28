@@ -1,0 +1,55 @@
+// Brings the three spreadsheets in once. Ids come from the source, so running it again adds nothing twice and never overwrites work done since.
+import { calculate, known, r4 } from "./engine";
+import { CALC_VERSION, DEFAULTS, PREFIX, PricingError, cleanData, type Kind, type Rec, type Status } from "./model";
+import type { ImportDoc } from "./source";
+import { commit, ledgerInserts, list, pricingDb, type LedgerRow } from "./store";
+
+const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12).toUpperCase();
+const id = async (k: Kind, key: string) => `${PREFIX[k]}-${await hash(k + "|" + key)}`;
+type New = { id: string; kind: Kind; parent: string; name: string; status: Status; data: unknown };
+export type ImportPlan = { counts: Record<string, number>; add: Record<string, number>; already: Record<string, number>; checks: { label: string; expected: number; got: number; ok: boolean }[]; prices: { checked: number; same: number; different: { name: string; book: string; tier: string; sheet: number; calculated: number | null }[] }; ledger: Record<string, number>; issues: Record<string, number>; files: ImportDoc["files"] };
+
+async function build(doc: ImportDoc) {
+  if (!doc || !Array.isArray(doc.products) || !Array.isArray(doc.ledger) || doc.products.length > 500 || doc.ledger.length > 20000) throw new PricingError("These files could not be read as the pricing sheets.");
+  const out: New[] = [], place = new Map<string, string>(), byKey = new Map<string, { kind: Kind; id: string }>(), plan: ImportPlan["prices"] = { checked: 0, same: 0, different: [] }; let tiers = 0, prices = 0;
+  for (const p of doc.products) {
+    const pid = await id("product", p.key); byKey.set(p.key, { kind: "product", id: pid });
+    out.push({ id: pid, kind: "product", parent: "", name: p.name, status: "active", data: cleanData("product", { code: "", nameTh: "", nameEn: p.name, description: "", type: p.type, region: p.region, province: p.province, destination: p.place, communities: [], days: p.days, nights: p.nights, sourceNo: p.no, sourceTitle: p.sourceTitle, notes: "", templates: [], lines: [], patches: {}, policy: {} }) });
+    for (const [order, v] of p.variants.entries()) {
+      const vid = await id("variant", v.key), line = { id: `LIN-${await hash(v.key)}`, name: "Recorded cost per person", category: "Bundled cost", method: "tier" as const, rate: null, source: "bundled" as const, tiers: Object.fromEntries(v.tiers.map((t) => [t.id, t.cost])), note: `One total from ${v.source}. The sheet does not show what it is made of.` }, own = { ...DEFAULTS.policy, ...v.policy }, same = own.markup === DEFAULTS.policy.markup && own.vat === DEFAULTS.policy.vat && own.round === DEFAULTS.policy.round; tiers += v.tiers.length; place.set(`${p.name} › ${v.name}`, vid);
+      out.push({ id: vid, kind: "variant", parent: pid, name: v.name, status: "active", data: cleanData("variant", { label: v.label, option: v.option, guide: v.guide, transport: v.transport || "", lunch: v.lunch || "", market: v.market, days: null, minPax: Math.min(...v.tiers.map((t) => t.min)), maxPax: null, tiers: v.tiers.map(({ cost: _c, ...t }) => (void _c, t)), lines: [line], patches: {}, policy: same ? null : { markup: own.markup, vat: own.vat, round: own.round }, notes: "", order }) });
+      for (const book of ["fit", "dmc"] as const) {
+        const s = v.prices[book]; if (!s?.published || !Object.keys(s.tiers).length) continue; prices += Object.keys(s.tiers).length; const uplift = DEFAULTS.books.find((b) => b.id === book)!.uplift;
+        for (const t of v.tiers) { const sheet = s.tiers[t.id]; if (!known(sheet)) continue; const calc = calculate([line], { ...own, uplift }, { pax: t.min, tier: t, book }).price; plan.checked++; if (calc !== null && Math.abs(calc - sheet) < 0.005) plan.same++; else plan.different.push({ name: `${p.name} › ${v.name}`, book, tier: t.label, sheet, calculated: calc }); }
+        out.push({ id: await id("price", `${v.key}|${book}`), kind: "price", parent: vid, name: `${p.name} · ${v.name} · ${book.toUpperCase()}`, status: "imported", data: cleanData("price", { variantId: vid, book, from: "", to: "", prices: s.tiers, previous: "", source: `${book === "fit" ? "FIT Pricing Sheet" : "DMCs Pricing Sheet"} › ${s.sheet} › ${s.range}`, reason: "Price already in use before Products & Pricing", basis: Object.fromEntries(v.tiers.map((t) => [t.id, "Sheet rate"])), costs: Object.fromEntries(v.tiers.map((t) => [t.id, t.cost])), snapshot: null, calcVersion: CALC_VERSION }) });
+      }
+    }
+  }
+  const w = doc.project; if (w) {
+    const pid = await id("project", w.key), lines = await Promise.all(w.lines.map(async (l) => ({ id: `LIN-${await hash(w.key + l.key)}`, name: l.name, category: l.group, method: "manual" as const, rate: l.rate, quantity: l.quantity ?? undefined, times: l.times ?? undefined, source: "imported" as const, paidBy: l.paidBy === "company" ? undefined : l.paidBy, note: [l.note, l.unit && `Unit: ${l.unit}`, l.timesUnit && `Times: ${l.timesUnit}`].filter(Boolean).join(". ") })));
+    byKey.set(`project:${w.name}`, { kind: "project", id: pid }); place.set(w.name, pid);
+    out.push({ id: pid, kind: "project", parent: "", name: w.name, status: "draft", data: cleanData("project", { projectId: "", projectName: "", client: "", code: "", start: "", end: "", quoteId: "", requestId: "", price: w.price, vat: w.vat, withholding: w.withholding, trip: { pax: w.pax || 1 }, policy: { ...DEFAULTS.policy, vat: w.vat, withholding: w.withholding }, product: null, sales: lines, budget: null, budgetNote: "", versions: [], source: "Project costing sheet", sheet: { price: w.price, vat: w.vatShown, withheld: w.withheldShown, cost: w.costShown, profit: w.profitShown, margin: w.marginShown === null ? null : r4(w.marginShown * 100) }, closedAt: "", closedBy: "", final: null, notes: "" }) });
+  }
+  for (const i of doc.issues) out.push({ id: await id("issue", i.key), kind: "issue", parent: "", name: i.title.replace(/\s+/g, " ").slice(0, 300), status: "open", data: cleanData("issue", { severity: i.severity, kind: i.kind.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase()), detail: i.detail, target: byKey.get(i.to) || null, owner: "", due: "", source: [i.sheet, i.range].filter(Boolean).join(" › "), resolution: "" }) });
+  const ledger: LedgerRow[] = []; for (const [n, l] of doc.ledger.entries()) ledger.push({ id: await hash(`${l.role}|${l.sheet}|${l.range}|${l.label}|${n}`), source: l.role, sheet: l.sheet, range: l.range, label: l.label.slice(0, 400), vals: JSON.stringify(l.values), formula: l.formula || "", record_id: place.get(l.to) || "", destination: l.to, field: l.field, how: l.how, result: l.result, reason: l.reason || "" });
+  return { out, ledger, plan, tiers, prices };
+}
+const tally = <T,>(xs: T[], f: (x: T) => string) => xs.reduce<Record<string, number>>((n, x) => ({ ...n, [f(x)]: (n[f(x)] || 0) + 1 }), {});
+export async function planImport(doc: ImportDoc, db?: D1Database): Promise<{ plan: ImportPlan; fresh: New[]; ledger: LedgerRow[] }> {
+  const b = await build(doc), have = new Set((await list(db)).map((r) => r.id)), fresh = b.out.filter((r) => !have.has(r.id)), c = doc.counts, got = (k: Kind) => b.out.filter((r) => r.kind === k).length; if (new Set(b.out.map((r) => r.id)).size !== b.out.length) throw new PricingError("Two source rows point to the same record. Nothing was imported.", 409);
+  const check = (label: string, expected: number, n: number) => ({ label, expected, got: n, ok: expected === n });
+  return { fresh, ledger: b.ledger, plan: { counts: c, add: tally(fresh, (r) => r.kind), already: tally(b.out.filter((r) => have.has(r.id)), (r) => r.kind), checks: [check("Products", c.products, got("product")), check("Variants", c.variants, got("variant")), check("Group sizes", c.tiers, b.tiers), check("Prices", c.fitPrices + c.dmcPrices, b.prices), check("Project cost lines", c.projectLines, doc.project?.lines.length || 0), check("Source rows recorded", c.ledger, b.ledger.length), check("Issues", c.issues, got("issue"))], prices: { ...b.plan, different: b.plan.different.slice(0, 200) }, ledger: tally(doc.ledger, (l) => l.result), issues: tally(doc.issues, (i) => i.severity), files: doc.files } };
+}
+export async function runImport(actor: string, doc: ImportDoc, db?: D1Database) {
+  const p = await planImport(doc, db); if (p.plan.checks.some((c) => !c.ok) || p.plan.prices.different.length) throw new PricingError("The files do not reconcile, so nothing was imported.", 409);
+  const d = await pricingDb(db), at = new Date().toISOString(), extra: D1PreparedStatement[] = [], cols = ["id", "kind", "parent", "name", "status", "data"];
+  // Grouped by kind so parents exist first, in pieces well under the size limit of one value.
+  for (const kind of ["product", "variant", "price", "project", "issue"] as Kind[]) { let part: Record<string, unknown>[] = [], size = 0; const flush = () => { if (!part.length) return; const json = JSON.stringify(part); extra.push(d.prepare(`INSERT OR IGNORE INTO pp_records (${cols.join(",")},revision,created_at,created_by,updated_at,updated_by) SELECT ${cols.map((c) => `json_extract(value,'$.${c}')`).join(",")},1,?,?,?,? FROM json_each(?)`).bind(at, actor, at, actor, json), d.prepare("INSERT OR IGNORE INTO pp_versions (record_id,revision,name,status,data,reason,actor,at) SELECT json_extract(value,'$.id'),1,json_extract(value,'$.name'),json_extract(value,'$.status'),json_extract(value,'$.data'),'Imported from the pricing sheets',?,? FROM json_each(?)").bind(actor, at, json)); part = []; size = 0; }; for (const r of p.fresh.filter((x) => x.kind === kind)) { const row = { ...r, parent: r.parent || null, data: JSON.stringify(r.data) }; part.push(row); size += row.data.length; if (size > 300000 || part.length >= 100) flush(); } flush(); }
+  extra.push(...ledgerInserts(d, p.ledger, at), d.prepare("INSERT INTO pp_imports (id,files,counts,actor,at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(), JSON.stringify(doc.files.map((f) => ({ role: f.role, name: f.name, hash: f.hash, bytes: f.bytes }))), JSON.stringify({ ...doc.counts, added: p.fresh.length }), actor, at));
+  await commit(actor, [], { extra, db }); return { plan: p.plan, verified: await verifyImport(doc, db) };
+}
+/** Reads everything back and compares it with the files again. */
+export async function verifyImport(doc: ImportDoc, db?: D1Database) {
+  const b = await build(doc), d = await pricingDb(db), saved = new Map((await list(db)).map((r) => [r.id, r as Rec])), missing = b.out.filter((r) => !saved.has(r.id)), changed = b.out.filter((r) => saved.has(r.id) && JSON.stringify(saved.get(r.id)!.data) !== JSON.stringify(r.data)), rows = await d.prepare("SELECT count(*) AS n FROM pp_ledger").first<{ n: number }>();
+  return { records: b.out.length, present: b.out.length - missing.length, missing: missing.length, changedSince: changed.map((r) => ({ id: r.id, name: r.name, kind: r.kind })).slice(0, 100), ledger: rows?.n || 0, ledgerExpected: b.ledger.length };
+}

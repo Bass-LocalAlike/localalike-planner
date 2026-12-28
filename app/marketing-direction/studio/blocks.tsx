@@ -9,7 +9,7 @@ import { type Basis, type Component, type Content, type Dataset, type Media, for
 import { type Field, get as definition } from "@/lib/marketing-direction/workspace/registry";
 import { type Doc, type Figure, type Workspace, figure } from "./state";
 import Sheet from "./sheet-view";
-const Chart = lazy(() => import("./chart")), ChartView = lazy(() => import("./chart-view"));
+const Commercial = lazy(() => import("./commercial")), ProductPick = lazy(() => import("./commercial").then((m) => ({ default: m.ProductPick }))), Chart = lazy(() => import("./chart")), ChartView = lazy(() => import("./chart-view"));
 
 export type StudioItem = { id: string; title: string; kind: "project" | "content" | "task"; start?: string; status?: string };
 export type Env = { w: Workspace; period: string; records: StudioItem[] | null; pick?: (done: (ids: string[]) => void, many: boolean) => void; zoom?: (ids: string[], at: number) => void; still?: boolean };
@@ -120,6 +120,7 @@ export function Input({ f, v, set, label }: { f: Field; v: unknown; set: (v: unk
   if (f.kind === "url") return <input type="url" aria-label={label} placeholder="https://" defaultValue={str(v)} onBlur={(e) => { const t = e.target.value.trim(); if (!t || /^https:\/\/\S{4,}$/.test(t)) { e.target.setCustomValidity(""); set(t || undefined); } else { e.target.setCustomValidity("Start with https://"); e.target.reportValidity(); } }} />;
   if (f.kind === "metric") return <select aria-label={label} value={str(v)} onChange={(e) => set(e.target.value || undefined)}><option value="">Not linked</option>{w.all("metric").sort((a, b) => a.body.name.localeCompare(b.body.name)).map((m) => <option key={m.id} value={m.id}>{m.body.name}</option>)}</select>;
   if (f.kind === "media") return <span className="mdx-pickrow">{v ? <Picture id={str(v)} size="thumb" /> : null}<button type="button" className="mdx-btn" onClick={() => pick?.((ids) => set(ids[0]), false)}>{v ? "Replace" : "Choose"}</button>{v ? <button type="button" className="mdx-icon" aria-label="Remove picture" onClick={() => set(undefined)}><X size={14} /></button> : null}</span>;
+  if (f.kind === "record" && f.record === "product") return <Suspense fallback={<select aria-label={label} disabled />}><ProductPick v={v} set={set} label={label} /></Suspense>;
   if (f.kind === "record") { const cur = v as { id: string; title: string } | undefined, own = records?.filter((r) => r.kind === f.record) || []; return <select aria-label={label} value={cur?.id || ""} onChange={(e) => { const r = own.find((x) => x.id === e.target.value); set(r ? { id: r.id, title: r.title } : undefined); }}><option value="">{records ? own.length ? "Choose from Studio" : "Nothing available" : "Studio is loading"}</option>{cur && !own.some((r) => r.id === cur.id) && <option value={cur.id}>{cur.title}</option>}{own.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>; }
   return <T v={v} set={(s) => set(s)} label={label} as="div" />;
 }
@@ -202,12 +203,13 @@ function View(p: Props): ReactNode {
     case "type": return <><div className="mdx-type">{s.rows.map((r, i) => <div key={i}><p style={{ fontFamily: `${JSON.stringify(str(r.family) || "Manrope")}, Prompt, system-ui`, fontWeight: Number(r.weight) || 400, fontSize: Math.min(72, Math.max(11, Number(r.size) || 24)) }}><T v={r.sample} set={s.at(i, "sample")} label="Sample" /></p><strong><T v={r.title} set={s.at(i, "title")} label="Use" /></strong>{set ? <div className="mdx-minis">{def.fields[0].fields!.filter((q) => ["family", "weight", "size", "text"].includes(q.key)).map((q) => <label key={q.key}><span>{q.label}</span><Input f={q} v={r[q.key]} set={(v) => s.patch(i, { [q.key]: v })} label={q.label} /></label>)}<ItemTools s={s} i={i} name="style" /></div> : <small>{[str(r.family), r.weight && "weight " + str(r.weight), r.size && str(r.size) + " px", str(r.text)].filter(Boolean).join(" · ")}</small>}</div>)}</div><Add s={s} value={{ title: "", family: "Manrope", weight: 600, size: 24, sample: "Local Alike" }}>Add style</Add></>;
     case "spacing": return <><ul className="mdx-spacing">{s.rows.map((r, i) => <li key={i}><i style={{ width: Math.min(240, Number(r.size) || 0), height: 14 }} /><T v={r.title} set={s.at(i, "title")} label="Name" as="strong" />{set ? <input type="number" min={0} aria-label={`Pixels, ${str(r.title)}`} value={str(r.size)} onChange={(e) => s.patch(i, { size: Number(e.target.value) })} /> : <small>{str(r.size) || "–"} px</small>}<T v={r.text} set={s.at(i, "text")} label="Use" /><ItemTools s={s} i={i} name="size" /></li>)}</ul><Add s={s}>Add size</Add></>;
     case "dos": return <div className="mdx-dos"><section className="is-do"><h4><Check size={16} />Do</h4><Lines v={x.do} label="Do" set={set && ((l) => set({ do: l }))} /></section><section className="is-dont"><h4><X size={16} />Don’t</h4><Lines v={x.dont} label="Don’t" set={set && ((l) => set({ dont: l }))} /></section></div>;
+    case "commercial": return <Suspense fallback={<div className="mdx-skel" style={{ height: 70 }} />}><Commercial c={c} year={env.w.year} set={set} still={env.still} /></Suspense>;
     case "group": return p.children;
   }
   return null;
 }
 /** Titles are hidden for components that already are a heading or a single figure. */
-const bare = (view: string) => ["heading", "divider", "highlight", "kpi", "ring"].includes(view);
+const bare = (view: string) => ["heading", "divider", "highlight", "kpi", "ring", "commercial"].includes(view);
 function Large(p: { c: Component; data: Dataset; title: string }) {
   const [open, setOpen] = useState(false);
   return <><button type="button" className="mdx-icon mdx-large" aria-label={`Open ${p.title} large, with its numbers`} title="Open large, with its numbers" onClick={() => setOpen(true)}><Maximize2 size={14} /></button>{open && <Suspense fallback={null}><ChartView {...p} onClose={() => setOpen(false)} /></Suspense>}</>;

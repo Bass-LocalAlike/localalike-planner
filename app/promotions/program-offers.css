@@ -165,11 +165,11 @@
   .po-footer {
     padding: 10px;
   }
-  .po-editor input[type="datetime-local"] {
+  .po-editor .date-input {
     appearance: none;
     min-height: 38px;
   }
-  .po-form label:has(input[type="datetime-local"]) {
+  .po-form label:has(.date-input) {
     grid-column: 1/-1;
   }
   .po-form {

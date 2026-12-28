@@ -199,7 +199,7 @@
 .studio-content-editor .destination-settings{grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px}
 .studio-content-editor .destination-editor .post-schedule{padding:10px;background:var(--surface-inset);gap:5px}
 .studio-content-editor .post-schedule label{display:flex;align-items:center;gap:6px}
-.studio-content-editor .post-schedule input[type=date],.studio-content-editor .post-schedule input[type=time]{width:auto;padding:6px}
+.studio-content-editor .post-schedule .date-input,.studio-content-editor .post-schedule input[type=time]{width:auto;padding:6px}
 .studio-content-editor .schedule-share{font-size:12px;color:var(--muted-foreground)}
 .studio-content-editor .creative-review{margin:4px 0;border-top:1px solid var(--border);padding-top:10px}
 .studio-content-editor .creative-review-header{justify-content:flex-end;margin-bottom:6px}

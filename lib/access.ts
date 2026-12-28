@@ -47,7 +47,7 @@ export async function getRole(email: string): Promise<SiteRole | null> {
 
 export async function getPermissions(email:string):Promise<PermissionMap|null>{
   const normalized=email.trim().toLowerCase();
-  if(normalized===OWNER_EMAIL)return permissionsFor("admin");
+  if(normalized===OWNER_EMAIL)return permissionsFor("owner");
   if(!env.DB)return null;
   const member=await memberRow(normalized);
   if(!member)return null;
@@ -68,7 +68,7 @@ export async function pageAccess(email:string,key:PageKey){
 }
 
 export async function listMembers(): Promise<Member[]> {
-  const owner: Member = { id: null, email: OWNER_EMAIL, role: "owner", permissions:permissionsFor("admin"), addedBy: OWNER_EMAIL, createdAt: "" };
+  const owner: Member = { id: null, email: OWNER_EMAIL, role: "owner", permissions:permissionsFor("owner"), addedBy: OWNER_EMAIL, createdAt: "" };
   if (!env.DB) return [owner];
   const result = await env.DB.prepare("SELECT id, email, role, permissions_json AS permissionsJson, added_by AS addedBy, created_at AS createdAt FROM members ORDER BY email").all<Member&{permissionsJson:string|null}>();
   return [owner,...(result.results??[]).map(member=>{let overrides:Partial<PermissionMap>|null=null;try{overrides=member.permissionsJson?JSON.parse(member.permissionsJson):null}catch{}return {...member,role:normalizeRole(member.role),permissions:scopedPermissions(permissionsFor(member.role,overrides),projectScope(overrides as Record<string,unknown>|null)),projectOwners:ownerIds(overrides),projectFinanceRead:financeIds(overrides),directProjects:(overrides as any)?.__directProjects||[],projectIds:projectScope(overrides as Record<string,unknown>|null)}})];
