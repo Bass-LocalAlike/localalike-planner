@@ -47,10 +47,10 @@ function Costing({ about, service, others, owner, link, onDirty }: { about: Abou
   if (!linked || choosing) return <LinkForm about={about} service={service} others={others} owner={owner} link={(id) => { link(id); setChoosing(false); onDirty(false); }} back={choosing ? () => setChoosing(false) : undefined} />;
   const { variant, product } = linked;
   return <>
-    <div className="pp-tools"><p><strong>{product.name}</strong><small>{variant.name}</small></p><div className="pp-actions">
+    <div className="pp-actions">
       {can.products !== "none" && <button type="button" className="pp-btn is-small" onClick={() => open({ title: `Edit ${product.name}`, size: "l", render: () => <ProductForm id={product.id} /> })}>Costing details</button>}
       {owner && <button type="button" className="pp-btn is-small" onClick={() => setChoosing(true)}>Change costing</button>}
-    </div></div>
+    </div>
     <PriceState linked={linked} />
     <PricingInline onDirty={onDirty} onClose={again}><CostEditor key={variant.id + ":" + turn} subject={{ type: "variant", id: variant.id }} /></PricingInline>
   </>;

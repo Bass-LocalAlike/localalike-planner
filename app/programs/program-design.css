@@ -183,12 +183,21 @@
 .program-rates td small.is-other{color:var(--warning)}
 .program-rates input[aria-invalid=true]{border-color:var(--destructive)}
 .pm-body .program-costing[hidden],.program-costs[hidden]{display:none}
-.program-costs{display:grid;gap:14px;min-width:0;margin-top:14px}
+.pm-body .program-form[data-tab=Pricing],.pm-body .program-form[data-tab=Pricing] #program-edit{min-height:0}
+.program-costs{display:grid;gap:14px;min-width:0;margin-top:14px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.rate-sheet .rate-link:not(:has(.pp-actions)){padding:0;border:0}
+.rate-sheet div[hidden]{display:none}
+/* Costs above prices, side by side when the popup is opened wide. */
+.program-costs{container-type:inline-size}
+.pm-body .program-costs .pp-split{grid-template-columns:minmax(0,1fr)}
+@container (min-width:1180px){.pm-body .program-costs .pp-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.rate-sheet:has(>div[hidden]) .rate-views{margin-bottom:0}
 /* The cost editor inside the program: the popup scrolls, not the editor, and its own buttons stay with it. */
-.program-costs .pp-editor{min-height:auto;padding-bottom:0}
-.program-costs .pp-editor :is(.pp-left,.pp-right){overflow:visible}
-.program-costs .pp-foot{position:static;margin:4px 0 0;padding:12px 0;background:none}
+.pm-body .program-costs .pp-editor{min-height:auto;padding-bottom:0}
+.pm-body .program-costs .pp-editor :is(.pp-left,.pp-right){overflow:visible}
+.pm-body .program-costs .pp-foot{position:static;margin:4px 0 0;padding:12px 0;background:none}
 @media(max-width:720px){
+ .program-costs{padding:10px}
  .rate-views{display:flex}
  .rate-views button{flex:1;padding-inline:8px}
  .rate-tools .rate-names{grid-template-columns:repeat(2,minmax(0,1fr))}

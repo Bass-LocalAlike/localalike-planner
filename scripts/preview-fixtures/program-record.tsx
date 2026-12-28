@@ -6,7 +6,7 @@ import {AskHost} from '@/components/ui/ask';
 import type {Variant} from '@/lib/website/programs';
 
 const net:Variant[]=[
- {label:'Program with English speaking guide and lunch',bands:['1','2-3','4-6','7-9'],prices:[4000,2350,1600,1250]},
+ {label:'Program with English speaking guide and lunch',bands:['1','2-3','4-6','7-9'],prices:[3200,1900,1300,1100]},
  {label:'Program with transportation',bands:['1','2-3'],prices:[7000,4000],retailSatang:[840000,480000]},
 ];
 export default function ProgramPreview(){
