@@ -107,17 +107,32 @@ globalThis.fetch = async (url, init = {}) => {
   const ID = "LA-261221-0A1B2C3D", at = new Date().toISOString();
   db.prepare("INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session) VALUES (?,?,?,'pending','new','trip','Trip','','2027-01-20',2,150000,300000,'thb','','','','','cs_test_one')").run(ID, at, at);
   const send = async (event, secret) => { const raw = JSON.stringify(event), t = Math.floor(Date.now() / 1000); const response = await hook.POST(new Request("https://office.localalike.com/api/stripe/webhook", { method: "POST", body: raw, headers: { "stripe-signature": `t=${t},v1=${await signPayload(secret, t, raw)}` } })); return { status: response.status, body: await response.json() }; };
-  const paid = (extra) => ({ type: "checkout.session.completed", data: { object: { id: "cs_test_one", payment_status: "paid", amount_total: 300000, currency: "thb", payment_intent: "pi_test_123456", ...extra } } });
-  assert.equal((await send(paid({ client_reference_id: ID }), HOOK("x"))).status, 400, "an unknown signature is refused");
+  const paid = (extra, livemode = true) => ({ type: "checkout.session.completed", livemode, data: { object: { id: "cs_test_one", payment_status: "paid", amount_total: 300000, currency: "thb", payment_intent: "pi_test_123456", ...extra } } });
+  const mine = { client_reference_id: ID, metadata: { order_id: ID } };
+  assert.equal((await send(paid(mine, false), HOOK("x"))).status, 400, "an unknown signature is refused");
   // The earlier website's payments: no booking number of this website, or a number this website never issued.
   assert.deepEqual(await send(paid({ id: "cs_live_old", client_reference_id: "WP-99812", metadata: { order_id: "99812" } }), HOOK("l")), { status: 200, body: { received: true, ignored: true } });
   assert.deepEqual(await send(paid({ id: "cs_live_old" }), HOOK("l")), { status: 200, body: { received: true, ignored: true } });
-  assert.deepEqual(await send({ type: "payment_intent.succeeded", data: { object: { id: "pi_old" } } }, HOOK("l")), { status: 200, body: { received: true, ignored: true } });
-  assert.deepEqual(await send({ type: "charge.refunded", data: { object: { id: "ch_old" } } }, HOOK("l")), { status: 200, body: { received: true, ignored: true } });
-  assert.deepEqual(await send(paid({ id: "cs_live_other", client_reference_id: "LA-200101-FFFFFFFF" }), HOOK("l")), { status: 200, body: { received: true, state: "unknown" } });
-  assert.equal(db.prepare("SELECT payment FROM website_orders WHERE id=?").get(ID).payment, "pending", "none of those touched the booking");
+  assert.deepEqual(await send({ type: "payment_intent.succeeded", livemode: true, data: { object: { id: "pi_old" } } }, HOOK("l")), { status: 200, body: { received: true, ignored: true } });
+  assert.deepEqual(await send({ type: "charge.refunded", livemode: true, data: { object: { id: "ch_old" } } }, HOOK("l")), { status: 200, body: { received: true, ignored: true } });
+  assert.deepEqual(await send(paid({ id: "cs_live_other", client_reference_id: "LA-200101-FFFFFFFF", metadata: { order_id: "LA-200101-FFFFFFFF" } }), HOOK("l")), { status: 200, body: { received: true, state: "unknown" } });
+  // Test and live never mix, though both arrive at this one address.
+  assert.equal((await send(paid(mine, false), HOOK("l"))).status, 400, "a test notice signed with the live secret is refused");
+  assert.equal((await send(paid({ ...mine, id: "cs_live_one" }, true), HOOK("d"))).status, 400, "a live notice signed with the test secret is refused");
+  assert.equal((await send({ type: "checkout.session.completed", data: paid(mine).data }, HOOK("l"))).status, 400, "a notice that does not say its mode is refused");
+  assert.deepEqual(await send(paid({ ...mine, id: "cs_live_one" }, false), HOOK("d")), { status: 200, body: { received: true, ignored: true } }, "a page whose id names the other mode is not this notice's");
+  // Only a payment page this website made: a payment link can carry the booking number in one place, never in both.
+  assert.deepEqual(await send(paid({ client_reference_id: ID }, false), HOOK("d")), { status: 200, body: { received: true, ignored: true } }, "a payment link naming this booking is ignored");
+  assert.deepEqual(await send(paid({ client_reference_id: ID, metadata: { order_id: "LA-200101-FFFFFFFF" } }, false), HOOK("d")), { status: 200, body: { received: true, ignored: true } });
+  // A live booking that has no payment page yet cannot be settled from test mode, and a test page's booking not from live.
+  const BARE = "LA-261221-0B1B2C3D";
+  db.prepare("INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session) VALUES (?,?,?,'pending','new','trip','Trip','','2027-01-20',2,150000,300000,'thb','','','','','')").run(BARE, at, at);
+  assert.deepEqual(await send(paid({ id: "cs_test_free", client_reference_id: BARE, metadata: { order_id: BARE } }, false), HOOK("d")), { status: 200, body: { received: true, state: "unknown" } }, "the website is live, so a test payment does not settle a booking without a page");
+  assert.deepEqual(await send(paid({ ...mine, id: "cs_live_one" }, true), HOOK("l")), { status: 200, body: { received: true, state: "unknown" } }, "a live payment does not settle a booking whose page was made in test mode");
+  assert.deepEqual(db.prepare("SELECT payment,stripe_session s FROM website_orders WHERE id IN (?,?) ORDER BY id").all(ID, BARE).map((r) => r.payment + ":" + r.s), ["pending:cs_test_one", "pending:"], "none of those touched a booking");
+  assert.deepEqual(await send(paid({ id: "cs_live_real", payment_intent: "pi_live_654321", client_reference_id: BARE, metadata: { order_id: BARE } }, true), HOOK("l")), { status: 200, body: { received: true, state: "paid" } }, "the same booking paid on a live page of this website is settled");
   // A test payment that finishes after the switch moved to live is still confirmed, with the test secret.
-  assert.deepEqual(await send(paid({ client_reference_id: ID }), HOOK("d")), { status: 200, body: { received: true, state: "paid" } });
+  assert.deepEqual(await send(paid(mine, false), HOOK("d")), { status: 200, body: { received: true, state: "paid" } });
   assert.equal(db.prepare("SELECT payment,stripe_payment_intent p FROM website_orders WHERE id=?").get(ID).p, "pi_test_123456");
   assert.deepEqual(await orders.ordersByIntent(["pi_test_123456", "pi_unknown_1", "x"]), { pi_test_123456: { id: ID, customer: "", trip: "Trip" } });
 
