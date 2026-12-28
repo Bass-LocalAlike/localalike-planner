@@ -46,6 +46,19 @@ assert.match(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('cust
 assert.match(M.accessRefusal(delegate,OWNER,{email:'boss@example.test',role:'admin'},draft('custom')),/change an Admin/);
 assert.equal(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('custom',{'marketing.team':'read'})),'','granting within your own access is allowed');
 assert.equal(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},{...draft('custom'),enabled:false}),'','removing someone else is allowed');
+// A head role name carries authority of its own: only an Admin assigns it. Someone already a head keeps the name while their pages change.
+{const all={...delegate,permissions:{...P.ROLE_PERMISSIONS.admin,'settings.roles':'edit'}},plain=role=>({enabled:true,role,permissions:{...none,overview:'read'},projectIds:null});
+ for(const role of ['marketing_head','sales_head','project_head']){
+  assert.equal(M.isHeadRole(role),true);
+  assert.match(M.accessRefusal(all,OWNER,{email:'x@example.test'},plain(role)),/Only an Admin can assign a head role/,'new person as '+role);
+  assert.match(M.accessRefusal(all,OWNER,{email:'x@example.test',role:'custom'},plain(role)),/assign a head role/,'staff promoted to '+role);
+  assert.equal(M.accessRefusal(all,OWNER,{email:'x@example.test',role},plain(role)),'','an existing '+role+' keeps the name while pages are edited');
+  assert.equal(M.accessRefusal(admin,OWNER,{email:'x@example.test',role:'custom'},draft(role)),'','an Admin assigns '+role);
+ }
+ assert.match(M.accessRefusal(all,OWNER,{email:'x@example.test',role:'sales_head'},plain('marketing_head')),/assign a head role/,'one head role cannot be swapped for another');
+ for(const role of ['marketing_internal','sales_staff','project_staff','custom'])assert.equal(M.accessRefusal(all,OWNER,{email:'x@example.test',role:'sales_head'},plain(role)),'','an access manager still assigns '+role);
+ same(P.ROLE_PRESETS.filter(M.isHeadRole),['marketing_head','sales_head','project_head']);
+ assert.ok(/can\.admin\|\|\(role!=='admin'&&\(!isHeadRole\(role\)\|\|role===start\.role\)\)/.test(fs.readFileSync('app/people/person-dialog.tsx','utf8')),'the role list hides head roles from a non-Admin manager');}
 
 // --- Before and after, and what a scope really gives.
 const before=M.draftOf(access('marketing_internal')),after={...before,permissions:{...before.permissions,'marketing.reports':'read','marketing.assets':'none'}};
