@@ -1,5 +1,9 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Home motion, script rules, dates, Admin rights and kept reads · 28 December 2026
+
+PRs #717 and #718, source `2bd39161`, Worker `localalike-planner-web` version `95aa9be3-1194-411a-bc41-15aabab0a9b2` at 100% since about 09:20 UTC, checked at 0% first. Previous Worker `79e8f2c8-89af-4e5f-8442-e65c2fad7c3a`. Read-only live checks passed: pages, script policy, private APIs refused when signed out, the home rows moving in opposite directions at 1366 and 390 px. Signed-in back-office screens were checked with synthetic data only. No DNS, gateway, secret, schema or data change.
+
 ## Next 16.5.3 · 27 December 2026
 
 PR #677, source `8ddc10b3`, Worker `localalike-planner-web` version `d0381281-490d-454e-9d1f-7454244f2f5a` at 100% since 14:12 UTC. Previous Worker `82aa7667-3d92-4289-92d8-b8b46b7f2cab`. 71 read-only live checks passed. For a few seconds after the switch some script files answered 404 while the version spread; eight later rounds had none. My Tasks, Studio, Website and Sales performance opened with live data in a signed-in browser. No payment was made.
