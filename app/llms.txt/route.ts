@@ -1,6 +1,6 @@
 import { llms } from "@/lib/website/crawlers";
 import { isIndexedHost, WEBSITE_ORIGIN } from "@/lib/website/hosts";
-import { publicSite } from "@/lib/website/store";
+import { shownSite } from "@/lib/website/store";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   if (!isIndexedHost(host)) return new Response("Not found", { status: 404 });
-  const { site, live } = await publicSite();
+  const { site, live } = await shownSite();
   return new Response(llms(site, WEBSITE_ORIGIN), { headers: { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": live ? "public, max-age=0, s-maxage=3600" : "no-store" } });
 }

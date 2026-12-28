@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../once-per-database";
+import { changed } from "../cache-version";
 import { bangkok, active, withOffers, type EventRow } from "./program-offer";
 import type { Trip } from "../website/model";
 export const offerSchema =
@@ -28,6 +29,8 @@ export async function append(event: EventRow, version: number) {
     )
     .bind(version + 1, JSON.stringify(event), version)
     .run();
+  // Pages that only show prices keep promotions for a moment: tell every running copy that they changed.
+  if (result.meta.changes === 1) await changed("offers");
   return result.meta.changes === 1;
 }
 export async function applyOffers(trips: Trip[]) {

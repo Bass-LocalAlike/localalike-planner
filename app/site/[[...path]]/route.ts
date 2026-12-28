@@ -1,6 +1,6 @@
 import { errorPage } from "@/lib/website/error-page";
 import { renderSite } from "@/lib/website/render";
-import { publicSite } from "@/lib/website/store";
+import { shownSite } from "@/lib/website/store";
 import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
 import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
@@ -41,7 +41,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   const old = oldAddress(path, url.searchParams);
   if (old?.always) return movedPage(old.to, url, main);
   try {
-  const { site, live } = await publicSite();
+  // This page only shows prices; the booking and payment routes work them out again.
+  const { site, live } = await shownSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
   const cookieLang = readCookie(request.headers.get("cookie"), "la_site_lang");
   const acceptLanguage = request.headers.get("accept-language");
@@ -100,8 +101,9 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       ...(main ? { "Content-Security-Policy": htmlPolicy(page.html, listPictures(site)) } : {}),
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
-      // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
-      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? `public, max-age=0, s-maxage=${spread(120)}, stale-while-revalidate=600` : "no-store",
+      // visitor's cookie and device. If storage could not be reached, do not let the fallback linger. A page that
+      // shows seats left is never shared.
+      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && !departures && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? `public, max-age=0, s-maxage=${spread(120)}, stale-while-revalidate=600` : "no-store",
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });

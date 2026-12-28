@@ -14,6 +14,17 @@
 
 **Question boxes and plain pages.** The planner asks with its own box, `askConfirm`, `askText` and `tell` in `components/ui/ask.tsx` (`AskHost` is in the root layout), never the browser's `confirm`, `prompt` or `alert`; `tests/no-browser-popups.cjs` refuses new ones. Cancel on a promotion's decline box now keeps it waiting; it used to decline. Partner pages, printed trip sheets, proposals and the staff site's legal pages share the website's fonts, colours and buttons (`partner.css`, `document.css`).
 
+## Website cache: saves reach every running copy · 28 December 2026
+
+Not released yet. Measured on the live site first: Cloudflare does not keep our pages at its edge (`cf-cache-status: DYNAMIC` on every request, also with `?lang=`), so the `s-maxage` we send has no effect and every page view runs the Worker. What is kept is in each running copy's memory only.
+
+- **A number per kept thing** in the new table `cache_versions(name, n)`, made on first use (`lib/cache-version.ts`). `changed(name)` raises it after a save; `versionOf(name)` reads it at most once every 5 seconds per running copy, one row by its key. If it cannot be read, copies keep what they have and expire by age as before.
+- **Website content** (`site`): `saveDoc` raises it, so every copy reads the content again within about 5 seconds of a save instead of up to a minute. The one-minute age stays for what other screens change (group programs, trip types).
+- **Promotions** (`offers`): `append` in `lib/promotions/program-store.ts` raises it. The website pages, sitemap and `llms.txt` now use `shownSite()`, which keeps prices with promotions for 30 seconds or until a promotion is saved. Before, every page view ran the promotion query.
+- **Money is unchanged:** checkout, payment links, seats and the partner API still call `publicSite()`, which works promotions out from the database every time. Use `shownSite()` only where a price is shown, never where it is charged.
+- A trip page that shows seats left is now `no-store`.
+- **Not done:** switching on Cloudflare's cache for Worker answers. It needs a decision and a check on the live address, because pages differ by cookie and language.
+- Rolling back leaves the table unused. Test: `node tests/site-cache.cjs`.
 ## Partner API, phase 1 · 28 December 2026
 
 Live since 28 December 2026 (#723). Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
