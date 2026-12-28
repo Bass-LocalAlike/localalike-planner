@@ -15,6 +15,8 @@ import { seatsGone, seatsToPay } from "./pay-seats";
 import { publicSite } from "./store";
 import { closeCheckoutSession, createCheckoutSession } from "./stripe";
 import { travellerDatabase } from "./traveller";
+import { partnerHold } from "../partner-api/holds";
+import { PAY_WINDOW_NOTE } from "./payment-window";
 import { TRAVELLERS } from "./traveller-form";
 
 export const PAY_PATH = "/pay/";
@@ -35,6 +37,7 @@ async function database() {
 /** Why a booking cannot take a payment now, or "" when it can. The same rules as paying again from My trips. */
 export function notPayable(order: Pick<Order, "payment" | "handling" | "travelDate" | "amount">, today: string) {
   if (order.payment === "paid" || order.payment === "review") return "This booking is already paid.";
+  if (order.payment === "contract") return "The partner pays for this booking under its contract.";
   if (order.handling === "cancelled") return "This booking was cancelled.";
   if (!order.travelDate || order.travelDate < today) return "The travel date has passed.";
   if (!(order.amount > 0)) return "This booking has no amount to pay.";
@@ -103,6 +106,7 @@ export async function payLink(actor: string, orderId: unknown, fresh = false): P
   if (!order) throw new ContentError("This booking was not found.", 404);
   const reason = notPayable(order, dayToday());
   if (reason) throw new ContentError(reason, 409);
+  if ((await partnerHold(orderId))?.kind === "contract") throw new ContentError("The partner pays for this booking under its contract.", 409);
   const db = await database(), at = new Date().toISOString();
   if (fresh) await db.prepare("UPDATE website_pay_links SET closed_at=? WHERE order_id=? AND closed_at=''").bind(at, orderId).run();
   else { const open = await currentPayLink(orderId); if (open) return open; }
@@ -129,6 +133,9 @@ export async function payWithLink(token: string, profile: string, newProfile: ()
   if (!order) return "pay-missing";
   if (order.payment === "paid" || order.payment === "review") return "pay-paid";
   if (notPayable(order, dayToday())) return "pay-closed";
+  // A partner's booking keeps the website's 10 minutes; one on a contract is never paid here.
+  const partner = await partnerHold(order.id);
+  if (partner && (partner.kind === "contract" || partner.expires <= Date.now())) return "pay-closed";
   const keys = await stripeKeys();
   if (!setupOf(keys).ready) return "pay-closed";
   if (order.stripeSession) {
@@ -141,7 +148,7 @@ export async function payWithLink(token: string, profile: string, newProfile: ()
   const device = profile || newProfile();
   // Before this rule, pressing Pay opened a booking the team recorded to any device. Nobody has paid it yet, so take those back.
   if (/^Recorded in Planner by /.test(order.staffNote)) await (await database()).prepare("DELETE FROM website_order_profiles WHERE order_id=? AND claimed=0").bind(order.id).run();
-  const session = await createCheckoutSession({ orderId: order.id, attempt: crypto.randomUUID(), name: order.tripTitle, description: [order.optionLabel, order.travelDate, `Booking ${order.id}`].filter(Boolean).join(" · "), unitAmount: order.amount, quantity: 1, currency: order.currency, email: order.customerEmail || undefined, askPhone: !order.customerPhone, successUrl: `${origin}${base}${TRAVELLERS}?order=${encodeURIComponent(order.id)}`, cancelUrl: `${origin}${base}${PAY_PATH}${token}` }, keys.secretKey);
+  const session = await createCheckoutSession({ ...(partner ? { note: PAY_WINDOW_NOTE } : {}), orderId: order.id, attempt: crypto.randomUUID(), name: order.tripTitle, description: [order.optionLabel, order.travelDate, `Booking ${order.id}`].filter(Boolean).join(" · "), unitAmount: order.amount, quantity: 1, currency: order.currency, email: order.customerEmail || undefined, askPhone: !order.customerPhone, successUrl: `${origin}${base}${TRAVELLERS}?order=${encodeURIComponent(order.id)}`, cancelUrl: `${origin}${base}${PAY_PATH}${token}` }, keys.secretKey);
   if (!(await replaceSession(order.id, order.stripeSession, session.id, seats.limit))) {
     // Something changed meanwhile (a payment arrived, another tap got here first, or the last seat went): the new page must not stay open.
     await closeCheckoutSession(session.id, keys.secretKey);

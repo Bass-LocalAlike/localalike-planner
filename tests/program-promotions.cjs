@@ -66,6 +66,7 @@ function load(file) {
     getChatGPTUser: async () => ({ email: "bass@localalike.com" }),
   };
   mocks["@/lib/access"] = {
+    canManageRoles: (value) => value === "owner" || value === "admin",
     getRole: async () => role,
     pageAccess: async () => ({ view: true, edit }),
   };

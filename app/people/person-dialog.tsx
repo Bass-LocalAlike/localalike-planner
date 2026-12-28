@@ -146,7 +146,7 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
     </section>
    :tab==='permissions'?<section className="people-perms">
      {creating&&<div className="people-form"><label className="people-field"><span>{t('Name')}</span><Input value={name} onChange={event=>setName(event.target.value)} placeholder="Full name"/></label><label className="people-field"><span>{t('Official work email')}</span><Input type="email" value={email} aria-invalid={!!email&&!validNew} onChange={event=>setEmail(event.target.value)} placeholder="name@company.com"/></label>{email&&data.people.some(item=>item.email===target)&&<p className="people-error wide" role="alert">This person is already in the directory. Close this and edit them there.</p>}</div>}
-     {lockedAccess?<p className="people-note">{owner?'The Owner always has every page. This cannot be changed.':self?'You cannot change your own access. Ask another administrator.':'Only the Owner or an Admin can change an Admin.'}</p>:<>
+     {lockedAccess?<p className="people-note">{owner?'The main Admin account always has every page. This cannot be changed.':self?'You cannot change your own access. Ask another administrator.':'Only an Admin can change an Admin.'}</p>:<>
       <div className="people-form">
        <label className="people-check wide"><input type="checkbox" checked={draft.enabled} onChange={event=>setDraft(current=>({...current,enabled:event.target.checked}))}/> {t('Allow sign-in')}</label>
        <label className="people-field"><span>{t('Company role')}</span><select value={draft.role} disabled={!draft.enabled||draft.projectIds!==null} onChange={event=>chooseRole(event.target.value as RolePreset)}>{ROLE_PRESETS.filter(role=>role!=='admin'||can.admin).map(role=><option key={role} value={role}>{ROLE_LABELS[role]}</option>)}</select></label>
@@ -164,7 +164,7 @@ export default function PersonDialog({person,data,initialTab,onClose,onSaved,onP
      </>}
     </section>
    :tab==='projects'?<section className="people-projects">
-     {lockedAccess?<p className="people-note">{owner?'The Owner works on every project.':'Project access for this person cannot be changed here.'}</p>:<>
+     {lockedAccess?<p className="people-note">{owner?'The main Admin account works on every project.':'Project access for this person cannot be changed here.'}</p>:<>
       <h3>{t('Project-specific access')}</h3>
       <label className="people-check"><input type="checkbox" checked={draft.projectIds!==null} disabled={!draft.enabled||directProjects.length>0&&draft.projectIds===null} onChange={event=>setDraft(current=>({...current,projectIds:event.target.checked?[]:null}))}/> {t('Selected projects only')}</label>
       {draft.projectIds!==null&&<><p className="people-note">Only Projects &amp; Campaigns and the chosen projects are available, with their KPIs. No publishing, connections, access management or new projects.</p>

@@ -2,7 +2,7 @@ import {candidatePageAllowed} from "@/lib/meta/page-selection";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole, OWNER_EMAIL } from "@/lib/access";
+import { isAdmin } from "@/lib/access";
 import { encryptValue } from "@/lib/secure-value";
 
 const GRAPH = "https://graph.facebook.com/v26.0";
@@ -10,8 +10,8 @@ const BUSINESS_ID = "977019441021429";
 
 export async function POST(request: Request) {
   const user = await getChatGPTUser();
-  if (!user || user.email.toLowerCase() !== OWNER_EMAIL || await getRole(user.email) !== "owner") {
-    return NextResponse.json({ error: "Only the site owner can connect Meta" }, { status: 403 });
+  if (!user || !await isAdmin(user.email)) {
+    return NextResponse.json({ error: "Only an Admin can connect Meta" }, { status: 403 });
   }
 
   const body = await request.json().catch(() => null) as { accessToken?: string } | null;

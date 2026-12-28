@@ -164,7 +164,7 @@ function ugcData(){
  ];
  return {creators,collaborations};
 }
-const ugcCapabilities={version:'preview',permissions:{staff:true,marketing:true,approve:true,finance:true,financeEdit:true,email:ME.email},writeActions:[]};
+const ugcCapabilities={version:'preview',permissions:{staff:true,marketing:true,approve:true,finance:true,financeEdit:true,admin:true,email:ME.email},writeActions:[]};
 function ugc(params){
  const {creators,collaborations}=ugcData(),action=params.get('action');
  const pageOf=records=>({records,total:records.length,nextOffset:null});

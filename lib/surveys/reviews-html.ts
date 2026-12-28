@@ -1,6 +1,6 @@
 /**
  * The one review component for the website (trip, home, community, stories, product pages).
- * It only ever receives reviews from publicReviews(): published, approved by the owner account,
+ * It only ever receives reviews from publicReviews(): published, approved by an Admin,
  * current version and live consent. Satisfaction scores are never derived from these testimonials.
  */
 import type {PublicReview} from './model';

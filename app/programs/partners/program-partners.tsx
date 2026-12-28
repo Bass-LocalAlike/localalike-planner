@@ -1,5 +1,5 @@
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { isAdmin } from "@/lib/access";
 import { partnerDB, logChange, priceKey } from "@/lib/promotions/agreements";
 import { rules } from "@/lib/promotions/channels";
 import { programs, retail, dateTH } from "@/lib/website/programs";
@@ -115,7 +115,7 @@ async function save(
 ) {
   "use server";
   const user = await getChatGPTUser();
-  if (!user || (await getRole(user.email)) !== "owner")
+  if (!user || !(await isAdmin(user.email)))
     throw Error("Owner required");
   const p = (await programs(true)).find((x) => x.slug === previous.slug);
   if (!p) throw Error("Program missing");
@@ -207,7 +207,7 @@ export async function ProgramPartners({ program }: { program: Sheet }) {
 
 async function requireOwner() {
   const user = await getChatGPTUser();
-  if (!user || (await getRole(user.email)) !== "owner")
+  if (!user || !(await isAdmin(user.email)))
     throw Error("Owner required");
 }
 export async function catalogue(email: string) {

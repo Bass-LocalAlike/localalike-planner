@@ -72,7 +72,7 @@ let n = 0; const req = () => "request-" + ++n, ok = [], pass = (m) => ok.push(m)
   assert.equal((await store.openYear(staff, 2026)).sections.some((s) => s.id === "SEC-2026-brand" || s.body.parent === "SEC-2026-brand"), false, "a hidden section hides its subsections");
   const brandPic = "MED-2026-R1-P3"; await assert.rejects(store.mediaFor(staff, brandPic), /not available/); await store.mediaFor(staff, "MED-2026-R1-P1");
   await assert.rejects(save(staff, [{ kind: "component", id: "CMP-PIC", year: 2026, base: 0, body: { section: home, type: "image", content: { items: [{ media: brandPic }] } } }]), (e) => e.status === 403, "a hidden picture cannot be reused to read it");
-  await assert.rejects(store.setGrant(staff, { who: "x@example.test", level: "view", scope: "module" }), /manage/); await assert.rejects(store.createYear(staff, { year: 2029 }), /manage/); await assert.rejects(store.migrateLegacy(staff, false), /Owner/);
+  await assert.rejects(store.setGrant(staff, { who: "x@example.test", level: "view", scope: "module" }), /manage/); await assert.rejects(store.createYear(staff, { year: 2029 }), /manage/); await assert.rejects(store.migrateLegacy(staff, false), /Only an Admin/);
   const view = "viewer@example.test"; await grant({ who: view, role: "Viewer", level: "view", scope: "module" }); const viewer = await as(view);
   await assert.rejects(save(viewer, [edit(sec, { name: "no" })]), (e) => [403, 409].includes(e.status)); await assert.rejects(store.saveDraft(viewer, 2026, []), /edit access/);
   pass("access: default closed, narrowest grant wins, no leaks through charts, search, history, files or comparison");

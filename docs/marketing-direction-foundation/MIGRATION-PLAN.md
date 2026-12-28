@@ -1,6 +1,6 @@
 # Migration plan for 2026 and 2027
 
-**State: not run on production.** The engine is tested on invented dashboards. Only the Owner can run it.
+**State: done in production on 28 December 2026.** Both years were written straight to D1 with the engine's own output, not from the page: 2 plans, 39 sections, 49 components, 19 datasets, 4 values, 37 files, 150 first revisions and 2 history lines. Every row read back identical to the rehearsal. The 3 earlier records, 4 saved dashboards and 88 pictures are unchanged. The history names the actor "Database load for the Owner".
 
 ## What moves
 
@@ -39,5 +39,5 @@ Running it again changes nothing. After the move, the old dashboard page refuses
 |---|---|
 | Someone edits the old dashboard during the move | The batch checks the revision and fails as a whole |
 | Conflicting totals are "tidied" | Both values and the note are kept as written |
-| A financial topic becomes visible | Growth, Accounts and items named after revenue or economics are marked financial, and only the Owner has access |
+| A financial topic becomes visible | Growth, Accounts and items named after revenue or economics are marked financial, and only Admins and people they grant have access |
 | A year mixes with another | Each record carries its year, and the server refuses references across years |

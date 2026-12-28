@@ -5,7 +5,7 @@ import {requestContext} from '@/lib/assignments/request-context';
 import {executionWork} from './execution';
 import {GET as studio} from '@/app/api/studio/route';
 import {salesWork} from '@/lib/website/sales-work';
-import {pageAccess,OWNER_EMAIL,getRole} from '@/lib/access';
+import {pageAccess,isAdmin,getRole} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import type {TeamIdentity} from '@/lib/team-directory';
 import {isoDate,value,type Dataset} from '@/lib/studio/model';
@@ -62,8 +62,8 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  // Marketing timeline tasks carry the department they were assigned to (saved with the task), so they also show on that department's hub.
  const stamped=async(list:WorkItem[])=>{try{const {taskDepartments,withTaskDepartment}=await import('./task-departments');const saved=await taskDepartments(list.filter(i=>i.source.system==='Marketing'&&i.source.table==='Tracker').map(i=>i.source.id));return list.map(i=>withTaskDepartment(i,saved));}catch{return list;}};
  if(scope==='team'&&!teamDepartments?.length){
-  // Owners and Sales heads can read program tasks without a general team grant. Keep other team sources closed.
-  if((email.trim().toLowerCase()===OWNER_EMAIL||salesRole==='sales_head')&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
+  // Admins and Sales heads can read program tasks without a general team grant. Keep other team sources closed.
+  if((await isAdmin(email)||salesRole==='sales_head')&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
    await accept('program-tasks','Program tasks',async()=>(await import('./program-tasks')).programWork(email,true));
   }
   return {items:uniqueWork(items),sources,scope,teamDepartments:[],observedAt:new Date().toISOString()};

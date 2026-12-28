@@ -222,7 +222,7 @@ function ReviewsTab({can,toast}:{can:Caps;toast:(s:string)=>void}){
  const states=['pending','needs-review','approved','published','rejected','withdrawn','archived'];
  const list=(data?.reviews||[]).filter(r=>r.status===status&&(!q||(r.text+' '+r.tripTitle+' '+r.name).toLowerCase().includes(q.toLowerCase())));
  return <section className="si-section">
-  {!can.owner&&<p className="si-note"><ShieldCheck size={15}/>Only Bass can approve or publish public reviews. You can prepare placements, flag reviews or reject them.</p>}
+  {!can.owner&&<p className="si-note"><ShieldCheck size={15}/>Only an Admin can approve or publish public reviews. You can prepare placements, flag reviews or reject them.</p>}
   <div className="si-bar"><div className="si-seg" role="group" aria-label="Review status">{states.map(s=><button key={s} type="button" aria-pressed={status===s} onClick={()=>setStatus(s)}>{REVIEW_LABEL[s]} <span>{(data?.reviews||[]).filter(r=>r.status===s).length}</span></button>)}</div><input className="si-input" type="search" placeholder="Search reviews" aria-label="Search reviews" value={q} onChange={e=>setQ(e.target.value)}/></div>
   <Err error={error} retry={load}/>
   {data&&!list.length&&<p className="si-empty">No reviews in {REVIEW_LABEL[status].toLowerCase()}.</p>}
@@ -256,7 +256,7 @@ function ReviewDialog({r,can,meta,onClose,onSaved}:{r:Review;can:Caps;meta:Meta;
    {r.status!=='withdrawn'&&<div className="si-actions si-wrap">
     {can.owner&&<><button type="button" className="si-btn is-primary" onClick={()=>void act('publish',{},'Approved and published')}>Approve & publish</button><button type="button" className="si-btn" onClick={()=>void act('approve',{},'Approved for later')}>Approve for later</button>{(r.status==='published'||r.status==='approved')&&<button type="button" className="si-btn" onClick={()=>void act('feature',{featured:!r.featured},r.featured?'No longer featured':'Featured')}><Star size={15}/>{r.featured?'Unfeature':'Feature'}</button>}</>}
     {r.status==='published'&&<button type="button" className="si-btn" onClick={()=>void act('unpublish',{},'Unpublished')}>Unpublish</button>}
-    {!can.owner&&<button type="button" className="si-btn is-primary" onClick={()=>void act('organise',{},'Placements saved for Bass')}>Save suggested placements</button>}
+    {!can.owner&&<button type="button" className="si-btn is-primary" onClick={()=>void act('organise',{},'Placements saved for an Admin')}>Save suggested placements</button>}
     {r.status!=='needs-review'&&<button type="button" className="si-btn" onClick={()=>void act('needs-review',{},'Marked for review')}>Needs review</button>}
     {r.status!=='rejected'&&<button type="button" className="si-btn" onClick={()=>void act('reject',{},'Rejected')}>Reject</button>}
     <button type="button" className="si-btn" onClick={()=>void act('archive',{},'Archived')}>Archive</button>

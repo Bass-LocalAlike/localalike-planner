@@ -11,7 +11,7 @@ export async function POST(request:Request){try{const user=await manager();if(re
  const role=await getRole(user.email);
  if(role!=='owner'&&role!=='admin'){
   const target=typeof (body as {email?:unknown}).email==='string'?(body as {email:string}).email.trim().toLowerCase():'';
-  if(target===user.email.trim().toLowerCase())throw new HeadPolicyError('You cannot make yourself a department head. Ask the Owner or an Admin.',403);
-  if(target===OWNER_EMAIL||(await listMembers()).find(m=>m.email.toLowerCase()===target)?.role==='admin')throw new HeadPolicyError('Only the Owner or an Admin can change an Admin.',403);
+  if(target===user.email.trim().toLowerCase())throw new HeadPolicyError('You cannot make yourself a department head. Ask an Admin.',403);
+  if(target===OWNER_EMAIL||(await listMembers()).find(m=>m.email.toLowerCase()===target)?.role==='admin')throw new HeadPolicyError('Only an Admin can change an Admin.',403);
  }
  return NextResponse.json(await saveHeadPolicy(body as Record<string,unknown>,user.email),{headers});}catch(e){return failure(e);}}

@@ -1,5 +1,22 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Partner API, phase 1 · 28 December 2026
+
+Not released. Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
+
+- **Address:** the owner has pointed the DNS. Until both the gateway (`cloudflare/gateway/public/_worker.js`) and the app are deployed it answers "Not found". `proxy.ts` serves only the partner site and API there, and serves them nowhere else. Google sign-in uses the Planner return address with state `pa-`; nothing changes at Google.
+- **Tokens:** `la_test_` and `la_live_`, stored as SHA-256 and shown once. Scopes read and book, an expiry, revoke at once, or replace with a 24-hour overlap. Limits are 120 reads and 30 bookings a minute. A test token never writes a website order.
+- **Two kinds of partner:** direct partners pay through Local Alike: a confirmed hold gives a Stripe link and becomes CONFIRMED only when paid, within 10 minutes. Contract partners need an Admin's approval and an active reseller agreement; their bookings confirm without payment, as payment state `contract` on `website_orders`, with the amount owed and an optional ceiling.
+- **`contract` is not money received.** It holds seats and shows in Sales, Operations and departures, and stays out of revenue. Any new query on `payment` must decide what it does with it.
+- **Seats:** partner holds are ordinary `website_orders` rows, taken by the same single-statement check as the website's. The website's limit of 400 orders in ten minutes neither applies to nor counts them; each partner has its own cap of open holds (10 direct, 30 contract).
+- **Trips are off by default.** Switch them on under API, Trips. `channel_rules` still apply, and trips without a price or on enquiry only cannot be booked.
+- **Cancelling:** a partner may cancel an unpaid booking, or a contract booking until 7 days before travel (changed under API, Trips). A paid booking becomes a request for the team. Nothing is refunded automatically.
+- **New tables, made on first use:** `partner_api_accounts`, `_tokens`, `_trips`, `_settings`, `_bookings`, `_log`, `_rate`, `_sessions`, `_changes`. The request log keeps 30 days and no traveller details.
+- **Before opening:** the owner reviews the API terms, which are a draft (`terms()` in `lib/partner-api/site.ts`; raise `TERMS_VERSION` when they change), and chooses the trips.
+- **Rolling back** the app leaves partner bookings in `website_orders`. The older code does not know `contract`, so those bookings would stop holding seats: switch every trip off, and check departures that have contract bookings, first.
+- **Later:** webhooks, statements and billing, outside marketplaces, an `api.localalike.com` address.
+- Tests: `node tests/partner-api.cjs`.
+
 ## Join tour availability
 
 Trip booking panels omit draft departures and offer enquiries when no date is bookable. Seat limits, activation and checkout validation are unchanged. Previous Worker 0d9f598f-1c03-4c1e-8e01-fa5af53d2f7d.
@@ -1995,7 +2012,17 @@ Open an item or section in the annual plan. Preview changes before saving the se
 ## Dates, Admin rights, kept reads and frames · 28 December 2026
 
 - **Dates.** Every back-office date box is `components/ui/date-input.tsx` (`DateInput`, also behind `Input type="date"`). It shows and accepts DD/MM/YYYY on every device; the value handed to the code is still `yyyy-mm-dd`. `tests/date-text.mjs` fails if a screen goes back to a plain `<input type="date">`.
-- **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing still follows named grants. Actions reserved for the Owner are unchanged.
+- **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing and the actions once reserved for the Owner followed later the same day: see the next section.
 - **Kept reads.** `lib/shared-cache.mjs`: lifetimes differ by up to a fifth so copies never expire together, and simultaneous requests for one missing value share one read. The website content uses it (about a minute). Marketing tables are kept in memory against `datasets.updated_at`: each request asks for that time and reads the tables again only when it moved. A manual SQL change that does not move `updated_at` shows after at most about six minutes. There is no Redis. Never keep a person's rights, payments or seats this way.
 - **Frames.** The rules at the end of `app/design-system.css` keep title, tabs and body on one margin, leave room for the focus outline, and centre empty lists (`list-empty`).
 - No migration, setting or new service. Rollback is the previous web Worker version.
+
+## Admin is the highest level · 28 December 2026
+
+The user decided on 28 December 2026 that there is no level above Admin, and confirmed it for all six Admins of that day.
+
+- **Rule.** Use `isAdmin(email)` from `lib/access.ts` for anything only the top level may do. Never compare an address with `OWNER_EMAIL` or a role with `'owner'` to give more than an Admin has. `tests/admin-highest.cjs` checks this with the real access code.
+- **What Admins gained.** Products & Pricing with costs, margins, approvals and the sheet import; the annual plan with its access list; deciding on promotions; tour program partner rates; publishing public reviews; Meta settings and keys; links without a creator; AI Workforce decisions; and evaluating full sponsorships.
+- **The main account.** `OWNER_EMAIL` is an Admin that nobody can remove, limit or change, so the company cannot lock itself out. Inside the code its role is still named `owner`; people see "Admin".
+- **Who does not count.** An Admin limited to chosen projects, someone marked Inactive or Resigned, and an AI agent signed in for an Admin.
+- **Still one account only.** Ideas that sit on no board (they are other people's private notes) and two migration checks. AI Workforce notices still go to the main account, so six people are not notified about the same work; an Admin can act on that work from the page.

@@ -52,13 +52,13 @@ export async function tooManyOpen(profile: string, email: string) {
 }
 
 const CLAIM_TRIES = 8, CLAIM_WINDOW = 3600_000;
-/** Adds a booking made elsewhere. The number and the email on the booking must both match; tries are limited per email. */
+/** Adds a booking made elsewhere, except a partner's contract booking: its amount is the partner's own price. The number and the email on the booking must both match; tries are limited per email. */
 export async function claimOrder(profile: string, orderId: string, email: string) {
   const id = orderId.trim().toUpperCase(), mail = email.trim().toLowerCase().slice(0, 160), db = await database(), now = Date.now();
   await db.prepare("DELETE FROM website_claims WHERE at<?").bind(now - CLAIM_WINDOW).run();
   const tries = await db.prepare("SELECT count(*) AS total FROM website_claims WHERE email=?").bind(mail).first<number>("total");
   if ((tries || 0) >= CLAIM_TRIES) return "busy" as const;
-  const found = validOrderId(id) && mail ? await db.prepare("SELECT id FROM website_orders WHERE id=? AND lower(customer_email)=?").bind(id, mail).first<string>("id") : null;
+  const found = validOrderId(id) && mail ? await db.prepare("SELECT id FROM website_orders WHERE id=? AND lower(customer_email)=? AND payment<>'contract'").bind(id, mail).first<string>("id") : null;
   if (!found) {
     await db.prepare("INSERT INTO website_claims(email,at) VALUES(?,?)").bind(mail, now).run();
     return "missing" as const;
