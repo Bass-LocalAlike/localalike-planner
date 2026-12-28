@@ -73,12 +73,12 @@ const ORIGIN_LABEL: Record<Origin, string> = { library: "Master rate", only: "Pr
 export function originOf(l: Line, date = today()): string {
   if (l.paidBy === "customer") return "Paid by customer"; if (l.paidBy === "complimentary") return "No charge";
   if (l.override) return l.level === "Variant" ? "Variant override" : l.level === "Product" ? "Product override" : "Project override"; if (l.heldRate) return "Kept at previous rate"; if (l.rate === null && l.method !== "tier") return "Missing rate"; if (l.expires && l.expires < date) return "Expired rate";
-  if (l.source === "copied" && l.special) return "Copied, check it applies"; if (l.source === "library" && l.supplier) return "Supplier rate"; return l.level === "Template" ? "From template" : ORIGIN_LABEL[l.source];
+  if (l.source === "copied" && l.special) return "Copied, check it applies"; if (l.source === "library" && l.supplier) return "Supplier rate"; if (l.source === "only" && (l.level === "Variant" || l.level === "Product")) return l.level === "Variant" ? "This variant only" : "This product only"; return l.level === "Template" ? "From template" : ORIGIN_LABEL[l.source];
 }
 type Costs = Map<string, Rec<CostItem>>;
 /** Fills a library line with the rate that applies. Lines fixed in a quotation or project keep the rate they were given. */
 export function fill(l: Line, costs: Costs, date?: string, pax?: number, fixed = false): Line {
-  if (!l.costId) return { ...l, chain: l.chain || [{ level: ORIGIN_LABEL[l.source], label: l.name, rate: l.rate }] };
+  if (!l.costId) return { ...l, chain: l.chain || [{ level: l.source === "only" && l.level ? "Own cost" : ORIGIN_LABEL[l.source], label: l.name, rate: l.rate }] };
   const c = costs.get(l.costId); if (!c) return { ...l, chain: [{ level: "Cost Library", label: "This cost was removed from the library", rate: l.baseRate ?? l.rate }, ...(l.override ? [{ level: "Override", label: l.override.reason, rate: l.rate }] : [])] };
   const pinned = l.rateId ? c.data.rates.find((r) => r.id === l.rateId) : null, r = fixed ? pinned : pickRate(c.data.rates, date, pax) || lastRate(c.data.rates), base = fixed ? l.baseRate ?? r?.amount ?? null : r?.amount ?? null;
   const out: Line = { ...l, name: l.name || c.name, category: l.category || c.data.category, supplier: l.supplier || c.data.supplier, community: l.community || c.data.community, capacity: l.capacity ?? c.data.capacity, who: l.who ?? c.data.who, baseRate: base, baseMethod: c.data.method, expires: r?.to || undefined, chain: [{ level: "Cost Library", label: `${c.name}${c.data.supplier ? " · " + c.data.supplier : ""}`, rate: base, note: r ? `Rate from ${r.from || "the start"}${r.to ? " to " + r.to : ""}` : "No approved rate" }] };

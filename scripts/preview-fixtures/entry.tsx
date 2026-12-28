@@ -1,6 +1,7 @@
 // Local-only visual preview entry: the real application shell with synthetic data. Mirrors app/layout.tsx.
 import {createRoot} from 'react-dom/client';
 import {AppearanceProvider} from '@/app/appearance';
+import {SidebarProvider} from '@/app/navigation/sidebar-state';
 import SaveQueueProvider from '@/app/save-queue/provider';
 import CoordinatorChatProvider from '@/app/workforce/coordinator-chat-provider';
 import Home from '@/app/page';
@@ -17,11 +18,11 @@ if(screen==='editor'){
  if(!location.search)history.replaceState(null,'','?project=PV-P001');
 }
 createRoot(document.getElementById('root')!).render(
- <AppearanceProvider>
+ <AppearanceProvider><SidebarProvider>
   <SaveQueueProvider email="mali.preview@example.test">
    <CoordinatorChatProvider>
     {screen==='access'?<ManageAccess project="PV-P001" onClose={()=>{}}/>:screen==='editor'?<ScopedStudio/>:<Home/>}
    </CoordinatorChatProvider>
   </SaveQueueProvider>
- </AppearanceProvider>
+ </SidebarProvider></AppearanceProvider>
 );
