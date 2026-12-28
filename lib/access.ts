@@ -78,6 +78,11 @@ export function canManageRoles(role: SiteRole | null) {
   return role === "owner" || role === "admin";
 }
 
+/** Admin is the highest level. The protected main account (OWNER_EMAIL) is an Admin nobody can remove or change. */
+export async function isAdmin(email: string) {
+  return canManageRoles(await getRole(email));
+}
+
 export function canEditPlanner(role: SiteRole | null) {
   return role === "owner" || role === "admin" || role === "marketing_head" || role === "marketing_internal";
 }

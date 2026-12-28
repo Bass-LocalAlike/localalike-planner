@@ -39,7 +39,7 @@ export async function read(a: Actor, p: URLSearchParams): Promise<Response> {
     case "knowledge": return json(await store.knowledge(a, yearOf(p.get("year"))));
     case "migration": return json({ years: await store.migrateLegacy(a, false) });
     case "legacy": {
-      if (!a.owner) throw new WorkspaceError("Earlier dashboards open for the Owner only.", 403);
+      if (!a.owner) throw new WorkspaceError("Earlier dashboards open for Admins only.", 403);
       const b = await store.legacyBoard(yearOf(p.get("year")), Number(p.get("rev")));
       if (!b) throw new WorkspaceError("This revision does not exist.", 404);
       return json(b);

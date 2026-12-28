@@ -347,7 +347,7 @@ export async function setGrant(a: Actor, input: Partial<Grant> & { remove?: bool
   const who = String(input.who || "").trim().toLowerCase(), level = LEVELS.find((l) => l === input.level), scope = SCOPES.find((s) => s === input.scope), target = scope === "module" ? "" : String(input.target || "").slice(0, 120);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(who) || !level || !scope || (scope !== "module" && !target)) throw new WorkspaceError("Give an email address, a level and where it applies.");
   if (who === a.email) throw new WorkspaceError("You cannot change your own access.");
-  if (level === "manage" && !a.owner) throw new WorkspaceError("Only the Owner can give manage access.", 403);
+  if (level === "manage" && !a.owner) throw new WorkspaceError("Only an Admin can give manage access.", 403);
   await d.batch([d.prepare("INSERT INTO mdw_grants (id,who,role,level,sensitive,scope,target,note,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(who,scope,target) DO UPDATE SET role=excluded.role,level=excluded.level,sensitive=excluded.sensitive,note=excluded.note,created_at=excluded.created_at,created_by=excluded.created_by").bind(newId("GRA"), who, String(input.role || "Custom").slice(0, 60), level, input.sensitive ? 1 : 0, scope, target, String(input.note || "").slice(0, 400), at, a.email), audit(d, 0, "access given", who, { level, scope, target, sensitive: !!input.sensitive, role: input.role }, a.email, at)]);
   return access(a, d);
 }
@@ -401,7 +401,7 @@ export async function legacyBoards(db?: DB) {
 export async function legacyBoard(year: number, rev: number, db?: DB) { const r = await (await workspaceDb(db)).prepare("SELECT body,updated FROM md_boards WHERE year=? AND rev=?").bind(year, rev).first<{ body: string; updated: string }>(); return r ? { board: JSON.parse(r.body) as Board, updated: r.updated } : null; }
 /** Dry run by default. Refuses to write when any word is unaccounted for, and never touches a year that already has a plan. */
 export async function migrateLegacy(a: Actor, write_: boolean, db?: DB) {
-  if (!a.owner) throw new WorkspaceError("Only the Owner can move the earlier dashboards.", 403);
+  if (!a.owner) throw new WorkspaceError("Only an Admin can move the earlier dashboards.", 403);
   const d = await workspaceDb(db), boards = await legacyBoards(d), out = [];
   for (const year of [...new Set(boards.map((b) => b.year))]) {
     const rev = Math.max(...boards.filter((b) => b.year === year).map((b) => b.rev)), saved = (await legacyBoard(year, rev, d))!, board = validBoard(saved.board, year), done = (await byIds(d, "plan", [planId(year)])).length > 0;

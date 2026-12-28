@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Annual plan and pricing data loaded · 28 December 2026
+
+Data only, no release. At the user's request both loads were written straight to D1 `localalike-planner-db` with `wrangler d1 execute --file`, one all-or-nothing file each, made by running the app's own move and import on a restored copy. Each file was proven on a second clean copy first, refuses to run twice, and was read back row by row: all identical. New rows only, in `mdw_*` and the new `pp_*` tables; the earlier dashboards and pictures are unchanged. Restore points just before: `00000425-00000eff-0000514f-25d2ba48805919fd1f6c4d1b12cd13f7` (annual plan) and `00000425-00000f05-0000514f-b479631d3893b2de0b6ed18ae339b9d6` (pricing). A restore returns the whole database, so later work would be lost: ask first.
+
+## Annual plan and Products & Pricing · 28 December 2026
+
+PRs #714 and #716, source `af48ebca`, Worker version `f9a4171a-cbb7-4ccc-8050-4f4cb4ec85d0`, previous `b1cd485d-2125-45d3-8a65-d28b3f8a66fe`. Then PR #715, source `8f0bcc92`, version `79e8f2c8-89af-4e5f-8442-e65c2fad7c3a`, previous `f9a4171a`. Bindings and runtime unchanged both times. Pages answered 200, private APIs refused signed-out visitors, the public website was unaffected. Tables are additive and created on first use. No DNS or secret change.
+
 ## Home motion, script rules, dates, Admin rights and kept reads · 28 December 2026
 
 PRs #717 and #718, source `2bd39161`, Worker `localalike-planner-web` version `95aa9be3-1194-411a-bc41-15aabab0a9b2` at 100% since about 09:20 UTC, checked at 0% first. Previous Worker `79e8f2c8-89af-4e5f-8442-e65c2fad7c3a`. Read-only live checks passed: pages, script policy, private APIs refused when signed out, the home rows moving in opposite directions at 1366 and 390 px. Signed-in back-office screens were checked with synthetic data only. No DNS, gateway, secret, schema or data change.

@@ -16,7 +16,7 @@ import {
 } from "@/lib/promotions/channels";
 import Home from "@/app/sales/sales-shell";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { isAdmin } from "@/lib/access";
 import { env } from "cloudflare:workers";
 import { dateTH } from "@/lib/website/programs";
 import { redirect, notFound } from "next/navigation";
@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
 async function access() {
   const user = await getChatGPTUser();
   if (!user) redirect("/sign-in?callbackUrl=/programs/partners");
-  if ((await getRole(user.email)) !== "owner") notFound();
+  if (!(await isAdmin(user.email))) notFound();
   return { owner: true, email: user.email };
 }
 async function verify(f: FormData) {

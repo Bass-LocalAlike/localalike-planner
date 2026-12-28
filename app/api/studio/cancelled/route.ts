@@ -5,7 +5,7 @@
 // if it changed), then settles approval steps and the publishing queue. Retrying the same request is safe.
 import { NextResponse } from 'next/server';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
-import { getRole } from '@/lib/access';
+import { isAdmin } from '@/lib/access';
 import { callStudio as call } from '@/lib/studio/server';
 import { contentProjectId } from '@/lib/studio/project-scope';
 import { cancelledReport, settleCancellation, type CancelledItem } from '@/lib/studio/cancel-cascade';
@@ -15,7 +15,7 @@ const headers = { 'Cache-Control': 'no-store' };
 async function owner() {
   const user = await getChatGPTUser();
   if (!user) return { error: NextResponse.json({ error: 'Sign in required' }, { status: 401 }) };
-  if ((await getRole(user.email)) !== 'owner') return { error: NextResponse.json({ error: 'Only the workspace owner can run the cancelled work check.' }, { status: 403 }) };
+  if (!(await isAdmin(user.email))) return { error: NextResponse.json({ error: 'Only an Admin can run the cancelled work check.' }, { status: 403 }) };
   return { user };
 }
 

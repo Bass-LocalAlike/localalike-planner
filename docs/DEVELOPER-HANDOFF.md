@@ -1995,7 +1995,17 @@ Open an item or section in the annual plan. Preview changes before saving the se
 ## Dates, Admin rights, kept reads and frames · 28 December 2026
 
 - **Dates.** Every back-office date box is `components/ui/date-input.tsx` (`DateInput`, also behind `Input type="date"`). It shows and accepts DD/MM/YYYY on every device; the value handed to the code is still `yyyy-mm-dd`. `tests/date-text.mjs` fails if a screen goes back to a plain `<input type="date">`.
-- **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing still follows named grants. Actions reserved for the Owner are unchanged.
+- **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing and the actions once reserved for the Owner followed later the same day: see the next section.
 - **Kept reads.** `lib/shared-cache.mjs`: lifetimes differ by up to a fifth so copies never expire together, and simultaneous requests for one missing value share one read. The website content uses it (about a minute). Marketing tables are kept in memory against `datasets.updated_at`: each request asks for that time and reads the tables again only when it moved. A manual SQL change that does not move `updated_at` shows after at most about six minutes. There is no Redis. Never keep a person's rights, payments or seats this way.
 - **Frames.** The rules at the end of `app/design-system.css` keep title, tabs and body on one margin, leave room for the focus outline, and centre empty lists (`list-empty`).
 - No migration, setting or new service. Rollback is the previous web Worker version.
+
+## Admin is the highest level · 28 December 2026
+
+The user decided on 28 December 2026 that there is no level above Admin, and confirmed it for all six Admins of that day.
+
+- **Rule.** Use `isAdmin(email)` from `lib/access.ts` for anything only the top level may do. Never compare an address with `OWNER_EMAIL` or a role with `'owner'` to give more than an Admin has. `tests/admin-highest.cjs` checks this with the real access code.
+- **What Admins gained.** Products & Pricing with costs, margins, approvals and the sheet import; the annual plan with its access list; deciding on promotions; tour program partner rates; publishing public reviews; Meta settings and keys; links without a creator; AI Workforce decisions; and evaluating full sponsorships.
+- **The main account.** `OWNER_EMAIL` is an Admin that nobody can remove, limit or change, so the company cannot lock itself out. Inside the code its role is still named `owner`; people see "Admin".
+- **Who does not count.** An Admin limited to chosen projects, someone marked Inactive or Resigned, and an AI agent signed in for an Admin.
+- **Still one account only.** Ideas that sit on no board (they are other people's private notes) and two migration checks. AI Workforce notices still go to the main account, so six people are not notified about the same work; an Admin can act on that work from the page.

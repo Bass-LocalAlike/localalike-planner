@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
-import { OWNER_EMAIL, getRole } from '@/lib/access';
+import { OWNER_EMAIL, isAdmin } from '@/lib/access';
 import { callStudio } from '@/lib/studio/server';
 import { value, type Dataset } from '@/lib/studio/model';
 import { projectAssignees } from '@/lib/projects/grant-studio';
@@ -22,7 +22,6 @@ function parseRecord(raw: unknown) {
 }
 type Row = { id: string; name: string; scope: string; scope_id: string; record_type: string; steps_json: string; created_by: string };
 const shape = (r: Row): WorkflowTemplate => ({ id: r.id, name: r.name, scope: r.scope as TemplateScope, scopeId: r.scope_id, recordType: r.record_type as WorkflowTemplate['recordType'], steps: JSON.parse(r.steps_json), createdBy: r.created_by });
-const isAdmin = async (email: string) => lower(email) === OWNER_EMAIL || ['owner', 'admin'].includes(String(await getRole(email)));
 /** Department templates follow department membership; see lib/approvals/template-departments. */
 async function visible(email: string, type: string, project: string, departments: string[] = []) {
   const db = approvalDb(); await ensureApprovals(db);
@@ -56,7 +55,7 @@ export async function POST(request: Request) {
       const row = await db.prepare('SELECT * FROM workflow_templates WHERE id=?').bind(String(body.id || '')).first<Row>();
       if (!row) return fail('Template not found.', 404);
       const headOf = row.scope === 'department' && (await templateDepartments(user.email, await isAdmin(user.email))).manage.includes(row.scope_id as never);
-      if (lower(row.created_by) !== me && me !== OWNER_EMAIL && !headOf) return fail('Only the person who saved this template, or a head of its department, can delete it.', 403);
+      if (lower(row.created_by) !== me && !headOf && !(await isAdmin(user.email))) return fail('Only the person who saved this template, or a head of its department, can delete it.', 403);
       await db.prepare('DELETE FROM workflow_templates WHERE id=?').bind(row.id).run();
       return NextResponse.json({ ok: true }, { headers });
     }

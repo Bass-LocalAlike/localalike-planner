@@ -13,7 +13,7 @@ class Refused extends Error{constructor(message:string,readonly status=400){supe
 async function manager(request:Request,write=false){
  const user=await getChatGPTUser();
  if(!user)throw new Refused('Sign in required.',401);
- if(!canManageRoles(await getRole(user.email)))throw new Refused('Only the owner or an administrator can manage project access.',403);
+ if(!canManageRoles(await getRole(user.email)))throw new Refused('Only an Admin can manage project access.',403);
  if(write&&request.headers.get('origin')!==new URL(request.url).origin)throw new Refused('Open Manage Access from Back Office.',403);
  const project=new URL(request.url).searchParams.get('project')||'';
  if(!/^PRJ[\w-]+$/.test(project))throw new Refused('Choose a saved project.');
@@ -55,7 +55,7 @@ export async function GET(request:Request){try{
  const {data,name,end}=await projectData(project,user.email);
  if(preview){
   const grant=await projectGrant(preview,project);
-  if(!grant)return json({email:preview,access:null,message:preview===OWNER_EMAIL?'Owner: full access.':'No project grant here. Their People & Access permissions apply.'});
+  if(!grant)return json({email:preview,access:null,message:preview===OWNER_EMAIL?'Admin: full access.':'No project grant here. Their People & Access permissions apply.'});
   return json({email:preview,project:{id:project,name},access:effective(data,project,grant)});
  }
  const listing=await listCollaborators(project),people=await directory(),byEmail=new Map(people.map(p=>[p.email,p.name])),now=Date.now();

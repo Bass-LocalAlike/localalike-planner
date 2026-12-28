@@ -117,7 +117,7 @@ export async function listCollaborators(projectId: string): Promise<{ collaborat
   const members = (await db.prepare("SELECT email, role, permissions_json AS raw FROM members").all<{ email: string; role: string; raw: string | null }>()).results || [];
   const rows = new Map(((await db.prepare("SELECT * FROM project_function_access WHERE project_id=?").bind(projectId).all<Row>()).results || []).map((r) => [r.email, r]));
   const base = { levels: null, authority: null, preset: null, duration: null, expiresAt: null, fixedExpiry: null, expired: false, editable: false, revision: null };
-  const out: Collaborator[] = [{ ...base, email: OWNER_EMAIL, kind: "owner", internal: true, note: "Owner" }];
+  const out: Collaborator[] = [{ ...base, email: OWNER_EMAIL, kind: "owner", internal: true, note: "Admin" }];
   for (const m of members) {
     let data: Record<string, unknown> = {};
     try { data = JSON.parse(m.raw || "{}") || {}; } catch {}
@@ -156,7 +156,7 @@ export async function saveCollaborators(actor: string, projectId: string, change
   for (const change of changes) {
     const email = lower(change.email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw Error("Enter a valid email address.");
-    if (email === OWNER_EMAIL) throw Error("The owner's access cannot be changed here.");
+    if (email === OWNER_EMAIL) throw Error("The main Admin account cannot be changed here.");
     if (email === lower(actor)) throw Error("You cannot change your own access.");
     const member = await memberJson(db, email);
     const direct = new Set(ids(member?.data.__directProjects));

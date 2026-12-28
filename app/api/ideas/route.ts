@@ -1,3 +1,4 @@
+import {isAdmin} from '@/lib/access';
 import {shown} from '@/lib/shown-error';
 import {NextResponse} from 'next/server';import {env} from 'cloudflare:workers';
 import {access,board,boards,failure,field,headers,ideaCall,IdeaError,ideasOn,links,owners,ownIdea,strayIdeas,summaries,TEAM,teamExtras,touch,type TeamAccess} from '@/lib/ideas/server';
@@ -137,8 +138,8 @@ export async function POST(request:Request){try{
  if(body.action==='board.delete'){
   // Hidden for good from every list, but nothing is erased: ideas, layout and files stay in storage.
   const current=await editable(body.id);if(body.confirm!==true)throw new IdeaError('Confirm before deleting a board.');
-  // A shared board is deleted only by the person who made it or the Owner account. Others can archive it.
-  if(current.team&&!reviewer){const made=await env.DB!.prepare('SELECT created_by AS by FROM idea_team_boards WHERE board_id=?').bind(current.id).first<{by:string}>();if(made?.by!==email)throw new IdeaError('Only the person who made this Marketing board, or the Owner account, can delete it. Archive it instead.',403);}
+  // A shared board is deleted only by the person who made it or an Admin. Others can archive it.
+  if(current.team&&!await isAdmin(email)){const made=await env.DB!.prepare('SELECT created_by AS by FROM idea_team_boards WHERE board_id=?').bind(current.id).first<{by:string}>();if(made?.by!==email)throw new IdeaError('Only the person who made this Marketing board, or an Admin, can delete it. Archive it instead.',403);}
   await meta(current.id,'deleted_at=?',new Date().toISOString());return NextResponse.json({boards:await summaries(owners(who))},{headers});
  }
  if(body.action==='board.duplicate'){

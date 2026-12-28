@@ -10,7 +10,7 @@ type Leave={id:string;title:string;status:string;createdBy:string;fields:{employ
 const OPEN=['Draft','Submitted','Changes requested'];
 /**
  * HR Management is being rebuilt. The old leave form is closed to new and changed requests;
- * every saved request and its history stays, and requests still waiting can be decided by an Owner or Admin from here.
+ * every saved request and its history stays, and requests still waiting can be decided by an Admin from here.
  */
 export default function HrManagement(){
  const t=useWords();
@@ -24,7 +24,7 @@ export default function HrManagement(){
    <h3>{manager?shown.length+' leave request'+(shown.length===1?'':'s')+' still waiting':'Your leave request'+(shown.length===1?' is':'s are')+' still on record'}</h3>
    <ul>{shown.slice(0,8).map(record=><li key={record.id}><span>{record.title}{record.fields.startDate?' · '+record.fields.startDate+(record.fields.endDate&&record.fields.endDate!==record.fields.startDate?' to '+record.fields.endDate:''):''}</span><b>{record.status}</b></li>)}</ul>
    {shown.length>8&&<p className="people-note">and {shown.length-8} more.</p>}
-   {manager?<div><Button variant="outline" size="sm" onClick={()=>setReview(now=>!now)}>{review?'Hide the request records':'Review and decide these requests'}</Button></div>:<p className="people-note">New and changed requests are paused while this page is updated. An Owner or Admin can still decide the requests above.</p>}
+   {manager?<div><Button variant="outline" size="sm" onClick={()=>setReview(now=>!now)}>{review?'Hide the request records':'Review and decide these requests'}</Button></div>:<p className="people-note">New and changed requests are paused while this page is updated. An Admin can still decide the requests above.</p>}
   </div>}
   {manager&&review&&<CompanyWorkspace module="leave"/>}
   <div className="hr-ready"><h3>{t('Prepared for future development')}</h3><ul>

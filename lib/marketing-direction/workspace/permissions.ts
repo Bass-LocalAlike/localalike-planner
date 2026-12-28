@@ -1,4 +1,4 @@
-// Who may do what in the workspace. Nobody has access until the Owner grants it; the Owner account always has everything.
+// Who may do what in the workspace. Nobody has access until an Admin grants it; Admins always have everything.
 // The most specific grant decides: component, dataset or media, then subsection, section, year, module.
 export const LEVELS = ["hidden", "view", "edit", "approve", "manage"] as const;
 export type Level = (typeof LEVELS)[number];

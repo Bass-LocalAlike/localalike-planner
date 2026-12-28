@@ -147,7 +147,7 @@ export async function POST(request: Request) {
     if (!a) return fail('Approval step not found. Refresh the record.', 404);
     const access = await recordAccess(user.email, data, a.recordType, a.recordId);
     const me = lower(user.email), isApprover = lower(a.approver) === me, isRequester = lower(a.requester) === me;
-    const manager = access.manage && (isRequester || me === OWNER_EMAIL || !access.scoped);
+    const manager = access.manage && (isRequester || !access.scoped);
     if (typeof body.expectedRevision === 'number' && body.expectedRevision !== a.revision) return fail('This approval changed since you opened it. Refresh to see the latest version.', 409);
     const done = async (summary: string, kind: string, detail?: Record<string, unknown>, round = a.round) => {
       await addEvent({ task: a.task, round, kind, actor: actor.email, summary, detail });

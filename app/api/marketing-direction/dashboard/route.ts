@@ -8,7 +8,7 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 async function handle(req:Request,write:boolean){
  const user=await getChatGPTUser();
- if(!user || !(await directionCaps(user.email)).owner)return json({error:'Owner access required.'},403);
+ if(!user || !(await directionCaps(user.email)).owner)return json({error:'Admin access required.'},403);
  const url=new URL(req.url),year=Number(url.searchParams.get('year'));
  if(!Number.isInteger(year)||year<2000||year>2099)return json({error:'Choose a year.'},400);
  if(write&&(req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'))return json({error:'Use Marketing Direction.'},403);
