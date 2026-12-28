@@ -1150,18 +1150,25 @@ body.cookie-on .hp-dock {
 .hp-search-in > p {
   font-weight: 600;
 }
+/* Every suggestion is the same size: five to a row on a computer, two on a phone. A long name takes a second line. */
 .hp-search-acts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 10px;
-  max-width: 860px;
+  width: 100%;
+  max-width: 980px;
 }
 .hp-search-acts a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 20px;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
   border-radius: 999px;
   background: #fff;
   font-size: 15px;
@@ -1651,7 +1658,11 @@ body.hp-searching .chat .chat-open {
     align-items: stretch;
   }
   .hp-search-acts {
-    justify-content: flex-start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Room between the first label and its box, which gets a frame when it is in use. */
+  .hp-search .finder label:first-of-type :is(input, select) {
+    margin-top: 8px;
   }
   .hp-search h2 {
     text-align: left;

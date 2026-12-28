@@ -44,11 +44,15 @@ export async function linkOrder(profile: string, orderId: string, claimed = fals
   await db.prepare("INSERT OR IGNORE INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,?,?)").bind(orderId, profile, claimed ? 1 : 0, Date.now()).run();
 }
 
+const UNPAID_LIMIT = 10, UNPAID_WINDOW = 24 * 3600_000; // bookings started and left unpaid in one day
 const OPEN_LIMIT = 5, OPEN_WINDOW = 40 * 60_000; // unpaid bookings one customer may hold; a payment page closes sooner than this
 /** Whether this customer already holds as many unpaid bookings as one person may. Each keeps its seats until its page closes. */
 export async function tooManyOpen(profile: string, email: string) {
   const row = await (await database()).prepare("SELECT count(*) AS total FROM website_orders WHERE payment='pending' AND handling='new' AND handled_by='' AND created_at>?1 AND ((?2<>'' AND customer_email=?2) OR (?3<>'' AND id IN (SELECT order_id FROM website_order_profiles WHERE profile=?3 AND claimed=0)))").bind(new Date(Date.now() - OPEN_WINDOW).toISOString(), email.toLowerCase(), profile).first<{ total: number }>();
-  return Number(row?.total || 0) >= OPEN_LIMIT;
+  if (Number(row?.total || 0) >= OPEN_LIMIT) return true;
+  // Holding seats again and again without paying: bookings this customer started in the last day that were never paid.
+  const unpaid = await (await database()).prepare("SELECT count(*) AS total FROM website_orders WHERE payment IN ('pending','expired','failed') AND handled_by='' AND created_at>?1 AND ((?2<>'' AND customer_email=?2) OR (?3<>'' AND id IN (SELECT order_id FROM website_order_profiles WHERE profile=?3 AND claimed=0)))").bind(new Date(Date.now() - UNPAID_WINDOW).toISOString(), email.toLowerCase(), profile).first<{ total: number }>();
+  return Number(unpaid?.total || 0) >= UNPAID_LIMIT;
 }
 
 const CLAIM_TRIES = 8, CLAIM_WINDOW = 3600_000;

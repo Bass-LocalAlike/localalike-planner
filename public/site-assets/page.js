@@ -82,6 +82,27 @@ f.addEventListener('input',go);f.addEventListener('change',go);go()})();
 // The price and date of the chosen option.
 document.querySelectorAll('#book[data-options]').forEach(function(f){var o=f.elements.option,g=f.elements.guests,d=f.querySelector('[data-date-field]'),t=f.querySelector('[data-total]');function u(){var s=o.options[o.selectedIndex],n=Math.max(1,Math.min(Number(f.dataset.options),parseInt(g.value,10)||1));var rs=Array.from(f.querySelectorAll('[data-rate]'));if(rs.length)g.value=rs.reduce((a,r)=>a+Number(r.value),0);t.textContent='฿'+(rs.length?rs.reduce((a,r)=>a+Number(r.dataset.rate)*Number(r.value),0):Number(s.dataset.price)*n).toLocaleString('th-TH');if(d){var need=s.dataset.dated==='0';d.hidden=!need;d.querySelector('input,select').required=need}}o.addEventListener('change',u);f.addEventListener('input',u);u()});
 
+// Children on a booking by traveller type: a date of birth and an age each, and enough adults.
+document.querySelectorAll('#book [data-children]').forEach(function(box){var f=box.closest('form'),d=box.dataset,under=Number(d.under),first=box.querySelector('.book-child'),model=first?first.cloneNode(true):null;
+function travelDay(){var o=f.elements.option,s=o&&o.options?o.options[o.selectedIndex]:null,date=f.elements.date;return date&&date.value&&(!s||s.dataset.dated==='0')?date.value:d.today}
+function ageOn(born,day){return Number(day.slice(0,4))-Number(born.slice(0,4))-(day.slice(5)<born.slice(5)?1:0)}
+function part(set,name){return set.querySelector('[name='+name+']')}
+function bornOf(set){var y=part(set,'child_year').value,m=part(set,'child_month').value,day=part(set,'child_day').value;if(!y||!m||!day)return'';var made=new Date(y+'-'+m+'-'+day+'T00:00:00Z');return isNaN(made)||made.toISOString().slice(8,10)!==day?'bad':y+'-'+m+'-'+day}
+function option(v,t){var o=document.createElement('option');o.value=v;o.textContent=t;return o}
+function list(name,hint,values){var s=document.createElement('select');s.name=name;s.required=true;s.setAttribute('aria-label',hint);s.append(option('',hint));values.forEach(function(v){s.append(option(v,v))});return s}
+function two(n){return(n<10?'0':'')+n}
+function blank(){if(model)return model.cloneNode(true);var set=document.createElement('fieldset');set.className='book-child';set.append(document.createElement('legend'));
+var born=document.createElement('div'),label=document.createElement('span'),row=document.createElement('div'),year=Number(d.today.slice(0,4)),days=[],months=[],years=[];born.className='field book-born';born.setAttribute('role','group');born.setAttribute('aria-label',d.born);label.textContent=d.born;
+for(var i=1;i<=31;i++)days.push(two(i));for(i=1;i<=12;i++)months.push(two(i));for(i=0;i<=under;i++)years.push(String(year-i));row.append(list('child_day','DD',days),list('child_month','MM',months),list('child_year','YYYY',years));born.append(label,row);
+var age=document.createElement('label'),text=document.createElement('span'),input=document.createElement('input');age.className='field';text.textContent=d.age;input.type='number';input.name='child_age';input.required=true;input.min=0;input.max=under-1;input.inputMode='numeric';age.append(text,input);set.append(born,age);model=set.cloneNode(true);return set}
+function check(){var day=travelDay();box.querySelectorAll('.book-child').forEach(function(set){var born=bornOf(set),age=part(set,'child_age'),year=part(set,'child_year'),dayList=part(set,'child_day'),real=born&&born!=='bad'&&born<=day?ageOn(born,day):null;
+if(real!==null&&document.activeElement!==age&&!age.dataset.typed)age.value=real;
+dayList.setCustomValidity(born==='bad'||born>day?d.bad:'');year.setCustomValidity(real!==null&&real>=under?d.tooOld:'');age.setCustomValidity(real!==null&&real<under&&age.value!==''&&Number(age.value)!==real?d.mismatch:'')});
+var adults=Array.from(f.querySelectorAll('[data-adult]')),sum=adults.reduce(function(a,i){return a+(Number(i.value)||0)},0);if(adults[0])adults[0].setCustomValidity(sum<Number(d.adults)?d.needAdult:'')}
+function build(){var names=['child_day','child_month','child_year','child_age'],kept=Array.from(box.querySelectorAll('.book-child')).map(function(set){return names.map(function(n){return part(set,n).value})}),n=0;box.textContent='';
+f.querySelectorAll('[data-child]').forEach(function(i){for(var k=0;k<Math.min(20,Math.max(0,parseInt(i.value,10)||0));k++){var set=blank();names.forEach(function(name,x){part(set,name).value=kept[n]?kept[n][x]:''});set.querySelector('legend').textContent=d.child+' '+(n+1)+' · '+i.dataset.child;box.append(set);n++}});box.hidden=!n;check()}
+f.addEventListener('input',function(e){var name=e.target.name;if(name==='count')build();else{if(name==='child_age')e.target.dataset.typed=e.target.value===''?'':'1';if(/^child_(day|month|year)$/.test(name))part(e.target.closest('.book-child'),'child_age').dataset.typed='';check()}});f.addEventListener('change',check);build()});
+
 // Trip photographs.
 document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('click',function(){document.getElementById('gallery-main').src=b.dataset.full;document.querySelectorAll('.thumb').forEach(function(x){x.classList.toggle('is-active',x===b)})})});
 

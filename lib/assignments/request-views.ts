@@ -3,6 +3,7 @@
  * Used by the page and by tests; it never grants access (the server already filtered what is returned).
  */
 import type {IntakeRequest} from './model';
+import {isOwnRequest} from './own-request';
 import type {ExecutionTask} from './execution';
 export type ViewRequest=IntakeRequest&{createdAt:string;updatedAt:string;currentTask?:ExecutionTask;directOwner?:string;fileCount?:number;messageCount?:number};
 export type Tone='red'|'orange'|'blue'|'green'|'grey';
@@ -26,13 +27,13 @@ export function status(r:ViewRequest):{label:string;tone:Tone}{
 export type Party='me'|'requester'|'responsible'|'department'|'approver'|null;
 /** Who acts next. 'me' when that is the signed-in person. */
 export function nextParty(r:ViewRequest,v:Viewer):{party:Party;who:string;action:string}{
- const me=norm(v.email),sender=norm(r.origin.submittedBy),lead=v.leads.includes(r.origin.receivingDepartment),direct=norm(r.brief.work?.recipientEmail||r.directOwner),t=r.currentTask,reviewer=norm(t?.approval?.reviewer);
+ const me=norm(v.email),sender=norm(r.origin.submittedBy),lead=v.leads.includes(r.origin.receivingDepartment),direct=norm(r.brief.work?.recipientEmail||r.directOwner),t=r.currentTask,reviewer=norm(t?.approval?.reviewer),own=isOwnRequest(r,me);
  const res=(party:Exclude<Party,'me'|null>,who:string,action:string,mine:boolean)=>({party:mine?'me' as const:party,who,action});
  if(finished(r))return {party:null,who:'',action:''};
  if(r.state==='draft')return res('requester',sender,'Finish and send',sender===me);
  if(r.state==='clarifying')return res('requester',sender,'Answer questions',sender===me);
- if(r.state==='submitted'||r.state==='awaiting_acceptance')return direct?res('responsible',direct,r.state==='submitted'?'Accept or ask':'Accept',direct===me):res('department',r.origin.receivingDepartment,r.state==='submitted'?'Accept or ask':'Accept',lead);
- if(!t)return res('department',r.origin.receivingDepartment,'Create the linked task',lead);
+ if(r.state==='submitted'||r.state==='awaiting_acceptance')return direct?res('responsible',direct,r.state==='submitted'?'Accept or ask':'Accept',direct===me&&!own):res('department',r.origin.receivingDepartment,r.state==='submitted'?'Accept or ask':'Accept',lead&&!own);
+ if(!t)return res('department',r.origin.receivingDepartment,'Create the linked task',lead&&!own);
  if(t.status==='Submitted for review')return res('approver',reviewer||sender,'Review the work',(reviewer||sender)===me);
  if(!t.ownerEmail)return res('department',r.origin.receivingDepartment,'Assign someone',lead);
  return res('responsible',norm(t.ownerEmail),t.status==='Pending'?'Start work':t.status==='Revision required'?'Revise the work':t.status==='Blocked'?'Resolve the blocker':'Update progress',norm(t.ownerEmail)===me);

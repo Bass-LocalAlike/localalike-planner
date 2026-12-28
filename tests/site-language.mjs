@@ -238,7 +238,7 @@ assert.ok(render(["goods"]).html.includes("photos-7") && render(["food"]).html.i
       if (english.has(text) && text.split(" ").length > 6 && !text.startsWith("#")) assert.ok(/^582\/27|^Ban Mae Klang Luang, |^Khun Nan – Ban Mae Mae – /.test(text), path.join("/") + " " + lang + " English left: " + text);
     }
   }
-  assert.equal(keepThaiWords("<p>ร่วมกิจกรรมกับหมู่บ้านม้ง</p>"), "<p><la-t>ร่วม<la-w>กิจกรรม</la-w><wbr>กับ<la-w>หมู่บ้าน</la-w><wbr>ม้ง</la-t></p>");
+  assert.equal(keepThaiWords("<p>ร่วมกิจกรรมกับหมู่บ้านม้ง</p>"), "<p><la-t><la-w>ร่วม</la-w><wbr><la-w>กิจกรรม</la-w><wbr><la-w>กับ</la-w><wbr><la-w>หมู่บ้าน</la-w><wbr><la-w>ม้ง</la-w></la-t></p>");
 }
 // The main menu and the account menu are on every page: no phrase in them may stay in English.
 {

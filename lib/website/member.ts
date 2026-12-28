@@ -39,7 +39,7 @@ const NOTICES: Record<string, [string, string, boolean?]> = {
   "invite-bad": ["That invite couldn't be used.", "ใช้คำเชิญนี้ไม่ได้", true],
 };
 const REASON: Record<string, [string, string]> = {
-  trip: ["Trip", "ทริป"], redeem: ["Used on a booking", "ใช้กับการจอง"], "redeem-return": ["Returned from an unpaid booking", "คืนจากการจองที่ไม่ได้ชำระ"],
+  trip: ["Trip", "ทริป"], redeem: ["Used on a booking", "ใช้กับการจอง"], "redeem-return": ["Returned from an unpaid booking", "คืนจากการจองที่ไม่ได้ชำระ"], "trip-refund": ["Taken back after a refund", "หักคืนหลังคืนเงิน"],
   mission: ["Mission", "ภารกิจ"], "referral-welcome": ["Welcome from an invite", "คะแนนต้อนรับจากคำเชิญ"], "referral-inviter": ["Your friend travelled", "เพื่อนของคุณเดินทางแล้ว"], adjust: ["Adjustment", "ปรับปรุง"],
 };
 

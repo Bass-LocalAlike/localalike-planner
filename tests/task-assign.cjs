@@ -132,4 +132,18 @@ assert.doesNotMatch(read('app/page.tsx'), /activePage==='Sales Work Hub'&&<Struc
   assert.deepEqual(people, acceptance, 'People defaults are the same departments');
   assert.match(read('lib/work/assign-options.ts'), /\.\.\.custom\.map\(name=>\(\{id:name,label:name\}\)\)/, 'departments added in People appear in the picker');
 }
-console.log('task assign: ok');
+// A department is saved only for a task that exists in the Task Tracker, by someone with Task Tracker edit access.
+(async () => {
+  let edit = true; const kept = [];
+  const route = load('app/api/work/task-department/route.ts', {
+    'next/server': { NextResponse: { json: (body, init) => ({ status: init?.status || 200, body }) } }, '@/app/chatgpt-auth': { getChatGPTUser: async () => ({ email: 'lead@example.test' }) },
+    '@/lib/access': { pageAccess: async () => ({ view: true, edit }) }, '@/lib/studio/server': { callStudio: async (b) => { assert.equal(b.currentUserEmail, 'lead@example.test'); return { tables: { Tracker: { rows: [{ id: 'T1' }] } } }; } },
+    '@/lib/work/task-departments': { isDepartment: td2.isDepartment, setTaskDepartment: async (id, department) => { kept.push([id, department]); return true; } },
+  });
+  const send = (body) => route.POST(new Request('https://planner.example/api/work/task-department', { method: 'POST', body: JSON.stringify(body) }));
+  assert.equal((await send({ task: 'T404', department: 'sales' })).status, 404, 'an unknown task gets no department');
+  assert.equal((await send({ task: 'T1', department: 'nope' })).status, 400); assert.equal((await send({ task: ['T1'], department: 'sales' })).status, 400);
+  edit = false; assert.equal((await send({ task: 'T1', department: 'sales' })).status, 403); edit = true;
+  assert.deepEqual(kept, []); assert.equal((await send({ task: 'T1', department: 'sales' })).status, 200); assert.deepEqual(kept, [['T1', 'sales']]);
+  console.log('task assign: ok');
+})().catch((e) => { console.error(e); process.exitCode = 1; });

@@ -32,6 +32,15 @@ export function sensitiveField(name: string, levels: Levels) {
   if (/ads status/i.test(name)) return false;
   return (levels.budget === "hide" && BUDGET_FIELD.test(name)) || (levels.kpis === "hide" && KPI_FIELD.test(name));
 }
+/**
+ * Budget- and KPI-named columns a grant holder may not change: every one of them unless that function's own level is edit.
+ * A grant never holds budget or KPI edit (MAX_LEVEL caps both at view), so in practice these columns are always read only:
+ * shown at view, blanked at hide (sensitiveField), and never writable because Details, Content or Tasks is edit.
+ */
+export function lockedSensitiveField(name: string, levels: Levels) {
+  if (/ads status/i.test(name)) return false;
+  return (levels.budget !== "edit" && BUDGET_FIELD.test(name)) || (levels.kpis !== "edit" && KPI_FIELD.test(name));
+}
 
 /**
  * Narrows a full Studio dataset to one project and one person's levels.
@@ -54,7 +63,7 @@ export function grantDataset(full: Dataset, ctx: ProjectGrantContext, assignees?
       schema: {
         ...t.schema,
         fields: t.schema.fields.map((f, i) => {
-          const locked = blank[i] || LOCKED[source]?.includes(f.name);
+          const locked = blank[i] || LOCKED[source]?.includes(f.name) || lockedSensitiveField(f.name, levels);
           const options = f.name === "Project" ? [projectName] : f.name === "Preference ID" ? [ctx.project] : /assigned to/i.test(f.name) && assignees ? assignees : f.options;
           return { ...f, options, editable: !!f.editable && !locked && canChange(levels, fn) };
         }),
@@ -125,6 +134,7 @@ export function checkGrantWrite(full: Dataset, ctx: ProjectGrantContext, body: {
   const table = full.tables[body.sheet];
   for (const key of Object.keys(changes)) {
     if (sensitiveField(key, levels)) throw new GrantRefusal(key + " is not part of your project access.");
+    if (lockedSensitiveField(key, levels)) throw new GrantRefusal(key + " is view only in project access: budget and KPI fields are changed by the Local Alike team.");
     if (body.id && LOCKED[body.sheet]?.includes(key)) throw new GrantRefusal(key + " cannot be changed from project access.");
     if (table && !table.schema.headers.includes(key)) throw new GrantRefusal("Unknown field " + key + ".");
     if (typeof changes[key] === "string" && String(changes[key]).trim().startsWith("=")) throw new GrantRefusal("Values cannot start with =.");

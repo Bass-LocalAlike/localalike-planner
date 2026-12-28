@@ -21,7 +21,7 @@ export async function read(a: Actor, p: URLSearchParams): Promise<Response> {
   const view = p.get("view") || "home";
   if (view === "home") {
     const open = anyAccess(a);
-    return json({ open, me: { email: a.email, owner: a.owner, manage: can(rightAt(a, {}), "manage"), approve: a.owner || a.grants.some((g) => ["approve", "manage"].includes(g.level)) }, years: open ? await store.years(a) : [], legacy: a.owner ? await store.legacyBoards() : [] });
+    return json({ open, me: { email: a.email, owner: a.owner, manage: can(rightAt(a, {}), "manage"), sensitive: rightAt(a, {}).sensitive, approve: a.owner || a.grants.some((g) => ["approve", "manage"].includes(g.level)) }, years: open ? await store.years(a) : [], legacy: a.owner ? await store.legacyBoards() : [] });
   }
   must(a);
   switch (view) {

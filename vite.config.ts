@@ -35,7 +35,7 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command }) => {
   // Use Miniflare's local Request.cf placeholder unless fetching is requested.
   process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= "false";
   process.env.WRANGLER_SEND_METRICS ??= "false";
@@ -61,7 +61,9 @@ export default defineConfig(async () => {
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
-        config: localBindingConfig,
+        // Sites identity headers are trusted only where the runtime is named "sites" (app/chatgpt-auth.ts). The local
+        // legacy preview says so here, where the plugin above sets those headers itself; a build never carries it.
+        config: command === "serve" ? { ...localBindingConfig, vars: { PLANNER_RUNTIME: "sites" } } : localBindingConfig,
       }),
     ],
   };

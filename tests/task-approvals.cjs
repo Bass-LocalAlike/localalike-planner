@@ -24,12 +24,14 @@ const call=async b=>{log.push(b.action);
  throw Error('Unexpected '+b.action);};
 // Access: the owner, a marketing approver with publishing authority, a writer with task edit, an outsider with nothing.
 const access={'approver@example.test':{content:'edit',tasks:'edit',approve:true},'writer@example.test':{content:'edit',tasks:'edit',approve:false},'out@example.test':{}};
-const page=(e,key)=>{if(e===OWNER)return {view:true,edit:true};const a=access[e]||{};if(key==='marketing.content_studio')return {view:!!a.content,edit:a.content==='edit'};if(key==='marketing.tasks')return {view:!!a.tasks,edit:a.tasks==='edit'};return {view:false,edit:false};};
+const page=(e,key)=>{if(e===OWNER)return {view:true,edit:true};const a=access[e]||{};if(key==='marketing.content_studio')return {view:!!a.content,edit:a.content==='edit'};if(key==='marketing.tasks')return {view:!!a.tasks,edit:a.tasks==='edit'};if(key==='marketing.projects')return {view:!!a.projects,edit:a.projects==='edit'};return {view:false,edit:false};};
+// An account limited to selected projects keeps the Projects page; scopes lists the projects it was given.
+const scopes={};
 let grants={};const admins=new Set();
 // Department templates: the approver heads Marketing, the writer is a Marketing member, the outsider belongs nowhere.
 const teamOf={'approver@example.test':{member:['marketing'],manage:['marketing']},'writer@example.test':{member:['marketing'],manage:[]}};
 const mocks={'server-only':{},'cloudflare:workers':{env:{DB:db}},'@/app/chatgpt-auth':{getChatGPTUser:async()=>email?{email,fullName:email}:null},'@/lib/studio/server':{callStudio:call},
- '@/lib/access':{OWNER_EMAIL:OWNER,isAdmin:async e=>e===OWNER||admins.has(e),pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':admins.has(e)?'admin':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[]},
+ '@/lib/access':{OWNER_EMAIL:OWNER,isAdmin:async e=>e===OWNER||admins.has(e),pageAccess:async(e,k)=>page(e,k),getRole:async e=>e===OWNER?'owner':admins.has(e)?'admin':'custom',directProjects:async e=>grants[e]?['PRJ900']:[],ownedProjects:async()=>[],getProjectScope:async e=>scopes[e]??null},
  '@/lib/projects/function-access-store':{projectGrant:async e=>grants[e]||null},
  '@/lib/projects/grant-studio':{projectAssignees:async()=>['Ext Editor','Approver One']},
  '@/lib/studio/creative-access':{studioAssetAccessFor:async(id,e)=>{if(e===OWNER)return {canApprove:true};if(grants[e])return {canApprove:grants[e].authority.approve};const a=access[e]||{};if(!a.content)throw Error('Content access is not assigned.');return {canApprove:!!a.approve};}},
@@ -140,6 +142,11 @@ let engine;
  r=await post({action:'remind',task:X},'ext@example.test');assert.equal(r.status,200);assert.equal((await post({action:'remind',task:X},'ext@example.test')).status,429,'controlled reminders');
  r=await post({action:'reassign',task:X,approver:OWNER},'ext@example.test');assert.equal(r.body.approval.approverName,'Bass');
  r=await post({action:'cancel',task:X},'ext@example.test');assert.equal(r.body.approval.state,'cancelled');assert.equal(status(X),'Cancelled');
+ // The Projects page alone does not open the approvals of a project outside the account's selection.
+ access['scoped@example.test']={projects:'edit'};scopes['scoped@example.test']=['PRJ901'];
+ assert.equal((await get('Project:PRJ900','scoped@example.test')).status,403,'a project outside the selection');
+ scopes['scoped@example.test']=['PRJ900'];assert.equal((await get('Project:PRJ900','scoped@example.test')).status,200,'a selected project');
+ delete scopes['scoped@example.test'];assert.equal((await get('Project:PRJ900','scoped@example.test')).status,200,'staff are unchanged');
 
  // ---- Nobody approves their own request: not when asking, not by moving it to themselves, not one made before this rule ----
  {tasks=[task('S1','Budget table',1024,'Completed')];const own=/own request/,ask=(more,who)=>post({action:'create',record:'Content:M900',title:'Own work',mode:'immediate',...more},who);

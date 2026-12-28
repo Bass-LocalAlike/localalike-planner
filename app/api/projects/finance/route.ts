@@ -2,7 +2,7 @@ import {shown} from '@/lib/shown-error';
 import {canSee} from '@/lib/projects/function-access';
 import {NextResponse} from 'next/server';
 import {projectTeamAccess,TeamError} from '@/lib/studio/project-team-access';
-import {ownedProjects,canReadProjectFinance,pageAccess,getRole,canManageRoles} from '@/lib/access';
+import {ownedProjects,canReadProjectFinance,pageAccess,getRole,canManageRoles,getProjectScope} from '@/lib/access';
 import {companyDb,saveCompany,CompanyError} from '@/lib/company/store';
 import {financeState,financeClaims,saveFinance} from '@/lib/company/project-finance-store';
 import {financeSummary,financeDefaults} from '@/lib/projects/finance-model';
@@ -10,8 +10,10 @@ import {satang} from '@/lib/projects/expense-detail';
 import {paidReceipts} from '@/lib/website/delivery';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 async function context(request:Request,write=false){const access=await projectTeamAccess(request);if(write&&request.headers.get('origin')!==new URL(request.url).origin)throw new TeamError('Open finance actions from Planner.',403);const [expenses,budgets,invoices,role]=await Promise.all([pageAccess(access.user.email,'finance.expenses'),pageAccess(access.user.email,'finance.budgets'),pageAccess(access.user.email,'finance.invoices'),getRole(access.user.email)]);if((await ownedProjects?.(access.user.email))?.includes(access.id)){
+ // A project owner is an account limited to its own projects (an outside account). It adds and edits its project's expenses, budgets and
+ // payments, but approval is an internal decision: it cannot set or change an approved status, and an approved entry is closed to it.
  const manage={view:true,edit:true};
- return {...access,expenses:manage,budgets:manage,invoices:{view:false,edit:false},admin:true,db:await companyDb()};
+ return {...access,expenses:manage,budgets:manage,invoices:{view:false,edit:false},admin:false,db:await companyDb()};
 }
 if(access.direct){
  // A project grant can show the budget (Budget: View), never change it. projectTeamAccess has already refused Budget: Hide.
@@ -24,7 +26,8 @@ if(!write&&!expenses.view&&await canReadProjectFinance(access.user.email,access.
  const readOnly={view:true,edit:false};
  return {...access,expenses:readOnly,budgets:readOnly,invoices:{view:false,edit:false},admin:false,db:await companyDb()};
 }
-if(!expenses.view)throw new TeamError('Finance access is required for project costs and payments.',403);return {...access,expenses,budgets,invoices,admin:canManageRoles(role),db:await companyDb()};}
+if(!expenses.view)throw new TeamError('Finance access is required for project costs and payments.',403);// Approval stays with internal Owner/Admin staff: never an account limited to selected projects, whatever its role says.
+return {...access,expenses,budgets,invoices,admin:canManageRoles(role)&&await getProjectScope(access.user.email)===null,db:await companyDb()};}
 /** Paid website bookings are the receipts a Project can count as revenue. */
 async function receipts(_request:Request,allowed:boolean){if(!allowed)return null;try{return await paidReceipts();}catch{return null;}}
 export async function GET(request:Request){try{const c=await context(request);const [state,claims,revenueSources]=await Promise.all([financeState(c.db),financeClaims(c.db),receipts(request,c.invoices.view)]);let received:number|null=revenueSources===null?null:0;for(const link of state.revenueLinks.filter(link=>link.projectId===c.id)){const source=revenueSources?.find(s=>s.source===link.source);if(!source||state.revenueLinks.filter(v=>v.source===link.source).reduce((n,v)=>n+v.amountSatang,0)>Math.abs(source.amountSatang)){received=null;break;}received!+=link.amountSatang*(source.amountSatang<0?-1:1);}
@@ -33,7 +36,7 @@ export async function GET(request:Request){try{const c=await context(request);co
  const own=new Set(state.revenueLinks.filter(link=>link.projectId===c.id).map(link=>link.source)),canLink=c.invoices.edit&&c.admin,receiptsShown=(revenueSources||[]).filter(source=>canLink||own.has(source.source));
  // Financial records alone show the receipts, not the Project's costs, payments and suppliers.
  if(!c.expenses.view)for(const key of ['committedCostsSatang','outstandingCommitmentsSatang','actualExpensesSatang','totalPaymentsSatang','withholdingOutstandingSatang','outstandingSupplierPaymentsSatang','outstandingPaymentsSatang','supplierCreditReceivableSatang','unsettledAdvancesSatang','remainingBudgetSatang','budgetUtilisationPercent','cashFlowSatang','legacyClaimCount'] as const)(summary as Record<string,number|null|boolean>)[key]=null;
- return NextResponse.json({revision:state.revision,summary,config:c.budgets.view?state.configs[c.id]||financeDefaults():financeDefaults(),expenses:c.expenses.view?claims.filter(row=>row.module==='expenses'&&row.fields.project===c.id):[],budgets:c.budgets.view?claims.filter(row=>row.module==='budgets'&&row.fields.project===c.id):[],payments:c.expenses.view?state.payments.filter(p=>p.projectId===c.id):[],credits:c.expenses.view?state.credits.filter(p=>p.projectId===c.id):[],revenueLinks:state.revenueLinks.filter(p=>p.projectId===c.id),revenueSources:receiptsShown,events:state.events.filter(e=>e.projectId===c.id&&(e.action!=='config'||c.budgets.view)&&(e.action!=='revenue'||c.invoices.view)&&(!['payment','settle','credit'].includes(e.action)||c.expenses.view)),canEdit:c.expenses.edit,canEditBudget:c.budgets.edit,canLinkRevenue:canLink,canApprove:c.admin,actor:c.user.email},{headers});
+ return NextResponse.json({revision:state.revision,summary,config:c.budgets.view?state.configs[c.id]||financeDefaults():financeDefaults(),expenses:c.expenses.view?claims.filter(row=>row.module==='expenses'&&row.fields.project===c.id):[],budgets:c.budgets.view?claims.filter(row=>row.module==='budgets'&&row.fields.project===c.id):[],payments:c.expenses.view?state.payments.filter(p=>p.projectId===c.id):[],credits:c.expenses.view?state.credits.filter(p=>p.projectId===c.id):[],revenueLinks:c.invoices.view?state.revenueLinks.filter(p=>p.projectId===c.id):[],revenueSources:receiptsShown,events:state.events.filter(e=>e.projectId===c.id&&(e.action!=='config'||c.budgets.view)&&(e.action!=='revenue'||c.invoices.view)&&(!['payment','settle','credit'].includes(e.action)||c.expenses.view)),canEdit:c.expenses.edit,canEditBudget:c.budgets.edit,canLinkRevenue:canLink,canApprove:c.admin,actor:c.user.email},{headers});
  }catch(e){return NextResponse.json({error:e instanceof Error?shown(e):'Project finance unavailable.'},{status:e instanceof TeamError?e.status:503,headers});}}
 async function body(request:Request){const reader=request.body?.getReader();if(!reader)throw new TeamError('Finance details required.');let length=0;const chunks:Uint8Array[]=[];for(;;){const part=await reader.read();if(part.done)break;length+=part.value.byteLength;if(length>120000){await reader.cancel();throw new TeamError('Finance request too large.',413);}chunks.push(part.value);}const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return JSON.parse(new TextDecoder().decode(bytes)) as Record<string,unknown>;}
 export async function PUT(request:Request){try{const c=await context(request,true),input=await body(request);if(!c.expenses.edit)throw new TeamError('Expense edit access is required.',403);

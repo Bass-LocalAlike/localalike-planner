@@ -51,11 +51,11 @@ function Travellers({ order }: { order: string }) {
 
 /** How Stripe took the money for one booking. Read from Stripe when the booking is opened. */
 function Payment({ order }: { order: string }) {
-  const [state, setState] = useState<{ data?: PaymentDetail; test?: boolean; error?: string }>({});
+  const [state, setState] = useState<{ data?: PaymentDetail; test?: boolean; money?: boolean; error?: string }>({});
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/website/payments?view=payment&order=" + encodeURIComponent(order), { cache: "no-store", signal: controller.signal })
-      .then(async (response) => { const reply = await response.json() as { payment?: PaymentDetail; test?: boolean; error?: string }; if (!response.ok || !reply.payment) throw new Error(reply.error || "Try again."); setState({ data: reply.payment, test: reply.test }); })
+      .then(async (response) => { const reply = await response.json() as { payment?: PaymentDetail; money?: boolean; test?: boolean; error?: string }; if (!response.ok || !reply.payment) throw new Error(reply.error || "Try again."); setState({ data: reply.payment, test: reply.test, money: reply.money !== false }); })
       .catch((problem) => { if (!controller.signal.aborted) setState({ error: problem instanceof Error ? problem.message : "Try again." }); });
     return () => controller.abort();
   }, [order]);
@@ -63,8 +63,8 @@ function Payment({ order }: { order: string }) {
   return <section className="wm-travellers"><h3>Payment details{state.test ? " (test mode)" : ""}</h3>
     {error ? <p className="wm-hint" role="alert">Payment details could not be read from Stripe: {error}</p> : !data ? <p className="wm-hint">Reading Stripe…</p> : <dl className="wm-facts">
       <div><dt>Paid with</dt><dd>{data.method || "-"}</dd></div><div><dt>Paid on</dt><dd>{when(data.paid) || "-"}</dd></div>
-      <div><dt>Customer paid</dt><dd>{cash(data.amount)}</dd></div><div><dt>Stripe fee</dt><dd>{data.fee ? cash(data.fee) : "-"}</dd></div>
-      <div><dt>Company receives</dt><dd>{data.net ? cash(data.net) : "-"}</dd></div><div><dt>In balance from</dt><dd>{data.available ? when(data.available).split(",")[0] : "-"}</dd></div>
+      <div><dt>Customer paid</dt><dd>{cash(data.amount)}</dd></div>{/* Stripe's fee and what reaches the company's balance are for Finance and Admins. */}{state.money && <><div><dt>Stripe fee</dt><dd>{data.fee ? cash(data.fee) : "-"}</dd></div>
+      <div><dt>Company receives</dt><dd>{data.net ? cash(data.net) : "-"}</dd></div><div><dt>In balance from</dt><dd>{data.available ? when(data.available).split(",")[0] : "-"}</dd></div></>}
       {data.refunded > 0 && <div><dt>Refunded</dt><dd>{cash(data.refunded)}</dd></div>}
       {data.receipt && <div><dt>Receipt</dt><dd><a href={data.receipt} target="_blank" rel="noreferrer">Open Stripe receipt</a></dd></div>}
     </dl>}
@@ -156,6 +156,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
             <div><dt>Payment</dt><dd>{PAYMENT_LABEL[current.payment]}{current.paidAt ? ` · ${when(current.paidAt)}` : ""}</dd></div>
             <div><dt>Email</dt><dd>{current.customerEmail ? <a href={`mailto:${current.customerEmail}`}>{current.customerEmail}</a> : "-"}</dd></div>
             <div><dt>Phone</dt><dd>{current.customerPhone ? <a href={`tel:${current.customerPhone.replace(/[^+\d]/g, "")}`}>{current.customerPhone}</a> : "-"}</dd></div>
+            {!!current.children?.length && <div className="wide"><dt>Children</dt><dd>{current.children.map((child, index) => <span key={index}>{index ? "; " : ""}{child.type}: age {child.age}, born {shortDate(child.born)}</span>)}</dd></div>}
             {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
             {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
           </dl>

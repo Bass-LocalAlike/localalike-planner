@@ -9,7 +9,15 @@ import { seedSite } from "../lib/website/model.ts";
 import { renderSite } from "../lib/website/render.ts";
 import { htmlPolicy } from "../lib/website/csp.ts";
 import { errorPage } from "../lib/website/error-page.ts";
-import { POST as report } from "../app/api/site/csp-report/route.ts";
+import ts from "typescript";
+// The report route with a stand-in for the visitor limit, so the limit can be reached here without a database.
+const limit = { calls: [], open: true };
+const route = { exports: {} };
+new Function("exports", "require", "module", ts.transpile(readFileSync("app/api/site/csp-report/route.ts", "utf8"), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }))(route.exports, (name) => {
+  if (name !== "@/lib/website/rate") throw Error("Unexpected import " + name);
+  return { allowed: async (request, action, max, windowMs) => { limit.calls.push([request.headers.get("cf-connecting-ip"), action, max, windowMs]); return limit.open; } };
+}, route);
+const report = route.exports.POST;
 import { POST as lang } from "../app/api/site/lang/route.ts";
 
 assert.match(SITE_CONTENT_SECURITY_POLICY, /; report-to csp$/);
@@ -60,8 +68,33 @@ assert.equal((await post(JSON.stringify({ "csp-report": { "document-uri": "https
 assert.equal((await post(JSON.stringify([{ type: "csp-violation", url: "https://www.localalike.com/", body: { effectiveDirective: "img-src", blockedURL: "https://x.example/a.png", disposition: "enforce" } }]), "application/reports+json")).status, 204);
 assert.equal((await post("not json")).status, 204);
 assert.equal((await post("x".repeat(10), "text/plain")).status, 204);
-console.log = keep;
 assert.deepEqual(logged, ["csp report script-src-elem blocked=inline page=https://www.localalike.com/trips", "csp enforce img-src blocked=https://x.example/a.png page=https://www.localalike.com/"], "query strings are not logged");
+// Each network is limited (60 in 10 minutes), counted before the body is read; a report of another type is not counted.
+assert.deepEqual(limit.calls, [[null, "csp-report", 60, 600000], [null, "csp-report", 60, 600000], [null, "csp-report", 60, 600000]]);
+// Past the limit the answer is the same 204, nothing is logged and the body is never read.
+const one = JSON.stringify({ "csp-report": { "document-uri": "https://www.localalike.com/a", "effective-directive": "img-src", "blocked-uri": "x" } });
+const sent = (body, headers = {}) => new Request("https://www.localalike.com/api/site/csp-report", { method: "POST", headers: { "content-type": "application/csp-report", "cf-connecting-ip": "203.0.113.9", ...headers }, body, duplex: "half" });
+logged.length = 0; limit.open = false;
+const over = sent(one), refused = await report(over);
+assert.equal(refused.status, 204); assert.equal(refused.headers.get("cache-control"), "no-store"); assert.equal(over.bodyUsed, false, "a report past the limit is not read"); assert.deepEqual(logged, []);
+assert.equal(limit.calls.at(-1)[0], "203.0.113.9");
+limit.open = true;
+assert.equal((await report(sent(one))).status, 204); assert.deepEqual(logged, ["csp enforce img-src blocked=x page=https://www.localalike.com/a"]);
+// No more than 32,768 bytes are read, whatever the caller says about the length: reading stops and nothing is logged.
+logged.length = 0;
+let pulled = 0;
+const endless = new ReadableStream({ pull(c) { pulled++; c.enqueue(new TextEncoder().encode(pulled === 1 ? '{"csp-report":{"effective-directive":"img-src","blocked-uri":"' : "a".repeat(8192))); } }, { highWaterMark: 0 });
+assert.equal((await report(sent(endless))).status, 204); assert.ok(pulled <= 7, "stopped after " + pulled + " parts"); assert.deepEqual(logged, []);
+assert.equal((await report(sent(JSON.stringify({ "csp-report": { "effective-directive": "img-src", "blocked-uri": "b".repeat(40000) } })))).status, 204); assert.deepEqual(logged, []);
+const stated = sent(one, { "content-length": "40000" });
+assert.equal((await report(stated)).status, 204); assert.equal(stated.bodyUsed, false); assert.deepEqual(logged, []);
+// A report can never start a new line in the log or carry a control character into it.
+const dirty = "\u0000\u0001\u0008\u000b\u000c\u001b[31m\u007f\r\n\t\u2028\u2029";
+assert.equal((await report(sent(JSON.stringify({ "csp-report": { "effective-directive": "img" + dirty + "src", "blocked-uri": "x" + dirty + "csp enforce forged", "document-uri": "not a url" + dirty + "y", disposition: "re" + dirty + "p" } })))).status, 204);
+assert.equal(logged.length, 1);
+assert.doesNotMatch(logged[0], /[\u0000-\u001f\u007f\u2028\u2029]/);
+assert.equal(logged[0], "csp re [31m p img [31m src blocked=x [31m csp enforce forged page=not a url [31m y");
+console.log = keep;
 
 // The language cookie: our own pages only, a two-letter code, HttpOnly and Secure.
 const ask = (q, origin = "https://www.localalike.com") => lang(new Request("https://www.localalike.com/api/site/lang?lang=" + q, { method: "POST", headers: origin ? { origin } : {} }));

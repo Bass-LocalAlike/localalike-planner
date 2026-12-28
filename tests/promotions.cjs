@@ -9,6 +9,8 @@ function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(
 (async()=>{
 const model=load('lib/promotions/model.ts'),store=load('lib/promotions/store.ts'),staff='marketing@example.test',day='2027-01-10';
 const base={status:'active',starts:'2027-01-01',ends:'2027-01-31'};
+// The website's own tables, as far as promotions read them: bookings, which device profile shows them, and Google accounts.
+sqlite.exec("CREATE TABLE website_orders(id TEXT PRIMARY KEY,payment TEXT,handling TEXT,travel_date TEXT,amount INTEGER NOT NULL DEFAULT 0,trip_title TEXT NOT NULL DEFAULT '',currency TEXT NOT NULL DEFAULT 'thb',customer_email TEXT NOT NULL DEFAULT '');CREATE TABLE website_order_profiles(order_id TEXT NOT NULL,profile TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL,PRIMARY KEY(order_id,profile));CREATE TABLE website_requests(id TEXT,profile TEXT,order_id TEXT);CREATE TABLE website_accounts(sub TEXT PRIMARY KEY,profile TEXT,email TEXT,name TEXT,updated INTEGER);CREATE TABLE website_profiles(profile TEXT PRIMARY KEY);CREATE TABLE survey_responses(participant TEXT,completed INTEGER)");
 
 // Earning: ฿10 = 100 points, whole baht only.
 assert.equal(model.pointsEarned(1000),100);assert.equal(model.pointsEarned(1099),100);assert.equal(model.pointsEarned(250000),25000);assert.equal(model.pointsEarned(-5),0);
@@ -106,7 +108,11 @@ assert.match((await store.acceptInvite(bo,code,true,day)).why,/first time/);
 assert.deepEqual(await store.acceptInvite(bo,code.toLowerCase(),false,day),{ok:true,points:300});
 assert.match((await store.acceptInvite(bo,code,false,day)).why,/already used/);
 assert.equal(await store.pointsBalance(bo),300);
-assert.equal(await store.rewardInviter(bo,'LA-270120-EEEEEEEE',day),true);assert.equal(await store.rewardInviter(bo,'LA-270121-FFFFFFFF',day),false);
+// Only for a booking that is the friend's own, paid and travelled.
+sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date,amount) VALUES(?,?,?,?,?)").run('LA-270105-EEEEEEEE','paid','new','2027-01-05',100000);
+assert.equal(await store.rewardInviter(bo,'LA-270105-NOSUCH00',day),false,'no such booking');assert.equal(await store.rewardInviter(bo,'LA-270105-EEEEEEEE',day),false,'not a booking of the account of the friend');
+assert.deepEqual([...await store.ownOrders(bo,[{id:'LA-270105-EEEEEEEE'}])],['LA-270105-EEEEEEEE']);assert.equal(await store.rewardInviter(bo,'LA-270105-EEEEEEEE','2027-01-05'),false,'not before the trip');
+assert.equal(await store.rewardInviter(bo,'LA-270105-EEEEEEEE',day),true);assert.equal(await store.rewardInviter(bo,'LA-270121-FFFFFFFF',day),false);
 assert.equal(await store.pointsBalance(ann),1000);assert.deepEqual(await store.invitesOf(ann),{joined:1,travelled:1});
 // Back office: Marketing edits; only an Admin decides on promotions sent for approval.
 const route=load('app/api/promotions/route.ts'),req=(body)=>({headers:{get:()=>'100'},json:async()=>body});
@@ -121,14 +127,31 @@ assert.equal((await store.findCoupon('SONGKRAN',day)),null,'a draft waiting for 
 assert.equal((await route.POST(req({action:'approve',id}))).status,403,'Marketing cannot approve its own request');
 role='owner';r=await route.POST(req({action:'approve',id}));assert.equal(r.body.promotion.approval.state,'approved');assert.equal(r.body.promotion.approval.by,actor);
 assert.equal((await route.POST(req({action:'approve',id}))).status,409);
-role='custom';r=await route.POST(req({action:'save',promotion:{...r.body.promotion,name:'Songkran 2027'}}));
-assert.equal(r.body.promotion.approval.state,'none','an approved promotion changed by Marketing needs approval again');
+role='custom';r=await route.POST(req({action:'save',promotion:{...r.body.promotion,name:'Songkran 2027',note:'renamed'}}));
+assert.equal(r.body.promotion.approval.state,'approved','a new name or note keeps the approval');
+r=await route.POST(req({action:'save',promotion:{...r.body.promotion,discount:{type:'amount',value:30000}}}));
+assert.equal(r.body.promotion.approval.state,'none','an approved coupon whose discount Marketing changes needs approval again');assert.equal(r.body.promotion.approval.required,true);
+// A request is withdrawn only while it waits, by the person who sent it or an Admin; a decline is never withdrawn away.
+{const state=async()=>(await store.getPromotion(id)).approval,act=action=>route.POST(req({action,id}));
+ assert.equal((await act('withdraw')).status,409,'nothing to withdraw');
+ assert.equal((await act('request')).status,200);assert.equal((await act('request')).status,409,'already waiting');
+ actor='colleague@example.test';assert.equal((await act('withdraw')).status,403,'someone else\'s request');assert.equal((await state()).by,'marketing@example.test');
+ actor='marketing@example.test';assert.equal((await act('withdraw')).status,200);assert.equal((await state()).state,'none');
+ await act('request');role='owner';actor='admin@example.test';assert.equal((await act('withdraw')).status,200,'an Admin can withdraw any request');
+ role='custom';actor='marketing@example.test';await act('request');role='owner';assert.equal((await act('decline')).status,200);role='custom';
+ assert.equal((await act('withdraw')).status,409,'a declined promotion is not withdrawn back to no approval');assert.equal((await state()).state,'declined');
+ assert.equal((await route.POST(req({action:'save',promotion:{...(await store.getPromotion(id)),name:'Songkran again'}}))).body.promotion.approval.state,'declined','editing keeps the decline');
+ assert.equal((await act('request')).status,200);assert.equal((await state()).afterDecline,true);
+ assert.equal((await act('withdraw')).status,403,'asking again after a decline cannot be withdrawn by Marketing');
+ assert.equal((await route.POST(req({action:'save',promotion:{...(await store.getPromotion(id)),name:'Songkran 2027'}}))).body.promotion.approval.afterDecline,true,'editing keeps it waiting for the Admin');
+ assert.equal(await store.findCoupon('SONGKRAN',day),null,'still not live');
+ role='owner';assert.equal((await act('approve')).status,200);assert.equal((await state()).afterDecline,undefined);
+ role='custom';r=await route.POST(req({action:'save',promotion:{...(await store.getPromotion(id)),name:'Songkran 2027'}}));}
 assert.equal((await route.POST(req({action:'save',promotion:{kind:'coupon',name:'Clash',code:'songkran',discount:{type:'amount',value:100}}}))).status,400);
 actor='';assert.equal((await route.GET()).status,401);
 // Checkout pricing: the coupon and points the customer asks for, checked against their own ledger.
 const checkout=load('lib/promotions/checkout.ts');
 assert.equal(checkout.travelTypeOf({}),'standard');assert.equal(checkout.travelTypeOf({minimum:6}),'join');assert.equal(checkout.travelTypeOf({kind:'Group Tour'}),'standard');assert.equal(checkout.travelTypeOf({group:{}}),'standard');assert.equal(checkout.travelTypeOf({kind:'Join Tour'}),'join');
-sqlite.exec("CREATE TABLE IF NOT EXISTS website_orders(id TEXT PRIMARY KEY,payment TEXT,handling TEXT,travel_date TEXT)");
 const line=[{kind:'trip',amount:300000,trip:'chiang-mai-tea',travelType:'standard'}];
 let p=await checkout.priceBooking(ann,line,{coupon:'',points:'max'},day);
 assert.equal(p.balance,1000);assert.equal(p.pointsUsed,1000);assert.equal(p.pointsDiscount,1000);assert.equal(p.total,299000);assert.equal(p.pointsProblem,'');
@@ -140,15 +163,14 @@ await store.holdBooking(ann,'LA-270110-HHHHHHHH',[{promotion:'new-year',discount
 p=await checkout.priceBooking(ann,line,{coupon:'NEW-YEAR27',points:''},day);assert.match(p.couponProblem,/already used/,'one use per customer');
 // A held booking that can no longer be paid gives its points back before the balance is used.
 await store.holdBooking(ann,'LA-270105-GGGGGGGG',[{promotion:'points-jan',discount:400,points:400}]);
-sqlite.prepare("INSERT INTO website_orders VALUES(?,?,?,?)").run('LA-270105-GGGGGGGG','expired','new','2027-01-12');
+sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date) VALUES(?,?,?,?)").run('LA-270105-GGGGGGGG','expired','new','2027-01-12');
 assert.equal(await store.pointsBalance(ann),600);
 assert.equal(await store.releaseStale(ann,day),0,'still payable before its travel date');
 assert.equal(await store.releaseStale(ann,'2027-01-13'),1);assert.equal(await store.pointsBalance(ann),1000);
 // Earning: after the trip, 100 points per ฿10 paid; trips before earning started pay out once reviewed; missions; inviters.
-sqlite.exec("ALTER TABLE website_orders ADD COLUMN amount INTEGER NOT NULL DEFAULT 0;ALTER TABLE website_orders ADD COLUMN trip_title TEXT NOT NULL DEFAULT '';CREATE TABLE website_order_profiles(order_id TEXT,profile TEXT,claimed INTEGER,created INTEGER);CREATE TABLE website_requests(id TEXT,profile TEXT,order_id TEXT);CREATE TABLE website_accounts(sub TEXT PRIMARY KEY,profile TEXT,email TEXT,name TEXT,updated INTEGER);CREATE TABLE website_profiles(profile TEXT PRIMARY KEY);CREATE TABLE survey_responses(participant TEXT,completed INTEGER)");
 assert.equal(await store.earnFrom(),'2027-01-01','earning starts with the first live points program');
 const earn=load('lib/promotions/earn.ts'),dee='google-sub-dee';
-const order=(id,payment,handling,dayOf,amount,profile)=>{sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date,amount,trip_title) VALUES(?,?,?,?,?,?)").run(id,payment,handling,dayOf,amount,'Trip '+id);sqlite.prepare("INSERT INTO website_order_profiles VALUES(?,?,0,0)").run(id,profile);};
+const order=(id,payment,handling,dayOf,amount,profile,email='')=>{sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date,amount,trip_title,customer_email) VALUES(?,?,?,?,?,?,?)").run(id,payment,handling,dayOf,amount,'Trip '+id,email);sqlite.prepare("INSERT INTO website_order_profiles VALUES(?,?,0,0)").run(id,profile);};
 sqlite.prepare("INSERT INTO website_accounts VALUES(?,?,?,?,0)").run(dee,'profile-dee','dee@example.test','Dee');
 order('LA-261201-AAAAAAA1','paid','new','2026-12-01',150000,'profile-dee');
 order('LA-270105-AAAAAAA2','paid','confirmed','2027-01-05',200000,'profile-dee');
@@ -199,6 +221,9 @@ order('LA-270107-AFF00004','pending','new','2027-01-07',90000,'profile-gus');
 for(const [id,amount] of [['LA-270201-AFF00001',250000],['LA-270105-AFF00002',120000],['LA-270106-AFF00003',90000],['LA-270107-AFF00004',90000]])assert.equal(await aff.attributeOrder(applied.code,id,amount,'google-sub-gus'),true);
 assert.equal(await aff.attributeOrder(applied.code,'LA-270105-AFF00002',120000,'google-sub-gus'),false,'once per booking');
 assert.equal(await aff.attributeOrder(applied.code,'LA-OWN',120000,fay),false,'never on their own bookings');
+assert.equal(await aff.attributeOrder(applied.code,'LA-OWN',120000,'google-sub-fay-two',' Fay@Example.test '),false,'nor with their own email on another account');
+order('LA-270109-AFF00005','paid','new','2027-01-09',80000,'profile-fay-two','FAY@example.test');assert.equal(await aff.attributeOrder(applied.code,'LA-270109-AFF00005',80000,'google-sub-fay-two'),false,'nor a booking made with their email');
+sqlite.prepare("INSERT INTO website_accounts VALUES(?,?,?,?,0),(?,?,?,?,0)").run(fay,'profile-fay','fay@example.test','Fay','google-sub-fay-three','profile-fay','fay3@example.test','Fay');assert.equal(await aff.attributeOrder(applied.code,'LA-OWN3',120000,'google-sub-fay-three','fay3@example.test'),false,'nor from an account on their device profile');
 await aff.settleCommissions(day);
 const states=Object.fromEntries((await aff.commissionsOf(fay)).map(c=>[c.orderId,[c.state,c.commission]]));
 assert.deepEqual(states,{'LA-270201-AFF00001':['pending',25000],'LA-270105-AFF00002':['earned',12000],'LA-270106-AFF00003':['cancelled',9000],'LA-270107-AFF00004':['pending',9000]});
@@ -226,5 +251,163 @@ const got=await affRoute.GET(new Request('https://x.test/api/promotions/affiliat
 edit=false;assert.equal((await affRoute.POST(new Request('https://x.test',{method:'POST',body:JSON.stringify({action:'prepare'})}))).status,403);edit=true;
 view=false;assert.equal((await affRoute.GET(new Request('https://x.test/api/promotions/affiliates'))).status,403);view=true;
 assert.equal((await affRoute.POST(new Request('https://x.test',{method:'POST',body:JSON.stringify({action:'paid',id:po.id,reference:''})}))).status,400);
+// One account per booking. A booking added to other accounts by its number and email earns for the account whose device made it, and only for that one.
+const acct=(sub,profile,email)=>sqlite.prepare("INSERT INTO website_accounts VALUES(?,?,?,?,0)").run(sub,profile,email,sub),claim=(id,profile)=>sqlite.prepare("INSERT INTO website_order_profiles VALUES(?,?,1,0)").run(id,profile);
+const bal=store.pointsBalance,ledger=(reason,ref)=>sqlite.prepare("SELECT count(*) n FROM promo_ledger WHERE reason=? AND ref=?").get(reason,ref).n;
+const kit='google-sub-kit',lee='google-sub-lee',moe='google-sub-moe';
+acct(kit,'profile-kit','kit@example.test');acct(lee,'profile-lee','lee@example.test');acct(moe,'profile-moe','moe@example.test');
+order('LA-270104-OWN00001','paid','new','2027-01-04',70000,'profile-kit','kit@example.test');claim('LA-270104-OWN00001','profile-lee');claim('LA-270104-OWN00001','profile-moe');
+await earn.earnFor(lee,day);assert.equal(await bal(lee),0,'adding a booking does not take its points from the account that made it');
+await Promise.all([earn.earnFor(kit,day),earn.earnFor(moe,day),earn.earnFor(lee,day)]);
+assert.deepEqual([await bal(kit),await bal(lee),await bal(moe)],[7000,0,0]);
+// A booking no account made goes to the first account to ask, also when two ask at once.
+sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date,amount,trip_title,customer_email) VALUES(?,?,?,?,?,?,?)").run('LA-270104-CLM00002','paid','new','2027-01-04',30000,'Trip','guest@example.test');
+claim('LA-270104-CLM00002','profile-lee');claim('LA-270104-CLM00002','profile-moe');
+await Promise.all([earn.earnFor(lee,day),earn.earnFor(moe,day)]);await earn.earnFor(lee,day);await earn.earnFor(moe,day);
+assert.equal(await bal(lee)+await bal(moe),3000,'two accounts asking at once: one wins');assert.equal(ledger('trip','LA-270104-CLM00002'),1);
+// Two accounts on one device profile (after a transfer code) both show the trip and still earn once; mission progress follows the booking.
+await store.savePromotion(model.cleanPromotion({...base,id:'trip-mission',kind:'mission',name:'Travel',mission:{trigger:'trip',points:200,times:5,description:'Take a trip'}},staff),staff);
+const nan='google-sub-nan',oat='google-sub-oat';acct(nan,'profile-shared','nan@example.test');acct(oat,'profile-shared','oat@example.test');
+order('LA-270103-SHR00003','paid','new','2027-01-03',40000,'profile-shared','nan@example.test');
+await Promise.all([earn.earnFor(nan,day),earn.earnFor(oat,day)]);await earn.earnFor(oat,day);await earn.earnFor(nan,day);
+assert.equal(await bal(nan)+await bal(oat),4000+200);assert.equal(ledger('mission','trip-mission:LA-270103-SHR00003'),1);
+// A booking that earned before this rule stays with the account that has its points.
+order('LA-270102-OLD00004','paid','new','2027-01-02',50000,'profile-kit','kit@example.test');claim('LA-270102-OLD00004','profile-lee');
+await store.creditPoints(lee,5000,'trip','LA-270102-OLD00004','Trip');
+{const was=await bal(kit);await earn.earnFor(kit,day);await earn.earnFor(lee,day);
+ assert.equal(await bal(kit),was+200,'only the mission for the booking that is theirs');assert.equal(ledger('trip','LA-270102-OLD00004'),1);assert.equal(ledger('mission','trip-mission:LA-270102-OLD00004'),1);}
+// A mission never pays more than its times, also when runs race.
+{const racer='google-sub-racer',paid=await Promise.all(['a','b','c','d'].map(ref=>store.creditMission(racer,'trip-mission',ref,200,2,'Take a trip')));
+ assert.equal(paid.filter(Boolean).length,2);assert.equal(await bal(racer),400);assert.equal(await store.creditMission(racer,'trip-mission','a',200,5,'Take a trip'),false,'never twice for one reference');}
+// Refunds: a booking refunded in full earns nothing; points already given for it are taken back, once.
+sqlite.exec("CREATE TABLE booking_refunds (refund_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL, checked_at TEXT NOT NULL, checked_by TEXT NOT NULL)");
+const refund=(id,orderId,amount,status='succeeded')=>sqlite.prepare("INSERT OR REPLACE INTO booking_refunds VALUES(?,?,?,'thb',?,'','','test')").run(id,orderId,amount,status);
+const pat='google-sub-pat';acct(pat,'profile-pat','pat@example.test');
+order('LA-270103-RFD00005','paid','new','2027-01-03',60000,'profile-pat','pat@example.test');order('LA-270104-RFD00006','paid','new','2027-01-04',20000,'profile-pat','pat@example.test');
+refund('re_before001','LA-270104-RFD00006',20000);
+await earn.earnFor(pat,day);assert.equal(await bal(pat),6000+200,'a booking refunded in full earns no points and no mission');
+refund('re_part00001','LA-270103-RFD00005',25000);refund('re_rest00001','LA-270103-RFD00005',35000,'pending');
+await earn.earnFor(pat,day);assert.equal(await bal(pat),6200-2500,'a part refund takes back its share (25,000 of 60,000 paid = 2,500 of 6,000 points); one Stripe has not finished takes nothing');
+refund('re_rest00001','LA-270103-RFD00005',35000);
+p=await checkout.priceBooking(pat,line,{coupon:'',points:'max'},day);assert.equal(p.balance,200,'taken back before the balance is used at checkout');
+await earn.earnFor(pat,day);await earn.earnFor(pat,day);assert.equal(await bal(pat),200,'taken back once');
+assert.deepEqual((await store.pointsHistory(pat)).filter(r=>r.reason==='trip-refund').map(r=>[r.points,r.ref]).sort((a,b)=>a[0]-b[0]),[[-3500,'LA-270103-RFD00005@60000'],[-2500,'LA-270103-RFD00005@25000']],'the full refund takes the rest, never more than was earned');
+// Points spent before the refund leave the balance below zero, and nothing more can be spent.
+{const quin='google-sub-quin';acct(quin,'profile-quin','quin@example.test');order('LA-270103-RFD00007','paid','new','2027-01-03',10000,'profile-quin','quin@example.test');
+ await earn.earnFor(quin,day);await store.holdBooking(quin,'LA-270110-SPENT001',[{promotion:'points-jan',discount:1200,points:1200}]);await store.confirmBooking('LA-270110-SPENT001');
+ refund('re_spent0001','LA-270103-RFD00007',10000);await earn.earnFor(quin,day);assert.equal(await bal(quin),-1000);
+ p=await checkout.priceBooking(quin,line,{coupon:'',points:'max'},day);assert.equal(p.pointsUsed,0);assert.equal(p.total,300000);
+ await assert.rejects(store.holdBooking(quin,'LA-270110-SPENT002',[{promotion:'points-jan',discount:100,points:100}]),/enough points/);}
+// "Once per customer" follows the customer: another Google account with the same email, an account on the same device profile, or a booking made with that email.
+await store.savePromotion(model.cleanPromotion({...base,id:'first-time',kind:'coupon',name:'First booking',code:'FIRSTTIME',discount:{type:'amount',value:10000},limits:{perCustomer:1}},staff),staff);
+const ray='google-sub-ray',ray2='google-sub-ray-two',ray3='google-sub-ray-three',sam='google-sub-sam',first=[{promotion:'first-time',discount:10000,points:0}];
+acct(ray,'profile-ray','ray@example.test');acct(ray2,'profile-ray-two',' Ray@Example.TEST ');acct(ray3,'profile-ray','ray.other@example.test');acct(sam,'profile-sam','sam@example.test');
+await store.holdBooking(ray,'LA-270110-FST00001',first);await store.confirmBooking('LA-270110-FST00001');
+for(const who of [ray,ray2,ray3]){assert.equal((await store.usageOf('first-time',who)).mine,1,who);
+ p=await checkout.priceBooking(who,line,{coupon:'FIRSTTIME',points:''},day);assert.match(p.couponProblem,/already used/,who);assert.equal(p.couponDiscount,0);
+ await assert.rejects(store.holdBooking(who,'LA-270110-FST-'+who,first),/fully used/,who);}
+assert.deepEqual(await store.usageOf('first-time',sam),{mine:0,total:1,spent:10000},'someone else is not affected');
+p=await checkout.priceBooking(sam,line,{coupon:'FIRSTTIME',points:''},day);assert.equal(p.couponDiscount,10000);
+order('LA-270110-FST00002','pending','new','2027-02-01',90000,'profile-gone','SAM@example.test');await store.holdBooking('google-sub-gone','LA-270110-FST00002',first);
+assert.equal((await store.usageOf('first-time',sam)).mine,1,'a booking made with this email used it');await assert.rejects(store.holdBooking(sam,'LA-270110-FST00003',first),/fully used/);
+{await store.savePromotion(model.cleanPromotion({...base,id:'first-race',kind:'coupon',name:'Race',code:'FIRSTRACE',discount:{type:'amount',value:10000},limits:{perCustomer:1}},staff),staff);
+ const raced=(await Promise.allSettled([ray,ray2,ray3].map((who,n)=>store.holdBooking(who,'LA-270110-RACE000'+n,[{promotion:'first-race',discount:10000,points:0}])))).map(x=>x.status);
+ assert.deepEqual(raced.sort(),['fulfilled','rejected','rejected'],'three accounts of one customer racing: one use');}
+// Invites: never your own code from another account of yours, one welcome per customer, and only for someone who has not booked.
+const ivy='google-sub-ivy',ivy2='google-sub-ivy-two',ivy3='google-sub-ivy-three',tom='google-sub-tom',tom2='google-sub-tom-two',una='google-sub-una';
+acct(ivy,'profile-ivy','ivy@example.test');acct(ivy2,'profile-ivy-two','IVY@example.test');acct(ivy3,'profile-ivy','ivy3@example.test');acct(tom,'profile-tom','tom@example.test');acct(tom2,'profile-tom-two','Tom@Example.test');acct(una,'profile-una','una@example.test');
+const ivyCode=await store.referralCode(ivy),rewards=()=>sqlite.prepare("SELECT count(*) n FROM promo_ledger WHERE sub=? AND reason='referral-inviter'").get(ivy).n;
+assert.match((await store.acceptInvite(ivy2,ivyCode,false,day)).why,/own invite/,'same email');assert.match((await store.acceptInvite(ivy3,ivyCode,false,day)).why,/own invite/,'same device profile');
+assert.equal((await store.acceptInvite(tom,ivyCode,false,day)).ok,true);assert.match((await store.acceptInvite(tom2,cyCode,false,day)).why,/already used/);assert.equal(await bal(tom2),0,'no second welcome for the same email');
+order('LA-270301-UNA00001','paid','new','2027-03-01',50000,'profile-elsewhere','Una@example.test');assert.match((await store.acceptInvite(una,ivyCode,false,day)).why,/first time/,'a booking with this email counts as having booked');
+// The inviter earns nothing from their own booking: one made with their email, or from their device and then added to the friend's account.
+order('LA-270105-TOM00001','paid','new','2027-01-05',50000,'profile-tom','ivy@example.test');
+await earn.earnFor(tom,day);await earn.earnFor(ivy,day);assert.equal(rewards(),0,'booked with the email of the inviter');assert.deepEqual(await store.invitesOf(ivy),{joined:1,travelled:0});
+const vic='google-sub-vic';acct(vic,'profile-vic','vic@example.test');assert.equal((await store.acceptInvite(vic,ivyCode,false,day)).ok,true);
+order('LA-270105-VIC00001','paid','new','2027-01-05',50000,'profile-ivy','vic@example.test');claim('LA-270105-VIC00001','profile-vic');
+await earn.earnFor(vic,day);await earn.earnFor(ivy,day);await earn.earnFor(vic,day);assert.equal(rewards(),0,'booked from the device of the inviter');assert.equal(await bal(vic),300,'the friend keeps only the welcome points');
+// A friend's booking refunded in full does not count; their next real trip does, once.
+const xan='google-sub-xan';acct(xan,'profile-xan','xan@example.test');assert.equal((await store.acceptInvite(xan,ivyCode,false,day)).ok,true);
+order('LA-270105-XAN00001','paid','new','2027-01-05',50000,'profile-xan','xan@example.test');refund('re_xan000001','LA-270105-XAN00001',50000);
+await earn.earnFor(ivy,day);await earn.earnFor(xan,day);assert.equal(rewards(),0,'a refunded booking rewards nobody');
+order('LA-270106-XAN00002','paid','new','2027-01-06',50000,'profile-xan','xan@example.test');order('LA-270106-TOM00002','paid','new','2027-01-06',30000,'profile-tom','tom@example.test');
+await Promise.all([earn.earnFor(ivy,day),earn.earnFor(xan,day),earn.earnFor(tom,day)]);await earn.earnFor(ivy,day);
+assert.equal(rewards(),2,'one reward for each friend who really travelled');assert.deepEqual(await store.invitesOf(ivy),{joined:3,travelled:2});
+// One booking added to two invited accounts rewards the inviter once.
+const yan='google-sub-yan',zed='google-sub-zed';acct(yan,'profile-yan','yan@example.test');acct(zed,'profile-zed','zed@example.test');
+assert.equal((await store.acceptInvite(yan,ivyCode,false,day)).ok,true);assert.equal((await store.acceptInvite(zed,ivyCode,false,day)).ok,true);
+sqlite.prepare("INSERT INTO website_orders(id,payment,handling,travel_date,amount,trip_title,customer_email) VALUES(?,?,?,?,?,?,?)").run('LA-270107-TWO00001','paid','new','2027-01-07',20000,'Trip','other@example.test');
+claim('LA-270107-TWO00001','profile-yan');claim('LA-270107-TWO00001','profile-zed');
+await Promise.all([earn.earnFor(yan,day),earn.earnFor(zed,day),earn.earnFor(ivy,day)]);await earn.earnFor(ivy,day);await earn.earnFor(yan,day);await earn.earnFor(zed,day);
+assert.equal(rewards(),3,'one booking, one reward');assert.equal(await bal(yan)+await bal(zed),300+300+2000+200);
+// Part refunds: points come back in proportion (refunded / paid x earned, rounded down), added up over every refund of the booking.
+{const rae='google-sub-rae',A='LA-270103-PRT00001',B='LA-270104-PRT00002',C='LA-270105-PRT00003';acct(rae,'profile-rae','rae@example.test');
+ const took=(id)=>sqlite.prepare("SELECT coalesce(-sum(points),0) n,count(*) c FROM promo_ledger WHERE sub=? AND reason='trip-refund' AND (ref=? OR ref LIKE ?)").get(rae,id,id+'@%');
+ order(A,'paid','new','2027-01-03',100000,'profile-rae','rae@example.test');order(C,'paid','new','2027-01-05',30000,'profile-rae','rae@example.test');
+ await earn.earnFor(rae,day);assert.equal(ledger('trip',A),1);assert.deepEqual({...took(A)},{n:0,c:0},'no refund, nothing taken (10,000 points earned)');
+ refund('re_prt_a1',A,25000);refund('re_prt_a0',A,40000,'pending');refund('re_prt_c1',C,1);
+ await Promise.all([earn.earnFor(rae,day),store.reclaimRefunded(rae),checkout.priceBooking(rae,line,{coupon:'',points:''},day)]);await earn.earnFor(rae,day);
+ assert.deepEqual({...took(A)},{n:2500,c:1},'25,000 of 100,000 refunded takes 2,500 of 10,000, once however often it runs');
+ assert.deepEqual({...took(C)},{n:0,c:0},'a share under one point rounds down to nothing');
+ refund('re_prt_a2',A,33333);await earn.earnFor(rae,day);await earn.earnFor(rae,day);
+ assert.deepEqual({...took(A)},{n:5833,c:2},'58,333 refunded in all: 5,833 points in all, so 3,333 more');
+ refund('re_prt_a0',A,40000,'failed');await earn.earnFor(rae,day);assert.equal(took(A).n,5833,'a refund that did not succeed counts for nothing');
+ refund('re_prt_a3',A,41667);await earn.earnFor(rae,day);assert.deepEqual({...took(A)},{n:10000,c:3},'the full refund takes what is left');
+ refund('re_prt_a4',A,5000);await earn.earnFor(rae,day);assert.deepEqual({...took(A)},{n:10000,c:3},'never more than the booking earned');
+ // A booking part refunded before its points were given: the share comes off in the same visit.
+ order(B,'paid','new','2027-01-04',50000,'profile-rae','rae@example.test');refund('re_prt_b1',B,10000);const before=await bal(rae);
+ await earn.earnFor(rae,day);assert.equal(ledger('trip',B),1);assert.deepEqual({...took(B)},{n:1000,c:1});assert.equal((await bal(rae))-before>=4000,true);
+ // A row written before part refunds were followed (its reference is the booking alone) counts as already taken.
+ const old='google-sub-old',D='LA-270103-PRT00004';acct(old,'profile-old','old@example.test');order(D,'paid','new','2027-01-03',40000,'profile-old','old@example.test');await earn.earnFor(old,day);
+ sqlite.prepare("INSERT INTO promo_ledger(sub,points,reason,ref,note,created) VALUES(?,?,'trip-refund',?,'',0)").run(old,-4000,D);refund('re_prt_d1',D,40000);await earn.earnFor(old,day);
+ assert.equal(sqlite.prepare("SELECT count(*) n FROM promo_ledger WHERE sub=? AND reason='trip-refund'").get(old).n,1,'nothing is taken twice for a booking already taken back in full');}
+// Affiliates: someone who can only view the page sees names and amounts, never email or phone, in the list and in the CSV.
+{sqlite.prepare("UPDATE promo_affiliates SET data=json_set(data,'$.phone','0810000000') WHERE sub=?").run(fay);
+ const list=async()=>(await affRoute.GET(new Request('https://x.test/api/promotions/affiliates'))).body,file=async()=>(await affRoute.GET(new Request('https://x.test/api/promotions/affiliates?payout='+po.id))).text();
+ actor=staff;role='custom';view=true;edit=false;let seen=await list();
+ assert.deepEqual([seen.affiliates[0].name,seen.affiliates[0].email,seen.affiliates[0].phone,seen.contacts,seen.canEdit],['Fay Travels','','',false,false]);assert.equal(seen.affiliates[0].totals.paid,12000,'amounts stay');
+ assert.equal(/fay@example\.test|0810000000/.test(JSON.stringify(seen)),false);assert.match(await file(),/^Code,Name,Email,Phone,Bookings,Amount \(THB\)\n[A-Z2-9]{6},Fay Travels,,,1,120\.00\n$/);
+ edit=true;seen=await list();assert.deepEqual([seen.affiliates[0].email,seen.affiliates[0].phone,seen.contacts],['fay@example.test','0810000000',true],'editors are unchanged');assert.match(await file(),/,Fay Travels,fay@example\.test,0810000000,1,120\.00\n$/);
+ edit=false;role='admin';assert.equal((await list()).affiliates[0].email,'fay@example.test','an Admin is unchanged');role='custom';edit=true;}
+// Coupons need approval: one that someone who is not an Admin creates or materially changes cannot be used until an Admin approves it.
+{actor=staff;role='custom';view=true;edit=true;const send=b=>route.POST(req(b)),live=async c=>!!(await store.findCoupon(c,day)),state=async i=>(await store.getPromotion(i)).approval;
+ const flash={...base,kind:'coupon',name:'Flash',code:'FLASH27',discount:{type:'percent',value:15}};
+ let s=await send({action:'save',promotion:{...flash,approval:{state:'approved'}}});const fid=s.body.promotion.id;
+ assert.equal(s.status,200);assert.deepEqual([s.body.promotion.status,s.body.promotion.approval.state,s.body.promotion.approval.by,s.body.promotion.approval.required],['active','requested',staff,true],'saved as active, it waits for approval');
+ assert.equal(await live('FLASH27'),false);
+ let c=await checkout.priceBooking('',line,{coupon:'FLASH27',points:''},day);assert.equal(c.couponProblem,"That coupon code isn't valid now.",'the checkout answers as for an unknown code');assert.equal(c.couponDiscount,0);assert.equal(c.total,300000);
+ assert.equal((await send({action:'approve',id:fid})).status,403,'the author cannot approve it');
+ assert.equal((await send({action:'withdraw',id:fid})).status,200);assert.deepEqual(await state(fid),{state:'none',required:true});assert.equal(await live('FLASH27'),false,'withdrawing the request does not make it usable');
+ s=await send({action:'save',promotion:{...flash,name:'Flash again',code:'FLASH28'}});assert.equal(s.body.promotion.approval.state,'requested');assert.equal(await live('FLASH28'),false,'a second code is no way round');
+ s=await send({action:'save',promotion:{...(await store.getPromotion(fid)),note:'ready'}});assert.equal(s.body.promotion.approval.state,'requested','saving it again while it is active sends it for approval');
+ role='admin';actor='admin@example.test';assert.equal((await send({action:'approve',id:fid})).status,200);assert.equal(await live('FLASH27'),true,'approved: usable');
+ c=await checkout.priceBooking('',line,{coupon:'FLASH27',points:''},day);assert.equal(c.couponProblem,'');assert.equal(c.couponDiscount,45000);
+ role='custom';actor=staff;s=await send({action:'save',promotion:{...(await store.getPromotion(fid)),name:'Flash sale',note:'new wording',status:'paused'}});assert.equal(s.body.promotion.approval.state,'approved');
+ s=await send({action:'save',promotion:{...s.body.promotion,status:'active'}});assert.equal(s.body.promotion.approval.state,'approved');assert.equal(await live('FLASH27'),true,'name, note and pausing keep the approval');
+ for(const change of [{discount:{type:'percent',value:50}},{limits:{maxDiscount:99900}},{ends:'2027-03-31'},{code:'FLASH99'},{scope:{on:'trips'}},{showInRewards:true}]){
+  sqlite.prepare("UPDATE promo_promotions SET data=json_set(data,'$.approval',json('{\"state\":\"approved\",\"required\":true}')) WHERE id=?").run(fid);const now=await store.getPromotion(fid);
+  s=await send({action:'save',promotion:{...now,...change}});assert.equal(s.body.promotion.approval.state,'requested',Object.keys(change)[0]+' is a material change');assert.equal(await live(s.body.promotion.code),false);
+  sqlite.prepare("UPDATE promo_promotions SET code=?,data=? WHERE id=?").run(now.code,JSON.stringify(now),fid);}
+ // A draft does not ask anyone yet; making it active does.
+ s=await send({action:'save',promotion:{...flash,name:'Later',code:'LATER27',status:'draft'}});assert.deepEqual(s.body.promotion.approval,{state:'none',required:true});
+ s=await send({action:'save',promotion:{...s.body.promotion,status:'active'}});assert.equal(s.body.promotion.approval.state,'requested');assert.equal(await live('LATER27'),false);
+ // An Admin's own coupon is usable at once.
+ role='admin';actor='admin@example.test';s=await send({action:'save',promotion:{...flash,name:'From the Admin',code:'ADMIN27'}});assert.deepEqual([s.body.promotion.approval.state,s.body.promotion.approval.by],['approved','admin@example.test']);assert.equal(await live('ADMIN27'),true);
+ // An Admin saving one that waits or was declined does not decide it by accident.
+ s=await send({action:'save',promotion:{...(await store.getPromotion(s.body.promotion.id)),name:'From the Admin 2'}});assert.equal(s.body.promotion.approval.state,'approved');
+ const later=(await store.listPromotions()).find(x=>x.code==='LATER27');s=await send({action:'save',promotion:{...later,name:'Later, seen'}});assert.equal(s.body.promotion.approval.state,'requested');
+ // Coupons stored before the rule carry no mark and keep working, until their terms change.
+ role='custom';actor=staff;await store.savePromotion(model.cleanPromotion({...base,id:'legacy-live',kind:'coupon',name:'Old code',code:'OLDCODE',discount:{type:'amount',value:5000}},staff),staff);
+ await store.savePromotion(model.cleanPromotion({...base,id:'legacy-draft',kind:'coupon',name:'Old draft',code:'OLDDRAFT',status:'draft',discount:{type:'amount',value:5000}},staff),staff);
+ assert.equal(await live('OLDCODE'),true,'no retroactive shutdown');
+ s=await send({action:'save',promotion:{...(await store.getPromotion('legacy-live')),name:'Old code, renamed',status:'paused'}});assert.deepEqual(s.body.promotion.approval,{state:'none'});
+ s=await send({action:'save',promotion:{...s.body.promotion,status:'active'}});assert.equal(await live('OLDCODE'),true,'renaming or pausing an old coupon keeps it usable');
+ s=await send({action:'request',id:'legacy-live'});s=await send({action:'withdraw',id:'legacy-live'});assert.equal(await live('OLDCODE'),true,'as before, asking and withdrawing leaves it as it was');
+ s=await send({action:'save',promotion:{...(await store.getPromotion('legacy-live')),discount:{type:'amount',value:500000}}});assert.equal(s.body.promotion.approval.state,'requested');assert.equal(await live('OLDCODE'),false,'changing its discount needs approval');
+ s=await send({action:'save',promotion:{...(await store.getPromotion('legacy-draft')),status:'active'}});assert.equal(s.body.promotion.approval.state,'requested');assert.equal(await live('OLDDRAFT'),false,'an old draft was never live, so going live needs approval');
+ // The other kinds keep optional approval.
+ s=await send({action:'save',promotion:{...base,kind:'mission',name:'Sign up',mission:{trigger:'signup',points:50,times:1,description:'Join'}}});assert.deepEqual(s.body.promotion.approval,{state:'none'});
+ assert.equal((await store.livePromotions('mission',day)).some(m=>m.id===s.body.promotion.id),true);
+ assert.equal(model.needsApproval({kind:'coupon',approval:{state:'none',required:true}}),true);assert.equal(model.needsApproval({kind:'coupon',approval:{state:'none'}}),false);assert.equal(model.needsApproval({kind:'coupon',approval:{state:'approved',required:true}}),false);}
 console.log('promotions: ok');
 })().catch(e=>{console.error(e);process.exit(1);});

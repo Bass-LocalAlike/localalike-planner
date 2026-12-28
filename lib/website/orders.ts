@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
-import { ContentError, type Quote } from "./model";
+import { ContentError, type ChildDetail, type Quote } from "./model";
 import { confirmBooking, releaseBooking } from "../promotions/store";
 import { ensureAttributionColumn, readAttribution, storeAttribution, type Attribution } from "../performance/attribution";
 
@@ -12,10 +12,14 @@ export const PAYMENT_STATES = ["pending", "paid", "failed", "expired", "review",
 export const HANDLING_STATES = ["new", "contacted", "confirmed", "cancelled"] as const;
 export type PaymentState = (typeof PAYMENT_STATES)[number];
 export type HandlingState = (typeof HANDLING_STATES)[number];
-export type Order = { id: string; createdAt: string; updatedAt: string; payment: PaymentState; handling: HandlingState; tripSlug: string; tripTitle: string; optionLabel: string; travelDate: string; quantity: number; unitAmount: number; amount: number; currency: string; customerName: string; customerEmail: string; customerPhone: string; customerNote: string; stripeSession: string; stripePaymentIntent: string; paidAt: string; staffNote: string; handledBy: string; revision: number; attribution: Attribution | null };
-type Row = { id: string; created_at: string; updated_at: string; payment: string; handling: string; trip_slug: string; trip_title: string; option_label: string; travel_date: string; quantity: number; unit_amount: number; amount: number; currency: string; customer_name: string; customer_email: string; customer_phone: string; customer_note: string; stripe_session: string; stripe_payment_intent: string; paid_at: string; staff_note: string; handled_by: string; revision: number; attribution: string };
-const COLUMNS = "id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session,stripe_payment_intent,paid_at,staff_note,handled_by,revision,attribution";
-const toOrder = (row: Row): Order => ({ id: row.id, createdAt: row.created_at, updatedAt: row.updated_at, payment: row.payment as PaymentState, handling: row.handling as HandlingState, tripSlug: row.trip_slug, tripTitle: row.trip_title, optionLabel: row.option_label, travelDate: row.travel_date, quantity: row.quantity, unitAmount: row.unit_amount, amount: row.amount, currency: row.currency, customerName: row.customer_name, customerEmail: row.customer_email, customerPhone: row.customer_phone, customerNote: row.customer_note, stripeSession: row.stripe_session, stripePaymentIntent: row.stripe_payment_intent, paidAt: row.paid_at, staffNote: row.staff_note, handledBy: row.handled_by, revision: row.revision, attribution: readAttribution(row.attribution) });
+export type Order = { id: string; createdAt: string; updatedAt: string; payment: PaymentState; handling: HandlingState; tripSlug: string; tripTitle: string; optionLabel: string; travelDate: string; quantity: number; unitAmount: number; amount: number; currency: string; customerName: string; customerEmail: string; customerPhone: string; customerNote: string; stripeSession: string; stripePaymentIntent: string; paidAt: string; staffNote: string; handledBy: string; revision: number; attribution: Attribution | null; children: ChildDetail[] };
+type Row = { id: string; created_at: string; updated_at: string; payment: string; handling: string; trip_slug: string; trip_title: string; option_label: string; travel_date: string; quantity: number; unit_amount: number; amount: number; currency: string; customer_name: string; customer_email: string; customer_phone: string; customer_note: string; stripe_session: string; stripe_payment_intent: string; paid_at: string; staff_note: string; handled_by: string; revision: number; attribution: string; children: string };
+const COLUMNS = "id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session,stripe_payment_intent,paid_at,staff_note,handled_by,revision,attribution,children";
+function readChildren(stored: string | null | undefined): ChildDetail[] {
+  if (!stored) return [];
+  try { const list = JSON.parse(stored) as unknown; return Array.isArray(list) ? list.filter((c): c is ChildDetail => !!c && typeof c.type === "string" && typeof c.born === "string" && typeof c.age === "number") : []; } catch { return []; }
+}
+const toOrder = (row: Row): Order => ({ id: row.id, createdAt: row.created_at, updatedAt: row.updated_at, payment: row.payment as PaymentState, handling: row.handling as HandlingState, tripSlug: row.trip_slug, tripTitle: row.trip_title, optionLabel: row.option_label, travelDate: row.travel_date, quantity: row.quantity, unitAmount: row.unit_amount, amount: row.amount, currency: row.currency, customerName: row.customer_name, customerEmail: row.customer_email, customerPhone: row.customer_phone, customerNote: row.customer_note, stripeSession: row.stripe_session, stripePaymentIntent: row.stripe_payment_intent, paidAt: row.paid_at, staffNote: row.staff_note, handledBy: row.handled_by, revision: row.revision, attribution: readAttribution(row.attribution), children: readChildren(row.children) });
 
 let ready: Promise<void> | null = null;
 export async function database() {
@@ -28,6 +32,11 @@ export async function database() {
     await db.prepare("CREATE TABLE IF NOT EXISTS website_pay_devices (session TEXT PRIMARY KEY,order_id TEXT NOT NULL,profile TEXT NOT NULL,created INTEGER NOT NULL)").run();
     // The campaign the booking was made from (lib/performance/attribution.ts). Added to tables made before it existed.
     await ensureAttributionColumn(db, "website_orders");
+    // The children on a booking by traveller type: date of birth and age on the travel day. Added to tables made before it existed.
+    if (!(await db.prepare("PRAGMA table_info(website_orders)").all<{ name: string }>()).results.some((column) => column.name === "children")) {
+      try { await db.prepare("ALTER TABLE website_orders ADD COLUMN children TEXT NOT NULL DEFAULT ''").run(); }
+      catch (error) { if (!/duplicate column/i.test(error instanceof Error ? error.message : String(error))) throw error; }
+    }
   })().catch((error) => { ready = null; throw error; });
   await ready;
   return db;
@@ -92,6 +101,10 @@ export async function createOrder(id: string, trip: { slug: string; title: strin
   const stored = await db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${held}) + ? <= ?`).bind(...values, trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax).run();
   if (!stored.meta.changes) throw new SeatsFull();
 }
+/** Keeps the children's dates of birth and ages with the booking, for the guide and the insurer. */
+export async function setChildren(id: string, children: ChildDetail[]) {
+  if (children.length) await (await database()).prepare("UPDATE website_orders SET children=? WHERE id=?").bind(JSON.stringify(children), id).run();
+}
 export async function attachSession(id: string, session: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET stripe_session=?,updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(session, new Date().toISOString(), id).run();
@@ -121,7 +134,7 @@ export async function cancelUnpaid(id: string, by = "Customer") {
   return !!result.meta.changes;
 }
 
-export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string } };
+export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string }; mode?: "test" | "live"; siteMode?: string };
 /** Remembers which device a payment page was opened for. It gives that device nothing until Stripe reports the payment. */
 export async function rememberPayer(session: string, orderId: string, profile: string) {
   const db = await database(), now = Date.now();
@@ -146,6 +159,12 @@ async function openForPayer(orderId: string, session: string) {
 export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentState | "unknown"> {
   const db = await database(), row = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(event.orderId).first<Row>();
   if (!row) return "unknown";
+  // Test and live never mix. A booking belongs to the mode of the payment page opened for it (cs_test_ or cs_live_);
+  // one that has no page yet belongs to the mode the website is switched to. A notice from the other mode changes nothing.
+  if (event.mode) {
+    const made = /^cs_(test|live)_/.exec(row.stripe_session)?.[1] || (event.siteMode === "test" || event.siteMode === "live" ? event.siteMode : "");
+    if (made !== event.mode) return "unknown";
+  }
   if (row.payment === "paid" || row.payment === "review") { // never downgrade a settled order
     // Stripe sends the event again when the first try stopped halfway: finish opening the booking for its payer.
     if (event.outcome === "paid" && row.stripe_session === event.session) await openForPayer(row.id, event.session);
