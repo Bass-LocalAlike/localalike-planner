@@ -1,4 +1,5 @@
 'use client';
+import Dashboard from './dashboard';
 import {AnnualBriefs} from './annual';
 import {withinPlan} from '@/lib/marketing-direction/model';
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
@@ -13,8 +14,8 @@ type Caps={view:boolean;edit:boolean;approve:boolean;kpi:boolean;budget:boolean;
 type Meta={counting:string;priorities:[string,string,string][];audiences:[string,string][];pillars:string[];questions:readonly (readonly [string,string])[];milestoneTypes:string[];audienceCategories:string[];brands:string[];colors:string[]};
 type Payload={can:Caps;settings:Settings;links:Link[];records:DirectionRecord[];meta:Meta};
 type Studio={content:ContentItem[];projects:ProjectItem[]}|{error:string};
-const TABS=['Overview','Strategy','Audience','Content Pillars','Content Ideas','Roadmap','Performance'] as const;type Tab=typeof TABS[number];
-const NEW:Record<Tab,[string,Kind]|null>={Overview:['New Direction','direction'],Strategy:['New Strategy','direction'],Audience:['New Audience','audience'],'Content Pillars':['New Pillar','pillar'],'Content Ideas':null,Roadmap:['New Milestone','milestone'],Performance:['New Review','review']};
+const TABS=['Dashboard','Overview','Strategy','Audience','Content Pillars','Content Ideas','Roadmap','Performance'] as const;type Tab=typeof TABS[number];
+const NEW:Record<Tab,[string,Kind]|null>={Dashboard:null,Overview:['New Direction','direction'],Strategy:['New Strategy','direction'],Audience:['New Audience','audience'],'Content Pillars':['New Pillar','pillar'],'Content Ideas':null,Roadmap:['New Milestone','milestone'],Performance:['New Review','review']};
 const PREFS='md-prefs-v1';
 const QUARTERS=['All','Q1','Q2','Q3','Q4'] as const;
 const day=(d:string)=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
@@ -31,7 +32,9 @@ function studioItems(data:Dataset):{content:ContentItem[];projects:ProjectItem[]
 
 export default function MarketingDirection(){
  const [tab,setTab]=useState<Tab>(()=>{if(typeof window==='undefined')return 'Overview';const t=new URLSearchParams(location.search).get('tab');return (TABS as readonly string[]).includes(t||'')?t as Tab:'Overview';});
- const [prefs,setPrefs]=useState<{year:number;quarter:string;brand:string}>(()=>{const base={year:new Date().getFullYear(),quarter:'All',brand:'All brands'};if(typeof window==='undefined')return base;try{return {...base,...JSON.parse(localStorage.getItem(PREFS)||'{}')};}catch{return base;}});
+ const [prefs,setPrefs]=useState<{year:number;quarter:string;brand:string}>(()=>{const base={year:new Date().getFullYear(),quarter:'All',brand:'All brands'};if(typeof window==='undefined')return base;let saved=base;try{saved={...base,...JSON.parse(localStorage.getItem(PREFS)||'{}')};}catch{}
+ const year=new URLSearchParams(location.search).get('year');
+ return year&&/^20[0-9]{2}$/.test(year)?{...saved,year:Number(year)}:saved;});
  const [data,setData]=useState<Payload|null>(null),[error,setError]=useState(''),[studio,setStudio]=useState<Studio|null>(null),[q,setQ]=useState(''),[toast,setToast]=useState('');
  const [open,setOpen]=useState<{kind:Kind;record?:DirectionRecord;seed?:Record<string,unknown>}|null>(null),[cell,setCell]=useState<{audience:string;pillar:string}|null>(null);
  const load=useCallback(async()=>{try{const r=await fetch('/api/marketing-direction',{cache:'no-store'});const j=await r.json() as Payload&{error?:string};if(!r.ok)throw new Error(j.error||'Unavailable.');setData(j);setError('');}catch(e){setError(e instanceof Error?e.message:'Unavailable.');}},[]);
@@ -39,7 +42,7 @@ export default function MarketingDirection(){
  // Studio is read once, only after this workspace opens; nothing here calls Meta or the sheets again on each click.
  useEffect(()=>{void fetch('/api/studio',{cache:'no-store'}).then(async r=>{const j=await r.json() as Dataset&{error?:string};if(!r.ok)throw new Error(j.error||'Studio is unavailable.');setStudio(studioItems(j as Dataset));}).catch(e=>setStudio({error:e instanceof Error?e.message:'Studio is unavailable.'}));},[]);
  useEffect(()=>{localStorage.setItem(PREFS,JSON.stringify(prefs));},[prefs]);
- useEffect(()=>{const u=new URL(location.href);u.searchParams.set('tab',tab);history.replaceState(null,'',u);},[tab]);
+ useEffect(()=>{const u=new URL(location.href);u.searchParams.set('tab',tab);u.searchParams.set('year',String(prefs.year));history.replaceState(null,'',u);},[tab,prefs.year]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3500);return ()=>clearTimeout(t);},[toast]);
  const [from,to]=periodOf(prefs.year,prefs.quarter);
  const brandOk=useCallback((b:string)=>prefs.brand==='All brands'||!b||b===prefs.brand,[prefs.brand]);
@@ -55,7 +58,7 @@ export default function MarketingDirection(){
  const visible=scoped.filter(d=>matchBrief(d.data));
  function matchBrief(d:Direction){return !q||[d.name,d.objective,d.description].join(' ').toLowerCase().includes(q.toLowerCase());}
  const defaults={start:from,end:to,brand:prefs.brand==='All brands'?'':prefs.brand};
- const years=Array.from(new Set([prefs.year,...[-1,0,1,2].map(n=>new Date().getFullYear()+n),...of<Direction>('direction').flatMap(r=>[r.data.start,r.data.end].filter(Boolean).map(v=>Number(v.slice(0,4))))])).sort((a,b)=>a-b);
+ const years=Array.from(new Set([prefs.year,...Array.from({length:Math.max(0,new Date().getFullYear()-2025)},(_,i)=>2026+i),...[-1,0,1,2].map(n=>new Date().getFullYear()+n),...of<Direction>('direction').flatMap(r=>[r.data.start,r.data.end].filter(Boolean).map(v=>Number(v.slice(0,4))))])).sort((a,b)=>a-b);
  const go=(a:Alert)=>{setTab(a.target.tab as Tab);const r=data?.records.find(x=>x.id===a.target.id);if(r)setOpen({kind:r.kind,record:r});};
  const action=NEW[tab],can=data?.can;
  const match=(s:string)=>!q||s.toLowerCase().includes(q.toLowerCase());
@@ -63,18 +66,20 @@ export default function MarketingDirection(){
   <header className="md-head">
    <div className="md-filters">
     <select aria-label="Year" value={prefs.year} onChange={e=>setPrefs(p=>({...p,year:Number(e.target.value)}))}>{years.map(y=><option key={y}>{y}</option>)}</select>
-    <select aria-label="Quarter" value={prefs.quarter} onChange={e=>setPrefs(p=>({...p,quarter:e.target.value}))}>{QUARTERS.map(x=><option key={x} value={x}>{x==='All'?'Full year':x}</option>)}</select>
-    <select aria-label="Brand" value={prefs.brand} onChange={e=>setPrefs(p=>({...p,brand:e.target.value}))}><option>All brands</option>{data?.meta.brands.map(b=><option key={b}>{b}</option>)}</select>
+    {tab!=='Dashboard'&&<><select aria-label="Quarter"  value={prefs.quarter} onChange={e=>setPrefs(p=>({...p,quarter:e.target.value}))}>{QUARTERS.map(x=><option key={x} value={x}>{x==='All'?'Full year':x}</option>)}</select>
+    <select aria-label="Brand" value={prefs.brand} onChange={e=>setPrefs(p=>({...p,brand:e.target.value}))}><option>All brands</option>{data?.meta.brands.map(b=><option key={b}>{b}</option>)}</select></>}
    </div>
-   <nav className="md-tabs" aria-label="Marketing Direction">{TABS.map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-   <div className="md-tools">
+   <nav className="md-tabs" aria-label="Marketing Direction">{TABS.filter(t=>t!=='Dashboard'||can?.owner).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+   {tab!=='Dashboard'&&<div className="md-tools">
     <label className="md-search"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search…" aria-label="Search"/></label>
     {action&&can?.edit&&<button type="button" className="md-btn is-primary" onClick={()=>setOpen({kind:action[1],seed:action[1]==='direction'?defaults:undefined})}><Plus size={16}/>{action[0]}</button>}
-   </div>
+   </div>}
   </header>
   {error&&<p className="md-error" role="alert">{error}</p>}
   {!data&&!error&&<p className="md-muted">Loading…</p>}
   {data&&<>
+   {tab==='Dashboard'&&(can?.owner?<Dashboard key={prefs.year} year={prefs.year}/>:<p>This dashboard requires owner access.</p>)}
+   {tab==='Strategy'&&can?.owner&&<button className="md-btn" onClick={()=>setTab('Dashboard')}>Open {prefs.year} dashboard</button>}
    {(tab==='Strategy'||tab==='Overview')&&<AnnualBriefs rows={tab==='Strategy'?visible:visible.filter(r=>r.status==='active')}/> }
   {tab==='Overview'&&<Overview directions={directions} pillars={pillars} dist={dist} alerts={alerts} projects={projects} milestones={of<Milestone>('milestone')} from={from} to={to} can={data.can} studioError={studio&&'error' in studio?studio.error:''} onAlert={go} onOpen={r=>setOpen({kind:r.kind,record:r})} onTab={setTab}/>}
    {tab==='Strategy'&&<Strategy list={visible} meta={data.meta} can={data.can} existing={scoped.map(d=>d.data.priority)} onOpen={(r,seed)=>setOpen({kind:'direction',record:r,seed:{...defaults,...seed}})}/>}

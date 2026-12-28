@@ -72,3 +72,10 @@ const {withinPlan}=load('lib/marketing-direction/model.ts');
 for(const [start,end,expected] of [['2026-01-01','2026-12-31',false],['2026-12-31','2027-01-01',true],['2027-04-01','',false],['','',true]]) {
  assert.equal(withinPlan({start,end},'2027-01-01','2027-03-31'),expected);
 }
+
+const {validBoard}=load('lib/marketing-direction/dashboard.ts');
+const fixture={year:2026,title:'Test',subtitle:'',status:'Draft',metrics:[],sections:[{name:'Revenue',intro:'',blocks:[],pages:[1]}],pages:[{title:'Source',text:''}]};
+assert.ok(validBoard(fixture,2026));
+assert.equal(validBoard(fixture,2027),null);
+assert.equal(validBoard({...fixture,pages:[]},2026),null);
+assert.equal(validBoard({...fixture,source:'https://drive.google.com.example.org'},2026),null);

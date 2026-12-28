@@ -1963,3 +1963,7 @@ Reseller access → Manage loads group programs on demand. Saving a row uses the
 ## Annual Marketing Direction · 28 December 2026
 
 Source 8c7d07df, Worker 790e38e0-13bf-4860-82e0-23324857c0a1 verified at 100%. Previous b9f446f2-0a87-4027-beb1-fa0a41af700b. Same bindings and runtime. Strategy now scopes by period and renders visual description sections. See docs/MARKETING-DIRECTION.md. No migration.
+
+### Annual Marketing Direction dashboards
+
+Owner-only Dashboard uses year-specific, versioned snapshots. Import a matching annual JSON file or edit sections and images in place. Review source discrepancies before using targets. Changes to the original documents require a fresh import. Reload each year and verify figures and source imagery after saving. Roll back the web Worker to 4257beeb-41ac-4af7-8f3d-1154e98785b9 if needed. Leave dashboard revisions intact.

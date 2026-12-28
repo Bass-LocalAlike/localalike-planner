@@ -59,3 +59,7 @@ Use one description line per section, with spaces around separators. Examples:
     Source | https://docs.google.com/presentation/d/example/edit
 
 Source links open separately under Drive permissions. No file is published or copied by the viewer.
+
+### Annual Marketing Direction dashboards
+
+Owner-only Dashboard uses year-specific, versioned snapshots. Import a matching annual JSON file or edit sections and images in place. Review source discrepancies before using targets. Changes to the original documents require a fresh import. Reload each year and verify figures and source imagery after saving. Roll back the web Worker to 4257beeb-41ac-4af7-8f3d-1154e98785b9 if needed. Leave dashboard revisions intact.
