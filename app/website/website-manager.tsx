@@ -21,6 +21,8 @@ import {WebsiteSource} from "./source";
 import { shortDate } from "./website-bookings";
 import { TripOperations, TripTypeReview } from "./trip-departures";
 import "./website.css";
+// The same names the website reads as a child type when nobody has chosen (lib/website/model.ts isChildRate).
+const CHILD_NAME = /child|kid|infant|baby|toddler|teen|junior|youth|เด็ก|ทารก|เยาวชน/i;
 
 type Tab = DocKind;
 /** Each part of the website is its own menu item; they share this one page. */
@@ -226,8 +228,10 @@ export function TripForm({ value, isNew, onChange, canPublish, panel }: { panel?
         <summary>Group minimum and prices by traveller type</summary>
         <div className="wm-fields">
           <Field label="Minimum travellers per departure" hint="Above 1, the website collects interest first. Nobody pays until the group forms."><Input type="number" min={1} max={500} value={value.minimum ?? 1} onChange={(event) => set("minimum", Math.max(1, Math.round(Number(event.target.value) || 1)))}/></Field>
-          <Rows label="Prices by traveller type" items={value.rates ?? []} onChange={(items) => set("rates", items)} make={() => ({ label: "", price: 0 })} addLabel="Add traveller type" render={(rate, update) => <><Input aria-label="Traveller type" placeholder="Adult" value={rate.label} onChange={(event) => update({ ...rate, label: event.target.value })}/><Input aria-label="Baht per traveller" type="number" min={0} className="wm-narrow" value={rate.price} onChange={(event) => update({ ...rate, price: Number(event.target.value) || 0 })}/></>}/>
-          <p className="wm-hint wide">When traveller types are filled in, they replace the option prices for every date.</p>
+          <Rows label="Prices by traveller type" items={value.rates ?? []} onChange={(items) => set("rates", items)} make={(): { label: string; price: number; child?: boolean } => ({ label: "", price: 0 })} addLabel="Add traveller type" render={(rate, update) => <><Input aria-label="Traveller type" placeholder="Adult" value={rate.label} onChange={(event) => update({ ...rate, label: event.target.value })}/><Input aria-label="Baht per traveller" type="number" min={0} className="wm-narrow" value={rate.price} onChange={(event) => update({ ...rate, price: Number(event.target.value) || 0 })}/><select aria-label="Adult or child" value={(rate.child ?? CHILD_NAME.test(rate.label)) ? "child" : "adult"} onChange={(event) => update({ ...rate, child: event.target.value === "child" })}><option value="adult">Adult</option><option value="child">Child</option></select></>}/>
+          <Field label="A traveller is a child until this age" hint="Counted on the travel date. 18 means a child is under 18."><Input type="number" min={1} max={25} value={value.childUnder ?? 18} onChange={(event) => set("childUnder", Math.min(25, Math.max(1, Math.round(Number(event.target.value) || 18))))}/></Field>
+          <Field label="Adults needed on each booking" hint="0 lets children be booked without an adult."><Input type="number" min={0} max={20} value={value.minAdults ?? 1} onChange={(event) => { const n = Math.round(Number(event.target.value)); set("minAdults", Number.isFinite(n) ? Math.min(20, Math.max(0, n)) : 1); }}/></Field>
+          <p className="wm-hint wide">When traveller types are filled in, they replace the option prices for every date. The website asks for each child’s date of birth and age before payment.</p>
         </div>
       </details>
     </Group>

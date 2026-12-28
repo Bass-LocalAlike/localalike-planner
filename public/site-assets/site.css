@@ -1005,6 +1005,33 @@ html {
   height: 1px;
   overflow: hidden;
 }
+.book-children {
+  display: grid;
+  gap: 12px;
+}
+.book-children[hidden] {
+  display: none;
+}
+.book-child {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.book-child legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink, #1a1a1a);
+}
+.book-born > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
 .book-total {
   display: flex;
   justify-content: space-between;
