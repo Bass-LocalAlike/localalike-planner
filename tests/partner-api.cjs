@@ -21,6 +21,7 @@ const TRIPS = [
 ];
 const stubs = {
   "server-only": {}, "cloudflare:workers": { env: { DB: db } },
+  [path.resolve("lib/cache-version.ts")]: { changed: async () => {}, versionOf: async () => null },
   [path.resolve("lib/secure-value.ts")]: { encryptValue: async (v) => "sealed:" + v, decryptValue: async (v) => v.slice(7) },
   [path.resolve("lib/website/store.ts")]: { publicSite: async () => ({ site: { trips: TRIPS, settings: { contact: { email: "hello@example.test", phone: "", address: "" } } }, live: true }), readDocs: async () => [] },
 };
