@@ -1,5 +1,15 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Audit log · 29 December 2026
+
+Not released yet. `/audit-log` (Settings in the menu, site Admins only) lists every change signed-in staff and outside collaborators make in the back office: when, who, department at that moment, category, what was done, the record, the names of the fields sent, and whether it worked. Refused attempts are in it. The histories kept by each area stay as they are.
+
+- **One hook:** `cloudflare/web-worker.ts` is now the web Worker's `main`. It passes every request to OpenNext's worker, returns that answer untouched, and writes the entry afterwards with `waitUntil` (`lib/audit/watch.ts`). A failure only reaches the console as `audit-log-failed`. A new API route is recorded without doing anything.
+- **When you add a route that writes:** give it a category and a name in `lib/audit/routes.ts`; `node tests/audit-log.cjs` fails until you do. The same file lists what is left out: reads sent as POST, the inbox, presence and typing autosaves (one entry per ten minutes).
+- **What is kept:** an allow-list in `lib/audit/event.ts`. Action name, record ID, field names, and a record's title only on routes marked `title`. Never a value, and never a title where it could be a customer's.
+- **Not covered:** the public website, partners, Stripe notices, sign-in itself and the schedulers. Files sent straight to storage are recorded when the upload is completed.
+- **Storage:** D1 table `audit_log`, made on first use, only ever added to. Nothing deletes old entries.
+- **Rolling back:** the previous Worker version has the old entry, so a normal version rollback is enough. To keep a release but switch the log off, set `main` back to `../.open-next/worker.js`. The table stays, unused.
 ## Nameservers are at Cloudflare · 28 December 2026
 
 - **Nameservers (owner):** `amber.ns.cloudflare.com` and `dax.ns.cloudflare.com` at the registry (`connect1.squarespacedns.com` and `connect2.squarespacedns.com` before). DNSSEC is on with Cloudflare's key (tag 2371), so a move back must first remove that DS record at the registrar.
