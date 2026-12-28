@@ -6,14 +6,14 @@ The working record for the product, cost, pricing, quotation and project costing
 
 | Stage | State | Evidence |
 |---|---|---|
-| 0 Audit and recovery | Done, one check open | Read-only production backup of 14 tables restored exactly in isolation. Comments in the FIT and DMC sheets are not checked yet |
+| 0 Audit and recovery | Done | Read-only production backup of 14 tables restored exactly in isolation. The three sheets hold no comments |
 | 1 Database | Built and tested | `lib/pricing/store.ts`, additive `pp_*` tables only |
-| 2 to 13 Library, templates, products, editor, engine, matrix, simulator, quotations, projects, finance terms, approvals | Built, engine and server tested | `tests/pricing.cjs`, `tests/pricing-journeys.cjs`. **Not yet checked in a browser** |
-| 14 Reports | Built, calculations tested | Linked blocks inside Marketing Direction are still to do |
-| 15 Interface | Built | **Not yet checked in a browser** |
+| 2 to 13 Library, templates, products, editor, engine, matrix, simulator, quotations, projects, finance terms, approvals | Built, tested and used in a browser | `tests/pricing.cjs`, `tests/pricing-journeys.cjs`, and the browser checks below |
+| 14 Reports | Built and tested | Every figure opens its meaning, calculation, inputs and records. Three linked blocks show live figures inside Marketing Direction |
+| 15 Interface | Built and checked | Saved views, bulk editing, column choice. Light, dark, 375, 768 and 1,568 pixels wide |
 | 16 Data quality | Built and tested | Issues appear and clear when the record is fixed |
 | 17 Migration | Rehearsed twice in isolation | See Reconciliation. **Not run in production** |
-| 18 QA | Automated part done for Tests A to H and L | Browser part, Test J by role in the live app and Test K are still to do |
+| 18 QA | Tests A to I and L done on invented data | Test J by role in the live app and Test K are still to do |
 | 19 Production | Not started | |
 
 ## Decisions
@@ -67,14 +67,31 @@ Known problems in the sheets are imported as issues, not corrected: broken margi
 
 `node tests/pricing.cjs` (23 checks) and `node tests/pricing-journeys.cjs` (10 checks) run in `npm run check`. With 1,196 synthetic records, one full price table takes about 4 ms and every data check about 0.7 seconds.
 
+### Browser checks (28 December 2026, Chrome, invented data)
+
+| Check | Result |
+|---|---|
+| Change travellers in a quotation | Price, profit, margin and the customer copy change at once |
+| Close with a change | Asks first. Discard puts the saved value back |
+| Save, then reload | The saved value is there |
+| Two people save the same quotation | The second save is refused and what they typed stays |
+| Connection lost while saving | A message, nothing lost, and the next save works |
+| Leave the cost editor without saving | The change is offered again on return |
+| Change a rate in a variant | Before and after for all 11 group sizes, then two price lists wait for approval. The old prices stay in use |
+| Approve a new library rate | Leaves the waiting list |
+| Change one detail on two costs | Both saved |
+| Compare two options and save | Listed in the Simulator |
+
+Not checked: Safari, Firefox, a real phone and a screen reader.
+
+Saved views are kept on each device.
+
 ## Remaining work
 
-1. Check every screen in a browser: light, dark, tablet and phone.
-2. Check comments in the FIT and DMC sheets.
-3. Full `npm run check` and `npm run check:cloudflare`, pull request, release.
-4. Import in production from Settings, Import: check, run, compare, run again.
-5. Live verification, then `docs/migration/CUTOVER.md` and `docs/DEVELOPER-HANDOFF.md`.
-6. Linked commercial blocks in Marketing Direction, after its own release.
+1. Release, then import in production from Settings, Import: check, run, compare, run again.
+2. Live verification, then `docs/migration/CUTOVER.md` and `docs/DEVELOPER-HANDOFF.md`.
+3. 16 source rows need a decision from the team.
+4. Finance has to confirm which margin the company reports: before or after withholding tax.
 
 ## Recovery
 

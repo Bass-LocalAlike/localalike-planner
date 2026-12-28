@@ -33,7 +33,7 @@ export default function Commercial({ c, year, set, still }: { c: Component; year
   if (!s) return <span className="mdx-skel" style={{ height: c.type === "commercial-chart" ? 240 : 70 }} />;
   if (s.locked) return <Restricted />;
   if (!s.data) return <p className="mdx-none">{s.error}</p>;
-  const d = s.data, open = (href: string) => still ? null : <a className="mdx-link" href={href}>Open in Products &amp; Pricing<ExternalLink size={13} /></a>;
+  const d = s.data, open = (href: string) => still ? null : <a className="mdx-link" href={href} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>Open in Products &amp; Pricing<ExternalLink size={13} /></a>;
   if (c.type === "commercial-product") {
     const ref = x.product as { id: string; title: string } | undefined, p = pick<Product>(d, "product").find((r) => r.id === ref?.id);
     if (!p) return <div className="mdx-kpi">{product}<p className="mdx-none">{ref ? `${ref.title} is not available. It may be archived.` : "Choose a product to show its current price."}</p></div>;
