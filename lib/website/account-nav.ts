@@ -28,10 +28,10 @@ export function accountNav(ctx: RenderContext, view: Section | "booking", total?
   });
   const secondary = items.slice(3).find(([key]) => key === current);
   const rest = links.slice(3).join("") + `<a href="https://office.localalike.com/partner-rates">${icon("bag")}<span>${t("Partners","พันธมิตร")}</span>${icon("arrow")}</a>`;
-  return `<nav class="account-nav" aria-label="${label}">
+  return `<nav class="account-nav" aria-label="${label}"><div class="account-menu">
     <div class="account-primary">${links.slice(0, 3).join("")}</div>
     <div class="account-secondary">${rest}</div>
     <details class="account-more"><summary${secondary ? ' class="is-current"' : ""}>${icon(secondary?.[1] || "user")}<span>${secondary?.[2] || t("More", "เพิ่มเติม")}</span><span class="mega-caret" aria-hidden="true"></span></summary>
     <div>${rest}</div></details>
-  </nav>`;
+  </div></nav>`;
 }

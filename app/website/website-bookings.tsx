@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {WebsiteSource} from '@/app/website/source';
 import { showProjectResult, type ProjectResult } from "./project-notice";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -107,8 +108,8 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
   // The open booking stays open when the list moves on. Payment news for the same revision shows at once.
   const fresh = orders.find((order) => order.id === picked?.id), current = fresh && fresh.revision === picked?.revision ? fresh : picked;
   const dirty = !!current && (handling !== current.handling || note !== current.staffNote);
-  function closeBooking() { if (!dirty || window.confirm("Discard the changes you have not saved?")) { setPicked(null); if (new URLSearchParams(location.search).has("order")) history.replaceState(history.state, "", location.pathname); onClose?.(); } }
-  function open(order: Order) { if (dirty && (order.id === picked?.id || !window.confirm("Discard the changes you have not saved?"))) return; show(order); }
+  async function closeBooking() { if (!dirty || await askConfirm("Discard the changes you have not saved?", "Discard changes", true)) { setPicked(null); if (new URLSearchParams(location.search).has("order")) history.replaceState(history.state, "", location.pathname); onClose?.(); } }
+  async function open(order: Order) { if (dirty && (order.id === picked?.id || !await askConfirm("Discard the changes you have not saved?", "Discard changes", true))) return; show(order); }
 
   async function save() {
     if (!current || saving) return;

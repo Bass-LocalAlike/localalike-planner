@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink,Sparkles} from 'lucide-react';
@@ -130,7 +131,7 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
  const [rights,setRights]=useState(false),[extra,setExtra]=useState(false);
  const finalPublish=approval.purpose==='final_publish'&&approval.recordType==='Content';
  const upgradable=approval.purpose==='final_creative'&&approval.recordType==='Content'&&['planned','active','changes','attention'].includes(approval.state)&&!approval.ai&&(approval.approver.toLowerCase()===me.toLowerCase()||approval.requester.toLowerCase()===me.toLowerCase());
- const upgrade=async()=>{if(!window.confirm('Upgrade this request to Final creative & auto-publish? The approver will then decide on the artwork, caption, account and publishing time together. Nothing is published or scheduled by this change.'))return;setBusy(true);setError('');try{await send('/api/approvals',{action:'upgrade_publish',task:approval.task,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not upgrade.');}finally{setBusy(false);}};
+ const upgrade=async()=>{if(!await askConfirm('Upgrade this request to Final creative & auto-publish? The approver will then decide on the artwork, caption, account and publishing time together. Nothing is published or scheduled by this change.','Upgrade request'))return;setBusy(true);setError('');try{await send('/api/approvals',{action:'upgrade_publish',task:approval.task,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not upgrade.');}finally{setBusy(false);}};
  const canDecide=approval.state==='active'&&approval.approver.toLowerCase()===me.toLowerCase();
  const prereq=approval.effectivePrerequisites.map(id=>tasks.find(t=>t.id===id)).filter((t):t is StepTask=>!!t);
  const history=events.filter(e=>e.task===approval.task);

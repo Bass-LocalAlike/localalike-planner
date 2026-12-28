@@ -1,4 +1,5 @@
 "use client";
+import { askText } from "@/components/ui/ask";
 import {DateInput} from '@/components/ui/date-input';
 import { inProgramScope } from "@/lib/programs/program-trip-links";
 import {ChevronDown} from "@/components/ui/chevron";
@@ -45,7 +46,7 @@ function CostMarks({projectId,costs,reload}:{projectId:string;costs:CostReport;r
  }
  return <details className="la-costs"><summary>Costs for break-even · {projectId}{costs.breakEven!==null?` · ${costs.breakEven} travellers`:""}</summary>
   {costs.lines.length?<ul>{costs.lines.map(l=><li key={l.expenseId}><span>{l.label}</span><small>{thb(l.costSatang)}</small>
-   <select aria-label={"How "+l.label+" behaves"} disabled={busy} value={l.mark?.behaviour||""} onChange={e=>{const b=e.target.value;if(b==="fixed")void send({action:"mark",expenseId:l.expenseId,behaviour:b},"Marked as fixed.");else if(b==="per_person"){const n=window.prompt("How many people does this cost cover?",String(l.mark?.people||""));if(n)void send({action:"mark",expenseId:l.expenseId,behaviour:b,people:Number(n)},"Marked as per-person.");}}}>
+   <select aria-label={"How "+l.label+" behaves"} disabled={busy} value={l.mark?.behaviour||""} onChange={async e=>{const b=e.target.value;if(b==="fixed")void send({action:"mark",expenseId:l.expenseId,behaviour:b},"Marked as fixed.");else if(b==="per_person"){const n=await askText({title:"How many people does this cost cover?",value:String(l.mark?.people||""),range:[1,10000]});if(n)void send({action:"mark",expenseId:l.expenseId,behaviour:b,people:Number(n)},"Marked as per-person.");}}}>
     <option value="" disabled>Not marked</option><option value="fixed">Fixed</option><option value="per_person">Per person{l.mark?.people?` (${l.mark.people} people)`:""}</option></select></li>)}</ul>:<p>No approved costs on this Project yet.</p>}
   <label>Price per person (THB) <input inputMode="decimal" value={price} disabled={busy} onChange={e=>setPrice(e.target.value)}/></label>
   <Button size="sm" variant="outline" disabled={busy||!/^\d+(\.\d{1,2})?$/.test(price)} onClick={()=>void send({action:"confirm",price:Math.round(Number(price)*100)},"Inputs confirmed.")}>Confirm inputs</Button>

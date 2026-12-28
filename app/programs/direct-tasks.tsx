@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {useState,useEffect} from "react";
 import {ArrowUp,ArrowDown,Plus} from "lucide-react";
 import RecordPopup from "../studio/record-popup";
@@ -71,8 +72,8 @@ export default function DirectTasks({slug,focusId,onDismiss}:{slug:string;focusI
  <Button variant="outline" disabled={pending} onClick={()=>open({id})}>Edit task</Button>
  <Button variant="ghost" disabled={pending} onClick={()=>add(id)}>Insert before</Button>
  {[-1,1].map(move=><Button key={move} variant="ghost" aria-label={move<0?"Move up":"Move down"} disabled={pending||!steps[i+move]} onClick={()=>void save({id,move}).catch(e=>fail(e.message))}>{move<0?<ArrowUp/>:<ArrowDown/>}</Button>)}
- <Button type="button" variant="ghost" className="text-destructive" disabled={pending} onClick={()=>{
-  if(window.confirm("Remove “"+v["Task Description"]+"” from this program and both task lists?"))void save({id,remove:true}).catch(e=>fail(e.message))
+ <Button type="button" variant="ghost" className="text-destructive" disabled={pending} onClick={async()=>{
+  if(await askConfirm("Remove “"+v["Task Description"]+"” from this program and both task lists?","Remove task",true))void save({id,remove:true}).catch(e=>fail(e.message))
  }}>Remove task</Button>
  </div>}
  </TaskCard></div>)}

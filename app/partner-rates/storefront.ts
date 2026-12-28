@@ -8,6 +8,8 @@ import { communityPhoto } from "@/lib/website/photo";
 import { pageWindow } from "@/lib/list-pager";
 const cash = (n: number) =>
   "฿" + (n / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+/** 2026-12-28 as 28/12/2026. */
+const dmy = (d: string) => d.split("-").reverse().join("/");
 const hidden = (key: string, value: string | number) =>
   `<input type=hidden name="${key}" value="${e(String(value))}">`;
 const line = (key: string, value: string) =>
@@ -49,7 +51,7 @@ function orders({ sales, role }: Store) {
     sales
       .map((s) => {
         const id = hidden("id", s.id);
-        return `<article><small>${e(s.ref)} · ${e(s.day)} · ${s.guests} travellers</small><h2>${e(s.title)}</h2><p>${e(s.service)} · ${e(s.guest)}</p>${s.agent ? "<small>Agent · " + e(s.agent) + "</small>" : ""}${s.client ? line("Client price", cash(s.client)) : ""}${line("Local Alike net", cash(s.net * s.guests))}${s.client ? line("Gross profit", cash(s.client - s.net * s.guests)) : ""}
+        return `<article><small>${e(s.ref)} · ${e(dmy(s.day))} · ${s.guests} travellers</small><h2>${e(s.title)}</h2><p>${e(s.service)} · ${e(s.guest)}</p>${s.agent ? "<small>Agent · " + e(s.agent) + "</small>" : ""}${s.client ? line("Client price", cash(s.client)) : ""}${line("Local Alike net", cash(s.net * s.guests))}${s.client ? line("Gross profit", cash(s.client - s.net * s.guests)) : ""}
  ${s.receipt ? "<strong>Payment verified · Available in My Trips</strong>" : !s.available ? "<strong>Waiting for availability · Do not transfer yet</strong>" : s.client && !s.collected ? `<form method=post>${id + hidden("action", "collect")}<label class=row><input type=checkbox required>I received ${cash(s.client)} from the client</label><button>Record collection</button></form>` : `<p>Transfer ${cash(s.net * s.guests)} using your agreed Local Alike payment instructions. Use ${e(s.ref)} as the booking reference.</p>${s.transfer ? "<strong>Awaiting verification · " + e(s.transfer) + "</strong>" : ""}${s.client && role !== "Sales" ? `<form method=post>${id + hidden("action", "transfer")}<label>Bank transfer reference<input required name=transfer maxlength=100></label><button>${s.transfer ? "Update reference" : "Report transfer"}</button></form>` : ""}`}</article>`;
       })
       .join("") ||
@@ -107,7 +109,7 @@ async function catalogue(s: Store) {
           )}<a href="${link("present", page.page + 1)}">Present ↗</a></nav>`
   }
  <form class=filter>${hidden("mode", mode)}<label>Destination or program<input name=q type=search value="${e(q)}" placeholder="Search experiences"></label><label>Travellers<input type=number min=1 max=10000 name=guests value="${n || ""}" placeholder="All sizes"></label><label>Travel date<input name=day type=date min="${earliestDay(dateTH())}" value="${day}"></label><button>Show prices</button></form>
- <p>${list.length} programs · ${n ? n + " travellers · Group totals" : "Per person · Choose a group size for totals"}${day ? " · " + day : " · Choose a date to confirm pricing"}${client ? "" : " · Confidential"}</p>
+ <p>${list.length} ${list.length === 1 ? "program" : "programs"} · ${n ? n + " travellers · Group totals" : "Per person · Choose a group size for totals"}${day ? " · " + dmy(day) : " · Choose a date to confirm pricing"}${client ? "" : " · Confidential"}</p>
  ${!name && !present ? "<p>Ask Sales to confirm your business name before booking.</p>" : ""}
  ${!client && name && (!n || !day) && role !== "Finance" ? "<p>Enter a date and traveller count, then select Show prices to book.</p>" : ""}
  <div class=grid>${
@@ -117,7 +119,7 @@ async function catalogue(s: Store) {
        const closed =
          day &&
          (day < p.start || day > p.end || !runsOn({ group: p }, day, dateTH()));
-       return `<article>${src && /^(https:\/\/|\/site-assets\/)/.test(src) ? `<img loading=lazy alt="" src="${e(src)}">` : ""}<small>${e(p.place)} · ${p.start} – ${p.end}</small><h2>${e(p.title)}</h2><details><summary>Program details</summary><p class=description>${e(p.description)}</p></details>
+       return `<article>${src && /^(https:\/\/|\/site-assets\/)/.test(src) ? `<img loading=lazy alt="" src="${e(src)}">` : ""}<small>${e(p.place)} · ${dmy(p.start)} – ${dmy(p.end)}</small><h2>${e(p.title)}</h2><details><summary>Program details</summary><p class=description>${e(p.description)}</p></details>
  ${
    closed
      ? "<p>Unavailable on this date</p>"
@@ -168,15 +170,34 @@ async function catalogue(s: Store) {
  }</div>
  <nav>${page.page ? `<a href="${link(mode, page.page)}">← Previous</a>` : ""}${page.page + 1 < page.pages ? `<a href="${link(mode, page.page + 2)}">Next →</a>` : ""}</nav>`;
 }
+const LOGO = '<img alt="Local Alike" src="/site-assets/community/9676d771-dfbb-4102-a767-a9bc1be1d22e.webp">';
+const head = (title: string, lang = "en") =>
+  `<!doctype html><html lang=${lang}><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title><link rel=icon type="image/png" href="/site-assets/favicon.png"><link rel=stylesheet href="/site-assets/fonts.css?v=1"><link rel=stylesheet href="/site-assets/partner.css?v=2">`;
+/** One short message on a page of its own, with the ways on from it. The first is the main one. */
+export const partnerMessage = (title: string, body: string, ways: [string, string][], lang = "en") =>
+  `${head(title + " | Local Alike", lang)}<main class=message><header class=brand>${LOGO}</header><article><h1>${title}</h1>${body}<nav>${ways.map(([href, label], i) => `<a class=${i ? "light" : "main"} href="${href}">${label}</a>`).join("")}</nav></article></main></html>`;
+/** For a signed-in person who is not a partner: which account this is, and where to go from here. */
+export const notPartner = (email: string, thai: boolean) => {
+  const t = (en: string, th: string) => (thai ? th : en);
+  return partnerMessage(
+    t("This account is not a partner account", "บัญชีนี้ไม่ใช่บัญชีพาร์ตเนอร์"),
+    `<p>${t("You are signed in as", "คุณเข้าสู่ระบบด้วย")} <strong>${e(email)}</strong></p><p>${t("Contract rates open only for hotels and travel partners that Local Alike has approved.", "ราคาคู่ค้าเปิดให้เฉพาะโรงแรมและตัวแทนขายที่ Local Alike อนุมัติแล้ว")}</p>`,
+    [
+      ["/api/auth/signout", t("Use another account", "ใช้บัญชีอื่น")],
+      ["https://www.localalike.com/contact", t("Ask to become a partner", "ติดต่อขอเป็นพาร์ตเนอร์")],
+    ],
+    thai ? "th" : "en",
+  );
+};
 export async function renderStore(s: Store) {
   const { terms: t, present, params, role, name } = s,
     view = present ? "" : params.get("view"),
     admin = ["Owner", "Admin"].includes(role);
   const logo = t.profile?.logo,
     brand = e(t.profile?.organization || name || "Travel partner");
-  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Local Alike × ${brand}</title><link rel=stylesheet href="/site-assets/partner.css?v=1"><main>
- <header class=row><div class=brand><img alt="Local Alike" src="/site-assets/community/9676d771-dfbb-4102-a767-a9bc1be1d22e.webp"> × ${logo && logo.startsWith("https://") ? `<img alt="${brand}" src="${e(logo)}">` : brand}</div>
- ${present ? (role === "Presenter" ? '<a href="/api/auth/signout">Sign out</a>' : '<a href="?mode=client">Exit presentation</a>') : `<nav><a href="/partner-rates">Programs</a><a href="?view=orders">Bookings</a>${admin ? '<a href="?view=studio">Studio</a>' : ""}<a href="/api/auth/signout">Sign out</a></nav>`}</header>
+  return `${head("Local Alike × " + brand)}<main>
+ <header class=row><div class=brand>${LOGO} × ${logo && logo.startsWith("https://") ? `<img alt="${brand}" src="${e(logo)}">` : brand}</div>
+ ${present ? (role === "Presenter" ? '<a href="/api/auth/signout">Sign out</a>' : '<a href="?mode=client">Exit presentation</a>') : `<nav>${[["/partner-rates", "Programs", ""], ["?view=orders", "Bookings", "orders"], ...(admin ? [["?view=studio", "Studio", "studio"]] : [])].map(([href, label, key]) => `<a href="${href}"${key === (view === "orders" || (view === "studio" && admin) ? view : "") ? " aria-current=page" : ""}>${label}</a>`).join("")}<a href="/api/auth/signout">Sign out</a></nav>`}</header>
  ${present ? "" : params.has("sent") ? "<p role=status>Request recorded. Wait for Sales to confirm availability before transferring.</p>" : params.has("saved") ? "<p role=status>Changes saved</p>" : ""}
  ${view === "studio" && admin ? studio(s) : view === "orders" ? orders(s) : await catalogue(s)}</main></html>`;
 }

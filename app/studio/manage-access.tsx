@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 // Manage Access: who can work on one project and what they may do there.
 // A compact people list; one person's permissions open in the same popup; history has its own tab.
@@ -94,7 +95,7 @@ export default function ManageAccess({project,onClose}:{project:string;onClose:(
    const b=await r.json() as {access?:Effective|null;message?:string;error?:string};if(!r.ok)throw Error(b.error||'Preview unavailable.');setPreview({access:b.access||undefined,message:b.message||(!b.access?'No access saved yet.':undefined)});}
   catch(e){setPreview({message:e instanceof Error?e.message:'Preview unavailable.'});}
  }
- const close=()=>{if(busy)return;if(changed.length&&!confirm('Discard unsaved access changes?'))return;onClose();};
+ const close=async()=>{if(busy)return;if(changed.length&&!await askConfirm('Discard unsaved access changes?','Discard changes',true))return;onClose();};
  const roleOf=(c:Collaborator)=>{const d=current(c);return d.levels?presetFor(d.levels,d.authority):null;};
  const expiryText=(c:Collaborator)=>{const d=current(c);if(!d.levels)return '';return d.duration==='project'?'Until project ends':d.duration==='date'&&d.date?'Until '+d.date:'';};
 

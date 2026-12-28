@@ -1,4 +1,4 @@
-@import url("/site-assets/fonts.css?v=1");800&family=Poppins:wght@400;600&family=Prompt:wght@400;600&display=swap");
+@import url("/site-assets/fonts.css?v=1");
 html {
   background: #f2f2f2;
 }
@@ -105,5 +105,101 @@ button:not(.thumb):hover {
 @media print {
   .language {
     display: none;
+  }
+}
+
+/* A page made only of this file: a printed trip sheet, a proposal, a message, the staff site's terms. */
+.sheet {
+  max-width: 820px;
+  margin: auto;
+  padding: 24px max(16px, 4vw) 48px;
+}
+.sheet > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sheet > header img {
+  display: block;
+  width: auto;
+  height: 52px;
+}
+.sheet .language {
+  text-decoration: none;
+}
+.sheet h1 {
+  margin: 0 0 12px;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  white-space: pre-wrap;
+}
+.sheet h2 {
+  margin: 28px 0 8px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.sheet p {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+}
+.sheet main > img {
+  width: 100%;
+  margin: 0 0 12px;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.sheet nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.sheet nav :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  min-width: 160px;
+  min-height: 46px;
+  padding: 8px 22px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheet nav a {
+  background: #f2f2f2;
+}
+.sheet nav a:only-child {
+  background: #c54b39;
+  color: white;
+}
+.sheet nav a:hover {
+  background: #1a1a1a;
+  color: white;
+}
+@media (max-width: 480px) {
+  .sheet nav :is(a, button) {
+    flex: 1 1 100%;
+  }
+}
+@media print {
+  .sheet {
+    padding: 0;
+  }
+  .sheet nav {
+    display: none;
+  }
+  .sheet main > img {
+    width: 48%;
+    margin: 1%;
+    break-inside: avoid;
   }
 }

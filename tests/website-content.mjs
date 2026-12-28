@@ -157,6 +157,13 @@ console.log('website content checks passed');
   for(const path of ["/trips","/shop","/trips/plan/csr","/impacts"]) assert.ok(support.split("<main")[1].split("</main>")[0].includes(path));
   assert.ok(page([]).includes('/community-support"') && page([]).includes('/service"'));
   assert.ok(!page(["service"]).includes('class="community-support"'));
+  // Developers start from the footer; the guide and tokens are on the partner site. The page is written in English and Thai only.
+  const dev = page(["developers"]);
+  for (const path of ["/account", "/docs", "/api/v1/openapi.json"]) assert.ok(dev.includes(`href="https://partners.localalike.com${path}"`), path);
+  assert.ok(page([]).includes('/developers"') && dev.includes('class="developers"'));
+  assert.equal(renderSite(more, ["developers", "x"], none).status, 404);
+  // Partners, awards and reviews move by themselves; they are not a scroller to take hold of or tab to.
+  assert.ok(!/<ul[^>]*data-way[^>]*tabindex/.test(page([])));
   const tagged=validateDoc('post',{...made[0],topic:'story',slug:'woven',title:'A woven basket',published:true,journalCategories:['crafts','crafts','people','invalid']});
   assert.deepEqual(tagged.journalCategories,['crafts','people']);
   const journal={...live,site:{...live.site,posts:[tagged,{...tagged,slug:'draft',published:false,journalCategories:['tips']},{...tagged,slug:'logo',topic:'partner'}]}};

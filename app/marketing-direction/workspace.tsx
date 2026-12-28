@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm, tell } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 import {lazy,Suspense} from 'react';
 import {api as annualApi,type Home} from './studio/state';
@@ -150,7 +151,7 @@ function Audiences({list,links,meta,can,onOpen}:{list:DirectionRecord<Audience>[
 // ---------- Pillars, distribution, coverage ----------
 function Pillars({list,all,audiences,dist,cover,content,links,meta,can,from,to,studioError,onOpen,onSaved,onLink,onCell}:{list:DirectionRecord<Pillar>[];all:DirectionRecord<Pillar>[];audiences:DirectionRecord<Audience>[];dist:ReturnType<typeof distribution>|null;cover:ReturnType<typeof coverage>|null;content:ContentItem[]|null;links:Link[];meta:Meta;can:Caps;from:string;to:string;studioError:string;onOpen:(r?:DirectionRecord,seed?:Record<string,unknown>)=>void;onSaved:(r:DirectionRecord)=>void;onLink:(recordId:string,type:Link['type'],targetId:string,title:string,remove?:boolean)=>Promise<void>;onCell:(c:{audience:string;pillar:string})=>void}){
  const live=list.filter(p=>p.status!=='archived').sort((a,b)=>a.data.order-b.data.order),names=new Set(all.map(p=>p.data.name));
- const move=async(i:number,dir:number)=>{const a=live[i],b=live[i+dir];if(!a||!b)return;try{const ra=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:a.id,expectedRevision:a.revision,data:{...a.data,order:b.data.order===a.data.order?a.data.order+dir:b.data.order}});const rb=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:b.id,expectedRevision:b.revision,data:{...b.data,order:a.data.order}});onSaved(ra.record);onSaved(rb.record);}catch(e){alert(e instanceof Error?e.message:'Could not reorder.');}};
+ const move=async(i:number,dir:number)=>{const a=live[i],b=live[i+dir];if(!a||!b)return;try{const ra=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:a.id,expectedRevision:a.revision,data:{...a.data,order:b.data.order===a.data.order?a.data.order+dir:b.data.order}});const rb=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:b.id,expectedRevision:b.revision,data:{...b.data,order:a.data.order}});onSaved(ra.record);onSaved(rb.record);}catch(e){void tell(e instanceof Error?e.message:'Could not reorder.');}};
  const items=(content||[]).filter(c=>c.date>=from&&c.date<=to);
  const [classify,setClassify]=useState(false);
  return <section className="md-section">
@@ -304,7 +305,7 @@ function Editor({kind,record,seed,payload,content,projects,onLink,onClose,onSave
    <div className="md-actions">
     {transitions.map(s=><button key={s} type="button" className="md-btn" disabled={busy} onClick={()=>void save(s)}>{s==='review'?'Send to review':s==='approved'?'Approve':s==='active'?'Activate':s==='archived'?'Archive':'Back to draft'}</button>)}
     {kind!=='direction'&&record&&record.status!=='archived'&&kind!=='review'&&<button type="button" className="md-btn" disabled={busy} onClick={()=>void save('archived')}>Archive</button>}
-    {kind==='review'&&record&&<button type="button" className="md-btn" disabled={busy} onClick={()=>{if(confirm('Complete this review? It becomes a fixed record with today’s KPI snapshot.'))void save(undefined,{completed:true,snapshot:snapshot()});}}>Complete review</button>}
+    {kind==='review'&&record&&<button type="button" className="md-btn" disabled={busy} onClick={async()=>{if(await askConfirm('Complete this review? It becomes a fixed record with today’s KPI snapshot.','Complete review'))void save(undefined,{completed:true,snapshot:snapshot()});}}>Complete review</button>}
     <button type="button" className="md-btn is-primary" disabled={busy} onClick={()=>void save(approvedEdit&&!can.approve?'review':undefined)}>{busy?'Saving…':approvedEdit&&!can.approve?'Save and send to review':'Save'}</button>
    </div></footer>}
  </RecordPopup>;

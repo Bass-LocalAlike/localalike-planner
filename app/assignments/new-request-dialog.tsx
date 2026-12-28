@@ -1,4 +1,5 @@
 'use client';
+import { askText } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -69,7 +70,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
   finally{setBusy('');}
  }
  function requestClose(){if(busy)return;if(dirty&&!confirmClose){setConfirmClose(true);return;}try{localStorage.removeItem(recoveryKey);}catch{}onClose();}
- function saveTemplate(){const name=prompt('Template name',form.title||type?.label||'My request');if(!name)return;const {requestedDate:_d,recipient:_r,...rest}=form;const next=[...templates.filter(t=>t.name!==name),{name:name.slice(0,60),form:rest}].slice(-20);setTemplates(next);try{localStorage.setItem(templatesKey,JSON.stringify(next));}catch{}}
+ async function saveTemplate(){const name=await askText({title:'Save as a template',label:'Template name',value:form.title||type?.label||'My request'});if(!name)return;const {requestedDate:_d,recipient:_r,...rest}=form;const next=[...templates.filter(t=>t.name!==name),{name:name.slice(0,60),form:rest}].slice(-20);setTemplates(next);try{localStorage.setItem(templatesKey,JSON.stringify(next));}catch{}}
  const deptTypes=REQUEST_TYPES.filter(t=>t.department===form.department||!t.department||t.id===form.type);
  const tabs:[typeof tab,string][]=[['request','Request'],['files','Attachments'+(files.length?' · '+files.length:'')],['more','More options']];
  return <RecordPopup onClose={requestClose} className="studio-task-editor request-popup request-compose" aria-describedby={undefined} onPaste={e=>{const pasted=Array.from(e.clipboardData.files);if(pasted.length){e.preventDefault();addFiles(pasted);}}} onEscapeKeyDown={e=>{if(busy){e.preventDefault();}}}>

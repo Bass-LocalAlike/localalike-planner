@@ -1,6 +1,7 @@
 // What search engines read: page addresses per language, structured data and the sitemap.
 import { attractionPath, categoriesOf } from "./attractions";
 import type { Province } from "./map";
+import { DEVELOPERS_LANGUAGES } from "./developers-page";
 import { tripLanguages } from "./trip-languages";
 import { visibleCategories, enabledLanguages, topicOf, type Attraction, type LanguageCode, type Site } from "./model";
 
@@ -28,10 +29,10 @@ export const schemaHtml = (data: object[]) => data.map((d) => `<script type="app
 /** Every public page in every language it can be read in. */
 export function sitemap(site: Site, origin: string) {
   const at = { origin, base: "" }, langs = enabledLanguages(site.settings).map((l) => l.code), topics = new Set(site.posts.map(topicOf));
-  const paths = ["/", "/community-support", "/trips", "/map", ...(site.attractions.length ? ["/attractions", ...site.attractions.map(attractionPath)] : []), ...site.trips.map((t) => `/trips/p/${t.slug}`),
+  const paths = ["/", "/community-support", "/developers", "/trips", "/map", ...(site.attractions.length ? ["/attractions", ...site.attractions.map(attractionPath)] : []), ...site.trips.map((t) => `/trips/p/${t.slug}`),
     "/update", "/stories", "/news", ...visibleCategories(site.posts).map(([id])=>"/journal/"+id), ...(topics.has("review") ? ["/reviews"] : []), ...(topics.has("award") ? ["/awards"] : []), ...(topics.has("partner") ? ["/partners"] : []), ...site.posts.map((p) => `/update/${p.slug}`), ...site.pages.map((p) => `/${p.slug}`)];
   const rows = [...new Set(paths)].flatMap((path) => {
-    const trip = path.startsWith("/trips/p/") ? site.trips.find((t) => path === `/trips/p/${t.slug}`) : undefined, codes = trip ? tripLanguages(trip, langs) : langs;
+    const trip = path.startsWith("/trips/p/") ? site.trips.find((t) => path === `/trips/p/${t.slug}`) : undefined, codes = trip ? tripLanguages(trip, langs) : path === "/developers" ? langs.filter((code) => (DEVELOPERS_LANGUAGES as readonly string[]).includes(code)) : langs;
     const links = codes.map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${xml(pageUrl(at, path, code))}"/>`).join("");
     return codes.map((code) => `<url><loc>${xml(pageUrl(at, path, code))}</loc>${links}</url>`);
   });

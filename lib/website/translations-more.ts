@@ -71,6 +71,7 @@ export const MORE: Record<string, Row> = {
   "Founder & team": ["창립자 & 팀", "Nhà sáng lập & đội ngũ", "Pengasas & pasukan", "创始人与团队", "創業者とチーム", "संस्थापक और टीम", "Основатель и команда"],
   "The people who run Local Alike.": ["Local Alike를 이끄는 사람들.", "Những người vận hành Local Alike.", "Insan yang menerajui Local Alike.", "运营 Local Alike 的人们。", "Local Alike を支える人たち。", "Local Alike चलाने वाले लोग।", "Люди, которые руководят Local Alike."],
   "Press and recognition.": ["언론 보도와 수상.", "Báo chí và giải thưởng.", "Liputan media dan pengiktirafan.", "媒体报道与荣誉。", "メディア掲載と受賞。", "मीडिया और सम्मान।", "Пресса и признание."],
+  "For developers": ["개발자용", "Dành cho nhà phát triển", "Untuk pembangun", "开发者", "開発者向け", "डेवलपर्स के लिए", "Для разработчиков"],
   "Community support": ["커뮤니티 후원", "Ủng hộ cộng đồng", "Sokong komuniti", "支持社区", "地域を応援", "समुदाय का साथ दें", "Помочь сообществу"],
   "Ways to support community work.": ["커뮤니티 활동을 돕는 방법.", "Cách chung tay cùng cộng đồng.", "Cara menyokong usaha komuniti.", "支持社区工作的方式。", "地域の活動を応援する方法。", "समुदाय के काम में साथ देने के तरीके।", "Как поддержать работу с сообществами."],
   "Communities": ["커뮤니티", "Cộng đồng", "Komuniti", "社区", "コミュニティ", "समुदाय", "Сообщества"],

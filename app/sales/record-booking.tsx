@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {DateInput} from '@/components/ui/date-input';
 import {groupPrice,type Policy} from "@/lib/website/group-price";
 import {useEffect,useMemo,useState} from 'react';
@@ -32,7 +33,7 @@ export default function RecordBooking({onClose,onRecorded}:{onClose:()=>void;onR
    catch {needsQuote=true}
  }
  const dirty=!!(slug||name||email||phone||note);
- function close(){if(!dirty||window.confirm('Discard this booking? Nothing has been saved.'))onClose();}
+ async function close(){if(!dirty||await askConfirm('Discard this booking? Nothing has been saved.','Discard booking',true))onClose();}
  async function save(event:React.FormEvent){
   event.preventDefault();setSaving(true);
   try{

@@ -11,6 +11,7 @@ import { provinceById } from "./attractions";
 import { ACTIVITIES, activitiesOf, searchAttractions, searchTrips } from "./search";
 import { pageUrl, schemaHtml } from "./seo";
 import { activityChips, activityWords, articleTrips, extrasField, partnerProjects, topicOf, topicTabs, tripProgram, type Topic } from "./sections";
+import { developersPage, DEVELOPERS_LANGUAGES } from "./developers-page";
 import { getPolicyDoc, POLICY_ALIASES, type PolicySlug } from "./policies";
 import { pageWindow } from "../list-pager";
 import { communityPhoto } from "./photo";
@@ -40,7 +41,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "67";
+export const ASSET_VERSION = "68";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -373,7 +374,7 @@ ${menu.desktop}
 <div id="mobile-nav" class="mobile-drawer" hidden><div class="mobile-drawer-head"><strong>Local Alike</strong><button type="button" class="mobile-close" aria-label="${ctx.thai?"ปิดเมนู":"Close menu"}">${icon("close")}</button></div>${menu.mobile}<div class="mobile-actions"><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a><a class="btn btn-soft" href="/my-trips">${icon("bag")} My trips</a></div><div class="mobile-langs"><span class="mobile-langs-label">${icon("globe")} ภาษา</span><div class="mobile-langs-grid">${langLinks}</div></div></div></header>
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
-${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink)])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
+${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink), `<a href="${link(ctx, "/developers")}">For developers</a>`])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
 ${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=11" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
   const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
@@ -1183,6 +1184,10 @@ export function renderSite(
   if (first === "trips" && second === "plan" && segments.length === 3 && isPlan(third)) return planningPage(ctx, third);
   if (first === "trips" && !second) return tripsIndex(ctx, query);
   if (first === "community-support" && !second) return communitySupport(ctx);
+  if (first === "developers" && !second) {
+    const page = developersPage(ctx, icon);
+    return { status: 200, html: layout(ctx, { ...page, active: "developers", path: "/developers", languages: [...DEVELOPERS_LANGUAGES] }) };
+  }
   if (first === "map" && !second) return mapPage(ctx, query);
   if (first === "attractions" && !second) return attractionsIndex(ctx, query);
   if (first === "attractions" && second && segments.length === 2) {

@@ -15,8 +15,15 @@ import {
 import { auth } from "@/lib/auth/google";
 import { programs, partner } from "@/lib/website/programs";
 import { privateHeaders } from "@/lib/website/requests";
-import { renderStore } from "./storefront";
+import { isAdmin } from "@/lib/access";
+import { notPartner, partnerMessage, renderStore } from "./storefront";
 export const dynamic = "force-dynamic";
+const html = {
+  ...privateHeaders,
+  "Content-Type": "text/html;charset=utf-8",
+  "Content-Security-Policy":
+    "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' https:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+};
 async function actor() {
   const user = (await auth())?.user as
     | { email?: string; verifiedForExternal?: boolean }
@@ -24,7 +31,7 @@ async function actor() {
   return user?.verifiedForExternal === true ? user.email?.toLowerCase() : "";
 }
 const deny = (status = 403) =>
-  new Response("Access denied", { status, headers: privateHeaders });
+  new Response(partnerMessage("Access denied", "<p>This account cannot make that change.</p>", [["/partner-rates", "Back to programs"]]), { status, headers: html });
 const redirect = (Location: string) =>
   new Response(null, { status: 303, headers: { ...privateHeaders, Location } });
 async function catalog(org: string) {
@@ -37,7 +44,12 @@ export async function GET(req: Request) {
   const email = await actor();
   if (!email) return redirect("/sign-in?callbackUrl=/partner-rates");
   const m = await membership(email);
-  if (!m) return deny();
+  if (!m) {
+    // An Admin has no contract of their own; partners are managed on the back-office page.
+    if (await isAdmin(email)) return redirect("/programs/partners");
+    const thai = /^th\b/i.test(req.headers.get("accept-language") || "");
+    return new Response(notPartner(email, thai), { status: 403, headers: html });
+  }
   const { org, role } = m,
     params = new URL(req.url).searchParams;
   const present = role === "Presenter" || params.get("mode") === "present";
@@ -70,14 +82,7 @@ export async function GET(req: Request) {
       sales,
       members,
     }),
-    {
-      headers: {
-        ...privateHeaders,
-        "Content-Type": "text/html;charset=utf-8",
-        "Content-Security-Policy":
-          "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-      },
-    },
+    { headers: html },
   );
 }
 export async function POST(req: Request) {
@@ -92,7 +97,7 @@ export async function POST(req: Request) {
     v = (s: string) => String(f.get(s) || "").trim(),
     action = v("action");
   const fail = (message: string) =>
-    new Response(message, { status: 409, headers: privateHeaders });
+    new Response(partnerMessage("Not saved", "<p>" + message + "</p>", [[action === "profile" || action === "team" ? "/partner-rates?view=studio" : action ? "/partner-rates?view=orders" : "/partner-rates", "Go back"]]), { status: 409, headers: html });
   if (action === "profile") {
     if (!["Owner", "Admin"].includes(role)) return deny();
     const fields = ["organization", "contact", "phone", "logo"].map(v),
@@ -117,7 +122,7 @@ export async function POST(req: Request) {
       !safePromo({ ...(await agreement(org)), promo }, await catalog(org))
     )
       return fail(
-        "Choose a discount that covers the net rate on every program. Go back to edit.",
+        "Choose a discount that covers the net rate on every program.",
       );
     await db.batch([
       db

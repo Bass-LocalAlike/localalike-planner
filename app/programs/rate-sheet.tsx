@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {DateInput} from '@/components/ui/date-input';
 import { useState } from "react";
 import {
@@ -57,8 +58,8 @@ export default function RateSheet({
   if (!v) return <p className="rate-sheet">No service rates available.</p>;
   const prices=rows?.[choice].map(r=>+r.retail)??v.prices;
   const bulkOK=bulk!==""&&+bulk>=0&&+bulk<=10000;
-  function apply(round:boolean){
-    if(!confirm(round?"Round all services up to the next ฿10?":"Replace markup for every group size and service?"))return;
+  async function apply(round:boolean){
+    if(!await askConfirm(round?"Round all services up to the next ฿10?":"Replace markup for every group size and service?",round?"Round up":"Replace markup"))return;
     setRows(rows?.map(row=>row.map(r=>round?change(r,"retail",String(Math.ceil(+r.retail/10)*10)):change(r,"markup",bulk))));
   }
   const guests = Number(count);

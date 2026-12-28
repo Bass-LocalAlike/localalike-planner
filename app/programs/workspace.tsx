@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {ChevronRight,ChevronLeft} from "@/components/ui/chevron";
 import {SalesNav,useSalesFilter} from "../sales/workspace-nav";
 import {useRouter} from "next/navigation";
@@ -35,8 +36,8 @@ export function ProgramRecord(p:ProgramProps){
  const [saving,busy]=useState(false),[error,fail]=useState("");
  const icons:Record<string,typeof Info>={Overview:Info,Itinerary:Route,Pricing:Tags,Departures:CalendarDays,Bookings:Ticket,Tasks:ListChecks,Partners:Handshake,Marketing:Megaphone,Performance:ChartColumn};
  const tabs=["Overview","Itinerary","Pricing",...(!p.trip?.fresh?[...(p.sales||p.trip?["Departures"]:[]),...(p.orders?["Bookings"]:[]),"Tasks",...(p.partners?["Partners"]:[]),...(p.studio||p.promos||p.rules||p.trip?.edit?["Marketing"]:[]),...(p.performance?["Performance"]:[])]:[])];
- const leave=()=>!saving&&(!dirty||confirm("Discard unsaved program changes?"));
- const close=()=>{if(leave())router.replace("/programs",{scroll:false})};
+ const leave=async()=>!saving&&(!dirty||await askConfirm("Discard unsaved program changes?","Discard changes",true));
+ const close=async()=>{if(await leave())router.replace("/programs",{scroll:false})};
  async function saveTrip(){
   if(!p.trip?.edit||!trip||saving)return;
   busy(true);fail("");
@@ -49,7 +50,7 @@ export function ProgramRecord(p:ProgramProps){
   }catch(e){fail(e instanceof Error?e.message:"Save failed");busy(false)}
  }
  return <Frame title={p.trip?p.title:<textarea rows={1} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur()}}} className="pm-title" aria-label="Program name" maxLength={180} form="program-edit" name="title" required readOnly={!p.rename} defaultValue={p.title} onChange={()=>setDirty(true)}/> } detail={[p.place,p.state,p.methods].filter(Boolean).join(" · ")} close={close}>
- {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
+ {p.related&&p.related.length>1&&<label className="mx-5 flex items-center gap-2 text-sm">Offer<select className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={p.slug} onChange={async e=>{const next=p.related?.find(o=>o.slug===e.target.value);if(next&&await leave())router.replace("/programs?"+(next.group?"at":"trip")+"="+encodeURIComponent(next.slug)+"&panel="+(tab==="Pricing"?"Pricing":"Overview"),{scroll:false})}}>{p.related.map(o=><option key={o.slug} value={o.slug}>{o.title} · {o.group?"Rate sheet":"Trip"}</option>)}</select></label>}
  <nav className="trip-tabs program-tabs" aria-label="Program sections">{tabs.map(t=>{const Icon=icons[t];return <button key={t} aria-pressed={t===tab} onClick={e=>{const body=e.currentTarget.closest("nav")?.nextElementSibling;body?.scrollTo(0,0);if(t==="Departures")body?.querySelector("details.pm-availability")?.setAttribute("open","");setTab(t)}}><Icon size={16} aria-hidden/>{t}</button>})}</nav>
  <div className="trip-scroll pm-body" data-section={tab}>
  {tab==="Overview"&&p.overview}

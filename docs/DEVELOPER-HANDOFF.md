@@ -1,5 +1,19 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Nameservers are at Cloudflare · 28 December 2026
+
+- **Nameservers (owner):** `amber.ns.cloudflare.com` and `dax.ns.cloudflare.com` at the registry (`connect1.squarespacedns.com` and `connect2.squarespacedns.com` before). DNSSEC is on with Cloudflare's key (tag 2371), so a move back must first remove that DS record at the registrar.
+- **Bare domain:** the zone held no address for `localalike.com` after the move, so new visitors could not open it. Added a proxied A record `192.0.2.1`, a placeholder that is never reached: the redirect rule "localalike.com to www" answers first, with a 301 to the same path and query on www. To undo, delete that record; the Squarespace addresses were 198.49.23.144, 198.49.23.145, 198.185.159.144 and 198.185.159.145.
+- **Security and cache settings (28 December, values before in brackets):** custom rule "Block scanners looking for secrets, WordPress and PHP files" on every host except `go.localalike.com` (no rule), Smart Tiered Cache on (off), Browser Cache TTL "Respect Existing Headers" (4 hours). A real page must not have `/wp-` in its path or end in `.php` or `.sql`: the rule answers 403.
+- **Left as they were:** SSL mode Full, chosen by Cloudflare; Always Use HTTPS; minimum TLS 1.2; TLS 1.3; the flood rule; the managed WAF rules; Browser integrity check; AI and search crawlers allowed; email hiding on. Bot fight mode stays off: on the free plan it cannot skip Stripe's webhook or the partner API. Pages stay uncached at the edge because the app sends `no-store`. Always Online and Crawler Hints need the owner to accept extra terms.
+- **Checked:** www, www2, office, planner, go, pay and partners answer over HTTPS. MX, SPF, DMARC and the Zoho records are the same at Google's resolver as in the zone. MX still goes to Google. Not tried: sending mail, or signing in with a real account.
+
+## For developers page, and partner sign-in for non-partners · 28 December 2026
+
+`www.localalike.com/developers` (`lib/website/developers-page.ts`, linked in the footer) says what the partner API does and leads to the guide, sign-in and OpenAPI file on the partner site. Written in English and Thai only, like that guide; other languages read the English text. At `office.localalike.com/partner-rates` a signed-in person who is not a partner now sees which account they use and what to do, still as 403, and an Admin goes to `/programs/partners`. Who may see contract rates is unchanged.
+
+**Question boxes and plain pages.** The planner asks with its own box, `askConfirm`, `askText` and `tell` in `components/ui/ask.tsx` (`AskHost` is in the root layout), never the browser's `confirm`, `prompt` or `alert`; `tests/no-browser-popups.cjs` refuses new ones. Cancel on a promotion's decline box now keeps it waiting; it used to decline. Partner pages, printed trip sheets, proposals and the staff site's legal pages share the website's fonts, colours and buttons (`partner.css`, `document.css`).
+
 ## Partner API, phase 1 · 28 December 2026
 
 Live since 28 December 2026 (#723). Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
@@ -36,7 +50,7 @@ Scanner findings that stay on purpose: "Absence of Anti-CSRF Tokens" (website pa
 
 ## Desktop gallery
 
-The curved gallery on desktop and the partner, award and review rows keep moving while visible whatever the visitor does: hover, click, drag, keyboard and reduced motion do not stop them. Partners and awards flow in opposite directions. The search bar at the bottom of the home page opens on a press only, not on hover. Only a loaded hero video gets playback controls. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
+The curved gallery on desktop and the partner, award and review rows keep moving while visible whatever the visitor does: hover, click, keyboard and reduced motion do not stop them. The gallery can be dragged; the partner, award and review rows cannot be dragged, swiped or wheeled. Partners and awards flow in opposite directions. The search bar at the bottom of the home page opens on a press only, not on hover. Only a loaded hero video gets playback controls. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
 
 ## www is the website's main address · 27 December 2026
 

@@ -1,9 +1,10 @@
 import { htmlPolicy } from "@/lib/website/csp";
+import { errorPage } from "@/lib/website/error-page";
 import { isSiteHost } from "@/lib/website/hosts";
 import { resolveLanguage } from "@/lib/website/language";
 import { notPayable, orderForLink, payToken, payWithLink, PAY_PATH } from "@/lib/website/pay-links";
 import { renderPayPage, type PayNotice } from "@/lib/website/pay-page";
-import { key, privateHeaders, today } from "@/lib/website/requests";
+import { key, privateHeaders, sheet, today } from "@/lib/website/requests";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { publicSite } from "@/lib/website/store";
 import { travellerCookie, travellerOf } from "@/lib/website/traveller";
@@ -15,6 +16,7 @@ const langCookie = (request: Request) => /(?:^|;\s*)la_site_lang=([a-z]+)/.exec(
 const NOTICES: PayNotice[] = ["paid", "closed", "later", "failed"];
 // Never no-referrer: browsers then post forms with Origin: null and the origin check refuses them.
 const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(body), "X-Robots-Tag": "noindex" } });
+const broken = (request: Request) => html(errorPage(new URL(request.url).searchParams.get("lang") || langCookie(request) || "", baseOf(request) || "/"), 503);
 const go = (location: string, cookies: string[] = []) => { const headers = new Headers({ ...privateHeaders, Location: location }); for (const cookie of cookies) headers.append("Set-Cookie", cookie); return new Response(null, { status: 303, headers }); };
 
 async function page(request: Request, token: string, lang: string | null, notice: PayNotice) {
@@ -28,11 +30,11 @@ async function page(request: Request, token: string, lang: string | null, notice
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams, notice = query.get("notice") as PayNotice;
   try { return await page(request, payToken(query.get("t")), query.get("lang"), NOTICES.includes(notice) ? notice : ""); }
-  catch { return new Response("This page could not be loaded. Try again.", { status: 503, headers: privateHeaders }); }
+  catch { return broken(request); }
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return new Response("Open this link on Local Alike.", { status: 403, headers: privateHeaders });
+  if (request.headers.get("origin") !== new URL(request.url).origin) return sheet("<h1>Open this link on Local Alike</h1>", 403);
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") || Number(request.headers.get("content-length")) > 2000) return new Response("Invalid form", { status: 400, headers: privateHeaders });
   const form = await request.formData(), token = payToken(form.get("t")), lang = /^[a-z]{2}$/.exec(String(form.get("lang") || ""))?.[0] || "";
   const base = baseOf(request), back = (notice: PayNotice) => go(`${base}${PAY_PATH}${token}?${new URLSearchParams({ notice, ...(lang && lang !== "en" ? { lang } : {}) })}`);

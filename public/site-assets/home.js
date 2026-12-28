@@ -226,28 +226,22 @@
   });
 
   /* ---------- Partners, awards and reviews: always moving ---------- */
-  // Nothing stops these rows: not a resting mouse, a click, a drag, the keyboard or the reduced-motion setting (asked for on
-  // 28 Dec). A drag, a swipe or a sideways wheel only pushes the row along; it keeps flowing meanwhile and afterwards.
+  // Nothing stops or moves these rows by hand: not a resting mouse, a drag, a swipe, a wheel or the reduced-motion setting
+  // (asked for on 28 Dec). The style hides what runs over the edge, so only this script scrolls them.
   const strips = $$(".hp [data-way]").map((ul) => {
     const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, put: 0, seen: false, loop: 0 };
     s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? Math.abs(ul.children[each].offsetLeft - ul.children[0].offsetLeft) : ul.scrollWidth + gap; };
     s.rtl = getComputedStyle(ul).direction === "rtl" ? -1 : 1;
     s.show = () => { s.at = ((s.at % s.loop) + s.loop) % s.loop; ul.scrollLeft = s.at * s.rtl; s.put = ul.scrollLeft; };
     s.size(); s.show();
-    // Drag with a mouse or a finger; a drag is not a click on the logo under it. Up and down still scrolls the page.
-    let from = null, moved = 0;
-    ul.addEventListener("pointerdown", (e) => { moved = 0; if (e.isPrimary && !e.button) from = { id: e.pointerId, x: e.clientX }; });
-    addEventListener("pointermove", (e) => { if (!from || e.pointerId !== from.id) return; const dx = e.clientX - from.x; from.x = e.clientX; moved += Math.abs(dx); s.at -= dx * s.rtl; });
-    const drop = (e) => { if (from && e.pointerId === from.id) from = null; };
-    addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
-    ul.addEventListener("click", (e) => { if (moved > 6) { e.preventDefault(); moved = 0; } }, true);
+    // Pressing and pulling a logo does not lift a copy of it either.
     ul.addEventListener("dragstart", (e) => e.preventDefault());
     new IntersectionObserver(([e]) => { s.seen = e.isIntersecting; wake(); }).observe(ul);
     return s;
   });
   const runStrips = (dt) => strips.forEach((s) => {
     if (!s.seen) return;
-    // The wheel or the keyboard scrolled the row itself: carry on from there.
+    // Tab moved to a link past the edge and the browser brought it into view: carry on from there.
     const moved = s.ul.scrollLeft - s.put;
     if (Math.abs(moved) > 1) s.at += moved * s.rtl;
     s.at += s.way * dt * s.speed * (phone.matches ? 0.65 : 1);

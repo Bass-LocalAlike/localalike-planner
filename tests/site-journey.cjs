@@ -831,7 +831,15 @@ async function test() {
   const req=new Request(origin+"/partner-rates")
   assert.equal((await partnerPage.GET(req)).status,303)
   stubs["@/lib/auth/google"].auth=async()=>({user:{email:"test@example.invalid",verifiedForExternal:true}})
-  assert.equal((await partnerPage.GET(req)).status,403)
+  const stranger=await partnerPage.GET(req), said=await stranger.text()
+  assert.equal(stranger.status,403)
+  assert.match(said,/not a partner account[\s\S]*test@example\.invalid[\s\S]*\/api\/auth\/signout/)
+  assert.doesNotMatch(said,/฿/)
+  const roleBefore=stubs["@/lib/access"].getRole
+  stubs["@/lib/access"].getRole=async()=>"admin"
+  const adminVisit=await partnerPage.GET(req)
+  assert.deepEqual([adminVisit.status,adminVisit.headers.get("location")],[303,"/programs/partners"])
+  stubs["@/lib/access"].getRole=roleBefore
   db.exec("INSERT INTO tour_partners VALUES ('test@example.invalid','Hotel','2099-01-01')")
   const response=await partnerPage.GET(req)
   assert.match(response.headers.get("cache-control"),/no-store/)
@@ -944,6 +952,7 @@ async function test() {
   console.log("Program overrides, selling permissions, snapshots, discount and restoration passed")
   if(process.env.PARTNER_BROWSER)await require("./partner-browser.cjs")({partnerPage,origin,ch,db,hotel,hotelGuest});
   db.exec("DELETE FROM tour_partners")
+  stubs["@/lib/access"].getRole=async()=>null
   assert.equal((await partnerPage.GET(req)).status,403)
   console.log("Local SQLite journey passed");
 }
