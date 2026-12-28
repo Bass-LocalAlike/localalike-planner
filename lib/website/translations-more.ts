@@ -113,6 +113,7 @@ export const MORE: Record<string, Row> = {
   "Trip": ["트립", "Chuyến đi", "Percutian", "行程", "ツアー", "यात्रा", "Поездка"],
   "Used on a booking": ["예약에 사용", "Đã dùng cho đặt chỗ", "Digunakan pada tempahan", "预订时使用", "予約で利用", "बुकिंग पर इस्तेमाल", "Списано за бронирование"],
   "Returned from an unpaid booking": ["미결제 예약에서 반환", "Hoàn lại từ đặt chỗ chưa trả", "Dipulangkan daripada tempahan belum dibayar", "未付款预订退回", "未払い予約から返還", "बिना भुगतान वाली बुकिंग से वापस", "Возврат из неоплаченного бронирования"],
+  "Taken back after a refund": ["환불 후 회수", "Thu hồi sau khi hoàn tiền", "Ditarik balik selepas bayaran balik", "退款后收回", "返金により取り消し", "रिफ़ंड के बाद वापस लिए गए", "Списано после возврата средств"],
   "Mission": ["미션", "Nhiệm vụ", "Misi", "任务", "ミッション", "मिशन", "Миссия"],
   "Welcome from an invite": ["초대 환영 적립", "Quà chào mừng từ lời mời", "Alu-aluan daripada jemputan", "受邀迎新奖励", "招待ウェルカム特典", "निमंत्रण से स्वागत", "Приветственные по приглашению"],
   "Your friend travelled": ["친구가 여행을 다녀옴", "Bạn bè của bạn đã đi", "Rakan anda telah melancong", "好友已出行", "友だちが旅をしました", "आपके दोस्त ने यात्रा की", "Поездка вашего друга"],
