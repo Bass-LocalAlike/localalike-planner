@@ -14,6 +14,8 @@
 
 **Question boxes and plain pages.** The planner asks with its own box, `askConfirm`, `askText` and `tell` in `components/ui/ask.tsx` (`AskHost` is in the root layout), never the browser's `confirm`, `prompt` or `alert`; `tests/no-browser-popups.cjs` refuses new ones. Cancel on a promotion's decline box now keeps it waiting; it used to decline. Partner pages, printed trip sheets, proposals and the staff site's legal pages share the website's fonts, colours and buttons (`partner.css`, `document.css`).
 
+Released 28 December 2026, 12:19 UTC (#727), version `73db5f9c-7a40-474b-8e16-a7758503931f`; previous `de872443-0dda-4cf2-890e-b1a205a9fa7d`. No change to storage, secrets or variables. Checked at 0% and again live: 60 page loads at 1366 and 390 px. Not checked with a signed-in account.
+
 ## Partner API, phase 1 · 28 December 2026
 
 Live since 28 December 2026 (#723). Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
