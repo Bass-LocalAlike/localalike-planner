@@ -12,7 +12,7 @@ export async function orderLinks(ids:string[]):Promise<Record<string,string>>{
   const {results}=await db.prepare(`SELECT order_id,booking FROM website_requests WHERE order_id IN (${marks}) UNION ALL SELECT order_id,booking FROM website_order_links WHERE order_id IN (${marks})`).bind(...ids).all<{order_id:string,booking:string}>()
   return Object.fromEntries(results.map(x=>[x.order_id,x.booking]))
 }
-/** Sales takes a paid website booking: records who owns it. Safe to repeat; the first owner stays. */
+/** Sales takes a paid or partner-contract booking: records who owns it. Safe to repeat; the first owner stays. */
 export async function acceptOrder(actor:string,id:string){
   if(!validOrderId(id)) throw new ContentError("Unknown order.",404)
   const db=await requests()
@@ -27,7 +27,7 @@ export async function acceptOrder(actor:string,id:string){
   const prior=await db.prepare("SELECT booking FROM website_order_links WHERE order_id=?").bind(id).first<string>("booking")
   if(prior) return prior
   const row=(await listOrders(1,id))[0]
-  if(!row || row.payment!=='paid' || row.handling==='cancelled') throw new ContentError("Check the payment and booking status first.",409)
+  if(!row || !['paid','contract'].includes(row.payment) || row.handling==='cancelled') throw new ContentError("Check the payment and booking status first.",409)
   await db.prepare("INSERT OR IGNORE INTO website_order_links(order_id,booking) VALUES(?,?)").bind(id,actor).run()
   return await db.prepare("SELECT booking FROM website_order_links WHERE order_id=?").bind(id).first<string>("booking") || actor
 }

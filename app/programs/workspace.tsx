@@ -63,7 +63,7 @@ export function ProgramRecord(p:ProgramProps){
  <div className="program-form" data-tab={tab} hidden={!["Itinerary","Pricing","Departures"].includes(tab)||!!trip} onChange={()=>setDirty(true)}>{p.children}</div>
  {tab==="Departures"&&p.trip&&<TripOperations sales slug={p.slug} title={p.title}/> }
  {tab==="Departures"&&!p.trip&&p.trips.slice(1).map(slug=><TripOperations key={slug} sales slug={slug} title={slug.replaceAll("-"," ")}/>)}
- {tab==="Bookings"&&<><h3 className="pm-heading">Bookings · {p.orders?.length}</h3>{p.orders?.map(o=><button type="button" className="trip-line pm-booking w-full" key={o.id} onClick={()=>pick(o.id)}><b>{format(o.travel_date)}</b><span>{o.quantity} guests</span><span className="pm-status">{o.payment}</span><span>{o.id}</span><ChevronRight/></button>)}{!p.orders?.length&&<p className="pm-empty">No website bookings yet.</p>}
+ {tab==="Bookings"&&<><h3 className="pm-heading">Bookings · {p.orders?.length}</h3>{p.orders?.map(o=><button type="button" className="trip-line pm-booking w-full" key={o.id} onClick={()=>pick(o.id)}><b>{format(o.travel_date)}</b><span>{o.quantity} guests</span><span className="pm-status">{o.payment==="contract"?"partner contract":o.payment}</span><span>{o.id}</span><ChevronRight/></button>)}{!p.orders?.length&&<p className="pm-empty">No website bookings yet.</p>}
  {order&&<WebsiteBookings sales popupOnly order={order} onClose={()=>pick(undefined)}/>}</>}
  {p.partners&&<div hidden={tab!=="Partners"}>{p.partners}</div>}
  {tab==="Marketing"&&p.promos&&<ProgramOffers slug={p.slug}/>}

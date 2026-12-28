@@ -63,6 +63,15 @@ for(const host of ['www2.localalike.com','localalike.com']){const get=(path,cook
  passes(get('/api/site/google?code=1'));passes(get('/site-assets/site.css'));passes(get('/_next/image'));passes(ask('/api/site/checkout',{host,cookie:own,sent:''}));}
 assert.ok(!ask('/',{host:'www.localalike.com',method:'GET',cookie:'',sent:''}).location,'www never redirects to itself');
 assert.match(ask('/site/trips?a=1',{method:'GET'}).location,/^https:\/\/www\.localalike\.com\/trips\?a=1$/);
+// The partner site: only the partner API, its own pages and files, on its own address and nowhere else.
+{const p='partners.localalike.com',get=(path,o={})=>ask(path,{host:p,method:'GET',origin:'',cookie:'',sent:'',...o}),bearer={authorization:'Bearer la_test_x'};
+ for(const path of ['/','/docs','/account','/nothing.php'])assert.ok(get(path).rewrite.endsWith('/partner-site'+(path==='/'?'':path)),path);
+ assert.match(get('/docs').headers.get('content-security-policy'),/script-src 'self';/);assert.equal(get('/docs').cookie,undefined);
+ passes(get('/partner-assets/partner.css'));passes(get('/api/v1/products',{headers:bearer}));passes(get('/api/v1/bookings',{method:'POST',headers:bearer}));
+ refusedAs(get('/api/v1/bookings',{method:'POST',origin:'https://shop.example',headers:bearer}));
+ passes(get('/api/partner-site/token',{method:'POST',origin:'https://'+p,cookie:'__Host-la-partner=a'}));refusedAs(get('/api/partner-site/token',{method:'POST',origin:'https://www.localalike.com',cookie:'__Host-la-partner=a'}));
+ for(const path of ['/api/studio','/api/site/requests','/api/auth/session','/api/stripe/webhook','/mcp','/api'])refusedAs(get(path),404);
+ for(const host of [office,'www.localalike.com','planner.localalike.com'])for(const path of ['/api/v1/products','/api/partner-site/start','/partner-site','/partner-site/account'])refusedAs(ask(path,{host,method:'GET',origin:'',cookie:'',sent:''}),404);}
 // The gateway forwards every address the app answers.
-{const gateway=fs.readFileSync('cloudflare/gateway/public/_worker.js','utf8');for(const h of ['planner.','office.','www.','www2.',''])assert.ok(gateway.includes('"'+h+'localalike.com"'),h);}
+{const gateway=fs.readFileSync('cloudflare/gateway/public/_worker.js','utf8');for(const h of ['planner.','office.','www.','www2.','','partners.'])assert.ok(gateway.includes('"'+h+'localalike.com"'),h);}
 console.log('API guard checks passed');

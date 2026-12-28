@@ -77,10 +77,10 @@ export async function migrationPlan(trips: Trip[], studio: Studio, today: string
     .map((row) => ({ projectId: row.id, name: String(row.values[nameCol] ?? ""), departureDate: String(row.values[dateCol] ?? "").slice(0, 10) }))
     .filter((row) => !validDay(row.departureDate) || row.departureDate >= today);
 
-  // Upcoming paid join-tour bookings with no departure.
+  // Upcoming paid or contract join-tour bookings with no departure.
   let orders: Array<{ trip_slug: string; travel_date: string; n: number; pax: number }> = [];
   try {
-    orders = (await db.prepare("SELECT trip_slug, travel_date, COUNT(*) n, SUM(quantity) pax FROM website_orders WHERE payment IN ('paid','review') AND handling<>'cancelled' AND travel_date>=? GROUP BY trip_slug, travel_date").bind(today).all<{ trip_slug: string; travel_date: string; n: number; pax: number }>()).results || [];
+    orders = (await db.prepare("SELECT trip_slug, travel_date, COUNT(*) n, SUM(quantity) pax FROM website_orders WHERE payment IN ('paid','review','contract') AND handling<>'cancelled' AND travel_date>=? GROUP BY trip_slug, travel_date").bind(today).all<{ trip_slug: string; travel_date: string; n: number; pax: number }>()).results || [];
   } catch { orders = []; }
   const { results: departures } = await db.prepare("SELECT trip_slug, travel_date FROM project_trip_links WHERE type='join'").all<{ trip_slug: string; travel_date: string }>();
   const hasDeparture = new Set((departures || []).map((row) => row.trip_slug + "|" + row.travel_date));

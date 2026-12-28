@@ -9,7 +9,7 @@ import "./trip-departures.css";
 
 
 type GoStatus = "open" | "go" | "no_go" | "moved";
-export type DepartureRow = { projectId: string; tripSlug: string; date: string; seatsMax: number | null; seatsMin: number | null; deadline: string; goStatus: GoStatus; stage: DepartureStage; revision: number; paid: number; held: number; left: number | null; suggestion: Suggestion; warnings: string[]; activation: string[] };
+export type DepartureRow = { projectId: string; tripSlug: string; date: string; seatsMax: number | null; seatsMin: number | null; deadline: string; goStatus: GoStatus; stage: DepartureStage; revision: number; paid: number; held: number; contract?: number; left: number | null; suggestion: Suggestion; warnings: string[]; activation: string[] };
 type TripChoice = { slug: string; title: string; published: boolean; suggested: TripType; type: TripType | null; days: string[] };
 
 const STATUS_LABEL: Record<GoStatus, string> = { open: "Open", go: "Going ahead", no_go: "Not going ahead", moved: "Moved" };
@@ -43,7 +43,7 @@ const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(val
 const emptyDraft = (date = "", deadline = ""): Draft => ({ date, seatsMax: "", seatsMin: "", deadline });
 
 function Seats({ item }: { item: DepartureRow }) {
-  return <span className="td-seats"><strong>{item.paid}</strong>{item.seatsMax !== null ? ` of ${item.seatsMax}` : ""} paid{item.held ? ` · ${item.held} at checkout` : ""}{item.seatsMin !== null ? ` · minimum ${item.seatsMin}` : ""}</span>;
+  return <span className="td-seats"><strong>{item.paid}</strong>{item.seatsMax !== null ? ` of ${item.seatsMax}` : ""} paid{item.contract ? ` · ${item.contract} on partner contract` : ""}{item.held ? ` · ${item.held} at checkout` : ""}{item.seatsMin !== null ? ` · minimum ${item.seatsMin}` : ""}</span>;
 }
 function Status({ item }: { item: DepartureRow }) {
   return <span className="td-status">

@@ -33,7 +33,7 @@ type Profile = {
 type Tab = "performance" | "overview" | "activity" | "trips" | "opportunities" | "finance" | "contacts" | "preferences";
 const money = (minor: number, currency = "THB") => `${currency} ${(minor / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const date = (v: string) => (/^\d{4}-\d\d-\d\d/.test(v) ? new Date(v.length > 10 ? v : v + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }) : v || "—");
-const PAYMENT: Record<string, string> = { paid: "Paid", review: "Paid · in review", pending: "Waiting for payment", failed: "Payment failed", expired: "Not paid", unpaid: "Not paid" };
+const PAYMENT: Record<string, string> = { paid: "Paid", review: "Paid · in review", pending: "Waiting for payment", failed: "Payment failed", expired: "Not paid", unpaid: "Not paid", contract: "Partner pays later" };
 const CHANNEL_LABELS: Record<string, string> = { email: "Email", phone: "Phone", line: "LINE", address: "Address", website: "Website" };
 
 /** The one Customer 360. Every surface that opens a customer or organisation opens this. */
@@ -90,7 +90,7 @@ export default function CustomerProfile({ id, onClose, onOpen }: { id: string; o
 type Run = (body: Record<string, unknown>, done: string) => Promise<boolean>;
 
 function Overview({ data, onTab, onOpen, run }: { data: Profile; onTab: (t: Tab) => void; onOpen?: (id: string) => void; run: Run }) {
-  const upcoming = data.orders.filter((o) => (o.payment === "paid" || o.payment === "review") && o.handling !== "cancelled" && o.travelDate >= new Date().toISOString().slice(0, 10));
+  const upcoming = data.orders.filter((o) => ["paid", "review", "contract"].includes(o.payment) && o.handling !== "cancelled" && o.travelDate >= new Date().toISOString().slice(0, 10));
   return <div className="crm-stack">
     {data.nextAction && <p className="sj-next"><b>Next:</b> {data.nextAction.action}{data.nextAction.date ? ` · by ${date(data.nextAction.date)}` : ""}</p>}
     {data.duplicates.length > 0 && <div className="crm-alert"><strong>Possible duplicate</strong>{data.duplicates.map((d) => <span key={d.id}>{d.reason}: <button type="button" className="crm-link" onClick={() => onOpen?.(d.id)}>{d.name || d.id}</button></span>)}</div>}

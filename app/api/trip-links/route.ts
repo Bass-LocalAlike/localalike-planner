@@ -30,7 +30,7 @@ async function trips() {
   return docs.map((doc) => doc.data as Trip).map((trip) => ({ slug: trip.slug, title: trip.title, published: trip.published, suggested: suggestTripType(trip), days: tripOptionDays(trip.options) }));
 }
 async function withSuggestion(slug: string) {
-  return (await departuresForTrip(slug)).map((item) => ({ ...item, suggestion: goSuggestion(item, item.paid, today()), warnings: departureWarnings(item), activation: item.stage === "draft" ? activationProblems(item, today()) : [] }));
+  return (await departuresForTrip(slug)).map((item) => ({ ...item, suggestion: goSuggestion(item, item.paid + item.contract, today()), warnings: departureWarnings(item), activation: item.stage === "draft" ? activationProblems(item, today()) : [] }));
 }
 /** The trip must be a confirmed join tour and the date one of its dated options. Throws with the reason. */
 async function checkTarget(tripSlug: unknown, date: unknown) {
