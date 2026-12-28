@@ -68,3 +68,7 @@ const s=await store.saveRecord('mk@example.test',staff,{kind:'settings',data:{co
 assert.equal((await store.listRecords()).length,10);
 console.log('Marketing Direction checks passed');
 })().catch(e=>{console.error(e);process.exit(1);});
+const {withinPlan}=load('lib/marketing-direction/model.ts');
+for(const [start,end,expected] of [['2026-01-01','2026-12-31',false],['2026-12-31','2027-01-01',true],['2027-04-01','',false],['','',true]]) {
+ assert.equal(withinPlan({start,end},'2027-01-01','2027-03-31'),expected);
+}

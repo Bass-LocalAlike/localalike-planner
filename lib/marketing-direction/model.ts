@@ -151,3 +151,7 @@ export function attention(input: { directions: DirectionRecord<Direction>[]; pil
   if (input.cover) for (const row of input.cover.rows) { const gaps = row.cells.filter((c) => c.state === "gap").length; if (gaps) out.push({ key: "audience:" + row.id, tone: "warn", text: `${row.name} has no content for ${gaps} planned pillar${gaps > 1 ? "s" : ""}.`, action: "Review audience plan", target: { tab: "Audience", id: row.id } }); }
   return out;
 }
+
+export function withinPlan(d: Pick<Direction,'start'|'end'>,from:string,to:string) {
+  return (!d.start || d.start<=to) && (!d.end || d.end>=from);
+}

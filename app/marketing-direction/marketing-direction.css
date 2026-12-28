@@ -165,3 +165,16 @@
 .md-row select{width:auto;flex:0 1 auto;max-width:240px}.md-section>.md-muted svg{display:inline-block;margin-right:4px}
 .md-section{min-width:0}.md-pipeline{max-width:100%;min-width:0}
 .md-section{grid-template-columns:minmax(0,1fr)}
+
+.md-annual{border:1px solid var(--border);border-radius:18px;padding:18px;overflow-wrap:anywhere}
+.md-annual summary{cursor:pointer;font-weight:700}
+.md-annual p{line-height:1.55;margin:6px 0;font-size:14px;white-space:pre-line}
+.md-annual>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:20px;align-items:start}
+.md-annual section{border-top:1px solid var(--border);padding-top:12px}
+.md-annual section:has(ol),.md-annual section:has(i){grid-column:1/-1}
+.md-annual ol,.md-annual section>div{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0;padding:0}
+.md-annual ol{list-style:none;counter-reset:stage}
+.md-annual li,.md-annual section span{display:flex;gap:8px;align-items:center;font-size:14px;counter-increment:stage}
+.md-annual li:before,.md-annual i{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px #8884}
+.md-annual li:before{content:counter(stage);background:#c54b39;color:white;font-weight:700}
+.md-annual a{white-space:normal;height:auto;min-height:42px}
