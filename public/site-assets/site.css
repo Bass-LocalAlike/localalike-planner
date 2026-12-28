@@ -6688,7 +6688,7 @@ html:not(.scrolled) body:not(.landing) .mast::before {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  max-width: 62ch;
+  text-wrap: pretty;
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
