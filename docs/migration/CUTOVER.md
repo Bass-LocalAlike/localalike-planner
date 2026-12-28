@@ -1,5 +1,11 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## HSTS for the whole zone · 29 December 2026
+
+Cloudflare, zone `localalike.com`, SSL/TLS → Edge Certificates → HTTP Strict Transport Security, switched on by the owner's order on 28 December 2026, 20:05 UTC: max-age 12 months, include subdomains on, preload off, No-Sniff on. Before: off (the app sent the header itself on `www`, `office`, `partners`, `planner` and `www2`; the bare domain and `go` sent none). To go back: Change HSTS Settings → switch it off; browsers that have seen the header keep HTTPS for up to a year, so every web subdomain must keep a valid certificate. No code or Worker change. SSL mode is Full (strict).
+
+Checked with `curl -I`: `localalike.com`, `go`, `www`, `office`, `partners`, `planner` and `www2` each send one `Strict-Transport-Security: max-age=31536000; includeSubDomains` and one `nosniff`; `localalike.com` answers 301 to `https://www.localalike.com/` with the path and query kept. `pay` is Stripe's and sends its own. Web subdomains in DNS that day: `www`, `www2`, `office`, `partners`, `planner`, `go`, `pay`. Do not switch on preload without the owner's word: leaving the preload list takes months.
+
 ## Partner site words, trip page lines and faster content updates · 28 December 2026
 
 Released 28 December 2026, 15:18 UTC (#729, #732, #733), source `f6d20d21`, version `136d9671-10b3-4459-abc9-fda45ab41cca` at 100%; previous `12adca20-1db9-4bf3-ab3c-d049f956555d` (#730). No change to secrets or variables; #729 creates a `cache_versions` table on first use. Checked at 0% and again live, signed out: 60 page loads on www at 1366 and 390 px, the partner site in Thai and English, and that the served stylesheets are the new ones. Not checked with a signed-in account: the partner account page, and how fast a saved change reaches the website.
