@@ -14,6 +14,8 @@
 
 **Question boxes and plain pages.** The planner asks with its own box, `askConfirm`, `askText` and `tell` in `components/ui/ask.tsx` (`AskHost` is in the root layout), never the browser's `confirm`, `prompt` or `alert`; `tests/no-browser-popups.cjs` refuses new ones. Cancel on a promotion's decline box now keeps it waiting; it used to decline. Partner pages, printed trip sheets, proposals and the staff site's legal pages share the website's fonts, colours and buttons (`partner.css`, `document.css`).
 
+Released 28 December 2026, 12:19 UTC (#727), version `73db5f9c-7a40-474b-8e16-a7758503931f`; previous `de872443-0dda-4cf2-890e-b1a205a9fa7d`. No change to storage, secrets or variables. Checked at 0% and again live: 60 page loads at 1366 and 390 px. Not checked with a signed-in account.
+
 ## Website cache: saves reach every running copy · 28 December 2026
 
 Not released yet. Measured on the live site first: Cloudflare does not keep our pages at its edge (`cf-cache-status: DYNAMIC` on every request, also with `?lang=`), so the `s-maxage` we send has no effect and every page view runs the Worker. What is kept is in each running copy's memory only.
