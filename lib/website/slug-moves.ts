@@ -25,6 +25,8 @@ export async function moveStatements(db: Db, kind: MoveKind, from: string, to: s
       db.prepare(taskSchema),db.prepare("UPDATE program_task_history SET slug=? WHERE slug=?").bind(to,from),
       db.prepare("CREATE TABLE IF NOT EXISTS channel_rules(slug TEXT PRIMARY KEY,allowed TEXT NOT NULL)"),
       db.prepare("UPDATE channel_rules SET slug=? WHERE slug=?").bind(to,from),
+      // Prices agreed with one partner are kept under the program's address.
+      ...["partner_prices", "program_partner_net"].flatMap((name) => [db.prepare(`CREATE TABLE IF NOT EXISTS ${name}(org TEXT,slug TEXT,service TEXT,band TEXT,net INTEGER NOT NULL,PRIMARY KEY(org,slug,service,band))`), db.prepare(`UPDATE OR REPLACE ${name} SET slug=? WHERE slug=?`).bind(to, from)]),
       // A program's trip links follow either side's new address (program_trip_links, M-2026-12-26-07).
       db.prepare("CREATE TABLE IF NOT EXISTS program_trip_links (program_slug TEXT NOT NULL, trip_slug TEXT NOT NULL PRIMARY KEY, linked_by TEXT NOT NULL, linked_at TEXT NOT NULL)"),
       db.prepare("UPDATE program_trip_links SET program_slug=? WHERE program_slug=?").bind(to, from),

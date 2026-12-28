@@ -12,7 +12,11 @@ import {tripTypes,departuresForTrip,setTripType} from "@/lib/projects/trip-links
 import {TRIP_TYPE_LABEL} from "@/lib/projects/trip-links-model";
 import {reportDates} from "@/lib/programs/report-dates";
 import type {Trip} from "@/lib/website/model";
-import RateSheet from "./rate-sheet";
+import {ProgramPricing} from "./program-pricing";
+import {applyServices,partnerPriceStatements,type ServiceChange} from "@/lib/programs/services";
+import {partnerDB} from "@/lib/promotions/agreements";
+import {pricingCaps} from "@/lib/pricing/access";
+import {list as pricingRecords} from "@/lib/pricing/store";
 import {validatePolicy} from "@/lib/website/group-price";
 import Home from "@/app/sales/sales-shell";
 import {ProgramRecord, TripBar} from "./workspace";
@@ -63,6 +67,7 @@ async function access() {
     edit: owner || canEdit(p, "operations.bookings"),
     publish: owner || canEdit(p, "marketing.website"),
     net: owner || canView(p, "finance.budgets"),
+    costs: (await pricingCaps(email)).costs !== "none",
     catalog: owner || canView(p,"marketing.website") || canView(p,"sales.pipeline"),
     draft: owner || canEdit(p,"sales.pipeline") || canEdit(p,"marketing.website"),
     // The check /api/performance applies, so the entry only shows to people the report will answer.
@@ -93,6 +98,7 @@ async function save(f: FormData) {
     t = (await programs(true)).find((x) => x.slug === f.get("slug"));
   if (!t || (!a.edit && !a.publish && !a.configure)) notFound();
   const { published, revision, ...record } = t;
+  let services:ServiceChange|undefined;
   if(a.configure && f.has("method")){
     const method=f.get("method");
     if(method!=="instant" && method!=="confirm" && method!=="enquiry")notFound();
@@ -135,18 +141,22 @@ async function save(f: FormData) {
       if(!Number.isFinite(markup)||markup<0||markup>10000)throw Error("Invalid markup");
       record.defaultMarkup=markup;
     }
-    for (const [i, v] of record.variants.entries()) {
-      v.prices = v.prices.map((_, j) => {
-        const price = Number(f.get("net-" + i + "-" + j));
-        if (!Number.isSafeInteger(price) || price < 1 || price > 500000)
-          throw Error("Check contract prices");
-        return price;
-      });
-      if(f.has("defaultMarkup"))v.retailSatang=v.prices.map((net,j)=>{
-        const retail=Number(f.get("retail-"+i+"-"+j));
-        if(!Number.isSafeInteger(retail)||retail<net*100||retail>net*10100)throw Error("Check retail price");
-        return retail;
-      });
+    if(f.has("services")){
+      services=applyServices(t.variants,JSON.parse(String(f.get("services"))));
+      record.variants=services.variants;
+      // A costing is linked only when a person chose it, and only to one that exists.
+      const linked=record.variants.flatMap((v,i)=>v.pricingId&&!t.variants.some(o=>o.pricingId===v.pricingId)?[{id:v.pricingId,i}]:[]);
+      if(linked.length){
+        const known=new Set((await pricingRecords(undefined,["variant"])).map(r=>r.id));
+        if(linked.some(l=>!known.has(l.id)))throw Error("That costing no longer exists. Choose it again");
+      }
+    }
+    if(f.has("start")){
+      const [start,end]=["start","end"].map(k=>String(f.get(k)||""));
+      if([start,end].some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)||start>end)
+        throw Error("Check the contract dates");
+      record.start=start;
+      record.end=end;
     }
     record.place = String(f.get("place") || "")
       .trim()
@@ -154,14 +164,15 @@ async function save(f: FormData) {
     record.region = String(f.get("region") || "")
       .trim()
       .slice(0, 60);
-    const photo = String(f.get("photo") || "").trim();
+    const photos = Array.from(new Set(String(f.get("photos") || "").split(/\s+/).filter(Boolean)));
     if (
       !record.place ||
       !record.region ||
-      (photo && !/^https:\/\/[^\s"'<>]+$/.test(photo))
+      photos.length > 30 ||
+      photos.some(photo => !t.images.includes(photo) && !/^https:\/\/[^\s"'<>]+$/.test(photo))
     )
       throw Error("Check location and image");
-    record.images = photo ? [photo,...record.images.slice(1)] : record.images.slice(1);
+    record.images = photos;
     if (f.get("action") === "copy") {
       record.slug = "group-" + crypto.randomUUID().replaceAll("-", "");
       delete record.source;
@@ -186,7 +197,10 @@ async function save(f: FormData) {
     if (used) throw Error("That web address is already used by another trip");
     record.slug = address;
   }
-  const result = await env
+  // Agreed partner prices follow a renamed service or group size, in the same step as the program itself.
+  const at=Number(f.get("revision"));
+  const partnerPrices=services&&(services.moves.length||services.drops.length)?partnerPriceStatements(await partnerDB(),t.slug,at,services,a.email):[];
+  const update = env
     .DB!.prepare(
       "UPDATE tour_programs SET slug=?,record=?,published=?,revision=revision+1,actor=?,updated=CURRENT_TIMESTAMP WHERE slug=? AND revision=?",
     )
@@ -202,9 +216,9 @@ async function save(f: FormData) {
       ),
       a.email,
       t.slug,
-      Number(f.get("revision")),
-    )
-    .run();
+      at,
+    );
+  const result = (await env.DB!.batch([...partnerPrices, update])).at(-1)!;
   if (!result.meta.changes) redirect("/programs?conflict=1");
   if (address !== t.slug) await env.DB!.batch(await moveStatements(env.DB!, "trip", t.slug, address, a.email));
   redirect("/programs?saved=1&at=" + address + "#" + address);
@@ -361,7 +375,7 @@ export default async function Library({
               <p className="text-sm text-muted-foreground">Use instant payment only for guaranteed dates. If payments are offline, bookings require confirmation.</p>
             </>:<p>Instant checkout requires a Standard trip. Manage dated departures separately.</p>}
           </details>
-            <RateSheet defaultMarkup={a.owner?t.defaultMarkup:undefined} variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
+            <ProgramPricing costs={a.costs} about={{slug:t.slug,title:t.title,region:t.region,place:t.place}} defaultMarkup={a.owner?t.defaultMarkup:undefined} variants={retail(t).group!.variants} net={a.net?t.variants:undefined} owner={a.owner} initial={t.pricing} start={t.start} end={t.end}/>
             <div className="program-details space-y-3">
             <input type="hidden" name="slug" value={t.slug} />
             <input type="hidden" name="revision" value={t.revision} />
@@ -375,18 +389,22 @@ export default async function Library({
             {a.owner && (
               <details className="pm-location">
                 <summary className="cursor-pointer">
-                  Location and cover
+                  Location and photos
                 </summary>
-                {(["region", "place", "photo"] as const).map((k) => (
+                {(["region", "place"] as const).map((k) => (
                   <label key={k} className="block">
-                    {{region:"Region",place:"Destination",photo:"Cover image URL"}[k]}
+                    {{region:"Region",place:"Destination"}[k]}
                     <input
                       className="w-full rounded border bg-transparent p-2"
                       name={k}
-                      defaultValue={k === "photo" ? t.images[0] : t[k]}
+                      defaultValue={t[k]}
                     />
                   </label>
                 ))}
+                <label className="block">
+                  Photo links, one on each line. The first is the cover.
+                  <textarea className="w-full rounded border bg-transparent p-2" name="photos" rows={4} defaultValue={t.images.join("\n")}/>
+                </label>
                 <Button name="action" value="copy" variant="outline">
                   Copy to new draft
                 </Button>

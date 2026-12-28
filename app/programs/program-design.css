@@ -166,3 +166,33 @@
  .pm-quote{padding:10px}
  .trip-dialog .pm-footer{padding:10px 14px max(10px,env(safe-area-inset-bottom))}
 }
+
+/* Pricing tab: selling prices, services and group sizes, and the costs behind them. */
+.rate-views{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:var(--muted)}
+.rate-views button{min-height:34px;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.rate-views button[aria-pressed=true]{background:var(--card);color:var(--foreground);box-shadow:0 1px 5px #0f172a20}
+.rate-tools button{display:inline-flex;align-items:center;gap:6px}
+.rate-shape{align-items:center}
+.rate-tools .rate-names{display:grid;grid-template-columns:minmax(0,1fr) 160px 160px;gap:10px;flex:1 1 100%}
+.rate-tools .rate-names label{width:auto}
+.rate-sheet .rate-link{gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:12px}
+.rate-sheet .rate-band{display:flex;align-items:center;gap:2px}
+.rate-sheet .rate-band input{width:76px}
+.rate-sheet .rate-band button{min-width:32px}
+.program-rates td small{display:block;padding-top:2px;color:var(--muted-foreground);font-size:11px;font-weight:400}
+.program-rates td small.is-other{color:var(--warning)}
+.program-rates input[aria-invalid=true]{border-color:var(--destructive)}
+.pm-body .program-costing[hidden],.program-costs[hidden]{display:none}
+.program-costs{display:grid;gap:14px;min-width:0;margin-top:14px}
+/* The cost editor inside the program: the popup scrolls, not the editor, and its own buttons stay with it. */
+.program-costs .pp-editor{min-height:auto;padding-bottom:0}
+.program-costs .pp-editor :is(.pp-left,.pp-right){overflow:visible}
+.program-costs .pp-foot{position:static;margin:4px 0 0;padding:12px 0;background:none}
+@media(max-width:720px){
+ .rate-views{display:flex}
+ .rate-views button{flex:1;padding-inline:8px}
+ .rate-tools .rate-names{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rate-tools .rate-names label:first-child:nth-last-child(3){grid-column:1/-1}
+ .rate-sheet .rate-band{flex-direction:column;align-items:stretch;gap:0}
+ .rate-sheet .rate-band input{width:100%;padding:5px 3px}
+}
