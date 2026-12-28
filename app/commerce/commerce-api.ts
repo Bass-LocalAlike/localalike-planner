@@ -1,7 +1,7 @@
 'use client';
 import type {Product,Brand} from '@/lib/commerce/model';
 import type {Order} from '@/lib/commerce/store';
-export type Capabilities={view:boolean;manageProducts:boolean;editWebsite:boolean;manageStock:boolean;fulfil:boolean;viewCosts:boolean;editCosts:boolean;viewPayments:boolean;viewCustomers:boolean};
+export type Capabilities={view:boolean;manageProducts:boolean;editWebsite:boolean;manageStock:boolean;fulfil:boolean;viewCosts:boolean;editCosts:boolean;viewPayments:boolean;viewMoney:boolean;viewCustomers:boolean};
 export type Row=Product&{missing:string[]};
 export type BalanceRow={variantId:string;location:string;batch:string;expiresOn:string;onHand:number;reserved:number;damaged:number;expired:number;incoming:number};
 export type Catalog={products:Row[];available:Record<string,number>;balances:BalanceRow[];can:Capabilities;brands:Brand[];today:string;actor:string};

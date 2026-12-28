@@ -24,4 +24,16 @@ const replay=transitionIntake(r,acceptance,lead,now);assert.equal(replay.replaye
 assert.equal(canReadRequest(r,{...base,actor:{email:'unrelated@example.test',kind:'human'}}),false);assert.throws(()=>transitionIntake(r,{requestId:'synthetic-stranger',expectedRevision:r.revision,action:'accept',...accept},{...base,actor:{email:'unrelated@example.test',kind:'human'}},now),/access denied/);
 let d=createIntake({...input,id:'REQ-synthetic-decline'},sender);d=transitionIntake(d,{requestId:'synthetic-decline-submit',expectedRevision:0,action:'submit'},sender,now).request;d=transitionIntake(d,{requestId:'synthetic-decline-human',expectedRevision:1,action:'decline',text:'Capacity not available.'},lead,now).request;assert.equal(d.state,'declined');assert.equal(d.execution.length,0);
 assert.deepEqual(briefQuestions({outcome:'',deliverables:'',context:'',requestedDate:''}),['What outcome do you need?','What should the receiving team deliver?']);assert.equal(briefQuestions(input.brief).length,0);
+// A head never receives a request they made (or that was made on their behalf): another head must.
+{const prepared={prepared:{summary:'Own ask',deliverables:'Brief',questions:[]}},decision={ownerEmail:'worker@example.test',agreedDate:'2026-12-20',scope:'Brief'},selfLead={...lead,actor:sender.actor},step=(o,action,who,fields={},n='')=>transitionIntake(o,{requestId:'synthetic-own-'+action+n,expectedRevision:o.revision,action,...fields},who,now).request;
+ let o=step(createIntake({...input,id:'REQ-synthetic-own-0001'},sender),'submit',sender);
+ assert.throws(()=>step(o,'prepare',selfLead,prepared,'-self'),/your own request/);assert.throws(()=>step(o,'decline',selfLead,{text:'No'},'-self'),/your own request/);
+ o=step(o,'prepare',lead,prepared);assert.throws(()=>step(o,'accept',selfLead,decision,'-self'),/your own request/);
+ o=step(o,'accept',lead,decision);assert.equal(o.state,'accepted','another head of the department accepts');
+ assert.throws(()=>step(o,'link_execution',selfLead,{execution:{domain:'company.task',id:'T-OWN'}},'-self'),/your own request/);assert.equal(step(o,'link_execution',lead,{execution:{domain:'company.task',id:'T-OWN'}}).execution.length,1);
+ let behalf=step(createIntake({...input,id:'REQ-synthetic-own-0002',brief:{...input.brief,requesterEmail:'lead@example.test'}},sender),'submit',sender);
+ assert.throws(()=>step(behalf,'prepare',lead,prepared,'-behalf'),/your own request/,'a request made on a head\'s behalf is also theirs');
+ assert.equal(step(behalf,'prepare',{...lead,actor:{email:'lead2@example.test',kind:'human'}},prepared,'-other').state,'awaiting_acceptance');
+ assert.equal(step(o,'follow_up',sender,{text:'Any news?'}).events.at(-1).action,'follow_up','the requester still follows up');
+ const ui=require('node:fs').readFileSync('app/assignments/request-detail.tsx','utf8');assert.ok(/own=isOwnRequest\(r,me\),decide=!own&&/.test(ui)&&/lead&&!own&&r\.state==='accepted'/.test(ui),'the accept, ask, decline and create-task buttons are hidden on own requests');}
 console.log('PASS human assignment acceptance: verified representation, immutable provenance, clarification, human-only receiving lead decision, owner/scope/date confirmation, separate approval authority, no pre-acceptance execution, namespaced lineage, exact retry and stale/access denial.');

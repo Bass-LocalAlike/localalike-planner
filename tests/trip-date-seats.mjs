@@ -80,7 +80,7 @@ for (const lang of ["th","en"]) {
   assert.match(open, /class="open-now-link" href="#open-now">See trips open to book now/);
   const region = list.map(s => site.trips.find(t => t.slug === s).region), same = region.filter(r => r === trekking.region).length;
   assert.ok(region.slice(0, same).every(r => r === trekking.region), "same region first");
-  assert.match(page([trekking.slug], "th"), /เปิดรับจองตอนนี้/);
+  assert.match(page([trekking.slug], "th").replace(/<\/?la-[tw]>|<wbr>/g, ""), /เปิดรับจองตอนนี้/); // without the Thai line-break marks
   // Unknown which trips are closed: suggest nothing and keep the usual region section.
   assert.deepEqual(suggested(page(null)), []);
   assert.doesNotMatch(page(null), /open-now/);

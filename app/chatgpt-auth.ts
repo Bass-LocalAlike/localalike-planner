@@ -18,9 +18,17 @@ const SIGN_IN_PATH = "/signin-with-chatgpt";
 const SIGN_OUT_PATH = "/signout-with-chatgpt";
 const CALLBACK_PATH = "/callback";
 
+/**
+ * The identity headers of the original Sites platform are trusted only where the runtime says so by name.
+ * Anywhere else (the setting missing, misspelt or any other value) they are ignored and only a session counts,
+ * because on a Worker that answers the internet directly anyone can send them. Keep in step with proxy.ts.
+ */
+export function sitesIdentityTrusted(): boolean {
+  return process.env.PLANNER_RUNTIME === "sites" && process.env.VERCEL !== "1";
+}
+
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
-  // Never accept Sites identity headers on a standalone deployment.
-  if (process.env.PLANNER_RUNTIME === "vercel" || process.env.VERCEL === "1") {
+  if (!sitesIdentityTrusted()) {
     const {auth,googleAuthConfigured}=await import("@/lib/auth/google");
     if(!googleAuthConfigured())return null;
     const session=await auth();

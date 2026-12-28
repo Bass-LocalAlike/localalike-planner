@@ -25,8 +25,13 @@ export type MissionTrigger = (typeof MISSION_TRIGGERS)[number];
 export type Scope = { on: "all" | "trips" | "products"; travelTypes: TravelType[]; trips: string[]; brands: string[]; categories: string[]; products: string[] };
 /** Zero means no limit. Money in satang, share in percent of the covered amount. */
 export type Limits = { minSpend: number; maxShare: number; maxDiscount: number; perCustomer: number; totalUses: number; budget: number };
-/** `afterDecline`: sent for approval again after an Admin declined it; only an Admin can withdraw such a request. */
-export type Approval = { state: "none" | "requested" | "approved" | "declined"; by?: string; at?: string; note?: string; afterDecline?: boolean };
+/**
+ * `afterDecline`: sent for approval again after an Admin declined it; only an Admin can withdraw such a request.
+ * `required`: a coupon that customers cannot use until it is approved. The server sets it on every coupon someone who
+ * is not an Admin creates or materially changes. A coupon saved before approval became required has no mark and keeps
+ * working as it did (see `approvalAfterSave`).
+ */
+export type Approval = { state: "none" | "requested" | "approved" | "declined"; by?: string; at?: string; note?: string; afterDecline?: boolean; required?: boolean };
 
 export type Promotion = {
   id: string;
@@ -98,7 +103,7 @@ export function cleanPromotion(input: Record<string, unknown>, actor: string, no
   const promotion: Promotion = {
     id, name, kind, status: oneOf(input.status, STATUSES, "status", "draft"), starts, ends, scope, limits,
     note: text(input.note, 1000),
-    approval: { state: oneOf(a.state, ["none", "requested", "approved", "declined"] as const, "approval state", "none"), ...(a.by ? { by: text(a.by, 160) } : {}), ...(a.at ? { at: text(a.at, 40) } : {}), ...(a.note ? { note: text(a.note, 500) } : {}), ...(a.state === "requested" && a.afterDecline === true ? { afterDecline: true } : {}) },
+    approval: { state: oneOf(a.state, ["none", "requested", "approved", "declined"] as const, "approval state", "none"), ...(a.by ? { by: text(a.by, 160) } : {}), ...(a.at ? { at: text(a.at, 40) } : {}), ...(a.note ? { note: text(a.note, 500) } : {}), ...(a.state === "requested" && a.afterDecline === true ? { afterDecline: true } : {}), ...(a.required === true ? { required: true } : {}) },
     updated: now.toISOString(), updatedBy: text(actor, 160),
   };
   if (kind === "coupon") {
@@ -133,7 +138,31 @@ export function cleanPromotion(input: Record<string, unknown>, actor: string, no
 
 /** One thing being paid for. A trip line names its slug and travel type; a product line its brand, category and product. */
 export type Line = { kind: "trip" | "product"; amount: number; travelType?: TravelType; trip?: string; brand?: string; category?: string; product?: string };
-export const isLive = (p: Promotion, day: string) => p.status === "active" && (!p.starts || p.starts <= day) && (!p.ends || day <= p.ends) && p.approval.state !== "requested" && p.approval.state !== "declined";
+/** A coupon that must be approved before customers can use it, and has not been. */
+export const needsApproval = (p: Pick<Promotion, "kind" | "approval">) => p.kind === "coupon" && p.approval.required === true && p.approval.state !== "approved";
+export const isLive = (p: Promotion, day: string) => p.status === "active" && (!p.starts || p.starts <= day) && (!p.ends || day <= p.ends) && p.approval.state !== "requested" && p.approval.state !== "declined" && !needsApproval(p);
+
+/** What a coupon gives and to whom: its code, discount, limits, cover, dates and whether it is listed. A change to any of these needs a new approval; the name, the note and the status do not. */
+export const couponTerms = (p: Promotion) => JSON.stringify([p.code, p.discount, p.limits, p.scope, p.starts, p.ends, p.showInRewards === true]);
+/**
+ * The approval a promotion carries after a save. `next` is the cleaned promotion being saved, `before` what is stored.
+ * Coupons: one created or materially changed by someone who is not an Admin cannot be used until an Admin approves it,
+ * and is sent for approval straight away unless it is a draft. An Admin's own save is approved at once, except that a
+ * request waiting for an answer or a decline stays for an explicit decision. A stored coupon with no `required` mark was
+ * saved before approval became required: it stays usable until its terms change, unless it is still a draft (it was
+ * never live). Other kinds keep the earlier rule: approval is optional and editing an approved one clears it.
+ */
+export function approvalAfterSave(before: Promotion | null, next: Promotion, admin: boolean, actor: string, at: string): Approval {
+  const prev: Approval = before?.approval || { state: "none" };
+  if (next.kind !== "coupon") return before && prev.state === "approved" && !admin ? { state: "none" } : prev;
+  const was = before?.kind === "coupon" ? before : null, waiting = prev.state === "requested" || prev.state === "declined";
+  if (admin) return waiting ? prev : { state: "approved", by: actor, at, required: true };
+  const changed = !was || couponTerms(was) !== couponTerms(next);
+  const neverLive = !!was && !prev.required && was.status === "draft", open = prev.required === true && prev.state === "none";
+  if (!changed && !neverLive && !open) return prev;
+  if (waiting) return { ...prev, required: true };
+  return next.status === "draft" ? { state: "none", required: true } : { state: "requested", by: actor, at, required: true };
+}
 export function covers(scope: Scope, line: Line) {
   if (scope.on === "trips" && line.kind !== "trip") return false;
   if (scope.on === "products" && line.kind !== "product") return false;

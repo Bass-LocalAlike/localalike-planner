@@ -154,9 +154,11 @@ export function accessNotes(draft:AccessDraft,direct:string[]):string[]{
 }
 
 export type Actor={email:string;role:string|null;permissions:Partial<PermissionMap>|null};
+/** Role names that carry authority beyond their page list (approving, merging, team-wide views). Only an Admin hands these out. */
+export const isHeadRole=(role:string|null|undefined)=>/_head$/.test(String(role||''));
 /**
  * The server's answer to "may this person save this access?". Returns the reason it is refused, or ''.
- * The main Admin account is fixed; nobody edits their own access; only an Admin hands out Admin or access management;
+ * The main Admin account is fixed; nobody edits their own access; only an Admin hands out Admin, a head role or access management;
  * nobody grants a page level above their own.
  */
 export function accessRefusal(actor:Actor,owner:string,target:{email:string;role?:string|null},next:AccessDraft|null):string{
@@ -166,6 +168,8 @@ export function accessRefusal(actor:Actor,owner:string,target:{email:string;role
  if(!admin&&target.role==='admin')return 'Only an Admin can change an Admin.';
  if(!next||!next.enabled||admin)return '';
  if(next.role==='admin')return 'Only an Admin can grant Admin.';
+ // A head role name is authority in itself. A person who already holds it keeps it while their pages are edited.
+ if(isHeadRole(next.role)&&target.role!==next.role)return 'Only an Admin can assign a head role.';
  const wanted=effective(next),rank={none:0,read:1,edit:2};
  if(wanted['settings.roles']!=='none')return 'Only an Admin can grant access management.';
  const above=PAGE_KEYS.filter(key=>rank[wanted[key]]>rank[(actor.permissions?.[key] as PagePermission)||'none']);

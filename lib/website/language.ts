@@ -4,7 +4,6 @@ const plain = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCod
 import { enabledLanguages, isLanguageCode, type LanguageCode, type Settings, type Trip } from "./model";
 import { TRANSLATIONS } from "./translations";
 import { MORE, MORE_LANGUAGES } from "./translations-more";
-import { WHOLE_WORDS } from "./thai-words";
 import { contentText } from "./translations-content";
 import { FROM_THAI, PAGES, PAGE_LANGUAGES } from "./translations-pages";
 
@@ -592,20 +591,5 @@ export function localize(html: string, langOrThai: LanguageCode | boolean, setti
   );
 }
 
-const LETTER = /[\u0e01-\u0e2e\u0e40-\u0e44]/;
-/** Keeps those words on one line. Only visible text changes; attributes, scripts and plain-text elements stay as they are. */
-export function keepThaiWords(html: string) {
-  let inside = "";
-  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>|<[^>]+>|[^<]+/gi, (part) => {
-    if (part.startsWith("<script")) return part;
-    if (part.startsWith("<")) {
-      const tag = /^<(\/?)(title|option|textarea|text|style)\b/i.exec(part);
-      if (tag) inside = tag[1] ? "" : tag[2];
-      return part;
-    }
-    if (inside) return part;
-    const kept = part.replace(/ ๆ/g, "\u00a0ๆ").replace(WHOLE_WORDS, (word, at: number) => `<la-w>${word}</la-w>${LETTER.test(part[at + word.length] || "") ? "<wbr>" : ""}`);
-    // Own element names: no span rule applies, and the outer one keeps a button label a single flex item.
-    return kept === part ? part : `<la-t>${kept}</la-t>`;
-  });
-}
+/** Keeps Thai words whole at line ends: see thai/wrap.ts. */
+export { keepThaiWords } from "./thai/wrap";

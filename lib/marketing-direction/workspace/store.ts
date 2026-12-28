@@ -308,6 +308,8 @@ export async function decide(a: Actor, input: { id: string; decision: "approved"
   const comment = String(input.comment || "").trim().slice(0, 3000);
   if (input.decision === "cancelled" ? r.requested_by !== a.email && !a.owner : false) throw new WorkspaceError("Only the person who asked can withdraw this.", 403);
   if (input.decision !== "cancelled") await entityRight(d, a, r.kind, r.entity, "approve");
+  // Nobody decides their own request, whatever approval access they hold. An Admin is the standing override, as for withdrawing and for a named approver.
+  if (input.decision !== "cancelled" && !a.owner && r.requested_by.trim().toLowerCase() === a.email.trim().toLowerCase()) throw new WorkspaceError("You cannot decide your own request. Someone else with approval access must.", 403);
   if (input.decision !== "cancelled" && r.owner && r.owner !== a.email && !a.owner) throw new WorkspaceError("This decision belongs to " + r.owner + ".", 403);
   if (input.decision === "changes" && !comment) throw new WorkspaceError("Say what needs to change.");
   if (r.state !== "open") throw new WorkspaceError(r.state === "superseded" ? "A newer version exists. Ask for a new request." : "This request was already decided.", 409);
@@ -348,6 +350,10 @@ export async function setGrant(a: Actor, input: Partial<Grant> & { remove?: bool
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(who) || !level || !scope || (scope !== "module" && !target)) throw new WorkspaceError("Give an email address, a level and where it applies.");
   if (who === a.email) throw new WorkspaceError("You cannot change your own access.");
   if (level === "manage" && !a.owner) throw new WorkspaceError("Only an Admin can give manage access.", 403);
+  // A manager hands out only what they hold themselves: no level above their own, and financial figures only if they see them.
+  const own = rightAt(a, {});
+  if (LEVELS.indexOf(level) > LEVELS.indexOf(own.level)) throw new WorkspaceError("You cannot give more access than you have yourself.", 403);
+  if (input.sensitive && !own.sensitive) throw new WorkspaceError("You cannot give access to financial figures you do not have yourself.", 403);
   await d.batch([d.prepare("INSERT INTO mdw_grants (id,who,role,level,sensitive,scope,target,note,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(who,scope,target) DO UPDATE SET role=excluded.role,level=excluded.level,sensitive=excluded.sensitive,note=excluded.note,created_at=excluded.created_at,created_by=excluded.created_by").bind(newId("GRA"), who, String(input.role || "Custom").slice(0, 60), level, input.sensitive ? 1 : 0, scope, target, String(input.note || "").slice(0, 400), at, a.email), audit(d, 0, "access given", who, { level, scope, target, sensitive: !!input.sensitive, role: input.role }, a.email, at)]);
   return access(a, d);
 }

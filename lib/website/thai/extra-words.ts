@@ -1,5 +1,12 @@
-// Words that a browser's Thai word list cuts in the middle ("กิจกร|รม", "เวิร์|กช็อป") or that read badly when a line ends inside them.
-const WORDS = `
+// Our own words for the Thai word cutter (words.ts), on top of PyThaiNLP's word list.
+//
+// ADD A WORD HERE when the website ends a line in the middle of it, or between two parts that belong together:
+// a community, village or place name, a brand or product name, a new borrowed word. Write it exactly as it
+// appears on the page, separated from the others by a space or a new line; order does not matter and a word
+// that is already known does no harm. A compound may be listed whole ("ข้าวเหนียวมะม่วง") to keep it on one line;
+// keep entries to 16 letters or fewer (vowels and tone marks count), longer ones are left to the browser so they can still wrap on a phone.
+// No other step is needed: every Thai page uses the list on its next request after the release.
+export const EXTRA_WORDS = `
 กิจกรรม กิจการ กรรมการ ประสบการณ์ เหตุการณ์ อุปกรณ์ สหกรณ์ ผลกระทบ ผลลัพธ์ ความหมาย ความรู้ ความภาคภูมิใจ ภาคภูมิใจ ความทรงจำ ความสุข ความงาม ความเชื่อ
 ความสัมพันธ์ ความปลอดภัย ความวุ่นวาย วุ่นวาย ความตระหนัก ความรู้สึก ความเป็นส่วนตัว ความยั่งยืน ยั่งยืน ความร่วมมือ ร่วมมือ รับผิดชอบ ผิดชอบ
 ท้องถิ่น นักเดินทาง การเดินทาง เดินทาง นักท่องเที่ยว การท่องเที่ยว ท่องเที่ยว เรียนรู้ เพลิดเพลิน ค้นพบ ดั้งเดิม กลางวัน กลางคืน กลางแจ้ง ค่ำคืน วิถีชีวิต ชีวิตประจำวัน ประจำวัน
@@ -20,6 +27,5 @@ const WORDS = `
 เอื้ออำนวย ฟื้นคืน คอนเนตทิคัต คาร์บอนฟุตพริ้นต์ ฟุตพริ้นต์ กว๊านพะเยา กว๊าน งานคราฟต์ น้ำส้มบางมด ต้นฉบับ ยูเนสโก ใกล้ชิด นายหน้า ก้าวหน้า ล่องเรือ สมดุล พักใจ ข้าวเหนียวมะม่วง อุดมสมบูรณ์ แสนอร่อย เห็นอกเห็นใจ ตอบสนอง รากเหง้า แม่สลอง มีเดีย วันลืม หน้าที่ ความยินยอม ยินยอม คนแปลกหน้า เก็บรวบรวม ชีวิตชีวา ไฟฟ้า รัตนโกสินทร์
 มหาภูมิพล สะเทินน้ำสะเทินบก กลาง รูปธรรม ไหลริน รุ่งเรือง กันแดด รู้จัก ริมโขง ภาพจำ ฝีมือ ช่างฝีมือ ศูนย์กลาง กลมกล่อม เร่งรีบ ตะวันตกดิน วิสัยทัศน์ ทิวทัศน์ ผ้าเช็ดตัว หุ้นส่วน ความสำเร็จ ความต้องการ ความเข้มแข็ง เสื้อชูชีพ ถ่ายทอด ข้อมือ น้ำหนัก ท่ามกลาง สวยงาม ตุ๊กตา ดวงดาว รอยยิ้ม อบอุ่น สัมผัส สามารถ ตั้งแต่ โดยรอบ มูลค่า คุณค่า
 อะคริลิก หมุนเวียน สำรวจ แผนที่ดาว ซานตาครูส เช็กเอาต์ เช็กอิน เรอเนซองส์ ออร์แกนิก โฮมสเตย์ โฮมสเตด อโรมา สครับ กลีบบัว
-`.trim().split(/\s+/);
-/** Longest word first, so that "นักท่องเที่ยว" is not kept as "ท่องเที่ยว" only. */
-export const WHOLE_WORDS = new RegExp([...new Set(WORDS)].sort((a, b) => b.length - a.length).join("|"), "g");
+โลเคิลอไลค์ ททท อพท ปตท สสปน แอป ช้อป กัญชง ปอสา ฮีตสิบสอง ฮิมกว๊าน มลายา ตะแลว หนาง บ้านสวาธิ สวาธิ บ้านเดียม พายฟิน ฮอดพลไทย
+`;
