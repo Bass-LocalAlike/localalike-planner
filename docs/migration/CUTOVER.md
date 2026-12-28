@@ -1,8 +1,21 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Partner API, phase 1 · 28 December 2026
+
+PR #723, source `fbf05ca8`, Worker `localalike-planner-web` version `de872443-0dda-4cf2-890e-b1a205a9fa7d` at 100% since 11:01 UTC, checked at 0% first. Previous Worker `d3130223-9a83-4570-b35a-3fc8b24b72e9` (#722). Then the gateway, which now also forwards `partners.localalike.com`: deployment `2bc253d0-aa40-4611-aff1-2f87784d3c58`, previous `acc11425-3047-4810-a18e-f6b3872cad18`. No DNS, secret or scheduler change.
+
+Read-only live checks passed: partner home, guide, sign-in and terms in Thai and English at 1366 and 390 px, the OpenAPI file, a missing or wrong token refused, Planner pages and private APIs not served there, the API and partner pages not served on www or office, and 54 page views of the website. Not checked live: Google sign-in on the partner site, a partner's account or token, a booking or a payment. No trip is switched on, so nothing can be booked yet.
+
+To roll back, first switch every trip off and check departures with contract bookings, because the older code does not know the `contract` payment state. Then restore the previous Worker, and the previous gateway to close the address.
+
 ## Admin is the highest level · 28 December 2026
 
 PR #722, source `b272c7c1`, Worker `localalike-planner-web` version `d3130223-9a83-4570-b35a-3fc8b24b72e9` at 100%, previous `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b` (#720). The user approved this for the six Admins of that day. Every full Admin now has what only the main account had, pricing and the annual plan included; see DEVELOPER-HANDOFF. Bindings and runtime unchanged. Live checks when signed out: the pricing page opens without any prices or costs in it, private APIs refuse the visitor, and the public website answers 200. Later the same day a real Admin account opened every tab of Products & Pricing and every section of both annual plans without errors, and all rows still matched the load. Other roles were tested with test accounts only. No data, DNS or secret change. To undo it, return to the previous version.
+
+## Website styles, pictures, fonts and HSTS · 28 December 2026
+
+PR #720, source `79206f26`, Worker `localalike-planner-web` version `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b` at 100% since 10:10 UTC, checked at 0% first. Previous Worker `95aa9be3-1194-411a-bc41-15aabab0a9b2`. Read-only live checks passed: security headers on 14 addresses, 54 page views at 1366 and 390 px with no policy violation, broken picture or missing font, private APIs refused when signed out, the old address and go.localalike.com still forwarding. Signed-in member pages and an open payment link were not opened live. No DNS, gateway, secret, schema or data change.
+
 ## Annual plan and pricing data loaded · 28 December 2026
 
 Data only, no release. At the user's request both loads were written straight to D1 `localalike-planner-db` with `wrangler d1 execute --file`, one all-or-nothing file each, made by running the app's own move and import on a restored copy. Each file was proven on a second clean copy first, refuses to run twice, and was read back row by row: all identical. New rows only, in `mdw_*` and the new `pp_*` tables; the earlier dashboards and pictures are unchanged. Restore points just before: `00000425-00000eff-0000514f-25d2ba48805919fd1f6c4d1b12cd13f7` (annual plan) and `00000425-00000f05-0000514f-b479631d3893b2de0b6ed18ae339b9d6` (pricing). A restore returns the whole database, so later work would be lost: ask first.

@@ -2,9 +2,9 @@
 
 ## Partner API, phase 1 · 28 December 2026
 
-Not released. Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
+Live since 28 December 2026 (#723). Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
 
-- **Address:** the owner has pointed the DNS. Until both the gateway (`cloudflare/gateway/public/_worker.js`) and the app are deployed it answers "Not found". `proxy.ts` serves only the partner site and API there, and serves them nowhere else. Google sign-in uses the Planner return address with state `pa-`; nothing changes at Google.
+- **Address:** served through the gateway (`cloudflare/gateway/public/_worker.js`), which must list the host. `proxy.ts` serves only the partner site and API there, and serves them nowhere else. Google sign-in uses the Planner return address with state `pa-`; nothing changes at Google.
 - **Tokens:** `la_test_` and `la_live_`, stored as SHA-256 and shown once. Scopes read and book, an expiry, revoke at once, or replace with a 24-hour overlap. Limits are 120 reads and 30 bookings a minute. A test token never writes a website order.
 - **Two kinds of partner:** direct partners pay through Local Alike: a confirmed hold gives a Stripe link and becomes CONFIRMED only when paid, within 10 minutes. Contract partners need an Admin's approval and an active reseller agreement; their bookings confirm without payment, as payment state `contract` on `website_orders`, with the amount owed and an optional ceiling.
 - **`contract` is not money received.** It holds seats and shows in Sales, Operations and departures, and stays out of revenue. Any new query on `payment` must decide what it does with it.
@@ -32,7 +32,7 @@ Pictures: the policy lists the usual hosts, and each page adds the hosts of the 
 
 Fonts: public/site-assets/fonts.css is our copy of the list Google Fonts sends; the font files still come from fonts.gstatic.com. To add a family or weight, add its @font-face lines and raise ?v= in render.ts and document.css.
 
-Scanner findings that stay on purpose: "Absence of Anti-CSRF Tokens" (website pages are cached and shared, so a token cannot be written into them; guardApi in proxy.ts refuses any change sent from another site) and "Cookie No HttpOnly Flag" for __Host-la-token on the back office (our pages must read it to repeat it in the x-la-token header; it is not a sign-in). Violation reports use report-to only.
+Scanner findings that stay on purpose: "Absence of Anti-CSRF Tokens" (website pages are cached and shared, so a token cannot be written into them; guardApi in proxy.ts refuses any change sent from another site) and "Cookie No HttpOnly Flag" for __Host-la-token on the back office (our pages must read it to repeat it in the x-la-token header; it is not a sign-in). Violation reports use report-to only. Released 28 December 2026 (#720), version `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b`; previous `95aa9be3-1194-411a-bc41-15aabab0a9b2`.
 
 ## Desktop gallery
 
