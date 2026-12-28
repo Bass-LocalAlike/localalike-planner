@@ -1,10 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Powered by Stripe badge in the website footer · 29 December 2026
+
+PR #738, by the owner's order: Stripe's own white "Powered by Stripe" badge on the last line of the public website footer, linking to stripe.com. The picture is `public/site-assets/powered-by-stripe-white.svg`, served from our own address; `ASSET_VERSION` 72. Released as Worker version `b234c33a-62f8-4aea-a1c6-52eb13c3c677` from main `d8e5de224ce0806cd5b00fcb5d441fdf31c3d421`; rollback `d4c111de-4e6c-4c88-bd6d-bf66551a0164`.
+
+Checked at 0% with the version header (quoted `\"` from PowerShell): home, trips, contact, our story, My trips, developers and the Thai home page each answer 200 with one badge and `site.css?v=72`; office sign-in and the partner site answer 200. After 100%: the contact page shows the badge eight times in a row, the served `site.css` holds the new rule and the served picture is the file on main. Not looked at in a browser on the live site; the layout was looked at before the merge at 1366 and 375 wide.
+
 ## New Bologu verification code · 29 December 2026
 
 PR #737 replaced the one line in `public/.well-known/bologu-verify.txt` with the new code Bologu issued. Released by the owner's order as Worker version `d4c111de-4e6c-4c88-bd6d-bf66551a0164` from main `ed98f46b717533bf4ea299c10107701bc10f940d`; rollback `136d9671-10b3-4459-abc9-fda45ab41cca`.
 
-Checked at 0% with the version header: home, trips, contact, office sign-in and the partner site answer 200. A plain file does not follow that header, so the file itself was checked after 100%: `https://www.localalike.com/.well-known/bologu-verify.txt` returns the new code eight times in a row, and `https://localalike.com/...` reaches it through the 301.
+The 0% test of this release did not reach the new version: the version header was sent without its quotation marks, which PowerShell 5.1 drops unless they are written `\"`, so those answers came from the live version. The change is one static file, and it was checked after 100%: `https://www.localalike.com/.well-known/bologu-verify.txt` returns the new code eight times in a row, and `https://localalike.com/...` reaches it through the 301.
 
 ## Unused subdomains are redirected · 29 December 2026
 
