@@ -20,7 +20,7 @@ export const travelTypeOf = (trip: { group?: unknown; kind?: string; minimum?: n
 /** `points` is a number or "max" (as many as the booking allows). Without a signed-in account, points are left out. */
 export async function priceBooking(sub: string, lines: Line[], wanted: Wanted, day: string): Promise<Priced> {
   if (sub) await releaseStale(sub, day).catch(() => undefined);
-  // Points given for a booking that was refunded in full afterwards come off before the balance is used.
+  // Points given for a booking that was refunded afterwards, in full or in part, come off before the balance is used.
   if (sub) await reclaimRefunded(sub).catch(() => undefined);
   const [coupon, program, balance] = await Promise.all([
     wanted.coupon ? findCoupon(wanted.coupon, day) : Promise.resolve(null),

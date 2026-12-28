@@ -9,8 +9,8 @@ import { creditMission, creditPoints, earnFrom, livePromotions, ownOrders, recla
 //  - Missions award their points when their condition is met, up to the times Marketing allows.
 //  - The person who invited this customer gets their points once this customer has travelled; and this customer's own
 //    friends who have travelled reward them.
-//  - A booking earns for one account only, however many accounts show it, and a booking refunded in full earns nothing:
-//    points already given for it are taken back.
+//  - A booking earns for one account only, however many accounts show it, and a booking refunded in full earns nothing.
+//    Points given for a booking are taken back in proportion to what was refunded (refunded / paid, rounded down).
 type Db = NonNullable<typeof env.DB>;
 /** `claimed`: only added to this profile by booking number and email, not made from it. */
 export type Trip = { id: string; amount: number; day: string; title: string; reviewed: boolean; claimed: boolean };
@@ -73,6 +73,8 @@ export async function earnFor(sub: string, day: string) {
     const points = pointsEarned(trip.amount);
     if (points && (await creditPoints(sub, points, "trip", trip.id, trip.title))) credited++;
   }
+  // A booking that was partly refunded before it earned gives back its share at once, not on the customer's next visit.
+  if (credited) await reclaimRefunded(sub).catch(() => undefined);
   // Missions running now.
   const missions = await livePromotions("mission", day), oldestFirst = [...trips].reverse();
   for (const m of missions) {
