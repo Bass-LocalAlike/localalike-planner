@@ -5,7 +5,7 @@
 By the owner's order, eight names that were being looked up but had no DNS record now answer and send visitors to the website: `travel`, `thai-vibes`, `cherish-rep`, `engage`, `catalog`, `marketplace`, `backoffice`, `admin`. Cloudflare zone `localalike.com`, done in the dashboard at about 20:25 UTC on 28 December:
 
 - **DNS:** one proxied `A` record each, content `192.0.2.1` (a placeholder, the same as the bare domain; no server is behind it). Before: no record.
-- **Redirect rule** "Old subdomains to www", second after "localalike.com to www": `http.host in {…the eight names…}` → `https://www.localalike.com/`, 302, path and query dropped. 302 so a name can be put to use later without browsers remembering the redirect.
+- **Redirect rule** "Old subdomains to www", second after "localalike.com to www": `http.host in {…the eight names…}` → `https://www.localalike.com/`, 302, path and query dropped. 302 so a name can be put to use later without browsers remembering the redirect. The owner added a third rule, "admin subdomains to www", in the dashboard the same day; a name may be in either rule.
 - **To go back:** delete the rule and the eight `A` records. To add a name: add its `A` record and put it in the rule's list; a name with a record but not in the rule shows a Cloudflare error page.
 
 Checked with `curl -I`: each name answers 302 to `https://www.localalike.com/` over HTTP and HTTPS; `localalike.com`, `www`, `office`, `partners`, `go` and `planner` answer as before. Left alone: `mail` (no record, about 110 lookups a day) and the mail-only names (`default._bimi`, `_dmarc.www`, `selector2._domainkey.planner`), which are not websites.
