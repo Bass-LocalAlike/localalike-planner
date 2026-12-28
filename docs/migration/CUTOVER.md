@@ -1532,3 +1532,7 @@ Programs → Partners lists active resellers. A saved program_partner_net price 
 ### Reseller program editor
 
 Reseller access → Manage loads group programs on demand. Saving a row uses the program Partners writer and existing channel_rules and program_partner_net records. Reload other open tabs after saving. No migration. Previous Worker 92304de3-05c0-404f-8c71-ea1ed4297f76. Regression coverage in tests/site-journey.cjs.
+
+## Annual Marketing Direction · 28 December 2026
+
+Source 8c7d07df, Worker 790e38e0-13bf-4860-82e0-23324857c0a1 verified at 100%. Previous b9f446f2-0a87-4027-beb1-fa0a41af700b. Same bindings and runtime. Strategy now scopes by period and renders visual description sections. See docs/MARKETING-DIRECTION.md. No migration.
