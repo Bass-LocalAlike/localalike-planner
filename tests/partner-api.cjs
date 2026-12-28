@@ -45,6 +45,7 @@ global.fetch = async (url, init = {}) => {
   const address = String(url);
   if (address.endsWith("/v1/checkout/sessions") && init.method === "POST") { const id = "cs_test_" + ++stripe.created; return new Response(JSON.stringify({ id, url: "https://checkout.stripe.com/c/" + id })); }
   if (/\/expire$/.test(address)) { stripe.expired.push(address.split("/").at(-2)); return new Response(JSON.stringify({ status: stripe.answer })); }
+  if (address.startsWith("https://cloudflare-dns.com/dns-query?name=shop.example.test")) return new Response(JSON.stringify({ Answer: address.endsWith("type=A") ? [{ type: 1, data: "192.0.2.9" }] : [] }));
   throw new Error("Unexpected request: " + address);
 };
 // The clock can be moved, so a hold ends without waiting for it.
@@ -256,6 +257,36 @@ const minutes = (n) => { shift += n * 60_000; };
   const fields = { name: "<b>Shop</b>", mode: "live", scope: "book", days: "90", form: "site-1" }, made = await post("token", fields), html = await made.text(), shown = /la_live_[A-Za-z0-9_-]{43}/.exec(html)[0];
   assert.match(made.headers.get("cache-control"), /no-store/); assert.ok(!html.includes("<b>Shop")); await good(shown, "GET", "/supplier"); assert.equal((await post("token", fields)).status, 303, "loading it again shows nothing");
   assert.ok(!(await (await site.partnerPage(at("/account", { headers: { cookie: session } }), "/account")).text()).includes(shown));
+  // ---- Where a token works from: anywhere, listed addresses, or the servers a domain names ----
+  const allow2 = lib("partner-api/allow"), annId = (await store.accountFor(person("ann"))).id, from2 = (ip) => ({ "cf-connecting-ip": ip });
+  assert.equal(allow2.allowText("ip", "203.0.113.10, 203.0.113.0/24\n2001:db8::/32"), "203.0.113.10\n203.0.113.0/24\n2001:db8::/32"); assert.equal(allow2.allowText("domain", "https://Shop.Example.com/x"), "shop.example.com"); assert.equal(allow2.allowText("any", "1.2.3.4"), "");
+  for (const [kind, bad] of [["ip", "0.0.0.0/0"], ["ip", "example.com"], ["ip", ""], ["domain", "not a domain"], ["domain", "203.0.113.10"]]) assert.throws(() => allow2.allowText(kind, bad), kind + " " + bad);
+  const key2 = /la_live_[A-Za-z0-9_-]{43}/.exec(await (await post("token", { name: "Limited", mode: "live", scope: "read", days: "90", form: "site-2", env: "live", allowKind: "ip", allow: "203.0.113.0/24" })).text())[0], tokenId = (await store.listTokens(annId)).find((token) => token.name === "Limited").id;
+  assert.equal((await call(key2, "GET", "/supplier", null, from2("203.0.113.77"))).status, 200);
+  const far2 = await call(key2, "GET", "/supplier", null, from2("198.51.100.1")); assert.equal(far2.status, 403); assert.match(far2.body.errorMessage, /198\.51\.100\.1/);
+  assert.equal((await call(key2, "GET", "/supplier")).status, 403, "a limited token needs an address to check");
+  assert.equal((await post("allow", { id: tokenId, allowKind: "ip", allow: "nonsense", env: "live" })).status, 400);
+  assert.equal((await post("allow", { id: tokenId, allowKind: "domain", allow: "shop.example.test", env: "live" })).status, 303);
+  assert.equal((await call(key2, "GET", "/supplier", null, from2("192.0.2.9"))).status, 200, "the address the domain names"); assert.equal((await call(key2, "GET", "/supplier", null, from2("203.0.113.77"))).status, 403);
+  assert.equal((await post("allow", { id: tokenId, allowKind: "any", allow: "" })).status, 303); assert.equal((await call(key2, "GET", "/supplier")).status, 200);
+  await store.setAllow("x", "PA-nobody", tokenId, "ip", "198.51.100.1"); assert.equal((await call(key2, "GET", "/supplier")).status, 200, "another partner cannot change it");
+
+  // ---- History: each system shows its own requests2 and bookings ----
+  const mine2 = async (where) => (await site.partnerPage(at(where, { headers: { cookie: session + "; la-partner-lang=en" } }), where.split("?")[0])).text();
+  const requests2 = await mine2("/account?env=live&view=requests"); assert.match(requests2, /GET \/supplier/); assert.match(requests2, /FORBIDDEN/); assert.match(requests2, /Limited/); assert.equal(requests2.match(/<h1/g).length, 1);
+  assert.doesNotMatch(await mine2("/account?env=test&view=requests"), /Limited/);
+  const back2 = async (to) => (await site.partnerGet(at("/api/partner-site/lang?to=th&back=" + encodeURIComponent(to)), "lang")).headers.get("location");
+  assert.equal(await back2("/account?env=live&view=requests"), "/account?env=live&view=requests"); assert.equal(await back2("//evil.example"), "/"); assert.equal(await back2("/account?next=//evil.example"), "/account");
+
+  // ---- Selling by link, without the API: the same seats and records as a live token ----
+  const form2 = await mine2("/sell?trip=river-day"), sellDay = /name="day"[^>]*><option value="([\d-]+)"/.exec(form2)[1], unit2 = /name="qty-([^"]+)"/.exec(form2)[1], sellOption = /name="option" value="([^"]+)"/.exec(form2)[1], sale = uuid();
+  assert.doesNotMatch(form2, /<script(?![^>]*src=)|\sstyle=|\son\w+=|undefined|\[object/); assert.match(await mine2("/sell"), /River day/); assert.doesNotMatch(await mine2("/sell"), /Not on|Ask us/);
+  const sell2 = (fields) => post("sell", { form: sale, trip: "river-day", option: sellOption, day: sellDay, ["qty-" + unit2]: "2", firstName: "Mali", lastName: "Example", email: "mali@example.test", reference: "SELL-1", ...fields });
+  assert.equal((await sell2({ ["qty-" + unit2]: "0" })).status, 400); assert.equal((await sell2({ email: "" })).status, 400);
+  const sold2 = await sell2({}); assert.equal(sold2.status, 303); assert.equal(sold2.headers.get("location"), "/sell?done=" + sale); assert.equal((await sell2({})).status, 303, "the same form2 again makes no second booking");
+  assert.equal(sql.prepare("SELECT count(*) n FROM partner_api_bookings WHERE reference='SELL-1'").get().n, 1); assert.equal(sql.prepare("SELECT quantity FROM website_orders WHERE id=(SELECT order_id FROM partner_api_bookings WHERE reference='SELL-1')").get().quantity, 2);
+  const result2 = await mine2("/sell?done=" + sale); assert.match(result2, /Waiting for payment/); assert.match(result2, /\/pay\/[A-Za-z0-9_-]{20,}/); assert.match(await mine2("/account?env=live"), /SELL-1/); assert.doesNotMatch(await mine2("/account?env=test"), /SELL-1/);
+  assert.equal((await site.partnerPage(at("/sell"), "/sell")).status, 303, "signed out");
   assert.equal((await post("signout", {})).status, 303); assert.equal(await store.signedIn(at("/", { headers: { cookie: session } })), null);
 
   // ---- An account the team made opens only for its verified address ----
@@ -264,5 +295,5 @@ const minutes = (n) => { shift += n * 60_000; };
   // ---- Small rules ----
   assert.equal(model.optionName("9-11 January 2027 · Single room"), "Single room"); assert.equal(model.optionName("Any day"), "Any day"); assert.equal(model.validDay("2027-02-30"), false);
   assert.equal(model.bookingStatus({ payment: "review", handling: "new", confirmed: "x", cancelled: "", expires: 0 }, 1), "PENDING", "a payment under review is not a confirmed booking");
-  console.log("PASS partner API: tokens, products, live seats, last seat, repeated uuid, holds, payment, contracts and ceiling, isolation, test mode, limits, record and partner site.");
+  console.log("PASS partner API: tokens, products, live seats, last seat, repeated uuid, holds, payment, contracts and ceiling, isolation, test mode, limits, record, partner site, allowed addresses, history and selling by link.");
 })().catch((error) => { console.error(error); process.exit(1); });
