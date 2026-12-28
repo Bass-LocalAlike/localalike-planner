@@ -8,7 +8,7 @@ import { get as definition } from "@/lib/marketing-direction/workspace/registry"
 export type Doc<K extends Kind = Kind> = Entity<K>;
 export type IndexRow = { id: string; section: string; type: string; title: string; archived: boolean; status: string; filled: boolean; updatedAt: string };
 export type Rights = { level: Level; sensitive: boolean; agent: boolean; owner: boolean; sections: Record<string, Level> };
-export type Me = { email: string; owner: boolean; manage: boolean; approve: boolean };
+export type Me = { email: string; owner: boolean; manage: boolean; approve: boolean; sensitive?: boolean };
 export type Home = { open: boolean; me: Me; years: Doc<"plan">[]; legacy: { year: number; rev: number; updated: string; actor: string }[] };
 export type Conflict = { id: string; mine: Doc; theirs: Doc | null };
 type Patch = { label: string; key: string; at: number; before: Record<string, Doc | undefined>; after: Record<string, Doc | undefined> };
