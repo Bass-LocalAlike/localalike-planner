@@ -73,6 +73,7 @@ http.createServer(async(req,res)=>{
   if(pathname.startsWith('/api/')){
    // The Marketing Direction workspace runs its real engine in memory, so editing can be tried. Nothing leaves this process.
    if(/^\/api\/marketing-direction\/(workspace|media)$/.test(pathname)){const r=await require('./preview-fixtures/marketing-workspace.cjs').serve(req,url);res.writeHead(r.status,Object.fromEntries(r.headers));return res.end(Buffer.from(await r.arrayBuffer()));}
+   if(req.method==='POST'&&fixtures.accepts(pathname)){let raw='';for await(const part of req)raw+=part;const answer=await fixtures.write(pathname,JSON.parse(raw||'{}'));return json(res,answer.__status||200,answer.__status?answer.body:answer);}
    if(req.method!=='GET'&&req.method!=='HEAD'){req.resume();return json(res,403,{error:'Preview: writes are disabled'});}
    const result=await fixtures.handle(pathname,url.searchParams);
    if(result===undefined)return json(res,404,{error:'Preview: no synthetic data for this page'});

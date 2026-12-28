@@ -4,10 +4,10 @@ import { type Component, type Content, type Dataset, type Plan, WorkspaceError, 
 import { fromRows } from "./sheet";
 
 export type FieldKind = "text" | "long" | "number" | "bool" | "color" | "select" | "date" | "url" | "media" | "metric" | "record" | "items" | "lines";
-export type Field = { key: string; label: string; kind: FieldKind; options?: string[]; fields?: Field[]; hint?: string; record?: "project" | "content" | "task" };
+export type Field = { key: string; label: string; kind: FieldKind; options?: string[]; fields?: Field[]; hint?: string; record?: "project" | "content" | "task" | "product" };
 export type Def = { type: string; group: string; name: string; about: string; view: string; span: number; min: number; fields: Field[]; make: () => Content; data?: () => Dataset; needs?: "dataset" | "media" };
 export const SCHEMA_VERSION = 1;
-export const GROUPS = ["Text", "Metrics", "Charts", "Tables", "Media", "Strategy", "Planning", "Brand", "Layout"];
+export const GROUPS = ["Text", "Metrics", "Charts", "Tables", "Media", "Strategy", "Planning", "Brand", "Commercial", "Layout"];
 
 const f = (key: string, label: string, kind: FieldKind = "text", more: Partial<Field> = {}): Field => ({ key, label, kind, ...more });
 const items = (label: string, ...fields: Field[]) => f("items", label, "items", { fields });
@@ -147,6 +147,15 @@ rules("creative-templates", "Creative templates", "Reusable layouts with links a
 add("Brand", "dos-donts", "Do and don’t", "Correct use beside mistakes", "dos", 12, [f("do", "Do", "lines"), f("dont", "Don’t", "lines")], () => ({ do: [], dont: [] }));
 media("brand-assets", "Brand assets", "Approved files to download", "downloads", 6);
 list.at(-1)!.group = "Brand";
+// ---------- Commercial. Only the choice is saved; the numbers stay in Products & Pricing and follow the viewer's access there. ----------
+export const COMMERCIAL: { label: string; key: "trips" | "travellers" | "sales" | "net" | "cost" | "profit" | "margin" | "average" | "quoted" | "conversion"; unit: "" | "THB" | "%"; monthly?: boolean; profit?: boolean }[] = [
+  { label: "Net sales", key: "net", unit: "THB", monthly: true, profit: true }, { label: "Sales, VAT included", key: "sales", unit: "THB" }, { label: "Gross profit", key: "profit", unit: "THB", monthly: true, profit: true }, { label: "Gross margin", key: "margin", unit: "%", profit: true }, { label: "Cost", key: "cost", unit: "THB", profit: true },
+  { label: "Trips", key: "trips", unit: "", monthly: true }, { label: "Travellers", key: "travellers", unit: "", monthly: true }, { label: "Average project value", key: "average", unit: "THB" }, { label: "Value quoted", key: "quoted", unit: "THB" }, { label: "Quotations accepted", key: "conversion", unit: "%" },
+];
+add("Commercial", "commercial-metric", "Commercial figure", "Live from Products & Pricing", "commercial", 3, [f("measure", "Figure", "select", { options: COMMERCIAL.map((m) => m.label) })], () => ({ measure: "Net sales" }));
+add("Commercial", "commercial-chart", "Commercial chart", "This year and last year, month by month", "commercial", 6, [f("measure", "Figure", "select", { options: COMMERCIAL.filter((m) => m.monthly).map((m) => m.label) })], () => ({ measure: "Net sales" }));
+add("Commercial", "commercial-product", "Product", "A product with its current price", "commercial", 4, [f("product", "Product", "record", { record: "product" })]);
+
 add("Layout", "group", "Group", "Holds other components in its own grid", "group", 12, []);
 
 const byType = new Map(list.map((d) => [d.type, d]));

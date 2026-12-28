@@ -111,7 +111,8 @@ export function accessSummary(access?:AccessView){
 
 /** Pages where the saved level differs from the role's own level. */
 export function overridden(role:string,permissions:Partial<PermissionMap>):PageKey[]{
- const preset=ROLE_PERMISSIONS[normalizeRole(role==='owner'?'admin':role)];
+ if(role==='owner')return [];
+ const preset=ROLE_PERMISSIONS[normalizeRole(role)];
  return PAGE_KEYS.filter(key=>(permissions[key]||'none')!==preset[key]);
 }
 
