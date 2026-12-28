@@ -156,6 +156,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
             <div><dt>Payment</dt><dd>{PAYMENT_LABEL[current.payment]}{current.paidAt ? ` · ${when(current.paidAt)}` : ""}</dd></div>
             <div><dt>Email</dt><dd>{current.customerEmail ? <a href={`mailto:${current.customerEmail}`}>{current.customerEmail}</a> : "-"}</dd></div>
             <div><dt>Phone</dt><dd>{current.customerPhone ? <a href={`tel:${current.customerPhone.replace(/[^+\d]/g, "")}`}>{current.customerPhone}</a> : "-"}</dd></div>
+            {!!current.children?.length && <div className="wide"><dt>Children</dt><dd>{current.children.map((child, index) => <span key={index}>{index ? "; " : ""}{child.type}: age {child.age}, born {shortDate(child.born)}</span>)}</dd></div>}
             {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
             {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
           </dl>

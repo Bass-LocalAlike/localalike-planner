@@ -26,6 +26,10 @@ import {
   LANGUAGES,
   MAILING_ADDRESS,
   MAX_GUESTS,
+  CHILD_UNDER,
+  MIN_ADULTS,
+  isChildRate,
+  lastBookableDay,
   TOPICS, journalCategories, visibleCategories, type JournalCategory,
   bookableOptions,
   enabledLanguages,
@@ -41,7 +45,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "73";
+export const ASSET_VERSION = "74";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -624,10 +628,29 @@ function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
   <button class="btn btn-brand" type="submit">${instant&&ctx.signIn&&!ctx.signedIn?text("Sign in to book","เข้าสู่ระบบเพื่อจอง"):title}</button></form>`}
   <details class="extras"><summary>${text("View all group rates","ดูราคาทุกขนาดกลุ่ม")}</summary><p>${dayLabel(start,ctx.lang)} – ${dayLabel(end,ctx.lang)}</p>${table}</details>`;
 }
+/**
+ * One date of birth and one age for each child on a booking priced by traveller type. The rows for the counts already
+ * chosen are written here; page.js adds and removes rows as the counts change and fills the age in from the date.
+ */
+function childFields(ctx: RenderContext, trip: Trip, counts: number[]) {
+  const say = words(ctx), rates = trip.rates || [], under = trip.childUnder ?? CHILD_UNDER, needed = trip.minAdults ?? MIN_ADULTS;
+  const born = say("Date of birth", "วันเดือนปีเกิด"), age = say("Age on the travel date", "อายุในวันเดินทาง"), child = say("Child", "เด็กคนที่");
+  // Day, month and year are chosen from lists: a birthday years back is slow to reach on a calendar. Years cover every age a child can have.
+  const thisYear = Number(ctx.today.slice(0, 4)), two = (n: number) => String(n).padStart(2, "0");
+  const days = Array.from({ length: 31 }, (_, i) => two(i + 1)), months = Array.from({ length: 12 }, (_, i) => two(i + 1)), years = Array.from({ length: under + 3 }, (_, i) => String(thisYear + 2 - i)).filter((y) => Number(y) <= thisYear);
+  const pick = (name: string, hint: string, list: string[]) => `<select name="${name}" required aria-label="${hint}"><option value="">${hint}</option>${list.map((v) => `<option>${v}</option>`).join("")}</select>`;
+  const row = (label: string, n: number) => `<fieldset class="book-child"><legend>${child} ${n} · ${esc(label)}</legend><div class="field book-born" role="group" aria-label="${born}"><span>${born}</span><div>${pick("child_day", "DD", days)}${pick("child_month", "MM", months)}${pick("child_year", "YYYY", years)}</div></div><label class="field"><span>${age}</span><input type="number" name="child_age" required min="0" max="${under - 1}" inputmode="numeric"></label></fieldset>`;
+  const rows: string[] = [];
+  if (counts.length === rates.length) rates.forEach((rate, i) => { if (isChildRate(rate) && Number.isInteger(counts[i])) for (let n = 0; n < Math.min(20, Math.max(0, counts[i])); n++) rows.push(row(rate.label, rows.length + 1)); });
+  return `<div class="book-children" data-children data-child="${child}" data-born="${born}" data-age="${age}" data-today="${esc(ctx.today)}" data-under="${under}" data-adults="${needed}" data-need-adult="${esc(say(needed === 1 ? "At least one adult must travel." : `At least ${needed} adults must travel.`, `ต้องมีผู้ใหญ่อย่างน้อย ${needed} คน`))}" data-bad="${esc(say("Check the date of birth.", "กรุณาตรวจสอบวันเดือนปีเกิด"))}" data-mismatch="${esc(say("The age does not match the date of birth.", "อายุไม่ตรงกับวันเดือนปีเกิด"))}" data-too-old="${esc(say(`A child is under ${under} on the travel date. Book this traveller as an adult.`, `เด็กคือผู้ที่อายุต่ำกว่า ${under} ปีในวันเดินทาง กรุณาจองเป็นผู้ใหญ่`))}">${rows.join("")}</div><p class="book-fine">${say(`A child is under ${under} on the travel date.`, `เด็กคือผู้ที่อายุต่ำกว่า ${under} ปีในวันเดินทาง`)}</p>`;
+}
 /** Pay-on-site form when the trip allows it and payments are ready; otherwise the stored booking link. */
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group)return groupBooking(ctx,trip,query);
-  const note = BOOKING_NOTES[query.get("booking") || ""],
+  const code = query.get("booking") || "", say = words(ctx), needed = trip.minAdults ?? MIN_ADULTS, under = trip.childUnder ?? CHILD_UNDER;
+  const note = code === "adult" ? say(needed === 1 ? "At least one adult must travel on this booking." : `At least ${needed} adults must travel on this booking.`, `การจองนี้ต้องมีผู้ใหญ่เดินทางอย่างน้อย ${needed} คน`)
+      : code === "children" ? say(`Enter each child's date of birth and age. A child is under ${under} on the travel date.`, `กรุณากรอกวันเดือนปีเกิดและอายุของเด็กทุกคน เด็กคือผู้ที่อายุต่ำกว่า ${under} ปีในวันเดินทาง`)
+      : BOOKING_NOTES[code],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
   const interest = (trip.minimum ?? 1) > 1,
     payments = !!ctx.payments && !ctx.paymentOff?.includes(trip.slug),
@@ -667,8 +690,8 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
 <input type="hidden" name="kind" value="${interest ? "interest" : "individual"}">
 <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="lang" value="${esc(ctx.lang || "en")}">
 <label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${visible.map((o) => { const seat = seatNote(ctx, o.date); return `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${seat.closed ? " disabled" : String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>
-${needsDate && runs.length ? `<label class="field" data-date-field><span>วันเดินทาง</span><select name="date"><option value="">${ctx.thai ? "เลือกวันเดินทาง" : "Choose a date"}</option>${runs.map((d) => { const seat = seatNote(ctx, d.date); return `<option value="${d.date}"${seat.closed ? " disabled" : d.date === chosen.date ? " selected" : ""}>${esc(dayLabel(d.date, ctx.lang || "en"))}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>` : needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}"${/^\d{4}-\d\d-\d\d$/.test(chosen.date) ? ` value="${chosen.date}"` : ""}></label>` : ""}
-${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}" min="0" max="20" required value="${chosen.counts.length === trip.rates!.length && whole(chosen.counts[i], 0, 20) ? chosen.counts[i] : i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="${whole(chosen.guests, 1, MAX_GUESTS) ? chosen.guests : 1}" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
+${needsDate && runs.length ? `<label class="field" data-date-field><span>วันเดินทาง</span><select name="date"><option value="">${ctx.thai ? "เลือกวันเดินทาง" : "Choose a date"}</option>${runs.map((d) => { const seat = seatNote(ctx, d.date); return `<option value="${d.date}"${seat.closed ? " disabled" : d.date === chosen.date ? " selected" : ""}>${esc(dayLabel(d.date, ctx.lang || "en"))}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>` : needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}" max="${lastBookableDay(ctx.today)}"${/^\d{4}-\d\d-\d\d$/.test(chosen.date) ? ` value="${chosen.date}"` : ""}></label>` : ""}
+${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}"${isChildRate(r) ? ` data-child="${esc(r.label)}"` : " data-adult"} min="0" max="20" required value="${chosen.counts.length === trip.rates!.length && whole(chosen.counts[i], 0, 20) ? chosen.counts[i] : i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' + (request || locked || !trip.rates.some(isChildRate) ? "" : childFields(ctx, trip, chosen.counts)) : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="${whole(chosen.guests, 1, MAX_GUESTS) ? chosen.guests : 1}" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
 ${request ? `<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
 <label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
 <label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" required maxlength="30" autocomplete="tel"></label>
