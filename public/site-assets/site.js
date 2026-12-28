@@ -320,7 +320,9 @@
   const closeAll = (except) => items.forEach((item) => item !== except && set(item, false));
   for (const item of items) {
     const top = item.querySelector(".mega-top, [data-mega-top]");
-    item.addEventListener("mouseenter", () => { if (!touch.matches) { closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); } });
+    // An open list of a form field (travel dates) is drawn by the browser above everything: close it so it does not cover the menu.
+    const shut = () => { const at = document.activeElement; if (at && at.tagName === "SELECT" && !item.contains(at)) at.blur(); };
+    item.addEventListener("mouseenter", () => { if (!touch.matches) { shut(); closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); } });
     item.addEventListener("mouseleave", () => { if (!touch.matches) set(item, false); });
     item.addEventListener("focusin", () => { closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); });
     item.addEventListener("focusout", (event) => { if (!item.contains(event.relatedTarget)) set(item, false); });
@@ -406,4 +408,20 @@
   const live = document.getElementById("live");
   if (live) new MutationObserver(sync).observe(live, { childList: true });
   sync();
+})();
+
+// Time left to pay for a booking: counts down each second. At zero it says so, then the page loads again to show the booking's new state.
+(() => {
+  const clocks = [...document.querySelectorAll("[data-pay-left]")].map((el) => ({ el, end: Date.now() + Number(el.dataset.payLeft) * 1000, live: Number(el.dataset.payLeft) > 0 }));
+  if (!clocks.some((c) => c.live)) return;
+  const tick = () => {
+    for (const c of clocks) {
+      if (!c.live) continue;
+      const left = Math.max(0, Math.round((c.end - Date.now()) / 1000)), time = c.el.querySelector("b");
+      if (left && time) time.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+      else if (!left) { c.live = false; c.el.textContent = c.el.dataset.over; setTimeout(() => location.reload(), 60000); }
+    }
+  };
+  tick();
+  setInterval(tick, 1000);
 })();

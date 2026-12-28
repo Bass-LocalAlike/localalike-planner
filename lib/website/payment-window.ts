@@ -46,6 +46,13 @@ export async function requestLinked(id: string) {
 /** Only a booking made straight from a trip page has the 10 minutes. */
 export const timedBooking = async (id: string) => !(await staffLinked(id)) && !(await requestLinked(id));
 
+/** When the time to pay for a trip-page booking ends, in milliseconds. 0 for a booking that is not timed (a staff payment link, a confirmed request). */
+export async function payDeadline(id: string, createdAt: string) {
+  const made = Date.parse(createdAt);
+  if (!Number.isFinite(made) || !(await timedBooking(id))) return 0;
+  return Math.max(made + PAY_MINUTES * 60_000, (await partnerHold(id))?.expires ?? 0);
+}
+
 export type SweepResult = { cancelled: string[]; paid: string[]; retry: string[] };
 /**
  * Run every minute by the scheduler. Trip-page bookings made 10 minutes to 2 hours ago and still unpaid: the payment page

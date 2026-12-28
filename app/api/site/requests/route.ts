@@ -46,6 +46,7 @@ import { MEMBER_VIEWS, type MemberView } from "@/lib/website/member";
 import { acceptInviteFor, applyAsAffiliate, inviteCookie, memberResponse } from "@/lib/website/member-page";
 import {saveSource,credit} from "@/lib/promotions/channels";
 import { travellerSub } from "@/lib/website/traveller";
+import { payDeadline } from "@/lib/website/payment-window";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { formSource, attributionFromReferer, readAttribution, storeAttribution } from "@/lib/performance/attribution";
@@ -81,9 +82,15 @@ async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   if (tab === "booking" && own && !one) return back(p, "gone", query.get("lang") || "");
   if (tab === "booking") same.set("id", query.get("id") || "");
   const lang = resolveLanguage(query.get("lang"), req.cookies.get("la_site_lang")?.value, req.headers.get("accept-language"), site.settings);
+  // Bookings still waiting for payment show how long is left to pay.
+  const payUntil: Record<string, number> = {};
+  for (const item of [...mine.trips, ...(one ? [one] : [])]) {
+    if (item.source !== "order" || item.order.payment !== "pending" || item.order.handling === "cancelled" || item.order.id in payUntil || Object.keys(payUntil).length >= 12) continue;
+    payUntil[item.order.id] = await payDeadline(item.order.id, item.order.createdAt).catch(() => 0);
+  }
   const html = renderMyTrips(
     { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
-    { known: !!own, empty, tab, ...mine, one, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
+    { known: !!own, empty, tab, ...mine, one, details, payUntil, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
   );
   return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(html, listPictures(site)) } });
 }
