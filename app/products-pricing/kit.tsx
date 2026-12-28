@@ -13,7 +13,10 @@ type Ctx = {
   db: Db; world: World; can: Caps; set: Settings; byId: Map<string, Rec>; of: <T>(k: Kind, archived?: boolean) => Rec<T>[]; get: <T>(id: string) => Rec<T> | undefined;
   act: (body: Record<string, unknown>) => Promise<Rec[]>; reload: () => Promise<void>; open: (p: Omit<Popup, "key">) => void; close: () => void; dirty: (on: boolean) => void; go: Go; query: URLSearchParams;
 };
-const Pricing = createContext<Ctx | null>(null);
+const Pricing = createContext<Ctx | null>(null), Loading = createContext<{ error: string; retry: () => void }>({ error: "", retry: () => undefined });
+/** For a screen that also works without pricing: null while it loads, or when this account may not open it. */
+export const usePricingMaybe = () => useContext(Pricing);
+export const usePricingState = () => useContext(Loading);
 export const usePricing = () => { const c = useContext(Pricing); if (!c) throw new Error("Products & Pricing context missing"); return c; };
 const API = "/api/pricing";
 export async function api<T>(path = "", init?: RequestInit): Promise<T> { const r = await fetch(API + path, { cache: "no-store", ...init }), j = (await r.json().catch(() => ({}))) as T & { error?: string }; if (!r.ok) throw Object.assign(new Error(j.error || "Products & Pricing could not be reached. Try again."), { status: r.status }); return j; }
@@ -21,11 +24,12 @@ export const say = (m: string) => { toast.success(m); };
 export const oops = (e: unknown) => { toast.error(e instanceof Error ? e.message : "Something went wrong. Try again."); };
 
 // ---------- Data, one popup, navigation ----------
-export function PricingProvider({ children }: { children: ReactNode }) {
+/** `embedded`: inside another screen, such as a tour program. The screen shows at once, its data loads when `active`, and links to Products & Pricing open in a new tab. */
+export function PricingProvider({ children, embedded = false, active = true }: { children: ReactNode; embedded?: boolean; active?: boolean }) {
   const [db, setDb] = useState<Db | null>(null), [error, setError] = useState(""), [stack, setStack] = useState<Popup[]>([]), [ask, setAsk] = useState(false), [query, setQuery] = useState(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search)), dirt = useRef(new Set<number>()), n = useRef(1), top = stack.at(-1);
   const reload = useCallback(async () => { try { setDb(await api<Db>()); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "Products & Pricing could not be loaded."); } }, []);
-  useEffect(() => { let on = true; void api<Db>().then((d) => { if (on) setDb(d); }).catch((e: Error) => { if (on) setError(e.message); }); const pop = () => { if (window.location.pathname === "/products-pricing") setQuery(new URLSearchParams(window.location.search)); }; window.addEventListener("popstate", pop); return () => { on = false; window.removeEventListener("popstate", pop); }; }, []);
-  const go = useCallback<Go>((to) => { const q = new URLSearchParams(to), s = q.toString(); window.history.pushState(window.history.state, "", "/products-pricing" + (s ? "?" + s : "")); setQuery(q); window.scrollTo({ top: 0 }); }, []);
+  useEffect(() => { if (!active) return; let on = true; void api<Db>().then((d) => { if (on) setDb(d); }).catch((e: Error) => { if (on) setError(e.message); }); const pop = () => { if (window.location.pathname === "/products-pricing") setQuery(new URLSearchParams(window.location.search)); }; window.addEventListener("popstate", pop); return () => { on = false; window.removeEventListener("popstate", pop); }; }, [active]);
+  const go = useCallback<Go>((to) => { const q = new URLSearchParams(to), s = q.toString(); if (embedded) { window.open("/products-pricing" + (s ? "?" + s : ""), "_blank", "noopener"); return; } window.history.pushState(window.history.state, "", "/products-pricing" + (s ? "?" + s : "")); setQuery(q); window.scrollTo({ top: 0 }); }, [embedded]);
   const act = useCallback(async (body: Record<string, unknown>) => {
     const text = JSON.stringify({ ...body, mutation: "pp-" + crypto.randomUUID() }), send = () => api<{ records: Rec[] }>("", { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
     let r; try { r = await send(); } catch (e) { if ((e as { status?: number }).status) throw e; r = await send(); } // The same request id, so a lost reply can never save twice.
@@ -39,18 +43,24 @@ export function PricingProvider({ children }: { children: ReactNode }) {
     if (!db) return null; const byId = new Map(db.records.map((r) => [r.id, r])), of = <T,>(k: Kind, archived = false) => db.records.filter((r) => r.kind === k && (archived || r.status !== "archived")) as Rec<T>[], d = db.settings.data, set: Settings = { ...DEFAULTS, ...d, policy: { ...DEFAULTS.policy, ...d.policy } };
     return { db, can: db.can, set, byId, of, get: <T,>(id: string) => byId.get(id) as Rec<T> | undefined, act, reload, open, close: drop, dirty, go, query, world: { settings: set, costs: new Map(of<CostItem>("cost", true).map((c) => [c.id, c])), templates: new Map(of<Template>("template", true).map((t) => [t.id, t])) } };
   }, [db, act, reload, open, drop, dirty, go, query]);
-  if (error && !db) return <div className="pp"><p className="pp-note is-bad" role="alert">{error}</p><button className="pp-btn" onClick={() => void reload()}>Try again</button></div>;
-  if (!value) return <div className="pp" aria-busy="true"><p className="pp-empty">Loading Products &amp; Pricing…</p></div>;
-  return <Pricing.Provider value={value}>
+  if (!embedded && error && !db) return <div className="pp"><p className="pp-note is-bad" role="alert">{error}</p><button className="pp-btn" onClick={() => void reload()}>Try again</button></div>;
+  if (!embedded && !value) return <div className="pp" aria-busy="true"><p className="pp-empty">Loading Products &amp; Pricing…</p></div>;
+  return <Loading.Provider value={{ error: db ? "" : error, retry: () => void reload() }}><Pricing.Provider value={value}>
     {children}
-    <Dialog open={!!top} onOpenChange={(o) => { if (!o) tryClose(); }}>
+    {/* A change in a popup is not a change in the form around it. */}
+    <div style={{ display: "contents" }} onChange={(e) => e.stopPropagation()}><Dialog open={!!top} onOpenChange={(o) => { if (!o) tryClose(); }}>
       {top && <DialogContent className={`pp pp-popup is-${top.size}`} onOpenAutoFocus={(e) => e.preventDefault()}>
         <header className="pp-pop-head">{stack.length > 1 && <button type="button" className="pp-icon" onClick={tryClose} aria-label={`Back to ${stack.at(-2)!.title}`}><ArrowLeft size={17} /></button>}<div><DialogTitle>{top.title}</DialogTitle><DialogDescription className={top.note ? "" : "sr-only"}>{top.note || top.title}</DialogDescription></div></header>
-        {ask && <div className="pp-ask" role="alert"><span>You have changes that are not saved.</span><button className="pp-btn is-small" onClick={() => setAsk(false)} autoFocus>Keep editing</button><button className="pp-btn is-small" onClick={drop}>Discard changes</button></div>}
+        {ask && <div className="pp-ask" role="alert"><span>You have changes that are not saved.</span><button type="button" className="pp-btn is-small" onClick={() => setAsk(false)} autoFocus>Keep editing</button><button type="button" className="pp-btn is-small" onClick={drop}>Discard changes</button></div>}
         {stack.map((p) => <PopLayer key={p.key} hidden={p !== top}>{p.render()}</PopLayer>)}
       </DialogContent>}
-    </Dialog>
-  </Pricing.Provider>;
+    </Dialog></div>
+  </Pricing.Provider></Loading.Provider>;
+}
+/** Shows a popup form, such as the cost editor, as part of the page. `onClose` runs when it is saved or cancelled. */
+export function PricingInline({ onDirty, onClose, children }: { onDirty: (on: boolean) => void; onClose: () => void; children: ReactNode }) {
+  const c = usePricing(), value = useMemo(() => ({ ...c, dirty: onDirty, close: onClose }), [c, onDirty, onClose]);
+  return <Pricing.Provider value={value}>{children}</Pricing.Provider>;
 }
 /** Popups under the current one stay mounted, so a parent draft survives adding a missing record. */
 function PopLayer({ hidden, children }: { hidden: boolean; children: ReactNode }) { return <div className="pp-pop-layer" hidden={hidden}>{children}</div>; }

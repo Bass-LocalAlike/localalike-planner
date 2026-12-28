@@ -63,6 +63,15 @@ Three Google Sheets: FIT prices, DMC prices and one project costing. They are re
 
 Known problems in the sheets are imported as issues, not corrected: broken margin rows, two options marked for checking with the guide, one province conflict, possible duplicate products and broken references in the project sheet. Most tours have one bundled cost with no breakdown, and none was invented.
 
+## Tour programs
+
+- Everything about a program's prices is edited in the program popup (`/programs?at=…`, Pricing). **Selling prices** holds services, group sizes, contract dates, partner net, markup and retail. **Costs and calculation** holds the same cost editor, pricing rules, group sizes, price publishing and approval as Products & Pricing (`PricingProvider embedded`), on the same records.
+- Each service may point to one costing: `variants[i].pricingId` in the `tour_programs` record. There is no new table. A person confirms the link. Suggestions compare partner net with DMC prices; a similar name alone never suggests one. `retail()` leaves the id out, so the website and partners never receive it.
+- The DMC price can fill partner net and the FIT price can fill retail, each with its own button. Only a price list in use (approved or from the sheet) can be used. New costs must be published and approved first. A range such as 4-6 uses the highest price of the sizes inside it, and none when a size has no price.
+- Filling changes the draft only. The website changes on **Save program**, by an Admin or the Owner, with the program's revision check.
+- FIT is DMC + 10% and the program default is partner net + 20%, so using FIT usually lowers retail. The popup shows the average change before it is applied.
+- Services and group sizes: `lib/programs/services.ts` checks them in the popup and again on the server. Saved services keep their order, because the website and pay links refer to a service by its place. Agreed partner prices (`partner_prices`, `program_partner_net`) follow a renamed service or size in the same batch; those of a removed one are written to `partner_log` and deleted. They also follow a new web address.
+
 ## Tests
 
 `node tests/pricing.cjs` (23 checks) and `node tests/pricing-journeys.cjs` (10 checks) run in `npm run check`. With 1,196 synthetic records, one full price table takes about 4 ms and every data check about 0.7 seconds.
@@ -85,6 +94,8 @@ Known problems in the sheets are imported as issues, not corrected: broken margi
 Not checked: Safari, Firefox, a real phone and a screen reader.
 
 Saved views are kept on each device.
+
+- `node tests/program-services.cjs`: services, group sizes, partner prices that follow, and the costing link. `/preview/program` in `scripts/preview-app.cjs` shows the popup with invented data.
 
 ## Remaining work
 
