@@ -1,5 +1,8 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Admin is the highest level · 28 December 2026
+
+PR #722, source `b272c7c1`, Worker `localalike-planner-web` version `d3130223-9a83-4570-b35a-3fc8b24b72e9` at 100%, previous `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b` (#720). The user approved this for the six Admins of that day. Every full Admin now has what only the main account had, pricing and the annual plan included; see DEVELOPER-HANDOFF. Bindings and runtime unchanged. Live checks when signed out: the pricing page opens without any prices or costs in it, private APIs refuse the visitor, and the public website answers 200. Signed-in screens were not opened with a real Admin account; the rules were tested with the real access code and test accounts. No data, DNS or secret change. To undo it, return to the previous version.
 ## Annual plan and pricing data loaded · 28 December 2026
 
 Data only, no release. At the user's request both loads were written straight to D1 `localalike-planner-db` with `wrangler d1 execute --file`, one all-or-nothing file each, made by running the app's own move and import on a restored copy. Each file was proven on a second clean copy first, refuses to run twice, and was read back row by row: all identical. New rows only, in `mdw_*` and the new `pp_*` tables; the earlier dashboards and pictures are unchanged. Restore points just before: `00000425-00000eff-0000514f-25d2ba48805919fd1f6c4d1b12cd13f7` (annual plan) and `00000425-00000f05-0000514f-b479631d3893b2de0b6ed18ae339b9d6` (pricing). A restore returns the whole database, so later work would be lost: ask first.
