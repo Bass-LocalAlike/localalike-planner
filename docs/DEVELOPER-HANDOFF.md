@@ -5,6 +5,10 @@
 Trip booking panels omit draft departures and offer enquiries when no date is bookable. Seat limits, activation and checkout validation are unchanged. Previous Worker 0d9f598f-1c03-4c1e-8e01-fa5af53d2f7d.
 
 
+## Website scripts
+
+The website's Content-Security-Policy has no 'unsafe-inline' for scripts (proxy.ts). Put page behaviour in public/site-assets/page.js, never in a <script> or an on... attribute: the browser refuses both. The only script inside a page is RING_WAIT in lib/website/home-page.ts, allowed by its SHA-256 fingerprint; after changing it, copy the new value that tests/csp-reporting.mjs prints into proxy.ts. Bump page.js?v= in lib/website/render.ts when page.js changes. The back office keeps its report-only policy.
+
 ## Desktop gallery
 
 The curved gallery on desktop and the partner, award and review rows keep moving while visible whatever the visitor does: hover, click, drag, keyboard and reduced motion do not stop them. Partners and awards flow in opposite directions. The search bar at the bottom of the home page opens on a press only, not on hover. Only a loaded hero video gets playback controls. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.

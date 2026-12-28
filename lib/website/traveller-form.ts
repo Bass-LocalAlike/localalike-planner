@@ -43,10 +43,7 @@ ${field("Remarks (if any)", `<textarea name="remarks" maxlength="1000" rows="3">
 ${extrasField(form?.extra, form?.extraDetail)}
 <label class="agree"><input type="checkbox" name="agree" value="yes" required><span>I agree that Local Alike keeps these details, including food and health information, and shares them with the guide and the insurer for this trip only. Everyone listed has agreed too.</span></label>
 <div class="btn-row"><button class="btn btn-brand" name="action" value="save">Send traveller details</button><a class="btn btn-soft" href="${later}">${data.stored ? "My trips" : "Later, from My trips"}</a></div></form></div>
-${data.stored ? `<form method="post" action="${TRAVELLERS_POST}" class="travellers-delete">${hidden}<button class="text-button" name="action" value="delete">Delete these details</button></form>` : ""}`}
-<script>(function(){var box=document.getElementById('people'),add=document.getElementById('add-person');if(!box||!add)return;var max=Number(box.dataset.max);function tidy(){var all=box.querySelectorAll('.traveller');all.forEach(function(f,i){var l=f.querySelector('legend');l.textContent=l.textContent.replace(/\\d+/,i+1);f.querySelector('.traveller-off').hidden=all.length<2});add.hidden=all.length>=max}
-add.addEventListener('click',function(){var copy=box.querySelector('.traveller').cloneNode(true);copy.querySelectorAll('input').forEach(function(x){x.value=''});box.append(copy);tidy();copy.querySelector('input').focus()});
-box.addEventListener('click',function(e){var b=e.target.closest('.traveller-off');if(b){b.closest('.traveller').remove();tidy()}});tidy()})()</script>`;
+${data.stored ? `<form method="post" action="${TRAVELLERS_POST}" class="travellers-delete">${hidden}<button class="text-button" name="action" value="delete">Delete these details</button></form>` : ""}`}`;
   return layout({ ...ctx, indexable: false }, { title: "Traveller details", description: "Traveller details", active: "my-trips", path: "/", body });
 }
 /** Travelling as a group: one private link per traveller, so each fills in their own name, food and health notes. */
@@ -56,10 +53,9 @@ function groupPanel(ctx: RenderContext, order: TravellerOrder, group: GroupLinks
   const rows = live.map((l, i) => { const name = nameOf(l.id); return `<li><span><strong>${name ? esc(name) : (th ? "ลิงก์ที่ " : "Link ") + (i + 1)}</strong><small>${name ? (th ? "ส่งข้อมูลแล้ว" : "Details sent") : th ? "ยังไม่ได้ส่งข้อมูล" : "Not filled in yet"}</small></span>
 <form method="post" action="${TRAVELLERS_POST}">${hidden}<input type="hidden" name="link" value="${esc(l.id)}"><button class="text-button" name="action" value="link-off">${th ? "ลบ" : "Remove"}</button></form></li>`; }).join("");
   const fresh = group.fresh ? `<div class="group-fresh" role="status"><p>${th ? "ส่งลิงก์นี้ให้ผู้เดินทางหนึ่งคน ลิงก์จะแสดงครั้งเดียวเท่านั้น" : "Send this link to one traveller. It is shown only this once."}</p>
-<div class="group-copy"><input readonly value="${esc(group.fresh)}" aria-label="${th ? "ลิงก์สำหรับผู้เดินทาง" : "Link for the traveller"}" onfocus="this.select()"><button type="button" class="btn btn-brand" data-copy>${th ? "คัดลอก" : "Copy"}</button></div></div>` : "";
+<div class="group-copy"><input readonly value="${esc(group.fresh)}" aria-label="${th ? "ลิงก์สำหรับผู้เดินทาง" : "Link for the traveller"}" data-select><button type="button" class="btn btn-brand" data-copy data-copied="${esc(words(ctx)("Copied", "คัดลอกแล้ว"))}">${th ? "คัดลอก" : "Copy"}</button></div></div>` : "";
   return `<section class="group-links"><h3>${icon("users")}${th ? "เดินทางเป็นกลุ่ม?" : "Travelling as a group?"}</h3><p>${th ? "ส่งลิงก์ส่วนตัวให้แต่ละคนกรอกชื่อ อาหาร และสุขภาพของตัวเอง คุณจะเห็นเพียงชื่อของเขา" : "Send each traveller a private link to fill in their own name, food and health notes. You will see only their name."}</p>
-${fresh}${rows ? `<ul>${rows}</ul>` : ""}${live.length < MAX_TRAVELLERS ? `<form method="post" action="${TRAVELLERS_POST}">${hidden}<button class="btn btn-soft" name="action" value="link-new">${icon("users")}${th ? "สร้างลิงก์สำหรับผู้เดินทาง 1 คน" : "Create a link for one traveller"}</button></form>` : ""}
-<script>document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var i=b.previousElementSibling;i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy')});b.textContent=${JSON.stringify(words(ctx)("Copied", "คัดลอกแล้ว"))}})})</script></section>`;
+${fresh}${rows ? `<ul>${rows}</ul>` : ""}${live.length < MAX_TRAVELLERS ? `<form method="post" action="${TRAVELLERS_POST}">${hidden}<button class="btn btn-soft" name="action" value="link-new">${icon("users")}${th ? "สร้างลิงก์สำหรับผู้เดินทาง 1 คน" : "Create a link for one traveller"}</button></form>` : ""}</section>`;
 }
 
 export type JoinNotice = "saved" | "invalid" | "";
