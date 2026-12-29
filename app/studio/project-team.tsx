@@ -3,6 +3,7 @@ import {useEffect,useImperativeHandle,useRef,useState,type Ref} from 'react';
 import {Plus,Mail,Phone,GripVertical,Network,Users,RotateCcw,X} from 'lucide-react';
 import {arrangePeople,validatePeople,type TeamMap,type TeamPerson} from '@/lib/studio/project-team-model';
 import type {ProjectSectionSave} from '@/lib/studio/project-section-save';
+import {ManageAccessEntry} from './manage-access';
 import './project-team.css';
 type Loaded=TeamMap&{canEdit:boolean;options:TeamPerson[];warnings:string[]};
 const emptyPerson=():TeamPerson=>({id:crypto.randomUUID(),source:'contact',ref:'',name:'',email:'',phone:'',photo:'',responsibility:'',parent:'',x:32,y:32});
@@ -20,6 +21,7 @@ export default function ProjectTeam({projectId,kind,onDirtyChange,saveRef,disabl
  const width=Math.max(800,...people.map(p=>p.x+272)),height=Math.max(440,...people.map(p=>p.y+180));
  if(!data)return <section className="project-team"><p role={error?'alert':'status'}>{error||'Loading team…'}</p>{error&&<button type="button" onClick={()=>window.location.reload()}>Reload</button>}</section>;
  return <section className="project-team" aria-label="Project team">
+ {projectId.startsWith('PRJ')&&<ManageAccessEntry project={projectId}/>}
  <div className="pt-feedback" aria-live="polite">{error&&<span role="alert">{error}</span>}{!error&&(status||dirty)&&(status||'Unsaved team changes')}{dirty&&!busy&&!draft&&<button type="button" onClick={()=>{setPeople(data.people);setDirty(false);setStatus('');setError('');}}><RotateCcw size={13}/>Undo changes</button>}{data.warnings.map(w=><span key={w}>{w}</span>)}</div>
  <div className="pt-workspace">{draft&&<form className="pt-person-form" onSubmit={e=>{e.preventDefault();if(!draft.name.trim()){setError('Enter a name.');return;}const existing=people.find(p=>p.id===draft.id);const next=existing?people.map(p=>p.id===draft.id?draft:p):[...people,{...draft,x:32+(people.length%3)*264,y:32+Math.floor(people.length/3)*172}];try{validatePeople(next);}catch(reason){setError(reason instanceof Error?reason.message:'Check coordination links.');return;}change(next);setDraft(null);setError('');}}><fieldset disabled={busy||disabled||photoBusy} style={{display:'contents'}}><div className="pt-form-title"><h4>{people.some(p=>p.id===draft.id)?'Person details':'Add to team'}</h4><button type="button" aria-label="Close person details" onClick={()=>setDraft(null)}><X size={18}/></button></div>
  {!people.some(p=>p.id===draft.id)&&<label>Choose a person<select value={picker} onChange={e=>{const key=e.target.value;setPicker(key);const option=data.options.find(p=>p.source+':'+p.ref===key);setDraft(option?{...option,id:draft.id}:{...emptyPerson(),id:draft.id});}}><option value="">New project contact</option>{data.options.filter(p=>p.source!=='creator'&&!people.some(n=>n.source===p.source&&n.ref===p.ref)).map(p=><option key={p.source+':'+p.ref} value={p.source+':'+p.ref}>{p.name} · {p.source==='team'?'Team':'Creator'}</option>)}</select></label>}
