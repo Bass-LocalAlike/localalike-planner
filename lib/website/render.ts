@@ -45,7 +45,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "77";
+export const ASSET_VERSION = "78";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -379,7 +379,7 @@ ${menu.desktop}
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink), `<a href="${link(ctx, "/developers")}">For developers</a>`])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a class="foot-pay" href="https://stripe.com" target="_blank" rel="noopener noreferrer"><img src="/site-assets/powered-by-stripe-white.svg" alt="Powered by Stripe" width="119" height="27" loading="lazy"></a><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=11" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
+${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=12" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
   const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
@@ -410,12 +410,12 @@ const tripWhere = (trip: Trip) =>
 
 /** What the visitor does there, in their language; what the title names comes first. */
 const activityNames = (ctx: RenderContext, trip: Trip, limit: number) => { const ids = activitiesOf(trip), title = [trip.title, ...Object.values(trip.translations || {}).map((t) => t?.title)].join(" "), named = (a: (typeof ACTIVITIES)[number]) => Number(a.match.test(title)); return ACTIVITIES.filter((a) => ids.has(a.id)).sort((a, b) => named(b) - named(a)).slice(0, limit).map((a) => a.names[ctx.lang || "en"]); };
-export function tripCard(ctx: RenderContext, rawTrip: Trip) {
+export function tripCard(ctx: RenderContext, rawTrip: Trip, journal = false) {
   const trip = localizeTrip(rawTrip, ctx.lang || "en");
   const cover = trip.images.map(safeImage).find(Boolean), does = activityNames(ctx, rawTrip, 2).join(" · ") || trip.kind;
   const date = rawTrip.options.map(o => optionDate(o.label)).filter(d => d && d >= ctx.today).sort()[0];
-  return `<div class="trip-tile"><a class="panel trip-card" href="${link(ctx, tripPath(trip))}"><span class="trip-photo">${cover ? `<img loading="lazy" ${imageAttrs(cover, 750)} alt="">` : ""}${does ? `<span class="tag">${esc(does)}</span>` : ""}</span>
-<span class="trip-body">${date ? `<span class="tile-date">${icon("calendar")}${esc(dayLabel(date, ctx.lang))}</span>` : ""}<strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${icon("arrow")}${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span></span></a>${saveTrip(ctx, trip)}</div>`;
+  return `<div class="trip-tile"><a class="panel trip-card" href="${link(ctx, tripPath(trip) + (journal ? "#book" : ""))}"><span class="trip-photo">${cover ? `<img loading="lazy" ${imageAttrs(cover, 750)} alt="">` : ""}${does ? `<span class="tag">${esc(does)}</span>` : ""}</span>
+<span class="trip-body">${date ? `<span class="tile-date">${icon("calendar")}${esc(dayLabel(date, ctx.lang))}</span>` : ""}<strong>${esc(trip.title)}</strong>${tripWhere(trip) ? `<small>${icon("pin")}${esc(tripWhere(trip))}</small>` : ""}<span class="trip-price">${icon("arrow")}${trip.priceFrom ? `เริ่มต้น <b>${price(trip.priceFrom)}</b>` : "สอบถามราคา"}</span>${journal ? `<span class="jr-book">${ctx.thai ? "ดูตัวเลือกการจอง" : "View booking options"} ${icon("arrow")}</span>` : ""}</span></a>${saveTrip(ctx, trip)}</div>`;
 }
 
 export function finder(ctx: RenderContext, q = new URLSearchParams(), full = false) {
@@ -1135,7 +1135,7 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
   const topic = topicOf(post);
   const date = postDate(post.date, ctx.lang);
   const blocks = post.sections.flat();
-  const cover = safeImage(post.image) && !blocks.some(b => b.type === "image" && b.src === post.image);
+  const cover = safeImage(post.image) || firstImage(post.sections);
   const headings = blocks.filter((b): b is Extract<Block,{type:"heading"}> =>
     b.type === "heading" && b.level < 4 && !b.text.includes("[") && b.text !== "Free Photo Walk");
   const chapters = headings.filter(h=>h.text.includes(" — "));
@@ -1147,18 +1147,30 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
     return `<a href="#${id}"><span>${String(i+1).padStart(2,"0")}</span>${esc(h.text)}</a>`;
   }).join("")}</nav>` : "";
   const feature = topic==="story" || topic==="news";
+  // Suppress the empty imported Squarespace widget without changing stored copy.
+  const sections = post.sections.map(section => section.filter((b,i) => {
+    const next = section[i+1];
+    const placeholder = (v?:Block) => v?.type === "text" && /^Summary Block\s+This block has no content yet\./.test(v.text);
+    return !placeholder(b) && !(placeholder(next) && b.type==="text" && /^(หรือดูทริปเพิ่มเติมได้ที่|Or see more trips at)$/i.test(b.text.trim()));
+  }));
   const opening = feature ? `<article class="jr-story">
     <header class="jr-lead${cover?" with-photo":""}">
       <div><a class="jr-category" href="${link(ctx,TOPIC_PAGES[topic].path)}">${esc(TOPIC_PAGES[topic].title)}</a>
       <h1>${esc(post.title)}</h1>
       ${date?`<time datetime="${esc(post.date)}">${esc(date)}</time>`:""}</div>
-      ${cover?`<img ${imageAttrs(post.image,1500,"(max-width: 760px) 100vw, 50vw")} fetchpriority="high" alt="">`:""}
+      ${cover?`<img ${imageAttrs(cover,1920,"100vw")} fetchpriority="high" alt="${esc(post.title)}">`:""}
     </header>
     ${contents}
-    <div class="article">${sectionsHtml(ctx,post.sections,anchors) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
+    <div class="article">${sectionsHtml(ctx,sections,anchors) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
   </article>` : `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, TOPIC_PAGES[topicOf(post)].path)}">${TOPIC_PAGES[topicOf(post)].title}</a><span>/</span><span>${esc(post.title)}</span></nav>
 <header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
-  const body = `${opening}${placesIn.length ? `<section class="block">${head("Places in this story")}<div class="trip-grid">${placesIn.map((a) => attractionCard(ctx, a)).join("")}</div></section>` : ""}${articleTrips(ctx, post)}`;
+  const score = (p: Post) => Number(topicOf(p) === topic) +
+    3 * (p.journalCategories || []).filter(c => post.journalCategories?.includes(c)).length;
+  const related = feature ? ctx.site.posts.filter(p => p.published && p.slug !== post.slug &&
+    ["story","news"].includes(topicOf(p)) && score(p) > 0)
+    .sort((a,b)=>score(b)-score(a) || b.date.localeCompare(a.date)).slice(0,3) : [];
+  const reading = related.length ? `<section class="jr-more"><h2>${ctx.thai?"เรื่องราวที่เกี่ยวข้อง":"Related stories"}</h2><div class="jr-reading">${related.map(p=>postCard(ctx,{...p,image:p.image||firstImage(p.sections),excerpt:""})).join("")}</div></section>` : "";
+  const body = `${opening}${placesIn.length ? `<section class="block">${head("Places in this story")}<div class="trip-grid">${placesIn.map((a) => attractionCard(ctx, a)).join("")}</div></section>` : ""}${articleTrips(ctx, post)}${reading}`;
   return {
     status: 200,
     html: layout(ctx, {

@@ -425,3 +425,50 @@
   tick();
   setInterval(tick, 1000);
 })();
+
+// Native modal keeps keyboard focus inside the photograph viewer.
+(() => {
+  const story = document.querySelector('.jr-story');
+  if (!story || !window.HTMLDialogElement) return;
+  const th = document.documentElement.lang.startsWith('th');
+  const viewer = document.createElement('dialog');
+  viewer.className = 'jr-view';
+  viewer.setAttribute('aria-labelledby','jr-caption');
+  viewer.innerHTML = `<div><span></span><button type="button" aria-label="${th?'ปิด':'Close'}">×</button></div>
+    <img alt=""><div><button type="button" aria-label="${th?'ภาพก่อนหน้า':'Previous photo'}">←</button>
+    <p id="jr-caption" aria-live="polite"></p><button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div>`;
+  document.body.append(viewer);
+  let heading = story.querySelector('h1').textContent, current = 0;
+  const photos = [];
+  story.querySelectorAll('h2,h3,h4,.jr-lead img,.photo img,.photo-grid img').forEach(node => {
+    if (node.tagName !== 'IMG') { heading = node.textContent; return; }
+    if (node.closest('a,button')) return;
+    const figure = node.closest('figure');
+    const after = figure?.nextElementSibling;
+    const context = after?.matches('[id^="chapter-"]') ? after.textContent : heading;
+    const caption = figure?.querySelector('figcaption')?.textContent || node.alt.trim() || context;
+    const index = photos.push({node,caption}) - 1;
+    node.tabIndex = 0;
+    node.setAttribute('role','button');
+    node.setAttribute('aria-label',(th?'ขยายภาพ ':'Enlarge photo ') + caption);
+    node.onclick = () => { show(index); viewer.showModal(); };
+    node.onkeydown = e => { if (['Enter',' '].includes(e.key)) {e.preventDefault(); node.click();} };
+  });
+  function show(index) {
+    current = (index + photos.length) % photos.length;
+    const {node,caption} = photos[current], img = viewer.querySelector('img');
+    img.src = node.src;
+    img.alt = node.alt;
+    viewer.querySelector('p').textContent = caption;
+    viewer.querySelector('span').textContent = (current+1)+' / '+photos.length;
+  }
+  const [close,previous,next] = viewer.querySelectorAll('button');
+  previous.hidden = next.hidden = photos.length < 2;
+  previous.onclick = () => show(current-1);
+  next.onclick = () => show(current+1);
+  close.onclick = () => viewer.close();
+  viewer.onkeydown = e => {
+    if (e.key === 'ArrowLeft') show(current-1);
+    if (e.key === 'ArrowRight') show(current+1);
+  };
+})();
