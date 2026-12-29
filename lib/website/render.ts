@@ -371,7 +371,7 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${listed.map((
 <meta name="twitter:card" content="${shareImage ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(page.description)}">${shareImage ? `<meta name="twitter:image" content="${esc(shareImage)}"><meta name="twitter:image:alt" content="${esc(title)}">` : ""}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fontSheet("/site-assets/fonts.css?v=1")}
-<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-devices2"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
+<link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-journal-end1"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
 ${menu.desktop}
@@ -1184,7 +1184,17 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
   const related = feature ? ctx.site.posts.filter(p => p.published && p.slug !== post.slug &&
     ["story","news"].includes(topicOf(p)) && score(p) > 0)
     .sort((a,b)=>score(b)-score(a) || b.date.localeCompare(a.date)).slice(0,3) : [];
-  const reading = related.length ? `<section class="jr-more"><h2>${ctx.thai?"เรื่องราวที่เกี่ยวข้อง":"Related stories"}</h2><div class="jr-reading">${related.map(p=>postCard(ctx,{...p,image:p.image||firstImage(p.sections),excerpt:""})).join("")}</div></section>` : "";
+  const reading = related.length ? `<section class="jr-more">
+    <div class="jr-row"><h2>${ctx.thai?"เรื่องราวที่เกี่ยวข้อง":"Related stories"}</h2>
+    <a href="${link(ctx,"/update")}">${ctx.thai?"อ่านทั้งหมด":"All stories"} ${icon("arrow")}</a></div>
+    <div class="jr-reading">${related.map(p=>{
+      const photo = safeImage(p.image) || firstImage(p.sections);
+      const stamp = postDate(p.date,ctx.lang);
+      return `<a class="jr-next" href="${link(ctx,"/update/"+p.slug)}">
+        ${photo ? `<span><img loading="lazy" ${imageAttrs(photo,1000,"(max-width: 720px) 92vw, 560px")} alt=""></span>` : ""}
+        ${stamp ? `<time datetime="${esc(p.date)}">${esc(stamp)}</time>` : ""}
+        <h3>${esc(p.title)}</h3></a>`;
+    }).join("")}</div></section>` : "";
   const body = `${opening}${placesIn.length ? `<section class="block">${head("Places in this story")}<div class="trip-grid">${placesIn.map((a) => attractionCard(ctx, a)).join("")}</div></section>` : ""}${articleTrips(ctx, post)}${reading}`;
   return {
     status: 200,
