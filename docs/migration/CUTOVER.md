@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Join tour sign-in and fairer request limits · 29 December 2026
+
+PR #749, by the owner's order. Released as Worker version `22c37cc3-dc6d-476a-a2b3-e78eae3c629e` from main `c9ad23b93651702ac101fba042021ed5a3f81ffd`; `ASSET_VERSION` 76, no database, secret or variable change. Rollback: `npx wrangler versions deploy "1cac0ef9-a4cc-466a-b551-5f3a42ce4d8d@100%" --config cloudflare/wrangler.web.jsonc` (it holds the current signing key).
+
+- **Contents:** "Show your interest" on a join tour needs a Google account; the hourly request limit counts the sender, not the typed email; wrong booking numbers count against the person trying.
+- **Checked at 0% and after 100%:** a signed-out join request for a trip that does not exist goes to Google (the previous version answered 400), adding a booking still asks for sign-in, and home, trips, a trip page, My trips, the privacy policy and signed-out office answer as before. After 100%, 8 answers in a row came from the new version, and a 70-second live tail showed no exceptions.
+- **Not checked:** a join request finished with a real Google account. No live trip had a minimum above one when this was checked before the release.
+- **Known:** a signed-in account can still enter a large group size, which counts towards the minimum.
 ## Audit log · 29 December 2026
 
 PR #748, released by the owner's order as Worker version `2b0dfffa-ee72-4a5b-8f40-24c7351589f0` from main `ee7d9eb2499b44e4a9e6da3273790d14f6fa1dcf`. Rollback: `npx wrangler versions deploy "a0fb4b10-9950-495a-afa6-c06807d7eb24@100%" --config cloudflare/wrangler.web.jsonc`. It changes the Worker entry to `cloudflare/web-worker.ts`.
