@@ -1,3 +1,4 @@
+import {journalPhoto} from "./journal-photos";
 import { isPlan, plans, planKind, type Plan } from "./plans";
 import { runsOn, earliestDay } from "./group-price";
 import { RTL_CODES } from "./language-names";
@@ -45,7 +46,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "78";
+export const ASSET_VERSION = "79";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -379,7 +380,7 @@ ${menu.desktop}
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink), `<a href="${link(ctx, "/developers")}">For developers</a>`])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a class="foot-pay" href="https://stripe.com" target="_blank" rel="noopener noreferrer"><img src="/site-assets/powered-by-stripe-white.svg" alt="Powered by Stripe" width="119" height="27" loading="lazy"></a><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=12" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
+${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=13" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
   const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }
@@ -811,7 +812,7 @@ function travellerReviews(ctx: RenderContext): Rendered {
 }
 
 /** Renders imported/edited block sections. Repeating photo+heading groups become a card grid. */
-export function sectionsHtml(ctx: RenderContext, sections: Block[][], anchors?:Map<Block,string>) {
+export function sectionsHtml(ctx: RenderContext, sections: Block[][], anchors?:Map<Block,string>, photos?:Map<string,ReturnType<typeof journalPhoto>>) {
   const block = (b: Block) =>
     b.type === "heading"
       ? `<h${b.level}${anchors?.has(b) ? ` id="${anchors.get(b)}"` : b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>`
@@ -820,7 +821,7 @@ export function sectionsHtml(ctx: RenderContext, sections: Block[][], anchors?:M
         : b.type === "button"
           ? actionButton(ctx, b.label, b.href)
           : safeImage(b.src)
-            ? `<img loading="lazy" ${imageAttrs(b.src, 1000)} alt="${esc(b.alt)}">`
+            ? `<img loading="lazy" ${imageAttrs(b.src, 1000)} alt="${esc(photos?.get(b.src)?.alt || b.alt)}"${photos ? ` data-photo-title="${esc(photos.get(b.src)?.title || "")}" data-description="${esc(photos.get(b.src)?.description || "")}"` : ""}>`
             : b.alt
               ? `<span class="caption">${esc(b.alt)}</span>`
               : "";
@@ -1141,11 +1142,12 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
   const chapters = headings.filter(h=>h.text.includes(" — "));
   const links = chapters.length >= 2 ? chapters : headings;
   const anchors = new Map<Block,string>();
-  const contents = links.length >= 2 && links.length <= 10 ? `<nav class="jr-index" aria-label="${ctx.thai?"ในบทความนี้":"In this story"}">${links.map((h,i)=>{
+  const label = ctx.thai ? "ในบทความนี้" : "In this story";
+  const contents = links.length >= 2 ? `<nav class="jr-index" aria-label="${label}"><details open><summary>${label}</summary><div>${links.map((h,i)=>{
     const id = "chapter-"+(i+1);
     anchors.set(h,id);
-    return `<a href="#${id}"><span>${String(i+1).padStart(2,"0")}</span>${esc(h.text)}</a>`;
-  }).join("")}</nav>` : "";
+    return `<a href="#${id}">${esc(h.text)}</a>`;
+  }).join("")}</div></details></nav>` : "";
   const feature = topic==="story" || topic==="news";
   // Suppress the empty imported Squarespace widget without changing stored copy.
   const sections = post.sections.map(section => section.filter((b,i) => {
@@ -1153,15 +1155,28 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
     const placeholder = (v?:Block) => v?.type === "text" && /^Summary Block\s+This block has no content yet\./.test(v.text);
     return !placeholder(b) && !(placeholder(next) && b.type==="text" && /^(หรือดูทริปเพิ่มเติมได้ที่|Or see more trips at)$/i.test(b.text.trim()));
   }));
+  const photos = new Map<string,ReturnType<typeof journalPhoto>>();
+  let heading = post.title;
+  const intro = plain(post.excerpt,160) || firstText(post.sections);
+  if (cover) photos.set(cover,journalPhoto(cover,!!ctx.thai,"",heading,intro));
+  for (const b of blocks) {
+    if (b.type === "heading") heading = b.text;
+    if (b.type === "image" && safeImage(b.src))
+      photos.set(b.src,journalPhoto(b.src,!!ctx.thai,b.alt,heading,intro));
+  }
+  const imageObjects = Array.from(photos,([src,meta])=>({
+    "@type":"ImageObject", contentUrl:new URL(image(src,1000).replace(/^https:\/\/(planner|office|www2?)\.localalike\.com\/site-assets\//,"/site-assets/"),ctx.origin || "https://www.localalike.com").href,
+    name:meta.title, caption:meta.description
+  }));
   const opening = feature ? `<article class="jr-story">
     <header class="jr-lead${cover?" with-photo":""}">
       <div><a class="jr-category" href="${link(ctx,TOPIC_PAGES[topic].path)}">${esc(TOPIC_PAGES[topic].title)}</a>
       <h1>${esc(post.title)}</h1>
       ${date?`<time datetime="${esc(post.date)}">${esc(date)}</time>`:""}</div>
-      ${cover?`<img ${imageAttrs(cover,1920,"100vw")} fetchpriority="high" alt="${esc(post.title)}">`:""}
+      ${cover?`<img ${imageAttrs(cover,1920,"100vw")} fetchpriority="high" alt="${esc(photos.get(cover)?.alt || post.title)}" data-photo-title="${esc(photos.get(cover)?.title || post.title)}" data-description="${esc(photos.get(cover)?.description || intro)}">`:""}
     </header>
     ${contents}
-    <div class="article">${sectionsHtml(ctx,sections,anchors) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
+    <div class="article">${sectionsHtml(ctx,sections,anchors,photos) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
   </article>` : `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, TOPIC_PAGES[topicOf(post)].path)}">${TOPIC_PAGES[topicOf(post)].title}</a><span>/</span><span>${esc(post.title)}</span></nav>
 <header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
   const score = (p: Post) => Number(topicOf(p) === topic) +
@@ -1175,10 +1190,13 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
     status: 200,
     html: layout(ctx, {
       title: post.title,
-      ...(post.thaiCopy ? {languages: ["en", "th"] as LanguageCode[], article:true,
+      ...(post.thaiCopy ? {languages: ["en", "th"] as LanguageCode[]} : {}),
+      ...(feature || post.thaiCopy ? {article:true,
         schema:[{"@context":"https://schema.org","@type":"BlogPosting",headline:post.title,
-          description:post.excerpt,inLanguage:ctx.thai?"th":"en",
-          ...(post.date ? {datePublished:post.date}:{}),...(post.image ? {image:post.image}:{}),
+          description:intro,inLanguage:ctx.lang || "en",
+          mainEntityOfPage:pageUrl(ctx,"/update/"+post.slug,ctx.lang),
+          author:{"@type":"Organization",name:"Local Alike"},
+          ...(post.date ? {datePublished:post.date}:{}),...(imageObjects.length ? {image:imageObjects}:{}),
           publisher:{"@type":"Organization",name:"Local Alike"}}]} : {}),
       description:
         plain(post.excerpt, 160) || firstText(post.sections) || post.title,

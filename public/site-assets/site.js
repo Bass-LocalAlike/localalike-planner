@@ -433,10 +433,12 @@
   const th = document.documentElement.lang.startsWith('th');
   const viewer = document.createElement('dialog');
   viewer.className = 'jr-view';
-  viewer.setAttribute('aria-labelledby','jr-caption');
-  viewer.innerHTML = `<div><span></span><button type="button" aria-label="${th?'ปิด':'Close'}">×</button></div>
-    <img alt=""><div><button type="button" aria-label="${th?'ภาพก่อนหน้า':'Previous photo'}">←</button>
-    <p id="jr-caption" aria-live="polite"></p><button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div>`;
+  viewer.setAttribute('aria-labelledby','jr-title');
+  viewer.setAttribute('aria-describedby','jr-caption');
+  viewer.innerHTML = `<button class="jr-close" type="button" aria-label="${th?'ปิด':'Close'}">×</button>
+    <section><img alt=""><aside aria-live="polite"><span></span><h2 id="jr-title"></h2><p id="jr-caption"></p>
+    <div><button type="button" aria-label="${th?'ภาพก่อนหน้า':'Previous photo'}">←</button>
+    <button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div></aside></section>`;
   document.body.append(viewer);
   let heading = story.querySelector('h1').textContent, current = 0;
   const photos = [];
@@ -446,8 +448,9 @@
     const figure = node.closest('figure');
     const after = figure?.nextElementSibling;
     const context = after?.matches('[id^="chapter-"]') ? after.textContent : heading;
-    const caption = figure?.querySelector('figcaption')?.textContent || node.alt.trim() || context;
-    const index = photos.push({node,caption}) - 1;
+    const title = node.dataset.photoTitle || context;
+    const caption = node.dataset.description || figure?.querySelector('figcaption')?.textContent || node.alt.trim() || context;
+    const index = photos.push({node,title,caption}) - 1;
     node.tabIndex = 0;
     node.setAttribute('role','button');
     node.setAttribute('aria-label',(th?'ขยายภาพ ':'Enlarge photo ') + caption);
@@ -456,9 +459,10 @@
   });
   function show(index) {
     current = (index + photos.length) % photos.length;
-    const {node,caption} = photos[current], img = viewer.querySelector('img');
+    const {node,title,caption} = photos[current], img = viewer.querySelector('img');
     img.src = node.src;
     img.alt = node.alt;
+    viewer.querySelector('h2').textContent = title;
     viewer.querySelector('p').textContent = caption;
     viewer.querySelector('span').textContent = (current+1)+' / '+photos.length;
   }
@@ -471,4 +475,52 @@
     if (e.key === 'ArrowLeft') show(current-1);
     if (e.key === 'ArrowRight') show(current+1);
   };
+})();
+
+// Keep each Journal chapter address usable even when scripting is disabled.
+(() => {
+  const rail = document.querySelector('.jr-index');
+  if (!rail) return;
+  const drawer = rail.querySelector('details');
+  const summary = drawer.querySelector('summary');
+  const small = matchMedia('(max-width:900px)');
+  const links = [...rail.querySelectorAll('a[href^="#chapter-"]')];
+  const targets = links.map(a => document.getElementById(a.hash.slice(1)));
+  function layout() {
+    drawer.open = !small.matches;
+    summary.tabIndex = small.matches ? 0 : -1;
+    summary.ariaDisabled = String(!small.matches);
+    rail.scrollTop = 0;
+  }
+  layout();
+  small.addEventListener('change', layout);
+  summary.addEventListener('click', e => { if (!small.matches) e.preventDefault(); });
+  links.forEach(a => a.addEventListener('click', () => {
+    if (small.matches) drawer.open = false;
+  }));
+  let current = -1, pending = false;
+  function track() {
+    pending = false;
+    const line = Math.max(175, innerHeight * .27);
+    let active = 0;
+    targets.forEach((el,i) => { if (el && el.getBoundingClientRect().top <= line) active = i; });
+    if (current === active) return;
+    links[current]?.removeAttribute('aria-current');
+    current = active;
+    const link = links[current];
+    link.setAttribute('aria-current','location');
+    if (!small.matches) {
+      const diff = link.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+      if (diff < 0 || diff + link.offsetHeight > rail.clientHeight)
+        rail.scrollTop += diff - rail.clientHeight / 2;
+    }
+  }
+  function schedule() {
+    if (!pending) {pending = true; requestAnimationFrame(track);}
+  }
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',schedule);
+  addEventListener('load',schedule);
+  if (window.ResizeObserver) new ResizeObserver(schedule).observe(rail.nextElementSibling);
+  track();
 })();
