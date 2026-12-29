@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS journal_photos (
+ id TEXT PRIMARY KEY,
+ photo BLOB NOT NULL,
+ source TEXT NOT NULL,
+ created_by TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

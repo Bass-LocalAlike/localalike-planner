@@ -168,7 +168,7 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
             {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
             {draft.kind === "trip" && <TripForm canPublish={catalog?.publish ?? true} value={draft.data as Trip} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "attraction" && <AttractionForm value={draft.data as Attraction} isNew={draft.isNew} onChange={change}/>}
-            {draft.kind === "post" && <PostForm value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}
+            {draft.kind === "post" && <PostForm key={draft.id} value={draft.data as Post} isNew={draft.isNew} onChange={change}/>}
             {draft.kind === "page" && <PageForm value={draft.data as Page} isNew={draft.isNew} onChange={change}/>}
           </fieldset>
           {draft.kind === "trip" && !draft.isNew && draft.id.startsWith("trip:") && <TripOperations slug={draft.id.slice(5)} sales={!!catalog} title={(draft.data as Trip).title}/>}
@@ -301,6 +301,11 @@ function AttractionForm({ value, isNew, onChange }: { value: Attraction; isNew: 
   </>;
 }
 function PostForm({ value, isNew, onChange }: { value: Post; isNew: boolean; onChange: (next: Post) => void }) {
+  const [thai,setThai] = useState(false);
+  const translated = thai && value.thaiCopy;
+  const copy = translated || value;
+  const editCopy = (patch:Partial<Pick<Post,"title"|"excerpt"|"sections">>) =>
+    onChange(translated ? {...value,thaiCopy:{...translated,...patch}} : {...value,...patch});
   return <>
     <Group title="Article"><Identity value={value} isNew={isNew} prefix="/update/" onChange={onChange}/>
       <Field label="Date"><Input type="date" value={value.date} onChange={(event) => onChange({ ...value, date: event.target.value })}/></Field>
@@ -315,9 +320,36 @@ function PostForm({ value, isNew, onChange }: { value: Post; isNew: boolean; onC
       </div>}
       {topicOf(value) === "review" && <><Field label="About the traveller" hint="For example: Family trip, Japan"><Input value={value.role ?? ""} maxLength={60} onChange={(event) => onChange({ ...value, role: event.target.value })}/></Field><Field label="Stars"><select className="wm-select" value={value.rating ?? ""} onChange={(event) => onChange({ ...value, rating: Number(event.target.value) || undefined })}><option value="">No stars</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select></Field></>}
       <Field label="Cover photo address"><Input value={value.image} placeholder="https://" onChange={(event) => onChange({ ...value, image: event.target.value })}/></Field>
-      <Field label="Summary" hint="Shown on the list of articles." wide><Textarea rows={3} value={value.excerpt} onChange={(event) => onChange({ ...value, excerpt: event.target.value })}/></Field>
     </Group>
-    <Group title="Content"><SectionsEditor value={value.sections} onChange={(sections) => onChange({ ...value, sections })}/></Group>
+    <Group title="Article language" hint="Both versions share the cover, web address and publication settings.">
+      <div className="wm-rowtools wide">
+        <Button type="button" variant={translated?"outline":"default"} onClick={()=>setThai(false)}>{value.thaiCopy?"English":"Original"}</Button>
+        <Button type="button" variant={translated?"default":"outline"} onClick={()=>{
+          if(!value.thaiCopy) onChange({...value,thaiCopy:{title:"",excerpt:"",sections:[[]]}});
+          setThai(true);
+        }}>{value.thaiCopy?"ไทย":"+ Thai version"}</Button>
+        {translated && <Button type="button" variant="outline" onClick={async()=>{
+          if(await askConfirm("Remove the Thai version from this edit?")) {
+            onChange({...value,thaiCopy:undefined});setThai(false);
+          }
+        }}>Remove translation</Button>}
+      </div>
+      {translated && <Field label="Thai title" wide><Input value={copy.title} maxLength={200} onChange={event=>editCopy({title:event.target.value})}/></Field>}
+      <Field label={translated?"Thai summary":"Summary"} hint="Shown on the list of articles." wide><Textarea rows={3} value={copy.excerpt} onChange={event=>editCopy({excerpt:event.target.value})}/></Field>
+    </Group>
+    <Group title={translated?"Thai content":"Content"}><SectionsEditor key={translated?"th":"original"} value={copy.sections} onChange={sections=>editCopy({sections})}/></Group>
+    <details className="wm-reading">
+      <summary>Preview · {translated?"ไทย":value.thaiCopy?"English":"Original"}</summary>
+      <article lang={translated?"th":value.thaiCopy?"en":undefined}>
+        <h1>{copy.title}</h1>
+        {copy.sections.map((section,i)=><section key={i}>{section.map((b,j)=>{
+          if(b.type==="image") return /^https:\/\//.test(b.src)?<img key={j} alt={b.alt} src={b.src} loading="lazy"/>:null;
+          if(b.type==="button") return <strong key={j}>{b.label}</strong>;
+          if(b.type==="heading"){const H = b.level===2?"h2":b.level===3?"h3":"h4";return <H key={j}>{b.text}</H>}
+          return <p key={j}>{b.text}</p>;
+        })}</section>)}
+      </article>
+    </details>
   </>;
 }
 function PageForm({ value, isNew, onChange }: { value: Page; isNew: boolean; onChange: (next: Page) => void }) {

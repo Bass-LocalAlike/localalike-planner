@@ -224,3 +224,12 @@
 .wm-record-total p small{font-size:12px;color:var(--muted-foreground)}
 .wm-check{display:inline-flex;align-items:center;gap:8px;font-size:13px}
 .wm-record-actions{display:flex;justify-content:flex-end;gap:8px}
+
+.wm-reading {grid-column:1/-1; min-width:0}
+.wm-reading summary {cursor:pointer;padding:1rem;font-weight:600}
+.wm-reading article {max-width:48rem;margin:auto;padding:clamp(1rem,4vw,3rem);background:white;color:#1a1a1a;border-radius:1rem;overflow-wrap:anywhere}
+.wm-reading h1 {font-size:clamp(1.5rem,4vw,2.6rem);line-height:1.25;font-weight:750}
+.wm-reading :is(h2,h3,h4) {margin:1.5em 0 .5em;font-size:1.35rem;font-weight:650}
+.wm-reading p {margin:1em 0;line-height:1.8;white-space:pre-line}
+.wm-reading img {width:100%;border-radius:1rem;margin:1.5rem 0}
+.wm-reading strong {display:inline-block;padding:.7rem 1.25rem;background:#c54b39;color:white;border-radius:99rem}

@@ -453,6 +453,19 @@ const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10
   const render=load(path.resolve('lib/website/render.ts'))
   const site=model.assembleSite(await store.readDocs())
   const ctx={site,base:'/site',today:'2026-12-18',indexable:false,origin}
+  {
+    const {validatePost,assembleSite}=load(path.resolve("lib/website/model.ts"))
+    const post=validatePost({slug:"walk-along",title:"Walk along",published:false,date:"",image:"https://example.org/cover.jpg",
+      sections:[[{type:"heading",text:"Start"},{type:"text",text:"Sample text"},{type:"heading",text:"Finish"}]],
+      thaiCopy:{title:"เดินด้วยกัน",excerpt:"อ่านเรื่องราว",sections:[[{type:"text",text:"ตัวอย่างเรื่องราว"}]]}})
+    assert.equal(assembleSite([{kind:"post",data:post}]).posts.length,0)
+    const show=lang=>render.renderSite({...ctx,site:{...site,posts:[{...post,published:true}]}},["update",post.slug],new URLSearchParams({lang})).html
+    assert.match(show("en"),/href="#chapter-2"/)
+    assert.match(show("en"),/id="chapter-2"/)
+    assert.match(show("th").replace(/<[^>]*>/g,""),/ตัวอย่างเรื่องราว/)
+    assert.doesNotMatch(show("en").replace(/<[^>]*>/g,""),/ตัวอย่างเรื่องราว/)
+    assert.throws(()=>validatePost({...post,published:true,thaiCopy:{...post.thaiCopy,sections:[]}}))
+  }
   for(const selected of ["0","1"]){
     const html=render.renderSite({...ctx,payments:true,site:{...site,trips:[gated]}},["trips","p",gated.slug],new URLSearchParams("option="+selected)).html
     const forms=html.match(/<form class="book-form" id="book[^"]*"[^>]*>[\s\S]*?<\/form>/g)||[]
