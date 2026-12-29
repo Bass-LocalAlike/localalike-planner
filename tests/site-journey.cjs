@@ -172,6 +172,10 @@ const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10
   assert.deepEqual(retail.group.variants[0].prices,[666,399.6])
   assert.equal(tours.groupQuote(retail,"0",5,day),undefined)
   const transfer={bands:["1-3","4","5-6"],prices:[210,240,200],label:"Transfer"}
+  const gated=tours.retail({...sample,pricing:undefined,classification:"standard",bookingMethod:"instant",variants:[sample.variants[0],{...transfer,staffConfirmation:true}]});
+  assert.equal(model.quoteBooking(gated,0,1,day,"2026-12-18").amount,66600)
+  assert.throws(()=>model.quoteBooking(gated,1,1,day,"2026-12-18"),/Staff confirmation/)
+  assert.equal(tours.groupQuote(gated,"1",1,day,"2026-12-18").amount,25200)
   const multi={...retail,pricing:undefined,group:{...retail.group,variants:[...retail.group.variants,transfer]}}
   for(const [count,total] of [[3,63000],[4,96000],[5,100000],[6,120000]]){
     assert.equal(tours.groupQuote(multi,"1",count,day).amount,total)
@@ -449,6 +453,15 @@ const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10
   const render=load(path.resolve('lib/website/render.ts'))
   const site=model.assembleSite(await store.readDocs())
   const ctx={site,base:'/site',today:'2026-12-18',indexable:false,origin}
+  for(const selected of ["0","1"]){
+    const html=render.renderSite({...ctx,payments:true,site:{...site,trips:[gated]}},["trips","p",gated.slug],new URLSearchParams("option="+selected)).html
+    const forms=html.match(/<form class="book-form" id="book[^"]*"[^>]*>[\s\S]*?<\/form>/g)||[]
+    assert.equal(forms.length,2)
+    assert.ok(forms[0].includes(selected==="1"?"/api/site/requests":"/api/site/checkout"))
+    const instant=forms.find(f=>f.includes("/api/site/checkout")), request=forms.find(f=>f.includes("/api/site/requests"))
+    assert.ok(instant.includes("Walk")&&!instant.includes("Transfer"))
+    assert.ok(request.includes("Transfer")&&request.includes('name="email"')&&!request.includes("Walk"))
+  }
   for (const plan of ["personalized","team","proposal","corporate","csr","education","government"]) {
     const result = render.renderSite(ctx, ["trips","plan",plan], new URLSearchParams())
     assert.equal(result.status,200)

@@ -422,6 +422,7 @@ export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, 
       wantedDate<=today || wantedDate<start || wantedDate>end || !runsOn(trip,wantedDate,today) || counts.length)
       throw new ContentError("Check availability before booking.",409);
     const variant=variants[optionIndex];
+    if (variant?.staffConfirmation) throw new ContentError("Staff confirmation is required before payment.",409);
     const rate=variant && contractPrice(variant,quantity,wantedDate,trip.pricing);
     if(!rate || rate.amount<1000) throw new ContentError("Choose a valid service and group size.",409);
     return {optionLabel:variant.label+(rate.deal?.label||""),quantity,amount:rate.amount,

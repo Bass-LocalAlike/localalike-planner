@@ -585,10 +585,13 @@ function promoFields(query: URLSearchParams, quoted = false) {
 <label class="book-points" data-points hidden><input type="checkbox" name="points" value="max"${points ? " checked" : ""}><span data-points-text>Use my points</span></label>
 <p class="book-promo-note" data-promo-note aria-live="polite"></p></details>`;
 }
-function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
+function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams,requestOnly=false):string{
   const {variants,start,end,method}=trip.group!;
   const th=ctx.thai, text=(en:string,thai:string)=>th?thai:en;
-  const instant=method==="instant" && trip.booking==="online" && !!ctx.payments && !ctx.paymentOff?.includes(trip.slug);
+  // Keep service indices stable for saved links. A restricted service never enters the payment form.
+  const mixed=method==="instant" && variants.some(v=>v.staffConfirmation) && variants.some(v=>!v.staffConfirmation);
+  const visible=variants.map((v,i)=>({v,i})).filter(({v})=>!mixed || !!v.staffConfirmation===requestOnly);
+  const instant=!requestOnly && visible.every(({v})=>!v.staffConfirmation) && method==="instant" && trip.booking==="online" && !!ctx.payments && !ctx.paymentOff?.includes(trip.slug);
   const enquiry=method==="enquiry" || trip.kind!=="Standard trip";
   const earliest=earliestDay(ctx.today,trip.group!.leadDays);
   const first=start>earliest?start:earliest;
@@ -599,18 +602,20 @@ function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
     if(runsOn(trip,d))dates.push(d);
   }
   const schedule=days && days.length<7?days.map(n=>(th?["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."]:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"])[n]).join(" · "):"";
-  const selection=Number(query.get("option")), selected=variants[selection]?selection:0;
+  const selection=Number(query.get("option")), selected=visible.some(({i})=>i===selection)?selection:visible[0].i;
   const limits=variants.map(v=>Math.max(...v.bands.map(b=>Number(b.split("-").pop()))));
   const note=BOOKING_NOTES[query.get("booking")||""];
   const title=enquiry?text("Send enquiry","ส่งคำถาม"):instant?text("Book and pay","จองและชำระเงิน"):text("Request booking","ส่งคำขอจอง");
   const help=instant?text("Pay securely at checkout.","ชำระเงินอย่างปลอดภัย"):enquiry?text("Indicative rates. Our team will send a quotation.","ราคาประมาณการ ทีมงานจะส่งใบเสนอราคา"):text("We’ll confirm your date before payment. No charge now.","ทีมงานจะยืนยันวันเดินทางก่อนชำระเงิน");
-  const table=variants.map(v=>`<strong>${esc(v.label)}</strong><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${th?"คน":b==="1"?"guest":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table>`).join("");
-  return `<p class="book-fine">${esc(trip.kind)} · ${text("Group rates per person","ราคาต่อคนตามขนาดกลุ่ม")}</p>
+  const table=visible.map(({v})=>`<strong>${esc(v.label)}</strong><table class="options"><tbody>${v.bands.map((b,j)=>`<tr><td>${esc(b)} ${th?"คน":b==="1"?"guest":"guests"}</td><td>${price(v.prices[j])}</td></tr>`).join("")}</tbody></table>`).join("");
+  const formId=mixed && !!variants[selection]?.staffConfirmation!==requestOnly?"book-alternative":"book";
+  const intro=requestOnly?text("Staff confirmation required before payment","กรุณารอทีมงานยืนยันก่อนชำระเงิน"):esc(trip.kind);
+  const panel=`<p class="book-fine">${intro} · ${text("Group rates per person","ราคาต่อคนตามขนาดกลุ่ม")}</p>
   ${note?`<p class="book-note" role="status">${esc(note)}</p>`:""}
-  ${first>end||(limited&&!dates.length)?`<p>${text("No remaining dates at these rates. Contact us below.","กรุณาติดต่อทีมงานเพื่อตรวจสอบวันเดินทาง")}</p>`:`<form class="book-form" id="book" method="post" action="/api/site/${instant?"checkout":"requests"}">
+  ${first>end||(limited&&!dates.length)?`<p>${text("No remaining dates at these rates. Contact us below.","กรุณาติดต่อทีมงานเพื่อตรวจสอบวันเดินทาง")}</p>`:`<form class="book-form" id="${formId}" method="post" action="/api/site/${instant?"checkout":"requests"}">
   <input type="hidden" name="trip" value="${esc(trip.slug)}"><input type="hidden" name="kind" value="individual"><input type="hidden" name="lang" value="${esc(ctx.lang||"en")}">
   <label class="field">${text("Travel date","วันเดินทาง")}${limited?`${schedule?" · "+esc(schedule):""}<select required name="date"><option value="">${text("Choose a date","เลือกวันเดินทาง")}</option>${dates.map(d=>`<option value="${d}" ${query.get("date")===d?"selected":""}>${esc(dayLabel(d,ctx.lang||"en"))}</option>`).join("")}</select>`:`<input type="date" required name="date" min="${esc(first)}" max="${esc(end)}" value="${esc(query.get("date")||"")}">`}</label>
-  <label class="field">${text("Service","บริการ")}<select name="option" required class="fit">${variants.map((v,i)=>`<option data-limit="${limits[i]}" value="${i}" ${selected===i?"selected":""}>${i+1}. ${esc(v.label)}</option>`).join("")}</select></label>
+  <label class="field">${text("Service","บริการ")}<select name="option" required class="fit">${visible.map(({v,i})=>`<option data-limit="${limits[i]}" value="${i}" ${selected===i?"selected":""}>${i+1}. ${esc(v.label)}</option>`).join("")}</select></label>
   <small data-service>${esc(variants[selected].label)}</small>
   <label class="field">${text("Travellers aged 2+","ผู้เดินทางอายุ 2 ปีขึ้นไป")}<input type="number" name="guests" min="1" max="${limits[selected]}" value="${esc(query.get("guests")||"1")}" required></label>
   <small>${text("Infants travel free. Tell us how many.","เด็กอายุต่ำกว่า 2 ปีเดินทางฟรี โปรดแจ้งจำนวน")}</small>
@@ -627,6 +632,9 @@ function groupBooking(ctx:RenderContext,trip:Trip,query:URLSearchParams){
   <label class="field-trap" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
   <button class="btn btn-brand" type="submit">${instant&&ctx.signIn&&!ctx.signedIn?text("Sign in to book","เข้าสู่ระบบเพื่อจอง"):title}</button></form>`}
   <details class="extras"><summary>${text("View all group rates","ดูราคาทุกขนาดกลุ่ม")}</summary><p>${dayLabel(start,ctx.lang)} – ${dayLabel(end,ctx.lang)}</p>${table}</details>`;
+  if (!mixed || requestOnly) return panel;
+  const request=groupBooking(ctx,trip,query,true);
+  return variants[selection]?.staffConfirmation ? request+"<hr>"+panel : panel+"<hr>"+request;
 }
 /**
  * One date of birth and one age for each child on a booking priced by traveller type. The rows for the counts already

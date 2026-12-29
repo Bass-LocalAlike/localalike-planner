@@ -60,7 +60,7 @@ export async function previewPrice(choice: Choice, profile: string) {
     const { site } = await publicSite(), trip = site.trips.find((item) => item.slug === choice.trip);
     if (!trip) return { ok: false as const };
     if(trip.group?.dailyCap && !(await fitsDay(trip.slug,choice.date,Number(choice.guests),trip.group.dailyCap)))return {ok:false as const,full:true};
-    if(trip.group && trip.group.method!=="instant"){
+    if(trip.group && (trip.group.method!=="instant" || trip.group.variants[Number(choice.option)]?.staffConfirmation)){
       if(choice.date<=dayToday() || !/^\d{4}-\d{2}-\d{2}$/.test(choice.date) || new Date(choice.date).toISOString().slice(0,10)!==choice.date)return {ok:false as const};
       const {groupQuote}=await import("./programs");
       const q=groupQuote(trip,choice.option,Number(choice.guests),choice.date,dayToday());
