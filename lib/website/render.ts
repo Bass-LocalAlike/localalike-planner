@@ -45,7 +45,7 @@ import {
 const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "76";
+export const ASSET_VERSION = "77";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -811,10 +811,10 @@ function travellerReviews(ctx: RenderContext): Rendered {
 }
 
 /** Renders imported/edited block sections. Repeating photo+heading groups become a card grid. */
-export function sectionsHtml(ctx: RenderContext, sections: Block[][]) {
+export function sectionsHtml(ctx: RenderContext, sections: Block[][], anchors?:Map<Block,string>) {
   const block = (b: Block) =>
     b.type === "heading"
-      ? `<h${b.level}${b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>`
+      ? `<h${b.level}${anchors?.has(b) ? ` id="${anchors.get(b)}"` : b.text === "Free Photo Walk" ? ' id="freetour"' : ""}>${esc(b.text)}</h${b.level}>`
       : b.type === "text"
         ? lite(ctx, b.text)
         : b.type === "button"
@@ -1131,12 +1131,42 @@ ${posts.length ? `<div id="list" class="trip-grid${logos ? " logo-grid" : ""}">$
 function postDetail(ctx: RenderContext, post: Post): Rendered {
   // The link works both ways: an attraction that features this article is shown under it.
   const placesIn = ctx.site.attractions.filter((a) => a.posts?.includes(post.slug)).slice(0, 4);
-  const body = `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, TOPIC_PAGES[topicOf(post)].path)}">${TOPIC_PAGES[topicOf(post)].title}</a><span>/</span><span>${esc(post.title)}</span></nav>
-<header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>${placesIn.length ? `<section class="block">${head("Places in this story")}<div class="trip-grid">${placesIn.map((a) => attractionCard(ctx, a)).join("")}</div></section>` : ""}${articleTrips(ctx, post)}`;
+  const topic = topicOf(post);
+  const date = postDate(post.date, ctx.lang);
+  const blocks = post.sections.flat();
+  const cover = safeImage(post.image) && !blocks.some(b => b.type === "image" && b.src === post.image);
+  const headings = blocks.filter((b): b is Extract<Block,{type:"heading"}> =>
+    b.type === "heading" && b.level < 4 && !b.text.includes("[") && b.text !== "Free Photo Walk");
+  const chapters = headings.filter(h=>h.text.includes(" — "));
+  const links = chapters.length >= 2 ? chapters : headings;
+  const anchors = new Map<Block,string>();
+  const contents = links.length >= 2 && links.length <= 10 ? `<nav class="jr-index" aria-label="${ctx.thai?"ในบทความนี้":"In this story"}">${links.map((h,i)=>{
+    const id = "chapter-"+(i+1);
+    anchors.set(h,id);
+    return `<a href="#${id}"><span>${String(i+1).padStart(2,"0")}</span>${esc(h.text)}</a>`;
+  }).join("")}</nav>` : "";
+  const feature = topic==="story" || topic==="news";
+  const opening = feature ? `<article class="jr-story">
+    <header class="jr-lead${cover?" with-photo":""}">
+      <div><a class="jr-category" href="${link(ctx,TOPIC_PAGES[topic].path)}">${esc(TOPIC_PAGES[topic].title)}</a>
+      <h1>${esc(post.title)}</h1>
+      ${date?`<time datetime="${esc(post.date)}">${esc(date)}</time>`:""}</div>
+      ${cover?`<img ${imageAttrs(post.image,1500,"(max-width: 760px) 100vw, 50vw")} fetchpriority="high" alt="">`:""}
+    </header>
+    ${contents}
+    <div class="article">${sectionsHtml(ctx,post.sections,anchors) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
+  </article>` : `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, TOPIC_PAGES[topicOf(post)].path)}">${TOPIC_PAGES[topicOf(post)].title}</a><span>/</span><span>${esc(post.title)}</span></nav>
+<header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
+  const body = `${opening}${placesIn.length ? `<section class="block">${head("Places in this story")}<div class="trip-grid">${placesIn.map((a) => attractionCard(ctx, a)).join("")}</div></section>` : ""}${articleTrips(ctx, post)}`;
   return {
     status: 200,
     html: layout(ctx, {
       title: post.title,
+      ...(post.thaiCopy ? {languages: ["en", "th"] as LanguageCode[], article:true,
+        schema:[{"@context":"https://schema.org","@type":"BlogPosting",headline:post.title,
+          description:post.excerpt,inLanguage:ctx.thai?"th":"en",
+          ...(post.date ? {datePublished:post.date}:{}),...(post.image ? {image:post.image}:{}),
+          publisher:{"@type":"Organization",name:"Local Alike"}}]} : {}),
       description:
         plain(post.excerpt, 160) || firstText(post.sections) || post.title,
       active: topicOf(post) === "news" ? "news" : "stories",
@@ -1197,6 +1227,10 @@ export function renderSite(
   const toggle = new URLSearchParams(baseQuery);
   toggle.set("lang", thai ? "en" : "th");
   ctx = { ...ctx, lang, thai, switchQuery: toggle.toString(), queryBase: baseQuery.toString() };
+  if (thai && ctx.site.posts.some(post => post.thaiCopy)) {
+    const posts = ctx.site.posts.map(post => post.thaiCopy ? {...post, ...post.thaiCopy} : post);
+    ctx = {...ctx, site: {...ctx.site, posts}};
+  }
   const [first, second, third] = segments;
   if (segments.length === 1 && Object.hasOwn(POLICY_ALIASES, first)) {
     return policyPage(ctx, POLICY_ALIASES[first]);

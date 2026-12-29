@@ -2076,3 +2076,6 @@ A verified empty task list permits auto-post approval and scheduling. Open produ
 ### Project auto-post permissions
 
 See docs/PROJECT-FUNCTION-ACCESS.md. Verify project previews and compare ready job IDs, revisions and dates across release. Roll back by restoring only changed grants from access history with a revision check and returning to the previous web Worker version. Keep publishing history and jobs intact. No schema migration.
+
+### Journal articles · bilingual editions
+Website Articles reuses the original slug, revision and section editor. Optional thaiCopy holds the Thai title, summary and sections. Existing articles without it use their prior translation behavior. Deploy db/journal-photos.sql before referencing private journal images. The office photo route requires website view access unless the exact image is referenced in a published post. Keep unapproved drafts hidden. Verify image permissions before publishing. Test both languages with tests/site-journey.cjs.

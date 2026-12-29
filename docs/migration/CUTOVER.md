@@ -1684,3 +1684,6 @@ A verified empty task list permits auto-post approval and scheduling. Open produ
 ### Project auto-post permissions
 
 See docs/PROJECT-FUNCTION-ACCESS.md. Verify project previews and compare ready job IDs, revisions and dates across release. Roll back by restoring only changed grants from access history with a revision check and returning to the previous web Worker version. Keep publishing history and jobs intact. No schema migration.
+
+### Journal update
+Additive journal_photos storage, no new bindings. No automatic publication or rewrite of existing articles. Rollback target before this change was 442bc25e-ad53-4118-b552-b5bfcc9221cc. Keep hidden drafts intact on rollback and avoid editing bilingual records with the earlier editor.

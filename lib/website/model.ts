@@ -92,7 +92,8 @@ export const JOURNAL_CATEGORIES = [
   ["people", "Local voices", "เสียงจากชุมชน"],
 ] as const;
 export type JournalCategory = typeof JOURNAL_CATEGORIES[number][0];
-export type Post = { journalCategories?: JournalCategory[]; role?: string; rating?: number; topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
+export type ArticleCopy = {title:string; excerpt:string; sections:Block[][]};
+export type Post = { thaiCopy?: ArticleCopy; journalCategories?: JournalCategory[]; role?: string; rating?: number; topic?: Topic; slug: string; title: string; date: string; excerpt: string; image: string; sections: Block[][]; published: boolean; order: number };
 // Imported articles that are news; they were written before the topic existed.
 const NEWS = new Set(["post", "2ejn4epy3jb36t32tt6wf7lgt8d4te", "blog-post-title-three-gjz6p"]);
 export const topicOf = (post: Pick<Post, "topic" | "slug">): Topic => post.topic || (NEWS.has(post.slug) ? "news" : "story");
@@ -265,7 +266,15 @@ export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ContentError("Date must look like 2026-12-31.");
   const selected = v.journalCategories;
-  return { ...(Array.isArray(selected) ? {journalCategories: JOURNAL_CATEGORIES.map(([id])=>id).filter(id=>selected.includes(id))} : {}), ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), ...(v.role ? { role: text(v.role, "About the traveller", 60) } : {}), ...(Number.isInteger(v.rating) && Number(v.rating) >= 1 && Number(v.rating) <= 5 ? { rating: Number(v.rating) } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
+  const th = v.thaiCopy == null ? null : record(v.thaiCopy, "Thai article");
+  const thaiCopy = th && {
+    title: text(th.title, "Thai title", 200, true),
+    excerpt: text(th.excerpt, "Thai summary", 1200),
+    sections: sections(th.sections),
+  };
+  if (thaiCopy && v.published !== false && (!thaiCopy.sections.length || !sections(v.sections).length))
+    throw new ContentError("Add content in both languages before publishing.");
+  return { ...(thaiCopy ? {thaiCopy} : {}), ...(Array.isArray(selected) ? {journalCategories: JOURNAL_CATEGORIES.map(([id])=>id).filter(id=>selected.includes(id))} : {}), ...(TOPICS.includes(v.topic as Topic) ? { topic: v.topic as Topic } : {}), ...(v.role ? { role: text(v.role, "About the traveller", 60) } : {}), ...(Number.isInteger(v.rating) && Number(v.rating) >= 1 && Number(v.rating) <= 5 ? { rating: Number(v.rating) } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), date, excerpt: text(v.excerpt, "Summary", 1200), image: safeUrl(v.image, "Cover photo", "image"), sections: sections(v.sections), published: v.published !== false, order: order(v.order) };
 }
 export function validateAttraction(value: unknown): Attraction {
   const v = record(value, "Attraction"), province = text(v.province, "Province", 10);
