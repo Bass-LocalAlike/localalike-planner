@@ -160,6 +160,21 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
   await assert.rejects(queue,/already exists/);
   for(const action of ['advance','cancel','retry'])await assert.rejects(()=>service.advancePublishingJob(record.id,job.id,action),/authority/);
   await assert.rejects(()=>service.advancePublishingJob(record.id,job.id,'advance',undefined,true),/not due/);
+  if(process.env.MARKETING_ACTIONS){
+   Object.assign(rights,load('lib/projects/function-access.ts').PRESETS.project_marketing.authority);
+   const cancelled=await service.advancePublishingJob(record.id,job.id,'cancel');
+   assert.equal(cancelled.status,'cancelled');
+   assert.equal(calls.length,0);
+   productionState='In progress';
+   const manual=()=>service.preparePublishing(record.id,2,[drafts[0]],{destinationId:v.id});
+   await assert.rejects(manual,/Complete all/);
+   productionState=null;
+   let [live]=await manual();
+   for(let i=0;i<12&&live.status!=='published';i++)live=await service.advancePublishingJob(record.id,live.id,'advance');
+   assert.ok(live.status==='published'&&live.checkpoint.linkSaved);
+   console.log('PASS project marketing cancellation and simulated immediate delivery');
+   return;
+  }
   actor=null;rights.automatic=false;
   await assert.rejects(()=>service.checkSchedule(job),/authority/);rights.automatic=true;
   grant.expired=true;await assert.rejects(()=>service.checkSchedule(job),/assigned/);grant.expired=false;

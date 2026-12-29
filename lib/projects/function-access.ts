@@ -78,6 +78,12 @@ const all = (level: Level, over: Partial<Levels> = {}): Levels =>
 export const PRESETS = {
   project_manager: { label: "Project Manager", summary: "Edits all project work. Sees KPIs and budget.", levels: all("edit", { kpis: "view", budget: "view" }), authority: NO_AUTHORITY },
   project_editor: { label: "Project Editor", summary: "Edits all project work. No KPIs, budget or financial records.", levels: all("edit"), authority: NO_AUTHORITY },
+  project_marketing: {
+    label: "Project's Marketing",
+    summary: "Edits project work, approves artwork and content, schedules posts, publishes immediately and cancels pending posts. No financial, KPI or account management access.",
+    levels: all("edit"),
+    authority: {media:true,destinations:true,schedule:true,configure:true,creative:true,approve:true,automatic:true,publish:true,cancel:true},
+  },
   content_editor: { label: "Content Editor", summary: "Creates and schedules content and its tasks. Views the rest.", levels: all("view", { content: "edit", tasks: "edit" }), authority: NO_AUTHORITY },
   content_publisher: { label: "Content Editor & Publisher", summary: "Content Editor who can also approve and publish this project's content.", levels: all("view", { content: "edit", tasks: "edit" }), authority: { approve: true, publish: true } },
   task_editor: { label: "Task Editor", summary: "Manages project tasks. Views content and project details.", levels: all("view", { tasks: "edit" }), authority: NO_AUTHORITY },

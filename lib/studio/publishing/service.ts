@@ -45,15 +45,16 @@ async function checkProjectApprovals(content:string,destination:string,actor:str
 }
 export async function preparePublishing(content:string,revision:number,drafts:PublishingDraft[],options?:{destinationId:string;scheduledAt?:number;video?:boolean;replace?:{id:string;revision:number}}){
  const access=await publishingAccess(content,true,undefined,options?.scheduledAt!==undefined?'schedule':'manual'),creative=await loadCreative(content);
- if(access.projectOnly&&options?.scheduledAt!==undefined){
+ if(access.projectOnly){
+  if(!options?.destinationId)throw new CreativeError('Choose the approved project destination.',403);
   await checkProjectApprovals(content,options.destinationId,access.user.email);
   const v=options.destinationId&&await readPublishingDestination(content,options.destinationId);
-  if(!v||!access.canApprove||!v.rightsConfirmed||v.planCancelled||!v.pageId||v.approvedRevision!==revision||
-    (!options.replace&&v.plannedAt!==options.scheduledAt)||drafts.length!==1||drafts[0].pageId!==v.pageId||
+  if(!v||(options.scheduledAt!==undefined&&!access.canApprove)||!v.rightsConfirmed||v.planCancelled||!v.pageId||v.approvedRevision!==revision||
+    (options.scheduledAt!==undefined&&!options.replace&&v.plannedAt!==options.scheduledAt)||drafts.length!==1||drafts[0].pageId!==v.pageId||
     drafts[0].platform!==v.channel.toLowerCase()||drafts[0].caption!==v.caption||JSON.stringify(drafts[0].assets)!==JSON.stringify(v.assets))
     throw new CreativeError('Confirm rights and approve the saved destination and time first.',403);
  }
- if(options?.scheduledAt!==undefined)await requireProduction(content,access.user.email);
+ if(access.projectOnly||options?.scheduledAt!==undefined)await requireProduction(content,access.user.email);
  if(creative.revision!==revision||!creativeApproved(creative.state))throw new CreativeError('Approve the current graphics before reviewing a publishing draft.',409);
  if(!Array.isArray(drafts)||!drafts.length||drafts.length>8||new Set(drafts.map(d=>d.pageId+':'+d.platform)).size!==drafts.length)throw new CreativeError('Choose distinct publishing destinations.');
  if(options?.scheduledAt!==undefined&&(!schedulingAvailable()||!Number.isSafeInteger(options.scheduledAt)||options.scheduledAt<=Date.now()))throw new CreativeError('Choose a future time when auto-publishing is available.');
@@ -107,8 +108,8 @@ async function validateSnapshot(job:PublishingJob,access:Awaited<ReturnType<type
   if(existing&&!(job.payload.destinationId&&await otherReceipt(content,job.payload.platform,existing,job.payload.destinationId)))throw new CreativeError('A live link already exists for this platform. Verify it before posting.',409);
   return;
  }
- if(job.payload.projectSchedule)await checkProjectApprovals(content,job.payload.destinationId||'',access.user.email,true);
- if(job.payload.scheduledAt)await requireProduction(content,access.user.email);
+ if(job.payload.projectSchedule||access.projectOnly&&!job.payload.scheduledAt)await checkProjectApprovals(content,job.payload.destinationId||'',access.user.email,true);
+ if(access.projectOnly||job.payload.scheduledAt)await requireProduction(content,access.user.email);
    const creative=await loadCreative(content);
    if(!creativeApproved(creative.state)||creativeManifest(creative.state)!==job.payload.creativeManifest||sourceSignature(access.data.tables.Planner!,access.record)!==(job.payload as PublishingPayload&{sourceSignature:string}).sourceSignature)throw new CreativeError('Content or approved graphics changed. Cancel this draft and review again.',409);
    if(job.payload.destinationId){

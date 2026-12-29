@@ -30,6 +30,10 @@ const member=(e,role,data)=>sql.prepare('INSERT INTO members(email,role,permissi
  for(const f of ['details','team','content','tasks','timeline','partners','documents'])assert.equal(model.PRESETS.project_editor.levels[f],'edit',f);
  assert.deepEqual(model.PRESETS.content_editor.authority,{approve:false,publish:false},'no publishing authority by default');
  assert.deepEqual(model.PRESETS.content_publisher.authority,{approve:true,publish:true});
+ const marketing=model.PRESETS.project_marketing;
+ assert.equal(model.presetFor(marketing.levels,marketing.authority),'project_marketing');
+ assert.deepEqual(marketing.levels,model.PRESETS.project_editor.levels);
+ assert.ok(model.authorityKeys.every(key=>marketing.authority[key]===true));
  assert.ok(Object.values(model.PRESETS).every(p=>p.label.length<=26),'short role names');
  assert.equal(model.clamp({kpis:'edit',budget:'edit',finance:'edit',history:'edit'}).kpis,'view');
  assert.match(model.effectiveExpiry('project',null,'2026-12-31')||'',/^2026-12-31/);
