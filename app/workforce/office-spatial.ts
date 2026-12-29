@@ -1,6 +1,6 @@
 import type {ProfileId} from '../../lib/workforce/model';
 export type FloorPoint={x:number;z:number};
-export type OfficeAgent=Exclude<ProfileId,'video'>;
+export type OfficeAgent=Exclude<ProfileId,'video'|import('../../lib/workforce/model').SpecialistId>;
 import {DEFAULT_LAYOUT,type OfficeLayout} from './office-layout-model';
 export const STATIONS=DEFAULT_LAYOUT.stations;
 export const DEPARTMENTS=DEFAULT_LAYOUT.rooms.map(r=>({...r,sign:{x:r.centre.x,z:r.centre.z-r.radius.z},agents:Object.keys(DEFAULT_LAYOUT.membership).filter(id=>DEFAULT_LAYOUT.membership[id as OfficeAgent]===r.id) as OfficeAgent[]}));

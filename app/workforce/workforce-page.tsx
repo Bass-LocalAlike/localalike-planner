@@ -43,7 +43,7 @@ export default function WorkforcePage(){
  const {openChat,commandLocked,setPageBusy,setCoordinatorEnabled,setWorkforceData}=useCoordinatorChat();
  useEffect(()=>{setWorkforceData(data);if(data)setCoordinatorEnabled(!!data.controls.coordinator);},[data,setCoordinatorEnabled,setWorkforceData]);
  useEffect(()=>{setPageBusy(busy||savePending);return()=>setPageBusy(false);},[busy,savePending,setPageBusy]);
- const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,video:AudioLines};
+ const roleIcons={coordinator:Waypoints,social:Megaphone,quality:ShieldCheck,research:FlaskConical,ads:Activity,join_tour:Compass,marketing_project:Layers3,fund_outreach:Users,proposal_fund:Lightbulb,pipeline:Layers3,costing:Layers3,reconciliation:Layers3,creative:Layers3,product_design:Layers3,tour_ops:Layers3,web_growth:Layers3,partner_crm:Layers3,knowledge:Layers3,video:AudioLines};
  const assignForm=useRef<HTMLDetailsElement>(null);
  const [assignOpen,setAssignOpen]=useState(false);
  const [followUpSource,setFollowUpSource]=useState('');

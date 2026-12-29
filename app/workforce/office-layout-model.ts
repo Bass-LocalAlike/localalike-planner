@@ -1,5 +1,5 @@
 import type {ProfileId} from '../../lib/workforce/model';
-export type Agent=Exclude<ProfileId,'video'>;
+export type Agent=Exclude<ProfileId,'video'|import('../../lib/workforce/model').SpecialistId>;
 export type Point={x:number;z:number};
 export type OfficeRoom={id:string;name:string;color:string;centre:Point;radius:Point};
 export type OfficeLayout={rooms:OfficeRoom[];stations:Record<Agent,Point>;membership:Record<Agent,string>;objects:Record<string,Point&{roomId:string}>};

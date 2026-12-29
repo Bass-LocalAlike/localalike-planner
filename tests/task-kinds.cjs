@@ -17,7 +17,7 @@ const agent = load('lib/workforce/task-agent.ts', { './supervision': supervision
 // AI agents use the staff department list: same keys, same labels, the approved homes.
 assert.deepEqual(Object.keys(supervision.AI_DEPARTMENTS), headPolicy.ACCEPTANCE_DEPARTMENTS.map((d) => d.id));
 assert.deepEqual(Object.values(supervision.AI_DEPARTMENTS), headPolicy.ACCEPTANCE_DEPARTMENTS.map((d) => d.label));
-assert.deepEqual(supervision.HOME_DEPARTMENT, { coordinator: 'central', social: 'marketing', quality: 'marketing', research: 'marketing', ads: 'marketing', join_tour: 'sales', marketing_project: 'projects', fund_outreach: 'projects', proposal_fund: 'finance', video: 'marketing' });
+assert.deepEqual(supervision.HOME_DEPARTMENT, { coordinator: 'central', social: 'marketing', quality: 'marketing', research: 'marketing', ads: 'marketing', join_tour: 'sales', marketing_project: 'projects', fund_outreach: 'projects', proposal_fund: 'finance', pipeline: 'sales', costing: 'operations', reconciliation: 'finance', creative: 'marketing', product_design: 'operations', tour_ops: 'operations', web_growth: 'marketing', partner_crm: 'sales', knowledge: 'central', video: 'marketing' });
 assert.equal(supervision.agentDepartment('join_tour', { supervision: { join_tour: { department: 'operations' } } }), 'operations', 'a saved supervision choice wins');
 assert.equal(supervision.agentDepartment('join_tour', { supervision: { join_tour: { department: 'nowhere' } } }), 'sales', 'an unknown saved value falls back to the default');
 const charter = (dept) => ({ id: 'C' + dept, values: ['Standing charter for the AI team', PREFIX + JSON.stringify({ version: 1, profile: 'coordinator', supervision: { proposal_fund: { department: dept } } })] });
