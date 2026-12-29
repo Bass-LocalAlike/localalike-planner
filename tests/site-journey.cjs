@@ -463,7 +463,11 @@ const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10
     const more=render.renderSite({...ctx,site:{...site,posts:[{...post,published:true},{...post,slug:"other-story",published:true},{...post,slug:"hidden-story"},{...post,slug:"unrelated-story",journalCategories:["nature"],published:true}]}},["update",post.slug],new URLSearchParams("lang=en")).html
     assert.match(more,/jr-lead with-photo/)
     assert.match(more,/jr-reading[\s\S]*update\/other-story/)
-    assert.doesNotMatch(more,/hidden-story|unrelated-story/)
+    assert.doesNotMatch(more,/hidden-story/)
+    // The global Journal menu may still link to other published topics.
+    const recommendations=more.split('class="jr-reading"')[1].split('</section>')[0]
+    assert.match(recommendations,/update\/other-story/)
+    assert.doesNotMatch(recommendations,/unrelated-story|update\/walk-along/)
     assert.match(show("en"),/href="#chapter-2"/)
     assert.match(show("en"),/id="chapter-1"/)
     assert.match(show("en"),/id="chapter-2"/)
