@@ -32,7 +32,8 @@ export function sitemap(site: Site, origin: string) {
   const paths = ["/", "/community-support", "/developers", "/trips", "/map", ...(site.attractions.length ? ["/attractions", ...site.attractions.map(attractionPath)] : []), ...site.trips.map((t) => `/trips/p/${t.slug}`),
     "/update", "/stories", "/news", ...visibleCategories(site.posts).map(([id])=>"/journal/"+id), ...(topics.has("review") ? ["/reviews"] : []), ...(topics.has("award") ? ["/awards"] : []), ...(topics.has("partner") ? ["/partners"] : []), ...site.posts.map((p) => `/update/${p.slug}`), ...site.pages.map((p) => `/${p.slug}`)];
   const rows = [...new Set(paths)].flatMap((path) => {
-    const trip = path.startsWith("/trips/p/") ? site.trips.find((t) => path === `/trips/p/${t.slug}`) : undefined, codes = trip ? tripLanguages(trip, langs) : path === "/developers" ? langs.filter((code) => (DEVELOPERS_LANGUAGES as readonly string[]).includes(code)) : langs;
+    const bilingual = path.startsWith("/update/") && site.posts.some(p => p.thaiCopy && path === "/update/"+p.slug);
+    const trip = path.startsWith("/trips/p/") ? site.trips.find((t) => path === `/trips/p/${t.slug}`) : undefined, codes = bilingual ? langs.filter(code => code === "en" || code === "th") : trip ? tripLanguages(trip, langs) : path === "/developers" ? langs.filter((code) => (DEVELOPERS_LANGUAGES as readonly string[]).includes(code)) : langs;
     const links = codes.map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${xml(pageUrl(at, path, code))}"/>`).join("");
     return codes.map((code) => `<url><loc>${xml(pageUrl(at, path, code))}</loc>${links}</url>`);
   });

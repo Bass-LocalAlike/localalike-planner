@@ -25,7 +25,7 @@ export async function GET(request:Request) {
   const row=await env.DB.prepare("SELECT photo FROM journal_photos WHERE id=?").bind(key).first<{photo:ArrayBuffer}>();
   if(!row)return missing();
   return new Response(new Uint8Array(row.photo),{headers:{
-    "Content-Type":"image/webp","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex",
+    "Content-Type":"image/webp","X-Content-Type-Options":"nosniff","X-Robots-Tag":visible?"index":"noindex",
     "Cache-Control":visible?"public,max-age=300":"private,no-store"
   }});
 }
