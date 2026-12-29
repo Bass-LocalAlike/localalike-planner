@@ -7,7 +7,7 @@ import {loadCreative} from './creative-store';
 import {creativeApproved,currentVersion} from './creative-model';
 import {listPublishingJobs} from './publishing/database';
 import {publishingPage} from './publishing/meta';
-import {assertPublishingEditable,publishingAccess} from './publishing/service';
+import {publishingAccess} from './publishing/service';
 import {value} from './model';
 import {destinationUrl, directDestination, plannedDestinations, videoFormat, type Destination} from './destinations';
 
@@ -34,7 +34,7 @@ export async function destinationOverview(content: string) {
  // Destinations whose final approval (Approve & schedule) still covers the saved package. Read-only.
  const {finalApprovalState}=await import('./publishing/plan-service');
  const final=await finalApprovalState(content,versions,creative).catch(()=>null);
- return {versions,revision,writable:access.writable,canApprove:access.canApprove,creative:{...creative,finalApproval:final?.media??null},finalApprovals:final?.destinations??{}};
+ return {versions,revision,writable:access.writable,canApprove:access.canApprove,rights:access.rights,creative:{...creative,finalApproval:final?.media??null},finalApprovals:final?.destinations??{}};
 }
 
 export async function saveDestinations(content: string, revision: number, input: unknown, approve?: string, markPosted?: string, expectedCreativeRevision?:number) {
@@ -43,13 +43,27 @@ export async function saveDestinations(content: string, revision: number, input:
  if (!Array.isArray(input) || input.length > 32) throw new CreativeError('Choose up to 32 destinations.');
  if (approve && !access.canApprove) throw new CreativeError('Approval access required.',403);
  if(access.projectOnly){
-  await assertPublishingEditable(content);
-  // Project editing never redirects a channel, erases a destination or confirms delivery.
-  if(markPosted || approve || input.length!==versions.length || versions.some((prior,i)=>{
-   const next=input[i];
-   return !next || next.id!==prior.id || next.channel!==prior.channel || next.account!==prior.account ||
-    next.pageId!==prior.pageId || next.liveUrl!==prior.liveUrl || next.mediaUrl!==prior.mediaUrl;
-  }))throw new CreativeError('Publishing access required.',403);
+  const rights=access.rights;
+  const deny=()=>{throw new CreativeError('This change needs additional project access.',403)};
+  if(markPosted&&!access.canPublish)deny();
+  if(versions.some(v=>!input.some(x=>x?.id===v.id)))deny();
+  for(const v of input){
+   const old=versions.find(x=>x.id===v?.id);
+   if(!v)deny();
+   const changed=(keys:(keyof Destination)[])=>keys.some(k=>JSON.stringify(old?.[k]??'')!==JSON.stringify(v[k]??''));
+   if(!rights?.destinations&&(!old||changed(['channel','caption','account','copy','brief','language','format','mediaUrl','pageId'])))deny();
+   if(!rights?.media&&JSON.stringify(v.assets)!==JSON.stringify(old?.assets||[]))deny();
+   if(changed(['liveUrl'])&&!access.canPublish)deny();
+   if(changed(['plannedAt'])&&(!rights?.schedule||(v.plannedAt&&v.plannedAt<=Date.now())))deny();
+   if((!!v.planCancelled!==!!old?.planCancelled||old?.autoPublish&&!v.autoPublish||old?.plannedAt&&!v.plannedAt)&&!rights?.cancel)deny();
+   if(changed(['optionalTasks','resolvedTasks']))deny();
+   if(old?.pageId&&!v.pageId&&!rights?.configure)deny();
+   if((!!v.autoPublish!==!!old?.autoPublish||!!v.rightsConfirmed!==!!old?.rightsConfirmed||changed(['rightsNote']))&&!rights?.configure)deny();
+   if(v.pageId&&changed(['channel','pageId'])){
+    if(!rights?.configure||!['Facebook','Instagram'].includes(v.channel))deny();
+    await publishingPage(v.pageId,v.channel.toLowerCase(),true);
+   }
+  }
  }
  const creative = await loadCreative(content);
  if(approve&&expectedCreativeRevision!==undefined&&expectedCreativeRevision!==creative.revision)throw new CreativeError('Media changed. Refresh and review again.',409);
@@ -129,7 +143,7 @@ export async function saveDestinations(content: string, revision: number, input:
    const item=next.find(v=>v.id===old.id);
    if(!item||job.status!=='ready'||job.payload.pageId!==old.pageId||job.checkpoint.inflight||job.checkpoint.postId)
     throw new CreativeError('This destination has publishing activity. Check its status before changing it.',409);
-   const access=await publishingAccess(content,true);
+   const access=await publishingAccess(content,true,undefined,!item.pageId?'cancel':'manual');
    const payload={...job.payload};
    const manual=!item.pageId;
    if(item.channel!==old.channel||payload.platform!==item.channel.toLowerCase())
@@ -166,12 +180,12 @@ export async function saveDestinations(content: string, revision: number, input:
    try{await db.batch([save,...writes]);}
    catch{throw new CreativeError('Account already in use or schedule changed. Refresh before trying again.',409);}
    if(markPosted)await finishDelivered(content,access.user.email);
- return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,creative};
+ return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,rights:access.rights,creative};
   }
  }
  const result = await db.prepare('INSERT INTO studio_destinations(content_id,revision,versions) VALUES (?,1,?) ON CONFLICT(content_id) DO UPDATE SET revision=studio_destinations.revision+1, versions=excluded.versions WHERE studio_destinations.revision=?')
   .bind(content,JSON.stringify(next),revision).run();
  if (result.meta.changes !== 1) throw new CreativeError('Destinations changed. Reload before saving.',409);
  if(markPosted)await finishDelivered(content,access.user.email);
- return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,creative};
+ return {versions:next,revision:revision+1,writable:access.writable,canApprove:access.canApprove,rights:access.rights,creative};
 }

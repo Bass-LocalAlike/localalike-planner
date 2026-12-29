@@ -33,12 +33,11 @@ Guards in `tests/project-function-access.cjs` fail if `/api/project-editor`, `pr
 
 ## Publishing authority
 
-Scheduling never publishes on its own. Two switches per person, per project, off by default:
+Previously, final review used approve and the queue, worker, cancellation and immediate publishing all used publish. Project-only editors could neither set up automatic posting nor choose an account.
 
-- **Approve media and auto-post** (`authority.approve`) → `canApprove`.
-- **Publish now and cancel** (`authority.publish`) → `canPublish`, and lets background publishing run for that person's scheduled posts.
+Content edit enables record creation and duplication. Each project can separately delegate media, destinations, scheduling, automatic setup, creative review, final review, scheduled execution, immediate publishing and cancellation. Connection management and access changes stay administrative. A saved time alone grants no publishing authority. A project automatic submission requires the approved destination, current media, rights, completed production work and a future time. The scheduled service checks the actor again. Open assigned approval steps remain binding.
 
-Both need Content: Edit and stay inside that project. Meta connection checks, readiness checks and approval history still apply. Existing collaborators were not given authority.
+Legacy grants inherit creative from approve, automatic and cancel from publish, and retain media, destinations and scheduling. Explicit values take precedence. Automatic setup defaults off. No existing job is rewritten. Test the isolated service with PROJECT_SCHEDULE_TEST set to a fixture project identifier when running node tests/studio-publishing.cjs.
 
 ## Roles (presets)
 

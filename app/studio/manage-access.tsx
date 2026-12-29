@@ -9,7 +9,7 @@ import {ArrowLeft,Check,Eye,History,Search,Settings2,ShieldCheck,Trash2,UserRoun
 import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import RecordPopup,{RecordPopupHeader} from './record-popup';
-import {DEFAULT_PRESET,MAX_LEVEL,NO_AUTHORITY,PRESETS,describeChange,presetFor,presetLabel,type Authority,type Duration,type Level,type Levels,type PresetId,type ProjectFunction} from '@/lib/projects/function-access';
+import {effectiveAuthority,DEFAULT_PRESET,MAX_LEVEL,NO_AUTHORITY,PRESETS,describeChange,presetFor,presetLabel,type Authority,type Duration,type Level,type Levels,type PresetId,type ProjectFunction} from '@/lib/projects/function-access';
 import './manage-access.css';
 
 type Collaborator={email:string;name:string;levels:Levels|null;authority:Authority|null;preset:PresetId|null;duration:Duration|null;expiresAt:string|null;fixedExpiry:string|null;expired:boolean;kind:'grant'|'project-owner'|'selected-project'|'owner';editable:boolean;internal:boolean;staff:boolean;revision:number|null;note?:string;warning?:string};
@@ -145,7 +145,7 @@ export default function ManageAccess({project,onClose}:{project:string;onClose:(
    <footer className="ma-footer"><span>{changed.length?changed.length+' '+(changed.length===1?'member':'members')+' changed':'No unsaved changes'}</span><Button variant="outline" onClick={close} disabled={busy}>Cancel</Button><Button disabled={!changed.length||busy} onClick={()=>setView({screen:'review'})}>Review changes</Button></footer>
   </>:
   view.screen==='person'?(()=>{const c=people.find(p=>p.email===view.email);if(!c)return null;const d=current(c);const levels=d.levels||PRESETS[DEFAULT_PRESET as keyof typeof PRESETS].levels,role=presetFor(levels,d.authority);
-   const setLevel=(f:ProjectFunction,l:Level)=>setDraft(c.email,{levels:{...levels,[f]:l},authority:f==='content'&&l!=='edit'?NO_AUTHORITY:d.authority});
+   const rights=effectiveAuthority(d.authority);const setLevel=(f:ProjectFunction,l:Level)=>setDraft(c.email,{levels:{...levels,[f]:l},authority:f==='content'&&l!=='edit'?NO_AUTHORITY:d.authority});
    return <><div className="ma-body ma-person">
     <div className="ma-person-head"><span className="ma-avatar is-large">{initials(c)}</span><span><b>{c.name||c.email.split('@')[0]}</b><small>{c.email}</small>{c.note&&<small className="ma-note">{c.note}</small>}</span></div>
     <div className="ma-fields"><label>Role<select value={role} onChange={e=>applyPreset(c.email,e.target.value as PresetId)}>{data.presets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}<option value="custom" disabled>Custom</option></select><small>{role==='custom'?'Individually configured permissions.':data.presets.find(p=>p.id===role)?.summary}</small></label>
@@ -153,9 +153,14 @@ export default function ManageAccess({project,onClose}:{project:string;onClose:(
     <section className="ma-group"><h3>Project functions</h3>{data.functions.operational.map(f=><div className="ma-fn" key={f.id}><span>{f.label}</span><Segmented label={f.label} value={levels[f.id]} max={MAX_LEVEL[f.id]} onChange={l=>setLevel(f.id,l)}/></div>)}</section>
     <section className="ma-group is-sensitive"><h3>Sensitive information</h3>{data.functions.sensitive.map(f=><div className="ma-fn" key={f.id}><span>{f.label}</span><Segmented label={f.label} value={levels[f.id]} max={MAX_LEVEL[f.id]} onChange={l=>setLevel(f.id,l)}/></div>)}<p className="ma-muted">Project collaborators can view these at most. Hidden means hidden everywhere: records, files, exports and history.</p></section>
     <section className="ma-group"><button type="button" className="ma-collapse" aria-expanded={contentOpen} onClick={()=>setContentOpen(o=>!o)}><span><h3>Content permissions</h3><small>{levels.content==='edit'?'Included with Content: Edit'+(d.authority.approve||d.authority.publish?' · publishing authority on':''):'Needs Content: Edit'}</small></span><ChevronDown size={16}/></button>
-     {contentOpen&&<div className="ma-content-perms"><ul className="ma-includes">{data.contentIncludes.map(x=><li key={x} data-on={levels.content==='edit'}><Check size={14}/>{x}</li>)}</ul>
-      <h4>Publishing authority</h4>{data.authority.map(a=><div key={a.id} className="ma-switch"><span><b>{a.label}</b><small>{a.detail} Only for this project.</small></span><button type="button" role="switch" className="ma-toggle" aria-label={a.label} aria-checked={d.authority[a.id]} disabled={levels.content!=='edit'} onClick={()=>setDraft(c.email,{levels,authority:{...d.authority,[a.id]:!d.authority[a.id]}})}><span/></button></div>)}
-      <p className="ma-muted">Scheduling never publishes on its own. Meta connections, readiness checks and approval history still apply.</p></div>}</section>
+     {contentOpen&&<div className="ma-content-perms">
+      <h4>Content management</h4>
+      <div className="ma-switch"><span><b>Create and edit content</b><small>Includes duplication. Turn off to keep view access only.</small></span><button type="button" role="switch" className="ma-toggle" aria-label="Create and edit content" aria-checked={levels.content==='edit'} onClick={()=>setLevel('content',levels.content==='edit'?'view':'edit')}><span/></button></div>
+      {data.authority.map(a=><div key={a.id}>{a.id==='creative'&&<h4>Approval authority</h4>}{a.id==='publish'&&<h4>Publishing authority</h4>}<div className="ma-switch"><span><b>{a.label}</b><small>{a.detail}</small></span><button type="button" role="switch" className="ma-toggle" aria-label={a.label} aria-checked={levels.content==='edit'&&rights[a.id]} disabled={levels.content!=='edit'} onClick={()=>setDraft(c.email,{levels,authority:{...rights,[a.id]:!rights[a.id]}})}><span/></button></div></div>)}
+      <div className="ma-switch"><span><b>Manage publishing connections</b><small>Only Office owners and administrators can connect accounts.</small></span><span>Restricted</span></div>
+      {levels.content==='edit'&&rights.automatic&&(!rights.schedule||!rights.approve||!rights.configure)&&<p role="alert">To approve and schedule independently, enable scheduling, automatic publishing setup and final approval.</p>}
+      {levels.content==='edit'&&rights.approve&&!rights.creative&&<p role="status">Another approver must approve the media first.</p>}
+      <p className="ma-muted">Only approved posts with completed production work and confirmed rights can run.</p></div>}</section>
     <div className="ma-preview-actions"><Button variant="outline" size="sm" onClick={()=>void openPreview(c.email,'proposed')}><Eye/>Preview after saving</Button>{c.levels&&!added.includes(c.email)?<Button variant="ghost" size="sm" onClick={()=>void openPreview(c.email,'saved')}>Current saved access</Button>:null}</div>
     {status&&<p role="status" className="ma-status">{status}</p>}
    </div>

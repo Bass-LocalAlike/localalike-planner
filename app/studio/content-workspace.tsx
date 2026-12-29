@@ -13,7 +13,7 @@ import {dateLabel,entries,isoDate,linkedTasks,value,type Dataset,type Entry,type
 import ContentRelations from '@/app/ugc/content-relations';
 import RichBrief from './rich-brief';
 import {RecordPopupHeader} from './record-popup';
-import DestinationVersions,{useDestinationDraft} from './destination-versions';
+import {useDestinationDraft} from './destination-versions';
 import MetaPublishing from './meta-publishing';
 import {contentReadiness,taskWorkflow} from '@/lib/studio/workflow';
 import {taskLate,terminal,todayInBangkok,writeStudio} from '@/lib/studio/actions';
@@ -95,7 +95,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const previewStates=new Map([...serverStates].map(([id,state])=>{const v=draft.versions.find(item=>item.id===id);return [id,v&&versionChanged(v)&&!['published','publishing','cancelled'].includes(state.status)?{...state,status:'awaiting_approval',blockers:[{kind:'approval' as const,label:'Approval invalidated: unsaved changes'}]}:state];}));
  const preview=draft.snapshot?contentPlan(draft.versions.map(v=>versionChanged(v)?{...v,approvedRevision:undefined}:v),jobs||[],draft.snapshot.creative.revision,previewStates):null;
  const displayStatus=preview?recordPresentation(data,{...entry,record:{...entry.record,plan:preview}}):status;
- const eligible=canPublish&&production.available&&production.ready&&draft.snapshot?.canApprove&&draft.snapshot.writable&&
+ const eligible=canPublish&&(!scoped||!!current?.rightsConfirmed)&&production.available&&production.ready&&draft.snapshot?.canApprove&&draft.snapshot.writable&&
   !['cancelled','done'].includes(status.tone)&&current&&directDestination(current)&&current.caption.trim()&&current.assets.length&&
   !current.manualPosted&&!current.liveUrl&&jobs&&!jobs.some(j=>j.id===current.id)&&
   (versionChanged(current)||current.approvedRevision!==draft.snapshot.creative.revision||!!current.plannedAt);
@@ -114,7 +114,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const owed=nextDeadline(livePosts,cancelled);
  const published=publishedCount(schedule);
  // Task deadline rules are checked against the saved schedule only, never against unsaved edits.
- const savedPosts=!scoped&&draft.snapshot&&jobs?contentPlan(draft.snapshot.versions,jobs,draft.snapshot.creative.revision,serverStates).posts:undefined;
+ const savedPosts=draft.snapshot&&jobs?contentPlan(draft.snapshot.versions,jobs,draft.snapshot.creative.revision,serverStates).posts:undefined;
  const savedSchedule=milestones(savedPosts,now,{cancelled});
  const [deadlines,setDeadlines]=useState<{rules:DeadlineRule[];writable:boolean}>();
  const [ruleBusy,setRuleBusy]=useState(''),[ruleError,setRuleError]=useState(''),[ruleVersion,setRuleVersion]=useState(0);
@@ -247,7 +247,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
       {otherMediaLinks.map(render)}
      </section>
      {missingDestination&&<p className="content-help" role="status">The destination in this link is no longer on this content{draft.current?'. Showing '+destinationName(draft.current)+' instead.':'.'}</p>}
-     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:scoped?<DestinationVersions projectOnly content={entry.record.id} draft={draft} canEdit={canEdit} originalBrief={form['Brief or Raw Assets Link']||''} />:<MetaPublishing onPermission={setCanPublish} onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
+     {!entry.record.id?<div className="content-card"><p>Create the content to schedule destinations and upload private media.</p></div>:<MetaPublishing projectOnly={scoped} onPermission={setCanPublish} onSchedule={setScheduled} active={tab==='Creative'||tab==='Overview'} content={entry.record.id} publishDate={form['Publish Date']||''} contentDirty={contentDirty} draft={draft} canEdit={canEdit} onBusyChange={setPublishingBusy} originalBrief={form['Brief or Raw Assets Link']||''} />}
      <section className="content-card content-plan-row">{promotion.map(field=><div className="content-field" key={field.name}>{renderField(field)}</div>)}{assetField&&assetEditor}</section>
      {creative.filter(field=>!['Final URL','Words on Images/Videos','Brief or Raw Assets Link'].includes(field.name)).map(render)}
 

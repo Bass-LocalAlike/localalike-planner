@@ -25,22 +25,31 @@ export const MAX_LEVEL: Record<ProjectFunction, Level> = {
   history: "view", kpis: "view", budget: "view", finance: "view",
 };
 
-/**
- * Publishing authority, delegated one person and one project at a time. Off unless an owner turns it on.
- * approve: approve media and approve auto-post. publish: publish now and cancel scheduled publishing.
- * It never bypasses Meta permissions, readiness checks or the publishing safeguards.
- */
-export type Authority = { approve: boolean; publish: boolean };
-export const NO_AUTHORITY: Authority = { approve: false, publish: false };
-export const AUTHORITY_LABELS: Record<keyof Authority, { label: string; detail: string }> = {
-  approve: { label: "Approve media and auto-post", detail: "Can give the final approval for this project's content." },
-  publish: { label: "Publish and cancel publishing", detail: "Can publish now and cancel scheduled posts for this project." },
+// Missing fields retain legacy rights. Approval alone never confers publishing privileges.
+export type Authority={approve:boolean;publish:boolean;media?:boolean;destinations?:boolean;schedule?:boolean;configure?:boolean;creative?:boolean;automatic?:boolean;cancel?:boolean};
+export const NO_AUTHORITY:Authority={approve:false,publish:false};
+export const AUTHORITY_LABELS:Record<keyof Authority,{label:string;detail:string}>={
+ media:{label:"Manage artwork and media",detail:"Upload, replace and reorder photos or video."},
+ destinations:{label:"Manage captions and destinations",detail:"Edit copy and choose connected accounts."},
+ schedule:{label:"Schedule and reschedule",detail:"Set a future posting time, even while work is pending."},
+ configure:{label:"Configure automatic publishing",detail:"Choose automatic posting and confirm usage rights."},
+ creative:{label:"Approve creative assets",detail:"Approve the current artwork and order."},
+ approve:{label:"Approve final content",detail:"Sign off on the caption and destination."},
+ automatic:{label:"Authorize scheduled automatic publishing",detail:"Allow the service to post at the approved future time."},
+ publish:{label:"Publish immediately",detail:"Start or retry a manual post."},
+ cancel:{label:"Cancel scheduled publishing",detail:"Stop a queued publication."},
 };
-export function cleanAuthority(raw: unknown): Authority {
-  const a = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  return { approve: a.approve === true, publish: a.publish === true };
+export const authorityKeys=Object.keys(AUTHORITY_LABELS) as (keyof Authority)[];
+export function cleanAuthority(raw:unknown):Authority{
+ const a=(raw&&typeof raw==="object"?raw:{}) as Record<string,unknown>;
+ const result:Authority={approve:a.approve===true,publish:a.publish===true};
+ for(const key of authorityKeys)if(key in a)result[key]=a[key]===true;
+ return result;
 }
-
+export function effectiveAuthority(raw:Authority):Required<Authority>{
+ const a=cleanAuthority(raw);
+ return {...a,media:a.media??true,destinations:a.destinations??true,schedule:a.schedule??true,configure:a.configure??false,creative:a.creative??a.approve,automatic:a.automatic??a.publish,cancel:a.cancel??a.publish};
+}
 /** What Content Edit includes. One contract for every editor entry point; documented in PROJECT-FUNCTION-ACCESS.md. */
 export const CONTENT_EDIT_INCLUDES = [
   "Create, duplicate and edit content",
@@ -88,7 +97,7 @@ export const NO_ACCESS = clamp({});
 
 export function presetFor(levels: Levels, authority: Authority = NO_AUTHORITY): PresetId {
   const hit = (Object.keys(PRESETS) as (keyof typeof PRESETS)[]).find(
-    (id) => FUNCTIONS.every((f) => PRESETS[id].levels[f] === levels[f]) && PRESETS[id].authority.approve === authority.approve && PRESETS[id].authority.publish === authority.publish,
+    (id) => FUNCTIONS.every((f) => PRESETS[id].levels[f] === levels[f]) && authorityKeys.every(k=>effectiveAuthority(PRESETS[id].authority)[k]===effectiveAuthority(authority)[k]),
   );
   return hit || "custom";
 }
@@ -137,11 +146,11 @@ export function describeChange(before: Access | Levels | null, after: Access | L
   if (b && !a) return ["Access removed"];
   if (!b || !a) return [];
   const lines = FUNCTIONS.filter((f) => b.levels[f] !== a.levels[f]).map((f) => `${FUNCTION_LABELS[f]}: ${b.levels[f]} → ${a.levels[f]}`);
-  for (const k of ["approve", "publish"] as const)
-    if (b.authority[k] !== a.authority[k]) lines.push(`${AUTHORITY_LABELS[k].label}: ${b.authority[k] ? "on" : "off"} → ${a.authority[k] ? "on" : "off"}`);
+  for (const k of authorityKeys)
+    if (effectiveAuthority(b.authority)[k] !== effectiveAuthority(a.authority)[k]) lines.push(`${AUTHORITY_LABELS[k].label}: ${effectiveAuthority(b.authority)[k] ? "on" : "off"} → ${effectiveAuthority(a.authority)[k] ? "on" : "off"}`);
   return lines;
 }
-const authorityText = (a: Authority) => (a.approve || a.publish ? "; publishing authority: " + [a.approve && "approve", a.publish && "publish"].filter(Boolean).join(", ") : "");
+const authorityText = (a: Authority) => authorityKeys.filter(k=>a[k]).map(k=>" · "+AUTHORITY_LABELS[k].label).join("");
 export function summary(levels: Levels) {
   const by = (l: Level) => FUNCTIONS.filter((f) => levels[f] === l).map((f) => FUNCTION_LABELS[f]);
   return [
