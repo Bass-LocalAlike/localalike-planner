@@ -833,6 +833,7 @@ export function sectionsHtml(ctx: RenderContext, sections: Block[][], anchors?:M
       for (let i = 0; i < section.length; ) {
         const b = section[i];
         if (
+          !anchors && // Journal photos and chapter headings must stay independent.
           cards >= 2 &&
           b.type === "image" &&
           section[i + 1]?.type === "heading"
