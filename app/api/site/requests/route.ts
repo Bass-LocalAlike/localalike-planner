@@ -38,7 +38,7 @@ import { allowed } from "@/lib/website/rate";
 import { TRAVELLER_COOKIE, retireProfile, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrip, travellerTrips, removeTrip } from "@/lib/website/traveller";
 import { cancelTrip } from "@/lib/website/cancel";
 import { repayOrder } from "@/lib/website/repay";
-import { clearBuyCookie } from "@/lib/website/checkout";
+import { backToTrip, choiceFrom, clearBuyCookie, signInFirst } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { withExtras } from "@/lib/website/extras";
@@ -275,13 +275,24 @@ export async function POST(req: NextRequest) {
     if (v("company")) return error("Invalid form");
     let kind = v("kind"),
       slug = v("trip");
+    // A join tour goes ahead once enough people are interested, so each of them is counted by their own Google account:
+    // an address typed into the form could be anyone's, or nobody's.
+    const joining = kind === "interest" && googleLoginReady() ? await travellerAccount(profile(req)) : undefined;
+    if (joining === null) {
+      const choice = choiceFrom(form);
+      choice.attribution = attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin) ?? choice.attribution;
+      const next = (await signInFirst(req, choice)) ?? { location: backToTrip(req, choice, "login"), cookies: [] };
+      const headers = new Headers({ ...privateHeaders, Location: next.location });
+      for (const cookie of next.cookies) headers.append("Set-Cookie", cookie);
+      return new Response(null, { status: 303, headers });
+    }
     let lockedMinimum:number|undefined;
     let day = v("date"),
       guests = Number(v("guests")),
       amount = 0;
     const customer = validateCustomer({
       name: v("name"),
-      email: v("email"),
+      email: joining?.email || v("email"),
       phone: v("phone"),
       note: v("note"),
     });
@@ -342,9 +353,11 @@ export async function POST(req: NextRequest) {
     if (!(await allowed(req, "request", 10, 3_600_000))) return error("Submission limit reached. Please try again in an hour, or contact us.", 429);
     const now = Date.now();
     const requestId=key();
+    // Counted by who sends it (this visitor here, their network above), never by the typed email: that would let a
+    // stranger use up another customer's requests.
     const insert = db
       .prepare(
-        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created,attribution) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
+        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created,attribution) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND profile=?)<10",
       )
       .bind(
         requestId,
@@ -368,7 +381,6 @@ export async function POST(req: NextRequest) {
         storeAttribution(attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin) ?? formSource(form.get("traffic_source"))),
         now - 3600000,
         p,
-        customer.email,
       );
     const added = lockedMinimum===undefined ? await insert.run() : (await db.batch([
       insert,
