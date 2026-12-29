@@ -19,9 +19,17 @@ export function preparationTasks(data:Dataset,entry:Entry){
  * Approved (approval valid, no open task), Scheduled and Publishing. All of them mean production is complete.
  */
 export const PRODUCTION_DONE=new Set(['Ready to Post','Approved','Scheduled','Publishing']);
-export function contentReadiness(data:Dataset,entry:Entry){
+export function contentReadiness(data:Dataset,entry:Entry,mode:'status'|'auto-post'='status'){
+ // Taskless drafts can be scheduled without marking the entire backlog Ready to Post.
+ const auto=mode==='auto-post'&&!/^cancell?ed$/i.test(entry.status.trim());
  const summary=entry.source==='Planner'?entry.record.taskProgress:undefined;
- if(summary&&entry.record.presentation)return {...summary,posted:entry.record.presentation.label==='Published',ready:PRODUCTION_DONE.has(entry.record.presentation.label),available:true};
+ if(summary&&entry.record.presentation){
+  const label=entry.record.presentation.label,posted=label==='Published';
+  const ready=mode==='auto-post'
+   ?auto&&!posted&&summary.completed===summary.total&&(summary.total===0||PRODUCTION_DONE.has(label))
+   :PRODUCTION_DONE.has(label);
+  return {...summary,posted,ready,available:true};
+ }
  const table=data.tables.Tracker;const posted=['posted','published'].includes(norm(entry.status));
  if(entry.source!=='Planner'||!table)return {posted,ready:!posted&&norm(entry.status)==='ready to post',completed:0,total:0,available:false};
  const linked=linkedTasks(data,entry),tasks=linked.filter(t=>!t.approval&&!/^cancell?ed$/i.test(value(table,t,'Status').trim())&&!publishing.has(norm(value(table,t,'Workflow Stage')))&&!postPublicationTask(data,entry.record,t));
@@ -29,7 +37,7 @@ export function contentReadiness(data:Dataset,entry:Entry){
  const awaiting=linked.filter(t=>t.approval?.blocking&&['planned','active','changes','rejected','attention'].includes(t.approval.state));
  const done=tasks.filter(t=>completed(data,value(table,t,'Status'),'Tracker')).length;
  const valid=data.tables.Planner?.rows.filter(row=>row.id===entry.record.id).length===1&&tasks.every(t=>!!t.id&&table.rows.filter(row=>row.id===t.id).length===1);
- return {posted,ready:!posted&&valid&&tasks.length>0&&done===tasks.length&&!awaiting.length,completed:done,total:tasks.length,available:true,approvalPending:awaiting.length};
+ return {posted,ready:!posted&&valid&&(auto||tasks.length>0)&&done===tasks.length&&!awaiting.length,completed:done,total:tasks.length,available:true,approvalPending:awaiting.length};
 }
 export type WorkflowNotice={label:'Completed'|'Ready to proceed'|'Waiting for previous task'|'Previous task overdue'|'Linked record unavailable'|'Standalone task'|'Linked record not loaded'|'Linked record duplicated';previous:Entry[];conflicts:Array<{previous:Entry;next:Entry;earlierDate:string;laterDate:string}>;parent?:Entry};
 export function taskWorkflow(data:Dataset,task:Entry):WorkflowNotice{
