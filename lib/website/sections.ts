@@ -23,14 +23,18 @@ export const activityChips = (ctx: RenderContext, term: string) => {
 // ---------- articles ----------
 
 // One community, as articles and trips spell it.
-const COMMUNITIES: RegExp[] = [/แม่แมะ|mae mae/i, /ขุนช่างเคี่ยน|khun chang kian/i, /แม่กลางหลวง|mae klang luang/i, /แม่สาน้อย|mae? sa noi/i, /ป่งห้วยลาน|huay lan/i, /จะบูสี|จ่าบูสี|ja bu si/i, /หล่อโย|hloyo/i, /กุฎีจีน|กุดีจีน|kudee?jeen/i, /เยาวราช|yaowarat/i, /คลองเตย|khlong toei|klong toey/i, /ดอยตุง|doi tung/i, /จุฬาภรณ์พัฒนา|chulabhorn phatthana/i];
+const COMMUNITIES: RegExp[] = [/ขุนน่าน|khun nan/i, /แม่แมะ|mae mae/i, /ขุนช่างเคี่ยน|khun chang kian/i, /แม่กลางหลวง|mae klang luang/i, /แม่สาน้อย|mae? sa noi/i, /ป่งห้วยลาน|huay lan/i, /จะบูสี|จ่าบูสี|ja bu si/i, /หล่อโย|hloyo/i, /กุฎีจีน|กุดีจีน|kudee?jeen/i, /เยาวราช|yaowarat/i, /คลองเตย|khlong toei|klong toey/i, /ดอยตุง|doi tung/i, /จุฬาภรณ์พัฒนา|chulabhorn phatthana/i];
 const said = (post: Post) => [post.title, post.excerpt, ...post.sections.flat().map((b) => (b.type === "text" || b.type === "heading" ? b.text : ""))].join(" ");
-/** Every article ends at a booking: trips to the communities it names, otherwise the first trips on the site. */
+/** Only associate named communities with their own published trips. */
 export function articleTrips(ctx: RenderContext, post: Post) {
-  const text = said(post), named = COMMUNITIES.filter((c) => c.test(text));
-  const about = ctx.site.trips.filter((t: Trip) => named.some((c) => c.test(`${t.title} ${t.place} ${t.description}`))), shown = (about.length ? about : ctx.site.trips).slice(0, 4);
-  if (!shown.length) return "";
-  return `<section class="article-trips"><div class="article-cta"><div><h2>Go and meet them</h2><p>${about.length ? "Trips to the communities in this story, led by local people." : "Trips led by people in the communities we work with."}</p></div><a class="btn btn-brand" href="${link(ctx, "/trips")}">Book an experience ${icon("arrow")}</a></div><div class="trip-grid">${shown.map((t) => tripCard(ctx, t)).join("")}</div></section>`;
+  const text = said(post), named = COMMUNITIES.filter(c => c.test(text));
+  const shown = ctx.site.trips.filter(t => t.published && named.some(c =>
+    c.test([t.title,t.place,t.description].join(" ")))).slice(0,4);
+  if (!ctx.site.trips.some(t => t.published)) return "";
+  const title = shown.length ? (ctx.thai ? "ไปเยือนชุมชนในเรื่องนี้" : "Visit these communities")
+    : (ctx.thai ? "ค้นหาทริปชุมชน" : "Explore community trips");
+  return `<section class="article-trips jr-trips"><div class="article-cta"><h2>${title}</h2><a class="btn btn-brand" href="${link(ctx,"/trips")}">${ctx.thai?"ดูทริปทั้งหมด":"Browse all trips"} ${icon("arrow")}</a></div>
+    ${shown.length ? `<div class="trip-grid">${shown.map(t=>tripCard(ctx,t,true)).join("")}</div>` : ""}</section>`;
 }
 export const topicTabs = (ctx: RenderContext, topic: Topic | "", category = "") => `<nav class="tabs topic-tabs" aria-label="เรื่องเล่า">${([["", "/update", "All articles"], ["story", "/stories", "Community stories"], ["news", "/news", "News and awards"], ["review", "/reviews", "Traveller reviews"], ["award", "/awards", "Our awards"], ["partner", "/partners", "Our partners"]] as const).filter(([key]) => !["review", "award", "partner"].includes(key) || ctx.site.posts.some((p) => topicOf(p) === key)).map(([key, path, label]) => `<a href="${link(ctx, path)}"${!category && key === topic ? ' aria-current="page"' : ""}>${label}</a>`).join("")}${visibleCategories(ctx.site.posts).map(([id,en,th])=>`<a href="${link(ctx,"/journal/"+id)}"${category===id?' aria-current="page"':""}>${ctx.thai?th:en}</a>`).join("")}</nav>`;
 
