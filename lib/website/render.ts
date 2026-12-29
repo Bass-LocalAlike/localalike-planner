@@ -648,12 +648,13 @@ function childFields(ctx: RenderContext, trip: Trip, counts: number[]) {
 function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
   if(trip.group)return groupBooking(ctx,trip,query);
   const code = query.get("booking") || "", say = words(ctx), needed = trip.minAdults ?? MIN_ADULTS, under = trip.childUnder ?? CHILD_UNDER;
-  const note = code === "adult" ? say(needed === 1 ? "At least one adult must travel on this booking." : `At least ${needed} adults must travel on this booking.`, `การจองนี้ต้องมีผู้ใหญ่เดินทางอย่างน้อย ${needed} คน`)
+  const interest = (trip.minimum ?? 1) > 1;
+  const note = code === "ready" && interest ? "Signed in. Check your choice, then send it."
+      : code === "adult" ? say(needed === 1 ? "At least one adult must travel on this booking." : `At least ${needed} adults must travel on this booking.`, `การจองนี้ต้องมีผู้ใหญ่เดินทางอย่างน้อย ${needed} คน`)
       : code === "children" ? say(`Enter each child's date of birth and age. A child is under ${under} on the travel date.`, `กรุณากรอกวันเดือนปีเกิดและอายุของเด็กทุกคน เด็กคือผู้ที่อายุต่ำกว่า ${under} ปีในวันเดินทาง`)
       : BOOKING_NOTES[code],
     message = note ? `<p class="book-note" role="status">${esc(note)}</p>` : "";
-  const interest = (trip.minimum ?? 1) > 1,
-    payments = !!ctx.payments && !ctx.paymentOff?.includes(trip.slug),
+  const payments = !!ctx.payments && !ctx.paymentOff?.includes(trip.slug),
     request = interest || !payments;
   const native = !trip.bookingUrl || OLD_ORIGIN.test(trip.bookingUrl);
   const choices =
@@ -682,8 +683,8 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
     const fallback = contact.line || contact.email ? "" : `<a class="btn btn-brand" href="${link(ctx, "/contact")}">${ask}</a>`;
     return `<div id="book" class="booking-unavailable" role="status">${message}<strong>${title}</strong>${fallback || `<p>${ask}</p>`}${openNow(ctx, trip).length ? `<a class="open-now-link" href="#open-now">${ctx.thai ? "ดูทริปที่เปิดรับจองตอนนี้" : "See trips open to book now"} ${icon("arrow")}</a>` : ""}</div>`;
   }
-  // Nobody buys without signing in: until then the form only leads to Google, and the choice comes back with the visitor.
-  const locked = !request && !!ctx.signIn && !ctx.signedIn;
+  // Nobody buys, or counts towards a join tour's minimum, without signing in: until then the form only leads to Google, and the choice comes back with the visitor.
+  const locked = (interest || !request) && !!ctx.signIn && !ctx.signedIn;
   const chosen = { option: query.get("option"), guests: Number(query.get("guests")), date: query.get("date") || "", counts: query.getAll("count").map(Number) };
   const whole = (n: number, low: number, high: number) => Number.isInteger(n) && n >= low && n <= high;
   return `<form id="book" class="book-form" data-options="${MAX_GUESTS}" method="post" action="/api/site/${request ? "requests" : "checkout"}">${message}
@@ -692,8 +693,8 @@ function bookingBox(ctx: RenderContext, trip: Trip, query: URLSearchParams) {
 <label class="field"><span>${esc(optionText(trip.optionName, ctx.lang) || "ตัวเลือก")}</span><select name="option" required>${visible.map((o) => { const seat = seatNote(ctx, o.date); return `<option value="${o.index}" data-price="${o.price}" data-dated="${o.date ? 1 : 0}"${seat.closed ? " disabled" : String(o.index) === chosen.option ? " selected" : ""}>${esc(optionText(o.label, ctx.lang) || trip.title)}${trip.rates?.length ? "" : " · " + price(o.price)}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>
 ${needsDate && runs.length ? `<label class="field" data-date-field><span>วันเดินทาง</span><select name="date"><option value="">${ctx.thai ? "เลือกวันเดินทาง" : "Choose a date"}</option>${runs.map((d) => { const seat = seatNote(ctx, d.date); return `<option value="${d.date}"${seat.closed ? " disabled" : d.date === chosen.date ? " selected" : ""}>${esc(dayLabel(d.date, ctx.lang || "en"))}${seat.text ? " · " + esc(seat.text) : ""}</option>`; }).join("")}</select></label>` : needsDate ? `<label class="field" data-date-field><span>วันเดินทาง</span><input type="date" name="date" min="${esc(dayAfter(ctx.today))}" max="${lastBookableDay(ctx.today)}"${/^\d{4}-\d\d-\d\d$/.test(chosen.date) ? ` value="${chosen.date}"` : ""}></label>` : ""}
 ${trip.rates?.length ? trip.rates.map((r, i) => `<label class="field">${esc(r.label)} · ${price(r.price)}<input type="number" name="count" data-rate="${r.price}"${isChildRate(r) ? ` data-child="${esc(r.label)}"` : " data-adult"} min="0" max="20" required value="${chosen.counts.length === trip.rates!.length && whole(chosen.counts[i], 0, 20) ? chosen.counts[i] : i ? 0 : 1}"></label>`).join("") + '<input type="hidden" name="guests" value="1">' + (request || locked || !trip.rates.some(isChildRate) ? "" : childFields(ctx, trip, chosen.counts)) : trip.perPerson ? `<label class="field"><span>จำนวนผู้เดินทาง</span><input type="number" name="guests" min="1" max="${MAX_GUESTS}" value="${whole(chosen.guests, 1, MAX_GUESTS) ? chosen.guests : 1}" required inputmode="numeric"></label>` : `<input type="hidden" name="guests" value="1">`}
-${request ? `<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
-<label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>
+${request && !locked ? `<label class="field"><span>ชื่อ-นามสกุล</span><input name="name" required maxlength="120" autocomplete="name"></label>
+${interest && ctx.signedIn ? "" : `<label class="field"><span>อีเมล</span><input type="email" name="email" required maxlength="160" autocomplete="email"></label>`}
 <label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" required maxlength="30" autocomplete="tel"></label>
 ${extrasField()}
 <label class="field"><span>หมายเหตุถึงทีมงาน (ถ้ามี)</span><textarea name="note" maxlength="1000" rows="1"></textarea></label>` : ""}
@@ -703,7 +704,7 @@ ${request ? "" : promoFields(query, !!trip.pricing)}
 ${trip.pricing?priceWidget(ctx,false):""}
 ${request ? "" : `<ol class="book-steps">${[locked ? "Sign in with Google" : "", "Pay securely", "Tell us about the travellers"].filter(Boolean).map((step) => `<li>${step}</li>`).join("")}</ol>`}
 ${locked ? `<button class="btn google-button" type="submit">${GOOGLE_MARK}<span>Sign in with Google</span></button>
-<p class="book-fine">Sign in first, then you can book and pay.</p><p class="book-fine">${googlePolicy(ctx)}</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
+<p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : "Sign in first, then you can book and pay."}</p><p class="book-fine">${googlePolicy(ctx)}</p></form>` : `<button class="btn btn-brand" type="submit">${interest ? "Show your interest" : request ? "Request booking" : "จองและชำระเงิน"}</button>
 <p class="book-fine">${interest ? `Pay only when ${trip.minimum} travellers have joined.` : request ? "No payment now" : "เลือกช่องทางชำระเงินได้ในหน้าถัดไป ชำระผ่าน Stripe อย่างปลอดภัย เราไม่เก็บข้อมูลบัตรของคุณ"}</p></form>`}
 ${trip.pricing?`<div id="group-enquiry" hidden>${brief(ctx,"private",trip)}</div>`:""}`;
 }

@@ -77,6 +77,12 @@ export async function previewPrice(choice: Choice, profile: string) {
   }
 }
 
+/** To Google, with the choice waiting in a cookie for the way back. Null when Google cannot be reached. */
+export async function signInFirst(request: Request, choice: Choice): Promise<{ location: string; cookies: string[] } | null> {
+  const start = await startGoogle(new URL(request.url).origin, choice.lang);
+  return start ? { location: start.url, cookies: [start.cookie, buyCookie(pack(choice), 600)] } : null;
+}
+
 /** Where to send the visitor next, with the cookies to set: Google, Stripe, or back to the trip. */
 export async function buy(request: Request, picked: Choice, profile: string): Promise<{ location: string; cookies: string[] }> {
   // The campaign on the trip page the form was sent from, or the one carried back from Google sign-in.
@@ -102,10 +108,7 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     // A join tour with live seats: a full or closed departure is refused before any payment. Otherwise unchanged.
     if ((await seatCheck(trip.slug, quote.travelDate, quote.quantity, today).catch(() => "ok")) !== "ok") return back("gone");
     const account = await travellerAccount(profile).catch(() => null);
-    if (!account && googleLoginReady()) {
-      const start = await startGoogle(new URL(request.url).origin, choice.lang);
-      return start ? { location: start.url, cookies: [start.cookie, buyCookie(pack(choice), 600)] } : back("login");
-    }
+    if (!account && googleLoginReady()) return (await signInFirst(request, choice)) ?? back("login");
     // Each child's date of birth and age, asked once the visitor is signed in. They are not put in a web address.
     const children = childDetails(trip, choice.counts.map(Number), choice.born || [], choice.ages || [], quote.travelDate);
     // Unpaid bookings hold seats, so one customer cannot fill a departure with them.
