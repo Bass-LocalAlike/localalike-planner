@@ -456,11 +456,12 @@ const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10
   {
     const {validatePost,assembleSite}=load(path.resolve("lib/website/model.ts"))
     const post=validatePost({slug:"walk-along",title:"Walk along",published:false,date:"",image:"https://example.org/cover.jpg",
-      sections:[[{type:"heading",text:"Start"},{type:"text",text:"Sample text"},{type:"heading",text:"Finish"}]],
+      sections:[[{type:"image",src:"https://example.org/one.jpg"},{type:"heading",text:"Start"},{type:"text",text:"Sample text"},{type:"image",src:"https://example.org/two.jpg"},{type:"heading",text:"Finish"}]],
       thaiCopy:{title:"เดินด้วยกัน",excerpt:"อ่านเรื่องราว",sections:[[{type:"text",text:"ตัวอย่างเรื่องราว"}]]}})
     assert.equal(assembleSite([{kind:"post",data:post}]).posts.length,0)
     const show=lang=>render.renderSite({...ctx,site:{...site,posts:[{...post,published:true}]}},["update",post.slug],new URLSearchParams({lang})).html
     assert.match(show("en"),/href="#chapter-2"/)
+    assert.match(show("en"),/id="chapter-1"/)
     assert.match(show("en"),/id="chapter-2"/)
     assert.match(show("th").replace(/<[^>]*>/g,""),/ตัวอย่างเรื่องราว/)
     assert.doesNotMatch(show("en").replace(/<[^>]*>/g,""),/ตัวอย่างเรื่องราว/)
