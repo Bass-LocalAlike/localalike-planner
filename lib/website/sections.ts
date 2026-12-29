@@ -31,10 +31,17 @@ export function articleTrips(ctx: RenderContext, post: Post) {
   const shown = ctx.site.trips.filter(t => t.published && named.some(c =>
     c.test([t.title,t.place,t.description].join(" ")))).slice(0,4);
   if (!ctx.site.trips.some(t => t.published)) return "";
-  const title = shown.length ? (ctx.thai ? "ไปเยือนชุมชนในเรื่องนี้" : "Visit these communities")
-    : (ctx.thai ? "ค้นหาทริปชุมชน" : "Explore community trips");
-  return `<section class="article-trips jr-trips"><div class="article-cta"><h2>${title}</h2><a class="btn btn-brand" href="${link(ctx,"/trips")}">${ctx.thai?"ดูทริปทั้งหมด":"Browse all trips"} ${icon("arrow")}</a></div>
-    ${shown.length ? `<div class="trip-grid">${shown.map(t=>tripCard(ctx,t,true)).join("")}</div>` : ""}</section>`;
+  const browse = link(ctx,"/trips");
+  const label = ctx.thai ? "ดูทริปทั้งหมด" : "Browse all trips";
+  if (!shown.length) return `<section class="jr-escape">
+    <img loading="lazy" src="/site-assets/community/1766483030920-35L1698BPV8ZKKMUN3HL.webp" alt="">
+    <h2>${ctx.thai?"ทริปหน้า ไปชุมชนไหนดี?":"Where will you go next?"}</h2>
+    <a class="btn" href="${browse}">${label} ${icon("arrow")}</a></section>`;
+  return `<section class="jr-trips"><div class="jr-row">
+    <h2>${ctx.thai?"ไปเยือนชุมชนในเรื่องนี้":"Visit these communities"}</h2>
+    <a href="${browse}">${label} ${icon("arrow")}</a></div>
+    <div class="trip-grid">${shown.map(t=>tripCard(ctx,t,true)).join("")}</div></section>`;
+
 }
 export const topicTabs = (ctx: RenderContext, topic: Topic | "", category = "") => `<nav class="tabs topic-tabs" aria-label="เรื่องเล่า">${([["", "/update", "All articles"], ["story", "/stories", "Community stories"], ["news", "/news", "News and awards"], ["review", "/reviews", "Traveller reviews"], ["award", "/awards", "Our awards"], ["partner", "/partners", "Our partners"]] as const).filter(([key]) => !["review", "award", "partner"].includes(key) || ctx.site.posts.some((p) => topicOf(p) === key)).map(([key, path, label]) => `<a href="${link(ctx, path)}"${!category && key === topic ? ' aria-current="page"' : ""}>${label}</a>`).join("")}${visibleCategories(ctx.site.posts).map(([id,en,th])=>`<a href="${link(ctx,"/journal/"+id)}"${category===id?' aria-current="page"':""}>${ctx.thai?th:en}</a>`).join("")}</nav>`;
 
