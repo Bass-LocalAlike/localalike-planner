@@ -1,8 +1,71 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Work toolbar and phone rows · 29 December 2026
+
+PR #682, by the owner's order. Released as Worker version `f3cbf508-56f9-4c43-9ef0-bd0131fdfd74` from main `e36555dc16cdaf942afb8368808483a36da9b0d0`; `ASSET_VERSION` 76, no database, secret or variable change. Rollback: `npx wrangler versions deploy "22c37cc3-dc6d-476a-a2b3-e78eae3c629e@100%" --config cloudflare/wrangler.web.jsonc`.
+
+- **Contents:** back-office styling only: the My Tasks and Studio toolbar no longer overlaps in narrower windows, and Budgets, Marketing Tracks and the website editor fill their rows on phones.
+- **Checked before the merge**, on the current main with made-up data: My Tasks at seven widths from 375 to 1440px, with the side panel open at five of them and closed at five; Budgets and Marketing Tracks at 375px.
+- **Checked at 0% and after 100%:** the office stylesheets hold the new toolbar rule (the previous version did not), and the website, partner site and signed-out office answer as before. A 60-second live tail showed no exceptions.
+- **Not checked:** the live back office signed in, and the website editor on a phone after merging the current main.
+## Join tour sign-in and fairer request limits · 29 December 2026
+
+PR #749, by the owner's order. Released as Worker version `22c37cc3-dc6d-476a-a2b3-e78eae3c629e` from main `c9ad23b93651702ac101fba042021ed5a3f81ffd`; `ASSET_VERSION` 76, no database, secret or variable change. Rollback: `npx wrangler versions deploy "1cac0ef9-a4cc-466a-b551-5f3a42ce4d8d@100%" --config cloudflare/wrangler.web.jsonc` (it holds the current signing key).
+
+- **Contents:** "Show your interest" on a join tour needs a Google account; the hourly request limit counts the sender, not the typed email; wrong booking numbers count against the person trying.
+- **Checked at 0% and after 100%:** a signed-out join request for a trip that does not exist goes to Google (the previous version answered 400), adding a booking still asks for sign-in, and home, trips, a trip page, My trips, the privacy policy and signed-out office answer as before. After 100%, 8 answers in a row came from the new version, and a 70-second live tail showed no exceptions.
+- **Not checked:** a join request finished with a real Google account. No live trip had a minimum above one when this was checked before the release.
+- **Known:** a signed-in account can still enter a large group size, which counts towards the minimum.
+## Audit log · 29 December 2026
+
+PR #748, released by the owner's order as Worker version `2b0dfffa-ee72-4a5b-8f40-24c7351589f0` from main `ee7d9eb2499b44e4a9e6da3273790d14f6fa1dcf`. Rollback: `npx wrangler versions deploy "a0fb4b10-9950-495a-afa6-c06807d7eb24@100%" --config cloudflare/wrangler.web.jsonc`. It changes the Worker entry to `cloudflare/web-worker.ts`.
+
+- **Checked at 0% and after 100%:** the smoke script of the previous release passed. At 0%, `/api/audit-log` refused signed-out calls and a forged session cookie with 401 and a write with 405. After 100%, 15 answers in a row came from the new version, and a 55-second live tail showed no exceptions and no `audit-log-failed`.
+- **Not checked:** the page opened by a signed-in Admin, and a row written by a real change. The table `audit_log` is made by the first one.
+- **Open:** how long rows are kept is the owner's decision; nothing deletes them today.
+
+## Access rules, My trips countdown and Thai line breaks · 29 December 2026
+
+PRs #739 to #747, by the owner's standing order to release once the fixes were done and checked. Released as Worker version `a0fb4b10-9950-495a-afa6-c06807d7eb24` from main `1a72fb492f5699c56991b73c8a2727b5eb930fe1`; `ASSET_VERSION` 76. Rollback: `npx wrangler versions deploy "b234c33a-62f8-4aea-a1c6-52eb13c3c677@100%" --config cloudflare/wrangler.web.jsonc`.
+
+- **Contents:** access rules decided after the API review (#745, see its description), time left to pay and a steady photo on My trips (#746), Thai lines broken only between words (#747), and the earlier API fixes (#739 to #744).
+- **Checked at 0%** with the version header: 16 website pages in Thai and English, 3 trip pages, `site.css` and `site.js`; 9 staff APIs refuse signed-out calls and forged identity headers with 401; 3 scheduler routes refuse unsigned calls; a malformed external token gets 400. The same script passed after 100%, and 15 answers in a row came from the new version. An 85-second live tail showed no exceptions.
+- **Not checked:** the changed back-office screens signed in, and Safari or Firefox for the Thai line breaks.
+- **Not done:** `workers_dev: false` is in the config only (rollback value `true`); it takes effect with `wrangler triggers deploy`. `PLANNER_SCHEDULER_NONCE=required` is not set, so scheduler calls without a nonce are still accepted.
+
+**Scheduler Worker missing (working again since 29 December 2026, 11:16 Bangkok).** After this release `localalike-planner` was found not to exist on the account (Cloudflare error 10007). Its last hourly receipt in `portable_scheduler_receipts` is 28 December 2026, 12:01 UTC, before this release. Who removed it is not known. Until it is back, unpaid bookings are not cancelled after 10 minutes, scheduled Facebook and Instagram posts are not sent, and the hourly Meta refresh does not run.
+
+By the owner's order the Worker was deployed again on 29 December 2026 as version `61384c6a-53ea-4139-bd94-ba8a18e0c5eb`. The owner then stored a new `PLANNER_PUBLISH_SIGNING_KEY` in both Workers, which made scheduler version `0247a701-7a55-45d0-b876-179268c71546` and web version `1cac0ef9-a4cc-466a-b551-5f3a42ce4d8d` (the audit log release with the new key, now the live one). Older web versions hold the old key: after a rollback to one of them, store a new key in both Workers again. Checked live: `payment-expiry` and `studio-publish` answer 200, and the two posts due at 10:00 were published at 11:19 (Facebook) and 11:20 (Instagram). The hourly refresh had not come round yet. `studio-publish` logs "This socket has been closed" as an unhandled rejection while it still succeeds; the cause is not known.
+
+## Powered by Stripe badge in the website footer · 29 December 2026
+
+PR #738, by the owner's order: Stripe's own white "Powered by Stripe" badge on the last line of the public website footer, linking to stripe.com. The picture is `public/site-assets/powered-by-stripe-white.svg`, served from our own address; `ASSET_VERSION` 72. Released as Worker version `b234c33a-62f8-4aea-a1c6-52eb13c3c677` from main `d8e5de224ce0806cd5b00fcb5d441fdf31c3d421`; rollback `d4c111de-4e6c-4c88-bd6d-bf66551a0164`.
+
+Checked at 0% with the version header (quoted `\"` from PowerShell): home, trips, contact, our story, My trips, developers and the Thai home page each answer 200 with one badge and `site.css?v=72`; office sign-in and the partner site answer 200. After 100%: the contact page shows the badge eight times in a row, the served `site.css` holds the new rule and the served picture is the file on main. Not looked at in a browser on the live site; the layout was looked at before the merge at 1366 and 375 wide.
+
+## New Bologu verification code · 29 December 2026
+
+PR #737 replaced the one line in `public/.well-known/bologu-verify.txt` with the new code Bologu issued. Released by the owner's order as Worker version `d4c111de-4e6c-4c88-bd6d-bf66551a0164` from main `ed98f46b717533bf4ea299c10107701bc10f940d`; rollback `136d9671-10b3-4459-abc9-fda45ab41cca`.
+
+The 0% test of this release did not reach the new version: the version header was sent without its quotation marks, which PowerShell 5.1 drops unless they are written `\"`, so those answers came from the live version. The change is one static file, and it was checked after 100%: `https://www.localalike.com/.well-known/bologu-verify.txt` returns the new code eight times in a row, and `https://localalike.com/...` reaches it through the 301.
+
+## Unused subdomains are redirected · 29 December 2026
+
+By the owner's order, nine names that were being looked up but had no DNS record now answer and send visitors on. Cloudflare zone `localalike.com`, done in the dashboard on 28 December 2026 between 20:25 and 20:40 UTC, partly by the owner:
+
+- **DNS:** one proxied `A` record each, content `192.0.2.1` (a placeholder, the same as the bare domain; no server is behind it), for `travel`, `thai-vibes`, `cherish-rep`, `engage`, `catalog`, `marketplace`, `admin`, `backoffice` and `mail`. Before: no record. Mail delivery is not touched: the `MX` record is unchanged.
+- **Redirect rules**, after "localalike.com to www", each a host list with a fixed target, path and query dropped:
+  - "Old subdomains to www": `travel`, `thai-vibes`, `cherish-rep`, `engage`, `catalog`, `marketplace` → `https://www.localalike.com/`, 301.
+  - "admin and backoffice to office": `admin`, `backoffice` → `https://office.localalike.com/`, 301.
+  - "mail": `mail` → `https://mail.zoho.com/`, 302.
+- **To go back:** delete the three rules and the nine `A` records. Browsers that followed a 301 remember it.
+- **Adding or removing a name:** a name needs both its `A` record and a place in a rule. With a record but no rule it shows Cloudflare error 522, as `backoffice` did for a few minutes while the rules were being edited.
+
+Checked with `curl -I` over HTTP and HTTPS: all nine names answer with the target above; `localalike.com`, `www` and `office` answer as before. Left alone: the mail-only names (`default._bimi`, `_dmarc.www`, `selector2._domainkey.planner`), which are not websites.
+
 ## HSTS for the whole zone · 29 December 2026
 
-Cloudflare, zone `localalike.com`, SSL/TLS → Edge Certificates → HTTP Strict Transport Security, switched on by the owner's order on 28 December 2026, 20:05 UTC: max-age 12 months, include subdomains on, preload off, No-Sniff on. Before: off (the app sent the header itself on `www`, `office`, `partners`, `planner` and `www2`; the bare domain and `go` sent none). To go back: Change HSTS Settings → switch it off; browsers that have seen the header keep HTTPS for up to a year, so every web subdomain must keep a valid certificate. No code or Worker change. SSL mode is Full (strict).
+Cloudflare, zone `localalike.com`, SSL/TLS → Edge Certificates → HTTP Strict Transport Security, switched on by the owner's order on 28 December 2026, 20:05 UTC: max-age 12 months, include subdomains on, preload off, No-Sniff on. The owner then changed it in the dashboard to max-age 6 months with preload on; on 29 December 2026 every host sends `max-age=15552000; includeSubDomains; preload`, and Cloudflare's value replaces the one the app sends. The preload list only takes a max-age of a year or more, so the domain is not on it and nobody has submitted it. Before: off (the app sent the header itself on `www`, `office`, `partners`, `planner` and `www2`; the bare domain and `go` sent none). To go back: Change HSTS Settings → switch it off; browsers that have seen the header keep HTTPS for up to a year, so every web subdomain must keep a valid certificate. No code or Worker change. SSL mode is Full (strict).
 
 Checked with `curl -I`: `localalike.com`, `go`, `www`, `office`, `partners`, `planner` and `www2` each send one `Strict-Transport-Security: max-age=31536000; includeSubDomains` and one `nosniff`; `localalike.com` answers 301 to `https://www.localalike.com/` with the path and query kept. `pay` is Stripe's and sends its own. Web subdomains in DNS that day: `www`, `www2`, `office`, `partners`, `planner`, `go`, `pay`. Do not switch on preload without the owner's word: leaving the preload list takes months.
 
