@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Audit log · 29 December 2026
+
+PR #748, released by the owner's order as Worker version `2b0dfffa-ee72-4a5b-8f40-24c7351589f0` from main `ee7d9eb2499b44e4a9e6da3273790d14f6fa1dcf`. Rollback: `npx wrangler versions deploy "a0fb4b10-9950-495a-afa6-c06807d7eb24@100%" --config cloudflare/wrangler.web.jsonc`. It changes the Worker entry to `cloudflare/web-worker.ts`.
+
+- **Checked at 0% and after 100%:** the smoke script of the previous release passed. At 0%, `/api/audit-log` refused signed-out calls and a forged session cookie with 401 and a write with 405. After 100%, 15 answers in a row came from the new version, and a 55-second live tail showed no exceptions and no `audit-log-failed`.
+- **Not checked:** the page opened by a signed-in Admin, and a row written by a real change. The table `audit_log` is made by the first one.
+- **Open:** how long rows are kept is the owner's decision; nothing deletes them today.
+
 ## Access rules, My trips countdown and Thai line breaks · 29 December 2026
 
 PRs #739 to #747, by the owner's standing order to release once the fixes were done and checked. Released as Worker version `a0fb4b10-9950-495a-afa6-c06807d7eb24` from main `1a72fb492f5699c56991b73c8a2727b5eb930fe1`; `ASSET_VERSION` 76. Rollback: `npx wrangler versions deploy "b234c33a-62f8-4aea-a1c6-52eb13c3c677@100%" --config cloudflare/wrangler.web.jsonc`.
@@ -10,6 +18,8 @@ PRs #739 to #747, by the owner's standing order to release once the fixes were d
 - **Not done:** `workers_dev: false` is in the config only (rollback value `true`); it takes effect with `wrangler triggers deploy`. `PLANNER_SCHEDULER_NONCE=required` is not set, so scheduler calls without a nonce are still accepted.
 
 **Scheduler Worker missing (open).** After this release `localalike-planner` was found not to exist on the account (Cloudflare error 10007). Its last hourly receipt in `portable_scheduler_receipts` is 28 December 2026, 12:01 UTC, before this release. Who removed it is not known. Until it is back, unpaid bookings are not cancelled after 10 minutes, scheduled Facebook and Instagram posts are not sent, and the hourly Meta refresh does not run.
+
+By the owner's order the Worker was deployed again on 29 December 2026 as version `61384c6a-53ea-4139-bd94-ba8a18e0c5eb`. It has no secret yet, so it still does nothing: `PLANNER_PUBLISH_SIGNING_KEY` must be stored with the same new value in `localalike-planner` and `localalike-planner-web`. Storing it makes a new version of the web Worker with the same code.
 
 ## Powered by Stripe badge in the website footer · 29 December 2026
 
