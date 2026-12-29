@@ -455,15 +455,15 @@ const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10
   const ctx={site,base:'/site',today:'2026-12-18',indexable:false,origin}
   {
     const {validatePost,assembleSite}=load(path.resolve("lib/website/model.ts"))
-    const post=validatePost({slug:"walk-along",title:"Walk along",published:false,date:"",image:"https://example.org/cover.jpg",
+    const post=validatePost({slug:"walk-along",journalCategories:["culture"],title:"Walk along",published:false,date:"",image:"https://example.org/cover.jpg",
       sections:[[{type:"image",src:"https://example.org/one.jpg"},{type:"heading",text:"Start"},{type:"text",text:"Sample text"},{type:"image",src:"https://example.org/two.jpg"},{type:"heading",text:"Finish"}]],
       thaiCopy:{title:"เดินด้วยกัน",excerpt:"อ่านเรื่องราว",sections:[[{type:"text",text:"ตัวอย่างเรื่องราว"}]]}})
     assert.equal(assembleSite([{kind:"post",data:post}]).posts.length,0)
     const show=lang=>render.renderSite({...ctx,site:{...site,posts:[{...post,published:true}]}},["update",post.slug],new URLSearchParams({lang})).html
-    const more=render.renderSite({...ctx,site:{...site,posts:[{...post,published:true},{...post,slug:"other-story",published:true},{...post,slug:"hidden-story"}]}},["update",post.slug],new URLSearchParams("lang=en")).html
+    const more=render.renderSite({...ctx,site:{...site,posts:[{...post,published:true},{...post,slug:"other-story",published:true},{...post,slug:"hidden-story"},{...post,slug:"unrelated-story",journalCategories:["nature"],published:true}]}},["update",post.slug],new URLSearchParams("lang=en")).html
     assert.match(more,/jr-lead with-photo/)
     assert.match(more,/jr-reading[\s\S]*update\/other-story/)
-    assert.doesNotMatch(more,/hidden-story/)
+    assert.doesNotMatch(more,/hidden-story|unrelated-story/)
     assert.match(show("en"),/href="#chapter-2"/)
     assert.match(show("en"),/id="chapter-1"/)
     assert.match(show("en"),/id="chapter-2"/)

@@ -11,7 +11,7 @@ import { attractionCard, attractionDetail, attractionRow, attractionsIndex, plac
 import { provinceById } from "./attractions";
 import { ACTIVITIES, activitiesOf, searchAttractions, searchTrips } from "./search";
 import { pageUrl, schemaHtml } from "./seo";
-import { activityChips, activityWords, articleTrips, extrasField, partnerProjects, topicOf, topicTabs, tripProgram, type Topic } from "./sections";
+import { activityChips, activityWords, articleTrips, storyAffinity, journalAction, extrasField, partnerProjects, topicOf, topicTabs, tripProgram, type Topic } from "./sections";
 import { developersPage, DEVELOPERS_LANGUAGES } from "./developers-page";
 import { getPolicyDoc, POLICY_ALIASES, type PolicySlug } from "./policies";
 import { pageWindow } from "../list-pager";
@@ -1155,6 +1155,7 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
     const placeholder = (v?:Block) => v?.type === "text" && /^Summary Block\s+This block has no content yet\./.test(v.text);
     return !placeholder(b) && !(placeholder(next) && b.type==="text" && /^(หรือดูทริปเพิ่มเติมได้ที่|Or see more trips at)$/i.test(b.text.trim()));
   }));
+  const readerSections = sections.map(section=>section.map(b=>journalAction(ctx,b)));
   const photos = new Map<string,ReturnType<typeof journalPhoto>>();
   let heading = post.title;
   const intro = plain(post.excerpt,160) || firstText(post.sections);
@@ -1176,14 +1177,13 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
       ${cover?`<img ${imageAttrs(cover,1920,"100vw")} fetchpriority="high" alt="${esc(photos.get(cover)?.alt || post.title)}" data-photo-title="${esc(photos.get(cover)?.title || post.title)}" data-description="${esc(photos.get(cover)?.description || intro)}">`:""}
     </header>
     ${contents}
-    <div class="article">${sectionsHtml(ctx,sections,anchors,photos) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
+    <div class="article">${sectionsHtml(ctx,readerSections,anchors,photos) || `<section class="prose page-sec">${lite(ctx,post.excerpt)}</section>`}</div>
   </article>` : `<nav class="crumbs" aria-label="เส้นทาง"><a href="${link(ctx, TOPIC_PAGES[topicOf(post)].path)}">${TOPIC_PAGES[topicOf(post)].title}</a><span>/</span><span>${esc(post.title)}</span></nav>
 <header class="page-head"><h1>${esc(post.title)}</h1>${postDate(post.date, ctx.lang) ? `<p>${esc(postDate(post.date, ctx.lang))}</p>` : ""}</header><div class="article">${sectionsHtml(ctx, post.sections) || (post.excerpt ? `<section class="panel prose page-sec">${lite(ctx, post.excerpt)}</section>` : "")}</div>`;
-  const score = (p: Post) => Number(topicOf(p) === topic) +
-    3 * (p.journalCategories || []).filter(c => post.journalCategories?.includes(c)).length;
-  const related = feature ? ctx.site.posts.filter(p => p.published && p.slug !== post.slug &&
-    ["story","news"].includes(topicOf(p)) && score(p) > 0)
-    .sort((a,b)=>score(b)-score(a) || b.date.localeCompare(a.date)).slice(0,3) : [];
+  const related = feature ? ctx.site.posts.filter(p=>p.published && p.slug!==post.slug &&
+    ["story","news"].includes(topicOf(p))).map(p=>({p,score:storyAffinity(post,p)}))
+    .filter(item=>item.score>0).sort((a,b)=>b.score-a.score || b.p.date.localeCompare(a.p.date))
+    .slice(0,3).map(item=>item.p) : [];
   const reading = related.length ? `<section class="jr-more">
     <div class="jr-row"><h2>${ctx.thai?"เรื่องราวที่เกี่ยวข้อง":"Related stories"}</h2>
     <a href="${link(ctx,"/update")}">${ctx.thai?"อ่านทั้งหมด":"All stories"} ${icon("arrow")}</a></div>

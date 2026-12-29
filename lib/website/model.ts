@@ -102,8 +102,9 @@ const legacyCategories = new Map<string, JournalCategory[]>([
   ["4placetovisitnorththailand", ["guides", "nature", "sustainability"]],
   ["post", ["food", "culture", "festivals"]],
   ["2ejn4epy3jb36t32tt6wf7lgt8d4te", ["food", "culture", "festivals"]],
-  ["blog-post-title-one-mw4l2", ["sustainability"]],
-  ["blog-post-title-two-hlcp2", ["sustainability"]],
+  ["blog-post-title-three-gjz6p", ["impact"]],
+  ["blog-post-title-one-mw4l2", ["sustainability","impact"]],
+  ["blog-post-title-two-hlcp2", ["sustainability","impact"]],
 ]);
 export const journalCategories = (post: Post): JournalCategory[] =>
   post.journalCategories ?? legacyCategories.get(post.slug) ?? [];

@@ -2,7 +2,7 @@
 import { localizeAttraction, provinceById } from "./attractions";
 import { offered } from "./search";
 import { EXTRAS } from "./extras";
-import { visibleCategories, topicOf, type LanguageCode, type Page, type Post, type Topic, type Trip } from "./model";
+import { bookableOptions, journalCategories, visibleCategories, topicOf, type LanguageCode, type Page, type Post, type Topic, type Block } from "./model";
 export { topicOf, type Topic };
 import { esc, icon, image, link, lite, safeImage, tripCard, type RenderContext } from "./render";
 import {programHTML} from "./program-html";
@@ -23,20 +23,53 @@ export const activityChips = (ctx: RenderContext, term: string) => {
 // ---------- articles ----------
 
 // One community, as articles and trips spell it.
-const COMMUNITIES: RegExp[] = [/ขุนน่าน|khun nan/i, /แม่แมะ|mae mae/i, /ขุนช่างเคี่ยน|khun chang kian/i, /แม่กลางหลวง|mae klang luang/i, /แม่สาน้อย|mae? sa noi/i, /ป่งห้วยลาน|huay lan/i, /จะบูสี|จ่าบูสี|ja bu si/i, /หล่อโย|hloyo/i, /กุฎีจีน|กุดีจีน|kudee?jeen/i, /เยาวราช|yaowarat/i, /คลองเตย|khlong toei|klong toey/i, /ดอยตุง|doi tung/i, /จุฬาภรณ์พัฒนา|chulabhorn phatthana/i];
+const COMMUNITIES: RegExp[] = [/บ้านเดื่อ|ban duea|banduea/i, /คลองบางหลวง|khlong bang luang/i, /อัมพวา|amphawa/i, /ขุนน่าน|khun nan/i, /แม่แมะ|mae mae/i, /ขุนช่างเคี่ยน|khun chang kian/i, /แม่กลางหลวง|mae klang luang/i, /แม่สาน้อย|mae? sa noi/i, /ป่งห้วยลาน|huay lan/i, /จะบูสี|จ่าบูสี|ja bu si/i, /หล่อโย|hloyo/i, /กุฎีจีน|กุดีจีน|kudee?jeen/i, /เยาวราช|yaowarat/i, /คลองเตย|khlong toei|klong toey/i, /ดอยตุง|doi tung/i, /จุฬาภรณ์พัฒนา\s*12|chulabhorn phatthana\s*12/i, /จุฬาภรณ์พัฒนา\s*9|chulabhorn phatthana\s*9/i];
 const said = (post: Post) => [post.title, post.excerpt, ...post.sections.flat().map((b) => (b.type === "text" || b.type === "heading" ? b.text : ""))].join(" ");
-/** Only associate named communities with their own published trips. */
+const names = (text:string) => COMMUNITIES.filter(c=>c.test(text));
+export function storyAffinity(post:Post, other:Post) {
+  const shared = journalCategories(post).filter(c=>journalCategories(other).includes(c));
+  const places = names(said(post)).filter(c=>c.test(said(other)));
+  return 10 * places.length + shared.length;
+}
+export function matchingTrips(ctx:RenderContext, text:string) {
+  const places = names(text);
+  return ctx.site.trips.filter(t => t.published && t.booking==="online" &&
+    !ctx.closedTrips?.includes(t.slug) &&
+    (t.group ? t.group.end > ctx.today : bookableOptions(t,ctx.today).length > 0) &&
+    places.some(c=>c.test([t.title,t.place,t.description].join(" "))));
+}
+// Only change imported LINE booking prompts. Keep editorial contact links intact.
+export function journalAction(ctx:RenderContext, b:Block) {
+  if (b.type==="button" && b.label==="จองทริป" && b.href==="https://lin.ee/eFIpu9J")
+    return {...b,href:"/trips",label:ctx.thai?"ดูทริปทั้งหมด":"Browse all trips"};
+  if (b.type!=="text" && b.type!=="heading") return b;
+  if (b.text.trim()==="[สนใจทริปท่องเที่ยวชุมชน](https://lin.ee/eFIpu9J)")
+    return {type:"button" as const,label:ctx.thai?"วางแผนทริปกับเรา":"Plan a custom trip",href:"/trips/plan/personalized"};
+  const match = /^\[\*\*จองทริป(.+?)\*\*\s*\]\(https:\/\/lin\.ee\/eFIpu9J\)$/.exec(b.text.trim());
+  if (!match) return b;
+  const trip=matchingTrips(ctx,match[1])[0];
+  const name = ctx.thai ? match[1] : ({"ขุนน่าน":"Khun Nan","บ้านแม่แมะ":"Ban Mae Mae","ขุนช่างเคี่ยน":"Khun Chang Kian","แม่กลางหลวง":"Mae Klang Luang"} as Record<string,string>)[match[1]];
+  if (!name) return b;
+  return {type:"button" as const,label:ctx.thai ? (trip?"ดูทริป":"สอบถามทริป")+name : (trip?"Explore ":"Plan a trip to ")+name,
+    href:trip?"/trips/p/"+trip.slug+"#book":"/trips/plan/personalized"};
+}
 export function articleTrips(ctx: RenderContext, post: Post) {
-  const text = said(post), named = COMMUNITIES.filter(c => c.test(text));
-  const shown = ctx.site.trips.filter(t => t.published && named.some(c =>
-    c.test([t.title,t.place,t.description].join(" ")))).slice(0,4);
-  if (!ctx.site.trips.some(t => t.published)) return "";
+  const shown = matchingTrips(ctx,said(post)).slice(0,4);
+  const tags = journalCategories(post);
+  const th = ctx.thai;
+  const isan = tags.includes("festivals") && /อีสาน|\bisan\b|hodisan/i.test(said(post));
+  const backdrop = isan ? "/site-assets/community/1766399702522-418AH81AB5J592KBBD4X.webp" : tags.includes("impact") ?
+    "/site-assets/community/a2e9b5f0-686d-4fb7-990a-577d195d0be6.webp" : "/site-assets/community/1766483030920-35L1698BPV8ZKKMUN3HL.webp";
+  const invitation = isan ?
+    [th?"อยากไปเที่ยวอีสานกับคนในพื้นที่ไหม?":"Curious about travelling in Isan?", "/trips/plan/personalized", th?"วางแผนทริปกับเรา":"Plan a custom trip"] :
+    tags.includes("impact") ? [th?"ชวนทีมไปเรียนรู้กับชุมชน":"Plan a community visit for your team","/trips/plan/csr",th?"ดูทริปเพื่อสังคม":"Explore CSR trips"] :
+    [th?"อยากให้เราช่วยวางแผนทริปไหม?":"Have a community in mind?", "/trips/plan/personalized", th?"วางแผนทริปกับเรา":"Plan a custom trip"];
   const browse = link(ctx,"/trips");
   const label = ctx.thai ? "ดูทริปทั้งหมด" : "Browse all trips";
   if (!shown.length) return `<section class="jr-escape">
-    <img loading="lazy" src="/site-assets/community/1766483030920-35L1698BPV8ZKKMUN3HL.webp" alt="">
-    <h2>${ctx.thai?"ทริปหน้า ไปชุมชนไหนดี?":"Where will you go next?"}</h2>
-    <a class="btn" href="${browse}">${label} ${icon("arrow")}</a></section>`;
+    <img loading="lazy" src="${backdrop}" alt="">
+    <h2>${invitation[0]}</h2>
+    <a class="btn" href="${link(ctx,invitation[1])}">${invitation[2]} ${icon("arrow")}</a></section>`;
   return `<section class="jr-trips"><div class="jr-row">
     <h2>${ctx.thai?"ไปเยือนชุมชนในเรื่องนี้":"Visit these communities"}</h2>
     <a href="${browse}">${label} ${icon("arrow")}</a></div>
