@@ -41,7 +41,9 @@ Legacy grants inherit creative from approve, automatic and cancel from publish, 
 
 ## Roles (presets)
 
-Project Owner (inherited, not managed here), Project Manager, Project Editor, Content Editor (default for new people), Content Editor & Publisher, Task Editor, Contributor, Viewer, Finance & KPI Reviewer. Any change after a preset shows as Custom. Grants from before roles act as Project Editor with no expiry, so nothing changed for them.
+Select Project's Marketing in Team → Manage access or open the same project manager from People & access. It includes project operational editing, artwork and final review, automatic posting, immediate publishing and cancellation. It leaves KPIs, budgets and finance hidden and grants no connection or access administration. Individual switches can be changed before saving. Unrelated invitations retain the Content Editor default.
+
+Project Owner (inherited, not managed here), Project Manager, Project Editor, Content Editor (default for new people), Content Editor & Publisher, Project's Marketing, Task Editor, Contributor, Viewer, Finance & KPI Reviewer. Any change after a preset shows as Custom. Grants from before roles act as Project Editor with no expiry, so nothing changed for them.
 
 ## Access duration
 
