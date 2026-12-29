@@ -472,3 +472,51 @@
     if (e.key === 'ArrowRight') show(current+1);
   };
 })();
+
+// Keep each Journal chapter address usable even when scripting is disabled.
+(() => {
+  const rail = document.querySelector('.jr-index');
+  if (!rail) return;
+  const drawer = rail.querySelector('details');
+  const summary = drawer.querySelector('summary');
+  const small = matchMedia('(max-width:900px)');
+  const links = [...rail.querySelectorAll('a[href^="#chapter-"]')];
+  const targets = links.map(a => document.getElementById(a.hash.slice(1)));
+  function layout() {
+    drawer.open = !small.matches;
+    summary.tabIndex = small.matches ? 0 : -1;
+    summary.ariaDisabled = String(!small.matches);
+    rail.scrollTop = 0;
+  }
+  layout();
+  small.addEventListener('change', layout);
+  summary.addEventListener('click', e => { if (!small.matches) e.preventDefault(); });
+  links.forEach(a => a.addEventListener('click', () => {
+    if (small.matches) drawer.open = false;
+  }));
+  let current = -1, pending = false;
+  function track() {
+    pending = false;
+    const line = Math.max(175, innerHeight * .27);
+    let active = 0;
+    targets.forEach((el,i) => { if (el && el.getBoundingClientRect().top <= line) active = i; });
+    if (current === active) return;
+    links[current]?.removeAttribute('aria-current');
+    current = active;
+    const link = links[current];
+    link.setAttribute('aria-current','location');
+    if (!small.matches) {
+      const diff = link.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+      if (diff < 0 || diff + link.offsetHeight > rail.clientHeight)
+        rail.scrollTop += diff - rail.clientHeight / 2;
+    }
+  }
+  function schedule() {
+    if (!pending) {pending = true; requestAnimationFrame(track);}
+  }
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',schedule);
+  addEventListener('load',schedule);
+  if (window.ResizeObserver) new ResizeObserver(schedule).observe(rail.nextElementSibling);
+  track();
+})();
