@@ -1,5 +1,13 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Work toolbar and phone rows · 29 December 2026
+
+PR #682, by the owner's order. Released as Worker version `f3cbf508-56f9-4c43-9ef0-bd0131fdfd74` from main `e36555dc16cdaf942afb8368808483a36da9b0d0`; `ASSET_VERSION` 76, no database, secret or variable change. Rollback: `npx wrangler versions deploy "22c37cc3-dc6d-476a-a2b3-e78eae3c629e@100%" --config cloudflare/wrangler.web.jsonc`.
+
+- **Contents:** back-office styling only: the My Tasks and Studio toolbar no longer overlaps in narrower windows, and Budgets, Marketing Tracks and the website editor fill their rows on phones.
+- **Checked before the merge**, on the current main with made-up data: My Tasks at seven widths from 375 to 1440px, with the side panel open at five of them and closed at five; Budgets and Marketing Tracks at 375px.
+- **Checked at 0% and after 100%:** the office stylesheets hold the new toolbar rule (the previous version did not), and the website, partner site and signed-out office answer as before. A 60-second live tail showed no exceptions.
+- **Not checked:** the live back office signed in, and the website editor on a phone after merging the current main.
 ## Join tour sign-in and fairer request limits · 29 December 2026
 
 PR #749, by the owner's order. Released as Worker version `22c37cc3-dc6d-476a-a2b3-e78eae3c629e` from main `c9ad23b93651702ac101fba042021ed5a3f81ffd`; `ASSET_VERSION` 76, no database, secret or variable change. Rollback: `npx wrangler versions deploy "1cac0ef9-a4cc-466a-b551-5f3a42ce4d8d@100%" --config cloudflare/wrangler.web.jsonc` (it holds the current signing key).
