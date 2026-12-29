@@ -83,7 +83,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
 
  const scroll=useRef<HTMLDivElement>(null);
  const panelId=useId();
- const production=contentReadiness(data,entry);
+ const production=contentReadiness(data,entry,'auto-post');
  const percent=production.total?Math.round(production.completed/production.total*100):0;
  const progressText=!production.available?'Production tasks unavailable':production.total?`${production.completed}/${production.total} tasks · ${percent}%`:'No production tasks';
  const status=recordPresentation(data,entry);
@@ -108,7 +108,7 @@ export function ContentWorkspace({entry,data,fields,form,formRef,tab,onTab,rende
  const overdue=linked.filter(row=>taskLate(data,row)).length;
  const linkedKeys=new Set(linked.map(record=>`Tracker:${record.id}:${record.row}`));
  const cancelled=/^cancell?ed$/i.test(savedStatus.trim());
- const tasksReady=!production.available||!production.total?undefined:production.ready||production.posted;
+ const tasksReady=!production.available?undefined:production.ready||production.posted;
  const livePosts=preview?.posts??entry.record.plan?.posts??entry.record.unscheduledPosts;
  const schedule=milestones(livePosts,now,{tasksReady,cancelled});
  const owed=nextDeadline(livePosts,cancelled);

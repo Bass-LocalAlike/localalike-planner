@@ -2068,3 +2068,7 @@ The user decided on 28 December 2026 that there is no level above Admin, and con
 - **The main account.** `OWNER_EMAIL` is an Admin that nobody can remove, limit or change, so the company cannot lock itself out. Inside the code its role is still named `owner`; people see "Admin".
 - **Who does not count.** An Admin limited to chosen projects, someone marked Inactive or Resigned, and an AI agent signed in for an Admin.
 - **Still one account only.** Ideas that sit on no board (they are other people's private notes) and two migration checks. AI Workforce notices still go to the main account, so six people are not notified about the same work; an Admin can act on that work from the page.
+
+### Auto-post with no production tasks
+
+A verified empty task list permits auto-post approval and scheduling. Open production tasks, unavailable data and blocking approvals still stop posting. General readiness labels retain their old meaning. No migration. Previous Worker bc223df8-743e-404c-ab73-6dd7c37a8dc2. See tests/studio-publishing.cjs.

@@ -1613,3 +1613,7 @@ Choose a basis and baseline in Compare years. Each pair shares a scale. Save one
 ### Section editing
 
 Open an item or section in the annual plan. Preview changes before saving the section. Single photos and groups share a gallery block. The editor preserves earlier media references on reorder. Do not use older editors to save gallery revisions. Prior Worker 4c2d8603-7aa9-46a4-a8b2-cf05042cd0de.
+
+### Auto-post with no production tasks
+
+A verified empty task list permits auto-post approval and scheduling. Open production tasks, unavailable data and blocking approvals still stop posting. General readiness labels retain their old meaning. No migration. Previous Worker bc223df8-743e-404c-ab73-6dd7c37a8dc2. See tests/studio-publishing.cjs.

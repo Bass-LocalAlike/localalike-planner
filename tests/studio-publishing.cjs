@@ -20,7 +20,7 @@ async function graph(target,token,params){
  const post=publicPosts.get(target);if(post)return post;throw Error('Unknown Graph read '+target);
 }
 let productionState='Done';
-const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>({view,edit:key==='marketing.post_today'?postEdit:edit}),getRole:async()=>role,canManageRoles:r=>r==='owner'||r==='admin'},'@/lib/secure-value':{decryptValue:async()=> 'fixture-secret'},'@/lib/meta/connections':{GRAPH:'https://graph.facebook.com/v26.0',graph,connectedPages:async()=>[page]},'@/lib/studio/server':{callStudio:async body=>{if(body.action==='v4.writeRecord'||body.action==='v4.completeWorkflow'){for(const [field,before]of Object.entries(body.expectedValues))assert.equal(record.values[headers.indexOf(field)],before);for(const [field,value]of Object.entries(body.changes))record.values[headers.indexOf(field)]=value;sentLinks.push(body);return {ok:true};}return {completedStatuses:[],tables:{Planner:table,Tracker:{sheet:'Tracker',schema:{headers:['Related Record Type','Content Reference / Planner Row','Status'],fields:['Related Record Type','Content Reference / Planner Row','Status'].map((name,i)=>({name,column:i+1}))},rows:[{id:'fixture',row:2,values:['Content',record.id,productionState]}]}}};}}};
+const mocks={'server-only':{},'cloudflare:workers':{env},'@/app/chatgpt-auth':{getChatGPTUser:async()=>actor?{email:actor}:null},'@/lib/access':{pageAccess:async(email,key)=>({view,edit:key==='marketing.post_today'?postEdit:edit}),getRole:async()=>role,canManageRoles:r=>r==='owner'||r==='admin'},'@/lib/secure-value':{decryptValue:async()=> 'fixture-secret'},'@/lib/meta/connections':{GRAPH:'https://graph.facebook.com/v26.0',graph,connectedPages:async()=>[page]},'@/lib/studio/server':{callStudio:async body=>{if(body.action==='v4.writeRecord'||body.action==='v4.completeWorkflow'){for(const [field,before]of Object.entries(body.expectedValues))assert.equal(record.values[headers.indexOf(field)],before);for(const [field,value]of Object.entries(body.changes))record.values[headers.indexOf(field)]=value;sentLinks.push(body);return {ok:true};}return {completedStatuses:[],tables:{Planner:table,Tracker:productionState===undefined?undefined:{sheet:'Tracker',schema:{headers:['Related Record Type','Content Reference / Planner Row','Status'],fields:['Related Record Type','Content Reference / Planner Row','Status'].map((name,i)=>({name,column:i+1}))},rows:productionState===null?[]:[{id:'fixture',row:2,values:['Content',record.id,productionState]}]}}};}}};
 const cache=new Map();function load(file){file=path.resolve(file);if(file===path.resolve('lib/studio/server.ts'))return mocks['@/lib/studio/server'];if(cache.has(file))return cache.get(file).exports;const mod={exports:{}};cache.set(file,mod);const js=ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true});new Function('require','module','exports',js)(name=>{if(name in mocks)return mocks[name];if(name.startsWith('@/'))return load(name.slice(2)+'.ts');if(name.startsWith('.')){const dest=path.resolve(path.dirname(file),name.endsWith('.mjs')?name:name+'.ts');if(dest===path.resolve('lib/meta/connections.ts'))return mocks['@/lib/meta/connections'];return load(dest);}return require(name)},mod,mod.exports);return mod.exports;}
 const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL(url);assert.equal(input.redirect,'manual');assert.equal(u.origin,'https://graph.facebook.com');assert.equal(input.method,'POST');const params=Object.fromEntries(new URLSearchParams(input.body));calls.push({path:u.pathname,params});
  if(u.pathname.endsWith('/feed')||u.pathname.endsWith('/media_publish')){
@@ -32,6 +32,10 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
 };
 (async()=>{
  const {requireProduction}=load('lib/studio/auto-readiness.ts');
+ productionState=undefined;
+ await assert.rejects(()=>requireProduction(record.id,actor),/Could not verify/);
+ productionState=null;
+ await requireProduction(record.id,actor);
  productionState='In progress';
  await assert.rejects(()=>requireProduction(record.id,actor),/Complete all production tasks/);
  productionState='Done';
@@ -159,6 +163,7 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  record.values[5]='';
  const duePayload={...fb.payload,destinationId:connected.id,scheduledAt:Date.now()-1000};
  sql.prepare('UPDATE studio_publishing SET payload_json=? WHERE id=?').run(JSON.stringify(duePayload),scheduledId);
+ productionState=null; // Schedule without creating a production task.
  const future=Date.now()+7200000;
  const move=()=>service.preparePublishing('M130',2,[{...drafts.find(d=>d.platform==='facebook')}],{
   destinationId:connected.id,scheduledAt:future,replace:{id:scheduledId,revision:0}
@@ -180,6 +185,11 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  assert.equal(changedJob.payload.targetId,page.id);
  assert.equal(changedJob.status,'ready');
  await service.checkSchedule(changedJob);
+ productionState='In progress'; // A newly linked task must hold the scheduled post.
+ await assert.rejects(()=>service.checkSchedule(changedJob),/Complete all production tasks/);
+ productionState='Done';
+ await service.checkSchedule(changedJob);
+ productionState=null;
  const manual=await destinationStore.saveDestinations('M130',routed.revision,[...marked.versions,{...connected,pageId:''}]);
  assert.equal(manual.versions.at(-1).plannedAt,future);
  assert.equal((await database.getPublishingJob(scheduledId)).status,'cancelled');
