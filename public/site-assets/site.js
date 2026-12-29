@@ -435,10 +435,10 @@
   viewer.className = 'jr-view';
   viewer.setAttribute('aria-labelledby','jr-title');
   viewer.setAttribute('aria-describedby','jr-caption');
-  viewer.innerHTML = `<div><span></span><button type="button" aria-label="${th?'ปิด':'Close'}">×</button></div>
-    <section><img alt=""><aside aria-live="polite"><h2 id="jr-title"></h2><p id="jr-caption"></p></aside></section>
+  viewer.innerHTML = `<button class="jr-close" type="button" aria-label="${th?'ปิด':'Close'}">×</button>
+    <section><img alt=""><aside aria-live="polite"><span></span><h2 id="jr-title"></h2><p id="jr-caption"></p>
     <div><button type="button" aria-label="${th?'ภาพก่อนหน้า':'Previous photo'}">←</button>
-    <button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div>`;
+    <button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div></aside></section>`;
   document.body.append(viewer);
   let heading = story.querySelector('h1').textContent, current = 0;
   const photos = [];
