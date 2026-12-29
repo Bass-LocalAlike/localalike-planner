@@ -5,7 +5,7 @@ import {callStudio} from '@/lib/studio/server';
 import {value,type Dataset} from '@/lib/studio/model';
 import {grantDataset} from '@/lib/projects/grant-studio';
 import {listCollaborators,projectGrant,saveCollaborators,type Change,type Grant} from '@/lib/projects/function-access-store';
-import {AUTHORITY_LABELS,CONTENT_EDIT_INCLUDES,DURATION_LABELS,FUNCTION_LABELS,OPERATIONAL,PRESETS,SENSITIVE,cleanAuthority,cleanDuration,clamp,effectiveExpiry,expired,normalizeExpiry,presetFor,type Duration} from '@/lib/projects/function-access';
+import {effectiveAuthority,authorityKeys,AUTHORITY_LABELS,CONTENT_EDIT_INCLUDES,DURATION_LABELS,FUNCTION_LABELS,OPERATIONAL,PRESETS,SENSITIVE,cleanAuthority,cleanDuration,clamp,effectiveExpiry,expired,normalizeExpiry,presetFor,type Duration} from '@/lib/projects/function-access';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const json=(v:unknown,status=200)=>Response.json(v,{status,headers});
 class Refused extends Error{constructor(message:string,readonly status=400){super(message);}}
@@ -35,12 +35,14 @@ const SOON=14*86400000;
  * what they can edit, see, and what stays restricted, plus how many records they reach.
  */
 function effective(data:Dataset,project:string,grant:Grant){
+ const rights=effectiveAuthority(grant.authority);
+ const allows=(k:keyof typeof rights)=>!grant.expired&&grant.levels.content==="edit"&&rights[k]&&(k!=="automatic"||rights.schedule);
  const scoped=grantDataset(data,{project,grant});
- const of=(l:string,list=OPERATIONAL)=>list.filter(f=>grant.levels[f]===l).map(f=>f==='content'&&l==='edit'?'Content, media and scheduling':FUNCTION_LABELS[f]);
+ const of=(l:string,list=OPERATIONAL)=>list.filter(f=>grant.levels[f]===l).map(f=>f==='content'&&l==='edit'?'Create and edit content':FUNCTION_LABELS[f]);
  return {
   preset:grant.preset,expired:grant.expired,expiresAt:grant.expiresAt,duration:grant.duration,
-  canEdit:of('edit'),canView:[...of('view'),...of('view',SENSITIVE)],restricted:[...of('hide'),...of('hide',SENSITIVE)],
-  authority:(Object.keys(AUTHORITY_LABELS) as (keyof typeof AUTHORITY_LABELS)[]).filter(k=>grant.authority[k]).map(k=>AUTHORITY_LABELS[k].label),
+  canEdit:of('edit'),canView:[...of('view'),...of('view',SENSITIVE)],restricted:[...of('hide'),...of('hide',SENSITIVE),...authorityKeys.filter(k=>!allows(k)).map(k=>AUTHORITY_LABELS[k].label),'Manage publishing connections','Change member permissions'],
+  authority:authorityKeys.filter(allows).map(k=>AUTHORITY_LABELS[k].label),
   counts:{content:scoped.tables.Planner?.rows.length||0,tasks:scoped.tables.Tracker?.rows.length||0},
  };
 }

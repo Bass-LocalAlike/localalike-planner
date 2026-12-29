@@ -90,7 +90,7 @@ const member=(e,role,data)=>sql.prepare('INSERT INTO members(email,role,permissi
  // Delegate publishing for this project only.
  r=await read(await manage.PUT(req('/api/project-access?project=PRJ901','PUT',{changes:[{email:'ext.editor@example.test',levels:model.PRESETS.content_publisher.levels,authority:{approve:true,publish:true},duration:'project',expectedRevision:null},{email:'new.person@example.test',levels:model.PRESETS.content_editor.levels,duration:'date',expiresAt:'2099-01-31'}]})));
  assert.equal(r.status,200,JSON.stringify(r.body));
- assert.equal(r.body.verified.find(v=>v.email==='ext.editor@example.test').access.authority.length,2,'saved access is read back');
+ assert.equal(r.body.verified.find(v=>v.email==='ext.editor@example.test').access.authority.length,8,'saved access is read back');
  assert.equal((await manage.PUT(req('/api/project-access?project=PRJ901','PUT',{changes:[{email:'ext.editor@example.test',levels:model.PRESETS.viewer.levels,expectedRevision:null}]}))).status,409,'conflicting edits are detected');
  const added=JSON.parse(sql.prepare('SELECT permissions_json AS p FROM members WHERE email=?').get('new.person@example.test').p);
  assert.deepEqual(added.__directProjects,['PRJ901']);assert.ok(Object.entries(added).every(([k,v])=>k.startsWith('__')||v==='none'||k==='overview'),'no company-wide access');

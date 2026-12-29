@@ -1617,3 +1617,7 @@ Open an item or section in the annual plan. Preview changes before saving the se
 ### Auto-post with no production tasks
 
 A verified empty task list permits auto-post approval and scheduling. Open production tasks, unavailable data and blocking approvals still stop posting. General readiness labels retain their old meaning. No migration. Previous Worker bc223df8-743e-404c-ab73-6dd7c37a8dc2. See tests/studio-publishing.cjs.
+
+### Project auto-post permissions
+
+See docs/PROJECT-FUNCTION-ACCESS.md. Verify project previews and compare ready job IDs, revisions and dates across release. Roll back by restoring only changed grants from access history with a revision check and returning to the previous web Worker version. Keep publishing history and jobs intact. No schema migration.

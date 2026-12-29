@@ -11,7 +11,7 @@ import {autoPublishFormats,autoPublishSettings,canAutoPublish,destinationUrl,dir
 import {creativeApproved,currentVersion,type CreativeState} from '@/lib/studio/creative-model';
 import type {PublishingAccount} from '@/lib/studio/publishing/model';
 
-type Snapshot = {versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number;finalApproval?:{by:string;at:string}|null};finalApprovals?:Record<string,{by:string;at:string}>};
+type Snapshot = {rights?:import('@/lib/projects/function-access').Authority;versions:Destination[];revision:number;writable:boolean;canApprove:boolean;creative:{state:CreativeState;revision:number;finalApproval?:{by:string;at:string}|null};finalApprovals?:Record<string,{by:string;at:string}>};
 const channels = ['Facebook','Instagram','TikTok','YouTube','LinkedIn','Other'];
 
 export function useDestinationDraft(content:string,enabled:boolean) {
@@ -140,13 +140,13 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
   {current&&<article className="destination-version" key={current.id}>
    <header className="destination-heading"><ChannelIcon channel={current.channel}/><div><h4>{label}</h4><p>{directDestination(current)?(approved?'Approved for publishing':'Needs approval'):current.liveUrl&&current.manualPosted!==false&&!dirty?'Posted manually':'Manual post'}</p></div></header>
    <div className="destination-settings">
-    {!projectOnly&&canAutoPublish(current.channel)&&<label>Posting mode<select disabled={routingLocked} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
+    {(!projectOnly||snapshot?.rights?.configure)&&canAutoPublish(current.channel)&&<label>Posting mode<select disabled={routingLocked} value={auto||configuringAuto?'auto':'manual'} onChange={event=>{
      if(event.target.value==='auto'){setAutoSetup(current.id);return;}
      setAutoSetup('');
      if(current.pageId)edit({pageId:'',autoVideo:false});
     }}><option value="manual">Manual</option><option value="auto">Auto-publish</option></select></label>}
     {(!auto&&!configuringAuto)&&<label>Account name or link<input value={current.account} maxLength={120} disabled={locked||auto} onChange={e=>edit({account:e.target.value})}/></label>}
-    {!projectOnly&&(auto||configuringAuto)&&<label>Connected account<select disabled={routingLocked} value={auto?current.pageId:''} onChange={event=>{
+    {(!projectOnly||snapshot?.rights?.configure)&&(auto||configuringAuto)&&<label>Connected account<select disabled={routingLocked} value={auto?current.pageId:''} onChange={event=>{
      const account=connectedAccounts.find(item=>item.pageId===event.target.value);
      if(!account)return;
      const assets=current.assets.filter(id=>snapshot?.creative.state.assets.some(asset=>asset.id===id&&Boolean(currentVersion(asset).mediaType)===videoFormat(current.format)));
@@ -165,7 +165,7 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
     <label>Format<select value={current.format} disabled={locked} onChange={e=>changeFormat(e.target.value)}><option value="">Choose format</option>{(auto?autoPublishFormats(current.channel):['Photo','Carousel','Video','Reel','Story','Other']).map(format=><option key={format}>{format}</option>)}</select></label>
    </div>
    <label className="content-field">Planned date & time · Bangkok
-    <DateInput type="datetime-local" disabled={locked||routingLocked||publishingInProgress||!!current.liveUrl} value={current.plannedAt?new Date(current.plannedAt+25200000).toISOString().slice(0,16):''} onChange={event=>edit({plannedAt:event.target.value?Date.parse(event.target.value+'+07:00'):undefined})}/>
+    <DateInput type="datetime-local" disabled={snapshot?.rights?.schedule===false||locked||routingLocked||publishingInProgress||!!current.liveUrl} value={current.plannedAt?new Date(current.plannedAt+25200000).toISOString().slice(0,16):''} onChange={event=>edit({plannedAt:event.target.value?Date.parse(event.target.value+'+07:00'):undefined})}/>
     <small>Save a plan before adding media. Auto-publishing requires approval and scheduling below.</small>
    </label>
    {schedule?.(current)}
@@ -177,14 +177,15 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
    <details className="destination-caption"><summary>Caption<ChevronDown/></summary><GrowingText label={'Caption for '+label} value={current.caption} maxLength={5000} readOnly={locked} onChange={caption=>edit({caption})}/></details>
 
    {current.mediaUrl&&destinationUrl(current.mediaUrl)&&<a href={current.mediaUrl} target="_blank" rel="noopener noreferrer">Open linked media</a>}
+   {projectOnly&&auto&&snapshot?.rights?.configure&&<label><input type="checkbox" disabled={locked||publishingInProgress} checked={!!current.rightsConfirmed} onChange={e=>edit({rightsConfirmed:e.target.checked})}/> I confirm usage rights for this media</label>}
    {savedCurrent?<CreativeReview projectOnly={projectOnly} key={current.id} content={content} destinationId={current.id} destinationLabel={label} video={isVideo} mp4Only={auto&&isVideo} selectedAssets={current.assets} onSelection={assets=>edit({assets})} selectionLocked={locked||publishingInProgress} canEdit={canEdit} onBusyChange={setAssetBusy} onUploaded={(ids,creative)=>{
     setSnapshot(prior=>prior?{...prior,creative}:prior);
     setVersions(list=>list.map(item=>item.id===current.id?{...item,assets:[...new Set([...item.assets,...ids])]}:item));
    }}/>:<Button type="button" disabled={locked} onClick={()=>void save()}>Save destination & enable uploads</Button>}
    {!projectOnly&&!auto&&!configuringAuto&&<div className="destination-manual"><p>Publish on this channel, then paste the live post link here.</p><label>Live post link<input type="url" value={current.liveUrl} disabled={locked} onChange={e=>edit({liveUrl:e.target.value})}/></label><Button type="button" disabled={locked||!current.liveUrl||(!dirty&&!!current.manualPosted)} onClick={()=>void save(undefined,true)}>{!dirty&&current.manualPosted?'Posted':'Mark Posted'}</Button></div>}
    {postLinkFields?.(current)}
-   {!projectOnly&&auto&&!approved&&!publishingInProgress&&<div className="destination-review">
-    {!accountAvailable?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!mediaReady?<p>{isVideo?'Select one video':current.format==='Photo'?'Select one image':'Select at least two images'} and approve the media above.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>A marketing head or administrator can approve this version.</p>}
+   {auto&&!approved&&!publishingInProgress&&<div className="destination-review">
+    {!accountAvailable?<p>Choose a connected account.</p>:dirty?<p>Save your edits before approving this version.</p>:!mediaReady?<p>{isVideo?'Select one video':current.format==='Photo'?'Select one image':'Select at least two images'} and approve the media above.</p>:snapshot?.canApprove?<Button type="button" variant="outline" disabled={locked} onClick={()=>void save(current.id)}>Approve version</Button>:<p>An authorized approver must review this version.</p>}
    </div>}
 
 

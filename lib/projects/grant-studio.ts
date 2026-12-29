@@ -149,6 +149,8 @@ export function checkGrantWrite(full: Dataset, ctx: ProjectGrantContext, body: {
     if (newRecordProject(full, "Planner", merged) !== ctx.project) throw new GrantRefusal("Content stays in your assigned project.");
   }
   if (body.sheet === "Planner") {
+    if(authority.schedule===false&&"Publish Date" in changes)throw new GrantRefusal("Scheduling is not assigned.");
+    if(authority.destinations===false&&["Caption","Platform","Final URL"].some(k=>k in changes))throw new GrantRefusal("Destination editing is not assigned.");
     if (!body.id) {
       const p = full.tables.Project, row = p?.rows.find((r) => r.id === ctx.project);
       changes["Preference ID"] = ctx.project;
