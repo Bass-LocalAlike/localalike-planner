@@ -4,7 +4,8 @@
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "localalike-planner-web",
   "account_id": "0bf56deb1ff5e3c69b08fcf0d83d6d2a",
-  "main": "../.open-next/worker.js",
+  // OpenNext's worker with the audit log beside it. "../.open-next/worker.js" here runs without the log.
+  "main": "web-worker.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // next-themes sends a function to the browser as text. Keeping names would add calls to a
