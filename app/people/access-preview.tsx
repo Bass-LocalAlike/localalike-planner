@@ -7,7 +7,7 @@ import {MENU_ITEMS,sidebarSections} from '../navigation/company-menu';
 import {PAGE_KEYS,PERMISSION_GROUPS,ROLE_LABELS,ROLE_PERMISSIONS,normalizeRole,permissionsFor,type PageKey,type PermissionMap} from '@/lib/page-permissions';
 import {LEVEL_LABEL,shownName,type Person} from '@/lib/people/model';
 import {PersonAvatar} from './person-avatar';
-import {pageVisible} from './page-visible';
+import {adminPageVisible,pageVisible} from './page-visible';
 import {useWords} from './words';
 
 type Preview={email:string;role:string|null;granted:boolean;owner:boolean;permissions:PermissionMap|null;scope:string[]|null;ownedProjects:string[];directProjects:string[];projects:{id:string;owner:boolean;restricted:boolean;kpis:boolean;budget:boolean}[]};
@@ -21,7 +21,7 @@ export default function AccessPreview({person,projects,onExit}:{person:Person;pr
  const t=useWords(),[preview,setPreview]=useState<Preview|null>(null),[error,setError]=useState('');
  useEffect(()=>{let live=true;void fetch('/api/people/insight?view=preview&email='+encodeURIComponent(person.email),{cache:'no-store'}).then(async response=>{const body=await response.json() as Preview&{error?:string};if(!response.ok)throw Error(body.error||'Preview unavailable.');if(live)setPreview(body);}).catch(reason=>{if(live)setError(reason instanceof Error?reason.message:'Preview unavailable.');});return()=>{live=false;};},[person.email]);
  const permissions=preview?.permissions||null;
- const sections=useMemo(()=>permissions?sidebarSections(MENU_ITEMS.filter(item=>pageVisible(permissions,item.page))):[],[permissions]);
+ const sections=useMemo(()=>permissions?sidebarSections(MENU_ITEMS.filter(item=>pageVisible(permissions,item.page)||adminPageVisible(preview?.role,item.page))):[],[permissions,preview?.role]);
  const pages=sections.reduce((sum,section)=>sum+section.blocks.reduce((n,block)=>n+block.items.length,0),0);
  const base=preview?.role?preview.role==='owner'?permissionsFor('owner'):ROLE_PERMISSIONS[normalizeRole(preview.role)]:null;
  const name=(id:string)=>projects.find(project=>project.id===id)?.name||id;

@@ -1,0 +1,27 @@
+/* Audit log. The toolbar and table are the People page's; only what differs is here. */
+.audit-date{display:inline-flex;align-items:center;gap:6px;min-width:0;color:var(--muted-foreground);font-size:13px;white-space:nowrap}
+.audit-date input{height:36px;font-size:13px}
+.audit-table{table-layout:fixed}
+.audit-table th:nth-child(1){width:132px}.audit-table th:nth-child(2){width:14%}.audit-table th:nth-child(3){width:11%}.audit-table th:nth-child(5){width:17%}.audit-table th:nth-child(6){width:15%}.audit-table th:nth-child(7){width:124px}
+.audit-table td{padding-block:8px;vertical-align:top}
+.audit-time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.audit-pair{display:grid;min-width:0}
+.audit-pair strong{font-weight:600}
+.audit-pair small{color:var(--muted-foreground);font-size:12px;overflow-wrap:anywhere}
+.audit-fields summary{cursor:pointer;list-style:none}
+.audit-fields summary::-webkit-details-marker{display:none}
+.audit-fields summary b{color:var(--primary);font-weight:500;white-space:nowrap}
+.audit-fields[open] summary b{display:none}
+.audit-result{display:inline-flex;align-items:center;justify-content:center;width:96px;height:24px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.audit-result.ok{background:var(--success-soft);color:var(--success)}
+.audit-result.refused{background:var(--warning-soft);color:var(--warning)}
+.audit-result.failed{background:var(--danger-soft);color:var(--danger)}
+@media(max-width:900px){
+ .audit-log .people-toolbar{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .audit-log .people-search{grid-column:1/-1;max-width:none}
+ .audit-log .people-toolbar select{width:100%}
+ .audit-date{display:grid;gap:4px}
+ .audit-log .people-toolbar>select:last-of-type{grid-column:1/-1}
+ .audit-log .people-toolbar>.people-link{justify-self:start}
+ .audit-log .audit-table td[data-label]{min-width:0;padding-left:0}
+}

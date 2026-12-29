@@ -9,7 +9,11 @@ const STUDIO:PageKey[]=["marketing.content_studio","marketing.tasks","marketing.
 const PRICING:PageKey[]=['pricing.products','pricing.costs','pricing.prices','pricing.quotes','pricing.projects','pricing.profit','pricing.approve','pricing.settings'];
 /** People & Access holds the directory and the access list, so any one of its three rights opens it. */
 const PEOPLE:PageKey[]=["marketing.team","people.directory","settings.roles"];
+/** For site Admins (Owner and Admin) alone. No page right opens these, so they are never a page someone can be given. */
+export const ADMIN_PAGES:readonly string[]=['Audit Log'];
+export const adminPageVisible=(role:string|null|undefined,page:string)=>(role==='owner'||role==='admin')&&ADMIN_PAGES.includes(page);
 export function pageVisible(permissions:Partial<PermissionMap>|null|undefined,page:string){
+ if(ADMIN_PAGES.includes(page))return false;
  if(page==="Tour Programs")return (['marketing.website','operations.bookings','project.operation','sales.itinerary','sales.pipeline','finance.invoices','finance.budgets'] as PageKey[]).some(key=>canView(permissions,key));
  if(page==="My Team Tasks" &&permissions&&"__personalOnly" in permissions && !("__salesProgramTeam" in permissions && permissions.__salesProgramTeam===true))return false;
  /** Links & QR and Ideas are personal tools: every staff account with any page right may use them. */
