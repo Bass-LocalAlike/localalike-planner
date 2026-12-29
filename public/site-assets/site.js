@@ -433,10 +433,12 @@
   const th = document.documentElement.lang.startsWith('th');
   const viewer = document.createElement('dialog');
   viewer.className = 'jr-view';
-  viewer.setAttribute('aria-labelledby','jr-caption');
+  viewer.setAttribute('aria-labelledby','jr-title');
+  viewer.setAttribute('aria-describedby','jr-caption');
   viewer.innerHTML = `<div><span></span><button type="button" aria-label="${th?'ปิด':'Close'}">×</button></div>
-    <img alt=""><div><button type="button" aria-label="${th?'ภาพก่อนหน้า':'Previous photo'}">←</button>
-    <p id="jr-caption" aria-live="polite"></p><button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div>`;
+    <section><img alt=""><aside aria-live="polite"><h2 id="jr-title"></h2><p id="jr-caption"></p></aside></section>
+    <div><button type="button" aria-label="${th?'ภาพก่อนหน้า':'Previous photo'}">←</button>
+    <button type="button" aria-label="${th?'ภาพถัดไป':'Next photo'}">→</button></div>`;
   document.body.append(viewer);
   let heading = story.querySelector('h1').textContent, current = 0;
   const photos = [];
@@ -446,8 +448,9 @@
     const figure = node.closest('figure');
     const after = figure?.nextElementSibling;
     const context = after?.matches('[id^="chapter-"]') ? after.textContent : heading;
-    const caption = figure?.querySelector('figcaption')?.textContent || node.alt.trim() || context;
-    const index = photos.push({node,caption}) - 1;
+    const title = node.dataset.photoTitle || context;
+    const caption = node.dataset.description || figure?.querySelector('figcaption')?.textContent || node.alt.trim() || context;
+    const index = photos.push({node,title,caption}) - 1;
     node.tabIndex = 0;
     node.setAttribute('role','button');
     node.setAttribute('aria-label',(th?'ขยายภาพ ':'Enlarge photo ') + caption);
@@ -456,9 +459,10 @@
   });
   function show(index) {
     current = (index + photos.length) % photos.length;
-    const {node,caption} = photos[current], img = viewer.querySelector('img');
+    const {node,title,caption} = photos[current], img = viewer.querySelector('img');
     img.src = node.src;
     img.alt = node.alt;
+    viewer.querySelector('h2').textContent = title;
     viewer.querySelector('p').textContent = caption;
     viewer.querySelector('span').textContent = (current+1)+' / '+photos.length;
   }
