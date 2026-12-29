@@ -2,7 +2,7 @@ import {runsOn} from "./group-price";
 import {contractPrice,retailRate,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";
-export type Variant = { label: string; bands: string[]; prices: number[]; retailSatang?:number[]; /** The Products & Pricing variant that holds this service's costs. Never sent to the website. */ pricingId?:string };
+export type Variant = { staffConfirmation?: boolean; label: string; bands: string[]; prices: number[]; retailSatang?:number[]; /** The Products & Pricing variant that holds this service's costs. Never sent to the website. */ pricingId?:string };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"
@@ -50,6 +50,7 @@ export function retail(p: Program & {classification?:string}): Trip {
   const method=p.classification==="private"||p.classification==="join"||p.bookingMethod==="enquiry"?"enquiry":p.bookingMethod==="instant"&&p.classification==="standard"?"instant":"confirm";
   const variants = p.variants.map((v) => ({
     label: v.label,
+    ...(v.staffConfirmation ? {staffConfirmation:true} : {}),
     bands: v.bands,
     prices: v.prices.map((net,j)=>v.retailSatang?.[j] ? v.retailSatang[j]/100 : retailRate(net)),
   }));

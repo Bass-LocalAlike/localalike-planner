@@ -51,7 +51,7 @@ export function applyServices(saved: Variant[], raw: unknown): ServiceChange {
       old.bands.forEach((band, j) => { if (!seen.has(j)) drops.push({ service: old.label, band }); });
     }
     if (s.pricingId && !/^[\w.:-]{1,80}$/.test(s.pricingId)) throw Error(`${name}: choose the costing again`);
-    return { label, bands: rows.map((b) => b.band), prices: rows.map((b) => (held ? 0 : b.net)), ...(held ? {} : { retailSatang: rows.map((b) => b.retail) }), ...(s.pricingId ? { pricingId: s.pricingId } : {}) };
+    return { ...(old?.staffConfirmation ? {staffConfirmation:true} : {}), label, bands: rows.map((b) => b.band), prices: rows.map((b) => (held ? 0 : b.net)), ...(held ? {} : { retailSatang: rows.map((b) => b.retail) }), ...(s.pricingId ? { pricingId: s.pricingId } : {}) };
   });
   saved.forEach((v, i) => { if (!input.some((s) => s.was === i)) v.bands.forEach((band) => drops.push({ service: v.label, band })); });
   return { variants, moves, drops };
