@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {WebsiteSource} from '@/app/website/source';
 import { showProjectResult, type ProjectResult } from "./project-notice";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,9 +21,10 @@ import type { TravellerForm } from "@/lib/website/travellers";
 import { EXTRAS } from "@/lib/website/extras";
 import { ownerName } from "@/lib/website/journey-model";
 
-const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review" };
+const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment", paid: "Paid", failed: "Payment failed", expired: "Checkout expired", review: "Paid, needs review", contract: "Partner pays later" };
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
-const FILTERS: { key: "open" | "paid" | "all"; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "all", label: "All" }];
+type Filter = "open" | "paid" | "partner" | "all";
+const FILTERS: { key: Filter; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "partner", label: "Partner API" }, { key: "all", label: "All" }];
 const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
 /** 2027-01-20 becomes 20 Jan 2027; anything else is shown as it is. */
 export const shortDate = (value?: string) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : value || "";
@@ -49,11 +51,11 @@ function Travellers({ order }: { order: string }) {
 
 /** How Stripe took the money for one booking. Read from Stripe when the booking is opened. */
 function Payment({ order }: { order: string }) {
-  const [state, setState] = useState<{ data?: PaymentDetail; test?: boolean; error?: string }>({});
+  const [state, setState] = useState<{ data?: PaymentDetail; test?: boolean; money?: boolean; error?: string }>({});
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/website/payments?view=payment&order=" + encodeURIComponent(order), { cache: "no-store", signal: controller.signal })
-      .then(async (response) => { const reply = await response.json() as { payment?: PaymentDetail; test?: boolean; error?: string }; if (!response.ok || !reply.payment) throw new Error(reply.error || "Try again."); setState({ data: reply.payment, test: reply.test }); })
+      .then(async (response) => { const reply = await response.json() as { payment?: PaymentDetail; money?: boolean; test?: boolean; error?: string }; if (!response.ok || !reply.payment) throw new Error(reply.error || "Try again."); setState({ data: reply.payment, test: reply.test, money: reply.money !== false }); })
       .catch((problem) => { if (!controller.signal.aborted) setState({ error: problem instanceof Error ? problem.message : "Try again." }); });
     return () => controller.abort();
   }, [order]);
@@ -61,8 +63,8 @@ function Payment({ order }: { order: string }) {
   return <section className="wm-travellers"><h3>Payment details{state.test ? " (test mode)" : ""}</h3>
     {error ? <p className="wm-hint" role="alert">Payment details could not be read from Stripe: {error}</p> : !data ? <p className="wm-hint">Reading Stripe…</p> : <dl className="wm-facts">
       <div><dt>Paid with</dt><dd>{data.method || "-"}</dd></div><div><dt>Paid on</dt><dd>{when(data.paid) || "-"}</dd></div>
-      <div><dt>Customer paid</dt><dd>{cash(data.amount)}</dd></div><div><dt>Stripe fee</dt><dd>{data.fee ? cash(data.fee) : "-"}</dd></div>
-      <div><dt>Company receives</dt><dd>{data.net ? cash(data.net) : "-"}</dd></div><div><dt>In balance from</dt><dd>{data.available ? when(data.available).split(",")[0] : "-"}</dd></div>
+      <div><dt>Customer paid</dt><dd>{cash(data.amount)}</dd></div>{/* Stripe's fee and what reaches the company's balance are for Finance and Admins. */}{state.money && <><div><dt>Stripe fee</dt><dd>{data.fee ? cash(data.fee) : "-"}</dd></div>
+      <div><dt>Company receives</dt><dd>{data.net ? cash(data.net) : "-"}</dd></div><div><dt>In balance from</dt><dd>{data.available ? when(data.available).split(",")[0] : "-"}</dd></div></>}
       {data.refunded > 0 && <div><dt>Refunded</dt><dd>{cash(data.refunded)}</dd></div>}
       {data.receipt && <div><dt>Receipt</dt><dd><a href={data.receipt} target="_blank" rel="noreferrer">Open Stripe receipt</a></dd></div>}
     </dl>}
@@ -70,7 +72,7 @@ function Payment({ order }: { order: string }) {
 }
 
 /** Bookings made on the public website. Payment state comes from Stripe and is read-only here. */
-type Order=RawOrder & {booking?:string}
+type Order=RawOrder & {booking?:string;partner?:{name:string;reference:string;kind:"direct"|"contract";cancelRequested:boolean}}
 type ListReply={orders:Order[];total:number;canLink?:boolean;canEdit?:boolean;payments?:PaymentStatus}
 /** popupOnly: the Sales Bookings tab lists bookings by flow; this opens the one booking asked for (order) over it. */
 export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=false,onClose}:{sales?:boolean;onPayments?:()=>void;order?:string;popupOnly?:boolean;onClose?:()=>void}) {
@@ -85,7 +87,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
     }catch(e){toast.error(e instanceof Error?e.message:"Reload and try again.")}
     finally{setSaving(false)}
   }
-  const [filter, setFilter] = useState<"open" | "paid" | "all">(sales?"all":"open"), q = useSettled(search.trim());
+  const [filter, setFilter] = useState<Filter>(sales?"all":"open"), q = useSettled(search.trim());
   const filters = new URLSearchParams({ filter, q }).toString(), [page, setPage] = useFilteredPage(filters);
   const { body, error, loading, reload } = useServerPage<ListReply>("/api/website/orders?" + filters + "&page=" + page, "Bookings could not be loaded.");
   const orders = body?.orders || [], canEdit = !!body?.canEdit, canLink = !!body?.canLink, setup = body?.payments || null;
@@ -106,8 +108,8 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
   // The open booking stays open when the list moves on. Payment news for the same revision shows at once.
   const fresh = orders.find((order) => order.id === picked?.id), current = fresh && fresh.revision === picked?.revision ? fresh : picked;
   const dirty = !!current && (handling !== current.handling || note !== current.staffNote);
-  function closeBooking() { if (!dirty || window.confirm("Discard the changes you have not saved?")) { setPicked(null); if (new URLSearchParams(location.search).has("order")) history.replaceState(history.state, "", location.pathname); onClose?.(); } }
-  function open(order: Order) { if (dirty && (order.id === picked?.id || !window.confirm("Discard the changes you have not saved?"))) return; show(order); }
+  async function closeBooking() { if (!dirty || await askConfirm("Discard the changes you have not saved?", "Discard changes", true)) { setPicked(null); if (new URLSearchParams(location.search).has("order")) history.replaceState(history.state, "", location.pathname); onClose?.(); } }
+  async function open(order: Order) { if (dirty && (order.id === picked?.id || !await askConfirm("Discard the changes you have not saved?", "Discard changes", true))) return; show(order); }
 
   async function save() {
     if (!current || saving) return;
@@ -133,7 +135,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
         <input type="search" aria-label="Search orders" className="rounded-lg border p-2" placeholder="Order, trip, date or customer" value={search} onChange={e=>query(e.target.value)}/>
         <div className="wm-filters">{FILTERS.map((item) => <button key={item.key} className={filter === item.key ? "active" : ""} aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}<Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className={loading ? "spin" : ""}/> Reload</Button></div>
         {error && <p className="wm-notice" role="alert">{error}</p>}{orders.map((order) => <button key={order.id} className={`wm-row ${picked?.id === order.id ? "active" : ""}`} onClick={() => open(order)}><strong>{order.customerName || "Name not given yet"}</strong><small>{order.tripTitle}</small><small>{shortDate(order.travelDate) || order.optionLabel} · {money(order)} <Badge variant={order.payment === "paid" ? "default" : "secondary"}>{PAYMENT_LABEL[order.payment]}</Badge></small></button>)}
-        {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No paid bookings are waiting for follow-up." : "No bookings here yet."}</p>}
+        {!orders.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching bookings." : filter === "open" ? "No bookings are waiting for follow-up." : "No bookings here yet."}</p>}
         <ListPager pager={pager} label="bookings" onChange={() => listTop.current?.scrollTo({ top: 0 })}/>
       </aside>}
       {/* A booking opens over the list, which stays where it was. */}
@@ -142,16 +144,19 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
           <header className="wm-editor-head"><div><DialogTitle asChild><h2>{current.customerName || "Name not given yet"}</h2></DialogTitle><small>{current.id} · booked {when(current.createdAt)}</small></div>
             {canEdit && <div className="wm-bar-actions"><Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : "Save"}</Button></div>}</header>
           {current.payment === "review" && <p className="wm-notice">Stripe reported a payment that does not match this booking's amount. Check it in the Stripe dashboard before confirming the trip.</p>}
-          {current.booking?<span className="la-web-source">Taken by {ownerName(current.booking)}</span>:canLink&&current.payment==="paid"&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Take it</Button>}
+          {current.partner?.cancelRequested && current.handling !== "cancelled" && <p className="wm-notice">{current.partner.name} asked to cancel this booking. Decide with the partner, then set Follow-up to Cancelled if it is off. No refund is made automatically.</p>}
+          {current.payment === "contract" && <p className="wm-notice">{current.partner?.name || "The partner"} pays for this booking later under its contract. No money has been received for it.</p>}
+          {current.booking?<span className="la-web-source">Taken by {ownerName(current.booking)}</span>:canLink&&["paid","contract"].includes(current.payment)&&current.handling!=="cancelled"&&<Button disabled={saving||dirty} onClick={()=>void accept(current.id)}>Take it</Button>}
           <dl className="wm-facts">
-            <div><dt>Source</dt><dd><WebsiteSource label="Website · Order"/></dd></div><div><dt>Trip</dt><dd>{["corporate","private"].includes(current.tripSlug)?current.tripTitle:<a href={`/site/trips/p/${current.tripSlug}` } target="_blank" rel="noreferrer">{current.tripTitle}</a>}</dd></div>
+            <div><dt>Source</dt><dd><WebsiteSource label={current.partner ? `Partner API · ${current.partner.name}` : "Website · Order"}/></dd></div>{current.partner?.reference && <div><dt>Partner reference</dt><dd>{current.partner.reference}</dd></div>}<div><dt>Trip</dt><dd>{["corporate","private"].includes(current.tripSlug)?current.tripTitle:<a href={`/site/trips/p/${current.tripSlug}` } target="_blank" rel="noreferrer">{current.tripTitle}</a>}</dd></div>
             <div><dt>Option</dt><dd>{current.optionLabel || "-"}</dd></div>
             <div><dt>Travel date</dt><dd>{shortDate(current.travelDate) || "-"}</dd></div>
             <div><dt>Guests</dt><dd>{current.quantity}</dd></div>
             <div><dt>Amount</dt><dd>{money(current)}</dd></div>
             <div><dt>Payment</dt><dd>{PAYMENT_LABEL[current.payment]}{current.paidAt ? ` · ${when(current.paidAt)}` : ""}</dd></div>
-            <div><dt>Email</dt><dd><a href={`mailto:${current.customerEmail}`}>{current.customerEmail}</a></dd></div>
-            <div><dt>Phone</dt><dd><a href={`tel:${current.customerPhone.replace(/[^+\d]/g, "")}`}>{current.customerPhone}</a></dd></div>
+            <div><dt>Email</dt><dd>{current.customerEmail ? <a href={`mailto:${current.customerEmail}`}>{current.customerEmail}</a> : "-"}</dd></div>
+            <div><dt>Phone</dt><dd>{current.customerPhone ? <a href={`tel:${current.customerPhone.replace(/[^+\d]/g, "")}`}>{current.customerPhone}</a> : "-"}</dd></div>
+            {!!current.children?.length && <div className="wide"><dt>Children</dt><dd>{current.children.map((child, index) => <span key={index}>{index ? "; " : ""}{child.type}: age {child.age}, born {shortDate(child.born)}</span>)}</dd></div>}
             {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
             {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
           </dl>

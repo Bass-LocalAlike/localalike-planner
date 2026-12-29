@@ -1,4 +1,7 @@
 "use client";
+import { askConfirm, tell } from "@/components/ui/ask";
+import {DateInput} from '@/components/ui/date-input';
+import { ProgrammeList, type Actions } from "./programme-list";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -6,6 +9,8 @@ import { Copy, Users, ExternalLink, Plus } from "lucide-react";
 type Grant = {
   email: string;
   name: string | null;
+  organization: string | null;
+  teammates: number;
   expires: string;
   audience: string;
   pending: number;
@@ -41,7 +46,7 @@ function Fields({ today, g }: { today: string; g?: Grant }) {
       </label>
       <label>
         Access until
-        <input
+        <DateInput
           type="date"
           name="expires"
           min={today}
@@ -67,18 +72,21 @@ export function Directory({
   today,
   manage,
   verify,
-}: {
+  catalogue,
+  saveProgramme,
+}: Actions & {
   grants: Grant[];
   today: string;
   manage: Action;
   verify: Action;
 }) {
+  const [opened, open] = useState<string[]>([]);
   const [query, search] = useState(""),
     [filter, choose] = useState("All accounts"),
     [copy, setCopy] = useState("Copy link");
   const rows = grants.filter(
     (g) =>
-      [g.name, g.email, g.audience]
+      [g.organization, g.name, g.email, g.audience]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
@@ -89,8 +97,9 @@ export function Directory({
       <header className="flex flex-wrap items-center gap-3">
         <Users size={19} />
         <h2 className="mr-auto font-semibold">
-          Reseller access · {grants.filter((g) => g.expires >= today).length} of{" "}
-          {grants.length} current
+          Partner organizations ·{" "}
+          {grants.filter((g) => g.expires >= today).length} of {grants.length}{" "}
+          current
         </h2>
         <a
           className="inline-flex items-center gap-1 text-primary"
@@ -98,7 +107,7 @@ export function Directory({
           target="_blank"
           rel="noreferrer"
         >
-          Rates portal <ExternalLink size={14} />
+          Partner Studio <ExternalLink size={14} />
         </a>
         <Button
           variant="outline"
@@ -143,9 +152,7 @@ export function Directory({
               search(email);
               choose("All accounts");
               e.currentTarget.closest("details")!.open = false;
-              window.alert(
-                "Account already listed. Use Manage to update access.",
-              );
+              void tell("Account already listed. Use Manage to update access.");
             }
           }}
         >
@@ -181,13 +188,34 @@ export function Directory({
               : "Add a reseller to give them access to net rates."}
           </p>
         )}
-        {rows.map((g) => (
-          <article key={g.email} className="partner-entry">
+        {grants.map((g) => (
+          <article
+            style={rows.includes(g) ? undefined : { display: "none" }}
+            key={g.email}
+            className="partner-entry"
+          >
             <div>
-              <strong>{g.name || g.email}</strong>
+              <strong>{g.organization || g.name || g.email}</strong>
+              <small>Main admin · {g.email}</small>
+              {g.expires >= today && !g.name && (
+                <small>
+                  Rates only · Confirm a business name under Manage to enable
+                  booking.
+                </small>
+              )}
+              {g.expires >= today && (
+                <a
+                  className="block underline"
+                  href={
+                    "/programs/partners?view=rates&org=" +
+                    encodeURIComponent(g.email)
+                  }
+                >
+                  Rate agreement →
+                </a>
+              )}
               <small>
-                {g.name ? g.email + " · " : ""}
-                {g.audience}
+                {g.audience} · Team of {1 + g.teammates}
               </small>
             </div>
             <div>
@@ -214,9 +242,26 @@ export function Directory({
             ) : (
               <small>No pending bookings listed</small>
             )}
-            <details>
+            <details
+              onToggle={(e) => {
+                if (e.currentTarget.open && !opened.includes(g.email))
+                  open((ids) => [...ids, g.email]);
+              }}
+            >
               <summary className="cursor-pointer font-medium">Manage</summary>
               <div className="partner-edit">
+                {opened.includes(g.email) &&
+                  (g.expires >= today ? (
+                    <ProgrammeList
+                      email={g.email}
+                      catalogue={catalogue}
+                      saveProgramme={saveProgramme}
+                    />
+                  ) : (
+                    <p className="w-full">
+                      Renew access to edit program sales.
+                    </p>
+                  ))}
                 <form action={manage} className="partner-fields">
                   <Fields today={today} g={g} />
                 </form>
@@ -224,27 +269,35 @@ export function Directory({
                   <form action={verify} className="partner-fields">
                     <input type="hidden" name="email" value={g.email} />
                     <label>
-                      Guest-facing hotel name
+                      Approved guest-facing business name
                       <input
                         name="name"
                         required
                         maxLength={90}
                         pattern=".*\S.*"
-                        defaultValue={g.name || ""}
+                        defaultValue={g.name || g.organization || ""}
                       />
                     </label>
-                    <Submit label="Save name" />
+                    <Submit
+                      label={
+                        g.name ? "Save name" : "Confirm name and enable booking"
+                      }
+                    />
                   </form>
                 )}
                 <form
                   action={manage}
-                  onSubmit={(e) => {
-                    if (
-                      !window.confirm(
-                        "Revoke net rate access for " + g.email + "?",
-                      )
-                    )
-                      e.preventDefault();
+                  onSubmit={async (e) => {
+                    const form = e.currentTarget;
+                    if (form.dataset.agreed) {
+                      delete form.dataset.agreed;
+                      return;
+                    }
+                    e.preventDefault();
+                    if (await askConfirm("Revoke net rate access for " + g.email + "?", "Revoke access", true)) {
+                      form.dataset.agreed = "1";
+                      form.requestSubmit();
+                    }
                   }}
                 >
                   <input type="hidden" name="email" value={g.email} />

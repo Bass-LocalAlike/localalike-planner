@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {RefreshCw,QrCode,Download,Copy,Plus,GripVertical,Trash2,Eye,Star,ShieldCheck,TriangleAlert,Smartphone,Monitor,X} from 'lucide-react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -7,7 +8,9 @@ import {drawQr,qrSvg,QR_DEFAULT,QR_LOGO_PATH} from '@/lib/links/qr';
 import type {Question,Template} from '@/lib/surveys/model';
 import './surveys.css';
 
-type Caps={view:boolean;marketing:boolean;editMarketing:boolean;operations:boolean;editOperations:boolean;sales:boolean;owner:boolean};
+type Caps={view:boolean;marketing:boolean;editMarketing:boolean;operations:boolean;editOperations:boolean;sales:boolean;editSales?:boolean;owner:boolean};
+// The same rule as the server (lib/surveys/access.ts canEditCase): Marketing editors any case, Operations and Sales editors their own departments.
+const mayEditCase=(can:Caps,department:string)=>can.editMarketing||can.editOperations&&['operations','projects'].includes(department)||!!can.editSales&&['sales','local-aroi','local-alot'].includes(department);
 type Metrics={responses:number;partial:number;identified:number;anonymous:number;overall:{n:number;average:number|null;csat:number|null};nps:{n:number;score:number|null;promoters:number;passives:number;detractors:number};categories:{id:string;n:number;average:number|null;na:number}[];community:{id:string;n:number;average:number|null}[];small:boolean};
 type Case={id:string;responseId:string;category:string;priority:string;department:string;reason:string;status:string;owner:string;due:string;contactOk:boolean;requestId:string;resolution:string;history:{at:string;actor:string;action:string;note?:string}[];revision:number;createdAt:string;tripTitle?:string;startDate?:string};
 type Review={id:string;tripTitle:string;tripSlug:string;community:string;text:string;displayName:string;name:string;location:string;rating:number|null;showRating:boolean;media:{id:string;kind:string;type:string}[];approvedMedia:string[];status:string;versionHash:string;approvedHash:string;approvedBy:string;approvedAt:string;publishedAt:string;featured:boolean;placements:string[];revision:number;createdAt:string;consents:{type:string;wordingVersion:string;grantedAt:string;withdrawnAt:string}[]};
@@ -123,7 +126,7 @@ function AddDeparture({onClose,onSaved}:{onClose:()=>void;onSaved:(d:Departure)=
  return <RecordPopup onClose={onClose} className="si-popup"><RecordPopupHeader><DialogTitle>Add departure survey</DialogTitle><DialogDescription>For private, corporate or event groups without a website booking.</DialogDescription></RecordPopupHeader>
   <form className="si-form" onSubmit={async e=>{e.preventDefault();try{const r=await post<{departure:Departure}>({action:'create-departure',...f,tripSlug:f.tripSlug||slug(f.tripTitle)});onSaved(r.departure);}catch(x){setErr(x instanceof Error?x.message:'Could not save.');}}}>
    <label><span>Trip or group name</span><input className="si-input" required value={f.tripTitle} onChange={e=>setF({...f,tripTitle:e.target.value})}/></label>
-   <div className="si-two"><label><span>First day</span><input className="si-input" type="date" required value={f.startDate} onChange={e=>setF({...f,startDate:e.target.value})}/></label><label><span>Last day</span><input className="si-input" type="date" value={f.endDate} onChange={e=>setF({...f,endDate:e.target.value})}/></label></div>
+   <div className="si-two"><label><span>First day</span><DateInput className="si-input" type="date" required value={f.startDate} onChange={e=>setF({...f,startDate:e.target.value})}/></label><label><span>Last day</span><DateInput className="si-input" type="date" value={f.endDate} onChange={e=>setF({...f,endDate:e.target.value})}/></label></div>
    <label><span>Community</span><input className="si-input" value={f.community} onChange={e=>setF({...f,community:e.target.value})}/></label>
    <label><span>Type</span><select className="si-input" value={f.kind} onChange={e=>setF({...f,kind:e.target.value})}><option value="join-tour">Join tour</option><option value="private-tour">Private tour</option><option value="corporate-csr">Corporate & CSR</option><option value="community">Community experience</option><option value="event">Event & exhibition</option></select></label>
    {err&&<p className="si-error" role="alert">{err}</p>}
@@ -134,8 +137,8 @@ function AddDeparture({onClose,onSaved}:{onClose:()=>void;onSaved:(d:Departure)=
 function useFilters(){const [f,setF]=useState({from:'',to:'',template:'',language:'',source:'',by:'trip'});const qs=Object.entries(f).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');return {f,setF,qs};}
 function Filters({f,setF,templates,groupBy}:{f:ReturnType<typeof useFilters>['f'];setF:(v:ReturnType<typeof useFilters>['f'])=>void;templates?:Tpl[];groupBy?:boolean}){
  return <div className="si-filters">
-  <label><span>From</span><input className="si-input" type="date" value={f.from} onChange={e=>setF({...f,from:e.target.value})}/></label>
-  <label><span>To</span><input className="si-input" type="date" value={f.to} onChange={e=>setF({...f,to:e.target.value})}/></label>
+  <label><span>From</span><DateInput className="si-input" type="date" value={f.from} onChange={e=>setF({...f,from:e.target.value})}/></label>
+  <label><span>To</span><DateInput className="si-input" type="date" value={f.to} onChange={e=>setF({...f,to:e.target.value})}/></label>
   {templates&&<label><span>Template</span><select className="si-input" value={f.template} onChange={e=>setF({...f,template:e.target.value})}><option value="">All templates</option>{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
   <label><span>Language</span><select className="si-input" value={f.language} onChange={e=>setF({...f,language:e.target.value})}><option value="">All</option><option value="en">English</option><option value="th">Thai</option></select></label>
   <label><span>Source</span><select className="si-input" value={f.source} onChange={e=>setF({...f,source:e.target.value})}><option value="">All</option><option value="personal">Personal link</option><option value="group">Group QR / link</option></select></label>
@@ -186,25 +189,25 @@ function CasesTab({can,toast}:{can:Caps;toast:(s:string)=>void}){
    <span className={'si-pill is-'+c.priority}>{c.priority}</span>
    <div className="si-item-main"><strong>{c.reason}</strong><span>{c.tripTitle} · {day(c.startDate||'')}</span><small>{deptLabel(c.department)}{c.owner?' · '+c.owner:''}{c.due?' · due '+day(c.due):''}{c.requestId?' · '+c.requestId:''}</small></div>
    <span className="si-pill">{CASE_LABEL[c.status]}</span></button></li>)}</ul>
-  {open&&<CaseDialog c={open} onClose={()=>setOpen(null)} onSaved={async(msg)=>{toast(msg);setOpen(null);await load();}}/>}
+  {open&&<CaseDialog can={can} c={open} onClose={()=>setOpen(null)} onSaved={async(msg)=>{toast(msg);setOpen(null);await load();}}/>}
   {routing&&data&&<RoutingDialog routing={data.routing} meta={data.meta} onClose={()=>setRouting(false)} onSaved={async()=>{toast('Routing saved');setRouting(false);await load();}}/>}
  </section>;
 }
-function CaseDialog({c,onClose,onSaved}:{c:Case;onClose:()=>void;onSaved:(m:string)=>void}){
+function CaseDialog({c,can,onClose,onSaved}:{c:Case;can:Caps;onClose:()=>void;onSaved:(m:string)=>void}){const mayEdit=mayEditCase(can,c.department);
  const [f,setF]=useState({status:c.status,owner:c.owner,due:c.due,priority:c.priority,department:c.department,resolution:c.resolution,note:''}),[err,setErr]=useState(''),[contact,setContact]=useState<Record<string,string>|null>(null);
  const save=async()=>{try{await post({action:'update-case',change:{id:c.id,expectedRevision:c.revision,...f,status:f.status!==c.status?f.status:undefined,department:f.department!==c.department?f.department:undefined}});onSaved('Case saved');}catch(e){setErr(e instanceof Error?e.message:'Could not save.');}};
  return <RecordPopup onClose={onClose} className="si-popup"><RecordPopupHeader><DialogTitle>{c.reason}</DialogTitle><DialogDescription>{c.tripTitle} · {day(c.startDate||'')} · from response {c.responseId}</DialogDescription></RecordPopupHeader>
   <div className="si-form">
    <div className="si-two"><label><span>Status</span><select className="si-input" value={f.status} onChange={e=>setF({...f,status:e.target.value})}>{Object.entries(CASE_LABEL).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label><label><span>Priority</span><select className="si-input" value={f.priority} onChange={e=>setF({...f,priority:e.target.value})}><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option></select></label></div>
-   <div className="si-two"><label><span>Owner (email)</span><input className="si-input" type="email" value={f.owner} onChange={e=>setF({...f,owner:e.target.value})}/></label><label><span>Deadline</span><input className="si-input" type="date" value={f.due} onChange={e=>setF({...f,due:e.target.value})}/></label></div>
+   <div className="si-two"><label><span>Owner (email)</span><input className="si-input" type="email" value={f.owner} onChange={e=>setF({...f,owner:e.target.value})}/></label><label><span>Deadline</span><DateInput className="si-input" type="date" value={f.due} onChange={e=>setF({...f,due:e.target.value})}/></label></div>
    <label><span>Department</span><select className="si-input" value={f.department} onChange={e=>setF({...f,department:e.target.value})}>{DEPT.map(d=><option key={d} value={d}>{deptLabel(d)}</option>)}</select></label>
    <label><span>Resolution summary</span><textarea className="si-input" rows={3} value={f.resolution} onChange={e=>setF({...f,resolution:e.target.value})}/></label>
    <label><span>Add note</span><textarea className="si-input" rows={2} value={f.note} onChange={e=>setF({...f,note:e.target.value})}/></label>
    <div className="si-contact">{c.contactOk?(contact?<p>{[contact.name,contact.email,contact.phone,contact.preferred&&'prefers '+contact.preferred].filter(Boolean).join(' · ')}</p>:<button type="button" className="si-btn" onClick={async()=>{try{setContact((await call<{contact:Record<string,string>}>('/api/surveys?view=case-contact&id='+c.id)).contact||{});}catch(e){setErr(e instanceof Error?e.message:'');}}}>Show contact details</button>):<p className="si-muted"><ShieldCheck size={14}/> The customer did not ask to be contacted. Do not contact them about this feedback.</p>}</div>
-   {!c.requestId&&<button type="button" className="si-btn" onClick={async()=>{try{const r=await post<{case:Case}>({action:'case-request',id:c.id});onSaved('Request '+r.case.requestId+' sent to '+deptLabel(c.department));}catch(e){setErr(e instanceof Error?e.message:'Could not create the request.');}}}>Send request to {deptLabel(c.department)}</button>}
+   {mayEdit&&!c.requestId&&<button type="button" className="si-btn" onClick={async()=>{try{const r=await post<{case:Case}>({action:'case-request',id:c.id});onSaved('Request '+r.case.requestId+' sent to '+deptLabel(c.department));}catch(e){setErr(e instanceof Error?e.message:'Could not create the request.');}}}>Send request to {deptLabel(c.department)}</button>}
    <ol className="si-history">{c.history.slice().reverse().map((h,i)=><li key={i}><strong>{h.action}</strong><span>{h.actor} · {day(h.at)}</span>{h.note&&<p>{h.note}</p>}</li>)}</ol>
    {err&&<p className="si-error" role="alert">{err}</p>}
-   <div className="si-actions"><button type="button" className="si-btn" onClick={onClose}>Cancel</button><button type="button" className="si-btn is-primary" onClick={()=>void save()}>Save case</button></div>
+   <div className="si-actions"><button type="button" className="si-btn" onClick={onClose}>Cancel</button>{mayEdit&&<button type="button" className="si-btn is-primary" onClick={()=>void save()}>Save case</button>}</div>
   </div></RecordPopup>;
 }
 function RoutingDialog({routing,meta,onClose,onSaved}:{routing:Record<string,string>;meta:Meta;onClose:()=>void;onSaved:()=>void}){
@@ -221,7 +224,7 @@ function ReviewsTab({can,toast}:{can:Caps;toast:(s:string)=>void}){
  const states=['pending','needs-review','approved','published','rejected','withdrawn','archived'];
  const list=(data?.reviews||[]).filter(r=>r.status===status&&(!q||(r.text+' '+r.tripTitle+' '+r.name).toLowerCase().includes(q.toLowerCase())));
  return <section className="si-section">
-  {!can.owner&&<p className="si-note"><ShieldCheck size={15}/>Only Bass can approve or publish public reviews. You can prepare placements, flag reviews or reject them.</p>}
+  {!can.owner&&<p className="si-note"><ShieldCheck size={15}/>Only an Admin can approve or publish public reviews. You can prepare placements, flag reviews or reject them.</p>}
   <div className="si-bar"><div className="si-seg" role="group" aria-label="Review status">{states.map(s=><button key={s} type="button" aria-pressed={status===s} onClick={()=>setStatus(s)}>{REVIEW_LABEL[s]} <span>{(data?.reviews||[]).filter(r=>r.status===s).length}</span></button>)}</div><input className="si-input" type="search" placeholder="Search reviews" aria-label="Search reviews" value={q} onChange={e=>setQ(e.target.value)}/></div>
   <Err error={error} retry={load}/>
   {data&&!list.length&&<p className="si-empty">No reviews in {REVIEW_LABEL[status].toLowerCase()}.</p>}
@@ -252,10 +255,10 @@ function ReviewDialog({r,can,meta,onClose,onSaved}:{r:Review;can:Caps;meta:Meta;
    {history&&<ol className="si-history">{history.map((h,i)=><li key={i}><strong>{h.action.replace('review.','')}</strong><span>{h.actor} · {day(h.at)}</span></li>)}</ol>}
    <label><span>Internal note (never shown to the customer)</span><input className="si-input" value={note} onChange={e=>setNote(e.target.value)}/></label>
    {err&&<p className="si-error" role="alert">{err}</p>}
-   {r.status!=='withdrawn'&&<div className="si-actions si-wrap">
+   {r.status!=='withdrawn'&&can.editMarketing&&<div className="si-actions si-wrap">
     {can.owner&&<><button type="button" className="si-btn is-primary" onClick={()=>void act('publish',{},'Approved and published')}>Approve & publish</button><button type="button" className="si-btn" onClick={()=>void act('approve',{},'Approved for later')}>Approve for later</button>{(r.status==='published'||r.status==='approved')&&<button type="button" className="si-btn" onClick={()=>void act('feature',{featured:!r.featured},r.featured?'No longer featured':'Featured')}><Star size={15}/>{r.featured?'Unfeature':'Feature'}</button>}</>}
     {r.status==='published'&&<button type="button" className="si-btn" onClick={()=>void act('unpublish',{},'Unpublished')}>Unpublish</button>}
-    {!can.owner&&<button type="button" className="si-btn is-primary" onClick={()=>void act('organise',{},'Placements saved for Bass')}>Save suggested placements</button>}
+    {!can.owner&&<button type="button" className="si-btn is-primary" onClick={()=>void act('organise',{},'Placements saved for an Admin')}>Save suggested placements</button>}
     {r.status!=='needs-review'&&<button type="button" className="si-btn" onClick={()=>void act('needs-review',{},'Marked for review')}>Needs review</button>}
     {r.status!=='rejected'&&<button type="button" className="si-btn" onClick={()=>void act('reject',{},'Rejected')}>Reject</button>}
     <button type="button" className="si-btn" onClick={()=>void act('archive',{},'Archived')}>Archive</button>

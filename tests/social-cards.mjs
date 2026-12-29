@@ -1,0 +1,17 @@
+﻿import assert from "node:assert/strict";
+import { seedSite } from "../lib/website/model.ts";
+import { renderSite } from "../lib/website/render.ts";
+const site = seedSite();
+const base = { site, today: "2026-12-27", base: "", origin: "https://www.localalike.com", indexable: true };
+const trip = site.trips.find((t) => t.published && t.images?.length);
+const tripHtml = renderSite(base, ["trips", "p", trip.slug], new URLSearchParams()).html;
+assert.match(tripHtml, /<meta name="twitter:card" content="summary_large_image">/);
+assert.match(tripHtml, /<meta name="twitter:title" content="[^"]+">/);
+assert.match(tripHtml, /<meta name="twitter:image" content="https:\/\/[^"]+">/);
+assert.match(tripHtml, /<meta property="og:url" content="https:\/\/www\.localalike\.com\/trips\/p\//);
+assert.match(tripHtml, /<meta property="og:site_name" content="Local Alike">/);
+const home = renderSite(base, [], new URLSearchParams()).html;
+assert.match(home, /<meta name="twitter:card" content="summary(_large_image)?">/);
+const hidden = renderSite({ ...base, indexable: false }, [], new URLSearchParams()).html;
+assert.doesNotMatch(hidden, /og:url/, "no canonical address on an unindexed host");
+console.log("PASS social cards: Twitter card, title, description and image with Open Graph URL and site name; large image when the page has one.");

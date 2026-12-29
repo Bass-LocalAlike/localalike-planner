@@ -1,4 +1,6 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
+import {DateInput} from '@/components/ui/date-input';
 // Publishing schedule at the top of a content item's Tasks tab, and the system-run Auto-publish step at the end of
 // its task flow. Both read one plan evaluation from /api/studio/publish-plans; the server makes every decision.
 import {useCallback,useEffect,useState} from 'react';
@@ -117,10 +119,10 @@ function PlanEditor({row,tasks,busy,onSave,onCancel}:{row:PlanRow;tasks:PlanOver
  const work=tasks.filter(t=>!t.approval);
  return <form className="pub-editor" onSubmit={e=>{e.preventDefault();onSave({plannedAt:at||null,autoPublish:auto,ctaUrl:cta.trim(),promoEndsAt:promo,rightsConfirmed:rights,rightsNote:note.trim(),optionalTasks:optional});}}>
   <div className="pub-fields">
-   <label>Date<input data-plain type="date" value={day} required onChange={e=>setDay(e.target.value)}/></label>
+   <label>Date<DateInput data-plain type="date" value={day} required onChange={e=>setDay(e.target.value)}/></label>
    <label>Time (Bangkok)<input data-plain type="time" value={time} required onChange={e=>setTime(e.target.value)}/></label>
    <label className="pub-wide">CTA or booking link<input data-plain type="url" inputMode="url" placeholder="https://" value={cta} onChange={e=>setCta(e.target.value)}/></label>
-   <label>Promotion ends<input data-plain type="date" value={promo} onChange={e=>setPromo(e.target.value)}/></label>
+   <label>Promotion ends<DateInput data-plain type="date" value={promo} onChange={e=>setPromo(e.target.value)}/></label>
   </div>
   <label className="pub-auto"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/>Auto-publish when requirements are met</label>
   <label className="pub-auto"><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>Media usage rights confirmed</label>
@@ -129,7 +131,7 @@ function PlanEditor({row,tasks,busy,onSave,onCancel}:{row:PlanRow;tasks:PlanOver
   {past&&<p className="pub-note" role="alert">Choose a future time.</p>}
   {row.approval&&<p className="pub-note">Changing the time, links or rights needs a new approval.</p>}
   <div className="pub-actions">
-   {!row.planCancelled&&row.at>0&&<Button type="button" variant="ghost" size="sm" className="pub-cancel" disabled={busy} onClick={()=>{if(window.confirm('Cancel this publication? The plan and its history are kept.'))onSave({planCancelled:true});}}><X size={14}/>Cancel publication</Button>}
+   {!row.planCancelled&&row.at>0&&<Button type="button" variant="ghost" size="sm" className="pub-cancel" disabled={busy} onClick={async()=>{if(await askConfirm('Cancel this publication? The plan and its history are kept.','Cancel publication',true))onSave({planCancelled:true});}}><X size={14}/>Cancel publication</Button>}
    {row.planCancelled&&<Button type="button" variant="ghost" size="sm" disabled={busy} onClick={()=>onSave({planCancelled:null})}>Restore</Button>}
    <span/>
    <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Close</Button>

@@ -1,7 +1,8 @@
+import { accountNav } from "./account-nav";
 // The visitor's own page: their bookings in one list, one booking in full, and saved details. Pure rendering.
 import { communityPhoto } from "./photo";
 import { eligible, isCancelled, today, validDay } from "./requests";
-import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, image, layout, link, optionText, pages, price, safeImage, words, type RenderContext } from "./render";
+import { GOOGLE_MARK, dayLabel, esc, googlePolicy, icon, image, layout, link, optionText, pages, price, progressClass, safeImage, words, type RenderContext } from "./render";
 import type { pageWindow } from "../list-pager";
 import { canRemove, type Details, type TravellerTrip } from "./traveller";
 import { TRAVELLERS } from "./traveller-form";
@@ -10,6 +11,11 @@ import { travellersOpen } from "./travellers";
 /** The address people see. The proxy hands it to the route below; forms post to the route itself. */
 export const MY_TRIPS = "/my-trips";
 export const MY_TRIPS_POST = "/api/site/requests";
+/** An option named only by its date ("26 February 2027") repeats the travel date shown under it. */
+const saysDay = (option: string, day: string) => {
+  const at = /^\d{1,2} [A-Za-z]+ \d{4}$/.test(option.trim()) ? Date.parse(option.trim() + " UTC") : NaN;
+  return Number.isFinite(at) && new Date(at).toISOString().slice(0, 10) === day;
+};
 export type MyTripsView = "home" | "upcoming" | "booking" | "details";
 export type MyTripsData = {
   known: boolean;
@@ -23,6 +29,8 @@ export type MyTripsData = {
   view: ReturnType<typeof pageWindow>;
   details: Details | null;
   payments: boolean;
+  /** When the time to pay ends, by booking, in milliseconds. Only bookings that are timed and still waiting. */
+  payUntil?: Record<string, number>;
   notice?: string;
   code?: string;
   /** Google sign-in is on: nothing on this page opens without an account. */
@@ -79,8 +87,8 @@ export function renderMyTrips(ctx: RenderContext, data: MyTripsData) {
       cover = view.photo ? `<img loading="lazy" src="${esc(image(view.photo, 750))}" alt="">` : icon("compass"),
       facts = [[t("Travel date", "วันเดินทาง"), view.day ? dayLabel(view.day, activeLang) : t("To be agreed", "รอตกลง")], [t("Travellers", "ผู้เดินทาง"), view.guests], [t("Total", "ราคารวม"), view.option.startsWith("Booked via ")?t("Paid through partner","ชำระผ่านพันธมิตร"):view.amount ? price(view.amount / 100) : t("Awaiting a quotation", "รอใบเสนอราคา")], [t("Booking number", "หมายเลขการจอง"), view.reference]];
     return `<li class="booking"><span class="booking-photo">${cover}</span><div class="booking-main"><div class="booking-top"><h2>${full ? esc(view.title) : `<a href="${open}">${esc(view.title)}</a>`}</h2><span class="status status-${view.tone}">${t(...view.status)}</span></div>
-${view.option ? `<p class="booking-option">${esc(optionText(view.option, activeLang))}</p>` : ""}<dl class="booking-facts">${[...facts, ...more].map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
-${view.past ? "" : `<ol class="steps" style="--p:${Math.min(1, Math.max(0, view.done) / Math.max(1, view.steps.length - 1)).toFixed(3)}" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
+${view.option && !saysDay(view.option, view.day) ? `<p class="booking-option">${esc(optionText(view.option, activeLang))}</p>` : ""}<dl class="booking-facts">${[...facts, ...more].map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+${view.past ? "" : `<ol class="steps ${progressClass(Math.min(1, Math.max(0, view.done) / Math.max(1, view.steps.length - 1)))}" aria-label="${t("Progress", "ความคืบหน้า")}">${view.steps.map((step, i) => `<li${i < view.done ? ' class="is-done"' : i === view.done ? ' class="is-next" aria-current="step"' : ""}>${t(...step)}</li>`).join("")}</ol>`}
 ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-row">${view.actions}${full ? "" : `<a class="btn btn-soft" href="${open}">${t("View booking details", "ดูรายละเอียดการจอง")}</a>`}${href && (full || view.past) ? `<a class="btn btn-soft" href="${href}">${view.past ? t("Book again", "จองอีกครั้ง") : t("Open the trip page", "เปิดหน้าทริป")}</a>` : ""}${!view.past && contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Ask on LINE", "สอบถามทาง LINE")}</a>` : ""}</div>${view.cancel}</div></li>`;
   }
   const photoFor = (slug: string, images = "[]") => {
@@ -117,6 +125,14 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
         : o.handling === "confirmed" ? [["Booking confirmed", "ยืนยันการจองแล้ว"], "good", "", 3]
         : [["Payment received", "ชำระเงินแล้ว"], "good", t("Our team will contact you to confirm the trip details.", "ทีมงานจะติดต่อคุณเพื่อยืนยันรายละเอียดการเดินทาง"), 2]) as [Step, Tone, string, number];
   }
+  /** Time left to pay, counted down on the page (site.js). The seconds left come from the server, so a wrong clock on the phone does not matter. */
+  function payClock(o: { id: string; payment: string; handling?: string }) {
+    const until = o.payment === "pending" && o.handling !== "cancelled" ? data.payUntil?.[o.id] || 0 : 0;
+    if (!until) return "";
+    const left = Math.max(0, Math.round((until - Date.now()) / 1000)), over = t("Time to pay has ended. This booking is being cancelled.", "หมดเวลาชำระเงินแล้ว ระบบกำลังยกเลิกการจองนี้");
+    const clock = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+    return `<span class="pay-clock" role="timer" data-pay-left="${left}" data-over="${esc(over)}">${left ? `${t("Time left to pay", "เหลือเวลาชำระเงิน")} <b>${clock}</b>` : over}</span>`;
+  }
   function leadState(item: Extract<TravellerTrip, { source: "request" }>): [Step, Tone, number] {
     const l = item.lead, paid = item.payment, short = item.people < l.minimum;
     // Once paid, the booking's own state leads, as it does for a standard booking.
@@ -137,7 +153,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
     const past = item.past;
     if (item.source === "order") {
       const o = item.order, gone = o.travelDate < today();
-      const [status, tone, hint, done] = orderState(o);
+      const [status, tone, note, done] = orderState(o), hint = payClock(o) + note;
       return card({ id: o.id, made: madeOn(o.createdAt), contact: o.own ? [o.customerName, o.customerEmail, o.customerPhone] : [], slug: o.tripSlug, title: o.tripTitle, photo: photoFor(o.tripSlug), day: o.travelDate, guests: String(o.quantity), reference: o.id, option: o.optionLabel, amount: o.amount, status, tone, hint, steps: [["Booked", "จองแล้ว"], ["Paid", "ชำระเงิน"], ["Confirmed by our team", "ทีมงานยืนยัน"]], done, actions: (o.optionLabel.startsWith("Booked via ")?`<a class="btn btn-soft" href="${link(ctx,"/contact")}">${t("Contact Local Alike","ติดต่อโลคอล อไลค์")}</a>`:"")+(o.own && !gone && o.handling !== "cancelled" && ["pending", "failed", "expired"].includes(o.payment) && o.amount > 0 ? payAgain(o.id, o.payment === "pending") : "") + travellers({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }, !!o.sent) + feedback({ id: o.id, payment: o.payment, handling: o.handling, day: o.travelDate }), cancel: o.own && o.payment === "pending" ? cancel(o.id) : canRemove(o.payment, false) ? remove(o.id) : "", past });
     }
     const l = item.lead, paid = item.payment, active = eligible(l, item.people), short = item.people < l.minimum;
@@ -201,7 +217,7 @@ ${view.hint ? `<p class="booking-hint">${view.hint}</p>` : ""}<div class="btn-ro
       const [status, tone] = o ? orderState(o) : leadState(next as Extract<TravellerTrip, { source: "request" }>);
       const days = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 86400_000);
       const when = days === 0 ? t("Today", "วันนี้") : days === 1 ? t("Tomorrow", "พรุ่งนี้") : days > 1 ? t(`In ${days} days`, `อีก ${days} วัน`) : "";
-      hero = `<section class="my-next" aria-labelledby="my-next-title">${photo ? `<img src="${esc(image(photo, 1200))}" alt="" fetchpriority="high">` : ""}<div class="my-next-body"><p class="eyebrow">${days === 0 ? t("Today's adventure", "ทริปวันนี้") : t("Your next adventure", "ทริปถัดไปของคุณ")}</p><h2 id="my-next-title">${esc(title)}</h2><p class="my-next-meta">${esc(dayLabel(day, activeLang))}${when ? ` · ${when}` : ""} · ${t(`${guests} travellers`, `ผู้เดินทาง ${guests} คน`)}</p><p><span class="status status-${tone}">${t(...status)}</span></p><div class="btn-row"><a class="btn btn-brand" href="${open(id)}">${t("View trip", "ดูทริป")}</a>${!o && l!.share ? `<a class="btn btn-soft" href="/proposal/${esc(l!.share)}">${t("View itinerary", "ดูแผนการเดินทาง")}</a>` : ""}${contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Contact us on LINE", "ติดต่อทาง LINE")}</a>` : ""}</div></div></section>`;
+      hero = `<section class="my-next" aria-labelledby="my-next-title">${photo ? `<img src="${esc(image(photo, 1200))}" alt="" fetchpriority="high">` : ""}<div class="my-next-body"><p class="eyebrow">${days === 0 ? t("Today's adventure", "ทริปวันนี้") : t("Your next adventure", "ทริปถัดไปของคุณ")}</p><h2 id="my-next-title">${esc(title)}</h2><p class="my-next-meta">${esc(dayLabel(day, activeLang))}${when ? ` · ${when}` : ""} · ${t(Number(guests) === 1 ? "1 traveller" : `${guests} travellers`, `ผู้เดินทาง ${guests} คน`)}</p><p><span class="status status-${tone}">${t(...status)}</span></p><div class="btn-row"><a class="btn btn-brand" href="${open(id)}">${t("View trip", "ดูทริป")}</a>${!o && l!.share ? `<a class="btn btn-soft" href="/proposal/${esc(l!.share)}">${t("View itinerary", "ดูแผนการเดินทาง")}</a>` : ""}${contact.line ? `<a class="btn btn-soft" href="${link(ctx, contact.line)}" target="_blank" rel="noopener">${icon("chat")}${t("Contact us on LINE", "ติดต่อทาง LINE")}</a>` : ""}</div></div></section>`;
     }
     const attention = todo.length ? `<section class="panel my-box my-wide my-todo"><h2>${t("Needs attention", "สิ่งที่ต้องทำ")} <span class="my-count">${todo.length}</span></h2><ul>${todo.map((item) => `<li><div><a href="${open(item.id)}">${esc(item.title)}</a><p>${item.text}</p></div><div class="btn-row">${item.action}</div></li>`).join("")}</ul></section>` : "";
     // Private and corporate requests until they become bookings: where they stand, without internal detail.
@@ -233,9 +249,7 @@ ${data.known && !data.account ? `<section class="panel my-box"><h2>${t("Use anot
   const one = data.one ? `<p class="my-back"><a href="${tabUrl("upcoming")}">${icon("arrow")}${t("All my bookings", "การจองทั้งหมดของฉัน")}</a></p><ul class="bookings booking-full">${row(data.one)}</ul>` : "";
   // Signing out sits with the account it signs out of, on every tab.
   const out = data.known ? form("logout", `<button class="btn btn-soft">${t("Sign out", "ออกจากระบบ")}</button>`, "my-out") : "";
-  const tab = (key: MyTripsView, label: string, count?: number) => `<a href="${tabUrl(key)}"${data.tab === key || (key === "upcoming" && full) ? ' aria-current="page"' : ""}>${label}${count === undefined ? "" : ` <span>${count}</span>`}</a>`;
-  const body = `<header class="page-head my-head"><div><h1>${data.tab === "details" ? t("Profile", "โปรไฟล์") : data.tab === "upcoming" ? t("My trips", "ทริปของฉัน") : t("My Local Alike", "Local Alike ของฉัน")}</h1>${data.details?.name ? `<p><span>${t("Hello", "สวัสดี")}</span> ${esc(data.details.name)}</p>` : ""}${data.account ? `<p class="my-account">${GOOGLE_MARK}<span>${t("Signed in with Google", "เข้าสู่ระบบด้วย Google แล้ว")}</span> <span>${esc(data.account)}</span></p>` : ""}</div>${google ? "" : out}</header>
-${google ? "" : `<nav class="tabs" aria-label="${t("My trips", "ทริปของฉัน")}">${tab("home", t("Home", "หน้าหลัก"))}${tab("upcoming", t("My bookings", "การจองของฉัน"), data.total)}${tab("details", t("My details", "ข้อมูลของฉัน"))}</nav>`}
-${notice ? `<p class="notice${notice[2] ? " notice-bad" : ""}" role="status">${t(notice[0], notice[1])}</p>` : ""}${google || `<div id="list">${data.tab === "details" ? details : data.tab === "home" ? home() : one || list}</div>`}`;
+  const body = `<header class="page-head my-head account-head"><div><h1>${data.tab === "details" ? t("Profile", "โปรไฟล์") : data.tab === "upcoming" || full ? t("My trips", "ทริปของฉัน") : t("My Local Alike", "Local Alike ของฉัน")}</h1>${data.details?.name ? `<p><span>${t("Hello", "สวัสดี")}</span> ${esc(data.details.name)}</p>` : ""}${data.account ? `<p class="my-account">${GOOGLE_MARK}<span>${t("Signed in with Google", "เข้าสู่ระบบด้วย Google แล้ว")}</span> <span>${esc(data.account)}</span></p>` : ""}</div>${google ? "" : out}</header>
+<div class="${google ? "account-signin" : "account-layout"}">${google ? "" : accountNav(ctx, data.tab, data.total)}<div class="account-content">${notice ? `<p class="notice${notice[2] ? " notice-bad" : ""}" role="status">${t(notice[0], notice[1])}</p>` : ""}${google || `<div id="list">${data.tab === "details" ? details : data.tab === "home" ? home() : one || list}</div>`}</div></div>`;
   return layout({ ...ctx, indexable: false }, { title: t("My Local Alike", "Local Alike ของฉัน"), description: t("Your bookings and saved details", "การจองและข้อมูลที่บันทึกไว้ของคุณ"), active: "my-trips", path: "/", body });
 }

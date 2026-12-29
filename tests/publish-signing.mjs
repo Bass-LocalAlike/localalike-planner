@@ -7,8 +7,10 @@ const DB={prepare:sql=>({first:async()=>({ok:1}),bind:()=>({all:async()=>({resul
 await runStudioPublishSchedule({DB,PLANNER_PUBLISH_SCHEDULER_ENABLED:'true',PLANNER_META_SCHEDULER_SECRET:legacy,PLANNER_PUBLISH_SIGNING_KEY:key},async(url,init)=>{
  const req=new Request(url,init);
  assert.equal(init.body,'check:'+id);
- assert.equal(await verifyScheduler(req,init.body,key),true);
- assert.equal(await verifyScheduler(req,init.body,legacy),false);
+ const used=new Set(),once=async nonce=>!used.has(nonce)&&!!used.add(nonce);
+ assert.equal(await verifyScheduler(req,init.body,key,{once}),true);
+ assert.equal(await verifyScheduler(req,init.body,key,{once}),false,'the same call is refused the second time');
+ assert.equal(await verifyScheduler(req,init.body,legacy,{once:async()=>true}),false);
  calls++;
  return Response.json({status:'validated'});
 });

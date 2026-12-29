@@ -31,14 +31,14 @@ export default async function SignInPage({searchParams}:{searchParams:Promise<Re
  return <main className="signin-shell">
   <section className="signin-brand" aria-hidden="true">
    <div className="signin-brand-inner">
-    <img className="signin-brand-art" src="/brand/back-office-rounded.svg" alt="" width={168} height={168}/>
+    <img className="signin-brand-art" src="/site-assets/favicon.png" alt="" width={168} height={168}/>
     <p className="signin-brand-name">Local Alike</p>
     <p className="signin-brand-line">Plans, content, sales and the team, in one back office.</p>
    </div>
   </section>
   <section className="signin-panel">
    <div className="signin-card">
-    <img className="signin-card-mark" src="/brand/back-office-icon.png" alt="Back Office" width={52} height={52}/>
+    <img className="signin-card-mark" src="/site-assets/favicon.png" alt="Back Office" width={52} height={52}/>
     <h1>{callbackUrl==="/partner-rates"?"Partner sign-in":"Sign in to Back Office"}</h1>
     <p className="signin-lede">{callbackUrl==="/partner-rates"?"Use your approved hotel or travel partner Google account.":"Use the Google account your team added to the planner."}</p>
     {error&&<p className="signin-error" role="alert">{error}</p>}

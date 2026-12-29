@@ -47,3 +47,31 @@ Team ideas use the same Ideas whiteboard (`lib/ideas`, `/ideation`), not a secon
 - **Conversion.** This still goes through Ideas' existing single conversion (`/api/ideas/convert`, `idea_conversions`). For a team idea, its direction and pillars are added as `md_links` to the new content. Nothing is scheduled, approved or published.
 - **Images.** Images on a team board are visible to team viewers. A teammate may keep an image that is already on the board in the layout.
 - **Deletion.** Deleting a team board is soft, and only its maker or the Owner account can do it. Any team editor can archive it.
+## Annual briefs
+
+Choose the year, quarter and brand before creating a strategy. New directions inherit the period. The Strategy tab includes overlapping and undated records. Review dates before saving. Drafts remain in Strategy, active briefs can also appear in Overview. Historical years with dated directions remain selectable.
+
+Use one description line per section, with spaces around separators. Examples:
+
+    Audience • Families
+    Journey • Discover → Compare → Book
+    Colour • Salmon #F9644E • Jade #087C64
+    Source | https://docs.google.com/presentation/d/example/edit
+
+Source links open separately under Drive permissions. No file is published or copied by the viewer.
+
+### Annual Marketing Direction dashboards
+
+Owner-only Dashboard uses year-specific, versioned snapshots. Import a matching annual JSON file or edit sections and images in place. Review source discrepancies before using targets. Changes to the original documents require a fresh import. Reload each year and verify figures and source imagery after saving. Roll back the web Worker to 4257beeb-41ac-4af7-8f3d-1154e98785b9 if needed. Leave dashboard revisions intact.
+
+### Reusable annual reporting
+
+Dashboard uses 13 standard topics. Edit annual figures in full units, leaving unavailable values blank. Compare years uses the selected baseline and keeps actuals separate from targets. Zero baselines have no relative change. Use individual media files for galleries. Retain historical snapshots. Prior Worker ddc94c58-c591-4cd3-a3f6-d2c598339eb8 lacks the new chart types so avoid saving newer records with the previous editor.
+
+### Annual comparison editor
+
+Choose a basis and baseline in Compare years. Each pair shares a scale. Save one cell at a time. Clearing removes the value and preserves zero as a valid entry. A revision check protects against concurrent changes and the editor reads back the saved year. Run node tests/marketing-annual-comparison.cjs to test isolation. Previous web version 53692a92-a080-4cb8-b4db-fbb8780dfe8b uses the same storage.
+
+### Section editing
+
+Open an item or section in the annual plan. Preview changes before saving the section. Single photos and groups share a gallery block. The editor preserves earlier media references on reorder. Do not use older editors to save gallery revisions. Prior Worker 4c2d8603-7aa9-46a4-a8b2-cf05042cd0de.

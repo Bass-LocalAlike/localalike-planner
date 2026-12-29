@@ -1,4 +1,6 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Plus,ShieldCheck,ListTodo,LayoutTemplate,Check,Undo2,Ban,Clock,Lock,Send,BellRing,UserRoundCog,X,History,ExternalLink,Sparkles} from 'lucide-react';
 import {ChevronDown} from '@/components/ui/chevron';
@@ -80,7 +82,7 @@ export function ApprovalEditor({record,tasks,people,placement,convert,preselect,
    {mode==='immediate'&&<p className="approval-note">The request is sent to the approver as soon as you add it.</p>}
    {mode==='manual'&&<p className="approval-note">Planned only. Use Send for approval when the work is ready.</p>}
    <label>Response deadline<select data-plain value={deadline} onChange={e=>setDeadline(e.target.value)}>{DEADLINES.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
-   {deadline==='fixed'&&<label>Date and time (Bangkok)<input data-plain type="datetime-local" value={fixed} onChange={e=>setFixed(e.target.value)}/></label>}
+   {deadline==='fixed'&&<label>Date and time (Bangkok)<DateInput data-plain type="datetime-local" value={fixed} onChange={e=>setFixed(e.target.value)}/></label>}
    <label>Message<textarea data-plain rows={3} value={message} maxLength={2000} placeholder="What should the approver check?" onChange={e=>setMessage(e.target.value)}/></label>
    <label className="approval-check"><input type="checkbox" checked={blocking} onChange={e=>setBlocking(e.target.checked)}/>Block the following steps until approved</label>
    {!blocking&&<p className="approval-note">Non-blocking review: later steps can continue. Required approvals elsewhere stay enforced.</p>}
@@ -129,7 +131,7 @@ export function ApprovalReview({approval,events,tasks,me,onClose,onDone,onOpenCr
  const [rights,setRights]=useState(false),[extra,setExtra]=useState(false);
  const finalPublish=approval.purpose==='final_publish'&&approval.recordType==='Content';
  const upgradable=approval.purpose==='final_creative'&&approval.recordType==='Content'&&['planned','active','changes','attention'].includes(approval.state)&&!approval.ai&&(approval.approver.toLowerCase()===me.toLowerCase()||approval.requester.toLowerCase()===me.toLowerCase());
- const upgrade=async()=>{if(!window.confirm('Upgrade this request to Final creative & auto-publish? The approver will then decide on the artwork, caption, account and publishing time together. Nothing is published or scheduled by this change.'))return;setBusy(true);setError('');try{await send('/api/approvals',{action:'upgrade_publish',task:approval.task,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not upgrade.');}finally{setBusy(false);}};
+ const upgrade=async()=>{if(!await askConfirm('Upgrade this request to Final creative & auto-publish? The approver will then decide on the artwork, caption, account and publishing time together. Nothing is published or scheduled by this change.','Upgrade request'))return;setBusy(true);setError('');try{await send('/api/approvals',{action:'upgrade_publish',task:approval.task,expectedRevision:approval.revision});onDone();}catch(e){setError(e instanceof Error?e.message:'Could not upgrade.');}finally{setBusy(false);}};
  const canDecide=approval.state==='active'&&approval.approver.toLowerCase()===me.toLowerCase();
  const prereq=approval.effectivePrerequisites.map(id=>tasks.find(t=>t.id===id)).filter((t):t is StepTask=>!!t);
  const history=events.filter(e=>e.task===approval.task);

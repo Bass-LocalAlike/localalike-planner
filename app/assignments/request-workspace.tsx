@@ -1,4 +1,5 @@
 'use client';
+import { askText } from '@/components/ui/ask';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,Search,SlidersHorizontal,LayoutList,LayoutGrid,Paperclip,MessageSquare,AlertCircle,X,Bookmark,Inbox,RefreshCw} from 'lucide-react';
 import {MyExternalRequests} from '@/app/sharing/reviews';
@@ -69,7 +70,7 @@ export default function RequestWorkspace({actorEmail,initialDepartment}:{actorEm
  const filterCount=Object.values(view.filters).filter(Boolean).length;
  function pickTab(tab:Tab){setView(v=>({...v,tab,attention:''}));}
  function pickAttention(a:Attention){setView(v=>({...v,attention:v.attention===a?'':a}));}
- function saveView(){const name=prompt('Name this view',(view.attention?MAIN_LABEL[view.attention]||ATTENTION.find(x=>x.id===view.attention)?.label:TABS.find(t=>t.id===view.tab)?.label)||'My view');if(!name)return;const {q:_q,...state}=view;const next=[...saved.filter(s=>s.name!==name),{name:name.slice(0,40),state}].slice(-12);setSaved(next);try{localStorage.setItem(savedKey,JSON.stringify(next));}catch{}setViewsOpen(false);}
+ async function saveView(){const name=await askText({title:'Save this view',label:'Name',value:(view.attention?MAIN_LABEL[view.attention]||ATTENTION.find(x=>x.id===view.attention)?.label:TABS.find(t=>t.id===view.tab)?.label)||'My view'});if(!name)return;const {q:_q,...state}=view;const next=[...saved.filter(s=>s.name!==name),{name:name.slice(0,40),state}].slice(-12);setSaved(next);try{localStorage.setItem(savedKey,JSON.stringify(next));}catch{}setViewsOpen(false);}
  function removeView(name:string){const next=saved.filter(s=>s.name!==name);setSaved(next);try{localStorage.setItem(savedKey,JSON.stringify(next));}catch{}}
  async function retryPending(){const body=pendingSave(me);if(!body){setPending(false);return;}try{await saveRequest(me,body);setPending(false);setToast('The unconfirmed save is now confirmed.');void refresh();}catch(e){setToast(e instanceof Error?e.message:'Still not confirmed.');}}
  async function loadHistorical(){setHistoricalOpen(true);setHistoricalBusy(true);setHistoricalError('');try{const r=await fetch('/api/work/ownership?view=sent',{cache:'no-store',signal:AbortSignal.timeout(45000)}),b=await readJson<{items:WorkItem[]}>(r);if(!r.ok)throw Error(b.error);setHistoricalItems(b.items||[]);}catch(e){setHistoricalError(e instanceof Error?e.message:'Historical source unavailable.');}finally{setHistoricalBusy(false);}}

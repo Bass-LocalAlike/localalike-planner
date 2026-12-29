@@ -2,11 +2,14 @@ import {CreativeError} from '@/lib/studio/creative-access';
 import {getPublishingJob} from '@/lib/studio/publishing/database';
 import {publishingJpeg,publishingVideo,verifyPublishingMedia,verifyPublishingVideo} from '@/lib/studio/publishing/media';
 import {publishingAccess} from '@/lib/studio/publishing/service';
+import {getChatGPTUser} from '@/app/chatgpt-auth';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive'};
 async function serve(request:Request){try{
  const params=new URL(request.url).searchParams,id=params.get('job')||'',index=Number(params.get('index'));
  if(!Number.isInteger(index)||index<0||index>=20)return new Response('Not found',{status:404,headers});
  const signed=params.has('sig');if(signed&&!await verifyPublishingMedia(id,index,Number(params.get('expires')),params.get('sig')||''))return new Response('Not found',{status:404,headers});
+ // Without a signed link, ask who is calling before saying whether the job exists.
+ if(!signed&&!await getChatGPTUser())return new Response('Sign in required.',{status:401,headers});
  const job=await getPublishingJob(id);if(!job)return new Response('Not found',{status:404,headers});
  if(signed){if(!['preparing','processing','publishing','checking','uncertain'].includes(job.status))return new Response('Not found',{status:404,headers});}
  else await publishingAccess(job.contentId);

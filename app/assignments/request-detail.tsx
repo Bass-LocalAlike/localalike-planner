@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/ui/date-input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
@@ -8,6 +9,7 @@ import FollowupPanel from '@/app/work/followup-panel';
 import type {RequestContext} from '@/lib/assignments/request-context';
 import {status,nextParty,deadline,latestUpdate,finished,refOf,type ViewRequest} from '@/lib/assignments/request-views';
 import {requestType} from '@/lib/assignments/request-types';
+import {isOwnRequest} from '@/lib/assignments/own-request';
 import {loadOne,saveRequest,SaveError,mutation,readJson,uploadRequestFile,uploadsEnabled,FILE_TYPES,MAX_FILE,type SaveBody} from './request-api';
 import {deptLabel,SOURCE_TYPES} from './new-request-dialog';
 type Full=ViewRequest&{historyHasMore?:boolean};
@@ -26,7 +28,7 @@ export default function RequestDetail({onTask,id,actorEmail,context,names,onClos
  useEffect(()=>{void load();void loadFiles();void uploadsEnabled().then(setCanUpload);},[load,loadFiles]);
  const me=actorEmail.toLowerCase(),viewer={email:me,leads:context?.incomingDepartments||[]};
  if(!r)return <RecordPopup onClose={onClose} className="studio-task-editor request-popup"><RecordPopupHeader><DialogTitle>{error?'Request unavailable':'Opening request'}</DialogTitle><DialogDescription>{error||'Loading…'}</DialogDescription></RecordPopupHeader>{error&&<div className="studio-editor-actions request-footer"><span className="request-footer-gap"/><button onClick={onClose}>Close</button><button className="request-primary" onClick={()=>void load()}>Try again</button></div>}</RecordPopup>;
- const sender=r.origin.submittedBy===me,lead=viewer.leads.includes(r.origin.receivingDepartment),direct=r.brief.work?.recipientEmail===me,open=['submitted','clarifying','awaiting_acceptance'].includes(r.state),decide=(lead||direct)&&(r.state==='submitted'||r.state==='awaiting_acceptance'),t=r.currentTask,s=status(r),next=nextParty(r,viewer),d=deadline(r),type=requestType(r.brief.requestType),done=finished(r);
+ const sender=r.origin.submittedBy===me,lead=viewer.leads.includes(r.origin.receivingDepartment),direct=r.brief.work?.recipientEmail===me,open=['submitted','clarifying','awaiting_acceptance'].includes(r.state),own=isOwnRequest(r,me),decide=!own&&(lead||direct)&&(r.state==='submitted'||r.state==='awaiting_acceptance'),t=r.currentTask,s=status(r),next=nextParty(r,viewer),d=deadline(r),type=requestType(r.brief.requestType),done=finished(r);
  const owners=direct&&!lead?[{email:me,name:names(me)}]:context?.owners?.[r.origin.receivingDepartment]||[];
  const source=r.origin.source,sourceLabel=source?(SOURCE_TYPES.find(([sys,k])=>sys===source.system&&k===source.kind)?.[2]||source.kind)+' · '+source.id:'';
  function openPanel(p:Panel){setPanel(p);setActionError('');setNotice('');setMenu(false);if(p==='accept'){setOwner(direct&&!lead?me:r!.acceptance?.ownerEmail||r!.brief.work?.recipientEmail||'');setDate(r!.prepared?.proposedDate||r!.brief.requestedDate||'');setScope(r!.prepared?.deliverables||r!.brief.deliverables);}else setText('');}
@@ -39,7 +41,7 @@ export default function RequestDetail({onTask,id,actorEmail,context,names,onClos
  const primary:{label:string;icon:React.ReactNode;onClick:()=>void}|null=sender&&r.state==='draft'?{label:'Edit draft',icon:<Send size={15}/>,onClick:()=>onEdit(r)}
   :sender&&r.state==='clarifying'?{label:'Answer questions',icon:<MessageSquare size={15}/>,onClick:()=>openPanel('answer')}
   :decide?{label:'Accept',icon:<Check size={15}/>,onClick:()=>openPanel('accept')}
-  :lead&&r.state==='accepted'&&!t?{label:'Create linked task',icon:<Check size={15}/>,onClick:()=>void run('Linked task created.',async()=>{await act('execute',()=>({action:'execute'}));})}
+  :lead&&!own&&r.state==='accepted'&&!t?{label:'Create linked task',icon:<Check size={15}/>,onClick:()=>void run('Linked task created.',async()=>{await act('execute',()=>({action:'execute'}));})}
   :t&&next.party==='me'?{label:next.action,icon:<ArrowUpRight size={15}/>,onClick:()=>setTab('work')}
   :sender&&!done&&r.state!=='draft'?{label:'Follow up',icon:<MessageSquare size={15}/>,onClick:()=>openPanel('followup')}:null;
  const secondary=decide?{label:'Ask for info',onClick:()=>openPanel('ask')}:sender&&!done&&r.state!=='draft'&&primary?.label!=='Follow up'?{label:'Follow up',onClick:()=>openPanel('followup')}:null;
@@ -74,7 +76,7 @@ export default function RequestDetail({onTask,id,actorEmail,context,names,onClos
     {!source&&!r.execution.length&&<li className="request-muted">No linked records yet. A task is linked when the receiving team accepts.</li>}
    </ul>}
    {panel&&<section ref={panelRef} className="request-panel" aria-label="Action">
-    {panel==='accept'&&<><h3>Accept this request</h3><div className="request-grid"><label>Responsible person<select value={owner} onChange={e=>setOwner(e.target.value)}>{!(direct&&!lead)&&<option value="">Assign later (team queue)</option>}{owners.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label><label>Confirmed deadline<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="span-2">Agreed scope<textarea rows={3} maxLength={12000} value={scope} onChange={e=>setScope(e.target.value)}/></label></div>{d.requested&&date&&date!==d.requested&&<p className="request-muted">The requester asked for {dateText(d.requested)}. Both dates stay in the history.</p>}</>}
+    {panel==='accept'&&<><h3>Accept this request</h3><div className="request-grid"><label>Responsible person<select value={owner} onChange={e=>setOwner(e.target.value)}>{!(direct&&!lead)&&<option value="">Assign later (team queue)</option>}{owners.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label><label>Confirmed deadline<DateInput type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="span-2">Agreed scope<textarea rows={3} maxLength={12000} value={scope} onChange={e=>setScope(e.target.value)}/></label></div>{d.requested&&date&&date!==d.requested&&<p className="request-muted">The requester asked for {dateText(d.requested)}. Both dates stay in the history.</p>}</>}
     {panel==='ask'&&<><h3>Ask the requester</h3><label>Questions, one per line<textarea rows={4} maxLength={12000} value={text} onChange={e=>setText(e.target.value)} autoFocus/></label></>}
     {panel==='decline'&&<><h3>Decline</h3><label>Reason for the requester<textarea rows={3} maxLength={12000} value={text} onChange={e=>setText(e.target.value)} autoFocus/></label></>}
     {panel==='answer'&&<><h3>Your answer</h3><label>Answer the questions above<textarea rows={4} maxLength={12000} value={text} onChange={e=>setText(e.target.value)} autoFocus/></label></>}

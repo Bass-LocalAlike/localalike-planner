@@ -44,23 +44,29 @@ export async function linkOrder(profile: string, orderId: string, claimed = fals
   await db.prepare("INSERT OR IGNORE INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,?,?)").bind(orderId, profile, claimed ? 1 : 0, Date.now()).run();
 }
 
+const UNPAID_LIMIT = 10, UNPAID_WINDOW = 24 * 3600_000; // bookings started and left unpaid in one day
 const OPEN_LIMIT = 5, OPEN_WINDOW = 40 * 60_000; // unpaid bookings one customer may hold; a payment page closes sooner than this
 /** Whether this customer already holds as many unpaid bookings as one person may. Each keeps its seats until its page closes. */
 export async function tooManyOpen(profile: string, email: string) {
   const row = await (await database()).prepare("SELECT count(*) AS total FROM website_orders WHERE payment='pending' AND handling='new' AND handled_by='' AND created_at>?1 AND ((?2<>'' AND customer_email=?2) OR (?3<>'' AND id IN (SELECT order_id FROM website_order_profiles WHERE profile=?3 AND claimed=0)))").bind(new Date(Date.now() - OPEN_WINDOW).toISOString(), email.toLowerCase(), profile).first<{ total: number }>();
-  return Number(row?.total || 0) >= OPEN_LIMIT;
+  if (Number(row?.total || 0) >= OPEN_LIMIT) return true;
+  // Holding seats again and again without paying: bookings this customer started in the last day that were never paid.
+  const unpaid = await (await database()).prepare("SELECT count(*) AS total FROM website_orders WHERE payment IN ('pending','expired','failed') AND handled_by='' AND created_at>?1 AND ((?2<>'' AND customer_email=?2) OR (?3<>'' AND id IN (SELECT order_id FROM website_order_profiles WHERE profile=?3 AND claimed=0)))").bind(new Date(Date.now() - UNPAID_WINDOW).toISOString(), email.toLowerCase(), profile).first<{ total: number }>();
+  return Number(unpaid?.total || 0) >= UNPAID_LIMIT;
 }
 
 const CLAIM_TRIES = 8, CLAIM_WINDOW = 3600_000;
-/** Adds a booking made elsewhere. The number and the email on the booking must both match; tries are limited per email. */
+/** Adds a booking made elsewhere, except a partner's contract booking: its amount is the partner's own price. The number and the email on the booking must both match. Wrong tries are limited for the person trying, never for the email they typed: that would let a stranger lock the real customer out. */
 export async function claimOrder(profile: string, orderId: string, email: string) {
   const id = orderId.trim().toUpperCase(), mail = email.trim().toLowerCase().slice(0, 160), db = await database(), now = Date.now();
+  // The column is called email from when tries were counted by email; it holds the account or device that tried.
+  const who = "by:" + ((await travellerSub(profile)) || profile);
   await db.prepare("DELETE FROM website_claims WHERE at<?").bind(now - CLAIM_WINDOW).run();
-  const tries = await db.prepare("SELECT count(*) AS total FROM website_claims WHERE email=?").bind(mail).first<number>("total");
+  const tries = await db.prepare("SELECT count(*) AS total FROM website_claims WHERE email=?").bind(who).first<number>("total");
   if ((tries || 0) >= CLAIM_TRIES) return "busy" as const;
-  const found = validOrderId(id) && mail ? await db.prepare("SELECT id FROM website_orders WHERE id=? AND lower(customer_email)=?").bind(id, mail).first<string>("id") : null;
+  const found = validOrderId(id) && mail ? await db.prepare("SELECT id FROM website_orders WHERE id=? AND lower(customer_email)=? AND payment<>'contract'").bind(id, mail).first<string>("id") : null;
   if (!found) {
-    await db.prepare("INSERT INTO website_claims(email,at) VALUES(?,?)").bind(mail, now).run();
+    await db.prepare("INSERT INTO website_claims(email,at) VALUES(?,?)").bind(who, now).run();
     return "missing" as const;
   }
   await linkOrder(profile, id, true);

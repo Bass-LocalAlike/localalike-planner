@@ -3,7 +3,7 @@ import {isAgentRequest} from '@/lib/workforce/principal';
 import {getRole,canManageRoles,listMembers,getProjectScope} from '@/lib/access';
 import {allowsProject} from '@/lib/project-access-policy';
 import type {SupervisionMember} from '@/lib/workforce/supervision';
-import {agentStates,controlTask,isOwner} from '@/lib/workforce/controls';
+import {agentStates,controlTask} from '@/lib/workforce/controls';
 import {directoryContacts,type Contact} from '@/lib/workforce/email';
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
@@ -38,7 +38,7 @@ export async function GET(request:Request){try{
  let team:string[]=[],contacts:Contact[]=[];
  if(directory){contacts=directoryContacts(directory as unknown as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>});team=contacts.map(c=>c.name);}
  const tasks=queue(data.tables.Tracker).filter(t=>relatedParents.some(p=>p.source===t.parentSource&&p.id===t.parentId)),canConfigure=canManageRoles(await getRole(ctx.user.email)),members:SupervisionMember[]=canConfigure?await supervisionMembers(contacts):[];
- return NextResponse.json({canConfigure,members,controls:agentStates(controlTask(queue(data.tables.Tracker))?.assignment),controlTaskId:controlTask(tasks)?.id,canControl:isOwner(ctx.user.email),actorEmail:ctx.user.email,observedAt:new Date().toISOString(),tasks:tasks.map(task=>({...task,emailDraft:null})),contacts,parents:relatedParents,team,canEdit:ctx.permission.edit,execution:{verified:false,mode:'external-workflow',detail:'Assignments are saved here. An authorized desktop workflow can pick them up using existing connections. Unattended pickup, email and delivery remain unverified until a real scheduled round trip is recorded.'}}, {headers});
+ return NextResponse.json({canConfigure,members,controls:agentStates(controlTask(queue(data.tables.Tracker))?.assignment),controlTaskId:controlTask(tasks)?.id,canControl:canConfigure,actorEmail:ctx.user.email,observedAt:new Date().toISOString(),tasks:tasks.map(task=>({...task,emailDraft:null})),contacts,parents:relatedParents,team,canEdit:ctx.permission.edit,execution:{verified:false,mode:'external-workflow',detail:'Assignments are saved here. An authorized desktop workflow can pick them up using existing connections. Unattended pickup, email and delivery remain unverified until a real scheduled round trip is recorded.'}}, {headers});
  }catch{return NextResponse.json({error:'Workforce sources could not be loaded. Refresh to retry the existing database connection.'},{status:502,headers});}}
 export async function POST(request:Request){try{
  const ctx=await context();if(!ctx)return NextResponse.json({error:'Sign in required'},{status:401,headers});if(!ctx.permission.edit)return NextResponse.json({error:'Task editing permission required'},{status:403,headers});

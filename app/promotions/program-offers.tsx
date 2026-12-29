@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
+import {DateInput} from '@/components/ui/date-input';
 import { useState, useEffect } from "react";
 import { Tags, Plus, CalendarDays } from "lucide-react";
 import { DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -277,7 +279,7 @@ function Editor({
           </label>
           <label>
             Bookings open
-            <input
+            <DateInput
               type="datetime-local"
               value={o.starts}
               onChange={(e) => update({ starts: e.target.value })}
@@ -285,7 +287,7 @@ function Editor({
           </label>
           <label>
             Booking deadline
-            <input
+            <DateInput
               type="datetime-local"
               value={o.ends}
               onChange={(e) => update({ ends: e.target.value })}
@@ -297,7 +299,7 @@ function Editor({
             </summary>
             <label>
               Only for this departure
-              <input
+              <DateInput
                 type="date"
                 value={o.travel}
                 onChange={(e) => update({ travel: e.target.value })}
@@ -469,10 +471,9 @@ function Editor({
             type="button"
             variant="ghost"
             disabled={busy}
-            onClick={() =>
-              confirm("End this promotion for all its programs?") &&
-              send("cancel")
-            }
+            onClick={async () => {
+              if (await askConfirm("End this promotion for all its programs?", "End promotion", true)) void send("cancel");
+            }}
           >
             End promotion
           </Button>
@@ -515,14 +516,15 @@ function Editor({
                   !o.ends ||
                   !o.starts
                 }
-                onClick={() => {
+                onClick={async () => {
                   if (
                     o.targets.length === 1 ||
-                    confirm(
+                    (await askConfirm(
                       "Save this promotion for " +
                         o.targets.length +
                         " programs?",
-                    )
+                      "Save promotion",
+                    ))
                   )
                     void send("save");
                 }}

@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import {contractPrice} from "@/lib/website/group-price";
 import { useState } from "react";
 import type { Trip } from "@/lib/website/model";
@@ -38,7 +39,7 @@ export default function ProgramPicker({
           className="max-w-full"
           aria-label="Standard tour program"
           value=""
-          onChange={(e) => {
+          onChange={async (e) => {
             const [a, b] = e.target.value.split(":").map(Number),
               t = items[a];
             if (!t?.group) return;
@@ -66,9 +67,10 @@ export default function ProgramPicker({
               return;
             }
             if (
-              !window.confirm(
+              !(await askConfirm(
                 "Replace the draft title, itinerary and total? Review photos and attachments before sharing.",
-              )
+                "Replace draft",
+              ))
             )
               return;
             for (const [name, value] of Object.entries({

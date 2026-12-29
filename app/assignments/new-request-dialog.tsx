@@ -1,4 +1,6 @@
 'use client';
+import { askText } from '@/components/ui/ask';
+import {DateInput} from '@/components/ui/date-input';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from '@/app/studio/record-popup';
@@ -68,7 +70,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
   finally{setBusy('');}
  }
  function requestClose(){if(busy)return;if(dirty&&!confirmClose){setConfirmClose(true);return;}try{localStorage.removeItem(recoveryKey);}catch{}onClose();}
- function saveTemplate(){const name=prompt('Template name',form.title||type?.label||'My request');if(!name)return;const {requestedDate:_d,recipient:_r,...rest}=form;const next=[...templates.filter(t=>t.name!==name),{name:name.slice(0,60),form:rest}].slice(-20);setTemplates(next);try{localStorage.setItem(templatesKey,JSON.stringify(next));}catch{}}
+ async function saveTemplate(){const name=await askText({title:'Save as a template',label:'Template name',value:form.title||type?.label||'My request'});if(!name)return;const {requestedDate:_d,recipient:_r,...rest}=form;const next=[...templates.filter(t=>t.name!==name),{name:name.slice(0,60),form:rest}].slice(-20);setTemplates(next);try{localStorage.setItem(templatesKey,JSON.stringify(next));}catch{}}
  const deptTypes=REQUEST_TYPES.filter(t=>t.department===form.department||!t.department||t.id===form.type);
  const tabs:[typeof tab,string][]=[['request','Request'],['files','Attachments'+(files.length?' · '+files.length:'')],['more','More options']];
  return <RecordPopup onClose={requestClose} className="studio-task-editor request-popup request-compose" aria-describedby={undefined} onPaste={e=>{const pasted=Array.from(e.clipboardData.files);if(pasted.length){e.preventDefault();addFiles(pasted);}}} onEscapeKeyDown={e=>{if(busy){e.preventDefault();}}}>
@@ -83,7 +85,7 @@ export default function NewRequestDialog({actorEmail,context,start,onClose,onSav
     <label className="span-2">Request title<input autoFocus={!!draft||!!start.again} maxLength={200} value={form.title} placeholder="What do you need?" onChange={e=>set('title',e.target.value)}/></label>
     <label className="span-2">Request details<textarea maxLength={4000} rows={6} value={form.details} placeholder="Describe what you need, who it is for and what “done” looks like." onChange={e=>set('details',e.target.value)}/></label>
     {type?.fields.map(field=><label key={field.key}>{field.label}{field.options?<select value={form.fields[field.key]||''} onChange={e=>set('fields',{...form.fields,[field.key]:e.target.value})}><option value="">Not set</option>{field.options.map(o=><option key={o}>{o}</option>)}</select>:<input maxLength={300} value={form.fields[field.key]||''} placeholder={field.placeholder} onChange={e=>set('fields',{...form.fields,[field.key]:e.target.value})}/>}</label>)}
-    <label>Requested deadline<input type="date" min={draft?undefined:today()} value={form.requestedDate} onChange={e=>set('requestedDate',e.target.value)}/></label>
+    <label>Requested deadline<DateInput type="date" min={draft?undefined:today()} value={form.requestedDate} onChange={e=>set('requestedDate',e.target.value)}/></label>
     <label>Priority<select value={form.priority} onChange={e=>set('priority',e.target.value as Priority)}>{['Low','Normal','High','Urgent'].map(p=><option key={p}>{p}</option>)}</select></label>
     <label>Related record<select value={form.sourceKind} disabled={!!draft} onChange={e=>set('sourceKind',e.target.value)}><option value="">None</option>{SOURCE_TYPES.map(([s,k,l])=><option key={s+k} value={s+'|'+k}>{l}</option>)}</select></label>
     <label>Responsible person<select value={form.recipient} disabled={!form.department} onChange={e=>set('recipient',e.target.value)}><option value="">Department routing</option>{owners.map(p=><option key={p.email} value={p.email}>{p.name}</option>)}</select></label>

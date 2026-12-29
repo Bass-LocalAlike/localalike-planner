@@ -40,12 +40,13 @@ function orderRow(o: JourneyOrder, flow: Flow, today: string): JourneyRow {
     done = !!date && date < today;
     next = done ? "The payment never went through and the date has passed." : "The payment did not go through. Remind the customer to pay again from My trips.";
   }
-  else if (o.payment === "paid") {
+  else if (o.payment === "paid" || o.payment === "contract") {
+    const settled = o.payment === "paid" ? "Paid." : "Partner contract, not paid yet.";
     if (date === today) { step = at("Travel"); next = "Travelling today. Keep your phone on for the guide and the customers."; }
     else if (!date || date > today) {
       step = at("Travel");
-      next = !o.owner ? "Paid. Take it, then confirm the trip with the customer."
-        : o.handling !== "confirmed" ? "Paid. Confirm the details with the customer, then set the booking's Follow-up to Confirmed."
+      next = !o.owner ? `${settled} Take it, then confirm the trip with the customer.`
+        : o.handling !== "confirmed" ? `${settled} Confirm the details with the customer, then set the booking's Follow-up to Confirmed.`
         : date ? `Confirmed. Trip on ${date}: send the final details a few days before.` : "Confirmed. Agree the travel date with the customer.";
     }
     else { step = at("Feedback"); next = "Trip done. Ask for feedback: the survey link is in the customer's My trips."; done = addDays(date, FEEDBACK_DAYS) < today; }
@@ -109,7 +110,7 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
     // A cancelled booking stays only while money may be owed back; a failed payment stays when it came from a
     // request the customer confirmed, because that booking is still wanted. Abandoned checkouts do not.
     const keep = o.handling === "cancelled" ? ["paid", "review"].includes(o.payment)
-      : ["pending", "paid", "review"].includes(o.payment) || (!!source && ["failed", "expired"].includes(o.payment));
+      : ["pending", "paid", "review", "contract"].includes(o.payment) || (!!source && ["failed", "expired"].includes(o.payment));
     if (!keep) continue;
     const flow: Flow = source ? (source.kind.replace("cancelled-", "") === "interest" ? "join" : source.kind.replace("cancelled-", "")==="individual"?"standard":"private")
       : types[o.trip_slug] === "join" ? "join" : ["private", "corporate"].includes(o.trip_slug) || types[o.trip_slug] === "private" ? "private" : "standard";
@@ -133,11 +134,11 @@ export function buildJourney(input: { requests: JourneyRequest[]; orders: Journe
 export type SourceRow = { id: string; title: string; status: string; owner?: string; date?: string; href: string; source: string };
 /**
  * Company pages' "sales" and "bookings" sources, from the website's own records (they read the retired Sales store
- * before): sales is every open trip in Sales' list; bookings is every paid booking that is not cancelled.
+ * before): sales is every open trip in Sales' list; bookings is every paid or partner-contract booking that is not cancelled.
  */
 export function journeySources(kind: "sales" | "bookings", journey: Journey, orders: JourneyOrder[]): SourceRow[] {
   if (kind === "sales") return journey.rows.filter((r) => !r.done).map((r) => ({ id: r.key, title: r.trip || r.who || r.key, status: r.next, owner: r.owner, date: r.date, href: r.open.href, source: "Sales" }));
-  return orders.filter((o) => (o.payment === "paid" || o.payment === "review") && o.handling !== "cancelled").map((o) => ({
-    id: o.id, title: o.trip_title || o.id, status: o.payment === "review" ? "Paid · in review" : "Paid", owner: o.owner, date: o.travel_date, href: "/bookings?order=" + encodeURIComponent(o.id), source: "Website booking",
+  return orders.filter((o) => ["paid", "review", "contract"].includes(o.payment) && o.handling !== "cancelled").map((o) => ({
+    id: o.id, title: o.trip_title || o.id, status: o.payment === "contract" ? "Partner contract · not paid yet" : o.payment === "review" ? "Paid · in review" : "Paid", owner: o.owner, date: o.travel_date, href: "/bookings?order=" + encodeURIComponent(o.id), source: "Website booking",
   }));
 }

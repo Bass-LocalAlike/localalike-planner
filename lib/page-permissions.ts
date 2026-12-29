@@ -10,6 +10,7 @@ export const PAGE_KEYS = [
   "marketing.performance","marketing.assets","marketing.website","marketing.promotions","website.bookings",
   "sales.performance","sales.pipeline","sales.itinerary","sales.crm",
   "project.performance","project.operation","project.reports","project.marketing_tracks",
+  "pricing.products","pricing.costs","pricing.prices","pricing.quotes","pricing.projects","pricing.profit","pricing.approve","pricing.settings",
   "settings.roles","settings.connections",
 ] as const;
 
@@ -52,6 +53,7 @@ export const PERMISSION_GROUPS=[
  {label:"UGC",pages:[["marketing.ugc","UGC Management"],["ugc.approve","UGC approvals"],["ugc.finance","UGC financial details"]]},
  {label:"Sales",pages:[["sales.performance","Sales Performance"],["sales.pipeline","Pipeline"],["sales.itinerary","Itinerary"],["sales.crm","Customers & organisations (CRM)"]]},
  {label:"Project",pages:[["project.performance","Project Performance"],["project.operation","Operation"],["project.reports","Reports"],["project.marketing_tracks","Marketing Tracks"]]},
+ {label:"Products & Pricing",pages:[["pricing.products","Products and experiences"],["pricing.costs","Cost library, supplier rates and cost breakdowns"],["pricing.prices","Price books and publishing prices"],["pricing.quotes","Simulator and quotations"],["pricing.projects","Project costing and budgets"],["pricing.profit","Margins, markup and profit"],["pricing.approve","Pricing approvals"],["pricing.settings","Pricing settings"]]},
  {label:"Settings",pages:[["settings.roles","People & access (manage access)"],["settings.connections","Connection & Sources"]]},
 ] as const satisfies ReadonlyArray<{label:string;pages:ReadonlyArray<readonly [PageKey,string]>}>;
 
@@ -75,7 +77,11 @@ export function normalizeRole(value:string):RolePreset{
   return "custom";
 }
 export function permissionsFor(role:string,overrides?:Partial<PermissionMap>|null):PermissionMap{
+  if(role==="owner")return all("edit");
   const preset=normalizeRole(role), result={...ROLE_PERMISSIONS[preset],...(overrides||{})};
+  // Admin is the highest level: every page, supplier costs and margins included, whatever was stored on the account
+  // earlier. Every other role gets the pricing pages only when they are granted by name in People & Access.
+  if(preset==="admin")for(const key of PAGE_KEYS)result[key]="edit";
   if(preset==="sales_head"||preset==="sales_staff"){
     const pipeline=result["sales.pipeline"];
     if(!overrides || !Object.hasOwn(overrides,"website.bookings")) result["website.bookings"]=pipeline;

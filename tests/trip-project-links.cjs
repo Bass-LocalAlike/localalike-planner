@@ -22,8 +22,8 @@ const order=(id,slug,date,quantity,payment,handling='new')=>sql.prepare('INSERT 
  assert.throws(()=>model.cleanDeparture({projectId:'PRJ1',tripSlug:SLUG,date:'2027-02-01',seatsMax:1.5}),/whole number/);
  assert.throws(()=>model.cleanDeparture({projectId:'PRJ1',tripSlug:SLUG,date:'2027-02-01',deadline:'2027-02-02'}),/after the travel date/);
  assert.equal(model.cleanDeparture({projectId:'PRJ1',tripSlug:SLUG,date:'2027-02-01'}).deadline,'2027-02-01','deadline defaults to the travel date');
- assert.deepEqual(model.seatsFor([{payment:'paid',handling:'new',quantity:2},{payment:'review',handling:'confirmed',quantity:1},{payment:'pending',handling:'new',quantity:3},{payment:'paid',handling:'cancelled',quantity:5},{payment:'expired',handling:'new',quantity:4},{payment:'failed',handling:'new',quantity:1}]),{paid:3,held:3},'paid and held counted from bookings; cancelled, expired and failed never count');
- assert.equal(model.seatsLeft(10,{paid:3,held:3}),4);assert.equal(model.seatsLeft(4,{paid:3,held:3}),0);assert.equal(model.seatsLeft(null,{paid:3,held:0}),null);
+ assert.deepEqual(model.seatsFor([{payment:'paid',handling:'new',quantity:2},{payment:'review',handling:'confirmed',quantity:1},{payment:'pending',handling:'new',quantity:3},{payment:'paid',handling:'cancelled',quantity:5},{payment:'expired',handling:'new',quantity:4},{payment:'failed',handling:'new',quantity:1},{payment:'contract',handling:'new',quantity:2},{payment:'contract',handling:'cancelled',quantity:9}]),{paid:3,held:3,contract:2},'paid, held and contract seats counted from bookings; cancelled, expired and failed never count');
+ assert.equal(model.seatsLeft(10,{paid:3,held:3}),4);assert.equal(model.seatsLeft(4,{paid:3,held:3}),0);assert.equal(model.seatsLeft(10,{paid:3,held:3,contract:2}),2,'a contract booking takes its seats');assert.equal(model.seatsLeft(null,{paid:3,held:0}),null);
  const d={seatsMin:4,deadline:'2027-01-25',goStatus:'open'};
  assert.equal(model.goSuggestion(d,4,'2027-01-20'),'minimum_reached');
  assert.equal(model.goSuggestion(d,2,'2027-01-20'),'waiting');

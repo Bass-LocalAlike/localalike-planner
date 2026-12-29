@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {useEffect,useMemo,useState} from 'react';
 import {Copy,Download,QrCode,RefreshCw} from 'lucide-react';
 import {toast} from 'sonner';
@@ -26,7 +27,7 @@ export default function PaymentLink({order,canEdit}:{order:Payable;canEdit:boole
   return()=>controller.abort();},[order.id]);
  const svg=useMemo(()=>link?qrSvg(drawQr(link.url,QR),null,240):'',[link]);
  async function make(fresh:boolean){
-  if(fresh&&!window.confirm('Make a new link? The QR code and link shown before will stop working.'))return;
+  if(fresh&&!await askConfirm('Make a new link? The QR code and link shown before will stop working.','Make new link'))return;
   setBusy(true);try{setLink(await post({action:'pay-link',id:order.id,fresh}));if(fresh)toast.success('New payment link ready');}
   catch(problem){toast.error('Payment link not made',{description:problem instanceof Error?problem.message:'Try again.'});}finally{setBusy(false);}
  }

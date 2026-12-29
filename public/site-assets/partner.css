@@ -1,0 +1,277 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #1a1a1a;
+  background: #f2f2f2;
+  font:
+    15px/1.5 Poppins,
+    Prompt,
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  width: min(94%, 1180px);
+  margin: auto;
+  padding: 18px 0 max(48px, env(safe-area-inset-bottom));
+}
+h1,
+h2 {
+  font-family: Manrope, Prompt, sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-wrap: pretty;
+  margin: 16px 0;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 36px);
+}
+h2 {
+  font-size: 21px;
+  margin: 8px 0;
+}
+.brand,
+.row,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+header {
+  margin-bottom: 28px;
+}
+.brand {
+  font-weight: 700;
+  font-size: 18px;
+}
+.brand img {
+  height: 48px;
+  max-width: 110px;
+  object-fit: contain;
+}
+.row {
+  justify-content: space-between;
+}
+button,
+a,
+summary,
+input,
+select {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  background: white;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+a,
+summary,
+button {
+  font-size: 14px;
+}
+button,
+.main,
+[aria-current] {
+  background: #c54b39;
+  color: white;
+}
+button:hover,
+a:hover,
+summary:hover {
+  background: #1a1a1a;
+  color: white;
+}
+input,
+select {
+  border: 1px solid #ccc;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 400;
+  cursor: auto;
+}
+input {
+  display: block;
+  height: 46px;
+}
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: start;
+}
+input::-webkit-date-and-time-value {
+  text-align: start;
+}
+/* Prompt draws the baht sign clear of the digit after it. */
+.row strong {
+  font-family: Prompt, sans-serif;
+  font-weight: 600;
+}
+.filter button {
+  min-height: 46px;
+}
+input[type="checkbox"] {
+  flex: none;
+  height: 20px;
+  min-height: 0;
+  width: 20px;
+  accent-color: #c54b39;
+}
+label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+label.row {
+  justify-content: start;
+}
+form {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.filter {
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: end;
+}
+form > *,
+.grid > * {
+  min-width: 0;
+}
+small,
+p {
+  color: #555;
+}
+small {
+  display: block;
+  font-size: 13px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.grid:has(article:only-child) {
+  max-width: 620px;
+}
+article {
+  padding: 18px;
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+}
+article img {
+  width: calc(100% + 36px);
+  height: 220px;
+  margin: -18px -18px 12px;
+  object-fit: cover;
+}
+article .row {
+  padding: 6px 0;
+}
+section {
+  border-top: 1px solid #eee;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.deal {
+  color: #963828;
+}
+article a,
+.light,
+summary {
+  background: #f2f2f2;
+}
+summary {
+  width: 100%;
+  margin: 10px 0;
+}
+summary:after {
+  content: "+";
+  margin-left: 8px;
+}
+details[open] > summary:after {
+  content: "−";
+}
+.description {
+  white-space: pre-line;
+}
+.message {
+  max-width: 560px;
+}
+.message article {
+  padding: clamp(24px, 5vw, 36px);
+}
+.message h1 {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 4vw, 28px);
+}
+.message p {
+  margin: 0 0 8px;
+}
+.message nav {
+  display: flex;
+  margin-top: 24px;
+}
+.message nav a {
+  flex: 1 1 200px;
+  padding: 10px 16px;
+}
+article a.main {
+  background: #c54b39;
+  color: white;
+}
+article a:hover {
+  background: #1a1a1a;
+  color: white;
+}
+p[role] {
+  background: white;
+  border-radius: 18px;
+  padding: 12px;
+}
+*:focus-visible {
+  outline: 3px solid #1a1a1a;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  main {
+    width: 92%;
+  }
+  .filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter label:first-of-type,
+  .filter button {
+    grid-column: 1/-1;
+  }
+  nav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  a {
+    padding: 8px 12px;
+  }
+  input {
+    padding: 8px 10px;
+  }
+  header {
+    gap: 16px;
+  }
+  article img {
+    height: 180px;
+  }
+}

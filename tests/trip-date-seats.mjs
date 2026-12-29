@@ -1,6 +1,7 @@
 // Live seats on join tours that pick their day from a date field (options without a date). With the switch
 // on and departures known, the field lists those departures with seats left, and full or closed ones can't be
 // picked. With the switch off, or no departures yet, the free date field stays exactly as before. Synthetic data only.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { seedSite } from "../lib/website/model.ts";
 import { renderSite } from "../lib/website/render.ts";
@@ -42,7 +43,8 @@ assert.ok(!form(page(departures)).includes("Every date is full or closed"));
 const thai = dateField(page(departures, "lang=th"));
 assert.ok(thai.includes("เลือกวันเดินทาง") && thai.includes("เหลือ 6 ที่นั่ง") && thai.includes("เต็มแล้ว") && thai.includes("2570"));
 // The page script makes whichever date field is shown required.
-assert.ok(page(departures).includes("d.querySelector('input,select').required=need"));
+assert.match(page(departures), /<form id="book"[^>]* data-options="\d+"/);
+assert.ok(readFileSync("public/site-assets/page.js", "utf8").includes("d.querySelector('input,select').required=need"));
 // Every departure full or closed: say so.
 const unavailable = html => {
   assert.match(html, /class="booking-unavailable"/);
@@ -78,7 +80,7 @@ for (const lang of ["th","en"]) {
   assert.match(open, /class="open-now-link" href="#open-now">See trips open to book now/);
   const region = list.map(s => site.trips.find(t => t.slug === s).region), same = region.filter(r => r === trekking.region).length;
   assert.ok(region.slice(0, same).every(r => r === trekking.region), "same region first");
-  assert.match(page([trekking.slug], "th"), /เปิดรับจองตอนนี้/);
+  assert.match(page([trekking.slug], "th").replace(/<\/?la-[tw]>|<wbr>/g, ""), /เปิดรับจองตอนนี้/); // without the Thai line-break marks
   // Unknown which trips are closed: suggest nothing and keep the usual region section.
   assert.deepEqual(suggested(page(null)), []);
   assert.doesNotMatch(page(null), /open-now/);

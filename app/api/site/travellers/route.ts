@@ -1,8 +1,10 @@
+import { htmlPolicy } from "@/lib/website/csp";
+import { errorPage } from "@/lib/website/error-page";
 import { isSiteHost } from "@/lib/website/hosts";
 import { extrasNote } from "@/lib/website/extras";
 import { resolveLanguage } from "@/lib/website/language";
 import { ContentError } from "@/lib/website/model";
-import { privateHeaders, today } from "@/lib/website/requests";
+import { privateHeaders, sheet, today } from "@/lib/website/requests";
 import { publicSite } from "@/lib/website/store";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
 import { googleLoginReady } from "@/lib/website/google-login";
@@ -15,7 +17,8 @@ const baseOf = (request: Request) => (isSiteHost((request.headers.get("host") ||
 const cookie = (request: Request, name: string) => new RegExp(`(?:^|;\\s*)${name}=([a-z]+)`).exec(request.headers.get("cookie") || "")?.[1];
 
 // Never no-referrer here: browsers then post forms with Origin: null and the origin check refuses them. Cross-site links get the origin only.
-const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
+const html = (body: string, status = 200) => new Response(body, { status, headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(body) } });
+const broken = (request: Request) => html(errorPage(new URL(request.url).searchParams.get("lang") || cookie(request, "la_site_lang") || "", baseOf(request) || "/"), 503);
 async function context(request: Request, lang: string | null, queryBase: string) {
   const { site } = await publicSite(), url = new URL(request.url);
   const code = resolveLanguage(lang, cookie(request, "la_site_lang"), request.headers.get("accept-language"), site.settings);
@@ -43,7 +46,7 @@ async function join(request: Request, token: string, lang: string | null, notice
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams, id = query.get("order") || "";
   // A traveller's own link: no booking cookie needed, and nothing about the booking's owner.
-  if (query.has("join")) { try { return await join(request, linkToken(query.get("join")), query.get("lang"), ""); } catch { return new Response("This page could not be loaded. Try again.", { status: 503, headers: privateHeaders }); } }
+  if (query.has("join")) { try { return await join(request, linkToken(query.get("join")), query.get("lang"), ""); } catch { return broken(request); } }
   const thanks = `${baseOf(request)}/booking/success${/^LA-\d{6}-[0-9A-F]{8}$/.test(id) ? "?order=" + id : ""}`;
   try {
     const order = await travellerOrder(travellerOf(request), id), notice = query.get("notice");
@@ -53,7 +56,7 @@ export async function GET(request: Request) {
   } catch { return go(thanks); }
 }
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return new Response("Open this form on Local Alike.", { status: 403, headers: privateHeaders });
+  if (request.headers.get("origin") !== new URL(request.url).origin) return sheet("<h1>Open this form on Local Alike</h1>", 403);
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") || Number(request.headers.get("content-length")) > 200_000) return new Response("Invalid form", { status: 400, headers: privateHeaders });
   try {
     const form = await request.formData(), id = String(form.get("order") || ""), lang = /^[a-z]{2}$/.exec(String(form.get("lang") || ""))?.[0] || "";
@@ -86,5 +89,5 @@ export async function POST(request: Request) {
     if (all.people.length > MAX_TRAVELLERS) return await show(request, order, lang, "invalid", typedTravellers(form));
     await saveTravellers(order.id, all, extrasNote(form));
     return back("saved");
-  } catch { return new Response("Traveller details could not be saved. Go back and try again.", { status: 503, headers: privateHeaders }); }
+  } catch { return sheet("<h1>Traveller details could not be saved</h1><p>Go back and try again. What you typed is still in the form.</p><nav><button type=\"button\" data-back>Go back</button></nav>", 503); }
 }

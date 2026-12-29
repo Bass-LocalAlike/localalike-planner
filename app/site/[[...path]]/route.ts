@@ -1,6 +1,6 @@
 import { errorPage } from "@/lib/website/error-page";
 import { renderSite } from "@/lib/website/render";
-import { publicSite } from "@/lib/website/store";
+import { shownSite } from "@/lib/website/store";
 import { isIndexedHost, isSiteHost } from "@/lib/website/hosts";
 import { googleLoginReady } from "@/lib/website/google-login";
 import { travellerAccount, travellerOf } from "@/lib/website/traveller";
@@ -10,6 +10,8 @@ import { paymentOffTrips, paymentsReady } from "@/lib/website/payment-keys";
 import { surveySitePage } from "@/lib/surveys/site";
 import { publicReviews } from "@/lib/surveys/store";
 import { shopData } from "@/lib/commerce/shop-data";
+import { spread } from "@/lib/shared-cache.mjs";
+import { htmlPolicy, listPictures } from "@/lib/website/csp";
 import { affiliateCode, trackVisit } from "@/lib/promotions/affiliates";
 import { closedLiveSeatTrips, publicDepartures } from "@/lib/projects/trip-live-seats";
 
@@ -39,7 +41,8 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   const old = oldAddress(path, url.searchParams);
   if (old?.always) return movedPage(old.to, url, main);
   try {
-  const { site, live } = await publicSite();
+  // This page only shows prices; the booking and payment routes work them out again.
+  const { site, live } = await shownSite();
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // Bangkok date
   const cookieLang = readCookie(request.headers.get("cookie"), "la_site_lang");
   const acceptLanguage = request.headers.get("accept-language");
@@ -95,10 +98,12 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     headers: {
       ...(affCookie ? { "Set-Cookie": affCookie } : {}),
       "Content-Type": "text/html; charset=utf-8",
+      ...(main ? { "Content-Security-Policy": htmlPolicy(page.html, listPictures(site)) } : {}),
       "Vary": "Accept-Language, Cookie",
       // Short shared cache, only when the address names the language: otherwise the page depends on the
-      // visitor's cookie and device. If storage could not be reached, do not let the fallback linger.
-      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? "public, max-age=0, s-maxage=120, stale-while-revalidate=600" : "no-store",
+      // visitor's cookie and device. If storage could not be reached, do not let the fallback linger. A page that
+      // shows seats left is never shared.
+      "Cache-Control": !storefront && live && !aff && !personal && !reviews.length && !departures && url.searchParams.has("lang") && page.status === 200 && path[0] !== "booking" && !url.searchParams.has("booking") ? `public, max-age=0, s-maxage=${spread(120)}, stale-while-revalidate=600` : "no-store",
       ...(indexed ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
   });
@@ -106,6 +111,6 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     // The reason stays in the log; the visitor sees a plain page with a way on.
     console.error("website page failed", error instanceof Error ? error.message : "unknown");
     const lang = url.searchParams.get("lang") || readCookie(request.headers.get("cookie"), "la_site_lang") || ((request.headers.get("accept-language") || "").toLowerCase().startsWith("th") ? "th" : "en");
-    return new Response(errorPage(lang, main ? "/" : "/site"), { status: 500, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+    return new Response(errorPage(lang, main ? "/" : "/site"), { status: 500, headers: { "Content-Type": "text/html; charset=utf-8", ...(main ? { "Content-Security-Policy": htmlPolicy("") } : {}), "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
   }
 }

@@ -57,18 +57,19 @@ export function cleanDeparture(input: Partial<Record<keyof DepartureInput, unkno
 }
 
 /**
- * Seats counted from bookings, never typed in. Paid: paid, or paid and waiting for review. Held: checkout still
- * open. A cancelled booking never counts, whatever its payment state.
+ * Seats counted from bookings, never typed in. Paid: paid, or paid and waiting for review. Contract: booked by a partner
+ * who pays later. Held: checkout still open. A cancelled booking never counts, whatever its payment state.
  */
 export function seatsFor(orders: OrderSeat[]) {
-  let paid = 0, held = 0;
+  let paid = 0, held = 0, contract = 0;
   for (const order of orders) {
     if (order.handling === "cancelled") continue;
     const quantity = Math.max(0, Math.trunc(Number(order.quantity) || 0));
     if (order.payment === "paid" || order.payment === "review") paid += quantity;
+    else if (order.payment === "contract") contract += quantity;
     else if (order.payment === "pending") held += quantity;
   }
-  return { paid, held };
+  return { paid, held, contract };
 }
 
 export type Suggestion = "minimum_reached" | "below_minimum_after_deadline" | "waiting" | "decided" | "minimum_missing" | "draft" | "historical";
@@ -125,9 +126,9 @@ export function departureWarnings(departure: Pick<Departure, "date" | "deadline"
   return warnings;
 }
 
-/** Seats left to sell, or null when the departure has no maximum. Held checkouts count as taken. */
-export function seatsLeft(seatsMax: number | null, counted: { paid: number; held: number }) {
-  return seatsMax === null ? null : Math.max(0, seatsMax - counted.paid - counted.held);
+/** Seats left to sell, or null when the departure has no maximum. Held checkouts and contract bookings count as taken. */
+export function seatsLeft(seatsMax: number | null, counted: { paid: number; held: number; contract?: number }) {
+  return seatsMax === null ? null : Math.max(0, seatsMax - counted.paid - counted.held - (counted.contract || 0));
 }
 
 /**

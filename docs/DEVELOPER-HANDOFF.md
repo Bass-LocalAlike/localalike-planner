@@ -1,13 +1,84 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Audit log · 29 December 2026
+
+Not released yet. `/audit-log` (Settings in the menu, site Admins only) lists every change signed-in staff and outside collaborators make in the back office: when, who, department at that moment, category, what was done, the record, the names of the fields sent, and whether it worked. Refused attempts are in it. The histories kept by each area stay as they are.
+
+- **One hook:** `cloudflare/web-worker.ts` is now the web Worker's `main`. It passes every request to OpenNext's worker, returns that answer untouched, and writes the entry afterwards with `waitUntil` (`lib/audit/watch.ts`). A failure only reaches the console as `audit-log-failed`. A new API route is recorded without doing anything.
+- **When you add a route that writes:** give it a category and a name in `lib/audit/routes.ts`; `node tests/audit-log.cjs` fails until you do. The same file lists what is left out: reads sent as POST, the inbox, presence and typing autosaves (one entry per ten minutes).
+- **What is kept:** an allow-list in `lib/audit/event.ts`. Action name, record ID, field names, and a record's title only on routes marked `title`. Never a value, and never a title where it could be a customer's.
+- **Not covered:** the public website, partners, Stripe notices, sign-in itself and the schedulers. Files sent straight to storage are recorded when the upload is completed.
+- **Storage:** D1 table `audit_log`, made on first use, only ever added to. Nothing deletes old entries.
+- **Rolling back:** the previous Worker version has the old entry, so a normal version rollback is enough. To keep a release but switch the log off, set `main` back to `../.open-next/worker.js`. The table stays, unused.
+## Nameservers are at Cloudflare · 28 December 2026
+
+- **Nameservers (owner):** `amber.ns.cloudflare.com` and `dax.ns.cloudflare.com` at the registry (`connect1.squarespacedns.com` and `connect2.squarespacedns.com` before). DNSSEC is on with Cloudflare's key (tag 2371), so a move back must first remove that DS record at the registrar.
+- **Bare domain:** the zone held no address for `localalike.com` after the move, so new visitors could not open it. Added a proxied A record `192.0.2.1`, a placeholder that is never reached: the redirect rule "localalike.com to www" answers first, with a 301 to the same path and query on www. To undo, delete that record; the Squarespace addresses were 198.49.23.144, 198.49.23.145, 198.185.159.144 and 198.185.159.145.
+- **Security and cache settings (28 December, values before in brackets):** custom rule "Block scanners looking for secrets, WordPress and PHP files" on every host except `go.localalike.com` (no rule), Smart Tiered Cache on (off), Browser Cache TTL "Respect Existing Headers" (4 hours). A real page must not have `/wp-` in its path or end in `.php` or `.sql`: the rule answers 403.
+- **Left as they were:** SSL mode Full, chosen by Cloudflare; Always Use HTTPS; minimum TLS 1.2; TLS 1.3; the flood rule; the managed WAF rules; Browser integrity check; AI and search crawlers allowed; email hiding on. Bot fight mode stays off: on the free plan it cannot skip Stripe's webhook or the partner API. Pages stay uncached at the edge because the app sends `no-store`. Always Online and Crawler Hints need the owner to accept extra terms.
+- **Checked:** www, www2, office, planner, go, pay and partners answer over HTTPS. MX, SPF, DMARC and the Zoho records are the same at Google's resolver as in the zone. MX still goes to Google. Not tried: sending mail, or signing in with a real account.
+
+## For developers page, and partner sign-in for non-partners · 28 December 2026
+
+`www.localalike.com/developers` (`lib/website/developers-page.ts`, linked in the footer) says what the partner API does and leads to the guide, sign-in and OpenAPI file on the partner site. Written in English and Thai only, like that guide; other languages read the English text. At `office.localalike.com/partner-rates` a signed-in person who is not a partner now sees which account they use and what to do, still as 403, and an Admin goes to `/programs/partners`. Who may see contract rates is unchanged.
+
+**Question boxes and plain pages.** The planner asks with its own box, `askConfirm`, `askText` and `tell` in `components/ui/ask.tsx` (`AskHost` is in the root layout), never the browser's `confirm`, `prompt` or `alert`; `tests/no-browser-popups.cjs` refuses new ones. Cancel on a promotion's decline box now keeps it waiting; it used to decline. Partner pages, printed trip sheets, proposals and the staff site's legal pages share the website's fonts, colours and buttons (`partner.css`, `document.css`).
+
+Released 28 December 2026, 12:19 UTC (#727), version `73db5f9c-7a40-474b-8e16-a7758503931f`; previous `de872443-0dda-4cf2-890e-b1a205a9fa7d`. No change to storage, secrets or variables. Checked at 0% and again live: 60 page loads at 1366 and 390 px. Not checked with a signed-in account.
+
+## Website cache: saves reach every running copy · 28 December 2026
+
+Not released yet. Measured on the live site first: Cloudflare does not keep our pages at its edge (`cf-cache-status: DYNAMIC` on every request, also with `?lang=`), so the `s-maxage` we send has no effect and every page view runs the Worker. What is kept is in each running copy's memory only.
+
+- **A number per kept thing** in the new table `cache_versions(name, n)`, made on first use (`lib/cache-version.ts`). `changed(name)` raises it after a save; `versionOf(name)` reads it at most once every 5 seconds per running copy, one row by its key. If it cannot be read, copies keep what they have and expire by age as before.
+- **Website content** (`site`): `saveDoc` raises it, so every copy reads the content again within about 5 seconds of a save instead of up to a minute. The one-minute age stays for what other screens change (group programs, trip types).
+- **Promotions** (`offers`): `append` in `lib/promotions/program-store.ts` raises it. The website pages, sitemap and `llms.txt` now use `shownSite()`, which keeps prices with promotions for 30 seconds or until a promotion is saved. Before, every page view ran the promotion query.
+- **Money is unchanged:** checkout, payment links, seats and the partner API still call `publicSite()`, which works promotions out from the database every time. Use `shownSite()` only where a price is shown, never where it is charged.
+- A trip page that shows seats left is now `no-store`.
+- **Not done:** switching on Cloudflare's cache for Worker answers. It needs a decision and a check on the live address, because pages differ by cookie and language.
+- Rolling back leaves the table unused. Test: `node tests/site-cache.cjs`.
+## Partner API, phase 1 · 28 December 2026
+
+Live since 28 December 2026 (#723). Other sellers check live seats and book our trips from their own system at `https://partners.localalike.com/api/v1`, in the OCTO standard's shape. Partner pages (guide, OpenAPI file, sign-in, tokens, terms) are on the same address. Code: `lib/partner-api`; routes `app/api/v1`, `app/partner-site`, `app/api/partner-site`; back office: Program partners, API tab (Admins, like the rest of that page).
+
+- **Address:** served through the gateway (`cloudflare/gateway/public/_worker.js`), which must list the host. `proxy.ts` serves only the partner site and API there, and serves them nowhere else. Google sign-in uses the Planner return address with state `pa-`; nothing changes at Google.
+- **Tokens:** `la_test_` and `la_live_`, stored as SHA-256 and shown once. Scopes read and book, an expiry, revoke at once, or replace with a 24-hour overlap. Limits are 120 reads and 30 bookings a minute. A test token never writes a website order.
+- **Two kinds of partner:** direct partners pay through Local Alike: a confirmed hold gives a Stripe link and becomes CONFIRMED only when paid, within 10 minutes. Contract partners need an Admin's approval and an active reseller agreement; their bookings confirm without payment, as payment state `contract` on `website_orders`, with the amount owed and an optional ceiling.
+- **`contract` is not money received.** It holds seats and shows in Sales, Operations and departures, and stays out of revenue. Any new query on `payment` must decide what it does with it.
+- **Seats:** partner holds are ordinary `website_orders` rows, taken by the same single-statement check as the website's. The website's limit of 400 orders in ten minutes neither applies to nor counts them; each partner has its own cap of open holds (10 direct, 30 contract).
+- **Trips are off by default.** Switch them on under API, Trips. `channel_rules` still apply, and trips without a price or on enquiry only cannot be booked.
+- **Cancelling:** a partner may cancel an unpaid booking, or a contract booking until 7 days before travel (changed under API, Trips). A paid booking becomes a request for the team. Nothing is refunded automatically.
+- **New tables, made on first use:** `partner_api_accounts`, `_tokens`, `_trips`, `_settings`, `_bookings`, `_log`, `_rate`, `_sessions`, `_changes`. The request log keeps 30 days and no traveller details.
+- **Before opening:** the owner reviews the API terms, which are a draft (`terms()` in `lib/partner-api/site.ts`; raise `TERMS_VERSION` when they change), and chooses the trips.
+- **Rolling back** the app leaves partner bookings in `website_orders`. The older code does not know `contract`, so those bookings would stop holding seats: switch every trip off, and check departures that have contract bookings, first.
+- **Later:** webhooks, statements and billing, outside marketplaces, an `api.localalike.com` address.
+- **Partner site, second pass (live since 28 December 2026, 13:50 UTC, #726, version `3c11b893-8f52-4c6a-b46c-9276c0b5e543`; see `docs/migration/CUTOVER.md`):** the account page is split into a test system and a live system (`?env=test|live`); each shows only its own tokens and its own history. History has two lists, bookings and API requests, for the last 30 days, and refreshes itself every 30 seconds. The guide is a step-by-step lesson with cURL, Node.js and Python examples.
+- **Where a token works from:** new column `partner_api_tokens.allow` (added on first use; empty means anywhere). It holds IP addresses or ranges, or domains, 20 at most (`lib/partner-api/allow.ts`). The caller's address is `cf-connecting-ip`; a limited token with no readable address is refused with 403. A domain is resolved through `https://cloudflare-dns.com/dns-query` and kept 5 minutes, so it only helps when the domain's DNS points at the partner server's outgoing address. A failed lookup refuses the call.
+- **Partner site words and frame:** the words speak to the reader ("you", "we"), in Thai and English. The API terms were not reworded: partners have accepted that version (`TERMS_VERSION`). The tab says "Localalike for Partners"; its icon is `public/partner-assets/favicon.png`. Raise `VERSION` in `lib/partner-api/page.ts` when a file in `public/partner-assets` changes. Released 28 December 2026, 15:18 UTC (#729, #732, #733), source `f6d20d21`, version `136d9671-10b3-4459-abc9-fda45ab41cca` at 100%; previous `12adca20-1db9-4bf3-ab3c-d049f956555d` (#730). No change to secrets or variables; #729 creates a `cache_versions` table on first use. Checked at 0% and again live, signed out: 60 page loads on www at 1366 and 390 px, the partner site in Thai and English, and that the served stylesheets are the new ones. Not checked with a signed-in account: the partner account page, and how fast a saved change reaches the website.
+- **Selling by link (`/sell` on the partner site):** a signed-in partner picks a trip, day and guests and gets the payment link, without a token. It uses the same `reserve` and `confirm` as the API, in the live system only, with the same trip list, seat check, hold cap and 10 minutes to pay; contract partners are confirmed at once. Rows carry token `site`.
+- **Rolling back this pass:** the extra column is harmless to older code, but tokens limited to addresses would work from anywhere again.
+- Tests: `node tests/partner-api.cjs`.
+
 ## Join tour availability
 
 Trip booking panels omit draft departures and offer enquiries when no date is bookable. Seat limits, activation and checkout validation are unchanged. Previous Worker 0d9f598f-1c03-4c1e-8e01-fa5af53d2f7d.
 
 
+## Website scripts
+
+The website's Content-Security-Policy has no 'unsafe-inline' for scripts (`lib/website/csp.ts`). Put page behaviour in public/site-assets/page.js, never in a <script> or an on... attribute: the browser refuses both. The only script inside a page is RING_WAIT in lib/website/home-page.ts, allowed by its SHA-256 fingerprint; after changing it, copy the new value that tests/csp-reporting.mjs prints into `lib/website/csp.ts`. Bump page.js?v= in lib/website/render.ts when page.js changes. The back office keeps its report-only policy.
+
+Styles follow the same rule: no style="…" attribute anywhere on the website, use a class of site.css (progress bars use progressClass). The four fixed <style> blocks (shop, payment page, trip sheet, error page) are allowed by fingerprint; tests/csp-reporting.mjs prints the value to put in STYLES after a change. JavaScript may still set element.style.
+
+Pictures: the policy lists the usual hosts, and each page adds the hosts of the pictures on it (htmlPolicy), so an editor can still use a picture from any https address. A route that returns a website page must send htmlPolicy(html) itself; proxy.ts sends the plain policy only with files.
+
+Fonts: public/site-assets/fonts.css is our copy of the list Google Fonts sends; the font files still come from fonts.gstatic.com. To add a family or weight, add its @font-face lines and raise ?v= in render.ts and document.css.
+
+Scanner findings that stay on purpose: "Absence of Anti-CSRF Tokens" (website pages are cached and shared, so a token cannot be written into them; guardApi in proxy.ts refuses any change sent from another site) and "Cookie No HttpOnly Flag" for __Host-la-token on the back office (our pages must read it to repeat it in the x-la-token header; it is not a sign-in). Violation reports use report-to only. `Reporting-Endpoints` holds the full www address, and the retired `Report-To` header is no longer sent (#727). Released 28 December 2026 (#720), version `bf584cdc-3cf2-4abf-b83c-0d40b8b9f07b`; previous `95aa9be3-1194-411a-bc41-15aabab0a9b2`.
+
 ## Desktop gallery
 
-Desktop reduced motion keeps the curved gallery still. Only a loaded hero video gets playback controls. On phones the partner and award rows move while visible unless reduced motion is on. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
+The curved gallery on desktop and the partner, award and review rows keep moving while visible whatever the visitor does: hover, click, keyboard and reduced motion do not stop them. The gallery can be dragged; the partner, award and review rows cannot be dragged, swiped or wheeled. Partners and awards flow in opposite directions. The search bar at the bottom of the home page opens on a press only, not on hover. Only a loaded hero video gets playback controls. Run tests/website-devices.ts with tsx for seeded WebKit and Chromium checks. Previous Worker 76b4dd3f-3487-486f-9033-9a5e82390d03. The 2028 welcome closes automatically or on Skip. Phone footer controls use explicit borders and spacing.
 
 ## www is the website's main address · 27 December 2026
 
@@ -1945,3 +2016,55 @@ Result — Studio auto-post readiness deployed on Cloudflare 805cd1b / 3085d0b1-
 Blocker — Instagram shows Unavailable account. Original development card link unavailable.
 Next — Verify connection before scheduling. Record visible progress once the original card is identified.
 Rollback Worker 3c2a3780-b6bd-4971-aaea-c8abc744e880.
+
+## Partner agreements and transfer reconciliation
+
+Office /programs/partners?view=rates is owner-only. Standard preserves tour_programs net rates. Preferred shares overrides, Custom keys them by primary reseller email. An unset service/band uses the program net. Sales must confirm the guest-facing name in Resellers before booking. Office /partner-rates uses verified Google accounts. Team rights depend on active parent grants. Only give Presenter access to viewers who must never see costs. Organisation discounts affect the client total only. Quotes below net require Sales review.
+
+Use the existing transfer flow. Confirm availability, record client collection and report the bank reference. Verify actual receipt and exact net independently before confirming. Only receipt verification creates a paid website order for the guest email. Partner tables are additive, created on first use. Before rollback to 411bb5ec-0b31-42e7-9d56-b88cd0fd5679 suspend new partner requests if nonstandard terms have been enabled, since the previous release only reads default rates. Test without external charges with PARTNER_BROWSER=1 node tests/site-journey.cjs.
+
+## Program partner editor
+
+Programs → Partners lists active resellers. A saved program_partner_net price takes precedence over the organisation plan for that service and group band. Clear the cell and save to restore inheritance. The partner promotion remains organisation-wide. Disabling sales on an unrestricted program creates an explicit channel list and retains current approved affiliates. New accounts then require selection. Reverting to 7bea8652-d024-4546-b7bb-2efc65d467a6 ignores the overrides, so reconcile any active exceptions before reverting. Run the SQLite journey and PARTNER_BROWSER checks.
+
+### Reseller program editor
+
+Reseller access → Manage loads group programs on demand. Saving a row uses the program Partners writer and existing channel_rules and program_partner_net records. Reload other open tabs after saving. No migration. Previous Worker 92304de3-05c0-404f-8c71-ea1ed4297f76. Regression coverage in tests/site-journey.cjs.
+
+## Annual Marketing Direction · 28 December 2026
+
+Source 8c7d07df, Worker 790e38e0-13bf-4860-82e0-23324857c0a1 verified at 100%. Previous b9f446f2-0a87-4027-beb1-fa0a41af700b. Same bindings and runtime. Strategy now scopes by period and renders visual description sections. See docs/MARKETING-DIRECTION.md. No migration.
+
+### Annual Marketing Direction dashboards
+
+Owner-only Dashboard uses year-specific, versioned snapshots. Import a matching annual JSON file or edit sections and images in place. Review source discrepancies before using targets. Changes to the original documents require a fresh import. Reload each year and verify figures and source imagery after saving. Roll back the web Worker to 4257beeb-41ac-4af7-8f3d-1154e98785b9 if needed. Leave dashboard revisions intact.
+
+### Reusable annual reporting
+
+Dashboard uses 13 standard topics. Edit annual figures in full units, leaving unavailable values blank. Compare years uses the selected baseline and keeps actuals separate from targets. Zero baselines have no relative change. Use individual media files for galleries. Retain historical snapshots. Prior Worker ddc94c58-c591-4cd3-a3f6-d2c598339eb8 lacks the new chart types so avoid saving newer records with the previous editor.
+
+### Annual comparison editor
+
+Choose a basis and baseline in Compare years. Each pair shares a scale. Save one cell at a time. Clearing removes the value and preserves zero as a valid entry. A revision check protects against concurrent changes and the editor reads back the saved year. Run node tests/marketing-annual-comparison.cjs to test isolation. Previous web version 53692a92-a080-4cb8-b4db-fbb8780dfe8b uses the same storage.
+
+### Section editing
+
+Open an item or section in the annual plan. Preview changes before saving the section. Single photos and groups share a gallery block. The editor preserves earlier media references on reorder. Do not use older editors to save gallery revisions. Prior Worker 4c2d8603-7aa9-46a4-a8b2-cf05042cd0de.
+
+## Dates, Admin rights, kept reads and frames · 28 December 2026
+
+- **Dates.** Every back-office date box is `components/ui/date-input.tsx` (`DateInput`, also behind `Input type="date"`). It shows and accepts DD/MM/YYYY on every device; the value handed to the code is still `yyyy-mm-dd`. `tests/date-text.mjs` fails if a screen goes back to a plain `<input type="date">`.
+- **Admin.** `permissionsFor` gives an Admin edit on every page, whatever was stored on the account earlier. KPI and Creator partnerships keep their own lists, so `marketingCall` checks the site role and passes `siteAdmin`; the engine adds the person for that call only and never saves it. Accounts limited to chosen projects stay limited. Products & Pricing and the actions once reserved for the Owner followed later the same day: see the next section.
+- **Kept reads.** `lib/shared-cache.mjs`: lifetimes differ by up to a fifth so copies never expire together, and simultaneous requests for one missing value share one read. The website content uses it (about a minute). Marketing tables are kept in memory against `datasets.updated_at`: each request asks for that time and reads the tables again only when it moved. A manual SQL change that does not move `updated_at` shows after at most about six minutes. There is no Redis. Never keep a person's rights, payments or seats this way.
+- **Frames.** The rules at the end of `app/design-system.css` keep title, tabs and body on one margin, leave room for the focus outline, and centre empty lists (`list-empty`).
+- No migration, setting or new service. Rollback is the previous web Worker version.
+
+## Admin is the highest level · 28 December 2026
+
+The user decided on 28 December 2026 that there is no level above Admin, and confirmed it for all six Admins of that day.
+
+- **Rule.** Use `isAdmin(email)` from `lib/access.ts` for anything only the top level may do. Never compare an address with `OWNER_EMAIL` or a role with `'owner'` to give more than an Admin has. `tests/admin-highest.cjs` checks this with the real access code.
+- **What Admins gained.** Products & Pricing with costs, margins, approvals and the sheet import; the annual plan with its access list; deciding on promotions; tour program partner rates; publishing public reviews; Meta settings and keys; links without a creator; AI Workforce decisions; and evaluating full sponsorships.
+- **The main account.** `OWNER_EMAIL` is an Admin that nobody can remove, limit or change, so the company cannot lock itself out. Inside the code its role is still named `owner`; people see "Admin".
+- **Who does not count.** An Admin limited to chosen projects, someone marked Inactive or Resigned, and an AI agent signed in for an Admin.
+- **Still one account only.** Ideas that sit on no board (they are other people's private notes) and two migration checks. AI Workforce notices still go to the main account, so six people are not notified about the same work; an Admin can act on that work from the page.

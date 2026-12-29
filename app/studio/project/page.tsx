@@ -26,7 +26,7 @@ export default function ProjectWorkspace() {
         const me = (await r.json()) as WorkspaceAccess & { editorProjectNames?: Record<string, string>; editorAccess?: Record<string, Grant> };
         const list = me.editorProjects || [],
           selected = id || list[0];
-        if (selected && (me.role === "owner" || (me.ownedProjects || []).includes(selected))) {
+        if (selected && (me.role === "owner" || me.role === "admin" || (me.ownedProjects || []).includes(selected))) {
           location.replace("/studio?types=Projects&project=" + encodeURIComponent(selected) + (params.get("item") ? "&item=" + encodeURIComponent(params.get("item")!) : ""));
           return;
         }
@@ -43,7 +43,7 @@ export default function ProjectWorkspace() {
   return (
     <main className="h-dvh overflow-auto bg-background text-foreground">
       <header className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
-        <img src="/brand/back-office-icon.png" width="34" height="34" alt="Local Alike" />
+        <img src="/site-assets/favicon.png" width="34" height="34" alt="Local Alike" />
         <strong>Studio</strong>
         {projects.length > 1 ? (
           <select

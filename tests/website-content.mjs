@@ -91,6 +91,38 @@ const flat=validateTrip({...bookTrip,slug:'flat',optionName:'Package',perPerson:
 assert.equal(flat.perPerson,false);
 assert.equal(quoteBooking(flat,0,7,'2027-01-10','2026-12-17').amount,200000);
 for(const date of ['','2026-12-17','2020-01-01','10/01/2027','2027-13-45'])assert.throws(()=>quoteBooking(flat,0,1,date,'2026-12-17'),ContentError,date);
+{const {tooFarAhead}=await import('../lib/website/model.ts');assert.equal(tooFarAhead(flat,0,'2099-01-01','2026-12-17'),true,'the website does not sell an open-date option for a day years away');assert.equal(tooFarAhead(flat,0,'2028-06-18','2026-12-17'),false);assert.equal(tooFarAhead(bookTrip,1,'2027-03-20','2026-12-17'),false,'a departure the team listed is never refused for its date');}
+assert.equal(quoteBooking(flat,0,1,'2028-06-18','2026-12-17').travelDate,'2028-06-18');
+// Prices by traveller type: adults are needed, children give a date of birth and an age, and each trip can set both rules.
+{
+  const {childDetails,isChildRate,NeedsAdult,NeedsChildDetails}=await import('../lib/website/model.ts');
+  const family=validateTrip({...flat,slug:'family',perPerson:true,rates:[{label:'Adult',price:1000},{label:'Child',price:500},{label:'Student',price:700,child:true},{label:'Kids club leader',price:900,child:false}]});
+  assert.deepEqual(family.rates.map(isChildRate),[false,true,true,false],'the back office mark wins over the name');
+  assert.equal(family.childUnder,undefined);assert.equal(family.minAdults,undefined);
+  const day='2027-03-20',book=(counts,trip=family)=>quoteBooking(trip,0,counts.reduce((a,b)=>a+b,0),day,'2026-12-17',counts);
+  assert.throws(()=>book([0,2,0,0]),NeedsAdult,'children cannot be booked alone');
+  assert.throws(()=>book([0,0,1,0]),NeedsAdult);
+  assert.equal(book([1,2,0,0]).amount,200000);assert.equal(book([0,1,0,1]).amount,140000,'any adult type counts');
+  const strict=validateTrip({...family,minAdults:2,childUnder:12}),free=validateTrip({...family,minAdults:0});
+  assert.equal(strict.minAdults,2);assert.equal(strict.childUnder,12);
+  assert.throws(()=>book([1,1,0,0],strict),/At least 2 adults/);assert.equal(book([2,1,0,0],strict).amount,250000);
+  assert.equal(book([0,2,0,0],free).amount,100000,'a trip may allow children without an adult');
+  for(const bad of [{minAdults:-1},{minAdults:1.5},{minAdults:21},{childUnder:0},{childUnder:26},{childUnder:'x'}])assert.throws(()=>validateTrip({...family,...bad}),ContentError,JSON.stringify(bad));
+  assert.deepEqual(childDetails(family,[1,2,1,0],['2018-03-21','2018-03-20','2009-03-21'],['8','9','17'],day),[{type:'Child',born:'2018-03-21',age:8},{type:'Child',born:'2018-03-20',age:9},{type:'Student',born:'2009-03-21',age:17}]);
+  assert.deepEqual(childDetails(family,[2,0,0,1],[],[],day),[],'no children, nothing asked');
+  for(const [born,ages,why] of [[[],[],'missing'],[['2018-03-21'],['8'],'one short'],[['2018-03-21','20/03/2018'],['8','9'],'not a date'],[['2018-03-21','2027-03-21'],['8','0'],'born after the trip'],[['2018-03-21','2018-03-20'],['8','8'],'age does not match'],[['2018-03-21','2018-03-20'],['8',''],'age missing'],[['2018-03-21','2009-03-20'],['8','18'],'18 on the travel date is an adult']])
+    assert.throws(()=>childDetails(family,[1,2,0,0],born,ages,day),NeedsChildDetails,why);
+  assert.throws(()=>childDetails(strict,[2,1,0,0],['2015-03-20'],['12'],day),/under 12/);
+  assert.deepEqual(childDetails(strict,[2,1,0,0],['2015-03-21'],['11'],day).map(c=>c.age),[11]);
+  // The booking form: rows for the children already chosen, the trip's own limits, and nothing in the web address.
+  const famPage=(extra,q)=>renderSite({site:{...site,trips:[strict]},base:'',today:'2026-12-17',indexable:true,origin:'https://www.localalike.com',payments:true,...extra},['trips','p','family'],new URLSearchParams(q)).html;
+  const page=famPage({},'count=2&count=1&count=1&count=0&booking=children');
+  assert.equal(page.split('name="child_year"').length-1,2,'one row for each child chosen');
+  assert.match(page,/data-under="12"/);assert.match(page,/data-adults="2"/);assert.match(page,/name="child_age" required min="0" max="11"/);
+  assert.match(page,/A child is under 12 on the travel date/);assert.match(page,/data-child="Student"/);assert.match(page,/data-adult/);
+  assert.match(famPage({},'booking=adult'),/At least 2 adults must travel on this booking/);
+  assert.ok(!famPage({signIn:true},'count=2&count=1&count=1&count=0').includes('data-children'),'asked only once the visitor is signed in');
+}
 // Checkout request: amount and reference come from the quote, never from the visitor.
 const params=checkoutParams({orderId:'LA-261217-0A1B2C3D',name:bookTrip.title,description:'20 March 2027',unitAmount:quote.unitAmount,quantity:quote.quantity,currency:'thb',email:'a@example.com',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no'});
 assert.equal(params.get('customer_email'),'a@example.com');assert.equal(checkoutParams({orderId:'LA-261217-0A1B2C3D',name:'x',description:'',unitAmount:1,quantity:1,currency:'thb',successUrl:'https://x.test/ok',cancelUrl:'https://x.test/no',askPhone:true}).get('phone_number_collection[enabled]'),'true');
@@ -157,6 +189,13 @@ console.log('website content checks passed');
   for(const path of ["/trips","/shop","/trips/plan/csr","/impacts"]) assert.ok(support.split("<main")[1].split("</main>")[0].includes(path));
   assert.ok(page([]).includes('/community-support"') && page([]).includes('/service"'));
   assert.ok(!page(["service"]).includes('class="community-support"'));
+  // Developers start from the footer; the guide and tokens are on the partner site. The page is written in English and Thai only.
+  const dev = page(["developers"]);
+  for (const path of ["/account", "/docs", "/api/v1/openapi.json"]) assert.ok(dev.includes(`href="https://partners.localalike.com${path}"`), path);
+  assert.ok(page([]).includes('/developers"') && dev.includes('class="developers"'));
+  assert.equal(renderSite(more, ["developers", "x"], none).status, 404);
+  // Partners, awards and reviews move by themselves; they are not a scroller to take hold of or tab to.
+  assert.ok(!/<ul[^>]*data-way[^>]*tabindex/.test(page([])));
   const tagged=validateDoc('post',{...made[0],topic:'story',slug:'woven',title:'A woven basket',published:true,journalCategories:['crafts','crafts','people','invalid']});
   assert.deepEqual(tagged.journalCategories,['crafts','people']);
   const journal={...live,site:{...live.site,posts:[tagged,{...tagged,slug:'draft',published:false,journalCategories:['tips']},{...tagged,slug:'logo',topic:'partner'}]}};
@@ -228,9 +267,25 @@ console.log('website content checks passed');
    for(const [from,to,kind] of rows){if(kind!=='301'&&kind!=='same')continue;const u=new URL(from),found=at(u.pathname.split('/').slice(1),u.search);
     if(kind==='same'){assert.equal(found,null,from);continue}
     checked++;const want=new URL(to,'https://x'),got=new URL(found?.to||'/missing','https://x');assert.equal(got.pathname,want.pathname,from);assert.equal(got.searchParams.get('region'),want.searchParams.get('region'),from)}
-   assert.equal(checked,25);
+   assert.equal(checked,31);
    assert.equal(at(['Update','Category','LOCAL%20story','']).to,'/stories');assert.equal(at(['update'],'category=Local+PR').to,'/news');assert.ok(at(['update'],'category=Local+PR').always);
    for(const none of [['nothing'],['constructor'],['__proto__'],['update','category','toString'],['%E0%A4%A'],[]])assert.equal(at(none),null);assert.equal(at(['update'],'category=other'),null);}
+  // Searches and filters are not followed into every language; the menu asks for an activity by its name in that language.
+  {const live={site,base:'',today:'2026-12-20',indexable:true,origin:'https://www.localalike.com'},html=(path,query='')=>renderSite(live,path,new URLSearchParams(query)).html,
+    spanish=html(['trips'],'q=Culture&lang=en').match(/<a href="([^"]*)"([^>]*)data-lang-choice="es"/);
+   assert.equal(new URLSearchParams(spanish[1].slice(1).replaceAll('&amp;','&')).get('q'),'Cultura');assert.ok(spanish[2].includes('rel="nofollow"'));
+   assert.ok(html(['trips'],'q=Cultura&lang=es').includes('aria-current="true">Cultura</a>'));
+   assert.equal(new URLSearchParams(html(['trips'],'q=mae+mae&lang=en').match(/<a href="([^"]*)"[^>]*data-lang-choice="es"/)[1].slice(1).replaceAll('&amp;','&')).get('q'),'mae mae','other words stay as typed');
+   for(const path of [[],['trips'],['map']])for(const [,href,rest] of html(path).matchAll(/<a\b[^>]*?href="((?:\/trips|\/map)\?[^"]*)"([^>]*)/g))if(/[?;](q|kind|region|province|saved)=/.test(href))assert.ok(rest.includes('rel="nofollow"'),href);
+   assert.ok(!/href="\/trips"[^>]*nofollow|href="\/trips\/p\/[^"]*"[^>]*nofollow/.test(html(['trips'])),'pages themselves are followed');
+   assert.ok(!page(['attractions'],'category=nature').html.includes('amp;amp;'));
+   // A trip is offered to search engines only in the languages its programme is written in.
+   const plain='Walk through the rice fields with a farmer who has never been described here before.',said='Camina por los arrozales con una persona que cultiva esta tierra desde siempre.',
+    own={...site.trips[0],slug:'one-language',title:'One language',description:plain,translations:{es:{title:'Un idioma',description:said}}},ownSite={...site,trips:[own]},
+    show=lang=>renderSite({...live,site:ownSite},['trips','p','one-language'],new URLSearchParams('lang='+lang)).html,home='https://www.localalike.com/trips/p/one-language';
+   assert.ok(show('es').includes('rel="canonical" href="'+home+'?lang=es"')&&show('es').includes(said));
+   assert.ok(show('hu').includes('rel="canonical" href="'+home+'"')&&show('hu').includes('lang="hu"')&&!show('hu').includes('rel="alternate" hreflang="hu"'));
+   assert.deepEqual([...sitemap(ownSite,'https://www.localalike.com').matchAll(/<loc>[^<]*one-language([^<]*)<\/loc>/g)].map(m=>m[1]),['?lang=es',''].sort());}
   const guide=llms({...site,attractions:[linked]},'https://www.localalike.com');
   assert.ok(guide.startsWith('# Local Alike\n\n> ')&&guide.includes('](https://www.localalike.com/attractions/'+lotus.slug+')')&&guide.includes('## Trips and experiences'));
   assert.ok(!/\[[^\]]*\[/.test(guide),'a title cannot break a link');

@@ -1,36 +1,40 @@
-/* Local Alike interface foundation: white canvas, slate ink, hairline borders, one blue for action. */
+/* Local Alike interface foundation: salmon actions, salmon navigation, neutral reading surfaces. */
 :root {
+  --la-salmon: #f9644e;
+  --la-deep: #c54b39;
+  --la-peach: #ff8d77;
+  --la-ink: #1a1a1a;
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #0f172a;
+  --foreground: var(--la-ink);
   --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: #2563eb;
+  --primary: var(--la-deep);
   --primary-foreground: #ffffff;
-  --action-fill: #2563eb;
-  --action-hover: #1d4ed8;
+  --action-fill: var(--la-deep);
+  --action-hover: #a2392b;
   --on-action: #ffffff;
   --on-accent: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #334155;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --subtle-foreground: #64748b;
-  --accent: #eff6ff;
-  --accent-foreground: #1d4ed8;
+  --secondary: #f2f2f2;
+  --secondary-foreground: #373737;
+  --muted: #f2f2f2;
+  --muted-foreground: #606060;
+  --subtle-foreground: #606060;
+  --accent: #fff0ed;
+  --accent-foreground: #993527;
   --destructive: #b42334;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #2563eb;
+  --border: #e5e5e5;
+  --input: #cdcdcd;
+  --ring: var(--la-deep);
   --surface-raised: #ffffff;
-  --surface-inset: #f8fafc;
+  --surface-inset: #fafafa;
   --material: #ffffff;
-  --rail: #f8fafc;
-  --scrim: rgb(15 23 42 / .4);
-  --shadow-rgb: 15 23 42;
+  --rail: #fafafa;
+  --scrim: rgb(26 26 26 / .4);
+  --shadow-rgb: 26 26 26;
   --shadow-sm: 0 1px 2px rgb(var(--shadow-rgb) / .04);
   --shadow-panel: 0 4px 16px rgb(var(--shadow-rgb) / .06);
   --shadow-overlay: 0 12px 32px rgb(var(--shadow-rgb) / .12);
@@ -55,7 +59,7 @@
   --teal-border: #a9d5d8;
   --teal-solid: #0f6e75;
   /* One meaning per colour, for every status badge and card: blue ready or scheduled, green finished, orange urgent, red overdue or failed, grey draft, purple waiting on a review or on other work. */
-  --status-ready: var(--primary);
+  --status-ready: #255cb4;
   --status-done: var(--success);
   --status-urgent: var(--warning);
   --status-danger: var(--danger);
@@ -65,28 +69,29 @@
   --space-page: clamp(16px, 2.2vw, 32px);
 }
 .dark {
+  --status-ready: #93bdff;
   color-scheme: dark;
   --background: #000000;
   --foreground: #fafafa;
   --card: #0a0a0a;
   --popover: #111111;
-  --primary: #3b82f6;
+  --primary: #fafafa;
   --primary-foreground: #0b0f17;
-  --action-fill: #3b82f6;
-  --action-hover: #60a5fa;
-  --on-action: #0b0f17;
+  --action-fill: var(--la-deep);
+  --action-hover: #a2392b;
+  --on-action: #ffffff;
   --secondary: #1c1c1f;
   --secondary-foreground: #e4e4e7;
   --muted: #141416;
   --muted-foreground: #a1a1aa;
   --subtle-foreground: #a1a1aa;
-  --accent: #1e293b;
-  --accent-foreground: #60a5fa;
+  --accent: #40221e;
+  --accent-foreground: #ffb1a3;
   --destructive: #ff9ca6;
   --destructive-foreground: #351318;
   --border: #222225;
   --input: #34343a;
-  --ring: #3b82f6;
+  --ring: var(--la-peach);
   --surface-raised: #111111;
   --surface-inset: #050505;
   --material: #000000;
@@ -206,7 +211,7 @@ button:disabled {cursor:not-allowed;}
 .studio-page {--studio-ready-surface:var(--action-fill);--studio-ready-label:var(--primary);}
 
 /* Group with surfaces and spacing; retain focus, validation and semantic selections. */
-:root {--border:#e2e8f0;--input:#cbd5e1}
+
 .dark {--border:#222225;--input:#34343a}
 .company-shell :is(.panel,.ugc-panel,.master-panel,.sp-panel,.sales-filter-panel,.planner-table-panel,.kpi-panel,.kpi-card,.metric-card,.focus-card,.today-card,.sync-card,.studio-assign-panel,.workspace-header,.ideas-filters,.module-table-wrap) {border:1px solid var(--border);box-shadow:none}
 .company-shell :is(.ugc-metric-grid,.ugc-overview-panels,.master-metrics,.sp-kpis,.marketing-overview-kpis,.performance-metrics,.sales-performance-metrics,.kpi-summary,.kpi-overview)>:is(button,section,article,div) {border:1px solid var(--border);box-shadow:none}
@@ -253,7 +258,7 @@ button:disabled {cursor:not-allowed;}
    Native selects need an image, while disclosure masks can follow the theme directly. */
 :root {
   --planner-chevron-size:16px;
-  --planner-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' d='m8 5 8 7-8 7' stroke='%2364748b' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --planner-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' d='m8 5 8 7-8 7' stroke='%23606060' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .dark {
   --planner-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' d='m8 5 8 7-8 7' stroke='%23a1a1aa' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -361,7 +366,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
 .company-shell :is(.eyebrow,.structure-eyebrow):has(+ :is(h1,h2,h3)) {display:none}
 @media(max-width:760px) {.company-shell .workspace>.topbar {display:none!important}}
 
-/* Buttons: solid blue for the one main action, hairline for the rest. */
+/* Buttons: deep salmon for the main action, hairline for the rest. */
 .company-shell [data-slot=button]:is([data-variant=default],:not([data-variant])),:is([role=dialog],[data-slot=sheet-content],[data-slot=popover-content]) [data-slot=button][data-variant=default],.company-shell :is(.request-primary,.structure-action,.studio-new-record) {border:1px solid transparent;background:var(--action-fill);color:var(--on-action);box-shadow:none}
 .company-shell [data-slot=button]:is([data-variant=default],:not([data-variant])):hover:not(:disabled),:is([role=dialog],[data-slot=sheet-content],[data-slot=popover-content]) [data-slot=button][data-variant=default]:hover:not(:disabled),.company-shell :is(.request-primary,.structure-action,.studio-new-record):hover:not(:disabled) {background:var(--action-hover);border-color:transparent}
 .company-shell [data-slot=button][data-variant=ghost] {border:1px solid transparent;background:transparent;color:var(--muted-foreground);box-shadow:none}
@@ -1260,3 +1265,218 @@ button.project-assign-link{display:inline-flex;align-items:center;gap:6px;min-he
 button.project-assign-link:hover{text-decoration:underline;text-underline-offset:3px}
 .assign-work-toast{position:fixed;left:50%;bottom:88px;z-index:80;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:10px 16px;border-radius:10px;background:var(--foreground);color:var(--background);font-size:13px;box-shadow:0 8px 24px rgb(0 0 0/.18)}
 .company-shell .page-fade[data-busy] {pointer-events:none;cursor:progress}
+
+/* Keep dense controls in the system font. Use installed brand faces for headings. */
+.company-shell :is(h1,h2,.workspace-title) {
+  font-family: Manrope, Prompt, system-ui, sans-serif;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+.company-shell .company-page-row.selected {
+  background: var(--action-fill);
+  color: var(--on-action);
+}
+.company-shell .trip-tabs :is([aria-current=page],[aria-pressed=true]) {
+  color: var(--accent-foreground);
+  font-weight: 650;
+  box-shadow: inset 0 -3px var(--la-salmon), var(--shadow-sm);
+}
+.company-shell .trip-state[data-status=Published] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.company-shell .company-bottom-bar > .company-bar-add {
+  background: var(--action-fill);
+  color: var(--on-action);
+}
+.company-shell .company-bottom-bar > button[aria-current=page]:not(.company-bar-add) {
+  color: var(--accent-foreground);
+  box-shadow: inset 0 3px var(--la-salmon);
+}
+@media (pointer:coarse) {
+  .company-shell .trip-tabs > *, .company-shell .company-page-link { min-height: 44px; }
+}
+
+/* Single-line controls keep round ends at every density. */
+.company-shell :is(.company-page-row,.company-page-link,.company-sidebar-search,.trip-tabs,.trip-tabs > *,.trip-controls input,.trip-controls select,.request-primary,.structure-action,.studio-new-record),
+:is(.company-shell,[role=dialog],[data-slot=sheet-content]) [data-slot=button]:not([data-size^=icon],[data-variant=link]) {
+  border-radius: 999px;
+}
+.company-shell .company-page-row.selected :is(.company-page-link,.company-page-link > svg,.company-page-link small,.company-favourite,.company-category-count) {
+  color: var(--on-action);
+}
+.company-shell .company-page-row.selected .company-page-link > em:not(.company-category-count) { background: var(--on-action); }
+.company-shell .company-page-row.selected .company-favourite:hover { background: #1a1a1a33; }
+.company-shell .company-page-row > .company-page-link { padding-inline-start: 13px; }
+.company-shell .company-page-row.selected .company-page-link:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+
+/* A named layer lets this single property beat legacy unlayered !important
+   rules even when a workspace loads its styles after the shell. */
+@layer control-shapes {
+  :is(.company-shell,.studio-popup-ui,[role=dialog],[data-slot=sheet-content],[data-slot=popover-content])
+    :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),
+        select:not([multiple],[size]:not([size="1"])),[data-slot=select-trigger],[role=combobox],
+        [data-slot=input-group]:not(:has(textarea)),.person-picker-trigger,.work-search,.tracker-search,
+        .company-search-field,.search-box,.company-sidebar-search,.work-type-selector,
+        [data-slot=button]:not([data-variant=link]),[role=tab],.studio-new-record,.request-primary,.structure-action,
+        .workspace-command-primary,.workspace-command-primary > a,.company-page-row,.company-page-link):not([data-plain],[cmdk-input],[data-slot=input-group-control]) { border-radius: 999px !important; }
+
+  :is(.workspace-command-bar,.module-page-head,.request-tools,.sales-head-buttons,.sales-table-title,
+      .sales-attention-actions,.top-actions,.structure-header,.tracker-library-toolbar,.popup-nav,
+      .studio-parent-tabs,.studio-detail-tabs,.request-tabs,.wm-horizon-links,.kpi-main-tabs,
+      .sp-navigation nav,.ugc-tabs,.ai-report-tabs,.trip-tabs,.trip-controls,.task-section-tabs)
+    > :is(button,a,[role=tab]),
+  .workspace-command-bar button:not([role=menuitem],[role=option]),
+  .popup-nav button, .trip-tabs, .task-timeline-controls :is(select,.date-input,.person-picker-trigger) {
+    border-radius: 999px !important;
+  }
+  .task-timeline-controls :is(select,.date-input,.person-picker-trigger) {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding-inline-start: 12px !important;
+  }
+  @media (pointer: coarse) {
+    .task-timeline-controls :is(select,.date-input,.person-picker-trigger) {
+      height: 44px !important;
+      min-height: 44px !important;
+    }
+  }
+}
+
+/* Multi-day records share the same ends in week, month and overflow views.
+   Leave the grid wrapper square so dates and drag targets stay aligned. */
+@layer control-shapes {
+  .studio-week-span .studio-calendar-item,
+  .studio-duration-card {
+    border-radius: 999px !important;
+    padding-inline: 12px !important;
+  }
+  .studio-calendar-compact .studio-week-span .studio-calendar-item {
+    padding-inline: 8px !important;
+  }
+}
+
+/* One target per short choice. Keep long descriptions and permission lists free to wrap. */
+@layer control-shapes {
+  :is(.crm-checks,.pr-checks) > label:has(> input[type=checkbox]) {
+    display:inline-flex!important;
+    padding:7px 14px!important;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:999px!important;
+    font-size:14px;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  :is(.crm-checks,.pr-checks) > label:has(> input:checked) {
+    border-color:var(--action-fill);
+    background:color-mix(in srgb,var(--action-fill) 9%,var(--card));
+  }
+  label:is(.crm-check,.cm-check,.wm-check,.people-check,.approval-check,.approval-radio,.request-check,.kpi-checkbox,.links-check,.ib-check,.ugc-check):has(> :is(input[type=checkbox],input[type=radio])) {
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    gap:9px!important;
+    min-height:36px;
+    line-height:1.4;
+  }
+  label:is(.crm-check,.cm-check,.wm-check,.people-check,.approval-check,.approval-radio,.request-check,.kpi-checkbox,.links-check,.ib-check,.ugc-check) > :is(input[type=checkbox],input[type=radio]) {
+    flex:0 0 18px!important;
+    width:18px!important;
+    height:18px!important;
+    min-height:0!important;
+    margin:0!important;
+    accent-color:var(--action-fill);
+  }
+  :is(.company-shell,[role=dialog]) label:has(> :is(input[type=checkbox],input[type=radio]):enabled) {cursor:pointer}
+  :is(.company-shell,[role=dialog],[data-slot=popover-content]) :is(a[href],button,summary,[role=tab],input,select,textarea):focus-visible {
+    outline:2px solid var(--action-fill)!important;
+    outline-offset:2px;
+    scroll-margin-block:12px;
+  }
+  .company-page-row.selected .company-page-link:focus-visible,
+  .company-shell .studio-calendar-item:focus-visible {outline-offset:-3px}
+  .company-page-row.selected .company-page-link:focus-visible {outline-color:white!important}
+  .studio-popup-ui .studio-editor-scroll {scroll-padding-block:16px;overscroll-behavior:contain}
+  .studio-popup-ui .popup-nav button {scroll-margin-inline:8px}
+  @media (pointer:coarse) {
+    label:is(.crm-check,.cm-check,.wm-check,.people-check,.approval-check,.approval-radio,.request-check,.kpi-checkbox,.links-check,.ib-check,.ugc-check):has(> input),
+    .studio-popup-ui :is(.popup-nav,.studio-editor-actions) button,
+    .company-shell :is(.company-drawer-close,.company-nav-toggle,.company-search-dismiss,.company-sidebar-search) {min-height:44px!important}
+    .studio-popup-ui .popup-nav {height:auto!important;min-height:52px!important}
+    :is(.company-shell,[role=dialog],[data-slot=popover-content]) :is(textarea,select,input:not([type=radio],[type=checkbox],[type=file],[type=range],[type=color],[type=hidden])):focus {font-size:max(16px,1em)!important}
+  }
+}
+@layer control-shapes {
+  @media (max-width:760px) {
+    .studio-popup-ui > .studio-entity-header {min-height:60px!important;padding-inline-end:104px!important}
+    .studio-popup-ui > :is(.popup-expand,[data-slot=dialog-close]) {
+      top:8px!important;right:8px!important;width:44px!important;height:44px!important;
+    }
+    .studio-popup-ui > .popup-expand {right:56px!important}
+    .studio-popup-ui > .request-tabs {
+      display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;
+      padding:4px!important;border-radius:999px!important;
+    }
+    .studio-popup-ui > .request-tabs button {flex:1 0 auto!important;width:auto!important;min-width:0!important;padding-inline:8px!important;grid-column:auto!important}
+  }
+}
+/* Keep the booking title and dialog actions in the same frame when the form scrolls. */
+.studio-popup-ui.wm-booking-popup > .wm-editor {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.studio-popup-ui.wm-booking-popup > :is(.popup-expand,[data-slot=dialog-close]) {z-index:4}
+
+/* Frames: one surface inside a rounded frame, the same inner margin for title, tabs and body, and room for the
+   focus outline, so nothing touches an edge or meets a corner as a grey square. */
+.list-empty {margin:0;padding:48px 20px;color:var(--muted-foreground);font-size:14px;text-align:center}
+.studio-page .studio-list {overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.studio-page .studio-list-header {border-radius:0}
+.module-form {margin-inline:-8px;padding:8px}
+.ugc-error-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.kpi-workspace:not(.kpi-embedded) {background:var(--card)}
+.kpi-workspace:not(.kpi-embedded)>.kpi-workspace-scroll {background:var(--card);padding:16px 24px 24px}
+.company-shell .kpi-workspace:not(.kpi-embedded)>.kpi-main-tabs,.kpi-dashboard-dialog .kpi-main-tabs {padding:4px 24px 8px!important}
+.studio-popup-ui.request-popup.request-compose>.popup-nav {margin-bottom:0}
+.studio-popup-ui.request-popup.request-compose>.studio-editor-scroll {background:var(--card)}
+@media(max-width:760px) {
+ .kpi-workspace:not(.kpi-embedded)>.kpi-workspace-scroll {padding:12px 16px 20px}
+ .company-shell .kpi-workspace:not(.kpi-embedded)>.kpi-main-tabs,.kpi-dashboard-dialog .kpi-main-tabs {padding:4px 16px 8px!important}
+}
+.module-form :is(input,textarea,button) {font-weight:400}
+/* A tab strip directly under a popup title starts where the title and the fields start. */
+.studio-popup-ui:is(.studio-parent-workspace,.studio-content-editor,.studio-task-editor)>.popup-nav.popup-nav-local {width:calc(100% - 2 * var(--popup-space));max-width:calc(100% - 2 * var(--popup-space));margin:0 var(--popup-space) 4px;border-radius:999px}
+/* A search field keeps its text clear of its icon; date filters keep their label on one line. */
+.company-shell .workspace .ugc-search input {padding-left:40px!important}
+.ugc-filter-row>label {white-space:nowrap}
+.ugc-filter-row :is(button,summary) {border-radius:999px!important;min-height:36px;padding-inline:14px}
+.ugc-filter-row .date-field {width:150px}
+@media(max-width:760px) {
+ .workspace-command-navigation:has(>.studio-custom-range) {flex-wrap:wrap!important}
+ .workspace-command-navigation:has(>.studio-custom-range)>h3 {flex:1;white-space:nowrap;text-align:center}
+ .workspace-command-navigation:has(>.studio-custom-range)>select {flex:1 1 100px}
+ .workspace-command-navigation>.studio-custom-range {flex:1 0 100%;gap:8px}
+ .ugc-filter-row>label {display:grid;grid-template-columns:36px minmax(0,1fr);flex:1 1 100%}
+ .ugc-filter-row .date-field {width:100%}
+ .ugc-table-tools {flex-wrap:wrap}
+ .ugc-table-tools>.ugc-search {flex:1 1 100%}
+ .ugc-table-tools>select {flex:1 1 150px;width:auto}
+}
+
+/* The planner's own question box (components/ui/ask.tsx), above every popup and the save notices. */
+.ask-box{max-width:min(440px,calc(100% - 32px));padding:24px;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--foreground);box-shadow:var(--shadow-overlay)}
+.ask-box [data-slot=button][data-variant=default]{background:var(--primary);color:var(--primary-foreground)}
+.ask-box [data-slot=button][data-variant=default]:hover{filter:brightness(.92)}
+.ask-box p{color:var(--muted-foreground)}
+.ask-box form{display:grid;gap:12px;min-width:0}
+.ask-box h2{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+.ask-box p{margin:0;line-height:1.55;overflow-wrap:anywhere}
+.ask-field{display:grid;gap:8px}
+.ask-field label{font-size:14px;font-weight:500}
+.ask-field input{width:100%;min-height:44px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--background);color:var(--foreground);font:inherit;font-size:16px}
+.ask-field input:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.ask-box [data-slot=alert-dialog-footer]{display:flex;flex-flow:row wrap;justify-content:flex-end;gap:8px;margin-top:8px}
+.ask-box [data-slot=alert-dialog-footer] button{min-width:112px;min-height:44px;border-radius:999px}
+@media (max-width:640px){.ask-box [data-slot=alert-dialog-footer] button{flex:1 1 112px;white-space:normal}}

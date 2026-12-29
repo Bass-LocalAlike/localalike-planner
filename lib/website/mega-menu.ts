@@ -111,6 +111,6 @@ export function accountMenu(current: boolean, icon: Icon) {
     + `<a class="acct-invite" href="/my-trips?view=invite"><span class="acct-invite-badge">${icon("spark")}</span><span><strong>Invite friends, earn points</strong><small>Your friend gets points to use on their first booking. You get points when they travel.</small></span><span class="acct-invite-go">${icon("arrow")}</span></a>`
     + `<div class="acct-group">${row("details", "user", "Profile", "Name, sign-in and contact")}${row("upcoming", "bag", "My trips & orders", "Bookings and product orders")}${row("review", "note", "To review", "Trips waiting for your review")}</div>`
     + `<div class="acct-group">${row("rewards", "award", "My rewards", "Coupons you can use now")}${row("points", "coins", "Points", "Balance and history")}${row("missions", "spark", "My missions", "Complete missions, earn points")}${row("https://office.localalike.com/partner-rates","bag","Partners","Reseller dashboard")}${row("affiliate", "wallet", "Affiliates", "Links and commissions")}</div>`
-    + `<div class="acct-group">${row("/my-trips/travellers", "users", "Traveller info", "Saved traveller details")}${row("help", "chat", "Settings & help", "Preferences, help center and contact us")}</div>`
+    + `<div class="acct-group">${row("home", "home", "My Local Alike", "Overview")}${row("help", "chat", "Settings & help", "Preferences, help center and contact us")}</div>`
     + `</div></div>`;
 }

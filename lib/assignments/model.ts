@@ -2,6 +2,8 @@ import {assignmentOptions} from './followup-policy';
 import {createHash} from 'node:crypto';
 import {validRequestDate,type RequestBrief} from './brief';
 import {cleanTypeDetails} from './request-types';
+import {isOwnRequest,OWN_REQUEST_REFUSAL} from './own-request';
+export {isOwnRequest,OWN_REQUEST_REFUSAL};
 export const REQUEST_DEPARTMENTS=['executive','marketing','central','sales','operations','projects','finance','local-aroi','local-alot'] as const;
 export type Department=typeof REQUEST_DEPARTMENTS[number];
 export type Actor={email:string;kind:'human'|'agent'|'workflow'};
@@ -34,6 +36,8 @@ export function transitionIntake(current:IntakeRequest,command:Command,authority
  const fingerprint=createHash('sha256').update(canonical({request:current.id,actor,kind:authority.actor.kind,command})).digest('hex'),previous=current.events.find(e=>e.requestId===command.requestId);
  if(previous){if(previous.actor!==actor||previous.fingerprint!==fingerprint)throw Error('Retry the original request unchanged.');return {request:current,replayed:true};}
  if(command.expectedRevision!==current.revision)throw Error('This request changed. Refresh before saving.');
+ // Separation of duties: holding the receiving department's authority never covers a request you made yourself.
+ if(['prepare','accept','decline','link_execution'].includes(command.action)&&isOwnRequest(current,actor))throw Error(OWN_REQUEST_REFUSAL);
  const next=structuredClone(current);let note:string|undefined;
  switch(command.action){
  case 'submit':if(!human||!requester||current.state!=='draft')throw Error('Only the requester can submit this draft.');next.state='submitted';break;

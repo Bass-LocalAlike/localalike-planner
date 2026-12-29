@@ -1,3 +1,7 @@
+import { catalogue, saveProgramme } from "./program-partners";
+import { Contracts } from "./contracts";
+import { ApiAccess } from "./api-access";
+import { partnerDB, revoke } from "@/lib/promotions/agreements";
 import "./directory.css";
 import { Directory } from "./directory";
 import "../program-design.css";
@@ -13,7 +17,7 @@ import {
 } from "@/lib/promotions/channels";
 import Home from "@/app/sales/sales-shell";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { getRole } from "@/lib/access";
+import { isAdmin } from "@/lib/access";
 import { env } from "cloudflare:workers";
 import { dateTH } from "@/lib/website/programs";
 import { redirect, notFound } from "next/navigation";
@@ -25,7 +29,7 @@ export const dynamic = "force-dynamic";
 async function access() {
   const user = await getChatGPTUser();
   if (!user) redirect("/sign-in?callbackUrl=/programs/partners");
-  if ((await getRole(user.email)) !== "owner") notFound();
+  if (!(await isAdmin(user.email))) notFound();
   return { owner: true, email: user.email };
 }
 async function verify(f: FormData) {
@@ -58,11 +62,17 @@ async function manage(f: FormData) {
     type = String(f.get("type")),
     expires = String(f.get("expires"));
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Error("Invalid email");
-  if (type === "Remove")
-    await env
-      .DB!.prepare("DELETE FROM tour_partners WHERE email=?")
+  if (
+    type !== "Remove" &&
+    (await (await partnerDB())
+      .prepare("SELECT 1 FROM partner_members WHERE email=?")
       .bind(email)
-      .run();
+      .first())
+  )
+    throw Error(
+      "Already on an organization team. Manage sales from its organization.",
+    );
+  if (type === "Remove") await revoke(email, a.email);
   else if (
     ["Hotel", "Partner"].includes(type) &&
     /^\d{4}-\d\d-\d\d$/.test(expires) &&
@@ -80,14 +90,18 @@ export default async function Partners({
   searchParams,
 }: {
   searchParams: Promise<{
+    org?: string;
     view?: string;
     saved?: string;
     error?: string;
     program?: string;
+    tab?: string;
+    partner?: string;
+    errors?: string;
   }>;
 }) {
   const a = await access();
-  const { view, saved, program, error } = await searchParams,
+  const { org, view, saved, program, error, tab, partner, errors } = await searchParams,
     affiliates = view === "affiliates";
   const options = view === "access" ? await catalog() : null,
     allowed = options ? await rules() : null;
@@ -95,16 +109,19 @@ export default async function Partners({
     options?.items.find((i) => i.slug === (program || saved)) ||
     options?.items[0];
   const sales = options || affiliates ? [] : await hotelSales();
+  const db = await partnerDB();
   const grants =
     !options && !affiliates && a.owner
       ? (
-          await env
-            .DB!.prepare(
-              "SELECT email,audience,expires,(SELECT name FROM reseller_names n WHERE n.email=tour_partners.email) AS name FROM tour_partners ORDER BY email",
+          await db
+            .prepare(
+              "SELECT email,audience,expires,(SELECT organization FROM partner_directory WHERE account=tour_partners.email) AS organization,(SELECT count(*) FROM partner_members WHERE org=tour_partners.email) AS teammates,(SELECT name FROM reseller_names n WHERE n.email=tour_partners.email) AS name FROM tour_partners ORDER BY email",
             )
             .all<{
               email: string;
               name: string;
+              organization: string | null;
+              teammates: number;
               audience: string;
               expires: string;
             }>()
@@ -121,33 +138,60 @@ export default async function Partners({
           aria-label="Partner management"
           className="flex flex-wrap gap-1 rounded-xl border bg-muted p-1 text-sm font-medium"
         >
-          {["Resellers", "Affiliates", "Program access"].map((label, i) => (
-            <Link
-              prefetch={false}
-              scroll={false}
-              key={label}
-              aria-current={
-                (options ? 2 : affiliates ? 1 : 0) === i ? "page" : undefined
-              }
-              className={
-                "rounded-lg px-3 py-2 " +
-                ((options ? 2 : affiliates ? 1 : 0) === i
-                  ? "bg-background text-foreground shadow-sm"
-                  : "bg-muted")
-              }
-              href={
-                i === 2
-                  ? "/programs/partners?view=access"
-                  : i
-                    ? "/programs/partners?view=affiliates"
-                    : "/programs/partners"
-              }
-            >
-              {label}
-            </Link>
-          ))}
+          {["Resellers", "Affiliates", "Program access", "Rate agreements", "API"].map(
+            (label, i) => (
+              <Link
+                prefetch={false}
+                scroll={false}
+                key={label}
+                aria-current={
+                  (view === "api" ? 4 : view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
+                  i
+                    ? "page"
+                    : undefined
+                }
+                className={
+                  "rounded-lg px-3 py-2 " +
+                  ((view === "api" ? 4 : view === "rates" ? 3 : options ? 2 : affiliates ? 1 : 0) ===
+                  i
+                    ? "bg-background text-foreground shadow-sm"
+                    : "bg-muted")
+                }
+                href={
+                  i === 4
+                    ? "/programs/partners?view=api"
+                    : i === 3
+                    ? "/programs/partners?view=rates"
+                    : i === 2
+                      ? "/programs/partners?view=access"
+                      : i
+                        ? "/programs/partners?view=affiliates"
+                        : "/programs/partners"
+                }
+              >
+                {label}
+              </Link>
+            ),
+          )}
         </nav>
-        {options && allowed && selected ? (
+        {view === "api" ? (
+          <ApiAccess
+            tab={tab}
+            partner={partner}
+            errors={errors}
+            resellers={grants
+              .filter((g) => g.expires >= dateTH())
+              .map((g) => ({ email: g.email, name: g.organization || g.name || g.email }))}
+          />
+        ) : view === "rates" ? (
+          <Contracts
+            org={org}
+            people={grants.filter((g) => g.expires >= dateTH())}
+            slug={program}
+            error={error}
+            saved={saved}
+          />
+        ) : options && allowed && selected ? (
           <article className="rounded-xl border p-5">
             <form key={selected.slug} className="flex flex-wrap gap-3">
               <input type="hidden" name="view" value="access" />
@@ -203,6 +247,8 @@ export default async function Partners({
               <>
                 {saved === "reseller" && <p role="status">Reseller updated.</p>}
                 <Directory
+                  catalogue={catalogue}
+                  saveProgramme={saveProgramme}
                   today={dateTH()}
                   manage={manage}
                   verify={verify}
@@ -217,13 +263,13 @@ export default async function Partners({
                   id="hotel-sales"
                   className="scroll-mt-20 border-t pt-4 font-semibold"
                 >
-                  Hotel bookings · {sales.filter((o) => !o.receipt).length}{" "}
+                  Partner bookings · {sales.filter((o) => !o.receipt).length}{" "}
                   pending
                 </h2>
                 {!sales.length && (
                   <p className="text-sm text-muted-foreground">
-                    Hotel bookings will appear here for availability and payment
-                    checks.
+                    Partner bookings will appear here for availability and
+                    payment checks.
                   </p>
                 )}
                 {sales.length === 200 && (
@@ -243,6 +289,13 @@ export default async function Partners({
                       {o.guest} · {o.title} · {o.service} · {o.day} · {o.guests}{" "}
                       guests · ฿{(o.net * o.guests) / 100}
                     </p>
+                    {o.agent && (
+                      <p className="break-all">
+                        Booked by {o.agent} · Client ฿{Number(o.client) / 100} ·{" "}
+                        {o.collected ? "Collected" : "Collection unreported"}
+                        {o.transfer && " · Transfer reference " + o.transfer}
+                      </p>
+                    )}
                     {o.receipt ? (
                       <p>Verified · {o.receipt}</p>
                     ) : !o.available ? (

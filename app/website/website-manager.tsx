@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import ItineraryEditor from "../programs/itinerary-editor";
 import GroupPricing from "../programs/group-pricing";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -20,6 +21,8 @@ import {WebsiteSource} from "./source";
 import { shortDate } from "./website-bookings";
 import { TripOperations, TripTypeReview } from "./trip-departures";
 import "./website.css";
+// The same names the website reads as a child type when nobody has chosen (lib/website/model.ts isChildRate).
+const CHILD_NAME = /child|kid|infant|baby|toddler|teen|junior|youth|เด็ก|ทารก|เยาวชน/i;
 
 type Tab = DocKind;
 /** Each part of the website is its own menu item; they share this one page. */
@@ -64,7 +67,7 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
   const rows = (body?.items || []).filter((doc) => overview || doc.kind === tab), pager = { ...pageWindow(body?.total || 0, page), total: body?.total || 0, setPage };
   useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => event.preventDefault(); window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
 
-  const leave = () => !dirty || window.confirm("Discard the changes you have not saved?");
+  const leave = async () => !dirty || askConfirm("Discard the changes you have not saved?", "Discard changes", true);
   const close = () => { openTurn.current++; setOpening(""); setDraft(null); setDirty(false); };
   /** Loads the whole document only when someone opens it. */
   async function fetchDoc(id: string) {
@@ -80,10 +83,10 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
     } catch (problem) { if (turn === openTurn.current) toast.error("Not opened", { description: problem instanceof Error ? problem.message : "Try again." }); }
     finally { if (turn === openTurn.current) setOpening(""); }
   }
-  function open(id: string) { if ((opening || draft?.id) === id || !leave()) return; void fetchDoc(id); }
-  function create() { if (tab === "settings" || !leave()) return; if (!catalog && tab==="trip") { window.location.assign("/programs?create=1"); return; } close(); setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true, wasPublished: false }); }
-  function switchTab(next: Tab) { if ((!overview && next === tab) || !leave()) return false; show(false); query(""); setTab(next); close(); if (next === "settings") void fetchDoc("settings:main"); return true; }
-  function showOverview() { if (overview || !leave()) return false; close(); query(""); show(true); return true; }
+  async function open(id: string) { if ((opening || draft?.id) === id || !await leave()) return; void fetchDoc(id); }
+  async function create() { if (tab === "settings" || !await leave()) return; if (!catalog && tab==="trip") { window.location.assign("/programs?create=1"); return; } close(); setDraft({ id: `new:${tab}`, kind: tab, revision: 0, data: blank(tab), isNew: true, wasPublished: false }); }
+  async function switchTab(next: Tab) { if ((!overview && next === tab) || !await leave()) return false; show(false); query(""); setTab(next); close(); if (next === "settings") void fetchDoc("settings:main"); return true; }
+  async function showOverview() { if (overview || !await leave()) return false; close(); query(""); show(true); return true; }
   function select(doc: DocSummary) { show(false); query(""); setTab(doc.kind); close(); void fetchDoc(doc.id); onView?.(doc.kind); }
   // The menu item chosen decides the part shown. With unsaved changes kept, the menu goes back to the part still open.
   const shown: WebsiteView = overview ? "overview" : tab, first = useRef(true);
@@ -93,10 +96,10 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
       else if (catalog?.trip) void fetchDoc("trip:"+catalog.trip);
       if (view === "settings") void fetchDoc("settings:main"); return; }
     if (view === shown) return;
-    if (!(view === "overview" ? showOverview() : switchTab(view))) onView?.(shown);
+    void (view === "overview" ? showOverview() : switchTab(view)).then((moved) => { if (!moved) onView?.(shown); });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
-  function refresh() { if (!leave()) return; close(); reload(); if (!overview && tab === "settings") void fetchDoc("settings:main"); }
+  async function refresh() { if (!await leave()) return; close(); reload(); if (!overview && tab === "settings") void fetchDoc("settings:main"); }
   const change = (data: DocData) => { setDraft((current) => current && { ...current, data }); setDirty(true); };
   const toTop = () => listTop.current?.scrollTo({ top: 0 });
 
@@ -159,7 +162,7 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
       </aside>}
       {(tab === "settings" || !!draft || !!opening) && <section className="wm-editor" aria-busy={!!opening}>
         {!draft ? <div className="wm-empty">{opening ? "Opening…" : tab === "settings" ? <Button variant="outline" size="sm" onClick={() => void fetchDoc("settings:main")}>Open home page settings</Button> : `Choose an item to edit${canEdit ? ", or add a new one" : ""}.`}</div> : <>
-          <header className="wm-editor-head">{tab !== "settings" && <Button variant="outline" size="sm" className="wm-back" onClick={() => { if (leave()) close(); }}><ArrowLeft/> All {TABS.find((item) => item.key === tab)!.label.toLowerCase()}</Button>}<div><h2>{draft.isNew ? `New ${TABS.find((item) => item.key === draft.kind)!.one}` : titleOf(draft)}</h2><small>{draft.isNew ? "Not on the website until you save it." : dirty ? "Unsaved changes" : "Saved"}</small></div>
+          <header className="wm-editor-head">{tab !== "settings" && <Button variant="outline" size="sm" className="wm-back" onClick={async () => { if (await leave()) close(); }}><ArrowLeft/> All {TABS.find((item) => item.key === tab)!.label.toLowerCase()}</Button>}<div><h2>{draft.isNew ? `New ${TABS.find((item) => item.key === draft.kind)!.one}` : titleOf(draft)}</h2><small>{draft.isNew ? "Not on the website until you save it." : dirty ? "Unsaved changes" : "Saved"}</small></div>
             <div className="wm-bar-actions">{!draft.isNew && !dirty && published(draft) && <Button variant="outline" size="sm" asChild><a href={previewPath(draft.kind, draft.data)} target="_blank" rel="noreferrer"><ExternalLink/> View page</a></Button>}{canEdit && <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}><Save/> {saving ? "Saving…" : published(draft) ? "Save & publish" : draft.wasPublished?"Save & hide":"Save hidden"}</Button>}</div></header>
           <fieldset disabled={!canEdit || saving || !!opening} className="wm-form">
             {draft.kind === "settings" && <SettingsForm value={draft.data as Settings} onChange={change}/>}
@@ -225,8 +228,10 @@ export function TripForm({ value, isNew, onChange, canPublish, panel }: { panel?
         <summary>Group minimum and prices by traveller type</summary>
         <div className="wm-fields">
           <Field label="Minimum travellers per departure" hint="Above 1, the website collects interest first. Nobody pays until the group forms."><Input type="number" min={1} max={500} value={value.minimum ?? 1} onChange={(event) => set("minimum", Math.max(1, Math.round(Number(event.target.value) || 1)))}/></Field>
-          <Rows label="Prices by traveller type" items={value.rates ?? []} onChange={(items) => set("rates", items)} make={() => ({ label: "", price: 0 })} addLabel="Add traveller type" render={(rate, update) => <><Input aria-label="Traveller type" placeholder="Adult" value={rate.label} onChange={(event) => update({ ...rate, label: event.target.value })}/><Input aria-label="Baht per traveller" type="number" min={0} className="wm-narrow" value={rate.price} onChange={(event) => update({ ...rate, price: Number(event.target.value) || 0 })}/></>}/>
-          <p className="wm-hint wide">When traveller types are filled in, they replace the option prices for every date.</p>
+          <Rows label="Prices by traveller type" items={value.rates ?? []} onChange={(items) => set("rates", items)} make={(): { label: string; price: number; child?: boolean } => ({ label: "", price: 0 })} addLabel="Add traveller type" render={(rate, update) => <><Input aria-label="Traveller type" placeholder="Adult" value={rate.label} onChange={(event) => update({ ...rate, label: event.target.value })}/><Input aria-label="Baht per traveller" type="number" min={0} className="wm-narrow" value={rate.price} onChange={(event) => update({ ...rate, price: Number(event.target.value) || 0 })}/><select aria-label="Adult or child" value={(rate.child ?? CHILD_NAME.test(rate.label)) ? "child" : "adult"} onChange={(event) => update({ ...rate, child: event.target.value === "child" })}><option value="adult">Adult</option><option value="child">Child</option></select></>}/>
+          <Field label="A traveller is a child until this age" hint="Counted on the travel date. 18 means a child is under 18."><Input type="number" min={1} max={25} value={value.childUnder ?? 18} onChange={(event) => set("childUnder", Math.min(25, Math.max(1, Math.round(Number(event.target.value) || 18))))}/></Field>
+          <Field label="Adults needed on each booking" hint="0 lets children be booked without an adult."><Input type="number" min={0} max={20} value={value.minAdults ?? 1} onChange={(event) => { const n = Math.round(Number(event.target.value)); set("minAdults", Number.isFinite(n) ? Math.min(20, Math.max(0, n)) : 1); }}/></Field>
+          <p className="wm-hint wide">When traveller types are filled in, they replace the option prices for every date. The website asks for each child’s date of birth and age before payment.</p>
         </div>
       </details>
     </Group>
@@ -243,7 +248,7 @@ function SectionsEditor({ value, onChange }: { value: Block[][]; onChange: (next
   const make = (type: Block["type"]): Block => type === "heading" ? { type, level: 2, text: "" } : type === "text" ? { type, text: "" } : type === "image" ? { type, src: "", alt: "" } : { type, label: "", href: "" };
   return <div className="wm-sections wide">
     {value.map((section, s) => <div className="wm-section" key={s}>
-      <div className="wm-section-head"><strong>Section {s + 1}</strong><div className="wm-rowtools"><button type="button" aria-label="Move section up" disabled={s === 0} onClick={() => { const next = [...value]; [next[s - 1], next[s]] = [next[s], next[s - 1]]; onChange(next); }}><ArrowUp/></button><button type="button" aria-label="Move section down" disabled={s === value.length - 1} onClick={() => { const next = [...value]; [next[s + 1], next[s]] = [next[s], next[s + 1]]; onChange(next); }}><ArrowDown/></button><button type="button" aria-label="Remove section" onClick={() => { if (!section.length || window.confirm("Remove this section and everything in it?")) onChange(value.filter((_, i) => i !== s)); }}><Trash2/></button></div></div>
+      <div className="wm-section-head"><strong>Section {s + 1}</strong><div className="wm-rowtools"><button type="button" aria-label="Move section up" disabled={s === 0} onClick={() => { const next = [...value]; [next[s - 1], next[s]] = [next[s], next[s - 1]]; onChange(next); }}><ArrowUp/></button><button type="button" aria-label="Move section down" disabled={s === value.length - 1} onClick={() => { const next = [...value]; [next[s + 1], next[s]] = [next[s], next[s + 1]]; onChange(next); }}><ArrowDown/></button><button type="button" aria-label="Remove section" onClick={async () => { if (!section.length || await askConfirm("Remove this section and everything in it?", "Remove section", true)) onChange(value.filter((_, i) => i !== s)); }}><Trash2/></button></div></div>
       <Rows label="" items={section} onChange={(next) => onChange(value.map((old, i) => i === s ? next : old))} make={() => make("text")} addLabel="Add text" render={(block, update) => <>
         <select aria-label="Block type" value={block.type} onChange={(event) => update(make(event.target.value as Block["type"]))}><option value="heading">Heading</option><option value="text">Text</option><option value="image">Photo</option><option value="button">Button</option></select>
         {block.type === "heading" && <><Input aria-label="Heading" value={block.text} onChange={(event) => update({ ...block, text: event.target.value })}/><select aria-label="Size" value={block.level} onChange={(event) => update({ ...block, level: Number(event.target.value) as 2 | 3 | 4 })}><option value={2}>Large</option><option value={3}>Medium</option><option value={4}>Small</option></select></>}

@@ -41,7 +41,7 @@ export async function POST(request: Request) {try{
   const email = body?.email?.trim().toLowerCase() ?? "";
   const role = body?.role;
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
-  if (email === OWNER_EMAIL) return NextResponse.json({ error: "The Owner role cannot be changed" }, { status: 400 });
+  if (email === OWNER_EMAIL) return NextResponse.json({ error: "The main Admin account cannot be changed" }, { status: 400 });
   if (!role || !(ROLE_PRESETS as readonly string[]).includes(role)) return NextResponse.json({ error: "Choose a valid role" }, { status: 400 });
   const allowed=new Set<PagePermission>(["none","read","edit"]);
   const supplied=body?.permissions||{};
@@ -53,8 +53,8 @@ export async function POST(request: Request) {try{
    const id=body.directProject;
    const refused=accessRefusal(user.actor,OWNER_EMAIL,{email,role:prior?.role},null);
    if(refused)return NextResponse.json({error:refused},{status:403});
-   // Editing a project in full is more than an access manager holds, so only the Owner or an Admin hands it out. Taking it away stays open.
-   if(!body.removeDirect&&!canManageRoles(user.actor.role))return NextResponse.json({error:'Only the Owner or an Admin can grant project editing.'},{status:403});
+   // Editing a project in full is more than an access manager holds, so only an Admin hands it out. Taking it away stays open.
+   if(!body.removeDirect&&!canManageRoles(user.actor.role))return NextResponse.json({error:'Only an Admin can grant project editing.'},{status:403});
    if(typeof id!=='string'||!/^PRJ[\w-]+$/.test(id)||(!body.removeDirect&&prior&&(prior.role==='admin'||prior.projectIds?.includes(id)||conflictingEditorRights(prior.permissions))))return NextResponse.json({error:'Check the member and project scope.'},{status:400});
    const ds=await callStudio({action:'v4.studio',sheets:['Project'],currentUserEmail:user.email}) as any;
    if(ds.tables.Project.rows.filter((r:any)=>r.id===id).length!==1)return NextResponse.json({error:'Project unavailable.'},{status:400});
@@ -104,7 +104,7 @@ export async function DELETE(request: Request) {try{
   const user = await manager();
   if (!user) return NextResponse.json({ error: "Owner or Admin access required" }, { status: 403 });
   const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() ?? "";
-  if (!email || email === OWNER_EMAIL) return NextResponse.json({ error: "The Owner cannot be removed" }, { status: 400 });
+  if (!email || email === OWNER_EMAIL) return NextResponse.json({ error: "The main Admin account cannot be removed" }, { status: 400 });
   const prior=(await listMembers()).find(m=>m.email===email);
   const refused=accessRefusal(user.actor,OWNER_EMAIL,{email,role:prior?.role},null);
   if(refused)return NextResponse.json({error:refused},{status:403});

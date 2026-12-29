@@ -1,7 +1,7 @@
 import 'server-only';
 import {env} from 'cloudflare:workers';
 import {graph} from '@/lib/meta/connections';
-import {getRole} from '@/lib/access';
+import {isAdmin} from '@/lib/access';
 import {publishingPage} from './meta';
 import {publishingAccess} from './service';
 import {CreativeError} from '../creative-access';
@@ -26,10 +26,10 @@ async function history(pageId:string,kind:'facebook'|'instagram'|'scheduled'){
  }catch{return null;}
 }
 
-// Read-only, owner-initiated check. Never infer publication from a matching caption.
+// Read-only, Admin-initiated check. Never infer publication from a matching caption.
 export async function publishingAudit(content:string,pageId:string){
  const {user}=await publishingAccess(content,true);
- if(await getRole(user.email)!=='owner'||!/^\d+$/.test(pageId))throw new CreativeError('Owner access required.',403);
+ if(!await isAdmin(user.email)||!/^\d+$/.test(pageId))throw new CreativeError('Admin access required.',403);
  const [data,fb,ig,scheduled]=await Promise.all([
   callStudio({action:'v4.studio',sheets:['Planner','Tracker'],currentUserEmail:user.email}) as unknown as Promise<Dataset>,
   history(pageId,'facebook'),history(pageId,'instagram'),history(pageId,'scheduled')

@@ -1,4 +1,4 @@
-import {Compass,Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot,Package,Boxes,ShoppingBag,Tags,PackageCheck,Soup,Gift,Star,House,Newspaper,FileText,CreditCard} from 'lucide-react';
+import {Compass,Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot,Package,Boxes,ShoppingBag,Tags,PackageCheck,Soup,Gift,Star,House,Newspaper,FileText,CreditCard,ScrollText} from 'lucide-react';
 import {STRUCTURE_PAGES} from './company-structure';
 export const futurePages=[
  ...STRUCTURE_PAGES,
@@ -31,16 +31,19 @@ export const futurePages=[
  ['Budgets','/budgets','finance.budgets','Review budgets, allocations and spending plans.'],
  ['Expenses & Reimbursements','/expenses-reimbursements','finance.expenses','Submit, review and track business expense claims.'],
  ['Invoices & Payments','/invoices-payments','finance.invoices','Track invoices and payment status alongside your accounting system.'],
- ['Bank Transfers','/bank-transfers','website.bookings','See what online payments brought in and send the balance to the company bank account.'],
+ ['Bank Transfers','/bank-transfers','finance.invoices','See what online payments brought in and send the balance to the company bank account.'],
  ['Local Aroi Products','/local-aroi-products','sales.pipeline','Local Aroi food products, prices and channels, with inventory.'],
  ['Local Alot Products','/local-alot-products','sales.pipeline','Local Alot souvenir products, prices and channels, with inventory.'],
  ['Product Orders','/product-orders','sales.pipeline','Product orders from the website, tour add-ons, reorders and marketplaces.'],
  ['Promotions & Bundles','/promotions-bundles','marketing.promotions','Coupons, points, referrals, missions, promotional prices and bundles.'],
  ['Product Preparation','/product-preparation','operations.bookings','Products to pack and hand over for upcoming departures.'],
+ ['Products & Pricing','/products-pricing','pricing.products','Products, supplier costs, prices, quotations and project costing.'],
  ['Employee Directory','/employee-directory','people.directory','Find colleagues, departments and contact information.'],
  ['HR Management','/hr-management','people.leave','A centralized workspace for HR services and employee management is being prepared.'],
  ['SOPs & Policies','/sops-policies','resources.policies','Find approved company procedures and policies.'],
  ['Shared Documents','/shared-documents','resources.documents','Find company reference documents and shared resources.'],
+ // Admins only, whatever their page rights: ADMIN_PAGES in app/people/page-visible.ts.
+ ['Audit Log','/audit-log','settings.roles','Who changed what in the back office, by person, department and category.'],
 ] as const;
 export type FuturePage=(typeof futurePages)[number][0];
 export const COMPANY_MENU=[
@@ -53,12 +56,13 @@ export const COMPANY_MENU=[
  {id:'sales',label:'Sales',icon:ChartNoAxesCombined,description:'Customers, opportunities & bookings',items:[['Sales Overview','Overview',LayoutDashboard],['Sales Performance','Performance & targets',ChartColumn],['Sales Work Hub','Work hub',ClipboardList],['Sales Pipeline','New trips & requests',Workflow],['Bookings','Bookings',TicketsPlane],['Sales Payments','Payments',CreditCard],['Customer Chats','Chats',MessagesSquare],['Product Orders','Product orders',ShoppingBag],['Customers & Contacts','Customers & contacts',ContactRound],['Tour Programs','Tour programs',BookOpen],['Join Tour','Join tour departures',CalendarDays],['Proposals & Quotations','Proposals & quotations',FileCheck2],['Itinerary','Itinerary requests',Route],['Operation','Tour operation',PlaneTakeoff],['Local Aroi Products','Local Aroi',Soup],['Local Alot Products','Local Alot',Gift]]},
  {id:'operations',label:'Operations',icon:Building2,description:'Itineraries, tours & delivery',items:[['Operations Overview','Overview',LayoutDashboard],['Operations Work Hub','Work hub',ClipboardList],['Operations Itinerary','Itinerary production',Route],['Tour Calendar','Tour calendar',CalendarDays],['Bookings & Departures','Bookings & departures',PlaneTakeoff],['Product Preparation','Product preparation',PackageCheck],['Suppliers & Communities','Suppliers & communities',MapPinned],['Issues & Incidents','Issues & incidents',TriangleAlert]]},
  {id:'finance',label:'Finance',icon:Wallet,description:'Budgets, expenses & payments',items:[['Finance Work Hub','Work hub',ClipboardList],['Budgets','Budgets',Wallet],['Expenses & Reimbursements','Expenses & reimbursements',Receipt],['Invoices & Payments','Invoices & payments',NotebookPen],['Bank Transfers','Bank transfers',Banknote]]},
+ {id:'pricing',label:'Products & Pricing',icon:Tags,description:'Costs, prices & quotations',items:[['Products & Pricing','Products & Pricing',Tags]]},
  {id:'local-aroi',label:'Local Aroi',icon:Store,description:'Product work & coordination',items:[['Local Aroi Work Hub','Work hub',ClipboardList]]},
  {id:'local-alot',label:'Local Alot',icon:Store,description:'Product work & coordination',items:[['Local Alot Work Hub','Work hub',ClipboardList]]},
  {id:'projects',label:'Project Teams',icon:BriefcaseBusiness,description:'Project planning & handovers',items:[['Project Management','Projects',BriefcaseBusiness],['Project Performance','Project portfolio',ChartColumn],['Project Work Hub','Work hub',ClipboardList],['Project Reports','Reports',FileChartColumn],['Marketing Tracks','Marketing tracks',Target]]},
  {id:'tools',label:'Tools',icon:Wrench,description:'Shared utilities for everyone',items:[['Ideation','Ideas',Lightbulb],['Link Tracker','Links & QR',Link2]]},
  {id:'ai',label:'AI Office',icon:Bot,description:'Coordinators & agents',items:[['AI Workforce','AI Office',Bot]]},
- {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','People & access',KeyRound],['Connections','Connections',Plug]]},
+ {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','People & access',KeyRound],['Connections','Connections',Plug],['Audit Log','Audit log',ScrollText]]},
 ] as const;
 export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
 export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
@@ -101,7 +105,7 @@ export const SIDEBAR_SECTIONS=[
  {id:'finance',tier:'departments',label:'Finance',icon:Wallet,groups:['finance']},
  {id:'projects',tier:'departments',label:'Project Teams',icon:BriefcaseBusiness,groups:['projects']},
  {id:'central',tier:'departments',label:'Central Team',icon:Users,groups:['central']},
- {id:'products',tier:'departments',label:'Products',icon:Store,groups:['local-aroi','local-alot']},
+ {id:'products',tier:'departments',label:'Products',icon:Store,groups:['pricing','local-aroi','local-alot']},
  {id:'executive',tier:'management',label:'Company Overview',icon:Crown,groups:['executive']},
  {id:'people',tier:'management',label:'HR',icon:ContactRound,groups:[]},
  {id:'workspace',tier:'management',label:'Settings',icon:Settings2,groups:['ai','settings']},

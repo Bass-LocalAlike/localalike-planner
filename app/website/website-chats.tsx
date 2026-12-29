@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -86,7 +87,7 @@ function Thread({ id, canEdit, onBack }: { id: string; canEdit: boolean; onBack:
     if (await post({ text, nonce: nonce.current })) { setText(""); nonce.current = ""; }
   }
   return <div className="wm-grid single"><section className="wm-editor">
-    <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={() => { if (!text.trim() || window.confirm("Discard the reply you have not sent?")) onBack(); }}><ArrowLeft/> All chats</Button>
+    <header className="wm-editor-head"><Button variant="outline" size="sm" className="wm-back" onClick={async () => { if (!text.trim() || await askConfirm("Discard the reply you have not sent?", "Discard reply", true)) onBack(); }}><ArrowLeft/> All chats</Button>
       <div><h2>{chat?.name || "Chat"}</h2><small>{chat ? [chat.contact || "No email or phone given", language(chat.lang), `started on ${chat.page || "/"}`].join(" · ") : "Loading…"}</small></div>
       {canEdit && chat && <div className="wm-bar-actions"><Button variant="outline" size="sm" disabled={busy} onClick={() => void post({ action: "status", status: chat.status === "open" ? "closed" : "open" })}>{chat.status === "open" ? "Close chat" : "Reopen chat"}</Button></div>}</header>
     {error && <p className="wm-notice" role="alert">{error}</p>}

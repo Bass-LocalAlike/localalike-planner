@@ -59,6 +59,10 @@
     native.dataset.ready = "1";
     shown.type = "text"; shown.inputMode = "none"; shown.autocomplete = "off"; shown.className = "date-shown";
     shown.required = native.required;
+    shown.setAttribute("aria-expanded", "false");
+    for (const attr of ["aria-label", "aria-labelledby", "aria-describedby"]) {
+      if (native.hasAttribute(attr)) shown.setAttribute(attr, native.getAttribute(attr));
+    }
     shown.placeholder = say("e.g. ", "เช่น ") + short(shift(first, 7));
     shown.setAttribute("aria-haspopup", "dialog");
     const show = () => { shown.value = native.value ? short(native.value) : ""; };
@@ -85,7 +89,7 @@
         }).join("");
         const week = Array.from({ length: 7 }, (_, i) => `<span aria-hidden="true">${WORDS[lang] ? format({ weekday: "narrow" }).format(new Date(Date.UTC(2023, 0, 1 + i))) : format({ weekday: thai ? "narrow" : "short" }).format(new Date(Date.UTC(2023, 0, 1 + i))).slice(0, 2)}</span>`).join("");
         const arrow = (d) => `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-        box.innerHTML = `<div class="cal-head"><button type="button" data-step="-1"${month <= min.slice(0, 7) ? " disabled" : ""} aria-label="${say("Previous month", "เดือนก่อนหน้า")}">${arrow("m15 5-7 7 7 7")}</button><b aria-live="polite">${WORDS[lang] ? format({ month: "long", year: "numeric" }).format(start) : `${format({ month: "long" }).format(start)} ${year(start)}`}</b><button type="button" data-step="1"${month >= max.slice(0, 7) ? " disabled" : ""} aria-label="${say("Next month", "เดือนถัดไป")}">${arrow("m9 5 7 7-7 7")}</button></div><div class="cal-week">${week}</div><div class="cal-days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ""}${cells}</div>${native.value && !shown.required ? `<button type="button" class="cal-clear" data-clear>${say("Clear date", "ล้างวันที่")}</button>` : ""}`;
+        box.innerHTML = `<div class="cal-head"><button type="button" data-step="-1"${month <= min.slice(0, 7) ? " disabled" : ""} aria-label="${say("Previous month", "เดือนก่อนหน้า")}">${arrow("m15 5-7 7 7 7")}</button><b aria-live="polite">${WORDS[lang] ? format({ month: "long", year: "numeric" }).format(start) : `${format({ month: "long" }).format(start)} ${year(start)}`}</b><button type="button" data-step="1"${month >= max.slice(0, 7) ? " disabled" : ""} aria-label="${say("Next month", "เดือนถัดไป")}">${arrow("m9 5 7 7-7 7")}</button></div><div class="cal-week">${week}</div><div class="cal-days">${lead ? `<span class="cal-lead-${lead}"></span>` : ""}${cells}</div>${native.value && !shown.required ? `<button type="button" class="cal-clear" data-clear>${say("Clear date", "ล้างวันที่")}</button>` : ""}`;
         place();
         if (focus) box.querySelector(`[data-day="${at}"]`)?.focus({ preventScroll: true });
       };
@@ -124,7 +128,7 @@
     shown.addEventListener("click", () => { if (shown.getAttribute("aria-expanded") !== "true") open(); });
     shown.addEventListener("keydown", (e) => {
       if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); open()(); }
-      else if (e.key === "Escape") close();
+      else if (e.key === "Escape" && shown.getAttribute("aria-expanded") === "true") { e.stopPropagation(); close(); }
     });
   }
   const dates = (root) => root.querySelectorAll('input[type="date"]').forEach(enhance);
@@ -172,6 +176,13 @@
         const toggle = e.target.closest(".phone-filter");
         if (!toggle) return;
         toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+      });
+      search.addEventListener("keydown", e => {
+        const toggle = search.querySelector(".phone-filter");
+        if (e.key !== "Escape" || !phone.matches || toggle?.getAttribute("aria-expanded") !== "true") return;
+        if (search.querySelector('.date-shown[aria-expanded="true"]')) return;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
       });
       search.addEventListener("invalid", () => search.querySelector(".phone-filter")?.setAttribute("aria-expanded", "true"), true);
     }
@@ -309,7 +320,9 @@
   const closeAll = (except) => items.forEach((item) => item !== except && set(item, false));
   for (const item of items) {
     const top = item.querySelector(".mega-top, [data-mega-top]");
-    item.addEventListener("mouseenter", () => { if (!touch.matches) { closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); } });
+    // An open list of a form field (travel dates) is drawn by the browser above everything: close it so it does not cover the menu.
+    const shut = () => { const at = document.activeElement; if (at && at.tagName === "SELECT" && !item.contains(at)) at.blur(); };
+    item.addEventListener("mouseenter", () => { if (!touch.matches) { shut(); closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); } });
     item.addEventListener("mouseleave", () => { if (!touch.matches) set(item, false); });
     item.addEventListener("focusin", () => { closeAll(item); item.classList.remove("is-closed"); top.setAttribute("aria-expanded", "true"); });
     item.addEventListener("focusout", (event) => { if (!item.contains(event.relatedTarget)) set(item, false); });
@@ -359,7 +372,7 @@
     const url = new URL(location.href);
     const path = url.pathname.replace(/\/$/, "");
     const current = document.querySelector(".saved-trips") ? "heart"
-      : path.endsWith("/my-trips") && url.searchParams.get("view") === "upcoming" ? "bag"
+      : path.endsWith("/my-trips") && ["upcoming", "booking", "history"].includes(url.searchParams.get("view")) ? "bag"
       : path.includes("/my-trips") ? "user"
       : document.querySelector(".hp") || !path ? "home"
       : /\/(trips|map|attractions)(\/|$)/.test(path) ? "compass" : "";
@@ -395,4 +408,20 @@
   const live = document.getElementById("live");
   if (live) new MutationObserver(sync).observe(live, { childList: true });
   sync();
+})();
+
+// Time left to pay for a booking: counts down each second. At zero it says so, then the page loads again to show the booking's new state.
+(() => {
+  const clocks = [...document.querySelectorAll("[data-pay-left]")].map((el) => ({ el, end: Date.now() + Number(el.dataset.payLeft) * 1000, live: Number(el.dataset.payLeft) > 0 }));
+  if (!clocks.some((c) => c.live)) return;
+  const tick = () => {
+    for (const c of clocks) {
+      if (!c.live) continue;
+      const left = Math.max(0, Math.round((c.end - Date.now()) / 1000)), time = c.el.querySelector("b");
+      if (left && time) time.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+      else if (!left) { c.live = false; c.el.textContent = c.el.dataset.over; setTimeout(() => location.reload(), 60000); }
+    }
+  };
+  tick();
+  setInterval(tick, 1000);
 })();

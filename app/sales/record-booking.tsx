@@ -1,4 +1,6 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
+import {DateInput} from '@/components/ui/date-input';
 import {groupPrice,type Policy} from "@/lib/website/group-price";
 import {useEffect,useMemo,useState} from 'react';
 import {toast} from 'sonner';
@@ -31,7 +33,7 @@ export default function RecordBooking({onClose,onRecorded}:{onClose:()=>void;onR
    catch {needsQuote=true}
  }
  const dirty=!!(slug||name||email||phone||note);
- function close(){if(!dirty||window.confirm('Discard this booking? Nothing has been saved.'))onClose();}
+ async function close(){if(!dirty||await askConfirm('Discard this booking? Nothing has been saved.','Discard booking',true))onClose();}
  async function save(event:React.FormEvent){
   event.preventDefault();setSaving(true);
   try{
@@ -50,7 +52,7 @@ export default function RecordBooking({onClose,onRecorded}:{onClose:()=>void;onR
    <div className="wm-fields">
     {field('Trip',<select required value={slug} onChange={e=>setSlug(e.target.value)}><option value="">Choose a trip</option>{trips.map(t=><option key={t.slug} value={t.slug}>{t.title}</option>)}</select>,true)}
     {trip&&field('Date or option',<select required value={option} onChange={e=>setOption(e.target.value)}><option value="">Choose</option>{trip.options.map(o=><option key={o.index} value={o.index}>{o.label} · {baht(o.price)}</option>)}</select>,true)}
-    {chosen&&!chosen.dated&&field('Travel date',<input type="date" required min={tomorrow()} value={date} onChange={e=>setDate(e.target.value)}/>)}
+    {chosen&&!chosen.dated&&field('Travel date',<DateInput type="date" required min={tomorrow()} value={date} onChange={e=>setDate(e.target.value)}/>)}
     {trip&&(trip.rates.length?trip.rates.map((r,i)=><span key={r.label}>{field(r.label+' · '+baht(r.price),<input type="number" min={0} max={60} value={counts[i]??0} onChange={e=>setCounts(c=>c.map((n,j)=>j===i?Math.max(0,Math.trunc(Number(e.target.value))||0):n))}/>)}</span>)
      :field('Guests',<input type="number" required min={1} max={60} value={guests} onChange={e=>setGuests(Math.max(1,Math.trunc(Number(e.target.value))||1))}/>))}
     {field('Customer name',<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/>)}

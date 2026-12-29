@@ -14,8 +14,9 @@ const photo = (src: string, width = 750, cls = "", sizes?: string) => `<img load
 const viewAll = (ctx: RenderContext, path: string) => `<a class="hp-all" href="${link(ctx, path)}">View all ${icon("arrow")}</a>`;
 const nextDate = (trip: Trip, today: string) => trip.options.map((o) => optionDate(o.label)).filter((d) => d && d >= today).sort()[0] || "";
 
-/** Until home.js lays the hero photographs out as a ring, they wait unseen, so they do not jump from a row into the ring. If the script never comes, they show as a row after four seconds. */
-const RING_WAIT = `(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-height: 559px), (max-width: 760px), (pointer: coarse) and (max-width: 960px)").matches)return;d.classList.add("ring-wait");setTimeout(function(){d.classList.remove("ring-wait")},4000)})()`;
+/** The only script written into a page: proxy.ts allows it by its fingerprint, so a change here needs a new one there (tests/csp-reporting.mjs prints it).
+ * Until home.js lays the hero photographs out as a ring, they wait unseen, so they do not jump from a row into the ring. If the script never comes, they show as a row after four seconds. */
+export const RING_WAIT = `(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||matchMedia("(max-height: 559px), (max-width: 760px), (pointer: coarse) and (max-width: 960px)").matches)return;d.classList.add("ring-wait");setTimeout(function(){d.classList.remove("ring-wait")},4000)})()`;
 /** Arrows beside a sideways row, shown by home.js only while there is more to see that way. */
 const railArrows = () => `<button type="button" class="hp-go is-back" aria-label="Previous" hidden>${icon("arrow")}</button><button type="button" class="hp-go" aria-label="Next" hidden>${icon("arrow")}</button>`;
 
@@ -87,7 +88,7 @@ function feels(ctx: RenderContext) {
     return `<li${copy ? ' aria-hidden="true"' : ""}>${r.href ? `<a href="${r.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`;
   };
   const times = list.length ? Math.max(2, 2 * Math.ceil(6 / list.length)) : 0;
-  return `<div class="hp-layer hp-feel"><div class="hp-arch" aria-hidden="true">${arch}</div><div class="hp-feel-head">${list.length ? '<span class="hp-pill">Traveller reviews</span>' : ""}<h2>“FEELS the LOCAL”${list.length ? "<span>in our travellers&#39; own words</span>" : ""}</h2></div>${list.length ? `<ul class="hp-says" data-way="1" data-speed="0.026" data-times="${times}" tabindex="0" aria-label="Traveller reviews">${Array.from({ length: times }, (_, n) => list.map((r) => say(r, n > 0)).join("")).join("")}</ul>` : ""}</div>`;
+  return `<div class="hp-layer hp-feel"><div class="hp-arch" aria-hidden="true">${arch}</div><div class="hp-feel-head">${list.length ? '<span class="hp-pill">Traveller reviews</span>' : ""}<h2>“FEELS the LOCAL”${list.length ? "<span>in our travellers&#39; own words</span>" : ""}</h2></div>${list.length ? `<ul class="hp-says" data-way="1" data-speed="0.026" data-times="${times}" aria-label="Traveller reviews">${Array.from({ length: times }, (_, n) => list.map((r) => say(r, n > 0)).join("")).join("")}</ul>` : ""}</div>`;
 }
 
 function impacts(ctx: RenderContext) {
@@ -104,7 +105,7 @@ function strips(ctx: RenderContext) {
   const awards = of("award").length ? of("award").map(written) : [{ href: to, logo: "", title: "SE Award 2025" }, { href: to, logo: "", title: "TAT STAR, 5 stars" }];
   const item = (x: (typeof partners)[number], copy: boolean) => { const inner = x.logo ? `<img loading="lazy" src="${esc(x.logo)}" alt="${copy ? "" : esc(x.title)}"><span aria-hidden="true">${esc(x.title)}</span>` : `${icon("award")}<b>${esc(x.title)}</b>`; return `<li${copy ? ' aria-hidden="true"' : ""} class="${x.logo ? "has-logo" : ""}">${x.href ? `<a href="${x.href}"${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<div>${inner}</div>`}</li>`; };
   // Enough copies to pass the widest screen twice, so the row never shows its end.
-  const strip = (title: string, list: typeof partners, way: number) => { const times = Math.max(2, 2 * Math.ceil(9 / list.length)); return list.length ? `<div class="hp-strip"><h2>${title}</h2><ul data-way="${way}" data-times="${times}" tabindex="0" aria-label="${title}">${Array.from({ length: times }, (_, n) => list.map((x) => item(x, n > 0)).join("")).join("")}</ul></div>` : ""; };
+  const strip = (title: string, list: typeof partners, way: number) => { const times = Math.max(2, 2 * Math.ceil(9 / list.length)); return list.length ? `<div class="hp-strip"><h2>${title}</h2><ul data-way="${way}" data-times="${times}" aria-label="${title}">${Array.from({ length: times }, (_, n) => list.map((x) => item(x, n > 0)).join("")).join("")}</ul></div>` : ""; };
   return `<section class="hp-strips hp-sec" data-reveal>${strip("Our partners", partners, 1)}${strip("Our awards", awards, -1)}</section>`;
 }
 
@@ -126,4 +127,4 @@ const dock = (ctx: RenderContext) => `<div class="hp-dock"><a class="hp-dock-bar
 export const homeBody = (ctx: RenderContext) => `<link rel="stylesheet" href="/site-assets/home.css?v=${ASSET_VERSION}-devices1"><script>${RING_WAIT}</script><div class="hp">${hero(ctx)}
 <section class="hp-ab" data-stage="ab"><div class="hp-pin">${experiences(ctx)}${destinations(ctx)}<canvas class="hp-morph" aria-hidden="true"></canvas></div></section>
 <section class="hp-cd" data-stage="cd"><div class="hp-pin">${services(ctx)}${feels(ctx)}</div></section>
-${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}-devices1" defer></script>`;
+${impacts(ctx)}${strips(ctx)}${worth(ctx)}${contact(ctx)}</div>${dock(ctx)}<script src="/site-assets/home.js?v=${ASSET_VERSION}-devices2" defer></script>`;

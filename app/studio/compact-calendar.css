@@ -12,7 +12,7 @@
 .workspace-command-bar button,.workspace-command-bar select {min-height:34px;height:34px;font-size:12px;padding:5px 9px;border-radius:8px}
 .workspace-command-navigation>h3 {font-size:13px;white-space:nowrap}
 .workspace-command-navigation>span,.workspace-command-navigation>small {display:none}
-.workspace-command-navigation input[type=date] {max-width:130px;height:34px;font-size:12px}
+.workspace-command-navigation .date-input {height:34px;font-size:12px}
 .workspace-command-menus {flex:none;gap:0}
 .workspace-command-primary {flex:none}
 .workspace-command-notice:empty {display:none}

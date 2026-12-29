@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/ui/ask';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Columns3,GitBranch,List,MoreHorizontal,Plus,Search,SlidersHorizontal} from 'lucide-react';
 import {toast} from 'sonner';
@@ -57,7 +58,7 @@ export default function PeopleWorkspace({entry,sheet,canEditSheet}:{entry:Tab;sh
  const projectName=(id:string)=>data?.projects.find(project=>project.id===id)?.name||id;
  const headMembers=useMemo(()=>people.filter(person=>person.email&&person.access).map(person=>({id:null,email:person.email,role:person.access!.role,permissions:person.access!.permissions,addedBy:'',createdAt:'',name:person.name,teamId:person.teamId,teamStatus:person.teamStatus,accessGranted:person.access!.granted})),[people]);
  async function remove(person:Person){
-  if(!window.confirm('Remove sign-in for '+shownName(person)+'? Their directory entry, profile and history stay.'))return;
+  if(!await askConfirm('Remove sign-in for '+shownName(person)+'? Their directory entry, profile and history stay.','Remove sign-in',true))return;
   const response=await fetch('/api/roles?email='+encodeURIComponent(person.email),{method:'DELETE'}),body=await response.json() as {error?:string};
   if(!response.ok){toast.error(body.error||'Could not remove sign-in.');return;}
   toast.success('Sign-in removed',{description:person.email});load();

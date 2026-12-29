@@ -14,7 +14,8 @@ export type Block =
   | { type: "text"; text: string }
   | { type: "image"; src: string; alt: string }
   | { type: "button"; label: string; href: string };
-export type TripOption = { label: string; price: number };
+/** `child`: a traveller type for children, set in the back office. Left out, it is told from the name (see isChildRate). */
+export type TripOption = { label: string; price: number; child?: boolean };
 /** online = pay on this site (Stripe); link = send to bookingUrl; enquiry = contact buttons only. */
 export type BookingMode = "online" | "link" | "enquiry";
 export const LANGUAGE_CODES = [...BASE_CODES, ...EXTRA_CODES] as const;
@@ -72,7 +73,7 @@ export function enabledLanguages(settings?: Settings): LanguageSetting[] {
   return active.length ? active : [{ code: "en", enabled: true }];
 }
 
-export type Trip = { pricing?:Policy; group?: import("./group-price").Availability & { method?:"confirm"|"instant"|"enquiry"; variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
+export type Trip = { pricing?:Policy; group?: import("./group-price").Availability & { method?:"confirm"|"instant"|"enquiry"; variants: import("./programs").Variant[]; start:string; end:string }; minimum?: number; rates?: TripOption[]; childUnder?: number; minAdults?: number; translations?: Partial<Record<LanguageCode, TripTranslation>>; slug: string; title: string; kind: string; region: string; place: string; optionName: string; options: TripOption[]; priceFrom: number; currency: string; description: string; images: string[]; bookingUrl: string; booking: BookingMode; perPerson: boolean; published: boolean; order: number };
 /** story = about a community; news = events, awards and projects. Articles saved before this field have none. */
 /** review = what a traveller says; award and partner = one award or partner, read in full like an article. */
 export const TOPICS = ["story", "news", "review", "award", "partner"] as const;
@@ -222,11 +223,15 @@ function sections(value: unknown) {
 export function validateTrip(value: unknown): Trip {
   const v = record(value, "Trip");
   const minimum = Number(v.minimum ?? 1);
+  // For prices by traveller type: the age at which a traveller stops being a child, and the adults every booking needs.
+  const childUnder = Number(v.childUnder ?? CHILD_UNDER), minAdults = Number(v.minAdults ?? MIN_ADULTS);
+  if (!Number.isInteger(childUnder) || childUnder < 1 || childUnder > 25) throw new ContentError("Child age limit must be a whole number from 1 to 25.");
+  if (!Number.isInteger(minAdults) || minAdults < 0 || minAdults > MAX_GUESTS) throw new ContentError("Adults needed per booking must be a whole number from 0 to " + MAX_GUESTS + ".");
   if (!Number.isInteger(minimum) || minimum < 1 || minimum > 500) throw new ContentError("Choose a minimum between 1 and 500.");
   const rates = list(v.rates ?? [], "Traveller rates", 8, raw => {
     const r = record(raw, "Rate"), price = Number(r.price);
     if (!Number.isFinite(price) || price < 1 || price > 1000000) throw new ContentError("Enter a positive traveller rate.");
-    return {label:text(r.label,"Traveller type",40,true),price:Math.round(price*100)/100};
+    return {label:text(r.label,"Traveller type",40,true),price:Math.round(price*100)/100,...(typeof r.child==="boolean"?{child:r.child}:{})};
   });
   const options = list(v.options, "Dates and prices", 40, (raw, i) => { const o = record(raw, "Option"); const price = Number(o.price); if (!Number.isFinite(price) || price < 0 || price > 10000000) throw new ContentError(`Price ${i + 1} must be a number.`); return { label: text(o.label, `Option ${i + 1}`, 120), price: Math.round(price * 100) / 100 }; }).filter((o) => o.label || o.price);
   const prices = (rates.length?rates:options).map((o) => o.price).filter((p) => p > 0);
@@ -254,7 +259,7 @@ export function validateTrip(value: unknown): Trip {
     if(v.booking==="link"||v.booking==="enquiry"||(!v.perPerson&&!rates.length)) throw new ContentError("Group pricing needs online per-person or traveller-type rates.");
     try {pricing=validatePolicy(v.pricing,MAX_GUESTS,!!rates.length)} catch(e){throw new ContentError((e as Error).message)}
   }
-  return { ...(pricing?{pricing}:{}), ...(translations ? { translations } : {}), minimum, rates, slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
+  return { ...(pricing?{pricing}:{}), ...(translations ? { translations } : {}), minimum, rates, ...(childUnder !== CHILD_UNDER ? { childUnder } : {}), ...(minAdults !== MIN_ADULTS ? { minAdults } : {}), slug: validSlug(v.slug), title: text(v.title, "Title", 200, true), kind: text(v.kind, "Type", 40), region: text(v.region, "Region", 60), place: text(v.place, "Community", 80), optionName: text(v.optionName, "Option name", 40), options, priceFrom: prices.length ? Math.min(...prices) : 0, currency: "THB", description: text(v.description, "Description", 20000), images: list(v.images, "Photos", 30, (src, i) => safeUrl(src, `Photo ${i + 1}`, "image", true)), bookingUrl: safeUrl(v.bookingUrl, "Booking link", "link"), booking: v.booking === "link" || v.booking === "enquiry" ? v.booking : "online", perPerson: typeof v.perPerson === "boolean" ? v.perPerson : /date/i.test(String(v.optionName || "")), published: v.published !== false, order: order(v.order) };
 }
 export function validatePost(value: unknown): Post {
   const v = record(value, "Article"), date = text(v.date, "Date", 10);
@@ -367,6 +372,37 @@ export function upcomingDepartures(trips: Trip[], today: string, limit = 4) {
 
 // ---------- booking ----------
 export const MAX_GUESTS = 20;
+/** Unless a trip says otherwise: a traveller is a child until the 18th birthday, and a booking needs one adult. */
+export const CHILD_UNDER = 18, MIN_ADULTS = 1;
+/** An option without a fixed date is sold up to about 18 months ahead, never for a day years away. */
+export const MAX_FUTURE_DAYS = 550;
+export const lastBookableDay = (today: string) => new Date(Date.parse(today) + MAX_FUTURE_DAYS * 86_400_000).toISOString().slice(0, 10);
+/** On the website, a day the visitor typed for an option without a fixed date may not lie further ahead than that. Partners and staff book through their own rules. */
+export const tooFarAhead = (trip: Trip, optionIndex: number, travelDate: string, today: string) => !trip.group && !bookableOptions(trip, today).find((item) => item.index === optionIndex)?.date && travelDate > lastBookableDay(today);
+/** A traveller type for children: as marked in the back office or, when nobody has said, told from its name. */
+export const isChildRate = (rate: TripOption) => rate.child ?? /child|kid|infant|baby|toddler|teen|junior|youth|เด็ก|ทารก|เยาวชน/i.test(rate.label);
+export class NeedsAdult extends ContentError {}
+export class NeedsChildDetails extends ContentError {}
+export type ChildDetail = { type: string; born: string; age: number };
+/**
+ * The children on a booking priced by traveller type: one date of birth and one age for each child, in the order of
+ * the traveller types. The age is the one the child has on the travel day and must agree with the date of birth.
+ */
+export function childDetails(trip: Pick<Trip, "rates" | "childUnder">, counts: number[], born: string[], ages: string[], travelDate: string): ChildDetail[] {
+  const found: ChildDetail[] = [];
+  (trip.rates || []).forEach((rate, index) => {
+    if (!isChildRate(rate)) return;
+    for (let n = 0; n < (counts[index] || 0); n++) {
+      const day = born[found.length] || "", typed = (ages[found.length] || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day || day > travelDate || day < "1900-01-01") throw new NeedsChildDetails("Enter each child's date of birth.");
+      const age = Number(travelDate.slice(0, 4)) - Number(day.slice(0, 4)) - (travelDate.slice(5) < day.slice(5) ? 1 : 0);
+      if (age >= (trip.childUnder ?? CHILD_UNDER)) throw new NeedsChildDetails("A child traveller must be under " + (trip.childUnder ?? CHILD_UNDER) + " on the travel date.");
+      if (!/^\d{1,2}$/.test(typed) || Number(typed) !== age) throw new NeedsChildDetails("Each child's age must match the date of birth.");
+      found.push({ type: rate.label, born: day, age });
+    }
+  });
+  return found;
+}
 /** Options a visitor can still pay for: priced, and not already departed. */
 export function bookableOptions(trip: Trip, today: string) {
   return trip.options.map((option, index) => ({ ...option, index, date: optionDate(option.label) })).filter((option) => option.price > 0 && (!option.date || option.date >= today));
@@ -402,6 +438,9 @@ export function quoteBooking(trip: Trip, optionIndex: number, quantity: number, 
   }
   if (trip.rates?.length) {
     if (counts.length !== trip.rates.length || counts.some(n => !Number.isSafeInteger(n) || n < 0) || counts.reduce((a,b)=>a+b,0)!==quantity || quantity<1 || quantity>MAX_GUESTS) throw new ContentError("Check traveller counts.");
+    // Children never travel alone: where the trip has a type for adults, a booking needs as many adults as the trip asks for (one unless set).
+    const adults = trip.rates.reduce((sum,r,i) => sum + (isChildRate(r) ? 0 : counts[i]), 0), needed = trip.minAdults ?? MIN_ADULTS;
+    if (trip.rates.some(r => !isChildRate(r)) && adults < needed) throw new NeedsAdult("At least " + needed + (needed === 1 ? " adult" : " adults") + " must travel.");
     const amount = trip.rates.reduce((sum,r,i)=>sum+Math.round(r.price*100)*counts[i],0);
     const deal=groupPrice(trip.pricing,travelDate,quantity,amount,true);
     return {...(deal?{deal}:{}),optionLabel:[option.label,...trip.rates.map((r,i)=>r.label+" × "+counts[i])].join(" · ")+(deal?.label||""),quantity,unitAmount:deal?.amount??amount,amount:deal?.amount??amount,currency:"thb",travelDate};

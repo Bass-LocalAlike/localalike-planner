@@ -64,3 +64,9 @@ https://thai-vibes.localalike.com/,,other-host,Separate site; decide whether to 
 https://go.localalike.com/mae-sa-noi,,keep,Short link service: do not change
 https://go.localalike.com/csr01,,keep,Short link service: do not change
 https://go.localalike.com/service,,keep,Short link service: do not change
+https://www.localalike.com/new-page-4,/,301,Search Console still lists it (27 Dec 2026)
+https://www.localalike.com/trips/trekking,/trips?q=Trekking,301,Search Console still lists it (27 Dec 2026)
+https://www.localalike.com/trips/chiang-mai,/trips?region=Chiang+Mai,301,Search Console still lists it (27 Dec 2026)
+https://www.localalike.com/trips/private-tour,/trips,301,Search Console still lists it (27 Dec 2026)
+https://www.localalike.com/trips/walking-tour-city-tour,/trips,301,Search Console still lists it (27 Dec 2026)
+https://www.localalike.com/update/category/Local Place,/stories,301,Search Console still lists it (27 Dec 2026)

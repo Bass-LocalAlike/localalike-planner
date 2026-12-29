@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
+import { oneRead, spread } from "../shared-cache.mjs";
+import { changed, versionOf } from "../cache-version";
 import { moveStatements, type MoveKind } from "./slug-moves";
 import { ContentError, DOC_KINDS, assembleSite, docId, seedDocs, seedSite, validateDoc, validSlug, type DocData, type DocKind, type Site, type SiteDoc } from "./model";
 
@@ -135,11 +137,15 @@ export async function saveDoc(actor: string, body: { kind?: unknown; revision?: 
   }
   const saved = await db.prepare("SELECT id,kind,revision,data_json,updated_by,updated_at FROM website_content WHERE id=?").bind(id).first<Row>();
   if (!saved || saved.revision !== revision || saved.data_json !== json || saved.updated_by !== actor) throw new ContentError("Someone else saved this item. Reload it before saving yours.", 409);
-  cache = null;
+  cache = null; saves++;
+  // The other running copies of the app drop what they keep within a few seconds.
+  await changed("site");
   return toDoc(saved)!;
 }
 
-let cache: { at: number; site: Site } | null = null;
+let cache: { until: number; site: Site; version: number | null } | null = null, saves = 0;
+let shown: { base: Site; offers: number | null; until: number; site: Site } | null = null;
+const SHOWN_MS = 30_000;
 const CACHE_MS = 60_000;
 /** Published content for the public pages. Falls back to the imported seed if storage cannot be reached. */
 export async function publicSite(): Promise<{ site: Site; live: boolean }> {
@@ -148,8 +154,35 @@ export async function publicSite(): Promise<{ site: Site; live: boolean }> {
   const {applyOffers}=await import("../promotions/program-store");
   return {site:{...result.site,trips:await applyOffers(result.site.trips)},live:true};
 }
+/**
+ * The same content for pages people only read: the website, the sitemap. Promotions are kept for half a minute, or
+ * until one is saved, so a page view does not ask the database for them. Anything that takes money, holds seats or
+ * quotes a price to charge uses publicSite, which works promotions out again every time.
+ */
+export async function shownSite(): Promise<{ site: Site; live: boolean }> {
+  const result = await baseSite();
+  if (!result.live) return result;
+  const offers = await versionOf("offers");
+  if (shown && shown.base === result.site && Date.now() < shown.until && (offers === null || shown.offers === offers)) return { site: shown.site, live: true };
+  const base = result.site;
+  return oneRead("shown@" + offers + "@" + saves, async () => {
+    const {applyOffers}=await import("../promotions/program-store");
+    const site = { ...base, trips: await applyOffers(base.trips) };
+    shown = { base, offers, until: Date.now() + spread(SHOWN_MS), site };
+    return { site, live: true };
+  });
+}
+/**
+ * Visitors who arrive together after the minute is up wait for one read. Copies of the app expire at different
+ * moments, and all of them read again within a few seconds of a save, whichever copy took it.
+ */
 async function baseSite(): Promise<{ site: Site; live: boolean }> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return { site: cache.site, live: true };
+  const version = await versionOf("site");
+  if (cache && Date.now() < cache.until && (version === null || cache.version === version)) return { site: cache.site, live: true };
+  return oneRead("site@" + saves + "@" + version, () => readSite(version));
+}
+async function readSite(version: number | null): Promise<{ site: Site; live: boolean }> {
+  const started = saves;
   try {
     const site = assembleSite(await readDocs());
     // Prefer Sales classifications to legacy marketing labels. Never change the pricing or checkout fields.
@@ -163,7 +196,8 @@ async function baseSite(): Promise<{ site: Site; live: boolean }> {
     // If only the group programs cannot be read, keep the last ones shown and ask again soon.
     const groups=await programs().then(list=>list.map(retail),()=>null);
     site.trips.push(...(groups||cache?.site.trips.filter(trip=>trip.group)||[]));
-    cache = { at: groups ? Date.now() : Date.now() - CACHE_MS + 5_000, site };
+    // A save made while this was being read is not in it: show it to these visitors, but do not keep it.
+    if (started === saves) cache = { until: Date.now() + spread(groups ? CACHE_MS : 5_000), site, version };
     return { site, live: true };
   } catch {
     return { site: cache?.site || seedSite(), live: false };

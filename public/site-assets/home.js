@@ -1,8 +1,8 @@
 // Show the seasonal welcome once per tab, through 7 January in Thailand.
 (() => {
   const logo = document.querySelector(".mast .brand img");
-  if (!logo || location.hash || scrollY || Date.now() >= Date.parse("2028-01-08T00:00:00+07:00")) return;
-  const key = "la-welcome-2028";
+  if (!logo || location.hash || scrollY || Date.now() >= Date.parse("2027-01-08T00:00:00+07:00")) return;
+  const key = "la-welcome-2027";
   try {
     if (sessionStorage.getItem(key)) return;
   } catch { return; }
@@ -10,7 +10,7 @@
   if (!welcome.showModal) return;
   welcome.className = "hp-welcome";
   welcome.setAttribute("aria-labelledby", "la-wish");
-  welcome.innerHTML = '<strong id="la-wish" lang="en">Happy New Year 2028,</strong><span lang="en">Our Beloved Local Aliker</span><button type="button"></button>';
+  welcome.innerHTML = '<strong id="la-wish" lang="en">Happy New Year 2027,</strong><span lang="en">Our Beloved Local Aliker</span><button type="button"></button>';
   const skip = welcome.querySelector("button");
   skip.textContent = document.documentElement.lang.startsWith("th") ? "ข้าม" : "Skip";
   const mark = logo.cloneNode(false);
@@ -225,32 +225,27 @@
     box.prepend(row); box.classList.add("has-tabs"); show();
   });
 
-  /* ---------- Partners and awards: always moving, and free to swipe ---------- */
+  /* ---------- Partners, awards and reviews: always moving ---------- */
+  // Nothing stops or moves these rows by hand: not a resting mouse, a drag, a swipe, a wheel or the reduced-motion setting
+  // (asked for on 28 Dec). The style hides what runs over the edge, so only this script scrolls them.
   const strips = $$(".hp [data-way]").map((ul) => {
-    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, rest: 0, seen: false, loop: 0 };
-    s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? ul.children[each].offsetLeft - ul.children[0].offsetLeft : ul.scrollWidth + gap; };
-    s.size(); s.at = s.way < 0 ? s.loop : 0; ul.scrollLeft = s.at;
-    const hold = (ms) => { s.rest = performance.now() + ms; };
-    // A mouse resting on the row never stops it; a swipe, a drag or the keyboard does.
-    ul.addEventListener("touchstart", () => hold(1e7), { passive: true }); ul.addEventListener("touchend", () => hold(400), { passive: true }); ul.addEventListener("touchcancel", () => hold(400), { passive: true }); ul.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(1200); }, { passive: true });
-    // A click or a tap on a logo must not park the row; only someone tabbing through it with the keyboard holds it still.
-    ul.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold(1e7); }); ul.addEventListener("focusout", () => { if (s.rest - performance.now() > 5000) hold(600); });
-    // Drag with a mouse as well; a drag is not a click on the logo under it.
-    let from = null, moved = 0;
-    ul.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && !e.button) { from = { x: e.clientX, left: ul.scrollLeft }; moved = 0; } });
-    addEventListener("pointermove", (e) => { if (!from) return; moved = Math.max(moved, Math.abs(e.clientX - from.x)); ul.scrollLeft = from.left - (e.clientX - from.x); hold(1200); });
-    addEventListener("pointerup", () => { if (from) hold(moved > 6 ? 400 : 0); from = null; });
-    ul.addEventListener("click", (e) => { if (moved > 6) { e.preventDefault(); moved = 0; } }, true);
+    const s = { ul, way: Number(ul.dataset.way), speed: Number(ul.dataset.speed) || 0.045, at: 0, put: 0, seen: false, loop: 0 };
+    s.size = () => { const each = ul.children.length / Number(ul.dataset.times), gap = 16; s.loop = ul.children[each] ? Math.abs(ul.children[each].offsetLeft - ul.children[0].offsetLeft) : ul.scrollWidth + gap; };
+    s.rtl = getComputedStyle(ul).direction === "rtl" ? -1 : 1;
+    s.show = () => { s.at = ((s.at % s.loop) + s.loop) % s.loop; ul.scrollLeft = s.at * s.rtl; s.put = ul.scrollLeft; };
+    s.size(); s.show();
+    // Pressing and pulling a logo does not lift a copy of it either.
     ul.addEventListener("dragstart", (e) => e.preventDefault());
     new IntersectionObserver(([e]) => { s.seen = e.isIntersecting; wake(); }).observe(ul);
     return s;
   });
-  const runStrips = (now, dt) => strips.forEach((s) => {
+  const runStrips = (dt) => strips.forEach((s) => {
     if (!s.seen) return;
-    if (now < s.rest) { s.at = s.ul.scrollLeft; return; }
+    // Tab moved to a link past the edge and the browser brought it into view: carry on from there.
+    const moved = s.ul.scrollLeft - s.put;
+    if (Math.abs(moved) > 1) s.at += moved * s.rtl;
     s.at += s.way * dt * s.speed * (phone.matches ? 0.65 : 1);
-    if (s.at >= s.loop) s.at -= s.loop; else if (s.at < 0) s.at += s.loop;
-    s.ul.scrollLeft = s.at;
+    s.show();
   });
 
   /* ---------- Sections that arrive ---------- */
@@ -397,7 +392,7 @@
       if (x1 < 0 || x0 > vw || y1 < 0 || y0 > vh) continue;
       ink.save(); ink.beginPath(); pts.forEach(([x, y], i) => (i ? ink.lineTo(x, y) : ink.moveTo(x, y))); ink.closePath(); ink.clip();
       const img = o.from.img?.complete && o.from.img.naturalWidth ? o.from.img : photos?.get(o.id);
-      ink.fillStyle = "#f07b64"; ink.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ink.fillStyle = "#f9644e"; ink.fillRect(x0, y0, x1 - x0, y1 - y0);
       if (colour < 1 && img?.complete && img.naturalWidth) {
         const pic = drawn.get(img) || img, pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height;
         const k = Math.max((x1 - x0) / pw, (y1 - y0) / ph), w = pw * k, h = ph * k, a = ink.globalAlpha;
@@ -471,11 +466,11 @@
   let frame = 0, last = 0, still = 0, jump = true;
   function tick(now) {
     frame = 0;
-    if (reduced.matches || document.hidden) return;
+    if (document.hidden) return;
     const dt = Math.min(50, now - (last || now)); last = now;
-    // Phones animate only the visible partner and award rows.
-    if (phone.matches) {
-      runStrips(now, dt);
+    // On phones, and with reduced motion, only the rows that flow by themselves move here.
+    if (calm.matches) {
+      runStrips(dt);
       wake();
       return;
     }
@@ -483,11 +478,11 @@
     real = scrollY; for (const s of [A, B, C]) if (s) s.top = s.el.getBoundingClientRect().top + real;
     jump = false;
     let alive = strips.some((s) => s.seen);
-    if (!calm.matches) runStrips(now, dt);
+    runStrips(dt);
     if (moving()) { if (A) alive = runRing(now, dt) || alive; if (B) runB(); if (C) runC(); }
     if (alive && !document.hidden) wake(); else if (still-- > 0) wake(); else last = 0;
   }
-  function wake() { if (!frame && !reduced.matches && !document.hidden && (!phone.matches || strips.some((s) => s.seen))) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !document.hidden && (!calm.matches || strips.some((s) => s.seen))) frame = requestAnimationFrame(tick); }
   const plain = () => { $$(".hp [style]").forEach((el) => { if (!el.style.getPropertyValue("--i")) el.removeAttribute("style"); }); $$(".hp .is-off, .hp .is-wait").forEach((el) => el.classList.remove("is-off", "is-wait")); };
   const redo = () => {
     setMotion();
@@ -517,25 +512,41 @@
   document.fonts?.ready.then(redo);
   redo();
 
+  // With reduced motion switched on in the system, the arc keeps turning on its own whatever the visitor does (asked for on
+  // 28 Dec). The layout stays the same; it rests only while it is off screen.
+  if (A) {
+    let inView = true, from = 0, on = 0;
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(A.pin);
+    const drift = (now) => {
+      on = 0;
+      if (!root.classList.contains("still-ring")) { from = 0; return; }
+      const dt = Math.min(50, now - (from || now)); from = now;
+      if (inView && !document.hidden) runRing(now, dt, true);
+      on = requestAnimationFrame(drift);
+    };
+    const startDrift = () => { if (!on && root.classList.contains("still-ring")) on = requestAnimationFrame(drift); };
+    for (const target of [reduced, phone, short]) target.addEventListener("change", startDrift);
+    addEventListener("resize", startDrift);
+    startDrift();
+  }
+
   /* ---------- Search: a bar at the bottom that opens to the whole screen ---------- */
   const bar = $(".hp-dock-bar"), box = $("#hp-search");
   if (bar && box) {
     const behind = [$(".mast"), $("main > .hp"), $(".hp-dock"), $(".foot")];
     const quick = $(".hp-quick");
     const trigger = () => phone.matches && quick ? quick : bar;
-    let wait = 0, back = null, armed = true; // armed again once the pointer has left the bar
+    let back = null;
     const open = () => {
       if (!box.hidden) return;
       trigger().setAttribute("aria-expanded", "true");
-      clearTimeout(wait); back = scrollY; box.hidden = false; box.scrollTop = 0;
+      back = scrollY; box.hidden = false; box.scrollTop = 0;
       document.body.classList.add("hp-searching"); behind.forEach((el) => { if (el) el.inert = true; });
       $("input[name=q]", box).focus({ preventScroll: true });
     };
-    const close = () => { box.hidden = true; document.body.classList.remove("hp-searching"); bar.setAttribute("aria-expanded", "false"); quick?.setAttribute("aria-expanded", "false"); behind.forEach((el) => { if (el) el.inert = false; }); armed = false; trigger().focus({ preventScroll: true }); if (back !== null) scrollTo({ top: back, behavior: "instant" }); };
+    const close = () => { box.hidden = true; document.body.classList.remove("hp-searching"); bar.setAttribute("aria-expanded", "false"); quick?.setAttribute("aria-expanded", "false"); behind.forEach((el) => { if (el) el.inert = false; }); trigger().focus({ preventScroll: true }); if (back !== null) scrollTo({ top: back, behavior: "instant" }); };
     document.body.append(box); // above the chat button and outside everything made inert
-    bar.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && armed) wait = setTimeout(open, 260); });
-    bar.addEventListener("pointerleave", () => { clearTimeout(wait); armed = true; });
-    addEventListener("pointermove", (e) => { if (!armed && box.hidden && !bar.contains(e.target)) armed = true; }, { passive: true });
+    // It opens on a press only, never because the mouse passes over it.
     for (const button of [bar, quick].filter(Boolean)) {
       button.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(); });
       button.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); open(); } });

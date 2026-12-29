@@ -29,6 +29,8 @@ const cache = new Map(),
       getChatGPTUser: async () => ({ email: "test@example.invalid" }),
     },
     "@/lib/access": {
+      isAdmin: async (email) => ["owner", "admin"].includes(await stubs["@/lib/access"].getRole(email)),
+      canManageRoles: (role) => role === "owner" || role === "admin",
       getRole: async () => "test",
       pageAccess: async () => ({ view: true, edit: true }),
     },
@@ -48,6 +50,7 @@ function load(file) {
     "exports",
     "require",
     ts.transpile(fs.readFileSync(file, "utf8"), {
+      jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
       esModuleInterop: true,
@@ -59,7 +62,7 @@ function load(file) {
       (n.startsWith("@/")
         ? load(path.resolve(n.slice(2) + ".ts"))
         : n.startsWith(".")
-          ? load(path.resolve(path.dirname(file), n + ".ts"))
+          ? load(path.resolve(path.dirname(file), n + (n.endsWith(".mjs") ? "" : ".ts")))
           : require(n)),
   );
   return out;
@@ -96,6 +99,8 @@ async function test() {
     store = load(path.resolve("lib/website/store.ts"));
   const trip = model.assembleSite(await store.readDocs()).trips[0];
   const day = "2099-01-01";
+// The website sells an open-date option up to about 18 months ahead, so its payment page is asked for a nearer day.
+const payDay = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
   const product = {
     ...trip,
     minimum: 3,
@@ -614,18 +619,18 @@ async function test() {
   const realFetch=globalThis.fetch
   globalThis.fetch=async()=>Response.json({id:"cs_test_fixture",url:"https://checkout.stripe.com/c/pay/cs_test_fixture"})
   try{
-    const pay=()=>checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day})}))
+    const pay=()=>checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:payDay})}))
     const paying=await pay()
     assert.match(paying.headers.get("location"),/^https:\/\/checkout\.stripe\.com/,paying.headers.get("location"))
     const device=traveller.travellerId(paying.headers.get("set-cookie").split(";")[0].split("=")[1])
     assert.ok((await (await open(device)).text()).includes("Waiting for payment"))
     // A trip page opened from a QR code: the booking keeps its campaign labels and nothing else about the visit. Without them it is "", never "direct".
     {
-      const qr=await checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,referer:origin+"/trips/p/"+trip.slug+"?utm_source=QR&utm_medium=print&utm_campaign=Fair%202027","content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day})}))
+      const qr=await checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,referer:origin+"/trips/p/"+trip.slug+"?utm_source=QR&utm_medium=print&utm_campaign=Fair%202027","content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:payDay})}))
       assert.match(qr.headers.get("location"),/^https:\/\/checkout\.stripe\.com/)
       const [latest,earlier]=db.prepare("SELECT attribution FROM website_orders ORDER BY rowid DESC LIMIT 2").all()
       assert.deepEqual(JSON.parse(latest.attribution),{source:"qr",medium:"print",campaign:"fair_2027"});assert.equal(earlier.attribution,"")
-      const forged=await checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,referer:"https://elsewhere.example/?utm_source=spam","content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:day})}))
+      const forged=await checkout.POST(new Request(origin+"/api/site/checkout",{method:"POST",headers:{origin,referer:"https://elsewhere.example/?utm_source=spam","content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"1",date:payDay})}))
       assert.match(forged.headers.get("location"),/^https:\/\/checkout\.stripe\.com/);assert.equal(db.prepare("SELECT attribution FROM website_orders ORDER BY rowid DESC LIMIT 1").get().attribution,"","another site cannot label a booking")
     }
     // With Google sign-in on, nobody buys before signing in: Google first, then back to the trip with the same choice, then pay.
@@ -634,7 +639,7 @@ async function test() {
       Object.assign(process.env,{SITE_GOOGLE_SIGN_IN:"on",AUTH_GOOGLE_ID:"client-fixture",AUTH_GOOGLE_SECRET:"secret-fixture"})
       const orderCount=()=>db.prepare("SELECT count(*) AS n FROM website_orders").get().n, before=orderCount()
       const jarOf=r=>r.headers.getSetCookie().map(x=>x.split(";")[0]).filter(x=>!x.endsWith("=")).join("; ")
-      const start=(cookie="",change={},referer="")=>checkout.POST(new Request(site+"/api/site/checkout",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(cookie?{cookie}:{}),...(referer?{referer}:{})},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"2",date:day,lang:"th",...change})}))
+      const start=(cookie="",change={},referer="")=>checkout.POST(new Request(site+"/api/site/checkout",{method:"POST",headers:{origin:site,"content-type":"application/x-www-form-urlencoded",...(cookie?{cookie}:{}),...(referer?{referer}:{})},body:new URLSearchParams({trip:trip.slug,option:"0",guests:"2",date:payDay,lang:"th",...change})}))
       const first=await start("",{},site+"/trips/p/"+trip.slug+"?utm_source=line&utm_campaign=oa"), to=new URL(first.headers.get("location")), jar=jarOf(first)
       assert.equal(to.origin,"https://accounts.google.com");assert.equal(orderCount(),before,"nothing is booked before signing in")
       assert.match((await start("",{date:"2020-01-01"})).headers.get("location"),/booking=details/,"a wrong choice is caught before Google")
@@ -647,11 +652,11 @@ async function test() {
       const no=await google.GET(new Request(site+"/api/site/google?error=access_denied&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
       assert.match(no.headers.get("location"),/trips\/p\/.*booking=login&lang=th&option=0.*#book$/);assert.equal(orderCount(),before)
       const done=await google.GET(new Request(site+"/api/site/google?code=c&state="+to.searchParams.get("state"),{headers:{cookie:jar}}))
-      assert.match(done.headers.get("location"),new RegExp("/trips/p/"+trip.slug+"\\?booking=ready&lang=th&option=0&guests=2&date="+day+"&utm_source=line&utm_campaign=oa#book$"));assert.equal(orderCount(),before,"signing in alone books nothing");assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
+      assert.match(done.headers.get("location"),new RegExp("/trips/p/"+trip.slug+"\\?booking=ready&lang=th&option=0&guests=2&date="+payDay+"&utm_source=line&utm_campaign=oa#book$"));assert.equal(orderCount(),before,"signing in alone books nothing");assert.ok(done.headers.getSetCookie().some(x=>/^__Host-la-buy=;.*Max-Age=0/.test(x)))
       const signedIn=jarOf(done);assert.match(signedIn,/la-traveller=/)
       assert.match((await start(signedIn,{},done.headers.get("location"))).headers.get("location"),/^https:\/\/checkout\.stripe\.com/,"a signed-in customer goes straight to payment")
       const made=db.prepare("SELECT * FROM website_orders WHERE stripe_session='cs_google_fixture'").get()
-      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,day]);assert.deepEqual(JSON.parse(made.attribution),{source:"line",campaign:"oa"},"the campaign survives signing in with Google");assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
+      assert.deepEqual([made.customer_name,made.customer_email,made.quantity,made.travel_date],["Buyer One","buyer@example.invalid",1,payDay]);assert.deepEqual(JSON.parse(made.attribution),{source:"line",campaign:"oa"},"the campaign survives signing in with Google");assert.equal(sentToStripe.get("customer_email"),"buyer@example.invalid")
       db.exec("DELETE FROM website_order_profiles WHERE order_id IN (SELECT id FROM website_orders WHERE customer_email='buyer@example.invalid');DELETE FROM website_orders WHERE customer_email='buyer@example.invalid';DELETE FROM website_accounts")
       for(const name of ["SITE_GOOGLE_SIGN_IN","AUTH_GOOGLE_ID","AUTH_GOOGLE_SECRET"])delete process.env[name]
       globalThis.fetch=stripeFetch
@@ -828,7 +833,15 @@ async function test() {
   const req=new Request(origin+"/partner-rates")
   assert.equal((await partnerPage.GET(req)).status,303)
   stubs["@/lib/auth/google"].auth=async()=>({user:{email:"test@example.invalid",verifiedForExternal:true}})
-  assert.equal((await partnerPage.GET(req)).status,403)
+  const stranger=await partnerPage.GET(req), said=await stranger.text()
+  assert.equal(stranger.status,403)
+  assert.match(said,/not a partner account[\s\S]*test@example\.invalid[\s\S]*\/api\/auth\/signout/)
+  assert.doesNotMatch(said,/฿/)
+  const roleBefore=stubs["@/lib/access"].getRole
+  stubs["@/lib/access"].getRole=async()=>"admin"
+  const adminVisit=await partnerPage.GET(req)
+  assert.deepEqual([adminVisit.status,adminVisit.headers.get("location")],[303,"/programs/partners"])
+  stubs["@/lib/access"].getRole=roleBefore
   db.exec("INSERT INTO tour_partners VALUES ('test@example.invalid','Hotel','2099-01-01')")
   const response=await partnerPage.GET(req)
   assert.match(response.headers.get("cache-control"),/no-store/)
@@ -852,9 +865,9 @@ async function test() {
   assert.match(db.prepare("SELECT option_label FROM website_orders WHERE id=?").get(hs.id).option_label,/Booked via River House Hotel/);
   db.exec("ALTER TABLE temporary_requests RENAME TO website_requests")
   const travellerApi=load("lib/website/traveller.ts");
-  async function hotelGuest(email){
+  async function hotelGuest(email,bookingId=hs.id){
    const uid=await travellerApi.signInTraveller({sub:email,email,name:"Guest"},"");
-   return (await client.GET(new (require("next/server").NextRequest)(origin+"/api/site/requests?view=booking&id="+hs.id,{headers:{cookie:"__Host-la-traveller="+uid}}))).text();
+   return (await client.GET(new (require("next/server").NextRequest)(origin+"/api/site/requests?view=booking&id="+bookingId,{headers:{cookie:"__Host-la-traveller="+uid}}))).text();
   }
   const guestHtml=await hotelGuest("guest@example.invalid");
   assert.match(guestHtml,/Booked via River House Hotel/);
@@ -864,7 +877,84 @@ async function test() {
     fs.writeFileSync(process.env.CHANNEL_PREVIEW+"/guest.html",guestHtml);
     fs.writeFileSync(process.env.CHANNEL_PREVIEW+"/hotel.html",await (await partnerPage.GET(new Request(origin+"/partner-rates?guests=3"))).text());
   }
+  const api=load("lib/promotions/agreements.ts");
+  const postPartner=fields=>partnerPage.POST(new Request(origin+"/partner-rates",{method:"POST",headers:{origin},body:new URLSearchParams(fields)}));
+  const asPartner=email=>stubs["@/lib/auth/google"].auth=async()=>({user:{email,verifiedForExternal:true}});
+  const teammate="sales@example.invalid";
+  const record={action:"team",member:teammate,role:"Presenter"};
+  assert.equal((await postPartner(record)).status,303);
+  asPartner(teammate);
+  assert.doesNotMatch(await (await partnerPage.GET(new Request(origin+"/partner-rates?mode=compare&guests=3&view=orders"))).text(),/999 total|River 123|Gross profit|Partner price/);
+  assert.equal((await postPartner({...record,role:"Admin"})).status,403);
+  asPartner(hotel);
+  assert.equal((await postPartner({...record,role:"Remove"})).status,303);
+  asPartner(teammate);
+  assert.equal((await partnerPage.GET(req)).status,403);
+  asPartner(hotel);
+  const business={action:"profile",organization:"River House",promo:"5"};
+  assert.equal((await postPartner({...business,promo:"90"})).status,409);
+  assert.equal((await postPartner(business)).status,303);
+  db.prepare("INSERT INTO partner_prices VALUES(?,?,?,?,?)").run("Preferred",sample.slug,"Walk","2-4",31000);
+  db.prepare("INSERT INTO partner_prices VALUES(?,?,?,?,?)").run(hotel,sample.slug,"Walk","2-4",30000);
+  const netFor=async(org)=>api.netRate(await api.agreement(org),sample,0,1);
+  assert.equal(await netFor(hotel),33300);
+  db.prepare("UPDATE partner_terms SET plan='Preferred' WHERE org=?").run(hotel);
+  assert.equal(await netFor(hotel),31000);
+  db.prepare("UPDATE partner_terms SET plan='Custom' WHERE org=?").run(hotel);
+  assert.equal(await netFor(hotel),30000);
+  assert.equal(await netFor("different@example.invalid"),33300);
+  assert.equal(api.netRate(await api.agreement(hotel),sample,0,0),55500);
+  assert.equal((await hotelPost()).status,409);
+  assert.equal((await ch.hotelSales(hotel))[0].net,33300);
+  // Exercise the program editor against the actual partner catalogue and booking path.
+  stubs["./partner-grid"]={PartnerGrid:"section"}
+  const {ProgramPartners,catalogue:partnerCatalogue,saveProgramme}=load("app/programs/partners/program-partners.tsx")
+  const sheet=(await tours.programs(true)).find(p=>p.slug===sample.slug)
+  const grid=async()=>(await ProgramPartners({program:sheet})).props
+  const second="zz@example.invalid"
+  db.prepare("INSERT INTO tour_partners VALUES(?,?,?)").run(second,"Partner","2099-01-01")
+  await ch.setRule(sample.slug,[hotel,second,"aff:example"])
+  const {initial,save:saveGrid}=await grid()
+  assert.equal(initial.rows[0].promo,500)
+  const values={all:false,rows:[{on:true,prices:[null,27500]},{on:true,prices:[null,null]}]}
+  stubs["@/lib/access"].getRole=async()=>"staff"
+  await assert.rejects(saveGrid(initial,values),/Owner required/)
+  stubs["@/lib/access"].getRole=async()=>"owner"
+  const changed=await saveGrid(initial,values)
+  assert.equal(changed.grid.rows[0].rates[1].override,27500)
+  assert.match((await saveGrid(initial,values)).error,/Reload/)
+  assert.equal(await netFor(hotel),27500)
+  assert.equal(await netFor(second),33300)
+  const quoted=await (await partnerPage.GET(new Request(origin+"/partner-rates?mode=compare&guests=3&day=2099-01-01"))).text()
+  assert.match(quoted,/825 total/)
+  const bookGrid=()=>postPartner({option:"0",slug:sample.slug,total:"82500",guests:"3",ref:"Grid price",guest:"grid@example.invalid",day:"2099-01-01",client:quoted.match(/name="client" value="(\d+)"/)[1]})
+  values.rows[0].on=false
+  const partnerView=async()=>(await partnerCatalogue(hotel)).find(x=>x.grid.slug===sample.slug).grid
+  assert.equal((await postPartner({...record,role:"Sales"})).status,303)
+  asPartner(teammate)
+  assert.deepEqual({...await api.membership(teammate)},{org:hotel,role:"Sales"})
+  assert.match(await (await partnerPage.GET(new Request(origin+"/partner-rates?mode=compare&guests=3&day=2099-01-01"))).text(),/825 total/)
+  const mirror=await partnerView()
+  assert.equal(mirror.rows[0].rates[1].override,27500)
+  const off=await saveProgramme(mirror,false,[null,27400])
+  assert.equal(off.grid.rows[0].on,false)
+  assert.equal((await grid()).initial.rows[0].rates[1].override,27400)
+  assert.match((await saveProgramme(mirror,true,[null,27500])).error,/Reload/)
+  assert.deepEqual((await ch.rules()).get(sample.slug),[second,"aff:example"])
+  assert.equal((await bookGrid()).status,409)
+  values.rows[0].on=true
+  asPartner(hotel)
+  assert.equal((await postPartner({...record,role:"Remove"})).status,303)
+  const enabled=await saveGrid((await grid()).initial,values)
+  assert.equal((await bookGrid()).status,303)
+  values.rows[0].prices[1]=null
+  await saveGrid(enabled.grid,values)
+  assert.equal(await netFor(hotel),30000)
+  assert.equal((await ch.hotelSales(hotel)).find(x=>x.ref==="GRID PRICE").net,27500)
+  console.log("Program overrides, selling permissions, snapshots, discount and restoration passed")
+  if(process.env.PARTNER_BROWSER)await require("./partner-browser.cjs")({partnerPage,origin,ch,db,hotel,hotelGuest});
   db.exec("DELETE FROM tour_partners")
+  stubs["@/lib/access"].getRole=async()=>null
   assert.equal((await partnerPage.GET(req)).status,403)
   console.log("Local SQLite journey passed");
 }

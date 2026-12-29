@@ -1,22 +1,28 @@
 import { env } from "cloudflare:workers";
 import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
-import { ContentError, type Quote } from "./model";
+import { ContentError, type ChildDetail, type Quote } from "./model";
 import { confirmBooking, releaseBooking } from "../promotions/store";
 import { ensureAttributionColumn, readAttribution, storeAttribution, type Attribution } from "../performance/attribution";
 
 // Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
 // staff can change the handling state and their note, never the amount or payment state.
-export const PAYMENT_STATES = ["pending", "paid", "failed", "expired", "review"] as const;
+// "contract": a partner with an approved contract confirmed it and pays later (lib/partner-api). It holds its seats like
+// a paid booking, but no money has been received: every total of money received must leave it out.
+export const PAYMENT_STATES = ["pending", "paid", "failed", "expired", "review", "contract"] as const;
 export const HANDLING_STATES = ["new", "contacted", "confirmed", "cancelled"] as const;
 export type PaymentState = (typeof PAYMENT_STATES)[number];
 export type HandlingState = (typeof HANDLING_STATES)[number];
-export type Order = { id: string; createdAt: string; updatedAt: string; payment: PaymentState; handling: HandlingState; tripSlug: string; tripTitle: string; optionLabel: string; travelDate: string; quantity: number; unitAmount: number; amount: number; currency: string; customerName: string; customerEmail: string; customerPhone: string; customerNote: string; stripeSession: string; stripePaymentIntent: string; paidAt: string; staffNote: string; handledBy: string; revision: number; attribution: Attribution | null };
-type Row = { id: string; created_at: string; updated_at: string; payment: string; handling: string; trip_slug: string; trip_title: string; option_label: string; travel_date: string; quantity: number; unit_amount: number; amount: number; currency: string; customer_name: string; customer_email: string; customer_phone: string; customer_note: string; stripe_session: string; stripe_payment_intent: string; paid_at: string; staff_note: string; handled_by: string; revision: number; attribution: string };
-const COLUMNS = "id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session,stripe_payment_intent,paid_at,staff_note,handled_by,revision,attribution";
-const toOrder = (row: Row): Order => ({ id: row.id, createdAt: row.created_at, updatedAt: row.updated_at, payment: row.payment as PaymentState, handling: row.handling as HandlingState, tripSlug: row.trip_slug, tripTitle: row.trip_title, optionLabel: row.option_label, travelDate: row.travel_date, quantity: row.quantity, unitAmount: row.unit_amount, amount: row.amount, currency: row.currency, customerName: row.customer_name, customerEmail: row.customer_email, customerPhone: row.customer_phone, customerNote: row.customer_note, stripeSession: row.stripe_session, stripePaymentIntent: row.stripe_payment_intent, paidAt: row.paid_at, staffNote: row.staff_note, handledBy: row.handled_by, revision: row.revision, attribution: readAttribution(row.attribution) });
+export type Order = { id: string; createdAt: string; updatedAt: string; payment: PaymentState; handling: HandlingState; tripSlug: string; tripTitle: string; optionLabel: string; travelDate: string; quantity: number; unitAmount: number; amount: number; currency: string; customerName: string; customerEmail: string; customerPhone: string; customerNote: string; stripeSession: string; stripePaymentIntent: string; paidAt: string; staffNote: string; handledBy: string; revision: number; attribution: Attribution | null; children: ChildDetail[] };
+type Row = { id: string; created_at: string; updated_at: string; payment: string; handling: string; trip_slug: string; trip_title: string; option_label: string; travel_date: string; quantity: number; unit_amount: number; amount: number; currency: string; customer_name: string; customer_email: string; customer_phone: string; customer_note: string; stripe_session: string; stripe_payment_intent: string; paid_at: string; staff_note: string; handled_by: string; revision: number; attribution: string; children: string };
+const COLUMNS = "id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,stripe_session,stripe_payment_intent,paid_at,staff_note,handled_by,revision,attribution,children";
+function readChildren(stored: string | null | undefined): ChildDetail[] {
+  if (!stored) return [];
+  try { const list = JSON.parse(stored) as unknown; return Array.isArray(list) ? list.filter((c): c is ChildDetail => !!c && typeof c.type === "string" && typeof c.born === "string" && typeof c.age === "number") : []; } catch { return []; }
+}
+const toOrder = (row: Row): Order => ({ id: row.id, createdAt: row.created_at, updatedAt: row.updated_at, payment: row.payment as PaymentState, handling: row.handling as HandlingState, tripSlug: row.trip_slug, tripTitle: row.trip_title, optionLabel: row.option_label, travelDate: row.travel_date, quantity: row.quantity, unitAmount: row.unit_amount, amount: row.amount, currency: row.currency, customerName: row.customer_name, customerEmail: row.customer_email, customerPhone: row.customer_phone, customerNote: row.customer_note, stripeSession: row.stripe_session, stripePaymentIntent: row.stripe_payment_intent, paidAt: row.paid_at, staffNote: row.staff_note, handledBy: row.handled_by, revision: row.revision, attribution: readAttribution(row.attribution), children: readChildren(row.children) });
 
 let ready: Promise<void> | null = null;
-async function database() {
+export async function database() {
   if (!env.DB) throw new ContentError("Booking storage is unavailable.", 503);
   const db = env.DB;
   ready ||= (async () => {
@@ -26,6 +32,11 @@ async function database() {
     await db.prepare("CREATE TABLE IF NOT EXISTS website_pay_devices (session TEXT PRIMARY KEY,order_id TEXT NOT NULL,profile TEXT NOT NULL,created INTEGER NOT NULL)").run();
     // The campaign the booking was made from (lib/performance/attribution.ts). Added to tables made before it existed.
     await ensureAttributionColumn(db, "website_orders");
+    // The children on a booking by traveller type: date of birth and age on the travel day. Added to tables made before it existed.
+    if (!(await db.prepare("PRAGMA table_info(website_orders)").all<{ name: string }>()).results.some((column) => column.name === "children")) {
+      try { await db.prepare("ALTER TABLE website_orders ADD COLUMN children TEXT NOT NULL DEFAULT ''").run(); }
+      catch (error) { if (!/duplicate column/i.test(error instanceof Error ? error.message : String(error))) throw error; }
+    }
   })().catch((error) => { ready = null; throw error; });
   await ready;
   return db;
@@ -56,20 +67,32 @@ export class SeatsFull extends ContentError {
 }
 /**
  * With `seatsMax`, the booking is stored only if it still fits: seats are counted as lib/projects/trip-links-model.ts
- * seatsFor counts them (paid, in review, or checkout open; never cancelled), inside the same statement as the insert.
+ * seatsFor counts them (paid, in review, on a partner contract, or checkout open; never cancelled), inside the same statement as the insert.
  */
-const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending')";
+const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending','contract')";
 export async function fitsDay(slug:string,date:string,quantity:number,cap?:number){
   if(!cap)return true;
   const used=await (await database()).prepare("SELECT ("+held+") AS used").bind(slug,date).first<{used:number}>();
   return Number(used?.used)+quantity<=cap;
 }
-export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null, staff = false) {
+/** What a partner booking adds: a condition checked inside the insert, and rows stored with it or not at all. */
+export type OrderExtra = { guard: { sql: string; args: unknown[] }; also: (db: Awaited<ReturnType<typeof database>>) => D1PreparedStatement[] };
+export async function createOrder(id: string, trip: { slug: string; title: string }, quote: Quote, customer: Customer, attribution: Attribution | null = null, seatsMax: number | null = null, staff = false, extra: OrderExtra | null = null) {
   const db = await database(), at = new Date().toISOString();
-  const recent = staff ? null : await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>?").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
+  // Partners have their own cap on open holds, so theirs neither meet this limit nor use it up for the website's visitors.
+  const recent = staff || extra ? null : await db.prepare("SELECT COUNT(*) AS total FROM website_orders WHERE payment='pending' AND created_at>? AND coalesce(attribution,'') NOT LIKE '{\"source\":\"partner-api\"%'").bind(new Date(Date.now() - 600_000).toISOString()).first<{ total: number }>();
   if ((recent?.total || 0) >= RECENT_LIMIT) throw new ContentError("Too many bookings are being started right now. Please try again in a few minutes.", 429);
   const values = [id, at, at, trip.slug, trip.title, quote.optionLabel, quote.travelDate, quote.quantity, quote.unitAmount, quote.amount, quote.currency, customer.name, customer.email, customer.phone, customer.note, storeAttribution(attribution)];
   const insert = "INSERT INTO website_orders (id,created_at,updated_at,payment,handling,trip_slug,trip_title,option_label,travel_date,quantity,unit_amount,amount,currency,customer_name,customer_email,customer_phone,customer_note,attribution) ";
+  if (extra) {
+    const seats = seatsMax === null ? "" : ` AND (${held}) + ? <= ?`;
+    const [stored] = await db.batch([
+      db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${extra.guard.sql})${seats}`).bind(...values, ...extra.guard.args, ...(seatsMax === null ? [] : [trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax])),
+      ...extra.also(db),
+    ]);
+    if (!stored.meta.changes) throw new SeatsFull();
+    return;
+  }
   if (seatsMax === null) {
     await db.prepare(insert + "VALUES (?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...values).run();
     return;
@@ -77,6 +100,10 @@ export async function createOrder(id: string, trip: { slug: string; title: strin
 
   const stored = await db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${held}) + ? <= ?`).bind(...values, trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax).run();
   if (!stored.meta.changes) throw new SeatsFull();
+}
+/** Keeps the children's dates of birth and ages with the booking, for the guide and the insurer. */
+export async function setChildren(id: string, children: ChildDetail[]) {
+  if (children.length) await (await database()).prepare("UPDATE website_orders SET children=? WHERE id=?").bind(JSON.stringify(children), id).run();
 }
 export async function attachSession(id: string, session: string) {
   const db = await database();
@@ -98,16 +125,16 @@ export async function markCheckoutFailed(id: string) {
   const db = await database();
   await db.prepare("UPDATE website_orders SET payment='failed',updated_at=? WHERE id=? AND payment='pending' AND stripe_session=''").bind(new Date().toISOString(), id).run();
 }
-/** The customer cancelled before paying. Changes nothing once a payment has arrived. */
-export async function cancelUnpaid(id: string) {
+/** The customer, or the partner who made it, cancelled before paying. Changes nothing once a payment has arrived. */
+export async function cancelUnpaid(id: string, by = "Customer") {
   const db = await database();
-  const result = await db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled',handled_by='Customer',updated_at=?,revision=revision+1 WHERE id=? AND payment IN ('pending','failed','expired')").bind(new Date().toISOString(), id).run();
+  const result = await db.prepare("UPDATE website_orders SET payment='expired',handling='cancelled',handled_by=?,updated_at=?,revision=revision+1 WHERE id=? AND payment IN ('pending','failed','expired')").bind(by, new Date().toISOString(), id).run();
   // Points and a coupon it held go back to the customer.
   if (result.meta.changes) await releaseBooking(id).catch(() => undefined);
   return !!result.meta.changes;
 }
 
-export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string } };
+export type PaymentEvent = { orderId: string; session: string; outcome: "paid" | "failed" | "expired"; amount: number; currency: string; paymentIntent: string; customer?: { name: string; email: string; phone: string }; mode?: "test" | "live"; siteMode?: string };
 /** Remembers which device a payment page was opened for. It gives that device nothing until Stripe reports the payment. */
 export async function rememberPayer(session: string, orderId: string, profile: string) {
   const db = await database(), now = Date.now();
@@ -132,11 +159,18 @@ async function openForPayer(orderId: string, session: string) {
 export async function applyPaymentEvent(event: PaymentEvent): Promise<PaymentState | "unknown"> {
   const db = await database(), row = await db.prepare(`SELECT ${COLUMNS} FROM website_orders WHERE id=?`).bind(event.orderId).first<Row>();
   if (!row) return "unknown";
+  // Test and live never mix. A booking belongs to the mode of the payment page opened for it (cs_test_ or cs_live_);
+  // one that has no page yet belongs to the mode the website is switched to. A notice from the other mode changes nothing.
+  if (event.mode) {
+    const made = /^cs_(test|live)_/.exec(row.stripe_session)?.[1] || (event.siteMode === "test" || event.siteMode === "live" ? event.siteMode : "");
+    if (made !== event.mode) return "unknown";
+  }
   if (row.payment === "paid" || row.payment === "review") { // never downgrade a settled order
     // Stripe sends the event again when the first try stopped halfway: finish opening the booking for its payer.
     if (event.outcome === "paid" && row.stripe_session === event.session) await openForPayer(row.id, event.session);
     return row.payment as PaymentState;
   }
+  if (row.payment === "contract") return "contract"; // it never had a payment page
   const at = new Date().toISOString();
   if (event.outcome !== "paid") {
     if (row.stripe_session && row.stripe_session !== event.session) return row.payment as PaymentState;
@@ -162,7 +196,7 @@ export async function setExtrasNote(id: string, note: string) {
   await (await database()).prepare("UPDATE website_orders SET customer_note=? WHERE id=? AND (customer_note='' OR customer_note LIKE 'Extra services: %')").bind(note, id).run();
 }
 
-const SETTLED = "payment IN ('paid','review')", ORDER_FILTERS: Record<string, string> = { open: `${SETTLED} AND handling IN ('new','contacted')`, paid: SETTLED, all: "1=1" };
+const SETTLED = "payment IN ('paid','review')", ORDER_FILTERS: Record<string, string> = { open: `payment IN ('paid','review','contract') AND handling IN ('new','contacted')`, paid: SETTLED, partner: `attribution LIKE '{"source":"partner-api"%'`, all: "1=1" };
 /** One page of bookings, newest first, filtered and counted in the database. */
 export async function pageOrders(query: { filter?: string; q?: string; page?: number }): Promise<{ orders: Order[]; total: number; page: number }> {
   const db = await database(), search = (query.q || "").trim().toLowerCase().slice(0, 120), filter = Object.hasOwn(ORDER_FILTERS, query.filter || "") ? query.filter! : "all";

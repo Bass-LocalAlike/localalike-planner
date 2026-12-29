@@ -1,3 +1,4 @@
+import { htmlPolicy, listPictures } from "@/lib/website/csp";
 import { isPlan, plans, planKind } from "@/lib/website/plans";
 import {env} from "cloudflare:workers";
 import {QuoteRequired} from "@/lib/website/group-price";
@@ -37,7 +38,7 @@ import { allowed } from "@/lib/website/rate";
 import { TRAVELLER_COOKIE, retireProfile, claimOrder, forgetDetails, saveDetails, hasNothing, moveProfile, transferCode, travellerCookie, travellerDetails, travellerAccount, travellerId, travellerTrip, travellerTrips, removeTrip } from "@/lib/website/traveller";
 import { cancelTrip } from "@/lib/website/cancel";
 import { repayOrder } from "@/lib/website/repay";
-import { clearBuyCookie } from "@/lib/website/checkout";
+import { backToTrip, choiceFrom, clearBuyCookie, signInFirst } from "@/lib/website/checkout";
 import { googleLoginReady, startGoogle } from "@/lib/website/google-login";
 import { createCheckoutSession } from "@/lib/website/stripe";
 import { withExtras } from "@/lib/website/extras";
@@ -45,6 +46,7 @@ import { MEMBER_VIEWS, type MemberView } from "@/lib/website/member";
 import { acceptInviteFor, applyAsAffiliate, inviteCookie, memberResponse } from "@/lib/website/member-page";
 import {saveSource,credit} from "@/lib/promotions/channels";
 import { travellerSub } from "@/lib/website/traveller";
+import { payDeadline } from "@/lib/website/payment-window";
 import { TRAVELLERS } from "@/lib/website/traveller-form";
 import { setupOf, stripeKeys } from "@/lib/website/payment-keys";
 import { formSource, attributionFromReferer, readAttribution, storeAttribution } from "@/lib/performance/attribution";
@@ -64,7 +66,7 @@ const back = (p: string, notice = "", lang: string | boolean = "", view = "") =>
   });
 };
 const error = (message: string, status = 400) =>
-  sheet(`<h1>${esc(message)}</h1><p><a href="javascript:history.back()">Go back</a> · <a href="${MY_TRIPS}">My trips</a></p>`, status);
+  sheet(`<h1>${esc(message)}</h1><nav><button type="button" data-back>Go back</button><a href="${MY_TRIPS}">My trips</a></nav>`, status);
 async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   const url = new URL(req.url), query = url.searchParams;
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase(), same = new URLSearchParams({ view: tab });
@@ -80,11 +82,17 @@ async function page(req: NextRequest, p: string, tab: MyTripsView, code = "") {
   if (tab === "booking" && own && !one) return back(p, "gone", query.get("lang") || "");
   if (tab === "booking") same.set("id", query.get("id") || "");
   const lang = resolveLanguage(query.get("lang"), req.cookies.get("la_site_lang")?.value, req.headers.get("accept-language"), site.settings);
+  // Bookings still waiting for payment show how long is left to pay.
+  const payUntil: Record<string, number> = {};
+  for (const item of [...mine.trips, ...(one ? [one] : [])]) {
+    if (item.source !== "order" || item.order.payment !== "pending" || item.order.handling === "cancelled" || item.order.id in payUntil || Object.keys(payUntil).length >= 12) continue;
+    payUntil[item.order.id] = await payDeadline(item.order.id, item.order.createdAt).catch(() => 0);
+  }
   const html = renderMyTrips(
     { site, base: isSiteHost(host) ? "" : "/site", today: today(), indexable: false, origin: url.origin, lang, thai: lang === "th", queryBase: same.toString() },
-    { known: !!own, empty, tab, ...mine, one, details, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
+    { known: !!own, empty, tab, ...mine, one, details, payUntil, payments: setupOf(keys).ready, notice: query.get("notice") || "", code, google: googleLoginReady(), account: account?.email || "" },
   );
-  return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8" } });
+  return new Response(html, { headers: { ...privateHeaders, "Content-Type": "text/html;charset=utf-8", "Content-Security-Policy": htmlPolicy(html, listPictures(site)) } });
 }
 export async function GET(req: NextRequest) {
   const p = profile(req), query = new URL(req.url).searchParams;
@@ -267,13 +275,24 @@ export async function POST(req: NextRequest) {
     if (v("company")) return error("Invalid form");
     let kind = v("kind"),
       slug = v("trip");
+    // A join tour goes ahead once enough people are interested, so each of them is counted by their own Google account:
+    // an address typed into the form could be anyone's, or nobody's.
+    const joining = kind === "interest" && googleLoginReady() ? await travellerAccount(profile(req)) : undefined;
+    if (joining === null) {
+      const choice = choiceFrom(form);
+      choice.attribution = attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin) ?? choice.attribution;
+      const next = (await signInFirst(req, choice)) ?? { location: backToTrip(req, choice, "login"), cookies: [] };
+      const headers = new Headers({ ...privateHeaders, Location: next.location });
+      for (const cookie of next.cookies) headers.append("Set-Cookie", cookie);
+      return new Response(null, { status: 303, headers });
+    }
     let lockedMinimum:number|undefined;
     let day = v("date"),
       guests = Number(v("guests")),
       amount = 0;
     const customer = validateCustomer({
       name: v("name"),
-      email: v("email"),
+      email: joining?.email || v("email"),
       phone: v("phone"),
       note: v("note"),
     });
@@ -334,9 +353,11 @@ export async function POST(req: NextRequest) {
     if (!(await allowed(req, "request", 10, 3_600_000))) return error("Submission limit reached. Please try again in an hour, or contact us.", 429);
     const now = Date.now();
     const requestId=key();
+    // Counted by who sends it (this visitor here, their network above), never by the typed email: that would let a
+    // stranger use up another customer's requests.
     const insert = db
       .prepare(
-        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created,attribution) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND (profile=? OR email=?))<10",
+        "INSERT OR IGNORE INTO website_requests(id,profile,kind,slug,day,guests,minimum,name,email,phone,note,title,images,amount,body,created,attribution) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_requests WHERE created>? AND profile=?)<10",
       )
       .bind(
         requestId,
@@ -360,7 +381,6 @@ export async function POST(req: NextRequest) {
         storeAttribution(attributionFromReferer(req.headers.get("referer"), new URL(req.url).origin) ?? formSource(form.get("traffic_source"))),
         now - 3600000,
         p,
-        customer.email,
       );
     const added = lockedMinimum===undefined ? await insert.run() : (await db.batch([
       insert,

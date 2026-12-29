@@ -4,104 +4,201 @@ import {
   hotelSales,
   submitHotel,
 } from "@/lib/promotions/channels";
+import {
+  membership,
+  agreement,
+  partnerDB,
+  roles,
+  logChange,
+  safePromo,
+} from "@/lib/promotions/agreements";
 import { auth } from "@/lib/auth/google";
-import { partner, programs } from "@/lib/website/programs";
-import { esc, privateHeaders } from "@/lib/website/requests";
-import { pageWindow } from "@/lib/list-pager";
+import { programs, partner } from "@/lib/website/programs";
+import { privateHeaders } from "@/lib/website/requests";
+import { isAdmin } from "@/lib/access";
+import { notPartner, partnerMessage, renderStore } from "./storefront";
 export const dynamic = "force-dynamic";
-export async function GET(req: Request) {
-  const session = await auth();
-  const user = session?.user as
-    | { email?: string; verifiedForExternal?: boolean }
-    | undefined;
-  if (!user?.email || user.verifiedForExternal !== true)
-    return new Response(null, {
-      status: 303,
-      headers: {
-        ...privateHeaders,
-        Location: "/sign-in?callbackUrl=/partner-rates",
-      },
-    });
-  const grant = await partner(user.email);
-  if (!grant)
-    return new Response(
-      "This account does not have access to contract rates.",
-      { status: 403, headers: privateHeaders },
-    );
-  const n = Number(new URL(req.url).searchParams.get("guests"));
-  const guests = Number.isSafeInteger(n) && n > 0 ? n : 0;
-  const q = new URL(req.url).searchParams.get("q")?.trim().toLowerCase() || "";
-  const email = user.email.toLowerCase();
-  const [access, name, sales] = await Promise.all([
-    rules(),
-    hotelName(email),
-    hotelSales(email),
-  ]);
-  const list = (await programs())
-    .filter((t) => !access.has(t.slug) || access.get(t.slug)!.includes(email))
-    .filter((t) => (t.title + " " + t.place).toLowerCase().includes(q));
-  const view = pageWindow(
-      list.length,
-      Number(new URL(req.url).searchParams.get("page")) - 1,
-    ),
-    turn = (page: number, label: string) =>
-      `<a href="?${esc(new URLSearchParams({ ...(q ? { q } : {}), ...(guests ? { guests: String(guests) } : {}), page: String(page + 1) }).toString())}">${label}</a>`;
-  return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local Alike · Partner rates</title><link rel="stylesheet" href="/site-assets/site.css"><style>main{max-width:970px;margin:auto;padding:32px 5%}summary{cursor:pointer;display:flex;align-items:center;gap:14px}summary img{width:86px;height:68px;border-radius:12px;object-fit:cover}summary:after{content:"+";margin-left:auto;font-size:24px}details[open] summary:after{content:"−"}details{padding:16px;margin:12px 0;background:white;border-radius:16px}input{padding:12px;border-radius:12px;width:100%;border:1px solid #ccc}small{display:block;margin:6px 0}section form{grid-column:1/-1}section{display:flex;flex-wrap:wrap;gap:6px}section span{background:var(--canvas);padding:8px;border-radius:8px}h3{font-size:16px;margin:20px 0 8px}header{border-bottom:3px solid var(--brand);padding-bottom:16px;margin-bottom:18px}button{padding:10px 16px;border:0;background:#215add;color:white;border-radius:9px;cursor:pointer}form label{display:block;margin:8px 0}main>form{display:grid;gap:10px;margin-bottom:20px}details{border:1px solid #ddd}section span{display:block}main>form button{width:100%}input{box-sizing:border-box;min-width:0}section:has(form){display:block}</style><main><header><b>Local Alike / ${esc(grant.audience)}</b> · ${esc(user.email)} · <a href="/api/auth/signout">Sign out</a><h1>Partner dashboard</h1><h2>${esc(name || "Ask Sales to confirm your hotel name before booking")}</h2>Enter the traveller count to request a booking. Collect from the guest and remit the agreed net once Sales confirms availability.<br>Contract rates · Confidential · THB per person · Subject to availability</header>${new URL(req.url).searchParams.has("sent") ? "<p>Request recorded. Await Sales confirmation before remitting.</p>" : ""}<details><summary>My bookings · ${sales.length}</summary>${sales.map((o) => `<p>${esc(o.ref)} · ${esc(o.title)} · ${esc(o.day)} · ${o.guests} guests · ฿${(o.net * o.guests) / 100} · ${o.receipt ? "Payment verified" : o.available ? "Available · remit net to Local Alike using your agreed payment instructions" : "Awaiting Sales"}</p>`).join("") || "Share a program link to track bookings here."}</details><form><input type="search" name="q" placeholder="Find a community or destination" value="${esc(q)}"><input type="number" name="guests" min="1" aria-label="Travellers" placeholder="Travellers" value="${guests || ""}"><button style="padding:12px">Calculate net rates</button> <a href="/partner-rates">Reset</a></form><small>${list.length} programs</small>${list
-      .slice(view.start, view.end)
-      .map(
-        (t) =>
-          `<details><summary>${t.images.length ? `<img loading="lazy" src="${esc(t.images[0])}" alt="">` : ""}<div><b>${esc(t.title)}</b><small>${esc(t.place)} · ${t.start} – ${t.end}</small></div></summary>${t.variants
-            .map(
-              (v, index) =>
-                `<h3>${esc(v.label)}</h3><section>${
-                  v.bands
-                    .map((b, i) => {
-                      const [a, z = a] = b.split("-").map(Number);
-                      return guests && !(guests >= a && guests <= z)
-                        ? ""
-                        : `<span><small>${esc(b)} guests</small>฿${v.prices[i].toLocaleString("en-US")}${guests ? " · ฿" + (guests * v.prices[i]).toLocaleString("en-US") + " total" : ""}</span>${name && guests && v.prices[i] > 0 ? `<form method="post"><input type="hidden" name="slug" value="${esc(t.slug)}"><input type="hidden" name="option" value="${index}"><input type="hidden" name="guests" value="${guests}"><input type="hidden" name="total" value="${Math.round(v.prices[i] * 100) * guests}"><label>Hotel booking reference<input name="ref" required maxlength="80"></label><label>Guest Google email<input name="guest" type="email" required></label><label>Travel date<input type="date" name="day" required min="${t.start}" max="${t.end}"></label><button>Request booking</button></form>` : ""}`;
-                    })
-                    .join("") || "Request a quote"
-                }</section>`,
-            )
-            .join(
-              "",
-            )}<p style="white-space:pre-line">${esc(t.description)}</p></details>`,
-      )
-      .join(
-        "",
-      )}${view.pages > 1 ? `<nav aria-label="Pages of programs">${view.page ? turn(view.page - 1, "← Previous") + " · " : ""}${view.page + 1} / ${view.pages}${view.page < view.pages - 1 ? " · " + turn(view.page + 1, "Next →") : ""}</nav>` : ""}</main></html>`,
-    {
-      headers: {
-        ...privateHeaders,
-        "Content-Type": "text/html;charset=utf-8",
-        "Content-Security-Policy":
-          "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-      },
-    },
-  );
-}
-export async function POST(req: Request) {
+const html = {
+  ...privateHeaders,
+  "Content-Type": "text/html;charset=utf-8",
+  "Content-Security-Policy":
+    "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' https:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+};
+async function actor() {
   const user = (await auth())?.user as
     | { email?: string; verifiedForExternal?: boolean }
     | undefined;
-  if (
-    !user?.email ||
-    user.verifiedForExternal !== true ||
-    req.headers.get("origin") !== new URL(req.url).origin
-  )
-    return new Response("Access denied", {
-      status: 403,
-      headers: privateHeaders,
-    });
-  if (!(await submitHotel(user.email.toLowerCase(), await req.formData())))
-    return new Response(
-      "Check your booking reference, travel date and current rates. Existing references cannot be submitted twice.",
-      { status: 409, headers: privateHeaders },
-    );
-  return new Response(null, {
-    status: 303,
-    headers: { ...privateHeaders, Location: "/partner-rates?sent=1" },
-  });
+  return user?.verifiedForExternal === true ? user.email?.toLowerCase() : "";
+}
+const deny = (status = 403) =>
+  new Response(partnerMessage("Access denied", "<p>This account cannot make that change.</p>", [["/partner-rates", "Back to programs"]]), { status, headers: html });
+const redirect = (Location: string) =>
+  new Response(null, { status: 303, headers: { ...privateHeaders, Location } });
+async function catalog(org: string) {
+  const [items, access] = await Promise.all([programs(), rules()]);
+  return items.filter(
+    (p) => !access.has(p.slug) || access.get(p.slug)!.includes(org),
+  );
+}
+export async function GET(req: Request) {
+  const email = await actor();
+  if (!email) return redirect("/sign-in?callbackUrl=/partner-rates");
+  const m = await membership(email);
+  if (!m) {
+    // An Admin has no contract of their own; partners are managed on the back-office page.
+    if (await isAdmin(email)) return redirect("/programs/partners");
+    const thai = /^th\b/i.test(req.headers.get("accept-language") || "");
+    return new Response(notPartner(email, thai), { status: 403, headers: html });
+  }
+  const { org, role } = m,
+    params = new URL(req.url).searchParams;
+  const present = role === "Presenter" || params.get("mode") === "present";
+  const [terms, items, name] = await Promise.all([
+    agreement(org),
+    catalog(org),
+    hotelName(org),
+  ]);
+  const sales =
+    !present && params.get("view") === "orders" ? await hotelSales(org) : [];
+  const members =
+    !present && role === "Owner" && params.get("view") === "studio"
+      ? (
+          await (await partnerDB())
+            .prepare(
+              "SELECT email,role FROM partner_members WHERE org=? ORDER BY email",
+            )
+            .bind(org)
+            .all<{ email: string; role: string }>()
+        ).results
+      : [];
+  return new Response(
+    await renderStore({
+      terms,
+      items,
+      name,
+      role,
+      present,
+      params,
+      sales,
+      members,
+    }),
+    { headers: html },
+  );
+}
+export async function POST(req: Request) {
+  const email = await actor();
+  if (!email || req.headers.get("origin") !== new URL(req.url).origin)
+    return deny();
+  const m = await membership(email);
+  if (!m || m.role === "Presenter") return deny();
+  const { org, role } = m,
+    db = await partnerDB(),
+    f = await req.formData(),
+    v = (s: string) => String(f.get(s) || "").trim(),
+    action = v("action");
+  const fail = (message: string) =>
+    new Response(partnerMessage("Not saved", "<p>" + message + "</p>", [[action === "profile" || action === "team" ? "/partner-rates?view=studio" : action ? "/partner-rates?view=orders" : "/partner-rates", "Go back"]]), { status: 409, headers: html });
+  if (action === "profile") {
+    if (!["Owner", "Admin"].includes(role)) return deny();
+    const fields = ["organization", "contact", "phone", "logo"].map(v),
+      logo = v("logo");
+    if (
+      !fields[0] ||
+      fields.some((x, i) => x.length > [160, 120, 48, 1024][i]) ||
+      (logo &&
+        (!URL.canParse(logo) ||
+          new URL(logo).protocol !== "https:" ||
+          !/(^|\.)localalike\.com$/.test(new URL(logo).hostname) ||
+          new URL(logo).username ||
+          new URL(logo).password))
+    )
+      return fail("Use a business name and a Local Alike HTTPS logo link.");
+    const promo = Math.round(Number(v("promo")) * 100);
+    if (
+      !v("promo") ||
+      !Number.isInteger(promo) ||
+      promo < 0 ||
+      promo >= 10000 ||
+      !safePromo({ ...(await agreement(org)), promo }, await catalog(org))
+    )
+      return fail(
+        "Choose a discount that covers the net rate on every program.",
+      );
+    await db.batch([
+      db
+        .prepare(
+          "INSERT INTO partner_directory(account,organization,contact,phone,logo) VALUES(?,?,?,?,?) ON CONFLICT(account) DO UPDATE SET organization=excluded.organization,contact=excluded.contact,phone=excluded.phone,logo=excluded.logo",
+        )
+        .bind(org, ...fields),
+      db
+        .prepare(
+          "INSERT INTO partner_terms(org,promo) VALUES(?,?) ON CONFLICT(org) DO UPDATE SET promo=excluded.promo",
+        )
+        .bind(org, promo),
+      logChange(org, email, action, { promo }),
+    ]);
+  } else if (action === "team") {
+    const member = v("member").toLowerCase(),
+      right = v("role");
+    if (
+      role !== "Owner" ||
+      !/^\S+@[^@\s]+\.\S+$/.test(member) ||
+      member.length > 160 ||
+      member === org
+    )
+      return deny();
+    if (right === "Remove")
+      await db.batch([
+        db
+          .prepare("DELETE FROM partner_members WHERE org=? AND email=?")
+          .bind(org, member),
+        logChange(org, email, action, { member, right }),
+      ]);
+    else {
+      if (!roles.includes(right) || (await partner(member)))
+        return fail(
+          "Choose a team member without a separate partner agreement.",
+        );
+      const result = await db
+        .prepare(
+          "INSERT INTO partner_members VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET role=excluded.role WHERE org=excluded.org",
+        )
+        .bind(member, org, right)
+        .run();
+      if (!result.meta.changes) return fail("Unable to assign this account.");
+      await logChange(org, email, action, { member, right }).run();
+    }
+  } else if (action === "collect" || action === "transfer") {
+    if (action === "transfer" && role === "Sales") return deny();
+    const transfer = v("transfer");
+    if (action === "transfer" && (!transfer || transfer.length > 100))
+      return fail("Enter the payment reference.");
+    const result = await db
+      .prepare(
+        "UPDATE partner_booking SET " +
+          (action === "collect" ? "collected=?" : "transfer=?") +
+          " WHERE org=? AND id=? AND " +
+          (action === "collect"
+            ? "collected IS NULL"
+            : "collected IS NOT NULL") +
+          " AND EXISTS(SELECT 1 FROM hotel_sales h JOIN hotel_availability a ON h.id=a.id WHERE h.id=partner_booking.id AND h.receipt IS NULL)",
+      )
+      .bind(
+        action === "collect" ? new Date().toISOString() : transfer,
+        org,
+        v("id"),
+      )
+      .run();
+    if (!result.meta.changes)
+      return fail("Refresh the booking and check its availability.");
+    await logChange(org, email, action, { id: v("id") }).run();
+    return redirect("/partner-rates?view=orders&saved=1");
+  } else if (!action) {
+    if (!(await submitHotel(email, f)))
+      return fail(
+        "Check the date, group size and unique reference. Refresh the program to see current prices.",
+      );
+    return redirect("/partner-rates?view=orders&sent=1");
+  } else return deny();
+  return redirect("/partner-rates?view=studio&saved=1");
 }

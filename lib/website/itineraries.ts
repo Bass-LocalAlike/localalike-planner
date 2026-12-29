@@ -17,10 +17,10 @@ const SCHEMA=[
 async function db(){const d=await requests();for(const s of SCHEMA)await d.prepare(s).run();return d;}
 const COLUMNS='id,booking_id,title,destination,trip_start,trip_end,pax,brief_owner,draft_owner,draft_due,client_feedback_due,final_due,brief,notes,stage,version,itinerary_link,quotation_link,client_approved,revision,created_at,updated_at';
 
-// Trips Sales arranges (website requests that are not withdrawn or plain interest) and paid website bookings.
+// Trips Sales arranges (website requests that are not withdrawn or plain interest) and paid or partner-contract bookings.
 const BOOKINGS=`SELECT id,title,name AS client,day,guests,kind,booking AS owner FROM website_requests WHERE kind NOT LIKE 'cancelled-%' AND kind<>'interest'
  UNION ALL SELECT o.id,o.trip_title,o.customer_name,o.travel_date,o.quantity,'website booking',coalesce(nullif(l.booking,''),'') FROM website_orders o
- LEFT JOIN website_order_links l ON l.order_id=o.id WHERE o.payment IN ('paid','review') AND o.handling<>'cancelled' AND NOT EXISTS (SELECT 1 FROM website_requests r WHERE r.order_id=o.id)`;
+ LEFT JOIN website_order_links l ON l.order_id=o.id WHERE o.payment IN ('paid','review','contract') AND o.handling<>'cancelled' AND NOT EXISTS (SELECT 1 FROM website_requests r WHERE r.order_id=o.id)`;
 
 export async function itineraryBoard(){
  const d=await db();await orderTable();

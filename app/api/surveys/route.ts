@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
-import {surveyCaps,type SurveyCaps} from '@/lib/surveys/access';
+import {getRole} from '@/lib/access';
+import {canEditCase,surveyCaps,type SurveyCaps} from '@/lib/surveys/access';
 import {SurveyError,metrics,CATEGORIES,ISSUE_CATEGORIES,INTERESTS,STANDARD,DEFAULT_ROUTING,PLACEMENTS,REVIEW_STATES} from '@/lib/surveys/model';
 import {listTemplates,saveTemplate,listInstances,readInstance,ensureInstance,updateInstance,instanceState,listResponses,responseContact,listReviews,reviewHistory,decideReview,listCases,updateCase,readSettings,saveRouting,overview,eligibleParticipants} from '@/lib/surveys/store';
 const headers={'Cache-Control':'no-store'};
@@ -42,11 +43,15 @@ export async function POST(request:Request){try{if(request.headers.get('origin')
   case 'create-departure':{need(can.editOperations);const i=await ensureInstance({tripSlug:String(body.tripSlug||''),tripTitle:String(body.tripTitle||''),startDate:String(body.startDate||''),endDate:String(body.endDate||''),community:String(body.community||''),kind:String(body.kind||'join-tour')});return NextResponse.json({departure:i},{headers});}
   case 'update-departure':{need(can.editOperations);const i=await readInstance(String(body.id||''));if(!i)throw new SurveyError('Departure survey not found.',404);
    const change=(body.change||{}) as Record<string,unknown>;return NextResponse.json({departure:await updateInstance(email,i.id,{manual:change.manual as never,cancelled:change.cancelled as never,startDate:change.startDate as never,endDate:change.endDate as never,templateId:change.templateId as never,community:change.community as never},can.editMarketing)},{headers});}
-  case 'review':need(can.marketing);return NextResponse.json({review:await decideReview(email,body.decision as never)},{headers});
+  case 'review':need(can.editMarketing);return NextResponse.json({review:await decideReview(email,body.decision as never,can.owner)},{headers});
   case 'update-case':{const c=(await listCases({departments:can.departments||undefined})).find(x=>x.id===String((body.change as {id?:string})?.id||''));if(!c)throw new SurveyError('Case not found.',404);
-   const change=body.change as Record<string,string>;if(change.department&&change.department!==c.department)need(can.marketing,'Only Marketing can re-route a case.');return NextResponse.json({case:await updateCase(email,change as never)},{headers});}
+   need(canEditCase(can,c.department),'Changing this case needs edit access for its department.');
+   // The linked request is set only by case-request below, never taken from the caller.
+   const change={...(body.change as Record<string,string>)};delete change.requestId;if(change.department&&change.department!==c.department)need(can.editMarketing,'Only Marketing can re-route a case.');
+   if(change.owner!==undefined){const owner=String(change.owner).trim().toLowerCase();if(owner&&owner!==c.owner&&!await getRole(owner))throw new SurveyError('Choose an owner with a Back Office account, or leave the owner empty.');change.owner=owner;}
+   return NextResponse.json({case:await updateCase(email,change as never)},{headers});}
   case 'case-request':{// Creates a request to the case's department through the existing My Requests workflow, as the signed-in staff member.
-   const c=(await listCases({departments:can.departments||undefined})).find(x=>x.id===String(body.id||''));if(!c)throw new SurveyError('Case not found.',404);if(c.requestId)throw new SurveyError('This case already has request '+c.requestId+'.',409);
+   const c=(await listCases({departments:can.departments||undefined})).find(x=>x.id===String(body.id||''));if(!c)throw new SurveyError('Case not found.',404);need(canEditCase(can,c.department),'Sending a request for this case needs edit access for its department.');if(c.requestId)throw new SurveyError('This case already has request '+c.requestId+'.',409);
    const {requestContext,requestAuthority}=await import('@/lib/assignments/request-context'),{saveRequest}=await import('@/lib/assignments/request-store');
    const context=await requestContext(email),authority=requestAuthority(context),id='REQ-'+crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
    const brief={outcome:`Resolve customer feedback ${c.id} (${c.category}, ${c.priority})`,deliverables:'Contact or fix as appropriate, then record the resolution on the feedback case in Surveys & Insights.',context:`${c.reason}. Trip: ${c.tripTitle||''} on ${c.startDate||''}. Customer contact allowed: ${c.contactOk?'yes':'no — do not contact the customer'}.`,requestedDate:c.due||''};

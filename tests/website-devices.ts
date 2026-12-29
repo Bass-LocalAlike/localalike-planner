@@ -117,16 +117,14 @@ async function check(
             starts,
           );
           await page.emulateMedia({ reducedMotion: "reduce" });
-          const still = await positions();
-          await page.evaluate(
-            () =>
-              new Promise<void>((done) =>
-                requestAnimationFrame(() =>
-                  requestAnimationFrame(() => done()),
-                ),
+          // Reduced motion does not stop the rows.
+          await page.waitForFunction(
+            (start) =>
+              Array.from(document.querySelectorAll(".hp-strip ul")).every(
+                (el, i) => Math.abs(el.scrollLeft - start[i]) > 2,
               ),
+            await positions(),
           );
-          assert.deepEqual(await positions(), still);
           await page.emulateMedia({ reducedMotion: "no-preference" });
           const section = page.locator(".foot-col button").first();
           await section.click();
@@ -136,6 +134,18 @@ async function check(
           assert(await page.locator("html.motion").count());
           await page.emulateMedia({ reducedMotion: "reduce" });
           await page.locator("html.still-ring").waitFor();
+          // The gallery turns under the mouse as well, and the search bar waits for a press.
+          await page.mouse.move(width / 2, height / 2);
+          const turn = () => page.locator(".hp-ring img").first().evaluate((el) => (el as HTMLElement).style.transform);
+          const before = await turn();
+          await page.waitForFunction((was) => (document.querySelector(".hp-ring img") as HTMLElement).style.transform !== was, before);
+          await page.locator(".hp-dock-bar").hover();
+          await page.waitForTimeout(500);
+          assert.equal(await page.locator("#hp-search").isVisible(), false);
+          await page.locator(".hp-dock-bar").click();
+          assert.equal(await page.locator("#hp-search").isVisible(), true);
+          await page.locator(".hp-search-close").click();
+          await page.mouse.move(5, height / 2);
           await page.emulateMedia({ reducedMotion: "no-preference" });
         }
       }
@@ -144,7 +154,16 @@ async function check(
           const filter = page.locator(".phone-filter");
           await filter.click();
           assert.equal(await filter.getAttribute("aria-expanded"), "true");
-          await filter.click();
+          assert.equal(await page.locator(".list-tools .map-link").count(), 1);
+          assert.equal(await page.locator(".list-tools .map-link").isVisible(), false);
+          const date = page.locator(".finder .date-shown").first();
+          await date.press("Enter");
+          await page.locator(".cal").waitFor();
+          await page.keyboard.press("Escape");
+          assert.equal(await filter.getAttribute("aria-expanded"), "true");
+          await page.keyboard.press("Escape");
+          assert.equal(await filter.getAttribute("aria-expanded"), "false");
+          assert(await filter.evaluate(el => document.activeElement === el));
         }
         const save = page.locator("[data-save]:visible").first();
         await save.click();
@@ -155,6 +174,15 @@ async function check(
         assert.equal(await saved.getAttribute("aria-pressed"), "true");
         await saved.click();
       }
+      const labels = await page.locator("button, a, .btn, .mega-card-tag").evaluateAll(nodes =>
+        nodes.filter(node => {
+          const style = getComputedStyle(node);
+          return node.getClientRects().length && node.textContent?.trim() &&
+            ["rgb(197, 75, 57)", "rgb(249, 100, 78)"].includes(style.backgroundColor) &&
+            style.color !== "rgb(255, 255, 255)";
+        }).map(node => node.className)
+      );
+      if (labels.length) errors.push(path + " non-white salmon labels " + labels.join(","));
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
@@ -182,6 +210,7 @@ async function main() {
       [320, 640],
       [393, 852],
       [430, 932],
+      [820, 1180],
       [1366, 768],
       [1897, 900],
     ]) {

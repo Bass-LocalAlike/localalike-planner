@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/ui/ask";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Banknote, Copy, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +11,8 @@ import type { Amount, Balance, Move, Payout } from "@/lib/website/stripe-money";
 
 type Tab = "money" | "trips" | "keys";
 type TripSwitch = { slug: string; title: string; on: boolean; group: boolean };
-type Settings = { payments: PaymentStatus; manage: boolean; trips: TripSwitch[] };
+/** `money`: may see the Stripe balance, bank transfers and movements (Finance and Admins). */
+type Settings = { payments: PaymentStatus; manage: boolean; money?: boolean; trips: TripSwitch[] };
 type OrderRef = { id: string; customer: string; trip: string };
 type Money = { set: KeySet; manage: boolean; balance: Balance; payouts: Payout[]; moves: Move[]; more: boolean; orders: Record<string, OrderRef>; ordered: Record<string, { by: string; at: string }> };
 type PayoutDetail = { payout: Payout; moves: Move[]; more: boolean; orders: Record<string, OrderRef> };
@@ -75,7 +77,7 @@ function MoneyView({ start, onOrder, inRow = false }: { start: KeySet; onOrder: 
     if (!sending || busy) return;
     const amount = Math.round(Number(sending.amount.replace(/,/g, "")) * 100);
     if (!Number.isFinite(amount) || amount <= 0) { toast.error("Enter an amount above zero."); return; }
-    if (!window.confirm(`Send ${cash(amount, sending.currency)} to the company bank account${set === "test" ? " (test mode, no real money)" : ""}? Stripe cannot take it back once it is sent.`)) return;
+    if (!await askConfirm(`Send ${cash(amount, sending.currency)} to the company bank account${set === "test" ? " (test mode, no real money)" : ""}? Stripe cannot take it back once it is sent.`, "Send money", true)) return;
     setBusy(true);
     try { await ask("/api/website/payments", { action: "payout", set, amount, currency: sending.currency, request: sending.request }); toast.success("Sent to the bank", { description: "It appears under Sent to the bank with its arrival date." }); setSending(null); load(); }
     catch (problem) { failed("Not sent")(problem); } finally { setBusy(false); }
@@ -145,7 +147,7 @@ function KeyCard({ set, status, manage, webhookUrl, onSaved }: { set: KeySet; st
       <label>Publishable key<input type="text" autoComplete="off" spellCheck={false} placeholder={`pk_${set}_…`} value={publishableKey} onChange={(event) => setPublic(event.target.value)}/></label>
       <label>Webhook signing secret<input type="password" autoComplete="off" spellCheck={false} placeholder="whsec_…" value={webhookSecret} onChange={(event) => setHook(event.target.value)}/></label>
       <p className="wm-hint">In Stripe › Developers › Webhooks ({set} mode), add <code>{webhookUrl}</code> for the four <code>checkout.session</code> events, then paste that endpoint’s signing secret.</p>
-      <div className="wp-actions"><Button type="submit" size="sm" disabled={busy || !entered}><Save/> {busy ? "Saving…" : "Save keys"}</Button>{stored && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm(`Remove the ${set} keys entered here?${set === "live" ? " Live payment stops if no keys are set on the deployment." : ""}`)) void send({ action: "clear" }, "Keys removed"); }}>Remove keys</Button>}</div>
+      <div className="wp-actions"><Button type="submit" size="sm" disabled={busy || !entered}><Save/> {busy ? "Saving…" : "Save keys"}</Button>{stored && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={async () => { if (await askConfirm(`Remove the ${set} keys entered here?${set === "live" ? " Live payment stops if no keys are set on the deployment." : ""}`, "Remove keys", true)) void send({ action: "clear" }, "Keys removed"); }}>Remove keys</Button>}</div>
     </form>}
   </article>;
 }
@@ -154,23 +156,24 @@ function KeyCard({ set, status, manage, webhookUrl, onSaved }: { set: KeySet; st
 /** Finance's own door to the same money view: the balance, what was sent to the bank, and the button that sends it. Keys and switches stay under Website. */
 export function BankTransfers() {
   const [start, setStart] = useState<KeySet | null>(null), [error, setError] = useState(""), [order, setOrder] = useState("");
-  const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then((reply) => setStart(reply.payments.mode === "test" ? "test" : "live"), (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
+  const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then((reply) => reply.money === false ? setError("Only Finance and Admins can see the Stripe balance and bank transfers.") : setStart(reply.payments.mode === "test" ? "test" : "live"), (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
   useEffect(load, [load]);
   if (order) return <div className="website-manager"><div className="wp-bar"><Button variant="outline" size="sm" onClick={() => { history.replaceState(null, "", location.pathname); setOrder(""); }}><ArrowLeft/> Bank transfers</Button></div><WebsiteBookings/></div>;
   return <div className="website-manager"><div className="wp">{start ? <MoneyView start={start} onOrder={(id) => { history.replaceState(null, "", location.pathname + "?order=" + encodeURIComponent(id)); setOrder(id); }}/> : error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>}</div></div>;
 }
 
 export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => void }) {
-  const [tab, setTab] = useState<Tab>("money"), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(""), [shown, setShown] = useState<KeySet | null>(null);
+  const [chosen, setTab] = useState<Tab | null>(null), [settings, setSettings] = useState<Settings | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(""), [shown, setShown] = useState<KeySet | null>(null);
   const load = useCallback(() => { setError(""); void ask<Settings>("/api/website/payments?view=settings").then(setSettings, (problem) => setError(problem instanceof Error ? problem.message : "Try again.")); }, []);
   useEffect(load, [load]);
   const webhookUrl = typeof location === "undefined" ? "" : `${location.origin}/api/stripe/webhook`;
   if (!settings) return error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : <div className="wm-empty" role="status">Loading payments…</div>;
-  const { payments, manage, trips } = settings, mode = payments.mode, moneySet: KeySet = shown ?? (mode === "test" ? "test" : "live");
+  // The Money tab is the company's Stripe account: only Finance and Admins get it. Everyone else starts on Per trip.
+  const { payments, manage, trips } = settings, money = settings.money !== false, tabs = TABS.filter((item) => money || item.key !== "money"), tab: Tab = chosen && tabs.some((item) => item.key === chosen) ? chosen : tabs[0].key, mode = payments.mode, moneySet: KeySet = shown ?? (mode === "test" ? "test" : "live");
   async function switchMode(next: PaymentMode) {
     if (next === mode || busy) return;
-    if (next === "live" && !window.confirm("Switch to live? Visitors will pay real money from now on.")) return;
-    if (next === "off" && !window.confirm("Switch online payment off? Visitors can no longer pay on the website.")) return;
+    if (next === "live" && !await askConfirm("Switch to live? Visitors will pay real money from now on.", "Switch to live")) return;
+    if (next === "off" && !await askConfirm("Switch online payment off? Visitors can no longer pay on the website.", "Switch off", true)) return;
     setBusy("mode");
     try { const reply = await ask<{ payments: PaymentStatus }>("/api/website/payments", { action: "mode", mode: next }); setSettings((now) => now && { ...now, payments: reply.payments }); toast.success(next === "off" ? "Online payment is off" : `Online payment is in ${next} mode`); }
     catch (problem) { failed("Not switched")(problem); } finally { setBusy(""); }
@@ -182,7 +185,7 @@ export default function WebsitePayments({ onOrder }: { onOrder: (id: string) => 
     catch (problem) { failed("Not changed")(problem); } finally { setBusy(""); }
   }
   return <div className="wp">
-    <div className="wp-bar"><div className="wp-tabsrow"><div className="wp-seg" role="tablist" aria-label="Payments">{TABS.map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
+    <div className="wp-bar"><div className="wp-tabsrow"><div className="wp-seg" role="tablist" aria-label="Payments">{tabs.map((item) => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? "active" : ""} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
       {tab === "money" && <div className="wp-seg" role="group" aria-label="Stripe mode shown">{(["live", "test"] as const).map((item) => <button key={item} type="button" className={moneySet === item ? "active" : ""} aria-pressed={moneySet === item} onClick={() => setShown(item)}>{item === "live" ? "Live money" : "Test money"}</button>)}</div>}</div>
       <span className={`wp-mode ${mode}`}>{mode === "off" ? "Online payment is off" : mode === "test" ? "Test mode" : "Live"}</span></div>
     {tab === "money" && <MoneyView key={moneySet} start={moneySet} inRow onOrder={onOrder}/>}

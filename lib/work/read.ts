@@ -5,7 +5,7 @@ import {requestContext} from '@/lib/assignments/request-context';
 import {executionWork} from './execution';
 import {GET as studio} from '@/app/api/studio/route';
 import {salesWork} from '@/lib/website/sales-work';
-import {pageAccess,OWNER_EMAIL,getRole} from '@/lib/access';
+import {pageAccess,isAdmin,getRole} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
 import type {TeamIdentity} from '@/lib/team-directory';
 import {isoDate,value,type Dataset} from '@/lib/studio/model';
@@ -49,7 +49,7 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
    aiReviews:async()=>{const response=await(await import('@/app/api/task-notifications/route')).GET();if(!response.ok)throw Error('AI reviews unavailable.');const b=await response.json() as {notices?:Array<{kind?:string;taskId:string;href:string;title?:string;profile?:ProfileId}>};
     return (b.notices||[]).filter(n=>n.kind==='approval').map(n=>({key:'ai-review:'+n.taskId,kind:'work.approval',label:'Needs your decision',department:'marketing' as const,title:(n.title||n.taskId).replace(/^Ready for your review · /,''),status:'Needs your decision',owner:'',start:'',end:'',responsibility:'review' as const,...(n.profile?{aiAgent:n.profile,reviewProfile:n.profile}:{}),reviewHref:n.href,source:{system:'Marketing',table:'Tracker',id:n.taskId,href:n.href}}));},
    // Company records submitted for review, in modules this person can open (the previous Approvals list).
-   companyApprovals:async()=>(await Promise.all(Object.entries(COMPANY_MODULES).filter(([,m])=>!m.readOnly&&m.approval).map(async([key,m])=>{if(!(await pageAccess(email,m.key)).view)return [];return (await companyRecords(key,email)).filter(row=>['Submitted','Needs review'].includes(row.status)).map(row=>{const date=workDate(row.fields.date||row.fields.startDate||row.fields.reviewDate||'');return {key:'company:'+key+':'+row.id,kind:'company.'+key,label:m.title,department:(companyDepartments[key]||'central') as WorkItem['department'],title:row.title,status:row.status,owner:row.fields.owner||row.createdBy||'',start:date,end:date,responsibility:'review' as const,source:{system:'Company',table:key,id:row.id,href:COMPANY_PATHS[key]+'?record='+encodeURIComponent(row.id)}};});}))).flat(),
+   companyApprovals:async()=>[...await (await import('@/lib/pricing/access')).pricingApprovals(email).then(rows=>rows.map((r):WorkItem=>({key:'pricing:'+r.id,kind:'pricing.approval',label:'Products & Pricing',department:'finance',title:r.title,status:'Needs your decision',owner:r.by,start:r.due,end:r.due,responsibility:'review',source:{system:'Pricing',table:r.type,id:r.id,href:'/products-pricing?view=approvals&request='+encodeURIComponent(r.id)}}))),...(await Promise.all(Object.entries(COMPANY_MODULES).filter(([,m])=>!m.readOnly&&m.approval).map(async([key,m])=>{if(!(await pageAccess(email,m.key)).view)return [];return (await companyRecords(key,email)).filter(row=>['Submitted','Needs review'].includes(row.status)).map(row=>{const date=workDate(row.fields.date||row.fields.startDate||row.fields.reviewDate||'');return {key:'company:'+key+':'+row.id,kind:'company.'+key,label:m.title,department:(companyDepartments[key]||'central') as WorkItem['department'],title:row.title,status:row.status,owner:row.fields.owner||row.createdBy||'',start:date,end:date,responsibility:'review' as const,source:{system:'Company',table:key,id:row.id,href:COMPANY_PATHS[key]+'?record='+encodeURIComponent(row.id)}};});}))).flat()],
   });
  }
  const salesRole=scope==='team'?await getRole(email):null;
@@ -62,8 +62,8 @@ export async function readWork(scope:string,email:string,options:{tasksOnly?:boo
  // Marketing timeline tasks carry the department they were assigned to (saved with the task), so they also show on that department's hub.
  const stamped=async(list:WorkItem[])=>{try{const {taskDepartments,withTaskDepartment}=await import('./task-departments');const saved=await taskDepartments(list.filter(i=>i.source.system==='Marketing'&&i.source.table==='Tracker').map(i=>i.source.id));return list.map(i=>withTaskDepartment(i,saved));}catch{return list;}};
  if(scope==='team'&&!teamDepartments?.length){
-  // Owners and Sales heads can read program tasks without a general team grant. Keep other team sources closed.
-  if((email.trim().toLowerCase()===OWNER_EMAIL||salesRole==='sales_head')&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
+  // Admins and Sales heads can read program tasks without a general team grant. Keep other team sources closed.
+  if((await isAdmin(email)||salesRole==='sales_head')&&await permitted('workspace.tasks')&&await permitted('sales.pipeline')){
    await accept('program-tasks','Program tasks',async()=>(await import('./program-tasks')).programWork(email,true));
   }
   return {items:uniqueWork(items),sources,scope,teamDepartments:[],observedAt:new Date().toISOString()};

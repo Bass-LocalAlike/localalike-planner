@@ -66,5 +66,51 @@ const mil=await store.saveRecord('mk@example.test',staff,{kind:'milestone',data:
 await assert.rejects(store.saveRecord('mk@example.test',staff,{kind:'milestone',data:{title:'x',start:'2027-04-10',end:'2027-04-01'}}),/before the start/);
 const s=await store.saveRecord('mk@example.test',staff,{kind:'settings',data:{coverageMin:3,leadTimes:[{days:7,label:'Review'},{days:30,label:'Approve'}]}});assert.equal(s.id,'SET-GLOBAL');assert.equal((await store.readSettings()).leadTimes[0].days,30);
 assert.equal((await store.listRecords()).length,10);
+// The earlier dashboard stops taking changes for a year once that year has an annual plan; it can still be read.
+mocks['@/app/chatgpt-auth']={getChatGPTUser:async()=>({email:'boss@example.test'})};mocks['@/lib/marketing-direction/access']={directionCaps:async()=>({owner:true})};
+const old=load('app/api/marketing-direction/dashboard/route.ts'),at=(year,method='GET')=>old[method](new Request('https://office.example.test/api/marketing-direction/dashboard?rev=0&year='+year,method==='GET'?{}:{method,headers:{origin:'https://office.example.test','content-type':'application/json'},body:'{}'}));
+assert.equal((await at(2026,'POST')).status,400);
+sqlite.exec("CREATE TABLE mdw_plans (id TEXT PRIMARY KEY);INSERT INTO mdw_plans VALUES('PLAN-2026')");
+const refused=await at(2026,'POST');assert.equal(refused.status,409);assert.match((await refused.json()).error,/annual plan/);assert.equal((await at(2027,'POST')).status,400);assert.equal((await at(2026)).status,200);
 console.log('Marketing Direction checks passed');
 })().catch(e=>{console.error(e);process.exit(1);});
+const {withinPlan}=load('lib/marketing-direction/model.ts');
+for(const [start,end,expected] of [['2026-01-01','2026-12-31',false],['2026-12-31','2027-01-01',true],['2027-04-01','',false],['','',true]]) {
+ assert.equal(withinPlan({start,end},'2027-01-01','2027-03-31'),expected);
+}
+
+const {validBoard}=load('lib/marketing-direction/dashboard.ts');
+const fixture={year:2026,title:'Test',subtitle:'',status:'Draft',metrics:[],sections:[{name:'Revenue',intro:'',blocks:[],pages:[1]}],pages:[{title:'Source',text:''}]};
+assert.ok(validBoard(fixture,2026));
+assert.equal(validBoard(fixture,2027),null);
+assert.equal(validBoard({...fixture,pages:[]},2026),null);
+assert.equal(validBoard({...fixture,source:'https://drive.google.com.example.org'},2026),null);
+const {delta,yearView,topics}=load('lib/marketing-direction/dashboard.ts');
+assert.deepEqual(delta(100,120),['+20','+20%']);
+assert.deepEqual(delta(0,1),['+1','–']);
+assert.deepEqual(delta(undefined,100),['–','–']);
+assert.deepEqual(delta(100,0),['-100','-100%']);
+assert.deepEqual(yearView(2028).sections.map(x=>x.name),topics);
+const {withFigure}=load('lib/marketing-direction/dashboard.ts');
+const original=withFigure(yearView(2026),'Bookings','target','100');
+const adjusted=withFigure(original,'Bookings','actual','0');
+assert.equal(adjusted.figures.Bookings.target,100);
+assert.equal(adjusted.figures.Bookings.actual,0);
+assert.equal(original.figures.Bookings.actual,undefined);
+assert.equal(withFigure(adjusted,'Bookings','target','').figures.Bookings.target,undefined);
+assert.equal(withFigure(original,'Revenue (THB)','target','1,123.45').figures['Revenue (THB)'].target,1123.45);
+for(const v of ['-1','12.5','3,2','1e4'])assert.throws(()=>withFigure(original,'Bookings','target',v));
+const {items,compactMedia}=load('lib/marketing-direction/dashboard.ts');
+const media=yearView(2027);
+media.pages=['A','B','C'].map((title,i)=>({title,text:'',priorIndex:i+1}));
+media.sections[0].pages=[1,2];media.sections[1].pages=[3];
+for(const s of media.sections)s.blocks=items(s);
+media.sections[0].blocks[0].rows.reverse();
+const reordered=compactMedia(media,0);
+assert.deepEqual(reordered.sections[0].pages,[2,1]);
+assert.ok(validBoard(reordered,2027));
+media.sections[0].blocks[0].rows.pop();
+const reduced=compactMedia(media,0);
+assert.deepEqual(reduced.pages.map(p=>p.priorIndex),[2,3]);
+assert.deepEqual(reduced.sections[1].blocks[0].rows,[['2']]);
+assert.ok(validBoard(reduced,2027));

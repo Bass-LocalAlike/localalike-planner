@@ -6,7 +6,7 @@ const table={sheet:'Tracker',schema:{headers:names,fields:names.map(name=>({name
 let writes=0;
 async function call(body){
  if(body.action==='v4.studio')return {tables:{Tracker:table}};
- if(body.action==='v3.readRecords')return {headers:['Display Name'],rows:[{values:['Existing member']}]};
+ if(body.action==='v3.readRecords')return {headers:['Display Name','Email'],rows:[{values:['Existing member','test@example.invalid']}]};
  assert.equal(body.action,'v4.writeRecord');assert.equal(body.sheet,'Tracker');
  let row=table.rows.find(r=>r.id===body.id);
  if(row&&body.expectedValues)for(const [key,v] of Object.entries(body.expectedValues))assert.equal(row.values[names.indexOf(key)],v,'optimistic write preserved');
@@ -105,11 +105,11 @@ table.rows.push(controlRow);
 assert.equal(agentEnabled('social',control),true);
 assert.equal(agentEnabled('ads',control),false);
 const toggle={action:'setAgent',id:'TEST-CONTROL',profile:'social',enabled:false,requestId:'test-toggle-off-001',expectedRemarks:encode(control)};
-await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Marketing Lead/);
+await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Only an Admin/);
 await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);
 const countBeforeReplay=writes;await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);assert.equal(writes,countBeforeReplay);
 assert.equal(agentEnabled('social',controlTask(queue(table)).assignment),false);
-table.rows.push({id:'TEST-PAUSED-SOCIAL',row:4,values:names.map(name=>name==='Task Description'?'Paused execution test':name==='Remarks'?encode({version:1,profile:'social',state:'queued',events:[]}):name==='Related Record Type'?'Project':name==='Content Reference / Planner Row'?'TEST-P1':'')});
+table.rows.push({id:'TEST-PAUSED-SOCIAL',row:4,values:names.map(name=>name==='Task Description'?'Paused execution test':name==='Assigned To'?'Existing member':name==='Remarks'?encode({version:1,profile:'social',state:'queued',events:[]}):name==='Related Record Type'?'Project':name==='Content Reference / Planner Row'?'TEST-P1':'')});
 const currentSocial=queue(table).find(t=>t.id==='TEST-PAUSED-SOCIAL');
 await assert.rejects(()=>saveAssignment(call,{action:'start',id:currentSocial.id,requestId:'test-paused-start',expectedRemarks:currentSocial.raw,text:'Attempt execution'},actor,async()=>true),/agent is off/);
 await assert.rejects(()=>saveAssignment(call,{...toggle,requestId:'test-stale-toggle',enabled:true},'bass@localalike.com',async()=>true),/changed/);

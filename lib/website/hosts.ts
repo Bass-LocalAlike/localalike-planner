@@ -11,11 +11,13 @@ export const isIndexedHost = (host: string) => INDEXED_HOSTS.has(host);
 export const PLANNER_ORIGIN = "https://planner.localalike.com";
 export const OFFICE_ORIGIN = "https://office.localalike.com";
 export const WEBSITE_ORIGIN = "https://www.localalike.com";
+/** Where other sellers connect: the partner API, its guide and their tokens (app/api/v1, app/partner-site). */
+export const PARTNERS_ORIGIN = "https://partners.localalike.com";
 /**
- * Marks a customer sign-in that began on a website address, so the Planner return address knows where to send the
+ * Marks a sign-in that began on a website address or on the partner site, so the Planner return address knows where to send the
  * answer. www2 stays here for sign-ins that began on a page opened before the move.
  */
-export const WEBSITE_STATES: Record<string, string> = { [WEBSITE_ORIGIN]: "ww-", "https://www2.localalike.com": "w2-" };
+export const WEBSITE_STATES: Record<string, string> = { [WEBSITE_ORIGIN]: "ww-", "https://www2.localalike.com": "w2-", [PARTNERS_ORIGIN]: "pa-" };
 
 /** The staff address this request came to: the back office when it is used, otherwise the configured sign-in address. */
 export const staffOrigin = (request: Request) => (new URL(request.url).origin === OFFICE_ORIGIN ? OFFICE_ORIGIN : process.env.AUTH_URL || "");
@@ -33,6 +35,6 @@ export function passOn(request: Request, started: RegExp): Response | null {
   const state = url.searchParams.get("state") || "";
   const website = url.pathname === "/api/auth/callback/google" && Object.keys(WEBSITE_STATES).find((origin) => state.startsWith(WEBSITE_STATES[origin]));
   if (!website && started.test(request.headers.get("cookie") || "")) return null;
-  const to = website ? website + "/api/site/google" : OFFICE_ORIGIN + url.pathname;
+  const to = website ? website + (website === PARTNERS_ORIGIN ? "/api/partner-site/google" : "/api/site/google") : OFFICE_ORIGIN + url.pathname;
   return new Response(null, { status: 302, headers: { Location: to + url.search, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }

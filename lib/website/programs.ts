@@ -2,7 +2,7 @@ import {runsOn} from "./group-price";
 import {contractPrice,retailRate,type Policy} from "./group-price";
 import { env } from "cloudflare:workers";
 import type { Trip } from "./model";
-export type Variant = { label: string; bands: string[]; prices: number[]; retailSatang?:number[] };
+export type Variant = { label: string; bands: string[]; prices: number[]; retailSatang?:number[]; /** The Products & Pricing variant that holds this service's costs. Never sent to the website. */ pricingId?:string };
 export type Program = Pick<
   Trip,
   "slug" | "title" | "place" | "region" | "description" | "images"

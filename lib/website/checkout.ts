@@ -1,8 +1,8 @@
 import {allowedTotal,QuoteRequired} from "./group-price";
 import { googleLoginReady, startGoogle } from "./google-login";
 import { isSiteHost } from "./hosts";
-import { ContentError, quoteBooking } from "./model";
-import { fitsDay, SeatsFull, attachSession, createOrder, markCheckoutFailed, newOrderId } from "./orders";
+import { ContentError, NeedsAdult, NeedsChildDetails, childDetails, quoteBooking, tooFarAhead } from "./model";
+import { fitsDay, SeatsFull, attachSession, createOrder, markCheckoutFailed, newOrderId, setChildren } from "./orders";
 import { paymentOffTrips, setupOf, stripeKeys } from "./payment-keys";
 import { key, today as dayToday } from "./requests";
 import { publicSite } from "./store";
@@ -15,6 +15,7 @@ import {credit} from "../promotions/channels";
 import { TRAVELLERS } from "./traveller-form";
 import { seatCheck, seatLimit } from "../projects/trip-live-seats";
 import { formSource, attributionFromParams, attributionFromReferer, attributionParams, type Attribution } from "../performance/attribution";
+import { PAY_WINDOW_NOTE } from "./payment-window";
 
 // Buying: sign in with Google, come back to the trip, pay, then answer the questions. The choice waits in a cookie while the
 // customer is at Google. It is only a choice: the price always comes from the stored trip.
@@ -22,12 +23,12 @@ const BUY_COOKIE = "__Host-la-buy";
 const buyCookie = (value: string, age: number) => `${BUY_COOKIE}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
 export const clearBuyCookie = buyCookie("", 0);
 // The campaign of the page the choice was made on rides along, so it is still known after signing in with Google.
-export type Choice = { trip: string; option: string; guests: string; date: string; counts: string[]; lang: string; coupon: string; points: string; attribution?: Attribution | null };
+export type Choice = { trip: string; option: string; guests: string; date: string; counts: string[]; lang: string; coupon: string; points: string; attribution?: Attribution | null; born?: string[]; ages?: string[] };
 
-const pack = (c: Choice) => encodeURIComponent(new URLSearchParams([["trip", c.trip], ["option", c.option], ["guests", c.guests], ["date", c.date], ["lang", c.lang], ["coupon", c.coupon], ["points", c.points], ...c.counts.map((n) => ["count", n]), ...attributionParams(c.attribution)]).toString());
+const pack = (c: Choice) => encodeURIComponent(new URLSearchParams([["trip", c.trip], ["option", c.option], ["guests", c.guests], ["date", c.date], ["lang", c.lang], ["coupon", c.coupon], ["points", c.points], ...c.counts.map((n) => ["count", n]), ...(c.born || []).map((d) => ["child_born", d]), ...(c.ages || []).map((a) => ["child_age", a]), ...attributionParams(c.attribution)]).toString());
 export function choiceFrom(form: { get(name: string): unknown; getAll(name: string): unknown[] }): Choice {
   const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 160) : ""), slug = text(form.get("trip")), lang = text(form.get("lang"));
-  return { trip: /^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) ? slug : "", option: text(form.get("option")), guests: text(form.get("guests")), date: text(form.get("date")), counts: form.getAll("count").slice(0, 20).map(text), lang: /^[a-z]{2}$/.test(lang) ? lang : "", coupon: text(form.get("coupon")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points: /^(max|\d{1,9})$/.test(text(form.get("points"))) ? text(form.get("points")) : "", attribution: attributionFromParams({ get: (name) => { const value = form.get(name); return typeof value === "string" ? value : null; } }) ?? formSource(form.get("traffic_source")) };
+  return { trip: /^[a-z0-9][a-z0-9-]{0,139}$/.test(slug) ? slug : "", option: text(form.get("option")), guests: text(form.get("guests")), date: text(form.get("date")), counts: form.getAll("count").slice(0, 20).map(text), born: form.getAll("child_born").length ? form.getAll("child_born").slice(0, 20).map(text) : form.getAll("child_year").slice(0, 20).map((year, i) => `${text(year)}-${text(form.getAll("child_month")[i])}-${text(form.getAll("child_day")[i])}`), ages: form.getAll("child_age").slice(0, 20).map(text), lang: /^[a-z]{2}$/.test(lang) ? lang : "", coupon: text(form.get("coupon")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24), points: /^(max|\d{1,9})$/.test(text(form.get("points"))) ? text(form.get("points")) : "", attribution: attributionFromParams({ get: (name) => { const value = form.get(name); return typeof value === "string" ? value : null; } }) ?? formSource(form.get("traffic_source")) };
 }
 /** The choice made before going to Google, or null. */
 export function waitingChoice(request: Request): Choice | null {
@@ -66,6 +67,7 @@ export async function previewPrice(choice: Choice, profile: string) {
       return q?{ok:true as const,total:q.amount,subtotal:q.amount,groupSaving:q.deal?.save||0,hint:q.deal?.hint}:{ok:false as const};
     }
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));
+    if (tooFarAhead(trip, Number(choice.option), quote.travelDate, today)) return { ok: false as const };
     const sub = await travellerSub(profile).catch(() => "");
     const priced = await priceBooking(sub, [{ kind: "trip", amount: quote.amount, trip: trip.slug, travelType: travelTypeOf(trip) }], { coupon: choice.coupon, points: choice.points }, today);
     if(!allowedTotal(quote.deal,priced.total))return {ok:false as const,restricted:true};
@@ -73,6 +75,12 @@ export async function previewPrice(choice: Choice, profile: string) {
   } catch(e) {
     return { ok: false as const,custom:e instanceof QuoteRequired,day:e instanceof QuoteRequired?e.day:undefined };
   }
+}
+
+/** To Google, with the choice waiting in a cookie for the way back. Null when Google cannot be reached. */
+export async function signInFirst(request: Request, choice: Choice): Promise<{ location: string; cookies: string[] } | null> {
+  const start = await startGoogle(new URL(request.url).origin, choice.lang);
+  return start ? { location: start.url, cookies: [start.cookie, buyCookie(pack(choice), 600)] } : null;
 }
 
 /** Where to send the visitor next, with the cookies to set: Google, Stripe, or back to the trip. */
@@ -96,13 +104,13 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
     }
     if (!trip || (trip.minimum ?? 1) > 1) return back("invalid");
     const today = dayToday(), quote = quoteBooking(trip, Number(choice.option), Number(choice.guests || 1), choice.date, today, choice.counts.map(Number));
+    if (tooFarAhead(trip, Number(choice.option), quote.travelDate, today)) return back("details");
     // A join tour with live seats: a full or closed departure is refused before any payment. Otherwise unchanged.
     if ((await seatCheck(trip.slug, quote.travelDate, quote.quantity, today).catch(() => "ok")) !== "ok") return back("gone");
     const account = await travellerAccount(profile).catch(() => null);
-    if (!account && googleLoginReady()) {
-      const start = await startGoogle(new URL(request.url).origin, choice.lang);
-      return start ? { location: start.url, cookies: [start.cookie, buyCookie(pack(choice), 600)] } : back("login");
-    }
+    if (!account && googleLoginReady()) return (await signInFirst(request, choice)) ?? back("login");
+    // Each child's date of birth and age, asked once the visitor is signed in. They are not put in a web address.
+    const children = childDetails(trip, choice.counts.map(Number), choice.born || [], choice.ages || [], quote.travelDate);
     // Unpaid bookings hold seats, so one customer cannot fill a departure with them.
     if (await tooManyOpen(profile, account?.email || "")) return back("busy");
     // A coupon and points come off before payment. The stored amount is what Stripe must collect, so the payment check holds.
@@ -123,10 +131,11 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
       if (error instanceof SeatsFull) return back("gone");
       throw error;
     }
+    await setChildren(id, children);
     try {
       if (priced && discount) await holdBooking(sub, id, usesOf(priced));
       const description = [quote.optionLabel, quote.travelDate, discount ? `Discount ฿${(discount / 100).toLocaleString("en-US")}` : "", `Booking ${id}`].filter(Boolean).join(" · ");
-      const session = await createCheckoutSession({ orderId: id, name: trip.title, description, unitAmount: discount || trip.group ? amount : quote.unitAmount, quantity: discount || trip.group || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
+      const session = await createCheckoutSession({ note: PAY_WINDOW_NOTE, orderId: id, name: trip.title, description, unitAmount: discount || trip.group ? amount : quote.unitAmount, quantity: discount || trip.group || trip.rates?.length ? 1 : quote.quantity, currency: quote.currency, email: account?.email, askPhone: true, successUrl: `${origin}${TRAVELLERS}?order=${id}`, cancelUrl: `${origin}${base}/trips/p/${choice.trip}?booking=cancelled#book` }, keys.secretKey);
       await attachSession(id, session.id);
       // A visitor who came through an affiliate link: the booking is credited to that affiliate. Never blocks paying.
       await credit(request,id,trip.slug,amount,sub||await travellerSub(profile).catch(()=>""),account?.email||"").catch(()=>console.error("Channel credit failed",id));
@@ -140,6 +149,8 @@ export async function buy(request: Request, picked: Choice, profile: string): Pr
       throw error;
     }
   } catch (error) {
+    if (error instanceof NeedsAdult) return { location: backToChoice(request, choice, "adult"), cookies: [] };
+    if (error instanceof NeedsChildDetails) return { location: backToChoice(request, choice, "children"), cookies: [] };
     if (error instanceof ContentError) return back(error.status === 429 ? "busy" : error.status === 503 ? "unavailable" : error.status === 409 ? "gone" : "details");
     return back(error instanceof StripeError ? "unavailable" : "error");
   }

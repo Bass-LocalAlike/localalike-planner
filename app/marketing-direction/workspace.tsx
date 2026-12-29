@@ -1,4 +1,11 @@
 'use client';
+import { askConfirm, tell } from '@/components/ui/ask';
+import {DateInput} from '@/components/ui/date-input';
+import {lazy,Suspense} from 'react';
+import {api as annualApi,type Home} from './studio/state';
+import type {StudioItem} from './studio/blocks';
+import {AnnualBriefs} from './annual';
+import {withinPlan} from '@/lib/marketing-direction/model';
 import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Plus,Search,TriangleAlert,ArrowUp,ArrowDown,History,Link2,X,ExternalLink,Lightbulb,Info} from 'lucide-react';
 import {DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -11,8 +18,11 @@ type Caps={view:boolean;edit:boolean;approve:boolean;kpi:boolean;budget:boolean;
 type Meta={counting:string;priorities:[string,string,string][];audiences:[string,string][];pillars:string[];questions:readonly (readonly [string,string])[];milestoneTypes:string[];audienceCategories:string[];brands:string[];colors:string[]};
 type Payload={can:Caps;settings:Settings;links:Link[];records:DirectionRecord[];meta:Meta};
 type Studio={content:ContentItem[];projects:ProjectItem[]}|{error:string};
-const TABS=['Overview','Strategy','Audience','Content Pillars','Content Ideas','Roadmap','Performance'] as const;type Tab=typeof TABS[number];
-const NEW:Record<Tab,[string,Kind]|null>={Overview:['New Direction','direction'],Strategy:['New Strategy','direction'],Audience:['New Audience','audience'],'Content Pillars':['New Pillar','pillar'],'Content Ideas':null,Roadmap:['New Milestone','milestone'],Performance:['New Review','review']};
+const TABS=['Dashboard','Overview','Strategy','Audience','Content Pillars','Content Ideas','Roadmap','Performance'] as const;type Tab=typeof TABS[number];
+const NEW:Record<Tab,[string,Kind]|null>={Dashboard:null,Overview:['New Direction','direction'],Strategy:['New Strategy','direction'],Audience:['New Audience','audience'],'Content Pillars':['New Pillar','pillar'],'Content Ideas':null,Roadmap:['New Milestone','milestone'],Performance:['New Review','review']};
+// The annual workspace is its own download, so the other tabs stay as light as before.
+const Annual=lazy(()=>import('./studio/studio'));
+const TAB_LABEL:Partial<Record<Tab,string>>={Dashboard:'Annual plan'};
 const PREFS='md-prefs-v1';
 const QUARTERS=['All','Q1','Q2','Q3','Q4'] as const;
 const day=(d:string)=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
@@ -29,15 +39,21 @@ function studioItems(data:Dataset):{content:ContentItem[];projects:ProjectItem[]
 
 export default function MarketingDirection(){
  const [tab,setTab]=useState<Tab>(()=>{if(typeof window==='undefined')return 'Overview';const t=new URLSearchParams(location.search).get('tab');return (TABS as readonly string[]).includes(t||'')?t as Tab:'Overview';});
- const [prefs,setPrefs]=useState<{year:number;quarter:string;brand:string}>(()=>{const base={year:new Date().getFullYear(),quarter:'All',brand:'All brands'};if(typeof window==='undefined')return base;try{return {...base,...JSON.parse(localStorage.getItem(PREFS)||'{}')};}catch{return base;}});
+ const [prefs,setPrefs]=useState<{year:number;quarter:string;brand:string}>(()=>{const base={year:new Date().getFullYear(),quarter:'All',brand:'All brands'};if(typeof window==='undefined')return base;let saved=base;try{saved={...base,...JSON.parse(localStorage.getItem(PREFS)||'{}')};}catch{}
+ const year=new URLSearchParams(location.search).get('year');
+ return year&&/^20[0-9]{2}$/.test(year)?{...saved,year:Number(year)}:saved;});
  const [data,setData]=useState<Payload|null>(null),[error,setError]=useState(''),[studio,setStudio]=useState<Studio|null>(null),[q,setQ]=useState(''),[toast,setToast]=useState('');
  const [open,setOpen]=useState<{kind:Kind;record?:DirectionRecord;seed?:Record<string,unknown>}|null>(null),[cell,setCell]=useState<{audience:string;pillar:string}|null>(null);
  const load=useCallback(async()=>{try{const r=await fetch('/api/marketing-direction',{cache:'no-store'});const j=await r.json() as Payload&{error?:string};if(!r.ok)throw new Error(j.error||'Unavailable.');setData(j);setError('');}catch(e){setError(e instanceof Error?e.message:'Unavailable.');}},[]);
  useEffect(()=>{void load();},[load]);
  // Studio is read once, only after this workspace opens; nothing here calls Meta or the sheets again on each click.
  useEffect(()=>{void fetch('/api/studio',{cache:'no-store'}).then(async r=>{const j=await r.json() as Dataset&{error?:string};if(!r.ok)throw new Error(j.error||'Studio is unavailable.');setStudio(studioItems(j as Dataset));}).catch(e=>setStudio({error:e instanceof Error?e.message:'Studio is unavailable.'}));},[]);
+ const [home,setHome]=useState<Home|null>(null),[homeError,setHomeError]=useState('');
+ const loadHome=useCallback(async()=>{try{setHome(await annualApi.get<Home>({view:'home'}));setHomeError('');}catch(e){setHomeError(e instanceof Error?e.message:'The annual plan is unavailable.');}},[]);
+ useEffect(()=>{void loadHome();},[loadHome]);
+ const annual=!!home&&(home.open||home.me.owner),linkable=useMemo<StudioItem[]|null>(()=>studio&&'projects' in studio?[...studio.projects.map(p=>({id:p.id,title:p.title,kind:'project' as const,start:p.start})),...studio.content.map(c=>({id:c.id,title:c.title,kind:'content' as const,start:c.date,status:c.status}))]:studio?[]:null,[studio]);
  useEffect(()=>{localStorage.setItem(PREFS,JSON.stringify(prefs));},[prefs]);
- useEffect(()=>{const u=new URL(location.href);u.searchParams.set('tab',tab);history.replaceState(null,'',u);},[tab]);
+ useEffect(()=>{const u=new URL(location.href);u.searchParams.set('tab',tab);u.searchParams.set('year',String(prefs.year));history.replaceState(null,'',u);},[tab,prefs.year]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3500);return ()=>clearTimeout(t);},[toast]);
  const [from,to]=periodOf(prefs.year,prefs.quarter);
  const brandOk=useCallback((b:string)=>prefs.brand==='All brands'||!b||b===prefs.brand,[prefs.brand]);
@@ -49,27 +65,35 @@ export default function MarketingDirection(){
  const alerts=useMemo(()=>data?attention({directions,pillars,audiences,links:data.links,content,projects,settings:data.settings,today:new Date(Date.now()+7*36e5).toISOString().slice(0,10),dist,cover}):[],[data,directions,pillars,audiences,content,projects,dist,cover]);
  const saved=(r:DirectionRecord)=>{setData(d=>d&&{...d,records:d.records.some(x=>x.id===r.id)?d.records.map(x=>x.id===r.id?r:x):[...d.records,r]});setToast('Saved');};
  const link=async(recordId:string,type:Link['type'],targetId:string,title:string,remove=false)=>{try{const r=await post<{links:Link[]}>({action:'link',recordId,type,targetId,title,remove});setData(d=>d&&{...d,links:r.links});}catch(e){setToast(e instanceof Error?e.message:'Could not save.');}};
+ const scoped=directions.filter(d=>withinPlan(d.data,from,to));
+ const visible=scoped.filter(d=>matchBrief(d.data));
+ function matchBrief(d:Direction){return !q||[d.name,d.objective,d.description].join(' ').toLowerCase().includes(q.toLowerCase());}
+ const defaults={start:from,end:to,brand:prefs.brand==='All brands'?'':prefs.brand};
+ const years=Array.from(new Set([prefs.year,...Array.from({length:Math.max(0,new Date().getFullYear()-2025)},(_,i)=>2026+i),...[-1,0,1,2].map(n=>new Date().getFullYear()+n),...of<Direction>('direction').flatMap(r=>[r.data.start,r.data.end].filter(Boolean).map(v=>Number(v.slice(0,4))))])).sort((a,b)=>a-b);
  const go=(a:Alert)=>{setTab(a.target.tab as Tab);const r=data?.records.find(x=>x.id===a.target.id);if(r)setOpen({kind:r.kind,record:r});};
  const action=NEW[tab],can=data?.can;
  const match=(s:string)=>!q||s.toLowerCase().includes(q.toLowerCase());
- return <div className="md">
+ return <div className={'md'+(tab==='Dashboard'?' is-annual':'')}>
   <header className="md-head">
-   <div className="md-filters">
-    <select aria-label="Year" value={prefs.year} onChange={e=>setPrefs(p=>({...p,year:Number(e.target.value)}))}>{[-1,0,1,2].map(n=>new Date().getFullYear()+n).map(y=><option key={y}>{y}</option>)}</select>
-    <select aria-label="Quarter" value={prefs.quarter} onChange={e=>setPrefs(p=>({...p,quarter:e.target.value}))}>{QUARTERS.map(x=><option key={x} value={x}>{x==='All'?'Full year':x}</option>)}</select>
+   {tab!=='Dashboard'&&<div className="md-filters">
+    <select aria-label="Year" value={prefs.year} onChange={e=>setPrefs(p=>({...p,year:Number(e.target.value)}))}>{years.map(y=><option key={y}>{y}</option>)}</select>
+    <select aria-label="Quarter"  value={prefs.quarter} onChange={e=>setPrefs(p=>({...p,quarter:e.target.value}))}>{QUARTERS.map(x=><option key={x} value={x}>{x==='All'?'Full year':x}</option>)}</select>
     <select aria-label="Brand" value={prefs.brand} onChange={e=>setPrefs(p=>({...p,brand:e.target.value}))}><option>All brands</option>{data?.meta.brands.map(b=><option key={b}>{b}</option>)}</select>
-   </div>
-   <nav className="md-tabs" aria-label="Marketing Direction">{TABS.map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-   <div className="md-tools">
+   </div>}
+   <nav className="md-tabs" aria-label="Marketing Direction">{TABS.filter(t=>t!=='Dashboard'||annual).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{TAB_LABEL[t]||t}</button>)}</nav>
+   {tab!=='Dashboard'&&<div className="md-tools">
     <label className="md-search"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search…" aria-label="Search"/></label>
-    {action&&can?.edit&&<button type="button" className="md-btn is-primary" onClick={()=>setOpen({kind:action[1]})}><Plus size={16}/>{action[0]}</button>}
-   </div>
+    {action&&can?.edit&&<button type="button" className="md-btn is-primary" onClick={()=>setOpen({kind:action[1],seed:action[1]==='direction'?defaults:undefined})}><Plus size={16}/>{action[0]}</button>}
+   </div>}
   </header>
+  {tab==='Dashboard'&&(homeError?<p className="md-error" role="alert">{homeError} <button type="button" className="md-link" onClick={()=>void loadHome()}>Try again</button></p>:!home?<p className="md-muted">Loading…</p>:annual?<Suspense fallback={<p className="md-muted">Loading…</p>}><Annual home={home} year={prefs.year} items={linkable} onYear={y=>setPrefs(p=>({...p,year:y}))} reload={loadHome}/></Suspense>:<p>The annual plan has not been shared with your account.</p>)}
   {error&&<p className="md-error" role="alert">{error}</p>}
   {!data&&!error&&<p className="md-muted">Loading…</p>}
   {data&&<>
-   {tab==='Overview'&&<Overview directions={directions} pillars={pillars} dist={dist} alerts={alerts} projects={projects} milestones={of<Milestone>('milestone')} from={from} to={to} can={data.can} studioError={studio&&'error' in studio?studio.error:''} onAlert={go} onOpen={r=>setOpen({kind:r.kind,record:r})} onTab={setTab}/>}
-   {tab==='Strategy'&&<Strategy list={directions.filter(d=>match(d.data.name+d.data.objective))} meta={data.meta} can={data.can} existing={of<Direction>('direction').map(d=>d.data.priority)} onOpen={(r,seed)=>setOpen({kind:'direction',record:r,seed})}/>}
+   {tab==='Strategy'&&annual&&<button className="md-btn" onClick={()=>setTab('Dashboard')}>Open the {prefs.year} annual plan</button>}
+   {(tab==='Strategy'||tab==='Overview')&&<AnnualBriefs rows={tab==='Strategy'?visible:visible.filter(r=>r.status==='active')}/> }
+  {tab==='Overview'&&<Overview directions={directions} pillars={pillars} dist={dist} alerts={alerts} projects={projects} milestones={of<Milestone>('milestone')} from={from} to={to} can={data.can} studioError={studio&&'error' in studio?studio.error:''} onAlert={go} onOpen={r=>setOpen({kind:r.kind,record:r})} onTab={setTab}/>}
+   {tab==='Strategy'&&<Strategy list={visible} meta={data.meta} can={data.can} existing={scoped.map(d=>d.data.priority)} onOpen={(r,seed)=>setOpen({kind:'direction',record:r,seed:{...defaults,...seed}})}/>}
    {tab==='Audience'&&<Audiences list={audiences.filter(a=>match(a.data.name+a.data.description))} links={data.links} meta={data.meta} can={data.can} onOpen={(r,seed)=>setOpen({kind:'audience',record:r,seed})}/>}
    {tab==='Content Pillars'&&<Pillars list={pillars} all={of<Pillar>('pillar')} audiences={audiences} dist={dist} cover={cover} content={content} links={data.links} meta={data.meta} can={data.can} from={from} to={to} studioError={studio&&'error' in studio?studio.error:''} onOpen={(r,seed)=>setOpen({kind:'pillar',record:r,seed})} onSaved={saved} onLink={link} onCell={setCell}/>}
    {tab==='Content Ideas'&&<Ideas records={data.records} q={q}/>}
@@ -127,7 +151,7 @@ function Audiences({list,links,meta,can,onOpen}:{list:DirectionRecord<Audience>[
 // ---------- Pillars, distribution, coverage ----------
 function Pillars({list,all,audiences,dist,cover,content,links,meta,can,from,to,studioError,onOpen,onSaved,onLink,onCell}:{list:DirectionRecord<Pillar>[];all:DirectionRecord<Pillar>[];audiences:DirectionRecord<Audience>[];dist:ReturnType<typeof distribution>|null;cover:ReturnType<typeof coverage>|null;content:ContentItem[]|null;links:Link[];meta:Meta;can:Caps;from:string;to:string;studioError:string;onOpen:(r?:DirectionRecord,seed?:Record<string,unknown>)=>void;onSaved:(r:DirectionRecord)=>void;onLink:(recordId:string,type:Link['type'],targetId:string,title:string,remove?:boolean)=>Promise<void>;onCell:(c:{audience:string;pillar:string})=>void}){
  const live=list.filter(p=>p.status!=='archived').sort((a,b)=>a.data.order-b.data.order),names=new Set(all.map(p=>p.data.name));
- const move=async(i:number,dir:number)=>{const a=live[i],b=live[i+dir];if(!a||!b)return;try{const ra=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:a.id,expectedRevision:a.revision,data:{...a.data,order:b.data.order===a.data.order?a.data.order+dir:b.data.order}});const rb=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:b.id,expectedRevision:b.revision,data:{...b.data,order:a.data.order}});onSaved(ra.record);onSaved(rb.record);}catch(e){alert(e instanceof Error?e.message:'Could not reorder.');}};
+ const move=async(i:number,dir:number)=>{const a=live[i],b=live[i+dir];if(!a||!b)return;try{const ra=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:a.id,expectedRevision:a.revision,data:{...a.data,order:b.data.order===a.data.order?a.data.order+dir:b.data.order}});const rb=await post<{record:DirectionRecord}>({action:'save',kind:'pillar',id:b.id,expectedRevision:b.revision,data:{...b.data,order:a.data.order}});onSaved(ra.record);onSaved(rb.record);}catch(e){void tell(e instanceof Error?e.message:'Could not reorder.');}};
  const items=(content||[]).filter(c=>c.date>=from&&c.date<=to);
  const [classify,setClassify]=useState(false);
  return <section className="md-section">
@@ -244,7 +268,7 @@ function Editor({kind,record,seed,payload,content,projects,onLink,onClose,onSave
  const sections=kind==='direction'?['Overview','Communication',...(can.kpi?['Performance']:[]),...(record?['Links','History']:[])]:kind==='audience'||kind==='pillar'?['Overview',...(record?['Links','History']:[])]:['Overview',...(record?['History']:[])];
  useEffect(()=>{if(section==='History'&&record&&!versions)void fetch('/api/marketing-direction?history='+record.id,{cache:'no-store'}).then(r=>r.json() as Promise<{versions?:{revision:number;status:string;reason:string;actor:string;at:string}[]}>).then(j=>setVersions(j.versions||[])).catch(()=>setVersions([]));},[section,record,versions]);
  const T=(k:string,label:string,area=false,ph='')=><label className="md-field"><span>{label}</span>{area?<textarea rows={3} value={String(v[k]??'')} placeholder={ph} disabled={locked||!can.edit} onChange={e=>set(k,e.target.value)}/>:<input value={String(v[k]??'')} placeholder={ph} disabled={locked||!can.edit} onChange={e=>set(k,e.target.value)}/>}</label>;
- const D=(k:string,label:string)=><label className="md-field"><span>{label}</span><input type="date" value={String(v[k]??'')} disabled={locked||!can.edit} onChange={e=>set(k,e.target.value)}/></label>;
+ const D=(k:string,label:string)=><label className="md-field"><span>{label}</span><DateInput type="date" value={String(v[k]??'')} disabled={locked||!can.edit} onChange={e=>set(k,e.target.value)}/></label>;
  const S=(k:string,label:string,opts:[string,string][])=><label className="md-field"><span>{label}</span><select value={String(v[k]??'')} disabled={locked||!can.edit} onChange={e=>set(k,e.target.value)}>{opts.map(([val,l])=><option key={val} value={val}>{l}</option>)}</select></label>;
  const M=(k:string,label:string,opts:[string,string][])=>{const cur=(v[k] as string[])||[];return <div className="md-field"><span>{label}</span><div className="md-chips is-small">{opts.length?opts.map(([val,l])=><button key={val} type="button" aria-pressed={cur.includes(val)} disabled={!can.edit||locked} onClick={()=>set(k,cur.includes(val)?cur.filter(x=>x!==val):[...cur,val])}>{l}</button>):<small className="md-muted">None yet</small>}</div></div>;};
  const brands:[string,string][]=[['','Any brand'],...payload.meta.brands.map(b=>[b,b] as [string,string])];
@@ -256,13 +280,13 @@ function Editor({kind,record,seed,payload,content,projects,onLink,onClose,onSave
    case 'direction':
     if(section==='Communication')return <div className="md-form">{M('audiences','Target audiences',people)}{M('pillars','Content pillars',pillarOpts)}{T('needs','Customer needs',true)}{T('keyMessage','Key message',true)}{T('valueProposition','Value proposition',true)}{T('approach','Communication approach',true)}{T('cta','Primary call to action')}{T('products','Related products, tours or communities',true)}</div>;
     if(section==='Performance')return <KpiEditor kpis={(v.kpis as Kpi[])||[]} onChange={k=>set('kpis',k)} disabled={!can.edit} budget={can.budget?v.budget as number|null:undefined} onBudget={b=>set('budget',b)}/>;
-    return <div className="md-form">{T('name','Direction name')}{T('objective','Business objective',true)}{T('description','Description',true)}<div className="md-pair">{S('brand','Brand',brands)}{T('priority','Strategic priority')}</div><div className="md-pair">{S('parent','Parent direction',[['','None'],...recs('direction').filter(d=>d.id!==record?.id).map(d=>[d.id,(d.data as Direction).name] as [string,string])])}{S('importance','Priority',[['high','High'],['medium','Medium'],['low','Low']])}</div><div className="md-pair">{T('owner','Owner')}{T('team','Responsible team')}</div><div className="md-pair">{D('start','Start date')}{D('end','End date')}</div></div>;
+    return <div className="md-form">{T('name','Direction name')}{T('objective','Business objective',true)}{T('description','Description',true)}<small className="md-muted">Use one line per section. Try “Audience • Families”, “Journey • Discover → Book”, “Colour • Salmon #F9644E” or “Source | https://docs.google.com/…” for a visual brief.</small><div className="md-pair">{S('brand','Brand',brands)}{T('priority','Strategic priority')}</div><div className="md-pair">{S('parent','Parent direction',[['','None'],...recs('direction').filter(d=>d.id!==record?.id).map(d=>[d.id,(d.data as Direction).name] as [string,string])])}{S('importance','Priority',[['high','High'],['medium','Medium'],['low','Low']])}</div><div className="md-pair">{T('owner','Owner')}{T('team','Responsible team')}</div><div className="md-pair">{D('start','Start date')}{D('end','End date')}</div></div>;
    case 'audience':return <div className="md-form">{T('name','Audience name')}<div className="md-pair">{S('category','Category',[['','—'],...payload.meta.audienceCategories.map(c=>[c,c] as [string,string])])}{S('evidence','Based on',[['assumption','Working assumption'],['research','Verified research']])}</div>{T('description','Description',true)}{T('needs','Needs',true)}{T('motivations','Motivations',true)}{T('painPoints','Pain points',true)}{T('criteria','Decision criteria',true)}<div className="md-pair">{T('language','Preferred language')}{T('journey','Typical customer journey')}</div>{T('products','Recommended products and tours',true)}{T('messages','Key messages',true)}{M('pillars','Content pillars',pillarOpts)}{T('ctas','Suggested calls to action')}{T('research','Research references and survey insights',true,'Links or report names. No personal customer data.')}</div>;
    case 'pillar':return <div className="md-form">{T('name','Pillar name')}{T('description','Description',true)}{T('objective','Strategic objective')}<div className="md-pair">{S('brand','Brand',brands)}<label className="md-field"><span>Target share (%)</span><input type="number" min={0} max={100} value={v.target===null||v.target===undefined?'':String(v.target)} disabled={!can.edit} onChange={e=>set('target',e.target.value===''?null:Number(e.target.value))}/></label></div>{T('keyMessage','Key message')}{M('audiences','Target audiences',people)}<div className="md-pair">{T('formats','Recommended formats')}{T('platforms','Suggested platforms')}</div><div className="md-pair">{T('responsible','Responsible person')}{T('period','Applicable period')}</div><div className="md-field"><span>Colour</span><div className="md-swatches">{payload.meta.colors.map(c=><button key={c} type="button" aria-label={c} aria-pressed={v.color===c} style={{background:c}} disabled={!can.edit} onClick={()=>set('color',c)}/>)}</div></div></div>;
    case 'milestone':return <div className="md-form">{T('title','Title')}<div className="md-pair">{S('type','Type',payload.meta.milestoneTypes.map(t=>[t,t] as [string,string]))}{S('direction','Direction',[['','None'],...recs('direction').map(d=>[d.id,(d.data as Direction).name] as [string,string])])}</div><div className="md-pair">{D('start','Start')}{D('end','End')}</div>{S('project','Linked campaign or project',[['','None'],...(projects||[]).map(p=>[p.id,p.title] as [string,string])])}{T('note','Notes',true)}</div>;
    case 'review':{const ans=(v.answers||{}) as Record<string,string>,acts=(v.actions||[]) as Review['actions'];return <div className="md-form">{locked&&<p className="md-note"><Info size={15}/>Completed reviews are fixed so later data changes never rewrite them.</p>}<div className="md-pair">{T('title','Title',false,'Marketing review — January 2027')}{T('period','Period',false,'2027-01')}</div>{S('cadence','Cadence',[['monthly','Monthly'],['quarterly','Quarterly']])}
     {payload.meta.questions.map(([k,label])=><label key={k} className="md-field"><span>{label}</span><textarea rows={2} value={ans[k]||''} disabled={locked||!can.edit} onChange={e=>set('answers',{...ans,[k]:e.target.value})}/></label>)}
-    <div className="md-field"><span>Follow-up actions</span>{acts.map((a,i)=><div key={i} className="md-action-row"><input type="checkbox" checked={a.done} disabled={!can.edit} aria-label="Done" onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,done:e.target.checked}:x))}/><input value={a.text} placeholder="Action" disabled={locked||!can.edit} onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/><input value={a.owner} placeholder="Owner" disabled={locked||!can.edit} onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,owner:e.target.value}:x))}/><input type="date" value={a.due} disabled={locked||!can.edit} onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,due:e.target.value}:x))}/>{!locked&&can.edit&&<button type="button" aria-label="Remove action" onClick={()=>set('actions',acts.filter((_,j)=>j!==i))}><X size={14}/></button>}</div>)}{!locked&&can.edit&&<button type="button" className="md-link" onClick={()=>set('actions',[...acts,{text:'',owner:'',due:'',done:false}])}>+ Add action</button>}</div>
+    <div className="md-field"><span>Follow-up actions</span>{acts.map((a,i)=><div key={i} className="md-action-row"><input type="checkbox" checked={a.done} disabled={!can.edit} aria-label="Done" onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,done:e.target.checked}:x))}/><input value={a.text} placeholder="Action" disabled={locked||!can.edit} onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/><input value={a.owner} placeholder="Owner" disabled={locked||!can.edit} onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,owner:e.target.value}:x))}/><DateInput type="date" value={a.due} disabled={locked||!can.edit} onChange={e=>set('actions',acts.map((x,j)=>j===i?{...x,due:e.target.value}:x))}/>{!locked&&can.edit&&<button type="button" aria-label="Remove action" onClick={()=>set('actions',acts.filter((_,j)=>j!==i))}><X size={14}/></button>}</div>)}{!locked&&can.edit&&<button type="button" className="md-link" onClick={()=>set('actions',[...acts,{text:'',owner:'',due:'',done:false}])}>+ Add action</button>}</div>
     {String(v.snapshot||'')&&<details className="md-snapshot"><summary>Performance snapshot at completion</summary><pre>{String(v.snapshot)}</pre></details>}</div>;}
    case 'decision':return <div className="md-form">{T('decision','Decision',true)}{T('reason','Reason',true)}{S('direction','Related direction',[['','None'],...recs('direction').map(d=>[d.id,(d.data as Direction).name] as [string,string])])}{T('evidence','Supporting evidence',true)}<div className="md-pair">{T('owner','Owner')}{D('date','Date')}</div><div className="md-pair">{T('effective','Effective period')}{T('actions','Connected actions')}</div>{T('outcome','Outcome',true)}</div>;
    default:return null;
@@ -281,7 +305,7 @@ function Editor({kind,record,seed,payload,content,projects,onLink,onClose,onSave
    <div className="md-actions">
     {transitions.map(s=><button key={s} type="button" className="md-btn" disabled={busy} onClick={()=>void save(s)}>{s==='review'?'Send to review':s==='approved'?'Approve':s==='active'?'Activate':s==='archived'?'Archive':'Back to draft'}</button>)}
     {kind!=='direction'&&record&&record.status!=='archived'&&kind!=='review'&&<button type="button" className="md-btn" disabled={busy} onClick={()=>void save('archived')}>Archive</button>}
-    {kind==='review'&&record&&<button type="button" className="md-btn" disabled={busy} onClick={()=>{if(confirm('Complete this review? It becomes a fixed record with today’s KPI snapshot.'))void save(undefined,{completed:true,snapshot:snapshot()});}}>Complete review</button>}
+    {kind==='review'&&record&&<button type="button" className="md-btn" disabled={busy} onClick={async()=>{if(await askConfirm('Complete this review? It becomes a fixed record with today’s KPI snapshot.','Complete review'))void save(undefined,{completed:true,snapshot:snapshot()});}}>Complete review</button>}
     <button type="button" className="md-btn is-primary" disabled={busy} onClick={()=>void save(approvedEdit&&!can.approve?'review':undefined)}>{busy?'Saving…':approvedEdit&&!can.approve?'Save and send to review':'Save'}</button>
    </div></footer>}
  </RecordPopup>;

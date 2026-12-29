@@ -36,16 +36,29 @@ same(M.chain(lines,'a@x.t'),['b@x.t','c@x.t']);
 const draft=(role,changes={},more={})=>({enabled:true,role,permissions:{...P.ROLE_PERMISSIONS[role],...changes},projectIds:null,...more});
 const admin={email:'admin@example.test',role:'admin',permissions:P.ROLE_PERMISSIONS.admin};
 const delegate={email:'hr@example.test',role:'custom',permissions:{...none,overview:'read','settings.roles':'edit','marketing.team':'edit','people.directory':'edit'}};
-assert.match(M.accessRefusal(admin,OWNER,{email:OWNER},draft('custom')),/Owner role cannot be changed/);
+assert.match(M.accessRefusal(admin,OWNER,{email:OWNER},draft('custom')),/main Admin account cannot be changed/);
 assert.match(M.accessRefusal(admin,OWNER,{email:admin.email,role:'admin'},draft('custom')),/your own access/,'no self-lockout and no self-escalation');
 assert.match(M.accessRefusal(admin,OWNER,{email:admin.email,role:'admin'},null),/your own access/,'cannot remove your own sign-in');
 assert.equal(M.accessRefusal(admin,OWNER,{email:'x@example.test'},draft('admin')),'');
-assert.match(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('admin')),/Only the Owner or an Admin can grant Admin/);
+assert.match(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('admin')),/Only an Admin can grant Admin/);
 assert.match(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('custom',{'settings.roles':'read'})),/access management/);
 assert.match(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('custom',{'finance.budgets':'read'})),/more than your own access: Budgets/);
 assert.match(M.accessRefusal(delegate,OWNER,{email:'boss@example.test',role:'admin'},draft('custom')),/change an Admin/);
 assert.equal(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},draft('custom',{'marketing.team':'read'})),'','granting within your own access is allowed');
 assert.equal(M.accessRefusal(delegate,OWNER,{email:'x@example.test'},{...draft('custom'),enabled:false}),'','removing someone else is allowed');
+// A head role name carries authority of its own: only an Admin assigns it. Someone already a head keeps the name while their pages change.
+{const all={...delegate,permissions:{...P.ROLE_PERMISSIONS.admin,'settings.roles':'edit'}},plain=role=>({enabled:true,role,permissions:{...none,overview:'read'},projectIds:null});
+ for(const role of ['marketing_head','sales_head','project_head']){
+  assert.equal(M.isHeadRole(role),true);
+  assert.match(M.accessRefusal(all,OWNER,{email:'x@example.test'},plain(role)),/Only an Admin can assign a head role/,'new person as '+role);
+  assert.match(M.accessRefusal(all,OWNER,{email:'x@example.test',role:'custom'},plain(role)),/assign a head role/,'staff promoted to '+role);
+  assert.equal(M.accessRefusal(all,OWNER,{email:'x@example.test',role},plain(role)),'','an existing '+role+' keeps the name while pages are edited');
+  assert.equal(M.accessRefusal(admin,OWNER,{email:'x@example.test',role:'custom'},draft(role)),'','an Admin assigns '+role);
+ }
+ assert.match(M.accessRefusal(all,OWNER,{email:'x@example.test',role:'sales_head'},plain('marketing_head')),/assign a head role/,'one head role cannot be swapped for another');
+ for(const role of ['marketing_internal','sales_staff','project_staff','custom'])assert.equal(M.accessRefusal(all,OWNER,{email:'x@example.test',role:'sales_head'},plain(role)),'','an access manager still assigns '+role);
+ same(P.ROLE_PRESETS.filter(M.isHeadRole),['marketing_head','sales_head','project_head']);
+ assert.ok(/can\.admin\|\|\(role!=='admin'&&\(!isHeadRole\(role\)\|\|role===start\.role\)\)/.test(fs.readFileSync('app/people/person-dialog.tsx','utf8')),'the role list hides head roles from a non-Admin manager');}
 
 // --- Before and after, and what a scope really gives.
 const before=M.draftOf(access('marketing_internal')),after={...before,permissions:{...before.permissions,'marketing.reports':'read','marketing.assets':'none'}};
@@ -95,7 +108,7 @@ const people=[
  person('Gone','gone@example.test',{department:'Sales',status:'Inactive'}),
 ];
 same(people.map(p=>M.accessLevel(p.access)),['owner','role','projects','none']);
-assert.equal(M.accessSummary(people[0].access),'Full ownership');assert.match(M.accessSummary(people[2].access),/1 project editing/);assert.equal(M.accessSummary(undefined),'No access');
+assert.equal(M.accessSummary(people[0].access),'Every page');assert.match(M.accessSummary(people[2].access),/1 project editing/);assert.equal(M.accessSummary(undefined),'No access');
 same(M.filterPeople(people,{...M.noFilters,q:'head'}).map(p=>p.name),['Prem'],'search reaches position');
 same(M.filterPeople(people,{...M.noFilters,q:'ED@EXAMPLE'}).map(p=>p.name),['Editor'],'search reaches email');
 same(M.filterPeople(people,{...M.noFilters,department:'Unassigned'}).map(p=>p.name),['Editor']);

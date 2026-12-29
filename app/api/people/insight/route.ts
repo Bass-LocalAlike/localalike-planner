@@ -16,7 +16,8 @@ export async function GET(request:Request){try{
  const caps=await peopleCaps(user.email),url=new URL(request.url),view=url.searchParams.get('view'),email=emailOf(url.searchParams.get('email'));
  if(view==='identities'){
   // Name and photo only, for showing the same person the same way everywhere.
-  const internal=Object.values(caps.permissions).some(level=>level!=='none'),profiles=[...(await allProfiles()).values()];
+  // Accounts limited to selected projects never get the staff list (the rule in /api/work/assign-options): they get themselves.
+  const internal=await getProjectScope(caps.email)===null&&Object.values(caps.permissions).some(level=>level!=='none'),profiles=[...(await allProfiles()).values()];
   return NextResponse.json({people:profiles.filter(profile=>internal||profile.email===caps.email).map(profile=>({id:profile.id,email:profile.email,name:profile.displayName,nickname:profile.nickname,photo:profile.photo}))},{headers});
  }
  if(view==='history'){

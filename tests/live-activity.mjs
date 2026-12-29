@@ -20,7 +20,7 @@ assert.equal(task('S').assignment.events.length,events,'pulses must not fill per
 const context={control:task('C').assignment,allTasks:queue(table)};assert.equal(officeStatus([task('S')],true,false,time,context).kind,'thinking');assert.equal(officeStatus([task('S')],true,false,time,{...context,sourceAvailable:false}).kind,'unknown');
 time+=ACTIVITY_TTL_MS+1;assert.equal(activeSession(task('S').assignment,time),undefined);assert.equal(officeStatus([task('S')],true,false,time,context).kind,'unknown');await assert.rejects(()=>send('S','activity_heartbeat',{sessionId:live.id}),/expired/);
 await send('S','activity_end',{sessionId:live.id});assert.ok(decode(task('S').raw),'ending an expired lease must retain a valid assignment');
-await assert.rejects(()=>send('C','meeting_open',{participants:['social'],text:'Actual agenda'}),/Marketing Lead/);
+await assert.rejects(()=>send('C','meeting_open',{participants:['social'],text:'Actual agenda'}),/Only an Admin/);
 await send('C','meeting_open',{participants:['social'],text:'Review the actual draft'},owner);const meeting=task('C').assignment.meeting;assert.ok(openMeeting(task('C').assignment,time));
 await assert.rejects(()=>send('R','activity_start',{phase:'meeting',meetingTaskId:'C',meetingId:meeting.id}),/no open invitation/);
 await send('S','activity_start',{phase:'meeting',meetingTaskId:'C',meetingId:meeting.id});assert.equal(officeStatus([task('S')],true,false,time,{control:task('C').assignment,allTasks:queue(table)}).kind,'meeting');
