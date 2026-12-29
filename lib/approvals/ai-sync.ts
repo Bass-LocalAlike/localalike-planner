@@ -8,7 +8,7 @@ import { decode, type Assignment, type ProfileId } from '../workforce/model';
 import type { Approval } from './model';
 import { addEvent, approvalsFor, insertApproval, updateApproval } from './store';
 
-const AGENT_NAMES: Record<string, string> = { coordinator: 'Ari', social: 'Milo', quality: 'Clara', research: 'Atlas', ads: 'Max', join_tour: 'Luna', marketing_project: 'Nova', fund_outreach: 'Theo', proposal_fund: 'Sage', video: 'Video archive' };
+const AGENT_NAMES: Record<string, string> = { pipeline:'Leo',costing:'Finn',reconciliation:'Felix',creative:'Pixel',product_design:'Terra',tour_ops:'Kai',web_growth:'Webby',partner_crm:'Ivy',knowledge:'Echo',coordinator: 'Ari', social: 'Milo', quality: 'Clara', research: 'Atlas', ads: 'Max', join_tour: 'Luna', marketing_project: 'Nova', fund_outreach: 'Theo', proposal_fund: 'Sage', video: 'Video archive' };
 export const agentName = (profile: string) => AGENT_NAMES[profile] || 'AI agent';
 const lower = (s: string | null | undefined) => String(s || '').trim().toLowerCase();
 

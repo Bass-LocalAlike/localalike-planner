@@ -3,7 +3,7 @@ import {answerNext,questionRecords} from './questions';
 import {ACTIVITY_TTL_MS,MEETING_TTL_MS,activeSession,controlStamp,openMeeting,finishSession,type ActivityPhase} from './activity';
 import {agentEnabled,controlTask,isOwner} from './controls';
 import {directoryContacts,requestContact,COORDINATOR_SENDER} from './email';
-import {advance,decode,encode,PROFILES,text,safeUrl,type Assignment,type ProfileId} from './model';
+import {advance,decode,encode,isSpecialist,PROFILES,text,safeUrl,type Assignment,type ProfileId} from './model';
 import {isAccountable,ASSIGNEE_ACTIONS,ASSIGNEE_REFUSAL} from './accountable';
 import {validDate,value,type Dataset,type Table} from '../studio/model';
 export class WorkforceConflict extends Error {readonly status=409;}
@@ -38,6 +38,7 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
    writeId=undefined;
   }
  }else if(body.action==='assign'){
+  if(body.profile&&isSpecialist(body.profile)&&!agentEnabled(body.profile,controlTask(queue(table))?.assignment))throw Error('Complete supervision and enable this specialist before assigning work.');
   if(!PROFILES.some(p=>p.id===body.profile))throw Error('Select an AI profile.');
   if(!['Planner','Project'].includes(body.parentSource||'')||!body.parentId||!await canReadParent(body.parentSource!,body.parentId))throw Error('Select an accessible saved content or project record.');
   const directory=await call({action:'v3.readRecords',sheet:'Team Directory',limit:500,includeSchema:true}) as {headers?:string[];schema?:{headers:string[]};rows:Array<{values:string[]}>;total?:number};
@@ -113,6 +114,10 @@ export async function saveAssignment(call:Call,body:Command,actor:string,canRead
   }else if(body.action==='setAgent'){
    if(!admin)throw Error('Only an Admin can switch agents on or off.');
    if(control?.id!==body.id||!PROFILES.some(p=>p.id===body.profile)||typeof body.enabled!=='boolean')throw Error('Refresh the team control record.');
+   if(body.enabled&&body.profile&&isSpecialist(body.profile)){
+    const config=current.supervision?.[body.profile];
+    if(config?.status!=='active'||!config.backup||config.backup===config.owner||!config.escalateTo)throw Error('Set active supervision with distinct owner, backup and escalation routing first.');
+   }
    if(body.enabled&&!current.supervision?.[body.profile!]?.owner)throw Error('Choose a primary human owner before enabling new agent responsibilities.');
    next={...current,agentControls:{...current.agentControls,[body.profile!]:body.enabled},events:[...current.events,{at,actor,action:'setAgent',text:body.profile+' turned '+(body.enabled?'on':'off')+'. Scope and final approval boundaries remain unchanged.'}]};
   }else next=advance(current,body.action,body,actor,at);if(body.action==='submit'&&next.deliverable){next.deliverable.producer=policy.agentPrincipal?'agent':'human';next.reviewCheckpoint={at:body.answerAt?new Date(body.answerAt).toISOString():new Date(Date.parse(at)+86400000).toISOString(),proposedBy:actor,kind:'proposed',reason:body.answerReason||'Proposed next-day review checkpoint; human agreement is not recorded.'};}if(!body.action.startsWith('activity_'))Object.assign(next.events[next.events.length-1],{requestId:body.requestId,requestHash});changes={Remarks:encode(next,row.workforceRevision?Number.MAX_SAFE_INTEGER:48000)};expectedValues={Remarks:raw};

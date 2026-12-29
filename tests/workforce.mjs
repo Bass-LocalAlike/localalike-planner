@@ -16,6 +16,8 @@ async function call(body){
 }
 const actor='test@example.invalid';
 const initial={action:'assign',requestId:'test-assign-001',profile:'social',title:'TEST ONLY: prepare a community travel caption',brief:'Return finished copy and a CTA. No posting.',parentSource:'Project',parentId:'TEST-P1',assignee:'Existing member',startDate:'2026-12-01',deadline:'2026-12-10',nextTaskAction:'Prepare a reviewable draft'};
+await assert.rejects(()=>saveAssignment(call,{...initial,profile:'pipeline'},actor,async()=>true),/Complete supervision/);
+assert.equal(writes,0,'disabled specialist cannot receive a new assignment');
 await assert.rejects(()=>saveAssignment(call,initial,actor,async()=>false),/accessible/);assert.equal(writes,0);
 await assert.rejects(()=>saveAssignment(call,{...initial,assignee:'Invented AI account'},actor,async()=>true),/existing/);assert.equal(writes,0);
 await assert.rejects(()=>saveAssignment(call,{...initial,deadline:'2026-02-31'},actor,async()=>true),/deadline/);
@@ -106,6 +108,7 @@ assert.equal(agentEnabled('social',control),true);
 assert.equal(agentEnabled('ads',control),false);
 const toggle={action:'setAgent',id:'TEST-CONTROL',profile:'social',enabled:false,requestId:'test-toggle-off-001',expectedRemarks:encode(control)};
 await assert.rejects(()=>saveAssignment(call,toggle,actor,async()=>true),/Only an Admin/);
+await assert.rejects(()=>saveAssignment(call,{...toggle,enabled:true,profile:'costing'},'bass@localalike.com',async()=>true),/active supervision/);
 await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);
 const countBeforeReplay=writes;await saveAssignment(call,toggle,'bass@localalike.com',async()=>true);assert.equal(writes,countBeforeReplay);
 assert.equal(agentEnabled('social',controlTask(queue(table)).assignment),false);

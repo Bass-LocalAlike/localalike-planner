@@ -2,7 +2,7 @@ import {historical,oldTest} from '../../lib/workforce/work-status';
 import type {ProfileId} from '@/lib/workforce/model';
 import {isRoutineTask} from '../../lib/workforce/review';
 export type Point={x:number;y:number};
-export const DESKS:Record<Exclude<ProfileId,'video'>,Point>={coordinator:{x:17,y:25},social:{x:14,y:49},quality:{x:37,y:20},research:{x:60,y:20},ads:{x:80,y:26},join_tour:{x:87,y:44},marketing_project:{x:87,y:64},fund_outreach:{x:48,y:81},proposal_fund:{x:72,y:80}};
+export const DESKS:Record<Exclude<ProfileId,'video'|import('../../lib/workforce/model').SpecialistId>,Point>={coordinator:{x:17,y:25},social:{x:14,y:49},quality:{x:37,y:20},research:{x:60,y:20},ads:{x:80,y:26},join_tour:{x:87,y:44},marketing_project:{x:87,y:64},fund_outreach:{x:48,y:81},proposal_fund:{x:72,y:80}};
 /** Route around the meeting table instead of walking through its centre. Coordinates are room percentages. */
 export function officeRoute(start:Point,end:Point):Point[]{
  const safe={x:Math.max(5,Math.min(95,end.x)),y:Math.max(12,Math.min(94,end.y))};

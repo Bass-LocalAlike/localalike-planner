@@ -6,5 +6,5 @@ assert.equal(agentActivity(true,[task('approved'),task('review')]),'approval','f
 assert.equal(agentActivity(true,[task('review')],true),'working','real pending save takes precedence');
 assert.equal(agentActivity(false,[task('review')]),'sleeping','disabled character rests without changing its retained records');
 assert.equal(agentActivity(undefined,[]),'idle','unknown availability does not invent a process');
-assert.equal(new Set(Object.values(AGENT_IDENTITIES).map(a=>a.name)).size,10);
+assert.equal(new Set(Object.values(AGENT_IDENTITIES).map(a=>a.name)).size,19,"18 current identities and one retained archive");
 console.log('PASS character activity: no false live execution, concurrent reviews retained, real save priority and disabled rest.');
