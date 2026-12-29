@@ -26,10 +26,31 @@ export const activityChips = (ctx: RenderContext, term: string) => {
 const COMMUNITIES: RegExp[] = [/บ้านเดื่อ|ban duea|banduea/i, /คลองบางหลวง|khlong bang luang/i, /อัมพวา|amphawa/i, /ขุนน่าน|khun nan/i, /แม่แมะ|mae mae/i, /ขุนช่างเคี่ยน|khun chang kian/i, /แม่กลางหลวง|mae klang luang/i, /แม่สาน้อย|mae? sa noi/i, /ป่งห้วยลาน|huay lan/i, /จะบูสี|จ่าบูสี|ja bu si/i, /หล่อโย|hloyo/i, /กุฎีจีน|กุดีจีน|kudee?jeen/i, /เยาวราช|yaowarat/i, /คลองเตย|khlong toei|klong toey/i, /ดอยตุง|doi tung/i, /จุฬาภรณ์พัฒนา\s*12|chulabhorn phatthana\s*12/i, /จุฬาภรณ์พัฒนา\s*9|chulabhorn phatthana\s*9/i];
 const said = (post: Post) => [post.title, post.excerpt, ...post.sections.flat().map((b) => (b.type === "text" || b.type === "heading" ? b.text : ""))].join(" ");
 const names = (text:string) => COMMUNITIES.filter(c=>c.test(text));
+// Keep the two languages in the same editorial sequence. These links require
+// both stories to be public. New stories use destination and theme matches.
+const readingPairs = [
+  ["4placetovisitnorththailand","hloyo-community-story","ban-pha-mi-community-story"],
+  ["post","2ejn4epy3jb36t32tt6wf7lgt8d4te","tha-li-community-story","ban-duea-community-story"],
+  ["koh-klang-krabi-community-story","ban-laem-community-story","laem-sak-krabi-kayaking-batik"],
+  ["blog-post-title-one-mw4l2","ban-tham-suea-community-story","blog-post-title-two-hlcp2"],
+  ["blog-post-title-three-gjz6p","blog-post-title-two-hlcp2","blog-post-title-one-mw4l2"],
+  ["khlong-toei-bangkok-community-walk","koh-klang-krabi-community-story","hloyo-community-story"],
+];
 export function storyAffinity(post:Post, other:Post) {
+  if (readingPairs.some(group => group.includes(post.slug) && group.includes(other.slug))) return 20;
+  if (readingPairs.some(g => g.includes(post.slug)) && readingPairs.some(g => g.includes(other.slug))) return 0;
   const shared = journalCategories(post).filter(c=>journalCategories(other).includes(c));
   const places = names(said(post)).filter(c=>c.test(said(other)));
-  return 10 * places.length + shared.length;
+  // Rank shared places and specific travel interests above broad editorial labels.
+  const themes = [/อาข่า|\bakha\b/i, /ป่าชายเลน|mangrove/i, /เชียงราย|chiang rai/i,
+    /เชียงใหม่|chiang mai/i, /งานฝีมือ|craft workshop|งานปัก|embroidery|batik|บาติก/i,
+    /ท่องเที่ยวเพื่อฟื้นฟู|regenerative tourism/i, /เกาะกลาง|koh klang/i, /หล่อโย|hloyo/i,
+    /ผาหมี|pha m(?:i|hee)\b/i, /ทำอาหาร|cooking/i, /ประมง|fishing village/i];
+  const a = said(post), b = said(other);
+  const matches = themes.filter(re => re.test(a) && re.test(b)).length;
+  const value = shared.reduce((score,key)=>score + (["guides","people","tips","sustainability"].includes(key) ? 1 : 3), 0);
+  // A single generic tag should never populate the related stories rail.
+  return 10 * places.length + 5 * matches + ((shared.length >= 2 || shared.includes("culture")) && value >= 3 ? value : 0);
 }
 export function matchingTrips(ctx:RenderContext, text:string) {
   const places = names(text);

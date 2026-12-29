@@ -1,5 +1,47 @@
 // Reviewed legacy photo captions, keyed by source so reordering preserves identity.
 const archive: Record<string, string[]> = {
+  "https://office.localalike.com/api/website/photo?id=3febdbfae26224d59fb9ceb0215e79b8b61875505f5463e81bd69c8e661c2569": [
+    "The valley below Phu Chom Lao",
+    "A bend in the river reflects the sky below the hazy hills of Tha Li, Loei.",
+    "มองจากภูชมลาว",
+    "สายน้ำคดโค้งสะท้อนแสงใต้แนวเขาสลับชั้นในอำเภอท่าลี่ จังหวัดเลย"
+  ],
+  "https://office.localalike.com/api/website/photo?id=d54e194e5e0a4265eda8500cc8964cbde95d9d0663605f64d61dbf664bed50fc": [
+    "Along the lane in Khlong Toei",
+    "A guide in red walks ahead of visitors on a narrow lane in Khlong Toei, Bangkok.",
+    "เดินตามเจ้าบ้านในคลองเตย",
+    "เจ้าบ้านสวมเสื้อสีแดงเดินนำกลุ่มผู้มาเยือนในซอยแคบ ๆ ที่คลองเตย กรุงเทพฯ"
+  ],
+  "https://office.localalike.com/api/website/photo?id=a2d4c3c0a4b7ac8d745e532f7a3d068521d213a6cdb011f0432d8beb03c5a765": [
+    "A pause on Koh Klang",
+    "Two bicycles stand beside an open garden gate on Koh Klang in Krabi.",
+    "พักระหว่างทางบนเกาะกลาง",
+    "จักรยานสองคันจอดริมทางข้างประตูสวนที่เปิดอยู่บนเกาะกลาง กระบี่"
+  ],
+  "https://office.localalike.com/api/website/photo?id=e6297c675e5dd350fa90396e6f03dc1022f9c2294877ddc372986339cb9c33f2": [
+    "The view from Pha Mi",
+    "A wooden lookout beneath a Thai sign for Pha Mi overlooks the hills of Chiang Rai.",
+    "วิวจากผาหมี",
+    "ป้ายที่นี่ผาหมีเหนือจุดชมวิวไม้ มองเห็นแนวเขาในเชียงราย"
+  ],
+  "https://office.localalike.com/api/website/photo?id=8297c32b4121985fce83c624c801ecaf8351c03f37a0f80311e5b9b6ffbee714": [
+    "Morning coffee aboard",
+    "A man pours from a metal kettle into glasses aboard a blue wooden boat at Ban Laem, Tha Sala.",
+    "มื้อเช้าบนเรือ",
+    "ผู้ชายกำลังรินน้ำจากกาโลหะใส่แก้วบนเรือไม้สีฟ้าที่บ้านแหลม ท่าศาลา"
+  ],
+  "https://office.localalike.com/api/website/photo?id=3bf9ca54fc40e559005efb8896d7b0d8b942cd8929e4e0d7f0bb210b4245592c": [
+    "Outdoors in Ban Tham Suea",
+    "A group walks under trees in a Local Alike anniversary photograph about green tourism at Ban Tham Suea.",
+    "วันเรียนรู้ที่บ้านถ้ำเสือ",
+    "ภาพชุดครบรอบของ Local Alike ผู้ร่วมกิจกรรมเดินใต้ร่มไม้ที่บ้านถ้ำเสือ พร้อมข้อความเรื่องการท่องเที่ยวสีเขียว"
+  ],
+  "https://office.localalike.com/api/website/photo?id=f88a6ac82c07b18509511077e5fb1a96171d79796ded6407c5d5dd1b398a5f39": [
+    "On the hillside in Hloyo",
+    "Two women in embroidered clothing stand at a wooden railing overlooking hillside homes in Hloyo.",
+    "บ้านหล่อโยบนไหล่เขา",
+    "ผู้หญิงสองคนในชุดปักลายยืนข้างราวไม้ มีบ้านเรือนบนเนินเขาที่หล่อโยอยู่ด้านหลัง"
+  ],
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/1766485737364-WZP1MVB8PLJR15JW8NTJ/43.png": [
     "Blossoms above the village",
     "Pink blossoms rise above timber houses on a sunlit hillside.",
@@ -162,5 +204,8 @@ export function journalPhoto(src:string, thai:boolean, alt:string, heading:strin
   const clean = /\.(png|webp|jpe?g|gif|avif)$/i.test(alt.trim()) ? "" : alt.trim();
   const title = row?.[thai ? 2 : 0] || heading;
   const description = clean || row?.[thai ? 3 : 1] || context;
-  return {title,description,alt:clean || row?.[thai ? 3 : 1] || heading};
+  // The bilingual Journal template opens each summary with a verified visual caption.
+  const lead = src.startsWith("https://office.localalike.com/api/website/photo?id=")
+    ? context.split(thai ? / ชวน| ลอง| เผื่อ/ : /[.!?]\s/)[0].trim() : "";
+  return {title,description,alt:clean || row?.[thai ? 3 : 1] || lead || heading};
 }
