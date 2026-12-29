@@ -1130,7 +1130,28 @@ ${posts.length ? `<div id="list" class="trip-grid${logos ? " logo-grid" : ""}">$
     }),
   };
 }
+// Imported stories predate paired article fields. Their display translations
+// are applied to text nodes after layout, too late for JSON-LD and meta tags.
+const journalSummaries: Record<string,[string,string]> = {
+  "4placetovisitnorththailand":["Explore Khun Nan, Ban Mae Mae, Khun Chang Kian and Mae Klang Luang through four community visits in northern Thailand.","ชวนเที่ยวขุนน่าน บ้านแม่แมะ ขุนช่างเคี่ยน และแม่กลางหลวง เลือกมุมพักใจสำหรับวันหยุดยาวในภาคเหนือ"],
+  "post":["Look back at paddleboarding on the Mekong, fig workshops and the community craft market at Hod Ban Duea in Nong Khai.","ย้อนดูบรรยากาศพายบอร์ดริมโขง เวิร์กช็อปมะเดื่อ และตลาดงานคราฟต์ในงานฮอดบ้านเดื่อ จังหวัดหนองคาย"],
+  "2ejn4epy3jb36t32tt6wf7lgt8d4te":["Meet the communities behind Hod Isan and discover how local food, traditions and festivals bring travellers to northeastern Thailand.","รู้จักชุมชนที่ร่วมสร้างงานฮอดอีสาน ผ่านอาหารพื้นถิ่น ประเพณี และเทศกาลที่ชวนให้เดินทางไปเยือนภาคอีสาน"],
+  "blog-post-title-one-mw4l2":["Explore how regenerative tourism builds on ecotourism and how travellers can contribute to the places they visit.","รู้จักแนวคิดการท่องเที่ยวเชิงฟื้นฟูที่ต่อยอดจากการท่องเที่ยวเชิงนิเวศ และบทบาทของคนเดินทางในการดูแลพื้นที่ที่ไปเยือน"],
+  "blog-post-title-two-hlcp2":["Read Local Alike’s sustainability policy and its commitments to communities, the environment and responsible travel.","อ่านนโยบายความยั่งยืนของ Local Alike และแนวทางดูแลชุมชน สิ่งแวดล้อม และการเดินทางอย่างรับผิดชอบ"],
+  "blog-post-title-three-gjz6p":["Local Alike reflects on a community award, the partnerships behind it and what comes next for community-based tourism.","เบื้องหลังรางวัลเพื่อชุมชนของ Local Alike ความร่วมมือจากหลายภาคส่วน และก้าวต่อไปของการท่องเที่ยวโดยชุมชน"]
+};
 function postDetail(ctx: RenderContext, post: Post): Rendered {
+  const summary = !post.thaiCopy && (ctx.lang==="en" || ctx.lang==="th") && journalSummaries[post.slug];
+  if (summary) {
+    let last = 1;
+    post = {...post, excerpt:summary[ctx.thai?1:0], sections:post.sections.map(group=>group.map(block=>{
+      if(block.type!=="heading") return block;
+      last=Math.min(last+1,block.level);
+      return {...block,level:last as 2|3|4};
+    }))};
+  }
+  const headline = summary ? localize(esc(post.title),ctx.lang || "en",ctx.site.settings)
+    .replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"') : post.title;
   // The link works both ways: an attraction that features this article is shown under it.
   const placesIn = ctx.site.attractions.filter((a) => a.posts?.includes(post.slug)).slice(0, 4);
   const topic = topicOf(post);
@@ -1202,7 +1223,7 @@ function postDetail(ctx: RenderContext, post: Post): Rendered {
       title: post.title,
       ...(post.thaiCopy ? {languages: ["en", "th"] as LanguageCode[]} : {}),
       ...(feature || post.thaiCopy ? {article:true,
-        schema:[{"@context":"https://schema.org","@type":"BlogPosting",headline:post.title,
+        schema:[{"@context":"https://schema.org","@type":"BlogPosting",headline,
           description:intro,inLanguage:ctx.lang || "en",
           mainEntityOfPage:pageUrl(ctx,"/update/"+post.slug,ctx.lang),
           author:{"@type":"Organization",name:"Local Alike"},
