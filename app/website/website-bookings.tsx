@@ -50,7 +50,9 @@ function Travellers({ order }: { order: string }) {
   </section>;
 }
 
-/** Who sold it, the company and what the customer was told, for a booking Sales recorded. */
+const travelDay = (iso: string) => iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : "-";
+const inBaht = (satang: number) => `${(satang / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 })} THB`;
+/** Who sold it, the company, and each trip with its price and discount, for a booking Sales recorded. */
 function SaleFacts({ order }: { order: string }) {
   const [sale, setSale] = useState<StaffSale | null>(null);
   useEffect(() => {
@@ -60,7 +62,16 @@ function SaleFacts({ order }: { order: string }) {
     return () => controller.abort();
   }, [order]);
   if (!sale) return null;
-  return <section className="wm-travellers"><h3>Sold by Sales</h3><dl className="wm-facts"><div><dt>Seller</dt><dd>{sale.sellerName || sale.seller}</dd></div>{sale.company && <div><dt>Company</dt><dd>{sale.company}</dd></div>}{sale.details && <div className="wide"><dt>Trip details on the link</dt><dd className="wm-lines">{sale.details}</dd></div>}</dl></section>;
+  return <section className="wm-travellers"><h3>Sold by Sales</h3><dl className="wm-facts"><div><dt>Seller</dt><dd>{sale.sellerName || sale.seller}</dd></div>{sale.company && <div><dt>Company</dt><dd>{sale.company}</dd></div>}</dl>
+    {sale.trips.map((trip, n) => <dl className="wm-facts wm-sale-trip" key={n}>
+      <div className="wide"><dt>{sale.trips.length > 1 ? "Trip " + (n + 1) : "Trip"}</dt><dd><strong>{trip.title}</strong></dd></div>
+      {trip.optionLabel && <div><dt>Option</dt><dd>{trip.optionLabel}</dd></div>}
+      <div><dt>Travel date</dt><dd>{travelDay(trip.travelDate)}</dd></div><div><dt>Guests</dt><dd>{trip.guests}</dd></div>
+      <div><dt>Price</dt><dd>{inBaht(trip.list)}</dd></div>{trip.discount > 0 && <><div><dt>Discount</dt><dd>-{inBaht(trip.discount)}</dd></div><div><dt>To pay</dt><dd>{inBaht(trip.amount)}</dd></div></>}
+      {trip.slug !== "private" && <div><dt>Website seats</dt><dd>{trip.holds ? "Taken off" : "Not taken off"}</dd></div>}
+      {trip.details && <div className="wide"><dt>Trip details on the link</dt><dd className="wm-lines">{trip.details}</dd></div>}
+    </dl>)}
+  </section>;
 }
 
 /** How Stripe took the money for one booking. Read from Stripe when the booking is opened. */

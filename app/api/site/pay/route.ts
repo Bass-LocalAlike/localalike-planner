@@ -29,7 +29,7 @@ async function page(request: Request, token: string, lang: string | null, notice
   const code = resolveLanguage(lang, langCookie(request), request.headers.get("accept-language"), site.settings);
   const ctx = { site, base: baseOf(request), today: today(), indexable: false, origin: new URL(request.url).origin, lang: code, thai: code === "th", queryBase: "" };
   const sale = order ? await staffSale(order.id) : null, payable = !!order && !notPayable(order, today(), sale?.kind === "custom") && setupOf(keys).ready;
-  return html(renderPayPage(ctx, { token, order, notice, payable, sale, trip: order ? site.trips.find((trip) => trip.slug === order.tripSlug) : undefined }), order ? 200 : 410);
+  return html(renderPayPage(ctx, { token, order, notice, payable, sale, trips: site.trips }), order ? 200 : 410);
 }
 
 export async function GET(request: Request) {

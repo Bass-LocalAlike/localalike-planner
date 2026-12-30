@@ -133,18 +133,23 @@ export async function departuresForTrip(tripSlug: string, db: Db = database()) {
   await ensureTripLinks(db);
   const { results } = await db.prepare(`${DEPARTURE_SELECT} WHERE l.type='join' AND l.trip_slug=? ORDER BY l.travel_date`).bind(tripSlug).all<DepartureRow>();
   return Promise.all((results || []).map(async (row) => {
-    const item = departure(row), counted = seatsFor(await ordersAt(db, item.tripSlug, item.date));
-    return { ...item, ...counted, left: seatsLeft(item.seatsMax, counted) };
+    const item = departure(row), orders = await ordersAt(db, item.tripSlug, item.date);
+    // Everyone travelling is counted; only those Sales did not keep off the website's count take seats from it.
+    return { ...item, ...seatsFor(orders), left: seatsLeft(item.seatsMax, seatsFor(orders.filter((order) => order.holds !== 0))) };
   }));
 }
 
-async function ordersAt(db: Db, tripSlug: string, date: string): Promise<OrderSeat[]> {
-  try {
-    const { results } = await db.prepare("SELECT payment, handling, quantity FROM website_orders WHERE trip_slug=? AND travel_date=?").bind(tripSlug, date).all<OrderSeat>();
-    return results || [];
-  } catch {
-    return []; // No bookings table yet in this database: no seats taken.
-  }
+type Seat = OrderSeat & { holds?: number | null };
+async function ordersAt(db: Db, tripSlug: string, date: string): Promise<Seat[]> {
+  // A table that does not exist yet in this database: no seats taken.
+  const read = (sql: string) => db.prepare(sql).bind(tripSlug, date).all<Seat>().then(({ results }) => results || []);
+  const none = () => [] as Seat[];
+  return (await Promise.all([
+    read("SELECT o.payment, o.handling, o.quantity, k.holds FROM website_orders o LEFT JOIN staff_sale_trips k ON k.order_id=o.id AND k.trip_slug=o.trip_slug WHERE o.trip_slug=? AND o.travel_date=?")
+      .catch(() => read("SELECT payment, handling, quantity FROM website_orders WHERE trip_slug=? AND travel_date=?")).catch(none),
+    // The trip inside a booking of several trips made by Sales (lib/website/staff-sales.ts).
+    read("SELECT w.payment, w.handling, i.guests AS quantity, i.holds FROM staff_sale_trips i JOIN website_orders w ON w.id=i.order_id WHERE i.trip_slug=? AND i.travel_date=? AND w.trip_slug='private' AND i.trip_slug<>'private'").catch(none),
+  ])).flat();
 }
 
 /** Links a private tour's proposal Project to the customer's request. */

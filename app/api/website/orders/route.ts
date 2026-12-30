@@ -7,7 +7,7 @@ import { listOrders, pageOrders, updateHandling, type Order } from "@/lib/websit
 import { paymentStatus } from "@/lib/website/payment-keys";
 import { readTravellers } from "@/lib/website/travellers";
 import { callStudio } from "@/lib/studio/server";
-import { bookableTrips, currentPayLink, notPayable, payAddress, payLink, recordOrder } from "@/lib/website/pay-links";
+import { bookableTrips, overSeats, photoTrips, currentPayLink, notPayable, payAddress, payLink, recordOrder } from "@/lib/website/pay-links";
 import { staffSale } from "@/lib/website/staff-sales";
 import { placeSale } from "@/lib/crm/store";
 import { today } from "@/lib/website/requests";
@@ -36,8 +36,14 @@ export async function GET(req: Request) {
     const query=new URL(req.url).searchParams, id=query.get("order");
     // Names, food and health notes are read one booking at a time, never with the list.
     if(query.has("travellers")) return NextResponse.json({travellers:await readTravellers(query.get("travellers")||"")},{headers});
+    // Which days a sale being written would take over their seats. Only a warning: Sales may sell more.
+    if(query.has("seats")){
+      const asked=JSON.parse(query.get("seats")||"[]") as {slug?:unknown;date?:unknown;guests?:unknown}[];
+      const days=(Array.isArray(asked)?asked:[]).slice(0,10).map(d=>({slug:String(d?.slug||""),title:"",travelDate:String(d?.date||""),guests:Math.max(0,Math.trunc(Number(d?.guests))||0),holds:true})).filter(d=>/^[\w-]{1,120}$/.test(d.slug)&&/^\d{4}-\d{2}-\d{2}$/.test(d.travelDate));
+      return NextResponse.json({over:await overSeats(days)},{headers});
+    }
     // The trips a booking can be recorded for, with today's options and prices.
-    if(query.has("trips")) return NextResponse.json({trips:await bookableTrips()},{headers});
+    if(query.has("trips")) { const [trips,photos]=await Promise.all([bookableTrips(),photoTrips()]); return NextResponse.json({trips,photos},{headers}); }
     const linked=async(orders:Order[])=>{const ids=orders.map(o=>o.id),[links,partners]=await Promise.all([pipeline.view?orderLinks(ids):{} as Record<string,string>,partnerSources(ids)]);return orders.map(o=>({...o,booking:links[o.id],partner:partners[o.id]}))};
     if(id){
       const [order]=await linked(await listOrders(1,id));
@@ -58,7 +64,7 @@ export async function POST(request: Request) {
     if (request.headers.get("origin") !== new URL(request.url).origin) throw new ContentError("Open bookings from Planner.", 403);
     if (!request.headers.get("content-type")?.includes("application/json")) throw new ContentError("JSON required.", 415);
     const text = await request.text();
-    if (text.length > 20000) throw new ContentError("Request is too large.", 413);
+    if (text.length > 80000) throw new ContentError("Request is too large.", 413);
     const body=JSON.parse(text)
     // A booking taken by the team: it waits for payment, then follows the same flow as a website booking.
     if(body.action==="record"){

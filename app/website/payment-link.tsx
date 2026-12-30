@@ -38,7 +38,7 @@ export default function PaymentLink({order,canEdit}:{order:Payable;canEdit:boole
   {loading?<p className="wm-hint">Checking for a payment link…</p>:link?<div className="wm-pay-body">
    <div className="wm-pay-qr" role="img" aria-label="QR code of the payment link" dangerouslySetInnerHTML={{__html:svg}}/>
    <div className="wm-pay-text">
-    <p className="wm-hint">Show the customer this QR code, or copy the link and send it to them. They'll see the trip, the total, your name and their company. If they don't pay within 35 minutes, they can open the link and press Pay again.</p>
+    <p className="wm-hint">Show the customer this QR code, or copy the link and send it to them. They'll see the trip, the total, your name and their company. They need to pay within 35 minutes. After that, they start a new payment from the same link.</p>
     <code className="wm-pay-url">{link.url}</code>
     <div className="wm-pay-actions"><Button size="sm" variant="outline" onClick={()=>void copy()}><Copy/> Copy link</Button><Button size="sm" variant="outline" onClick={()=>void download()}><Download/> Save QR</Button>{canEdit&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>void make(true)}><RefreshCw/> New link</Button>}</div>
     <p className="wm-hint">Made by {link.createdBy}. Use the same link until the customer has paid.</p>

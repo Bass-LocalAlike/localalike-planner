@@ -6,13 +6,14 @@ function prepare(sql, args = []) {
   const query = () => db.prepare(sql);
   return { bind: (...values) => prepare(sql, values), run: async () => ({ meta: query().run(...args) }), all: async () => ({ results: query().all(...args) }), first: async (column) => { const row = query().get(...args); return column && row ? row[column] : row || null; } };
 }
-const TRIP = { region: "", place: "", kind: "", description: "", slug: "river-day", title: "River day", booking: "online", published: true, perPerson: true, images: [], options: [{ label: "Any day", price: 1500 }], rates: [] };
+const TRIP = { region: "", place: "", kind: "", description: "", slug: "river-day", title: "River day", booking: "online", published: true, perPerson: true, images: ["https://res.cloudinary.com/x/river1.jpg", "https://res.cloudinary.com/x/river2.jpg", "https://res.cloudinary.com/x/river3.jpg"], options: [{ label: "Any day", price: 1500 }], rates: [] };
+const HILL = { ...TRIP, slug: "hill-walk", title: "Hill walk", options: [{ label: "Any day", price: 2000 }] };
 const CONTACT = { contact: { email: "hello@localalike.com", phone: "+6620000000", line: "", facebook: "", instagram: "", address: "" } };
 const stubs = {
   "server-only": {},
   "cloudflare:workers": { env: { DB: { prepare, batch: async (list) => { const out = []; for (const item of list) out.push(await item.run()); return out; } } } },
   [path.resolve("lib/secure-value.ts")]: { encryptValue: async (value) => "sealed:" + value, decryptValue: async (value) => value.slice(7) },
-  [path.resolve("lib/website/store.ts")]: { publicSite: async () => ({ site: { trips: [TRIP], settings: {} }, live: true }) },
+  [path.resolve("lib/website/store.ts")]: { publicSite: async () => ({ site: { trips: [TRIP, HILL], settings: {} }, live: true }) },
 };
 const cache = new Map();
 const transpile = (file) => ts.transpile(fs.readFileSync(file, "utf8"), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true });
@@ -63,7 +64,7 @@ const form = (fields) => { const out = new FormData(); for (const [name, value] 
   const order = await links.recordOrder(seller, own, "Nok P.");
   assert.equal(order.amount, 12000050); assert.equal(order.tripSlug, "private"); assert.equal(order.quantity, 40);
   const sale = await sales.staffSale(order.id);
-  assert.deepEqual([sale.seller, sale.sellerName, sale.kind, sale.company, sale.details], [seller, "Nok P.", "custom", "Acme Co.", "Day 1\n<b>Boat</b>\n\nDay 2"]);
+  assert.deepEqual([sale.seller, sale.sellerName, sale.kind, sale.company, sale.trips[0].details], [seller, "Nok P.", "custom", "Acme Co.", "Day 1\n<b>Boat</b>\n\nDay 2"]);
   assert.equal(await sales.sellerName("x@localalike.com", "x@localalike.com"), "", "an email address is never shown as the name");
 
   // 2. The link is on qt.localalike.com and stays payable; every press after the page closed makes a new page.
@@ -91,7 +92,7 @@ const form = (fields) => { const out = new FormData(); for (const [name, value] 
   assert.equal(await press(), "pay-paid");
 
   // 4. The customer's page: seller, company and trip details, and none of the customer's own details.
-  const page = (lang, extra = {}) => payPage.renderPayPage({ base: "", origin: hosts.QUOTE_ORIGIN, lang, thai: lang === "th", today: "2026-12-31", settings: CONTACT, site: { ...load(path.resolve("lib/website/model.ts")).seedSite(), trips: [TRIP] } }, { token: link.token, order: { ...order, payment: "pending" }, notice: "", payable: true, sale, trip: null, ...extra });
+  const page = (lang, extra = {}) => payPage.renderPayPage({ base: "", origin: hosts.QUOTE_ORIGIN, lang, thai: lang === "th", today: "2026-12-31", settings: CONTACT, site: { ...load(path.resolve("lib/website/model.ts")).seedSite(), trips: [TRIP] } }, { token: link.token, order: { ...order, payment: "pending" }, notice: "", payable: true, sale, trips: [TRIP, HILL], ...extra });
   for (const lang of ["en", "th"]) {
     const html = page(lang);
     for (const text of ["Outing for Acme", "Acme Co.", "Nok P.", order.id, "120,000.50"]) assert.ok(html.includes(text), lang + " shows " + text);
@@ -100,7 +101,40 @@ const form = (fields) => { const out = new FormData(); for (const [name, value] 
     assert.ok(!/<script(?![^>]*src=)|\son\w+=|\sstyle=/.test(html), "nothing inline");
   }
   assert.ok(!page("en", { payable: false }).includes('action="/api/site/pay"'), "no Pay button when it cannot be paid");
-  assert.ok(page("en", { trip: { ...TRIP, images: [] } }).includes("/trips/p/river-day"));
+  const thai = page("th").replace(/<\/?la-[tw]>|<wbr>/g, "");
+  assert.ok(page("en").includes("Local Alike Co.,Ltd. (Head Office)") && thai.includes("บริษัท โลเคิล อไลค์ จำกัด") && thai.includes("ต้องชำระเงินภายใน 35 นาที หากเกินต้องทำรายการใหม่"));
+  assert.ok(!page("en").includes("qt-photos") && !page("en").includes("qt-sums"), "an own trip without photos or a discount shows neither");
+
+  // 4b. Several trips in one booking, each with its own discount off the website's price.
+  const several = { ...person, company: "Acme Co.", trips: [{ trip: "river-day", option: 0, date: "2031-03-05", guests: 3, discount: "10", discountIn: "percent", reason: "repeat customer" }, { trip: "hill-walk", option: 0, date: "2031-03-02", guests: 2, discount: "500" }, { custom: true, title: "Dinner <b>", date: "2031-03-06", guests: 5, total: "1000.50", photos: "river-day", details: "Set menu" }] };
+  for (const [change, message] of [[{ discount: "101" }, /at most 100%/], [{ discount: "-1" }, /discount in percent/], [{ discount: "4501", discountIn: "baht" }, /more than the price/], [{ trip: "nope" }, /Trip 1: Choose a trip/]])
+    await assert.rejects(links.recordOrder(seller, { ...several, trips: [{ ...several.trips[0], ...change }, several.trips[1]] }), message);
+  await assert.rejects(links.recordOrder(seller, { ...person, trips: [{ ...several.trips[0], discount: "100" }] }), /at least/); await assert.rejects(links.recordOrder(seller, { ...person, trips: [] }), /between 1 and 10/);
+  const both = await links.recordOrder(seller, several, "Nok P."), bothSale = await sales.staffSale(both.id);
+  assert.deepEqual(bothSale.trips.map((trip) => [trip.slug, trip.list, trip.discount, trip.amount]), [["river-day", 450000, 45000, 405000], ["hill-walk", 400000, 50000, 350000], ["private", 100050, 0, 100050]]);
+  assert.deepEqual([both.tripSlug, both.amount, both.travelDate, both.quantity, bothSale.kind], ["private", 855050, "2031-03-02", 5, "trip"]);
+  assert.match(both.staffNote, /Discount by nok@localalike\.com: ฿450 off River day \(repeat customer\)/);
+  const bothLink = await links.payLink(seller, both.id); await links.payWithLink(bothLink.token, "", () => device, hosts.QUOTE_ORIGIN, "");
+  assert.equal(stripe.created.at(-1).body.get("line_items[0][price_data][unit_amount]"), "855050");
+  const shownAll = page("en", { order: both, sale: bothSale });
+  for (const text of ["River day", "Hill walk", "Dinner &lt;b&gt;", "river1.jpg", "/trips/p/river-day", "/trips/p/hill-walk", "฿8,550.50", "−฿950", "Set menu"]) assert.ok(shownAll.includes(text), "shows " + text);
+  assert.ok(!shownAll.includes("repeat customer"), "the reason is the team's own");
+
+  // 4c. Seats: every trip inside the booking counts. Sales may sell more than there are, with a warning, or leave the website's seats alone.
+  const departures = load(path.resolve("lib/projects/trip-links-store.ts")), left = async () => (await departures.departuresForTrip("river-day"))[0], pay = load(path.resolve("lib/website/pay-seats.ts"));
+  await departures.addDeparture({ projectId: "PRJ-OVER", tripSlug: "river-day", date: "2031-03-05", seatsMax: 4, seatsMin: 1 }, seller);
+  assert.equal((await left()).left, 1); assert.equal(await orders.seatsTaken("river-day", "2031-03-05"), 3);
+  assert.equal(await orders.fitsDay("river-day", "2031-03-05", 2, 4), false, "a customer on the website is still refused");
+  assert.equal(await pay.seatWarning("river-day", "2031-03-05", 1), null);
+  assert.deepEqual(await links.overSeats([{ slug: "river-day", title: "River day", travelDate: "2031-03-05", guests: 2, holds: true }, { slug: "river-day", title: "River day", travelDate: "2031-03-05", guests: 1, holds: true }]), [{ title: "River day", date: "2031-03-05", left: 1, over: 2 }]);
+  const one = { ...person, trips: [{ trip: "river-day", option: 0, date: "2031-03-05", guests: 2, holds: false }] }, aside = await links.recordOrder(seller, one);
+  assert.equal(aside.tripSlug, "river-day"); assert.match(aside.staffNote, /Seats not taken off the website/); assert.ok(!/over the seats/.test(aside.staffNote));
+  assert.deepEqual([(await left()).left, (await left()).held, await orders.seatsTaken("river-day", "2031-03-05")], [1, 5, 3], "they travel, but the website keeps its seats");
+  const extra = await links.recordOrder(seller, { ...one, trips: [{ ...one.trips[0], holds: true }] });
+  assert.match(extra.staffNote, /Sold 1 over the seats: River day, 2031-03-05/); assert.deepEqual([(await left()).left, await orders.seatsTaken("river-day", "2031-03-05")], [0, 5]);
+  await orders.applyPaymentEvent({ orderId: extra.id, session: "", outcome: "expired", amount: 0, currency: "thb", paymentIntent: "" });
+  assert.equal(typeof await links.payWithLink((await links.payLink(seller, extra.id)).token, "", () => device, hosts.QUOTE_ORIGIN, ""), "object", "the customer can always pay it");
+  db.exec("DELETE FROM website_orders WHERE id<>'" + order.id + "'");
 
   // 5. qt.localalike.com answers only for the link page, its form and our own files.
   class NextResponse { constructor(body, o = {}) { this.body = body; this.status = o.status || 200; this.headers = new Headers(o.headers); this.cookies = { set() {} }; }

@@ -370,7 +370,7 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${listed.map((
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}"><meta property="og:site_name" content="Local Alike">${ctx.indexable ? `<meta property="og:url" content="${esc(canonical)}">` : ""}${shareImage ? `<meta property="og:image" content="${esc(shareImage)}">` : ""}
 <meta name="twitter:card" content="${shareImage ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(page.description)}">${shareImage ? `<meta name="twitter:image" content="${esc(shareImage)}"><meta name="twitter:image:alt" content="${esc(title)}">` : ""}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${fontSheet("/site-assets/fonts.css?v=1")}
+${page.article ? `<link rel="stylesheet" href="/site-assets/journal-fonts.css?v=1">` : fontSheet("/site-assets/fonts.css?v=1")}
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-journal-end1"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>

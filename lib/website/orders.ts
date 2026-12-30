@@ -3,6 +3,7 @@ import { LIST_PAGE_SIZE, pageWindow } from "../list-pager";
 import { ContentError, type ChildDetail, type Quote } from "./model";
 import { confirmBooking, releaseBooking } from "../promotions/store";
 import { ensureAttributionColumn, readAttribution, storeAttribution, type Attribution } from "../performance/attribution";
+import { staffSaleTable } from "./staff-sales";
 
 // Website bookings. Payment state is written only by the checkout route and the Stripe webhook;
 // staff can change the handling state and their note, never the amount or payment state.
@@ -30,6 +31,8 @@ export async function database() {
     await db.prepare("CREATE INDEX IF NOT EXISTS website_orders_created ON website_orders (created_at)").run();
     // Who opened a payment page from the team's link, kept until that page is paid (lib/website/pay-links.ts).
     await db.prepare("CREATE TABLE IF NOT EXISTS website_pay_devices (session TEXT PRIMARY KEY,order_id TEXT NOT NULL,profile TEXT NOT NULL,created INTEGER NOT NULL)").run();
+    // The trips of a booking of several trips: counting seats reads them (held, below).
+    await staffSaleTable();
     // The campaign the booking was made from (lib/performance/attribution.ts). Added to tables made before it existed.
     await ensureAttributionColumn(db, "website_orders");
     // The children on a booking by traveller type: date of birth and age on the travel day. Added to tables made before it existed.
@@ -69,10 +72,15 @@ export class SeatsFull extends ContentError {
  * With `seatsMax`, the booking is stored only if it still fits: seats are counted as lib/projects/trip-links-model.ts
  * seatsFor counts them (paid, in review, on a partner contract, or checkout open; never cancelled), inside the same statement as the insert.
  */
-const held = "SELECT coalesce(sum(max(0,quantity)),0) FROM website_orders WHERE trip_slug=? AND travel_date=? AND handling<>'cancelled' AND payment IN ('paid','review','pending','contract')";
+const HOLDS = "handling<>'cancelled' AND payment IN ('paid','review','pending','contract')";
+/** Seats taken on a day: bookings of the trip itself, and the trip inside bookings of several trips made by Sales (stored under "private"). A sale that Sales chose to keep off the website's count (holds=0) is left out. Takes heldArgs. */
+export const held = `SELECT coalesce((SELECT sum(max(0,quantity)) FROM website_orders WHERE trip_slug=? AND travel_date=? AND ${HOLDS} AND NOT EXISTS(SELECT 1 FROM staff_sale_trips k WHERE k.order_id=website_orders.id AND k.trip_slug=website_orders.trip_slug AND k.holds=0)),0)+coalesce((SELECT sum(max(0,i.guests)) FROM staff_sale_trips i JOIN website_orders w ON w.id=i.order_id WHERE i.trip_slug=? AND i.travel_date=? AND w.trip_slug='private' AND i.trip_slug<>'private' AND i.holds=1 AND w.${HOLDS.replace("payment", "w.payment")}),0)`;
+export const heldArgs = (slug: string, date: string) => [slug, date, slug, date];
+/** Seats taken on a day, counted as above. */
+export const seatsTaken = async (slug: string, date: string) => Number((await (await database()).prepare(held).bind(...heldArgs(slug, date)).first<Record<string, number>>().then((row) => Object.values(row || {})[0])) || 0);
 export async function fitsDay(slug:string,date:string,quantity:number,cap?:number){
   if(!cap)return true;
-  const used=await (await database()).prepare("SELECT ("+held+") AS used").bind(slug,date).first<{used:number}>();
+  const used=await (await database()).prepare("SELECT ("+held+") AS used").bind(...heldArgs(slug,date)).first<{used:number}>();
   return Number(used?.used)+quantity<=cap;
 }
 /** What a partner booking adds: a condition checked inside the insert, and rows stored with it or not at all. */
@@ -87,7 +95,7 @@ export async function createOrder(id: string, trip: { slug: string; title: strin
   if (extra) {
     const seats = seatsMax === null ? "" : ` AND (${held}) + ? <= ?`;
     const [stored] = await db.batch([
-      db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${extra.guard.sql})${seats}`).bind(...values, ...extra.guard.args, ...(seatsMax === null ? [] : [trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax])),
+      db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${extra.guard.sql})${seats}`).bind(...values, ...extra.guard.args, ...(seatsMax === null ? [] : [...heldArgs(trip.slug, quote.travelDate), Math.max(0, quote.quantity), seatsMax])),
       ...extra.also(db),
     ]);
     if (!stored.meta.changes) throw new SeatsFull();
@@ -98,7 +106,7 @@ export async function createOrder(id: string, trip: { slug: string; title: strin
     return;
   }
 
-  const stored = await db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${held}) + ? <= ?`).bind(...values, trip.slug, quote.travelDate, Math.max(0, quote.quantity), seatsMax).run();
+  const stored = await db.prepare(insert + `SELECT ?,?,?,'pending','new',?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (${held}) + ? <= ?`).bind(...values, ...heldArgs(trip.slug, quote.travelDate), Math.max(0, quote.quantity), seatsMax).run();
   if (!stored.meta.changes) throw new SeatsFull();
 }
 /** Keeps the children's dates of birth and ages with the booking, for the guide and the insurer. */
@@ -117,7 +125,7 @@ export async function replaceSession(id: string, previous: string, session: stri
   const db = await database(), at = new Date().toISOString();
   const update = "UPDATE website_orders SET stripe_session=?,payment='pending',updated_at=? WHERE id=? AND stripe_session=? AND payment IN ('pending','failed','expired') AND handling<>'cancelled'";
   const done = seats
-    ? await db.prepare(`${update} AND (payment='pending' OR (${held}) + max(0,quantity) <= ?)`).bind(session, at, id, previous, seats.slug, seats.date, seats.max).run()
+    ? await db.prepare(`${update} AND (payment='pending' OR (${held}) + max(0,quantity) <= ?)`).bind(session, at, id, previous, ...heldArgs(seats.slug, seats.date), seats.max).run()
     : await db.prepare(update).bind(session, at, id, previous).run();
   return done.meta.changes > 0;
 }

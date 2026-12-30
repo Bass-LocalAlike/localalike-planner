@@ -117,7 +117,7 @@ export async function daysOf(offer: Offer, option: OfferOption, from: string, to
   const used = new Map<string, number>();
   if (cap) {
     await orderTable();
-    for (const row of (await db.prepare("SELECT travel_date AS day,sum(max(0,quantity)) AS n FROM website_orders WHERE trip_slug=? AND travel_date BETWEEN ? AND ? AND handling<>'cancelled' AND payment IN ('paid','review','pending','contract') GROUP BY travel_date").bind(trip.slug, from, to).all<{ day: string; n: number }>()).results) used.set(row.day, Number(row.n));
+    for (const row of (await db.prepare("SELECT day,sum(max(0,n)) AS n FROM (SELECT travel_date AS day,quantity AS n FROM website_orders WHERE trip_slug=?1 AND travel_date BETWEEN ?2 AND ?3 AND handling<>'cancelled' AND payment IN ('paid','review','pending','contract') AND NOT EXISTS(SELECT 1 FROM staff_sale_trips k WHERE k.order_id=website_orders.id AND k.trip_slug=website_orders.trip_slug AND k.holds=0) UNION ALL SELECT i.travel_date,i.guests FROM staff_sale_trips i JOIN website_orders w ON w.id=i.order_id WHERE i.trip_slug=?1 AND i.trip_slug<>'private' AND i.holds=1 AND i.travel_date BETWEEN ?2 AND ?3 AND w.trip_slug='private' AND w.handling<>'cancelled' AND w.payment IN ('paid','review','pending','contract')) GROUP BY day").bind(trip.slug, from, to).all<{ day: string; n: number }>()).results) used.set(row.day, Number(row.n));
   }
   const wanted: string[] = [];
   if (option.days) wanted.push(...[...option.days.keys()].filter((day) => day >= today && day >= from && day <= to).sort());
