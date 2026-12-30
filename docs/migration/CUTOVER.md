@@ -1,5 +1,17 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Payment links by Sales · 31 December 2026
+
+PR #765, by the owner's order. Released as Worker version `0b5021b4-dd1a-4483-a357-e9a563e75755` from main `e5532c939aad68ce0eff5ef4e484de1990bd4b20`. Rollback: `npx wrangler versions deploy "c2626485-45a3-48a3-b2cb-38972a0810ae@100%" --config cloudflare/wrangler.web.jsonc`. No secret or variable change; new D1 tables are made on first use (`staff_sales`, `staff_sale_trips`, `trip_questions`, `stripe_sales`, `stripe_sales_sync`, `stripe_sales_notes`).
+
+- **Gateway:** deployment `1d90a175`, which also forwards `qt.localalike.com`. Previous `2bc253d0-aa40-4611-aff1-2f87784d3c58`.
+- **Address:** `qt.localalike.com` was added on 31 December as a custom domain of the Pages project `localalike-planner-gateway`, with one new DNS record (CNAME `qt` to `localalike-planner-gateway.pages.dev`; there was none before). A link that does not exist answers 410, APIs answer 404 there, and other pages go to www. To undo, remove the custom domain and that record; payment links on it then stop opening.
+- **Contents:** payment links for up to ten trips with discounts, seat warnings and the choice to leave website seats alone; questions per trip; the Stripe sales report. See "Payment links by Sales" in `docs/DEVELOPER-HANDOFF.md`.
+- **Journal fonts:** the version replaced was built from `ff57a5c2`, which is not on GitHub. Its `journal-fonts.css` was copied from the live site into this release. Its content security policy also allowed one more inline style (`sha256-VBX/czTMssaFIX/4/i5PhS+MagCNgGCzw/U+JbHPyBg=`); no page checked uses it, so it was left out.
+- **Checked before the merge:** the full check, 207 steps with the production build; `google-auth-server` and `workforce-server` failed beside the build and passed alone. The GitHub check was still queued at release.
+- **Checked at 0% and after 100%:** 23 public pages matched the version before apart from Cloudflare's own random values, new staff APIs answer 401 signed out, unsigned Stripe webhooks are refused, and every other address answers as before the gateway change. A live tail of about a minute showed no errors.
+- **Not checked:** the live back office signed in, and a real Stripe payment through a Sales link.
+
 ## Work toolbar and phone rows · 29 December 2026
 
 PR #682, by the owner's order. Released as Worker version `f3cbf508-56f9-4c43-9ef0-bd0131fdfd74` from main `e36555dc16cdaf942afb8368808483a36da9b0d0`; `ASSET_VERSION` 76, no database, secret or variable change. Rollback: `npx wrangler versions deploy "22c37cc3-dc6d-476a-a2b3-e78eae3c629e@100%" --config cloudflare/wrangler.web.jsonc`.
