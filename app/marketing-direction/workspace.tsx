@@ -82,7 +82,7 @@ export default function MarketingDirection(){
    </div>}
    <nav className="md-tabs" aria-label="Marketing Direction">{TABS.filter(t=>t!=='Dashboard'||annual).map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{TAB_LABEL[t]||t}</button>)}</nav>
    {tab!=='Dashboard'&&<div className="md-tools">
-    <label className="md-search"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search…" aria-label="Search"/></label>
+    <label className="md-search"><Search size={16}/><input data-plain value={q} onChange={e=>setQ(e.target.value)} placeholder="Search…" aria-label="Search"/></label>
     {action&&can?.edit&&<button type="button" className="md-btn is-primary" onClick={()=>setOpen({kind:action[1],seed:action[1]==='direction'?defaults:undefined})}><Plus size={16}/>{action[0]}</button>}
    </div>}
   </header>

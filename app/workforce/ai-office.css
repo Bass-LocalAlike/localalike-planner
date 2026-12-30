@@ -189,7 +189,7 @@ body:has(.ai-stable-shell) .office-rest-dock,.ai-workbench.ai-stable-shell .ai-v
 
 /* Office chrome has independent lanes; opening chat never moves controls into tabs. */
 body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view .office-toolbar,.ai-workbench.ai-stable-shell .office-toolbar{right:16px!important;left:auto!important}
-@media(min-width:761px) and (max-width:1280px){.ai-workbench.ai-stable-shell .office-toolbar{top:64px!important}.ai-workbench.ai-stable-shell .ai-view-tabs{max-width:calc(100% - var(--office-rail) - 52px)}}
+@media(min-width:761px) and (max-width:1620px){.ai-workbench.ai-stable-shell .office-toolbar{top:64px!important}.ai-workbench.ai-stable-shell .ai-view-tabs{max-width:calc(100% - var(--office-rail) - 52px)}}
 @media(max-width:760px){.ai-workbench.ai-stable-shell .office-toolbar{top:50px!important;right:8px!important}}
 @media(min-width:1100px){body:has(.ai-office-sidepanel[data-state=open]) .ai-stable-shell.is-office-view :is(.office-webgl,.office-3d-labels){right:400px}}
 /* A soft inspector surface over the office, with quiet inner content surfaces. */
