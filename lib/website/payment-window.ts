@@ -9,6 +9,7 @@ import { releaseBooking } from "../promotions/store";
 import { keyForSession } from "./payment-keys";
 import { closeCheckoutSession } from "./stripe";
 import { partnerHold } from "../partner-api/holds";
+import { staffSale } from "./staff-sales";
 
 export const PAY_MINUTES = 10;
 /** True once a website booking made at `createdAt` may no longer be paid. */
@@ -32,6 +33,7 @@ export async function staffLinked(id: string) {
   try {
     // A partner's booking also gets a payment link, but it was made on its own and keeps the 10 minutes.
     if (await partnerHold(id)) return false;
+    if (await staffSale(id)) return true;
     const db = await travellerDatabase();
     const table = await db.prepare("SELECT 1 AS yes FROM sqlite_master WHERE type='table' AND name='website_pay_links'").first<{ yes: number }>();
     if (!table) return false;

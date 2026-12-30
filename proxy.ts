@@ -8,6 +8,8 @@ const WEBSITE_HOST = "www.localalike.com";
 const TRACKING_HOST = "go.localalike.com";
 // Where other sellers connect: the partner API, its guide and their tokens. Nothing else answers there.
 const PARTNERS_HOST = "partners.localalike.com";
+// Payment links Sales sends to customers: qt.localalike.com/<link>. Only that page and our own files answer there.
+const QUOTE_HOST = "qt.localalike.com";
 // Hosts that show the public website (app/site) at their root. Keep in step with lib/website/hosts.ts.
 const SITE_HOSTS = new Set(["www2.localalike.com", "www.localalike.com", "localalike.com"]);
 const SITE_FILES = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.svg", "/apple-touch-icon.png"]);
@@ -92,6 +94,8 @@ export function proxy(request: NextRequest) {
   const partnerApi = pathname.startsWith("/api/v1/") || pathname.startsWith("/api/partner-site/");
   if (partnerApi || host === PARTNERS_HOST || pathname === "/partner-site" || pathname.startsWith("/partner-site/")) return partnerSite(request, host, pathname, partnerApi, forward);
 
+  if (host === QUOTE_HOST) return quoteSite(request, host, pathname, forward);
+
   // Search engines and bookmarks move to the main address for good. The API and our files still answer here, for
   // pages that were open before the move. A sign-in belongs to one address, so a customer who has one here keeps
   // My trips and payment links here until they sign out.
@@ -112,7 +116,7 @@ export function proxy(request: NextRequest) {
   if (SITE_HOSTS.has(host) || LOCAL_HOSTS.has(host)) {
     // A payment link (/pay/<link>) is shown by the website's payment route the same way.
     const payLink = /^\/pay\/([A-Za-z0-9_-]{32})$/.exec(pathname)?.[1];
-    const plain = pathname === "/my-trips" ? "/api/site/requests" : pathname === "/my-trips/travellers" ? "/api/site/travellers" : payLink ? "/api/site/pay" : "";
+    const plain = pathname === "/my-trips" ? "/api/site/requests" : pathname === "/my-trips/travellers" ? "/api/site/travellers" : payLink || pathname === "/pay/done" ? "/api/site/pay" : "";
     if (plain && (request.method === "GET" || request.method === "HEAD")) {
       const destination = request.nextUrl.clone();
       destination.pathname = plain;
@@ -213,6 +217,28 @@ function partnerSite(request: NextRequest, host: string, pathname: string, api: 
   destination.pathname = `/partner-site${pathname === "/" ? "" : pathname}`;
   const response = refusal || (api || isFile || pathname === "/partner-site" || pathname.startsWith("/partner-site/") ? NextResponse.next(forward) : NextResponse.rewrite(destination, forward));
   for (const [name, value] of Object.entries(PARTNER_SECURITY_HEADERS)) response.headers.set(name, value);
+  return response;
+}
+
+/** One page: the payment link. Its form posts to the website's payment route. Anything else belongs to the main website. */
+function quoteSite(request: NextRequest, host: string, pathname: string, forward?: { request: { headers: Headers } }) {
+  const reading = request.method === "GET" || request.method === "HEAD", token = /^\/([A-Za-z0-9_-]{32})$/.exec(pathname)?.[1];
+  let response: NextResponse, headers = SITE_PAGE_HEADERS;
+  if (reading && token) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/api/site/pay";
+    destination.searchParams.set("t", token);
+    destination.searchParams.delete("s");
+    response = NextResponse.rewrite(destination, forward);
+  } else if (request.method === "POST" && pathname === "/api/site/pay") response = guardApi(request, host, pathname) || NextResponse.next(forward);
+  else {
+    headers = SITE_SECURITY_HEADERS;
+    if (reading && (/^\/(?:site-assets|brand)\//.test(pathname) || pathname === "/favicon.svg" || pathname === "/apple-touch-icon.png")) response = NextResponse.next(forward);
+    else if (reading && pathname === "/robots.txt") response = new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+    else if (reading && !/^\/(?:api|mcp)(?:\/|$)/.test(pathname)) response = moved(`https://${WEBSITE_HOST}/`);
+    else response = new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
   return response;
 }
 

@@ -5,11 +5,12 @@ import { ContentError } from "./model";
 import { fillCustomer, setExtrasNote, validOrderId, validateCustomer } from "./orders";
 import { today } from "./requests";
 import { travellerDatabase } from "./traveller";
+import { NO_QUESTIONS, readAnswers, typedAnswers, type Answer, type QuestionSet } from "./trip-questions";
 
-/** `link`: sent by the traveller through their own link. Its food and health notes are never shown to the booking owner. */
-export type Person = { first: string; last: string; diet: string; health: string; link?: string };
-export type TravellerForm = { people: Person[]; email: string; phone: string; remarks: string; extra?: string[]; extraDetail?: string };
-export type TravellerOrder = { id: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string; email: string; phone: string; claimed: number };
+/** `link`: sent by the traveller through their own link. Its food and health notes and answers are never shown to the booking owner. */
+export type Person = { first: string; last: string; diet: string; health: string; link?: string; answers?: Answer[] };
+export type TravellerForm = { people: Person[]; email: string; phone: string; remarks: string; extra?: string[]; extraDetail?: string; answers?: Answer[] };
+export type TravellerOrder = { id: string; slug: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string; email: string; phone: string; claimed: number };
 export const MAX_TRAVELLERS = 40;
 
 const clean = (value: unknown, label: string, max: number) => {
@@ -17,19 +18,24 @@ const clean = (value: unknown, label: string, max: number) => {
   if (text.length > max) throw new ContentError(`${label} is too long.`);
   return text;
 };
+/** The row a traveller's own questions are named after (trip-questions.ts fieldName): a small number on the form. */
+const rowsOf = (form: FormData) => form.getAll("row").map((v) => (typeof v === "string" && /^\d{1,3}$/.test(v) ? v : ""));
 /** What was typed, unchecked, so a form with a mistake can be shown again. */
-export function typedTravellers(form: FormData): TravellerForm {
+export function typedTravellers(form: FormData, { questions }: QuestionSet = NO_QUESTIONS): TravellerForm {
   const all = (name: string) => form.getAll(name).map((v) => (typeof v === "string" ? v.slice(0, 600) : "")), one = (name: string) => all(name)[0] || "";
-  const last = all("last"), diet = all("diet"), health = all("health");
-  return { people: all("first").slice(0, MAX_TRAVELLERS).map((first, i) => ({ first, last: last[i] || "", diet: diet[i] || "", health: health[i] || "" })), email: one("email"), phone: one("phone"), remarks: String(form.get("remarks") || "").slice(0, 1200), ...askedExtras(form) };
+  const last = all("last"), diet = all("diet"), health = all("health"), rows = rowsOf(form);
+  return { people: all("first").slice(0, MAX_TRAVELLERS).map((first, i) => ({ first, last: last[i] || "", diet: diet[i] || "", health: health[i] || "", answers: typedAnswers(form, questions, "person", rows[i] || "") })), answers: typedAnswers(form, questions, "booking"), email: one("email"), phone: one("phone"), remarks: String(form.get("remarks") || "").slice(0, 1200), ...askedExtras(form) };
 }
-export function validateTravellers(form: FormData): TravellerForm {
+export function validateTravellers(form: FormData, set: QuestionSet = NO_QUESTIONS): TravellerForm {
   if (form.get("agree") !== "yes") throw new ContentError("Agreement is required.");
   const typed = typedTravellers(form);
-  const people = typed.people.map((p) => ({ first: clean(p.first, "First name", 80), last: clean(p.last, "Last name", 80), diet: clean(p.diet, "Dietary restrictions", 300), health: clean(p.health, "Health conditions", 300) })).filter((p) => p.first || p.last || p.diet || p.health);
+  // Each traveller's answers stay with their row; an empty row is dropped before its answers are looked at.
+  const rows = rowsOf(form);
+  const people = typed.people.map((p, i) => ({ row: rows[i] || "", first: clean(p.first, "First name", 80), last: clean(p.last, "Last name", 80), diet: clean(p.diet, "Dietary restrictions", 300), health: clean(p.health, "Health conditions", 300) })).filter((p) => p.first || p.last || p.diet || p.health);
   if (!people.length || people.some((p) => !p.first || !p.last)) throw new ContentError("Enter each traveller's first and last name.");
   const { email, phone } = validateCustomer({ name: people[0].first, email: typed.email, phone: typed.phone });
-  return { people, email, phone, remarks: clean(typed.remarks, "Remarks", 1000), extra: typed.extra, extraDetail: typed.extraDetail };
+  const answered = people.map(({ row, ...person }) => { const answers = readAnswers(form, set.questions, "person", row); return { ...person, ...(answers.length ? { answers } : {}) }; }), answers = readAnswers(form, set.questions, "booking");
+  return { people: answered, email, phone, remarks: clean(typed.remarks, "Remarks", 1000), extra: typed.extra, extraDetail: typed.extraDetail, ...(answers.length ? { answers } : {}) };
 }
 /** How many name rows to offer: a group option or a quoted request says its size in words. */
 export const travellerCount = (order: Pick<TravellerOrder, "quantity" | "option">) =>
@@ -42,7 +48,7 @@ export const travellersOpen = (order: { payment: string; handling?: string; day:
 export async function travellerOrder(profile: string, id: string): Promise<TravellerOrder | null> {
   if (!profile || !validOrderId(id)) return null;
   const db = await travellerDatabase();
-  return db.prepare(`SELECT o.id,o.trip_title AS title,o.travel_date AS day,o.quantity,o.option_label AS option,o.payment,o.handling,o.customer_email AS email,o.customer_phone AS phone,
+  return db.prepare(`SELECT o.id,o.trip_slug AS slug,o.trip_title AS title,o.travel_date AS day,o.quantity,o.option_label AS option,o.payment,o.handling,o.customer_email AS email,o.customer_phone AS phone,
     CASE WHEN EXISTS(SELECT 1 FROM website_requests r WHERE r.order_id=o.id AND r.profile=?2) THEN 0 ELSE p.claimed END AS claimed
     FROM website_orders o LEFT JOIN website_order_profiles p ON p.order_id=o.id AND p.profile=?2
     WHERE o.id=?1 AND (p.profile IS NOT NULL OR EXISTS(SELECT 1 FROM website_requests r WHERE r.order_id=o.id AND r.profile=?2))`).bind(id, profile).first<TravellerOrder>();
@@ -104,16 +110,17 @@ export async function revokeTravellerLink(orderId: string, id: string) {
 export async function linkOrder(token: string) {
   if (!linkToken(token)) return null;
   const db = await links();
-  const row = await db.prepare(`SELECT l.id AS link,o.id,o.trip_title AS title,o.travel_date AS day,o.quantity,o.option_label AS option,o.payment,o.handling
-    FROM website_traveller_links l JOIN website_orders o ON o.id=l.order_id WHERE l.hash=? AND l.revoked=0`).bind(await hashOf(token)).first<{ link: string; id: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string }>();
+  const row = await db.prepare(`SELECT l.id AS link,o.id,o.trip_slug AS slug,o.trip_title AS title,o.travel_date AS day,o.quantity,o.option_label AS option,o.payment,o.handling
+    FROM website_traveller_links l JOIN website_orders o ON o.id=l.order_id WHERE l.hash=? AND l.revoked=0`).bind(await hashOf(token)).first<{ link: string; id: string; slug: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string }>();
   return row && travellersOpen(row) ? row : null;
 }
-export function validatePerson(form: FormData): Person {
+export function validatePerson(form: FormData, set: QuestionSet = NO_QUESTIONS): Person {
   if (form.get("agree") !== "yes") throw new ContentError("Agreement is required.");
   const v = (k: string) => (typeof form.get(k) === "string" ? String(form.get(k)) : "");
   const person = { first: clean(v("first"), "First name", 80), last: clean(v("last"), "Last name", 80), diet: clean(v("diet"), "Dietary restrictions", 300), health: clean(v("health"), "Health conditions", 300) };
   if (!person.first || !person.last) throw new ContentError("Enter your first and last name.");
-  return person;
+  const answers = readAnswers(form, set.questions, "person", "0");
+  return { ...person, ...(answers.length ? { answers } : {}) };
 }
 /** A traveller's own entry, added to the booking's list or replacing their earlier one. The booking contact is untouched. */
 export async function saveLinkedPerson(orderId: string, link: string, person: Person) {

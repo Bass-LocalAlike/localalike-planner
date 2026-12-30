@@ -131,7 +131,7 @@
       else if (e.key === "Escape" && shown.getAttribute("aria-expanded") === "true") { e.stopPropagation(); close(); }
     });
   }
-  const dates = (root) => root.querySelectorAll('input[type="date"]').forEach(enhance);
+  const dates = (root) => root.querySelectorAll('input[type="date"]:not([data-native])').forEach(enhance);
   dates(document);
 
   /* ---------- Filters, map provinces and page links change the list without moving the page ---------- */

@@ -18,6 +18,7 @@ import PaymentLink, { canTakePayment } from "./payment-link";
 import { Badge } from "@/components/ui/badge";
 import type { HandlingState, Order as RawOrder, PaymentState } from "@/lib/website/orders";
 import type { TravellerForm } from "@/lib/website/travellers";
+import type { StaffSale } from "@/lib/website/staff-sales";
 import { EXTRAS } from "@/lib/website/extras";
 import { ownerName } from "@/lib/website/journey-model";
 
@@ -25,7 +26,7 @@ const PAYMENT_LABEL: Record<PaymentState, string> = { pending: "Awaiting payment
 const HANDLING: { key: HandlingState; label: string }[] = [{ key: "new", label: "New" }, { key: "contacted", label: "Contacted" }, { key: "confirmed", label: "Confirmed" }, { key: "cancelled", label: "Cancelled" }];
 type Filter = "open" | "paid" | "partner" | "all";
 const FILTERS: { key: Filter; label: string }[] = [{ key: "open", label: "To follow up" }, { key: "paid", label: "Paid" }, { key: "partner", label: "Partner API" }, { key: "all", label: "All" }];
-const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
+const money =(order: Order) => `${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: order.amount % 100 ? 2 : 0, maximumFractionDigits: 2 })} ${order.currency.toUpperCase()}`;
 /** 2027-01-20 becomes 20 Jan 2027; anything else is shown as it is. */
 export const shortDate = (value?: string) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) : value || "";
 const when = (iso: string) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -43,10 +44,23 @@ function Travellers({ order }: { order: string }) {
   const { data, error } = state;
   return <section className="wm-travellers"><h3>Traveller details</h3>
     {error ? <p className="wm-hint" role="alert">Traveller details could not be loaded. Reopen the booking to try again.</p> : data === undefined ? <p className="wm-hint">Loading…</p> : !data ? <p className="wm-hint">Not sent yet. The customer fills these in after paying, or later from My trips.</p> : <>
-      <ol>{data.people.map((person, index) => <li key={index}><strong>{person.first} {person.last}</strong><span>Food: {person.diet || "none given"}</span><span>Health: {person.health || "none given"}</span>{person.link && <span className="wm-hint">Sent by the traveller through their own link</span>}</li>)}</ol>
-      <dl className="wm-facts">{data.email ? <div><dt>Email</dt><dd><a href={`mailto:${data.email}`}>{data.email}</a></dd></div> : <div><dt>Contact</dt><dd>Not sent yet by the person who booked</dd></div>}{data.phone && <div><dt>WhatsApp or phone</dt><dd><a href={`tel:${data.phone.replace(/[^+\d]/g, "")}`}>{data.phone}</a></dd></div>}{(!!data.extra?.length || !!data.extraDetail) && <div className="wide"><dt>Extra services to quote</dt><dd>{[EXTRAS.filter(([key]) => data.extra?.includes(key)).map(([, name]) => name).join(", "), data.extraDetail].filter(Boolean).join(" · ")}</dd></div>}{data.remarks && <div className="wide"><dt>Remarks</dt><dd>{data.remarks}</dd></div>}</dl>
+      <ol>{data.people.map((person, index) => <li key={index}><strong>{person.first} {person.last}</strong><span>Food: {person.diet || "none given"}</span><span>Health: {person.health || "none given"}</span>{person.answers?.map((answer) => <span key={answer.id} className="wm-lines">{answer.label}: {answer.value}</span>)}{person.link && <span className="wm-hint">Sent by the traveller through their own link</span>}</li>)}</ol>
+      <dl className="wm-facts">{data.email ? <div><dt>Email</dt><dd><a href={`mailto:${data.email}`}>{data.email}</a></dd></div> : <div><dt>Contact</dt><dd>Not sent yet by the person who booked</dd></div>}{data.phone && <div><dt>WhatsApp or phone</dt><dd><a href={`tel:${data.phone.replace(/[^+\d]/g, "")}`}>{data.phone}</a></dd></div>}{(!!data.extra?.length || !!data.extraDetail) && <div className="wide"><dt>Extra services to quote</dt><dd>{[EXTRAS.filter(([key]) => data.extra?.includes(key)).map(([, name]) => name).join(", "), data.extraDetail].filter(Boolean).join(" · ")}</dd></div>}{data.remarks && <div className="wide"><dt>Remarks</dt><dd>{data.remarks}</dd></div>}{data.answers?.map((answer) => <div key={answer.id} className="wide"><dt>{answer.label}</dt><dd className="wm-lines">{answer.value}</dd></div>)}</dl>
       <p className="wm-hint">Sent {when(new Date(data.updated).toISOString())}. Share with the guide and insurer for this trip only.</p></>}
   </section>;
+}
+
+/** Who sold it, the company and what the customer was told, for a booking Sales recorded. */
+function SaleFacts({ order }: { order: string }) {
+  const [sale, setSale] = useState<StaffSale | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/website/orders?order=" + encodeURIComponent(order), { cache: "no-store", signal: controller.signal })
+      .then((response) => response.json() as Promise<{ sale?: StaffSale | null }>).then((reply) => { if (!controller.signal.aborted) setSale(reply.sale || null); }).catch(() => {});
+    return () => controller.abort();
+  }, [order]);
+  if (!sale) return null;
+  return <section className="wm-travellers"><h3>Sold by Sales</h3><dl className="wm-facts"><div><dt>Seller</dt><dd>{sale.sellerName || sale.seller}</dd></div>{sale.company && <div><dt>Company</dt><dd>{sale.company}</dd></div>}{sale.details && <div className="wide"><dt>Trip details on the link</dt><dd className="wm-lines">{sale.details}</dd></div>}</dl></section>;
 }
 
 /** How Stripe took the money for one booking. Read from Stripe when the booking is opened. */
@@ -160,6 +174,7 @@ export default function WebsiteBookings({sales=false,onPayments,order,popupOnly=
             {current.customerNote && <div className="wide"><dt>Customer note</dt><dd>{current.customerNote}</dd></div>}
             {current.stripePaymentIntent && <div className="wide"><dt>Stripe payment</dt><dd>{current.stripePaymentIntent}</dd></div>}
           </dl>
+          <SaleFacts key={"sale" + current.id} order={current.id}/>
           {canTakePayment(current) && <PaymentLink key={"link" + current.id} order={current} canEdit={canEdit}/>}
           {(current.payment === "paid" || current.payment === "review") && !!current.stripePaymentIntent && <Payment key={"p" + current.id} order={current.id}/>}
           {(current.payment === "paid" || current.payment === "review") && <Travellers key={current.id} order={current.id}/>}

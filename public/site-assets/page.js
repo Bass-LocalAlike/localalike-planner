@@ -108,7 +108,7 @@ document.querySelectorAll('.thumb').forEach(function(b){b.addEventListener('clic
 
 // The travellers form.
 (function(){var box=document.getElementById('people'),add=document.getElementById('add-person');if(!box||!add)return;var max=Number(box.dataset.max);function tidy(){var all=box.querySelectorAll('.traveller');all.forEach(function(f,i){var l=f.querySelector('legend');l.textContent=l.textContent.replace(/\d+/,i+1);f.querySelector('.traveller-off').hidden=all.length<2});add.hidden=all.length>=max}
-add.addEventListener('click',function(){var copy=box.querySelector('.traveller').cloneNode(true);copy.querySelectorAll('input').forEach(function(x){x.value=''});box.append(copy);tidy();copy.querySelector('input').focus()});
+add.addEventListener('click',function(){var copy=box.querySelector('.traveller').cloneNode(true);var used=Array.from(box.querySelectorAll('input[name=row]')).map(function(x){return Number(x.value)||0}),row=Math.max.apply(null,used)+1;copy.querySelectorAll('input,select,textarea').forEach(function(x){if(x.name==='row')x.value=row;else if(x.type==='radio'||x.type==='checkbox'){x.checked=false;x.removeAttribute('checked')}else x.value='';x.name=x.name.replace(/^qp_\d+_/,'qp_'+row+'_')});box.append(copy);tidy();copy.querySelector('input[name=first]').focus()});
 box.addEventListener('click',function(e){var b=e.target.closest('.traveller-off');if(b){b.closest('.traveller').remove();tidy()}});tidy()})();
 
 // Copy buttons: the link is on the button, or in the field before it.

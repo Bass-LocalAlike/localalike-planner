@@ -101,6 +101,8 @@ export const ROUTES: Record<string, Route> = {
   "/api/website": { category: "website", name: ["Website content", "เนื้อหาเว็บไซต์"], title: true },
   // Sales. Titles and names here can be a customer's, so none is kept.
   "/api/website/orders": { category: "sales", name: ["Booking", "การจอง"], actions: { record: ["Recorded", "บันทึก"], "pay-link": ["Made a payment link for", "สร้างลิงก์ชำระเงินของ"] } },
+  "/api/finance/stripe-sales": { category: "finance", name: ["Stripe sales report", "รายงานการขายผ่าน Stripe"], id: ["intent"], skip: ["sync"], actions: { note: ["Added the trip and seller of a payment in", "ระบุทริปและผู้ขายของรายการใน"] } },
+  "/api/website/questions": { category: "sales", name: ["Traveller questions", "คำถามสำหรับผู้เดินทาง"], id: ["slug"], actions: { reset: ["Went back to the default", "กลับไปใช้ค่าเริ่มต้นของ"] } },
   "/api/website/requests": { category: "sales", name: ["Customer request", "คำขอจากลูกค้า"], actions: { draft: ["Saved a draft for", "บันทึกฉบับร่างของ"] } },
   "/api/website/chats": { category: "sales", name: ["Customer chat", "แชทลูกค้า"], actions: { "": ["Replied in", "ตอบใน"], status: ["Changed the status of", "เปลี่ยนสถานะ"] } },
   "/api/trip-links": { category: "sales", name: ["Departure", "รอบเดินทาง"], id: ["departureId", "id", "trip", "tripSlug"], skip: ["checkDeparture"], actions: { setType: ["Changed the trip type of", "เปลี่ยนประเภททริปของ"], setAutoSetting: ["Changed the automatic setting of", "เปลี่ยนการตั้งค่าอัตโนมัติของ"], setLiveSeats: ["Changed live seats of", "เปลี่ยนการแสดงที่นั่งของ"] } },

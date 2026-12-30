@@ -7452,3 +7452,13 @@ html:has(.jr-view[open]) {overflow:hidden}
  .jr-index details>div {margin:0 0 12px}
  .jr-index + .article [id^=chapter-] {scroll-margin-top:64px}
 }
+
+/* A trip's own questions on the traveller form */
+.traveller .field > small {font-size:14px;line-height:1.5;color:var(--muted)}
+.traveller .field select {width:100%;min-height:48px;font-size:16px}
+.ask-need {color:#a33324}
+.ask-picks {display:flex;flex-wrap:wrap;gap:8px}
+.ask-picks label {display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 16px;border:1px solid #1a1a1a66;border-radius:24px;color:var(--ink);font-size:16px;line-height:1.4;cursor:pointer}
+.ask-picks label:has(:checked) {border-color:var(--brand-deep);background:var(--salmon-wash)}
+.traveller .ask-picks input {flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0}
+@media(max-width:560px) {.ask-picks label {width:100%}}

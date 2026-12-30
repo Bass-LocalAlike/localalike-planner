@@ -1,0 +1,25 @@
+// Synthetic data for payment links by Sales, each trip's questions and the Stripe sales report. Everything is invented.
+const {day,iso}=require('./people.cjs');
+const customers=[{id:'PV-1',name:'Preview Guest Alpha',kind:'person',email:'guest.alpha@example.test',phone:'+66 00 000 0001'},{id:'PV-2',name:'Preview Guest Bravo',kind:'person',email:'guest.bravo@example.test',phone:'+66 00 000 0002'}];
+const choice=(id,en,th)=>({id,en,th});
+const questions=[
+ {id:'size',type:'single',label:{en:'Shirt size',th:'ขนาดเสื้อ'},required:true,per:'person',options:[choice('sizes','S','S'),choice('sizem','M','M'),choice('sizel','L','L')]},
+ {id:'pick',type:'long',label:{en:'Where should we pick you up?',th:'ให้ไปรับที่ไหน'},help:{en:'Hotel name or a map link',th:'ชื่อโรงแรมหรือลิงก์แผนที่'},required:false,per:'booking'}];
+const trips=[{slug:'preview-chiang-rai-homestay',title:'Preview · Chiang Rai Hill-Tribe Homestay 2D1N',perPerson:true,rates:[],options:[{index:0,label:'25 January 2027',price:3900,date:'2027-01-25',dated:true},{index:1,label:'15 February 2027',price:4200,date:'2027-02-15',dated:true}]}];
+const row=(n,source,amount,extra={})=>({txn:'txn_preview'+n,kind:amount<0?'refund':'charge',amount,fee:amount<0?0:Math.round(amount*.0365)+1000,net:amount<0?amount:amount-Math.round(amount*.0365)-1000,currency:'thb',created:iso(-n,10+n%8,20),description:'',intent:'pi_preview'+n,method:n%2?'PromptPay':'Card',source,order:'',trip:'',seller:'',customer:'Preview Guest '+n,company:'',email:`guest.${n}@example.test`,phone:'',note:'',...extra});
+const rows=[row(1,'outside',450000,{description:'Preview payment link for a booth sale'}),row(2,'sales',12000050,{order:'LA-261230-0000PREV',trip:'Preview · Company outing 2D1N for a long trip name that wraps',seller:'Preview Seller Nok',company:'Preview Holdings Co., Ltd.'}),row(3,'website',780000,{order:'LA-261229-0000PREV',trip:'Preview · Nan Old Town'}),row(4,'outside',990000,{trip:'Preview booth sale',seller:'Preview Seller Mai'}),row(5,'outside',-150000,{trip:'Preview booth sale',seller:'Preview Seller Mai'})];
+const sums=list=>({currency:'thb',sales:list.filter(r=>r.amount>0).length,paid:list.filter(r=>r.amount>0).reduce((a,r)=>a+r.amount,0),refunded:list.filter(r=>r.amount<0).reduce((a,r)=>a+r.amount,0),fee:list.reduce((a,r)=>a+r.fee,0),net:list.reduce((a,r)=>a+r.net,0)});
+const group=(list,key)=>[...new Set(list.map(key))].map(value=>[value,list.filter(r=>key(r)===value)]);
+exports.handle=(pathname,params)=>{
+ if(pathname==='/api/website/questions')return {canEdit:true,copies:[{slug:'preview-nan-old-town',count:3}],set:{slug:params.get('slug')||'*',own:params.get('slug')!=='private',revision:2,updatedBy:'',updatedAt:iso(-1,9),questions,hide:['remarks']}};
+ if(pathname==='/api/finance/stripe-sales'){
+  const source=params.get('source')||'all',q=(params.get('q')||'').toLowerCase(),list=params.get('set')==='test'?[]:rows.filter(r=>(source==='all'||r.source===source)&&(!q||JSON.stringify(r).toLowerCase().includes(q)));
+  return {set:params.get('set')||'live',canEdit:true,sync:{at:new Date().toISOString(),unfinished:false},rows:list,total:list.length,page:0,totals:list.length?[sums(list)]:[],months:group(list,r=>r.created.slice(0,7)).map(([month,l])=>({month,...sums(l)})),sellers:group(list,r=>r.source+'|'+r.seller).map(([,l])=>({seller:l[0].seller,source:l[0].source,...sums(l)}))};
+ }
+ if(pathname==='/api/crm'&&params.has('q'))return {parties:customers.filter(c=>c.name.toLowerCase().includes(params.get('q').toLowerCase())),items:customers,total:2};
+ if(pathname==='/api/website/orders'&&params.has('trips'))return {trips};
+ if(pathname==='/api/website/orders'&&params.get('order')==='LA-261231-0000PREV')return exports.write({action:'record',custom:true,title:'Preview · Company outing 2D1N',date:day(20),guests:40,total:120000.5,name:'Preview Guest Alpha',email:'guest.alpha@example.test',phone:'+66 00 000 0001',company:'Preview Holdings Co., Ltd.',details:'Day 1\n09:00 Meet at the community\n12:00 Lunch\n\nDay 2\n10:00 Weaving workshop'});
+ return undefined;
+};
+exports.writes='/api/website/orders';
+exports.write=body=>body.action==='record'?{order:{id:'LA-261231-0000PREV',createdAt:iso(0,9),updatedAt:iso(0,9),payment:'pending',handling:'new',tripSlug:body.custom?'private':body.trip,tripTitle:body.title||'Preview trip',optionLabel:'',travelDate:body.date||day(20),quantity:Number(body.guests)||2,unitAmount:450000,amount:Math.round(Number(body.total||4500)*100),currency:'thb',customerName:body.name,customerEmail:body.email||'',customerPhone:body.phone||'',customerNote:'',stripeSession:'',stripePaymentIntent:'',paidAt:'',staffNote:'',handledBy:'',revision:1},sale:{orderId:'LA-261231-0000PREV',seller:'',sellerName:'Preview Seller',kind:body.custom?'custom':'trip',company:body.company||'',details:body.details||'',createdAt:iso(0,9)},payLink:{url:'https://qt.localalike.com/'+'P'.repeat(32),token:'P'.repeat(32),createdAt:iso(0,9),createdBy:''}}:{__status:403,body:{error:'Preview: writes are disabled'}};

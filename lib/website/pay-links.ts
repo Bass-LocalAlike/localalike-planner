@@ -18,8 +18,14 @@ import { travellerDatabase } from "./traveller";
 import { partnerHold } from "../partner-api/holds";
 import { PAY_WINDOW_NOTE } from "./payment-window";
 import { TRAVELLERS } from "./traveller-form";
+import { QUOTE_ORIGIN, WEBSITE_ORIGIN } from "./hosts";
+import { CUSTOM_SLUG, saleExtras, saveStatement, sellerName, staffSale, staffSaleTable, type SaleKind } from "./staff-sales";
 
 export const PAY_PATH = "/pay/";
+/** Where the browser goes on the website after paying a link opened on qt.localalike.com. */
+export const PAID_PATH = "/pay/done";
+/** The address customers are given: qt.localalike.com/<link>. The same link also opens at www.localalike.com/pay/<link>. */
+export const payAddress = (token: string) => QUOTE_ORIGIN + "/" + token;
 export const payToken = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{32}$/.test(value) ? value : "";
 const newToken = () => { const bytes = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_"); };
 
@@ -34,23 +40,30 @@ async function database() {
   return db;
 }
 
-/** Why a booking cannot take a payment now, or "" when it can. The same rules as paying again from My trips. */
-export function notPayable(order: Pick<Order, "payment" | "handling" | "travelDate" | "amount">, today: string) {
+/**
+ * Why a booking cannot take a payment now, or "" when it can. The same rules as paying again from My trips.
+ * `anyDay`: a trip Sales put together stays payable until it is paid or cancelled, also after its travel date (a company
+ * often pays afterwards). One the website sells closes with its travel date, as its seats do.
+ */
+export function notPayable(order: Pick<Order, "payment" | "handling" | "travelDate" | "amount">, today: string, anyDay = false) {
   if (order.payment === "paid" || order.payment === "review") return "This booking is already paid.";
   if (order.payment === "contract") return "The partner pays for this booking under its contract.";
   if (order.handling === "cancelled") return "This booking was cancelled.";
-  if (!order.travelDate || order.travelDate < today) return "The travel date has passed.";
+  if (!anyDay && (!order.travelDate || order.travelDate < today)) return "The travel date has passed.";
   if (!(order.amount > 0)) return "This booking has no amount to pay.";
   if (!["pending", "failed", "expired"].includes(order.payment)) return "This booking cannot take a payment.";
   return "";
 }
 
-export type RecordInput = { trip?: unknown; option?: unknown; date?: unknown; guests?: unknown; counts?: unknown; name?: unknown; email?: unknown; phone?: unknown; note?: unknown; total?: unknown; reason?: unknown };
+export type RecordInput = { trip?: unknown; option?: unknown; date?: unknown; guests?: unknown; counts?: unknown; name?: unknown; email?: unknown; phone?: unknown; note?: unknown; total?: unknown; reason?: unknown; custom?: unknown; title?: unknown; programme?: unknown; company?: unknown; details?: unknown };
+/** Whether the booking is a trip Sales put together, which can be paid on any day. */
+export const anyDayOrder = async (id: string) => (await staffSale(id))?.kind === "custom";
 /**
  * A booking taken by the team, for a trip on the website. The price comes from the trip unless a total is
  * given; a total needs a reason, which is kept on the booking with who set it.
  */
-export async function recordOrder(actor: string, input: RecordInput): Promise<Order> {
+export async function recordOrder(actor: string, input: RecordInput, signedInAs = ""): Promise<Order> {
+  if (input.custom === true) return recordCustom(actor, input, signedInAs);
   const { site } = await publicSite(), today = dayToday();
   let trip = site.trips.find((item) => item.slug === input.trip);
   if(trip?.group){
@@ -74,9 +87,29 @@ export async function recordOrder(actor: string, input: RecordInput): Promise<Or
     if (!allowedTotal(quote.deal,amount)) throw new ContentError("This total is below the group pricing limit.");
     if (amount !== quote.amount) staffNote = `Total set by ${actor}: ${reason}`;
   }
-  const id = newOrderId(today);
+  const extras = saleExtras(input), id = newOrderId(today);
   await createOrder(id, trip, { ...quote, amount, unitAmount: amount === quote.amount ? quote.unitAmount : amount, quantity: amount === quote.amount ? quote.quantity : guests }, customer,null,trip.group?.dailyCap??null,true);
-  await (await database()).prepare("UPDATE website_orders SET staff_note=?,handled_by=?,updated_at=? WHERE id=?").bind(staffNote ? `Recorded in Planner by ${actor}. ${staffNote}` : `Recorded in Planner by ${actor}.`, actor, new Date().toISOString(), id).run();
+  return keepSale(id, actor, signedInAs, "trip", extras, staffNote);
+}
+/** A trip Sales put together, not on the website: Sales writes its name, date, size, what it includes and the total. */
+async function recordCustom(actor: string, input: RecordInput, signedInAs: string): Promise<Order> {
+  const today = dayToday(), tidy = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
+  const title = tidy(input.title, 160), date = typeof input.date === "string" ? input.date : "", guests = Math.trunc(Number(input.guests)), baht = Number(input.total);
+  if (!title) throw new ContentError("Enter the trip name.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) throw new ContentError("Choose the travel date.");
+  if (!(guests >= 1 && guests <= 1000)) throw new ContentError("Enter between 1 and 1,000 travellers.");
+  // Stripe takes no less than 10 baht.
+  if (!(Number.isFinite(baht) && baht >= 10 && baht <= 5_000_000) || Math.abs(Math.round(baht * 100) - baht * 100) > 1e-6) throw new ContentError("Enter the total in baht, for example 4500.");
+  const customer = validateCustomer({ name: input.name, email: input.email, phone: input.phone, note: input.note }), extras = saleExtras(input), amount = Math.round(baht * 100), id = newOrderId(today);
+  await createOrder(id, { slug: CUSTOM_SLUG, title }, { optionLabel: tidy(input.programme, 120), travelDate: date, quantity: guests, unitAmount: amount, amount, currency: "thb" }, customer, null, null, true);
+  return keepSale(id, actor, signedInAs, "custom", extras, "");
+}
+async function keepSale(id: string, actor: string, signedInAs: string, kind: SaleKind, extras: { company: string; details: string }, staffNote: string): Promise<Order> {
+  const at = new Date().toISOString(), db = await staffSaleTable(), name = await sellerName(actor, signedInAs);
+  await db.batch([
+    db.prepare("UPDATE website_orders SET staff_note=?,handled_by=?,updated_at=? WHERE id=?").bind(staffNote ? `Recorded in Planner by ${actor}. ${staffNote}` : `Recorded in Planner by ${actor}.`, actor, at, id),
+    saveStatement(db, { orderId: id, seller: actor, sellerName: name, kind, ...extras, createdAt: at }),
+  ]);
   const order = (await listOrders(1, id))[0];
   if (!order) throw new ContentError("The booking was saved but could not be read back. Reload the list.", 503);
   return order;
@@ -104,7 +137,7 @@ export async function payLink(actor: string, orderId: unknown, fresh = false): P
   if (!validOrderId(orderId)) throw new ContentError("Choose a booking.");
   const order = (await listOrders(1, orderId))[0];
   if (!order) throw new ContentError("This booking was not found.", 404);
-  const reason = notPayable(order, dayToday());
+  const reason = notPayable(order, dayToday(), await anyDayOrder(order.id));
   if (reason) throw new ContentError(reason, 409);
   if ((await partnerHold(orderId))?.kind === "contract") throw new ContentError("The partner pays for this booking under its contract.", 409);
   const db = await database(), at = new Date().toISOString();
@@ -132,7 +165,7 @@ export async function payWithLink(token: string, profile: string, newProfile: ()
   const order = await orderForLink(token);
   if (!order) return "pay-missing";
   if (order.payment === "paid" || order.payment === "review") return "pay-paid";
-  if (notPayable(order, dayToday())) return "pay-closed";
+  if (notPayable(order, dayToday(), await anyDayOrder(order.id))) return "pay-closed";
   // A partner's booking keeps the website's 10 minutes; one on a contract is never paid here.
   const partner = await partnerHold(order.id);
   if (partner && (partner.kind === "contract" || partner.expires <= Date.now())) return "pay-closed";
@@ -148,7 +181,10 @@ export async function payWithLink(token: string, profile: string, newProfile: ()
   const device = profile || newProfile();
   // Before this rule, pressing Pay opened a booking the team recorded to any device. Nobody has paid it yet, so take those back.
   if (/^Recorded in Planner by /.test(order.staffNote)) await (await database()).prepare("DELETE FROM website_order_profiles WHERE order_id=? AND claimed=0").bind(order.id).run();
-  const session = await createCheckoutSession({ ...(partner ? { note: PAY_WINDOW_NOTE } : {}), orderId: order.id, attempt: crypto.randomUUID(), name: order.tripTitle, description: [order.optionLabel, order.travelDate, `Booking ${order.id}`].filter(Boolean).join(" · "), unitAmount: order.amount, quantity: 1, currency: order.currency, email: order.customerEmail || undefined, askPhone: !order.customerPhone, successUrl: `${origin}${base}${TRAVELLERS}?order=${encodeURIComponent(order.id)}`, cancelUrl: `${origin}${base}${PAY_PATH}${token}` }, keys.secretKey);
+  // A link opened on qt.localalike.com returns to the website with the page Stripe just finished, because a device's
+  // cookie belongs to one address (welcomePayer below).
+  const quoted = origin === QUOTE_ORIGIN, successUrl = quoted ? `${WEBSITE_ORIGIN}${PAID_PATH}?s={CHECKOUT_SESSION_ID}` : `${origin}${base}${TRAVELLERS}?order=${encodeURIComponent(order.id)}`, cancelUrl = quoted ? payAddress(token) : `${origin}${base}${PAY_PATH}${token}`;
+  const session = await createCheckoutSession({ ...(partner ? { note: PAY_WINDOW_NOTE } : {}), orderId: order.id, attempt: crypto.randomUUID(), name: order.tripTitle, description: [order.optionLabel, order.travelDate, `Booking ${order.id}`].filter(Boolean).join(" · "), unitAmount: order.amount, quantity: 1, currency: order.currency, email: order.customerEmail || undefined, askPhone: !order.customerPhone, successUrl, cancelUrl }, keys.secretKey);
   if (!(await replaceSession(order.id, order.stripeSession, session.id, seats.limit))) {
     // Something changed meanwhile (a payment arrived, another tap got here first, or the last seat went): the new page must not stay open.
     await closeCheckoutSession(session.id, keys.secretKey);
@@ -156,4 +192,24 @@ export async function payWithLink(token: string, profile: string, newProfile: ()
   }
   await rememberPayer(session.id, order.id, device);
   return { url: session.url, profile: device };
+}
+/** How long after paying the finished payment page may open the booking on the website. */
+const WELCOME_MS = 60 * 60_000;
+/**
+ * The browser comes back from Stripe to www after paying a link it opened on qt.localalike.com. It carries the id of the
+ * payment page, which only the browser that paid was given, so the booking is opened to this device as it was to
+ * the one that pressed Pay. Works only for the booking's own page, and for an hour after the payment.
+ */
+export async function welcomePayer(session: unknown, profile: string): Promise<string | null> {
+  if (typeof session !== "string" || !/^cs_(?:test|live)_[A-Za-z0-9]{6,200}$/.test(session) || !profile) return null;
+  const db = await database();
+  // When Stripe's notice has not arrived yet, the booking opens to this device once it does. Read afterwards, so a
+  // notice that arrives at this very moment is not missed.
+  const moved = await db.prepare("UPDATE website_pay_devices SET profile=? WHERE session=?").bind(profile, session).run();
+  const order = await db.prepare("SELECT id,payment,paid_at FROM website_orders WHERE stripe_session=?").bind(session).first<{ id: string; payment: string; paid_at: string }>();
+  if (!order) return null;
+  if (order.payment !== "paid" && order.payment !== "review") return moved.meta.changes ? order.id : null;
+  if (!(Date.now() - Date.parse(order.paid_at) < WELCOME_MS)) return null;
+  await db.prepare("INSERT INTO website_order_profiles(order_id,profile,claimed,created) VALUES(?,?,0,?) ON CONFLICT(order_id,profile) DO UPDATE SET claimed=0").bind(order.id, profile, Date.now()).run();
+  return order.id;
 }

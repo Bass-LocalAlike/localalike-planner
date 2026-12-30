@@ -29,6 +29,8 @@ function load(file) {
   const listed = await store.saveDoc(WHO, { kind: "attraction", revision: row(place.id).revision, data: { ...place.data, posts: [from, other.data.slug] } });
   db.exec("CREATE TABLE IF NOT EXISTS website_payment_off (trip TEXT PRIMARY KEY,updated_at TEXT NOT NULL,updated_by TEXT NOT NULL)");
   db.prepare("INSERT INTO website_payment_off VALUES (?,'x','x')").run(trip.data.slug);
+  db.exec("CREATE TABLE IF NOT EXISTS trip_questions (slug TEXT PRIMARY KEY,data TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,updated_by TEXT NOT NULL,updated_at TEXT NOT NULL)");
+  db.prepare("INSERT INTO trip_questions VALUES (?,'{}',1,'x','x')").run(trip.data.slug);
 
   // Refusals leave everything as it was.
   await assert.rejects(store.saveDoc(WHO, { kind: "post", revision: base, previous: from, data: { ...post.data, slug: other.data.slug } }), /already used/);
@@ -63,6 +65,7 @@ function load(file) {
   await assert.rejects(store.saveDoc(WHO, { kind: "trip", revision: tripBase, previous: trip.data.slug, data: { ...trip.data, slug: "group-trip" } }), /already used/);
   await store.saveDoc(WHO, { kind: "trip", revision: tripBase, previous: trip.data.slug, data: { ...trip.data, slug: "renamed-trip" } });
   assert.deepEqual(db.prepare("SELECT trip FROM website_payment_off").all().map((item) => item.trip), ["renamed-trip"]);
+  assert.deepEqual(db.prepare("SELECT slug FROM trip_questions").all().map((item) => item.slug), ["renamed-trip"]);
   assert.equal(await moves.movedTo("trip", trip.data.slug), "renamed-trip");
 
   // Saving without a change of address works as before, with or without `previous`.

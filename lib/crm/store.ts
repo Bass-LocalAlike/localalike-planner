@@ -76,6 +76,45 @@ export async function syncWebsite(force = false) {
   return { linked };
 }
 
+/**
+ * A booking Sales recorded, put in Customers straight away: under the customer Sales picked, or matched by email and
+ * phone as a website booking is. Its company becomes an organisation (one with the same name is reused) and the
+ * customer its contact. Safe to run again.
+ */
+export async function placeSale(orderId: string, actor: string, sale: { party?: unknown; name: string; email: string; phone: string; company: string }) {
+  const db = await crmDb(), stamp = now(), candidate = { name: sale.name, email: sale.email, phone: sale.phone };
+  const picked = typeof sale.party === "string" && sale.party ? await db.prepare("SELECT id FROM crm_parties WHERE id=? AND status='active' AND kind='person'").bind(sale.party).first<{ id: string }>() : null;
+  if (picked) await db.batch([
+    ...contactStatements(db, picked.id, candidate, "Booking by Sales", stamp),
+    db.prepare("INSERT OR IGNORE INTO crm_links (entity, entity_id, role, party_id, created_at, created_by) VALUES ('website_order', ?, 'purchaser', ?, ?, ?)").bind(orderId, picked.id, stamp, actor),
+    db.prepare("UPDATE crm_parties SET updated_at=? WHERE id=?").bind(stamp, picked.id),
+  ]);
+  else await place(db, candidate, [["website_order", orderId, "purchaser"]], stamp, "Booking by Sales");
+  const person = await partyFor(db, "website_order", orderId, "purchaser"), company = sale.company.trim().slice(0, 160);
+  if (!company) return { person, organization: null };
+  const same = await db.prepare("SELECT id FROM crm_parties WHERE status='active' AND kind='organization' AND (lower(name)=lower(?1) OR lower(legal_name)=lower(?1)) ORDER BY created_at LIMIT 1").bind(company).first<{ id: string }>();
+  const organization = same?.id || partyId("organization");
+  await db.batch([
+    ...(same ? [] : [db.prepare("INSERT INTO crm_parties (id, kind, name, org_type, acquired_at, acquisition, created_at, updated_at, created_by) VALUES (?, 'organization', ?, 'corporate', ?, ?, ?, ?, ?)").bind(organization, company, stamp, JSON.stringify({ source: "Booking by Sales", first: "website_order:" + orderId }), stamp, stamp, actor)]),
+    db.prepare("INSERT OR IGNORE INTO crm_links (entity, entity_id, role, party_id, created_at, created_by) VALUES ('website_order', ?, 'organization', ?, ?, ?)").bind(orderId, organization, stamp, actor),
+    ...(person ? [db.prepare("INSERT INTO crm_relations (id, person_id, org_id, role, is_primary, started, created_by, created_at) SELECT ?1, ?2, ?3, 'booker', 0, ?4, ?5, ?6 WHERE NOT EXISTS (SELECT 1 FROM crm_relations WHERE person_id=?2 AND org_id=?3 AND ended='')").bind(rid("REL"), person, organization, stamp.slice(0, 10), actor, stamp)] : []),
+    db.prepare("UPDATE crm_parties SET updated_at=? WHERE id=?").bind(stamp, organization),
+  ]);
+  return { person, organization };
+}
+
+/** People who paid through Stripe outside the website (lib/finance/stripe-sales.ts), matched by email and phone. Holds no amounts. */
+export async function placePayers() {
+  const db = await crmDb();
+  if (!(await tableExists(db, "stripe_sales")) || !(await tableExists(db, "website_orders"))) return 0;
+  const rows = (await db.prepare(`SELECT s.intent, max(s.customer) AS customer, max(s.email) AS email, max(s.phone) AS phone, min(s.created) AS created FROM stripe_sales s
+    LEFT JOIN crm_links l ON l.entity='stripe_payment' AND l.entity_id=s.intent AND l.role='purchaser' LEFT JOIN website_orders o ON o.stripe_payment_intent=s.intent
+    WHERE s.mode='live' AND s.kind IN ('charge','payment') AND s.intent<>'' AND (s.email<>'' OR s.phone<>'') AND l.party_id IS NULL AND o.id IS NULL GROUP BY s.intent ORDER BY created LIMIT 100`).all<{ intent: string; customer: string; email: string; phone: string; created: string }>()).results;
+  let linked = 0;
+  for (const r of rows) linked += await place(db, { name: r.customer, email: r.email, phone: r.phone }, [["stripe_payment", r.intent, "purchaser"]], r.created, "Stripe payment");
+  return linked;
+}
+
 async function partyFor(db: D1Database, entity: string, id: string | undefined, role: string) {
   if (!id) return null;
   const row = await db.prepare("SELECT l.party_id AS id, p.merged_into FROM crm_links l JOIN crm_parties p ON p.id=l.party_id WHERE l.entity=? AND l.entity_id=? AND l.role=?").bind(entity, id, role).first<{ id: string; merged_into: string }>();

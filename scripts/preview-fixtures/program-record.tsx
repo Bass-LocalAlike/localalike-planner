@@ -11,7 +11,7 @@ const net:Variant[]=[
 ];
 export default function ProgramPreview(){
  const variants=net.map(v=>({label:v.label,bands:v.bands,prices:v.prices.map(n=>n*1.2)})),view=new URLSearchParams(location.search).get('as')==='staff';
- return <><ProgramRecord slug="group-preview" title="Preview Village Walk" place="Preview Valley" state="Draft" sales={false} studio={false} projectIds={[]} trips={[]} dates={[]} panel="Pricing" rename
+ return <><ProgramRecord slug="group-preview" title="Preview Village Walk" place="Preview Valley" state="Draft" sales={new URLSearchParams(location.search).get('as')==='sales'} studio={false} projectIds={[]} trips={[]} dates={[]} panel="Pricing" rename
   footer={<button type="submit" form="program-edit" className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Save program</button>}>
   <form id="program-edit" action={(f:FormData)=>{Object.assign(window,{__saved:Object.fromEntries(f)});}}>
    <ProgramPricing costs={!view} about={{slug:'group-preview',title:'Preview Village Walk',region:'North',place:'Preview Valley'}} variants={variants} net={view?undefined:net} owner={!view} start="2026-01-01" end="2027-12-31"/>
