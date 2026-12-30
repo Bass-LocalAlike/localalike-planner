@@ -12,7 +12,7 @@ type Reply = { set: SavedSet; copies?: { slug: string; count: number }[]; canEdi
 const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 10);
 const option = () => ({ id: newId(), en: "", th: "" });
 const blank = (): Question => ({ id: newId(), type: "short", label: { en: "", th: "" }, required: false, per: "booking" });
-const nameOf = (slug: string) => (slug === DEFAULT_SET ? "Default questions" : slug === OWN_TRIPS ? "Own trips by Sales" : slug.replaceAll("-", " "));
+const nameOf = (slug: string) => (slug === DEFAULT_SET ? "Default questions" : slug === OWN_TRIPS ? "Trips made by Sales" : slug.replaceAll("-", " "));
 async function call(url: string, body?: object): Promise<Reply> {
   const response = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
   const reply = (await response.json().catch(() => ({}))) as Reply;
@@ -44,7 +44,7 @@ function Card({ question: q, at, of, onChange, onMove, onCopy, onRemove }: { que
       <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove choice ${index + 1}`} disabled={options.length < 3} onClick={() => onChange({ ...q, options: options.filter((o) => o.id !== item.id) })}><X/></Button></div>)}
       <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...q, options: [...options, option()] })}><Plus/> Add a choice</Button></div>}
     {q.help ? <Both label="Hint" value={q.help} onChange={(help) => onChange({ ...q, help })}/> : <button type="button" className="tq-link" onClick={() => onChange({ ...q, help: { en: "", th: "" } })}>Add a hint</button>}
-    <label className="wm-check"><input type="checkbox" checked={q.required} onChange={(event) => onChange({ ...q, required: event.target.checked })}/> Must be answered</label>
+    <label className="wm-check"><input type="checkbox" checked={q.required} onChange={(event) => onChange({ ...q, required: event.target.checked })}/> They have to answer this</label>
   </li>;
 }
 
@@ -62,7 +62,7 @@ export default function TripQuestions({ slug, onDirty }: { slug: string; onDirty
   useEffect(load, [load]);
   const change = (next: Partial<QuestionSet>) => { setDraft((now) => ({ ...now, ...next })); mark(true); };
   const edit = (questions: Question[]) => change({ questions });
-  const discard = async () => !dirty || (await askConfirm("Discard the question changes you have not saved?", "Discard changes", true));
+  const discard = async () => !dirty || (await askConfirm("You haven't saved your changes. Leave without saving?", "Discard changes", true));
   async function choose(next: string) { if (next !== target && await discard()) setTarget(next); }
   async function send(body: object, done: string) {
     setBusy(true);
@@ -81,19 +81,19 @@ export default function TripQuestions({ slug, onDirty }: { slug: string; onDirty
   }
   const move = (at: number, by: number) => { const next = [...draft.questions], [item] = next.splice(at, 1); next.splice(at + by, 0, item); edit(next); };
   const toggle = (key: BuiltIn, asked: boolean) => change({ hide: asked ? draft.hide.filter((item) => item !== key) : [...draft.hide, key] });
-  const targets = [[slug, "This trip"], [DEFAULT_SET, "Default for all trips"], [OWN_TRIPS, "Own trips by Sales"]] as const;
+  const targets = [[slug, "This trip"], [DEFAULT_SET, "Default for all trips"], [OWN_TRIPS, "Trips made by Sales"]] as const;
   return <section className="tq website-manager" aria-label="Traveller questions">
     <div className="wp-seg" role="group" aria-label="Questions of">{targets.map(([key, label]) => <button key={key} type="button" className={target === key ? "active" : ""} aria-pressed={target === key} onClick={() => void choose(key)}>{label}</button>)}</div>
     {error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={load}>Try again</Button></div> : !saved ? <p className="wm-hint" role="status">Loading questions…</p> : <>
-      <p className="wm-hint">{target === DEFAULT_SET ? "Asked on every trip that has no questions of its own." : saved.own ? "Travellers answer these after paying." : "Uses the default questions now. Change something and save to give it questions of its own."}</p>
+      <p className="wm-hint">{target === DEFAULT_SET ? "Every trip asks these, unless it has its own questions." : saved.own ? "Travellers answer these after they pay." : "This is using the default questions. Change anything and save, and it gets its own set."}</p>
       <fieldset className="tq-form" disabled={!canEdit || busy}>
-        <div className="tq-card"><strong>Always asked: name, email and phone. Also ask:</strong><div className="tq-built">{BUILT_IN.map(([key, label]) => <label key={key} className="wm-check"><input type="checkbox" checked={!draft.hide.includes(key)} onChange={(event) => toggle(key, event.target.checked)}/> {label}</label>)}</div></div>
+        <div className="tq-card"><strong>We always ask for name, email and phone. What else?</strong><div className="tq-built">{BUILT_IN.map(([key, label]) => <label key={key} className="wm-check"><input type="checkbox" checked={!draft.hide.includes(key)} onChange={(event) => toggle(key, event.target.checked)}/> {label}</label>)}</div></div>
         <ol>{draft.questions.map((q, at) => <Card key={q.id} question={q} at={at} of={draft.questions.length} onChange={(next) => edit(draft.questions.map((item) => (item.id === q.id ? next : item)))} onMove={(by) => move(at, by)}
           onCopy={() => edit([...draft.questions.slice(0, at + 1), { ...q, id: newId(), ...(q.options ? { options: q.options.map((o) => ({ ...o, id: newId() })) } : {}) }, ...draft.questions.slice(at + 1)])} onRemove={() => edit(draft.questions.filter((item) => item.id !== q.id))}/>)}</ol>
         <div className="tq-add"><Button type="button" variant="outline" disabled={draft.questions.length >= MAX_QUESTIONS} onClick={() => edit([...draft.questions, blank()])}><Plus/> Add a question</Button>
           {!!copies.length && <select aria-label="Copy questions from" value="" onChange={(event) => void copyFrom(event.target.value)}><option value="">Copy questions from…</option>{copies.map((item) => <option key={item.slug} value={item.slug}>{nameOf(item.slug)} ({item.count})</option>)}</select>}</div>
       </fieldset>
-      {canEdit ? <footer className="tq-foot">{saved.own && target !== DEFAULT_SET && <Button type="button" variant="ghost" disabled={busy} onClick={async () => { if (await askConfirm("Go back to the default questions? This trip's own questions are removed. Answers already sent stay.", "Use the default", true)) void send({ action: "reset" }, "Uses the default questions"); }}>Use the default</Button>}
+      {canEdit ? <footer className="tq-foot">{saved.own && target !== DEFAULT_SET && <Button type="button" variant="ghost" disabled={busy} onClick={async () => { if (await askConfirm("Go back to the default questions? The questions made for this trip will be removed. Answers people have already sent are kept.", "Use the default", true)) void send({ action: "reset" }, "Uses the default questions"); }}>Use the default</Button>}
         <Button type="button" disabled={busy || !dirty} onClick={() => void send({ action: "save", set: draft }, "Questions saved")}>{busy ? "Saving…" : "Save questions"}</Button></footer> : <p className="wm-hint">View only</p>}
     </>}
   </section>;

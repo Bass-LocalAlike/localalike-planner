@@ -38,12 +38,12 @@ export default function PaymentLink({order,canEdit}:{order:Payable;canEdit:boole
   {loading?<p className="wm-hint">Checking for a payment link…</p>:link?<div className="wm-pay-body">
    <div className="wm-pay-qr" role="img" aria-label="QR code of the payment link" dangerouslySetInnerHTML={{__html:svg}}/>
    <div className="wm-pay-text">
-    <p className="wm-hint">Show this QR code to the customer, or copy the link and send it yourself. It shows the trip, the total, who prepared it and the company. Stripe's page closes after 35 minutes; pressing Pay on the link opens a new one, as often as needed.</p>
+    <p className="wm-hint">Show the customer this QR code, or copy the link and send it to them. They'll see the trip, the total, your name and their company. If they don't pay within 35 minutes, they can open the link and press Pay again.</p>
     <code className="wm-pay-url">{link.url}</code>
     <div className="wm-pay-actions"><Button size="sm" variant="outline" onClick={()=>void copy()}><Copy/> Copy link</Button><Button size="sm" variant="outline" onClick={()=>void download()}><Download/> Save QR</Button>{canEdit&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>void make(true)}><RefreshCw/> New link</Button>}</div>
-    <p className="wm-hint">Made by {link.createdBy} · it works until the booking is paid.</p>
+    <p className="wm-hint">Made by {link.createdBy}. Use the same link until the customer has paid.</p>
    </div>
-  </div>:canEdit?<div className="wm-pay-empty"><p className="wm-hint">The customer opens the link and pays on Stripe without signing in first. The same link works until the booking is paid.</p><Button size="sm" disabled={busy} onClick={()=>void make(false)}><QrCode/> {busy?'Making…':'Make payment link'}</Button></div>
+  </div>:canEdit?<div className="wm-pay-empty"><p className="wm-hint">The customer opens the link and pays by Stripe. They don't need to sign in first.</p><Button size="sm" disabled={busy} onClick={()=>void make(false)}><QrCode/> {busy?'Making…':'Make payment link'}</Button></div>
   :<p className="wm-hint">No payment link yet. Someone who can edit bookings can make one.</p>}
  </section>;
 }

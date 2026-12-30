@@ -27,7 +27,7 @@ function askFields(ctx: RenderContext, { questions }: QuestionSet, per: Question
     return `<label class="field"><span>${label}</span>${help}${input}</label>`;
   }).join("");
 }
-const ANSWERS = (ctx: RenderContext) => ctx.thai ? "กรุณาตอบคำถามที่มีเครื่องหมาย * ให้ครบ และตรวจคำตอบอีกครั้ง" : "Answer every question marked *, and check your answers.";
+const ANSWERS = (ctx: RenderContext) => ctx.thai ? "ยังมีบางข้อที่ไม่ได้ตอบหรือตอบไม่ถูกรูปแบบ ช่วยดูข้อที่มี * อีกครั้งนะคะ" : "Some answers are missing or don't look right. Please check the questions marked *.";
 
 /**
  * Someone who paid by a link from the team has no account yet. Signing in moves this booking into their
@@ -60,7 +60,7 @@ ${data.stored && !form ? `<p class="notice">Details were already sent for this b
 <button type="button" id="add-person" class="btn btn-soft" hidden>${icon("users")}Add a traveller</button>
 <fieldset class="panel traveller"><legend>Contact during the trip</legend><div class="field-pair">${field("อีเมล", `<input type="email" name="email" required maxlength="160" autocomplete="email" value="${esc(form?.email ?? (order.claimed ? "" : order.email))}">`)}${field("WhatsApp or phone, with country code", `<input type="tel" name="phone" required maxlength="30" autocomplete="tel" placeholder="+66 81 234 5678" value="${esc(form?.phone ?? (order.claimed ? "" : order.phone))}">`)}</div>
 ${asks("remarks") ? field("Remarks (if any)", `<textarea name="remarks" maxlength="1000" rows="3">${esc(form?.remarks)}</textarea>`) : ""}</fieldset>
-${ask.questions.some((q) => q.per === "booking") ? `<fieldset class="panel traveller"><legend>${ctx.thai ? "คำถามเกี่ยวกับทริปนี้" : "About this trip"}</legend>${askFields(ctx, ask, "booking", form?.answers)}</fieldset>` : ""}
+${ask.questions.some((q) => q.per === "booking") ? `<fieldset class="panel traveller"><legend>${ctx.thai ? "ขอถามเพิ่มเรื่องทริปนี้" : "A few questions about this trip"}</legend>${askFields(ctx, ask, "booking", form?.answers)}</fieldset>` : ""}
 ${asks("extras") ? extrasField(form?.extra, form?.extraDetail) : ""}
 <label class="agree"><input type="checkbox" name="agree" value="yes" required><span>I agree that Local Alike keeps these details, including food and health information, and shares them with the guide and the insurer for this trip only. Everyone listed has agreed too.</span></label>
 <div class="btn-row"><button class="btn btn-brand" name="action" value="save">Send traveller details</button><a class="btn btn-soft" href="${later}">${data.stored ? "My trips" : "Later, from My trips"}</a></div></form></div>

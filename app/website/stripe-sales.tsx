@@ -36,7 +36,7 @@ function Details({ row, set, canEdit, onClose, onSaved }: { row: SaleRow; set: K
   const field = (label: string, input: React.ReactNode, wide = false) => <label className={"wm-field" + (wide ? " wide" : "")}><span>{label}</span>{input}</label>;
   return <RecordPopup onClose={onClose} className="studio-task-editor wm-booking-popup"><section className="wm-editor website-manager">
     <header className="wm-editor-head"><div><DialogTitle asChild><h2>{cash(row.amount, row.currency)}</h2></DialogTitle><small>Paid outside the website · {when(row.created)}</small></div></header>
-    <dl className="wm-facts">{([["Email", row.email], ["Phone", row.phone], ["Paid with", row.method], ["Written in Stripe", row.description]] as const).filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <dl className="wm-facts">{([["Email", row.email], ["Phone", row.phone], ["Paid with", row.method], ["Note in Stripe", row.description]] as const).filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <form className="wm-form" onSubmit={(event) => void save(event)}><fieldset className="wm-fields" disabled={!canEdit || busy}>
       {field("Trip", <input maxLength={160} value={trip} onChange={(event) => setTrip(event.target.value)}/>, true)}
       {field("Seller", <input maxLength={80} value={seller} onChange={(event) => setSeller(event.target.value)}/>)}
@@ -59,9 +59,9 @@ export default function StripeSales({ start, onOrder }: { start: KeySet; onOrder
       let added = 0;
       // A long history comes in parts. Each part is kept, so closing the page halfway loses nothing.
       for (let part = 0; part < 100; part++) { const reply = await ask<{ added: number; more: boolean }>(API, { action: "sync", set }); added += reply.added; if (!reply.more) break; }
-      if (added || !quiet) toast.success(added ? `${added} new lines from Stripe` : "Already up to date");
+      if (added || !quiet) toast.success(added ? `${added} new from Stripe` : "You're up to date");
       setTurn((now) => now + 1);
-    } catch (problem) { toast.error("Stripe was not read", { description: problemText(problem) + " The report shows what is already saved." }); }
+    } catch (problem) { toast.error("Couldn't reach Stripe", { description: problemText(problem) + " You're still seeing what we saved last time." }); }
     finally { setSyncing(false); }
   }, [set]);
   useEffect(() => {
@@ -87,25 +87,25 @@ export default function StripeSales({ start, onOrder }: { start: KeySet; onOrder
       <div className="ss-actions"><Button variant="outline" size="sm" disabled={syncing} onClick={() => void sync(false)}><RefreshCw className={syncing ? "spin" : ""}/> {syncing ? "Reading Stripe…" : "Get new payments"}</Button><Button asChild variant="outline" size="sm"><a href={`${API}?${query}&csv=1`} download><Download/> Download CSV</a></Button></div>
     </div>
     {error ? <div className="wm-empty"><strong>{error}</strong><Button variant="outline" size="sm" onClick={() => setTurn((now) => now + 1)}>Try again</Button></div> : !data ? <div className="wm-empty" role="status">Loading the report…</div> : <>
-      <p className="wm-hint">{data.sync.at ? `Saved from Stripe ${when(data.sync.at)}.` : "Nothing has been saved from Stripe yet."}{set === "test" ? " Test mode: none of this is real money." : ""}</p>
+      <p className="wm-hint">{data.sync.at ? `Last updated from Stripe on ${when(data.sync.at)}.` : "We haven't brought anything in from Stripe yet."}{set === "test" ? " This is test mode, so none of it is real money." : ""}</p>
       <div className="wp-cards">{(data.totals.length ? data.totals : [{ currency: "thb", sales: 0, paid: 0, refunded: 0, fee: 0, net: 0 }]).flatMap((sum) => [
         <article key={"p" + sum.currency}><small>Customers paid</small><strong>{cash(sum.paid, sum.currency)}</strong><span>{sum.sales} {sum.sales === 1 ? "payment" : "payments"}</span></article>,
         <article key={"r" + sum.currency}><small>Refunds and adjustments</small><strong>{cash(sum.refunded, sum.currency)}</strong></article>,
         <article key={"n" + sum.currency}><small>After Stripe fees</small><strong>{cash(sum.net, sum.currency)}</strong><span>Fees {cash(sum.fee, sum.currency)}</span></article>])}</div>
       {!!data.rows.length && <div className="ss-split">
         <section className="wp-panel"><h2>By month</h2><div className="ss-list">{data.months.map((row) => <p key={row.month + row.currency}><span>{monthName(row.month)}<small>{row.sales} {row.sales === 1 ? "payment" : "payments"}</small></span><strong>{cash(row.paid + row.refunded, row.currency)}</strong></p>)}</div></section>
-        <section className="wp-panel"><h2>By seller</h2><div className="ss-list">{data.sellers.map((row) => <p key={row.seller + row.source + row.currency}><span>{row.seller || (row.source === "website" ? "Website, no seller" : "Seller not given")}<small>{SOURCE_NAME[row.source]} · {row.sales} {row.sales === 1 ? "payment" : "payments"}</small></span><strong>{cash(row.paid + row.refunded, row.currency)}</strong></p>)}</div></section></div>}
+        <section className="wp-panel"><h2>By seller</h2><div className="ss-list">{data.sellers.map((row) => <p key={row.seller + row.source + row.currency}><span>{row.seller || (row.source === "website" ? "Website, no seller" : "No seller yet")}<small>{SOURCE_NAME[row.source]} · {row.sales} {row.sales === 1 ? "payment" : "payments"}</small></span><strong>{cash(row.paid + row.refunded, row.currency)}</strong></p>)}</div></section></div>}
       <section className="wp-panel"><h2>Payments and refunds</h2>
         {data.rows.length ? <div className="wp-table ss-table" role="table" aria-label="Payments and refunds">
           <div className="wp-tr wp-th" role="row">{["Date", "Customer", "Trip", "Seller", "Amount", "Net"].map((name) => <span role="columnheader" key={name}>{name}</span>)}</div>
           {data.rows.map((row) => <div className="wp-tr" role="row" key={row.txn}>
             <span role="cell" data-label="Date">{when(row.created)}</span>
-            <span role="cell" data-label="Customer" className="wp-what"><strong>{row.customer || "Name not given"}</strong><small>{[row.company, row.email].filter(Boolean).join(" · ")}</small></span>
+            <span role="cell" data-label="Customer" className="wp-what"><strong>{row.customer || "No name"}</strong><small>{[row.company, row.email].filter(Boolean).join(" · ")}</small></span>
             <span role="cell" data-label="Trip" className="wp-what">{row.order ? <button type="button" className="wp-link" onClick={() => onOrder(row.order)}>{row.trip || row.order}</button> : row.intent ? <button type="button" className="wp-link" onClick={() => setOpen(row)}>{row.trip || (data.canEdit ? "Add trip and seller" : "Not given")}</button> : row.trip || "-"}<small>{SOURCE_NAME[row.source]}{!row.order && row.description ? ` · ${row.description}` : ""}</small></span>
             <span role="cell" data-label="Seller">{row.seller || "-"}</span>
             <span role="cell" data-label="Amount" className="wp-what"><strong>{cash(row.amount, row.currency)}</strong><small>{[kindName(row.kind), row.method].filter(Boolean).join(" · ")}</small></span>
             <span role="cell" data-label="Net">{cash(row.net, row.currency)}</span></div>)}
-        </div> : <p className="wm-hint">{syncing ? "Reading Stripe…" : "No payments match."}</p>}
+        </div> : <p className="wm-hint">{syncing ? "Reading Stripe…" : "No payments here. Try other dates or another search."}</p>}
         {pages > 1 && <div className="wp-more ss-pages"><Button variant="outline" size="sm" disabled={!page} onClick={() => setPage(page - 1)}>Newer</Button><span>Page {page + 1} of {pages}</span><Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Older</Button></div>}
       </section>
     </>}

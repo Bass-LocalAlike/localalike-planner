@@ -25,7 +25,7 @@ function CustomerSearch({onPick}:{onPick:(customer:Known)=>void}){
  },[q]);
  if(off)return null;
  return <div className="wm-find">{field('Find an existing customer',<input type="search" autoComplete="off" placeholder="Name, email or phone" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}}/>)}
-  {found&&(found.length?<ul>{found.map(c=><li key={c.id}><button type="button" onClick={()=>{onPick(c);setQ('');}}><strong>{c.name}</strong><small>{[c.email,c.phone,c.related].filter(Boolean).join(' · ')}</small></button></li>)}</ul>:<p className="wm-hint" role="status">Nobody found. Fill in the details below and they are added to Customers.</p>)}</div>;
+  {found&&(found.length?<ul>{found.map(c=><li key={c.id}><button type="button" onClick={()=>{onPick(c);setQ('');}}><strong>{c.name}</strong><small>{[c.email,c.phone,c.related].filter(Boolean).join(' · ')}</small></button></li>)}</ul>:<p className="wm-hint" role="status">No match. Fill in their details below and we'll add them to Customers.</p>)}</div>;
 }
 
 /**
@@ -67,31 +67,31 @@ export default function RecordBooking({onClose,onRecorded}:{onClose:()=>void;onR
  }
  const guestsField=field('Travellers',<input type="number" required min={1} max={own?1000:60} value={guests} onChange={e=>setGuests(Math.max(1,Math.trunc(Number(e.target.value))||1))}/>);
  return <RecordPopup onClose={close} className="studio-task-editor wm-booking-popup"><section className="wm-editor website-manager">
-  <header className="wm-editor-head"><div><DialogTitle asChild><h2>New booking and payment link</h2></DialogTitle><small>Saved unpaid, with a link to send to the customer.</small></div></header>
+  <header className="wm-editor-head"><div><DialogTitle asChild><h2>New booking and payment link</h2></DialogTitle><small>Fill this in and you'll get a link to send to the customer.</small></div></header>
   <form className="wm-form" onSubmit={e=>void save(e)}>
-   <div className="wp-seg" role="group" aria-label="Kind of trip">{([[false,'Website trip'],[true,'Own trip']] as const).map(([value,label])=><button key={label} type="button" className={own===value?'active':''} aria-pressed={own===value} onClick={()=>setOwn(value)}>{label}</button>)}</div>
+   <div className="wp-seg" role="group" aria-label="Kind of trip">{([[false,'Website trip'],[true,'My own trip']] as const).map(([value,label])=><button key={label} type="button" className={own===value?'active':''} aria-pressed={own===value} onClick={()=>setOwn(value)}>{label}</button>)}</div>
    {own?<div className="wm-fields">
     {field('Trip name',<input required maxLength={160} placeholder="For example: CSR day at Khlong Toei" value={title} onChange={e=>setTitle(e.target.value)}/>,true)}
     {field('Travel date',<DateInput type="date" required value={date} onChange={e=>setDate(e.target.value)}/>)}
     {guestsField}
     {field('Total to pay (baht)',<input type="number" required min={10} step="0.01" value={total} onChange={e=>setTotal(e.target.value)}/>)}
     {field('Program or option (optional)',<input maxLength={120} placeholder="For example: 2 days 1 night" value={programme} onChange={e=>setProgramme(e.target.value)}/>)}
-   </div>:error?<p className="wm-notice" role="alert">{error}</p>:!trips?<p className="wm-hint" role="status">Loading trips…</p>:!trips.length?<p className="wm-notice">No trip can be booked online right now. Choose Own trip, or turn on online booking for a trip on the website.</p>:<div className="wm-fields">
+   </div>:error?<p className="wm-notice" role="alert">{error}</p>:!trips?<p className="wm-hint" role="status">Loading trips…</p>:!trips.length?<p className="wm-notice">No trip can be booked online right now. Choose My own trip, or turn on online booking for a trip on the website.</p>:<div className="wm-fields">
     {field('Trip',<select required value={slug} onChange={e=>setSlug(e.target.value)}><option value="">Choose a trip</option>{trips.map(t=><option key={t.slug} value={t.slug}>{t.title}</option>)}</select>,true)}
     {trip&&field('Date or option',<select required value={option} onChange={e=>setOption(e.target.value)}><option value="">Choose</option>{trip.options.map(o=><option key={o.index} value={o.index}>{o.label} · {baht(o.price)}</option>)}</select>,true)}
     {chosen&&!chosen.dated&&field('Travel date',<DateInput type="date" required min={tomorrow()} value={date} onChange={e=>setDate(e.target.value)}/>)}
     {trip&&(trip.rates.length?trip.rates.map((r,i)=><span key={r.label}>{field(r.label+' · '+baht(r.price),<input type="number" min={0} max={60} value={counts[i]??0} onChange={e=>setCounts(c=>c.map((n,j)=>j===i?Math.max(0,Math.trunc(Number(e.target.value))||0):n))}/>)}</span>):guestsField)}
    </div>}
-   {field(own?'Trip details the customer sees':'Trip details the customer sees (empty: the text on the website)',<textarea rows={own?6:3} required={own} maxLength={4000} placeholder={'What the trip includes, for example:\n09:00 Meet at the community\n12:00 Lunch with local families'} value={details} onChange={e=>setDetails(e.target.value)}/>,true)}
+   {field(own?'Trip details for the customer':'Trip details for the customer (leave empty to use the website text)',<textarea rows={own?6:3} required={own} maxLength={4000} placeholder={'What the trip includes, for example:\n09:00 Meet at the community\n12:00 Lunch with local families'} value={details} onChange={e=>setDetails(e.target.value)}/>,true)}
    <fieldset className="wm-group"><legend>Customer</legend>
     <CustomerSearch onPick={pick}/>
-    {party&&<p className="wm-hint">Joins the history of the customer you picked. <button type="button" className="wp-link" onClick={()=>setParty('')}>Record as someone else</button></p>}
+    {party&&<p className="wm-hint">This booking will be added to this customer's history. <button type="button" className="wp-link" onClick={()=>setParty('')}>Use a different customer</button></p>}
     <div className="wm-fields">
      {field('Customer name',<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/>)}
      {field('Company (optional, shown on the link)',<input maxLength={160} value={company} onChange={e=>setCompany(e.target.value)}/>)}
      {field('Email',<input type="email" required maxLength={160} value={email} onChange={e=>setEmail(e.target.value)}/>)}
      {field('Phone',<input type="tel" required maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/>)}
-     {field('Customer note (only the team sees it)',<input maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/>,true)}
+     {field('Note about the customer (only the team sees it)',<input maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/>,true)}
     </div>
    </fieldset>
    {chosen&&<div className="wm-record-total">
