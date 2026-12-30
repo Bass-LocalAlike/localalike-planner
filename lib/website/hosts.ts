@@ -13,6 +13,9 @@ export const OFFICE_ORIGIN = "https://office.localalike.com";
 export const WEBSITE_ORIGIN = "https://www.localalike.com";
 /** Where other sellers connect: the partner API, its guide and their tokens (app/api/v1, app/partner-site). */
 export const PARTNERS_ORIGIN = "https://partners.localalike.com";
+/** Payment links Sales gives customers: qt.localalike.com/<link>. Only that page answers there (see proxy.ts). */
+export const QUOTE_ORIGIN = "https://qt.localalike.com";
+export const isQuoteHost = (host: string) => host === "qt.localalike.com";
 /**
  * Marks a sign-in that began on a website address or on the partner site, so the Planner return address knows where to send the
  * answer. www2 stays here for sign-ins that began on a page opened before the move.

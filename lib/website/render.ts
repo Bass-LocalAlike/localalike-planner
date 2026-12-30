@@ -43,10 +43,10 @@ import {
   type Trip,
 } from "./model";
 
-const LOGO =
+export const LOGO =
   "https://images.squarespace-cdn.com/content/v1/6902e336dcea0518e68ee1f5/9676d771-dfbb-4102-a767-a9bc1be1d22e/logo-LA-01_4fcc56dc-7d87-4098-9229-1f168519c2cf.png?format=300w";
 const OLD_ORIGIN = /^https?:\/\/(?:www\.)?localalike\.com(?=\/|$)/i;
-export const ASSET_VERSION = "79";
+export const ASSET_VERSION = "80";
 
 export type RenderContext = {
   /** Join tour departures with seats left, when the trip shows live seats (Stage 5). Absent: options as always. */
@@ -370,7 +370,7 @@ ${ctx.indexable ? `<link rel="canonical" href="${esc(canonical)}">${listed.map((
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:type" content="${page.article ? "article" : "website"}"><meta property="og:site_name" content="Local Alike">${ctx.indexable ? `<meta property="og:url" content="${esc(canonical)}">` : ""}${shareImage ? `<meta property="og:image" content="${esc(shareImage)}">` : ""}
 <meta name="twitter:card" content="${shareImage ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(page.description)}">${shareImage ? `<meta name="twitter:image" content="${esc(shareImage)}"><meta name="twitter:image:alt" content="${esc(title)}">` : ""}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${fontSheet("/site-assets/fonts.css?v=1")}
+${page.article ? `<link rel="stylesheet" href="/site-assets/journal-fonts.css?v=1">` : fontSheet("/site-assets/fonts.css?v=1")}
 <link rel="stylesheet" href="/site-assets/site.css?v=${ASSET_VERSION}-journal-end1"><link rel="icon" type="image/png" href="/site-assets/favicon.png">${page.schema && ctx.indexable ? schemaHtml(page.schema) : ""}</head><body class="${bodyClass}" data-enabled-langs="${enabled.map((l) => l.code).join(",")}">${SPRITE}
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="mast"><a class="brand" href="${home}" aria-label="Local Alike หน้าแรก"><img src="${communityPhoto(LOGO)}" alt="Local Alike" width="90" height="46"></a>
@@ -380,7 +380,7 @@ ${menu.desktop}
 <main id="content">${page.body}
 </main><footer class="foot"><div><b>Local Alike</b><p>${esc(settings.tagline)}</p>${contact.email ? `<a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>` : ""}${contact.phone ? `<a href="tel:${esc(contact.phone)}">${esc(phoneLabel(contact.phone))}</a>` : ""}</div>
 ${foot("ประสบการณ์และสินค้า", [...go("trips", "map", "attractions", "food", "goods"), '<a href="/my-trips">My trips</a>'])}${foot("เกี่ยวกับ Local Alike", [...go("our-story", "community-support", "impacts", "service", "stories", "news", "contact"), ...extra.filter((p) => p.slug === "work").map(pageLink), `<a href="${link(ctx, "/developers")}">For developers</a>`])}${foot("โครงการ", extra.filter((p) => p.slug !== "work").map(pageLink))}${foot("นโยบายและกฎหมาย", legalLinks)}<div class="foot-base"><span>LOCAL ALIKE © ${ctx.today.slice(0, 4)}</span><a class="foot-pay" href="https://stripe.com" target="_blank" rel="noopener noreferrer"><img src="/site-assets/powered-by-stripe-white.svg" alt="Powered by Stripe" width="119" height="27" loading="lazy"></a><a href="#content">กลับไปด้านบน ${icon("up")}</a></div></footer>
-${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=1" defer></script><script src="/site-assets/site.js?v=14" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
+${phoneNav(ctx)}${chatBox(settings)}${cookieBox(ctx)}<script src="/site-assets/language.js?v=9" defer></script><script src="/site-assets/page.js?v=2" defer></script><script src="/site-assets/site.js?v=15" defer></script><script src="/site-assets/chat.js?v=3" defer></script></body></html>`;
   const localized = localize(quietFilters(markup), activeLang, settings);
   return activeLang === "th" ? keepThaiWords(localized) : localized;
 }

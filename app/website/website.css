@@ -223,6 +223,14 @@
 .wm-record-total p strong{font-size:18px;font-variant-numeric:tabular-nums}
 .wm-record-total p small{font-size:12px;color:var(--muted-foreground)}
 .wm-check{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.wm-sale-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.wm-sale-line .wm-check{align-self:start;padding-bottom:0}
+.website-manager .wm-sale-line .wm-notice{margin:0}
+.wm-discount{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+.wm-sale-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.wm-sale-price span{color:var(--muted-foreground)}
+.wm-sale-price strong{margin-right:10px}
+.website-manager .wm-sale-trip{padding-top:12px;border-top:1px solid var(--border)}
 .wm-record-actions{display:flex;justify-content:flex-end;gap:8px}
 
 .wm-reading {grid-column:1/-1; min-width:0}
@@ -233,3 +241,36 @@
 .wm-reading p {margin:1em 0;line-height:1.8;white-space:pre-line}
 .wm-reading img {width:100%;border-radius:1rem;margin:1.5rem 0}
 .wm-reading strong {display:inline-block;padding:.7rem 1.25rem;background:#c54b39;color:white;border-radius:99rem}
+
+/* New booking and payment link (app/sales/record-booking.tsx) */
+.wm-group{display:flex;flex-direction:column;gap:10px;min-width:0;margin:0;padding:14px;border:1px solid var(--border);border-radius:12px}
+.wm-group legend{padding:0 6px;font-size:14px;font-weight:600}
+.wm-group .wm-fields{margin-top:0}
+.wm-find{display:grid;gap:6px}
+.wm-find ul{display:grid;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.wm-find li+li{border-top:1px solid var(--border)}
+.wm-find li button{display:grid;gap:2px;width:100%;padding:9px 12px;text-align:left;font-size:14px}
+.wm-find li button:hover,.wm-find li button:focus-visible{background:var(--muted)}
+.wm-find small{font-size:13px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.wm-lines{white-space:pre-line}
+
+/* Stripe sales report (stripe-sales.tsx) */
+.ss-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.ss-filters .wm-field{width:160px}
+.ss-filters .ss-search{flex:1 1 220px;width:auto}
+.ss-filters .wm-field input{width:100%;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);font-size:14px}
+.ss-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ss-actions button,.ss-actions a{height:36px;font-weight:500}
+.ss-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.ss-list{display:grid;max-height:320px;overflow:auto;font-size:14px}
+.ss-list p{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 4px;border-top:1px solid var(--border)}
+.ss-list p:first-child{border-top:0}
+.ss-list span{display:grid;min-width:0;overflow-wrap:anywhere}
+.ss-list small{font-size:13px;color:var(--muted-foreground)}
+.ss-list strong{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.ss-table .wp-tr{grid-template-columns:130px minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,.8fr) 150px 130px}
+.ss-table .wp-what small{display:block;font-size:13px;color:var(--muted-foreground)}
+.ss-table .wp-link{text-align:left}
+.ss-pages{display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px}
+@media(max-width:900px){.ss-split{grid-template-columns:minmax(0,1fr)}.ss-table .wp-tr{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.website-manager .wp-seg.ss-sources{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:26px}.ss-filters .wm-field{flex:1 1 130px;width:auto}.ss-filters .ss-search,.ss-actions{flex-basis:100%}.ss-actions>*{flex:1}}

@@ -61,6 +61,20 @@ export async function readMoves(key: string, after: string): Promise<{ moves: Mo
   const body = await stripe(key, `balance_transactions?limit=40&expand[]=data.source&starting_after=${after}`);
   return { moves: list(body).map(toMove), more: body.has_more === true };
 }
+/** A ledger line with who paid and how, for the saved sales report (lib/finance/stripe-sales.ts). `at`: seconds, as Stripe counts. */
+export type LedgerLine = Move & { at: number; customer: string; email: string; phone: string; method: string };
+export function toLedgerLine(item: Json): LedgerLine {
+  const source = item.source && typeof item.source === "object" ? item.source as Json : {}, billing = (source.billing_details || {}) as Json, how = (source.payment_method_details || {}) as Json, kind = text(how.type);
+  return { ...toMove(item), at: whole(item.created), customer: text(billing.name).slice(0, 160), email: (text(billing.email) || text(source.receipt_email)).slice(0, 200), phone: text(billing.phone).slice(0, 40), method: kind === "promptpay" ? "PromptPay" : kind.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()) };
+}
+/** One page of the ledger from `since` on, newest first; `after` goes on from the last line of the page before. */
+export async function readLedger(key: string, { since, after }: { since: number; after: string }): Promise<{ lines: LedgerLine[]; more: boolean }> {
+  const query = new URLSearchParams({ limit: "100", "expand[]": "data.source" });
+  if (since > 0) query.set("created[gte]", String(since));
+  if (after) query.set("starting_after", after);
+  const body = await stripe(key, "balance_transactions?" + query);
+  return { lines: list(body).map(toLedgerLine), more: body.has_more === true };
+}
 /** What one bank transfer carried. Stripe lists this for its automatic transfers; one ordered by hand lists only itself. */
 export async function readPayout(key: string, payout: string): Promise<{ payout: Payout; moves: Move[]; more: boolean }> {
   if (!/^po_[A-Za-z0-9]{6,80}$/.test(payout)) throw new StripeError("Unknown bank transfer.", 400);

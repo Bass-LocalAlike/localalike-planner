@@ -2,6 +2,7 @@ import {offerSchema} from "../promotions/program-store";
 import {taskSchema} from "../programs/direct-tasks";
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "../once-per-database";
+import { QUESTIONS_SCHEMA } from "./trip-questions-store";
 
 // When the web address of a trip, attraction, article or page is changed in the back office, the earlier
 // address is remembered here so that links and search results that still point to it are forwarded.
@@ -31,6 +32,8 @@ export async function moveStatements(db: Db, kind: MoveKind, from: string, to: s
       db.prepare("CREATE TABLE IF NOT EXISTS program_trip_links (program_slug TEXT NOT NULL, trip_slug TEXT NOT NULL PRIMARY KEY, linked_by TEXT NOT NULL, linked_at TEXT NOT NULL)"),
       db.prepare("UPDATE program_trip_links SET program_slug=? WHERE program_slug=?").bind(to, from),
       db.prepare("UPDATE OR REPLACE program_trip_links SET trip_slug=? WHERE trip_slug=?").bind(to, from),
+      // What the trip asks its travellers.
+      db.prepare(QUESTIONS_SCHEMA), db.prepare("UPDATE OR REPLACE trip_questions SET slug=? WHERE slug=?").bind(to, from),
       db.prepare("CREATE TABLE IF NOT EXISTS website_payment_off (trip TEXT PRIMARY KEY,updated_at TEXT NOT NULL,updated_by TEXT NOT NULL)"), db.prepare("UPDATE OR REPLACE website_payment_off SET trip=? WHERE trip=?").bind(to, from)] : []),
   ];
 }

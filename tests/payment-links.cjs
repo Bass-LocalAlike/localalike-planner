@@ -121,12 +121,13 @@ global.fetch = async (url, init = {}) => {
   const page = stripe.created.at(-1).id, opened = stripe.created.length;
   await orders.applyPaymentEvent({ orderId: late.id, session: page, outcome: "expired", amount: 300000, currency: "thb", paymentIntent: "" });
   const other = await links.recordOrder("sales@localalike.com", { trip: "river-day", option: 0, date: "2030-02-01", guests: 1, ...person });
-  assert.equal(await links.payWithLink(lateLink.token, "", () => "c".repeat(32), "https://www2.localalike.com", ""), "pay-closed");
-  assert.equal(stripe.created.length, opened);
+  assert.equal(typeof await links.payWithLink(lateLink.token, "", () => "c".repeat(32), "https://www2.localalike.com", ""), "object", "a sale made by the team stays payable when the seats are gone: Sales may oversell");
+  assert.equal(stripe.created.length, opened + 1);
+  const reopened = stripe.created.at(-1).id; await orders.applyPaymentEvent({ orderId: late.id, session: reopened, outcome: "expired", amount: 300000, currency: "thb", paymentIntent: "" });
   const limit = { slug: "river-day", date: "2030-02-01", max: 2 };
-  assert.equal(await orders.replaceSession(late.id, page, "cs_test_race", limit), false, "the write itself refuses it, so two people cannot take the last seat");
+  assert.equal(await orders.replaceSession(late.id, reopened, "cs_test_race", limit), false, "the write itself refuses it, so two people cannot take the last seat");
   db.prepare("UPDATE website_orders SET handling='cancelled' WHERE id=?").run(other.id);
-  assert.equal(await orders.replaceSession(late.id, page, "cs_test_race", limit), true, "and allows it once the seats are free");
+  assert.equal(await orders.replaceSession(late.id, reopened, "cs_test_race", limit), true, "and allows it once the seats are free");
 
   // Paying again from My trips also needs the departure to be on sale; the team's own link does not.
   const paySeats = load(path.resolve("lib/website/pay-seats.ts")), waiting = { tripSlug: "river-day", travelDate: "2030-02-01", quantity: 2, payment: "pending" };

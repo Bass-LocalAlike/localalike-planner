@@ -1,0 +1,21 @@
+/* What a trip asks its travellers (trip-questions.tsx) */
+.tq{--tq-surface:var(--muted);display:flex;flex-direction:column;gap:14px;min-width:0}
+.tq-form{display:flex;flex-direction:column;gap:14px;min-width:0;margin:0;padding:0;border:0}
+.tq-form ol{display:grid;gap:14px}
+.tq-form ol:empty{display:none}
+.tq-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--background)}
+.tq-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tq-card>header>div{display:flex;gap:2px}
+.tq-card strong{font-size:14px;font-weight:600}
+.tq-both{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tq :is(.wm-field input,.tq-option input,.tq-add select){width:100%;min-width:0;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:inherit;font:inherit;font-size:14px}
+.tq-built{display:flex;flex-wrap:wrap;gap:8px 20px}
+.tq .wm-check{align-self:flex-start;padding-bottom:0;font-size:14px}
+.tq-options{display:grid;gap:8px;justify-items:start}
+.tq-options>span{font-size:13px;font-weight:550}
+.tq-option{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;width:100%;align-items:center}
+.tq-link{align-self:flex-start;font-size:13px;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.tq-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tq .tq-add select{width:auto;max-width:100%}
+.tq-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:12px 0;background:var(--tq-surface);box-shadow:0 24px 0 var(--tq-surface)}
+@media(max-width:640px){.tq-both{grid-template-columns:minmax(0,1fr)}.tq .tq-add select,.tq-add button{width:100%}}
