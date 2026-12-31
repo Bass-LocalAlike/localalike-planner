@@ -189,6 +189,8 @@
     flex-wrap: nowrap;
   }
   .company-workspace > header .company-action {
+    padding-inline: 8px;
+    white-space: nowrap;
     flex: 1 1 0;
     min-width: 0;
   }
