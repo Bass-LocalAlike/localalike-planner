@@ -1,5 +1,14 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Small alignment fixes in the back office · 31 December 2026
+
+PR #767, by the owner's order. Released as Worker version `f5b815a8-c434-43e3-a11e-07a7153e5545` from main `d6b76d85602b5b4be7f3b31f6aac48fcde5beec2`. Rollback: `npx wrangler versions deploy "0b5021b4-dd1a-4483-a357-e9a563e75755@100%" --config cloudflare/wrangler.web.jsonc`. No gateway, database, secret or variable change.
+
+- **Contents:** count chips on tabs, the Website trips header row, clipped statuses, AI Office tools clear of the tabs, the shared button red on Direction and Surveys, and dates as DD/MM/YYYY.
+- **Checked before the merge:** the full check on `0c491862`, 207 steps with the production build; `google-auth-server` and `workforce-server` failed beside the build and passed alone. The later colour-only commit `bd696e20` got its related tests, and the GitHub check passed on it.
+- **Checked at 0% and after 100%:** 23 public pages matched the version before apart from Cloudflare's own random values, staff APIs answer 401 signed out, and the back office serves the new styles.
+- **Not checked:** the live back office signed in. A short live tail returned nothing, and it was not confirmed that it had connected.
+
 ## Payment links by Sales · 31 December 2026
 
 PR #765, by the owner's order. Released as Worker version `0b5021b4-dd1a-4483-a357-e9a563e75755` from main `e5532c939aad68ce0eff5ef4e484de1990bd4b20`. Rollback: `npx wrangler versions deploy "c2626485-45a3-48a3-b2cb-38972a0810ae@100%" --config cloudflare/wrangler.web.jsonc`. No secret or variable change; new D1 tables are made on first use (`staff_sales`, `staff_sale_trips`, `trip_questions`, `stripe_sales`, `stripe_sales_sync`, `stripe_sales_notes`).
