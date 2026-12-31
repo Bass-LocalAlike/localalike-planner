@@ -1,4 +1,5 @@
 "use client";
+import { showCell } from "@/lib/date-text";
 import { askConfirm } from "@/components/ui/ask";
 import ItineraryEditor from "../programs/itinerary-editor";
 import GroupPricing from "../programs/group-pricing";
@@ -146,17 +147,20 @@ export default function WebsiteManager({ catalog, canEdit: allowed, view = "over
     </> :
     <div className="wm-grid single">
       {tab !== "settings" && !draft && !opening && <aside className="wm-list wm-list-full" ref={listTop} aria-busy={loading} aria-label={TABS.find((item) => item.key === tab)!.label}>
-        {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
-        {catalog?<div className="trip-controls mx-3 my-3">
+        <div className="wm-list-head">
+          {!catalog && searchBox}
+          {tab === "trip" && <TripTypeReview/>}
+          {canEdit && <Button size="sm" onClick={create}><Plus/> New {TABS.find((item) => item.key === tab)!.one}</Button>}
+        </div>
+        {catalog&&<div className="trip-controls mx-3 my-3">
           {searchBox}
           <select aria-label="Trip category" value={journey} onChange={e=>setJourney(e.target.value)}><option value="">All categories</option>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
           <select aria-label="Region" value={region} onChange={e=>setRegion(e.target.value)}><option value="">All regions</option>{Array.from(new Set([...(body.regions||[]),region])).filter(Boolean).map(r=><option key={r}>{r}</option>)}</select>
           <select aria-label="Visibility" value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="">All statuses</option><option>Published</option><option>Hidden</option></select>
           <Button variant="ghost" size="sm" onClick={()=>{query("");setJourney("");setRegion("");setVisibility("")}}>Reset</Button>
           <span role="status">{loading?"Filtering…":body.total+" programs"}</span>
-        </div>:searchBox}{failure}
-        {tab === "trip" && <TripTypeReview/>}
-        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [catalog?labels[body.journeys?.[doc.slug]||"unclassified"]:doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? doc.date : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
+        </div>}{failure}
+        {rows.map((doc) => <button key={doc.id} className="wm-row" onClick={() => open(doc.id)}><strong>{doc.title}</strong><small>{doc.kind === "trip" ? [catalog?labels[body.journeys?.[doc.slug]||"unclassified"]:doc.tripKind, doc.region].filter(Boolean).join(" · ") : doc.kind === "attraction" ? provinceById(doc.region)?.en : doc.kind === "post" ? showCell(doc.date || "") : `/${doc.slug}`}{!doc.published && <Badge variant="secondary">Hidden</Badge>}</small></button>)}
         {!rows.length && <p className="wm-hint">{loading ? "Loading…" : q ? "No matching content" : "Nothing here yet."}</p>}
         <ListPager pager={pager} label="items" onChange={toTop}/>
       </aside>}

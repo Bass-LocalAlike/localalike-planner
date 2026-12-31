@@ -4,6 +4,9 @@ export function showDate(value: string, time = false): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}${time ? " " + (m[4] || "00:00") : ""}` : "";
 }
 
+/** A cell that may hold a date: a stored yyyy-mm-dd reads as DD/MM/YYYY, anything else stays as it is. */
+export const showCell = (value: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? showDate(value) : value);
+
 /** Puts the slashes in while someone types. A pasted yyyy-mm-dd is accepted too. */
 export function maskDate(raw: string, time = false, deleting = false): string {
   if (/^\s*\d{4}-\d{2}-\d{2}/.test(raw)) return showDate(raw.trim(), time);
