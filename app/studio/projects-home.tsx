@@ -70,7 +70,6 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
     {onAddProject&&<Button onClick={()=>onAddProject()}><Plus/>Add project</Button>}
     <div className="projects-home-switch" role="group" aria-label="View"><button type="button" aria-pressed={view==='folders'} onClick={()=>setView('folders')}><LayoutGrid aria-hidden="true"/>Folders</button><button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')}><List aria-hidden="true"/>List</button><button type="button" title="Every project on the Studio calendar" onClick={onStudio}><CalendarRange aria-hidden="true"/>Studio</button></div>
    </div>
-   <p>Every project the department leads, by category. Open a folder to pick a project.</p>
   </header>
   <div className="projects-home-tools">
    <label className="projects-home-search"><Search aria-hidden="true"/><Input aria-label="Search projects" placeholder="Search projects…" value={query} onChange={e=>{setQuery(e.target.value);if(e.target.value&&view==='folders')setView('list');}}/></label>

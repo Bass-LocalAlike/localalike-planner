@@ -144,7 +144,7 @@ button:disabled {cursor:not-allowed;}
 :where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) {margin-bottom:8px;}
 :where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) :is(h1,h2) {font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.3;}
 :where(.ugc-page-head,.comments-head,.performance-page-head,.roles-hero,.sales-page-head) p {color:var(--muted-foreground);font-size:14px;line-height:1.5;}
-.appearance-menu {min-width:188px;padding:6px;border-radius:14px;z-index:150;font-size:13px;}
+.appearance-menu {min-width:188px;padding:6px;border-radius:12px;z-index:150;font-size:13px;}
 .appearance-menu [data-slot="dropdown-menu-label"] {padding:8px 10px;color:var(--muted-foreground);font-size:12px;}
 .appearance-menu [role="menuitemradio"] {min-height:38px;border-radius:8px;gap:10px;}
 .appearance-menu [role="menuitemradio"]>svg {width:16px;height:16px;}
@@ -153,7 +153,7 @@ button:disabled {cursor:not-allowed;}
 .workspace-header-heading {padding:20px 20px 16px;gap:16px;}
 .workspace-header-title h1 {font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.25;}
 .workspace-header-title small {font-size:13px;line-height:1.5;margin-top:5px;}
-.workspace-header-actions :is(button,.workspace-kpi-action) {min-height:36px;height:auto;border-radius:9px;}
+.workspace-header-actions :is(button,.workspace-kpi-action) {min-height:36px;height:auto;border-radius:8px;}
 .workspace-overview {padding:0 20px 18px;}
 .workspace-overview-scope {font-size:12px;margin-bottom:10px;}
 .workspace-metrics {border-radius:12px;background:var(--muted);}
@@ -165,7 +165,7 @@ button:disabled {cursor:not-allowed;}
 .workspace-header .studio-new-record {background:var(--action-fill);color:var(--on-action);}
 .studio-content-editor .content-workspace-scroll {background:var(--background);}
 .ugc-kpis strong {font-variant-numeric:tabular-nums;letter-spacing:-.035em;}
-.ugc-tabs,.studio-view-switch {background:var(--surface-inset);border-radius:11px;padding:4px;}
+.ugc-tabs,.studio-view-switch {background:var(--surface-inset);border-radius:12px;padding:4px;}
 .ugc-tabs button,.studio-view-switch button {border-radius:8px;min-height:34px;}
 .ugc-tabs button.active,.studio-view-switch button.active {background:var(--card);color:var(--foreground);box-shadow:var(--shadow-sm);}
 @media (max-width:760px) {
@@ -231,7 +231,7 @@ button:disabled {cursor:not-allowed;}
 .company-shell :is(.performance-overview>article,.performance-list,.ugc-connection,.ugc-form-section,.ugc-deliverable-form,.kpi-form,.tracker-detail-metrics>div) {border-color:var(--border);box-shadow:none}
 .company-shell :is(.ugc-field,.ugc-search,.ugc-connection,.master-field,.sp-commentary) :is(input,textarea,select):not(:focus):not([aria-invalid=true]) {border-color:transparent;background:var(--surface-inset)}
 /* Tooltip portals need explicit theme surfaces, independent of generated utility classes. */
-[data-slot=tooltip-content] {z-index:160;max-width:220px;width:max-content;padding:7px 10px;border:0;border-radius:9px;background:var(--popover);color:var(--popover-foreground);font-size:12px;line-height:1.4;box-shadow:var(--shadow-panel);pointer-events:none}
+[data-slot=tooltip-content] {z-index:160;max-width:220px;width:max-content;padding:7px 10px;border:0;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:12px;line-height:1.4;box-shadow:var(--shadow-panel);pointer-events:none}
 [data-slot=tooltip-arrow] {fill:var(--popover);background:transparent;transform:none;translate:none;rotate:none}
 
 /* Form fields: one look everywhere. A visible hairline, a calm surface, a clear focus ring and a
@@ -297,7 +297,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
 @media(min-width:761px) and (max-width:1439px) {.company-shell:not(.nav-collapsed) .workspace-command-title {display:none}}
 
 /* Nothing in the link tracker, itinerary or calendar is set below 11px. */
-.company-shell :is(.tracker-folder-name small,.tracker-folder-count,.tracker-link-name small,.tracker-list-head span,.itinerary-page small,.auto-signal b) {font-size:11px}
+.company-shell :is(.tracker-folder-name small,.tracker-folder-count,.tracker-link-name small,.tracker-list-head span,.itinerary-page small,.auto-signal b) {font-size:12px}
 
 /* Phones: everything you tap is at least 44px tall, and nothing is set smaller than 12px. */
 @media(max-width:760px) {
@@ -311,7 +311,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
  .company-shell .company-connected a,.company-shell :is(td,li,article) a:not([data-slot]):only-child {display:inline-flex;align-items:center;min-height:44px}
  .company-shell :is([data-slot=popover-trigger],[data-slot=dropdown-menu-trigger],[data-slot=button]) {font-size:14px}
  .company-shell :is(.studio-today-label,.studio-filter-notice,.ai-command-launcher span,.studio-new-record span,.tracker-folder-name small,.tracker-link-name small,.itinerary-page small,.ai-nav-short,.ai-view-tabs span,.studio-calendar-item time,.auto-signal b,.studio-calendar-overflow,.tracker-library-toolbar span,.tracker-list-head span,.tracker-domain,.tracker-builder-heading span) {font-size:12px}
- .company-shell .ai-member strong {font-size:11px}
+ .company-shell .ai-member strong {font-size:12px}
  .company-shell :is(select,input,textarea) {max-width:100%}
  .company-shell .connections-grid {grid-template-columns:minmax(0,1fr)}
  .company-shell .connection-card {min-width:0;max-width:100%;overflow:hidden}
@@ -375,7 +375,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
 
 /* Two or three choices: a segmented control. */
 .company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch) {display:inline-flex;grid-template-columns:none;align-items:center;gap:2px;width:auto;max-width:100%;margin:0;padding:3px;border:0;border-radius:10px;background:var(--muted);box-shadow:none;overflow-x:auto;scrollbar-width:none}
-.company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button {flex:1 0 auto;min-width:0;min-height:32px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted-foreground);font-size:13px;font-weight:550;line-height:1.3;white-space:nowrap;box-shadow:none}
+.company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button {flex:1 0 auto;min-width:0;min-height:32px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--muted-foreground);font-size:13px;font-weight:550;line-height:1.3;white-space:nowrap;box-shadow:none}
 .company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button:hover {color:var(--foreground)}
 .company-shell :is(.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch)>button:is(.active,[aria-pressed=true],[aria-selected=true]) {background:var(--card);color:var(--foreground);font-weight:600;box-shadow:0 0 0 1px var(--border),var(--shadow-sm)}
 .company-shell .module-source-tabs {margin-bottom:16px}
@@ -509,7 +509,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
  .company-shell .studio-calendar-agenda>section {padding:0!important;border:1px solid var(--border)!important;border-radius:12px;background:var(--card)!important;overflow:hidden}
  .company-shell .studio-calendar-agenda>section.studio-today {border-color:color-mix(in srgb,var(--primary) 45%,var(--border))!important}
  .company-shell .studio-calendar-agenda>section>h3 {display:flex;align-items:center;gap:8px;margin:0!important;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px!important;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
- .company-shell .studio-calendar-agenda .studio-today-label {margin:0;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--accent-foreground);font-size:11px;font-weight:600}
+ .company-shell .studio-calendar-agenda .studio-today-label {margin:0;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--accent-foreground);font-size:12px;font-weight:600}
  .company-shell .studio-calendar-agenda>section>div {border-bottom:1px solid var(--border)}
  .company-shell .studio-calendar-agenda>section>div:last-child {border-bottom:0}
  .company-shell .studio-calendar-agenda>section>div:empty {display:none}
@@ -536,7 +536,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
  .company-shell .studio-agenda-status.tone-done {color:var(--status-done)}
  .company-shell .studio-agenda-status:is(.tone-ready,.tone-publish) {color:var(--status-ready);font-weight:600}
  .company-shell .studio-agenda-owner {margin-left:auto;flex:none}
- .company-shell .studio-agenda-owner>i {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-foreground);font-size:10px;font-weight:700;font-style:normal;letter-spacing:.02em}
+ .company-shell .studio-agenda-owner>i {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-foreground);font-size:11px;font-weight:700;font-style:normal;letter-spacing:.02em}
  .company-shell .studio-agenda-meta>time {flex:none;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
  .company-shell .studio-agenda-meta>.studio-agenda-owner+time {margin-left:0}
  .company-shell .studio-agenda-meta>:not(.studio-agenda-owner)+time {margin-left:auto}
@@ -660,7 +660,7 @@ details>summary:not([aria-label],:has(.site-chevron),.web-inbox>details>summary)
 /* Website manager and Bookings */
 .company-shell .wm-bar {gap:10px 12px;margin-bottom:12px}
 .company-shell .wm-tabs {flex-wrap:nowrap;gap:2px;padding:3px;border-radius:10px;overflow-x:auto;scrollbar-width:none;order:-1;margin-right:auto}
-.company-shell .wm-tabs button {flex:none;min-height:32px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:550;white-space:nowrap}
+.company-shell .wm-tabs button {flex:none;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:550;white-space:nowrap}
 .company-shell .wm-tabs button.active {background:var(--card)!important;color:var(--foreground)!important;font-weight:600;box-shadow:0 0 0 1px var(--border),var(--shadow-sm)}
 .company-shell .wm-horizon {padding:14px 16px;margin-bottom:12px}
 .company-shell .wm-horizon h2 {font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
@@ -1098,7 +1098,7 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 /* Operations tables: ID and Overdue on one line, Website tag beneath; IDs and dates never break mid-value */
 .company-shell .master-table td.master-id-cell>div {display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:start;gap:6px 8px;min-width:150px}
 .company-shell .master-table td.master-id-cell :is(.master-booking-link,div>span:first-child) {white-space:nowrap;font-weight:600}
-.company-shell .master-table .master-overdue {display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--destructive) 14%,transparent);color:var(--destructive);font-size:11.5px;font-weight:600;white-space:nowrap}
+.company-shell .master-table .master-overdue {display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--destructive) 14%,transparent);color:var(--destructive);font-size:12px;font-weight:600;white-space:nowrap}
 .company-shell .master-table td.master-id-cell .la-web-source {grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:transparent!important;color:var(--secondary-foreground)!important;font-size:12px!important;font-weight:500!important;white-space:nowrap}
 .company-shell .master-table td.master-id-cell .la-web-source svg {width:12px;height:12px;color:var(--accent-foreground);flex:none}
 .company-shell .master-table td.master-id-cell .la-web-source[data-muted=true] {border:0!important;padding:0!important;height:auto;color:var(--muted-foreground)!important}
@@ -1119,7 +1119,7 @@ body:has(.company-shell.nav-collapsed) .record-page.merged-sales-dialog {left:64
 .company-shell .comments-page {align-content:start!important;grid-auto-rows:max-content!important;gap:16px!important}
 .company-shell .comments-page>.comments-head {align-items:center!important}
 .company-shell .comments-page>.comments-head h2 {font-size:20px!important;font-weight:650;line-height:1.3;margin:0 0 2px!important;letter-spacing:0}
-.company-shell .comments-page>.comments-toolbar {padding:12px 16px!important;flex-wrap:wrap;gap:10px}
+.company-shell .comments-page>.comments-toolbar {flex-wrap:wrap;gap:10px}
 /* "Being prepared" pages: start at the same left edge as every other page instead of floating in the centre */
 .company-shell .structure-workspace[class] {width:100%!important;max-width:1180px;margin:0!important;padding:24px 28px 64px!important}
 .company-shell .structure-workspace>header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px!important}
@@ -1279,7 +1279,7 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
 .company-shell .trip-tabs :is([aria-current=page],[aria-pressed=true]) {
   color: var(--accent-foreground);
   font-weight: 650;
-  box-shadow: inset 0 -3px var(--la-salmon), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 .company-shell .trip-state[data-status=Published] {
   background: var(--accent);
@@ -1291,7 +1291,6 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
 }
 .company-shell .company-bottom-bar > button[aria-current=page]:not(.company-bar-add) {
   color: var(--accent-foreground);
-  box-shadow: inset 0 3px var(--la-salmon);
 }
 @media (pointer:coarse) {
   .company-shell .trip-tabs > *, .company-shell .company-page-link { min-height: 44px; }
@@ -1432,7 +1431,7 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
 /* Frames: one surface inside a rounded frame, the same inner margin for title, tabs and body, and room for the
    focus outline, so nothing touches an edge or meets a corner as a grey square. */
 .list-empty {margin:0;padding:48px 20px;color:var(--muted-foreground);font-size:14px;text-align:center}
-.studio-page .studio-list {overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.studio-page .studio-list {overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--card)}
 .studio-page .studio-list-header {border-radius:0}
 .module-form {margin-inline:-8px;padding:8px}
 .ugc-error-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
@@ -1532,4 +1531,34 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
 @media (min-width:761px) {
   .company-shell .links-tools>.links-tool {width:36px;height:36px}
   .project-picker-tools.project-picker-tools>button {height:34px;min-height:34px}
+}
+
+/* Round controls never sit in a square box. A track of tabs is a pill itself; a row of controls has no frame. */
+@layer control-shapes {
+  .company-shell :is(.wm-tabs,.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch,.filter-tabs,.sp-toggle,.projects-home-switch,.basis-toggle) {border-radius:999px!important}
+  .company-shell :is(.wm-tabs,.module-source-tabs,.pipeline-mode-switch,.ugc-tabs,.studio-view-switch,.filter-tabs,.sp-toggle,.projects-home-switch,.basis-toggle)>button {border-radius:999px!important}
+}
+.company-shell .workspace-header.workspace-command,
+.company-shell .panel:is(.module-toolbar,.comments-toolbar,.meta-filters,.performance-controls) {padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible}
+.company-shell .panel:is(.module-toolbar,.comments-toolbar,.meta-filters,.performance-controls) {margin-block:0 16px}
+/* A website list keeps its frame around the rows; search, filters and the add button stand above it. */
+.company-shell .workspace .wm-list.wm-list-full {border:0;border-radius:0!important;background:none}
+.company-shell .wm-list-full>.wm-list-head {padding:0 0 12px}
+.company-shell .wm-list-full>:is(input,.wm-filters,.wm-notice,.wm-hint,.list-pager) {margin-inline:0}
+.company-shell .wm-list-full>:is(input,.wm-filters):first-child {margin-top:0}
+.company-shell .wm-list-full>.wm-row {border:1px solid var(--border);border-top-width:0;background:var(--card)}
+.company-shell .wm-list-full>:not(.wm-row)+.wm-row {border-top-width:1px;border-radius:12px 12px 0 0}
+.company-shell .wm-list-full>.wm-row:not(:has(+.wm-row)) {border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+/* An action inside a message is a plain link, so the message is the only box. */
+.company-shell :is(.master-error,.cm-error,.cm-notice-bar,.kpi-error,.studio-error,.ugc-error,.workforce-error,.company-error,.ideas-error,.ideas-warning,.ai-command-error,.meta-error,.request-error,.request-warning,.request-notice) :is(button,[data-slot=button]):not([aria-label]) {min-height:0;height:auto;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--foreground);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.company-shell :is(.master-error,.kpi-error,.studio-error) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 16px}
+@media (pointer:coarse) {.company-shell :is(.master-error,.cm-error,.cm-notice-bar,.kpi-error,.studio-error,.ugc-error,.workforce-error,.company-error,.ideas-error,.ideas-warning,.ai-command-error,.meta-error,.request-error,.request-warning,.request-notice) :is(button,[data-slot=button]):not([aria-label]) {min-height:44px}}
+@media (max-width:760px) {.company-shell .cm-pills {padding:0;border:0;border-radius:0;background:none}}
+/* An empty queue shows its sentence, not an empty box. */
+.company-shell .workspace .master-queue:not(:has(.master-queue-row)) {border:0;background:none;padding:0}
+.company-shell .structure-workspace p+.structure-action {margin-top:16px!important}
+@media (max-width:760px) {
+  .company-shell .workspace-command-navigation>h3 {flex:1 0 auto!important;white-space:nowrap}
+  .company-shell .workspace-command-navigation:has(>:is(select,.studio-view-select)) {flex-wrap:wrap}
+  .company-shell .workspace-command-navigation>:is(select,.studio-view-select) {flex:1 0 100%!important}
 }

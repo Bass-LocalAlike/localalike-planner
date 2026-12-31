@@ -112,7 +112,7 @@ function Overview({directions,pillars,dist,alerts,projects,milestones,from,to,ca
  const kpis=active.flatMap(d=>d.data.kpis.map(k=>({k,d}))).slice(0,4);
  const upcoming=[...milestones.filter(m=>overlaps(m.data.start,m.data.end,from,to)).map(m=>({id:m.id,title:m.data.title,start:m.data.start,kind:m.data.type,r:m as DirectionRecord})),...(projects||[]).filter(p=>overlaps(p.start,p.end,from,to)).map(p=>({id:p.id,title:p.title,start:p.start,kind:p.kind,r:undefined}))].filter(x=>x.start>=new Date().toISOString().slice(0,10)).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,6);
  return <section className="md-overview">
-  <article className="md-card md-current"><span className="md-eyebrow">Current direction</span>
+  <article className="md-card md-current"><h3 className="md-current-title">Current direction</h3>
    {active.length?active.slice(0,2).map(d=><button key={d.id} type="button" className="md-current-item" onClick={()=>onOpen(d)}><strong>{d.data.name}</strong>{d.data.objective&&<span>{d.data.objective}</span>}</button>)
     :<p className="md-muted">No active direction for this period.{can.edit?' Prepare one in Strategy, then ask an approver to activate it.':''}</p>}
   </article>

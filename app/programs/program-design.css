@@ -11,7 +11,7 @@
 .pm-cover small,.pm-classify small,.pm-facts dt,.pm-partner small{font-size:12px;color:var(--muted-foreground)}
 .pm-cover a{display:inline-block;margin-top:6px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);padding:9px 16px}
 .pm-facts{display:flex;flex-wrap:wrap;margin:20px 0;padding-block:4px}
-.pm-facts>div{flex:1;padding-inline:18px;border-left:2px solid var(--primary)}
+.pm-facts>div{flex:1;padding-inline:18px;border-left:1px solid var(--border)}
 .pm-facts dd{font-size:21px;letter-spacing:-.025em}
 .pm-classify,.pm-workbar,.content-timeline-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pm-classify{border-top:1px solid var(--border);padding-top:14px}
@@ -28,8 +28,8 @@
 .pm-body .it-bar .it-actions{margin:0}
 .pm-body .it-bar>button{border:none;box-shadow:none;color:var(--muted-foreground)}
 .pm-body .it-row{position:relative;display:grid;grid-template-columns:136px minmax(0,1fr);gap:4px 14px;padding:9px 4px;border:0;border-radius:0;background:var(--wash,var(--muted))}
-.pm-body .it-row .it-fields{grid-row:1/4;display:flex;flex-direction:column;gap:3px;padding-inline:4px 12px;border-right:2px solid var(--primary)}
-.pm-body .it-row label{margin:0;gap:1px;font-size:11px;color:var(--muted-foreground)}
+.pm-body .it-row .it-fields{grid-row:1/4;display:flex;flex-direction:column;gap:3px;padding-inline:4px 12px;border-right:1px solid var(--border)}
+.pm-body .it-row label{margin:0;gap:1px;font-size:12px;color:var(--muted-foreground)}
 .pm-body .it-row :is(input,textarea){field-sizing:content;padding:4px 6px;min-height:30px;max-height:10em;line-height:1.45;border:1px solid transparent;background:transparent;color:var(--foreground);font-size:14px;resize:none}
 .pm-body .it-row :is(input,textarea):is(:hover,:focus){border-color:var(--border);background:var(--background)}
 .pm-body .it-row>label:first-of-type textarea{font-weight:700;font-family:inherit;font-size:16px}
@@ -46,8 +46,8 @@
 .pm-contact{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--wash,var(--muted));padding:12px}
 .pm-contact input{display:block;width:100%;background:var(--background);border:1px solid var(--border);border-radius:8px;padding:8px}
 .pm-reports{display:flex;gap:4px;margin-bottom:10px}
-.pm-reports button{font-size:13px;padding:7px 14px;border-radius:18px;cursor:pointer;font-weight:600}
-.pm-reports button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+.pm-reports button{font-size:13px;padding:7px 14px;border-radius:16px;cursor:pointer;font-weight:600}
+.pm-reports button[aria-pressed=true]{background:var(--accent);color:var(--accent-foreground)}
 .program-metrics .la-controls[data-report=Traffic]>:is(label,.pm-travel),.program-metrics .la-controls[data-report=Finance]>label:first-child{display:none}
 .pm-body .program-metrics .pm-heading{margin:12px 0 6px}
 .pm-body .program-metrics .pm-grid>div{padding:12px}
@@ -65,7 +65,7 @@
  .pm-body .it-bar{top:-12px;gap:4px}
  .pm-body .it-bar>strong{display:none}
  .pm-body .it-bar [data-slot=button],.pm-reports button{font-size:12px;padding-inline:8px}
- .pm-body .it-row{display:flex;flex-direction:column;padding:8px;border-left:2px solid var(--primary)}
+ .pm-body .it-row{display:flex;flex-direction:column;padding:8px;border-left:1px solid var(--border)}
  .pm-body .it-row .it-fields{display:grid;border:0;padding:0}
  .pm-body .it-row :is(input,textarea){font-size:16px}
  .pm-partner,.pm-body .pm-booking{grid-template-columns:1fr auto;gap:6px}
@@ -84,7 +84,7 @@
 .pm-body .pm-availability [aria-live]:empty{display:none}
 .pm-body .pm-availability fieldset>div:last-child{gap:10px}
 @media(max-width:720px){
- .pm-body .pm-weekday{font-size:11px}
+ .pm-body .pm-weekday{font-size:12px}
  .pm-body .pm-availability{padding:10px}
  .trip-dialog:has(.program-tabs) .studio-entity-header p{font-size:12px;line-height:1.4}
 }
@@ -119,7 +119,7 @@
  .program-rates:not(:has(td:nth-child(6))) :is(td,th){display:table-cell}
  .program-rates th:first-child{width:19%}
  .pm-body .program-rates td input[type=number]{width:100%;margin:0;padding-inline:3px;font-size:15px}
- .pm-body .program-rates th{font-size:11px;text-align:center}
+ .pm-body .program-rates th{font-size:12px;text-align:center}
  .rate-tools label{width:115px}
  .pm-body section.rate-sheet>*{margin-bottom:8px}
 }
@@ -129,7 +129,7 @@
 .trip-dialog nav.program-tabs button{justify-content:center;flex:1 0 auto;gap:6px;font-size:14px;padding:8px}
 .trip-dialog nav.program-tabs button[aria-pressed=true],.pm-body .pm-reports button[aria-pressed=true]{background:var(--card);color:var(--foreground);box-shadow:0 1px 5px #0f172a20}
 .trip-dialog .trip-scroll.pm-body{--edge:24px;background:var(--muted);margin-top:12px;padding:18px var(--edge) 0}
-.pm-body :is(section.rate-sheet,.pm-availability,.pm-cover,.it-work,.pm-facts,.pm-box,.pm-location,.pm-classify,.program-metrics){background:var(--card);border:1px solid var(--border);border-radius:14px}
+.pm-body :is(section.rate-sheet,.pm-availability,.pm-cover,.it-work,.pm-facts,.pm-box,.pm-location,.pm-classify,.program-metrics){background:var(--card);border:1px solid var(--border);border-radius:12px}
 .pm-body :is(section.rate-sheet,.pm-availability,.it-work,.pm-facts,.pm-location,.pm-classify,.program-metrics){padding:16px}
 .pm-body .program-form:not([hidden]),.pm-body #program-edit{min-height:100%;display:flex;flex-direction:column}
 @media(max-width:700px){
@@ -179,12 +179,12 @@
 .rate-sheet .rate-band{display:flex;align-items:center;gap:2px}
 .rate-sheet .rate-band input{width:76px}
 .rate-sheet .rate-band button{min-width:32px}
-.program-rates td small{display:block;padding-top:2px;color:var(--muted-foreground);font-size:11px;font-weight:400}
+.program-rates td small{display:block;padding-top:2px;color:var(--muted-foreground);font-size:12px;font-weight:400}
 .program-rates td small.is-other{color:var(--warning)}
 .program-rates input[aria-invalid=true]{border-color:var(--destructive)}
 .pm-body .program-costing[hidden],.program-costs[hidden]{display:none}
 .pm-body .program-form[data-tab=Pricing],.pm-body .program-form[data-tab=Pricing] #program-edit{min-height:0}
-.program-costs{display:grid;gap:14px;min-width:0;margin-top:14px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.program-costs{display:grid;gap:14px;min-width:0;margin-top:14px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
 .rate-sheet .rate-link:not(:has(.pp-actions)){padding:0;border:0}
 .rate-sheet div[hidden]{display:none}
 /* Costs above prices, side by side when the popup is opened wide. */

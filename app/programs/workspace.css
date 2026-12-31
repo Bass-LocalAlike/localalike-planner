@@ -4,7 +4,7 @@
 .trip-tabs>*{display:flex;align-items:center;gap:7px;padding:9px 14px;white-space:nowrap;cursor:pointer;color:var(--muted-foreground);font-weight:500;border-radius:8px}
 .trip-tabs :is([aria-current=page],[aria-pressed=true]){background:var(--card);color:var(--foreground);box-shadow:0 1px 4px #0001}
 .trip-controls{flex-wrap:wrap}
-.trip-controls :is(input,select){max-width:100%;min-width:0;background:var(--background);border:1px solid var(--border);border-radius:9px;padding:9px 12px}
+.trip-controls :is(input,select){max-width:100%;min-width:0;background:var(--background);border:1px solid var(--border);border-radius:8px;padding:9px 12px}
 .trip-controls input{flex:1 1 240px}
 .trip-controls a,.trip-scroll a{color:var(--primary)}
 .trip-row,.trip-line{text-align:left;cursor:pointer;width:100%;overflow-wrap:anywhere}
@@ -75,7 +75,7 @@
 .program-form[data-tab=Departures] :is(.program-details,.rate-sheet:not(.pm-availability)){display:none}
 .pm-title{width:100%;min-width:0;border-bottom:1px solid transparent;text-overflow:ellipsis}
 .pm-title:not(:read-only):is(:hover,:focus){border-color:var(--primary)}
-.pm-box,.pm-overview,.pm-availability,.pm-location,.pm-empty{border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--card);font-size:14px}
+.pm-box,.pm-overview,.pm-availability,.pm-location,.pm-empty{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--card);font-size:14px}
 .pm-overview{display:flex;align-items:center;gap:22px;margin:14px 0;line-height:1.85}
 .pm-overview img{width:40%;height:clamp(136px,23vh,228px)}
 .pm-heading,.pm-overview h3{font-size:18px;font-weight:600}
@@ -92,7 +92,7 @@
 .pm-split section{max-height:300px;overflow:auto}
 .pm-stop{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}
 .pm-stop strong,.rate-sheet [aria-live] strong{color:var(--primary)}
-.rate-sheet [aria-live]{border-left:3px solid var(--primary);font-variant-numeric:tabular-nums}
+.rate-sheet [aria-live]{font-variant-numeric:tabular-nums}
 .trip-dialog .trip-line{flex-wrap:wrap;justify-content:space-between}
 @media(max-width:720px){
 .pm-split,.pm-location[open],.pm-address{grid-template-columns:minmax(0,1fr)}

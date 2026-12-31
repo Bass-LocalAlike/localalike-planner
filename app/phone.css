@@ -29,7 +29,6 @@
       .studio-row-owner,
       .studio-agenda-pill,
       .studio-record-status > span,
-      .workspace-command-navigation > h3,
       .la-web-source,
       .sales-status,
       .tracker-folder-name strong,
@@ -190,6 +189,8 @@
     flex-wrap: nowrap;
   }
   .company-workspace > header .company-action {
+    padding-inline: 8px;
+    white-space: nowrap;
     flex: 1 1 0;
     min-width: 0;
   }
@@ -210,7 +211,6 @@
     position: absolute;
     top: 50%;
     left: 14px;
-    translate: 0 -50%;
     color: var(--muted-foreground);
     pointer-events: none;
   }
@@ -520,7 +520,7 @@
   .company-shell.company-shell .sales-pipeline-head > .master-actions > a {
     padding: 0 12px;
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: 8px;
     background: var(--card);
     color: var(--foreground);
     font-size: 14px;
@@ -609,7 +609,7 @@
     min-height: 44px !important;
     margin: 0;
     padding: 0 6px !important;
-    border-radius: 10px !important;
+    border-radius: 999px !important;
     text-align: center;
   }
   .company-shell.company-shell .sp-navigation > nav > button:not([aria-current]) {
@@ -631,7 +631,7 @@
   .company-shell .stack-table.stack-table > tbody > tr > td button[data-slot="button"] {
     min-height: 44px;
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: 8px;
     background: var(--card);
     color: var(--foreground);
   }

@@ -38,9 +38,7 @@ export default function PlannerPage({
     <section className="panel planner-table-panel">
       <div className="planner-table-toolbar">
         <div>
-          <span className="eyebrow">Planner view</span>
           <h2>{items.length} content items</h2>
-          <p>Search, filter, and edit content for the selected month.</p>
         </div>
         <div className="planner-toolbar-actions">
           {canEdit && (

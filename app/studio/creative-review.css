@@ -10,8 +10,8 @@
 .creative-review-strip{display:flex;gap:8px;overflow-x:auto;padding:5px 3px 12px;max-width:100%}
 .creative-review-strip button{position:relative;width:76px;height:76px;flex:none;overflow:hidden;padding:3px;background:var(--surface-inset);border-radius:12px;border:2px solid transparent}
 .creative-review-strip button.is-selected{border-color:var(--primary)}
-.creative-review-strip img{width:100%;height:100%;object-fit:contain;border-radius:7px}
-.creative-review-strip span{position:absolute;bottom:4px;left:4px;padding:1px 6px;border-radius:5px;background:var(--card);color:var(--foreground);font-size:14px}
+.creative-review-strip img{width:100%;height:100%;object-fit:contain;border-radius:8px}
+.creative-review-strip span{position:absolute;bottom:4px;left:4px;padding:1px 6px;border-radius:6px;background:var(--card);color:var(--foreground);font-size:14px}
 .creative-review-toolbar{margin:0 0 12px;min-width:0}.creative-review-filename{flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .creative-review-toolbar label{font-size:14px;display:flex;align-items:center;gap:6px}
 .creative-review-toolbar select{max-width:160px;background:var(--surface-inset);color:var(--foreground);border:0;border-radius:8px;padding:7px}

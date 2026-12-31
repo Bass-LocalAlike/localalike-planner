@@ -61,7 +61,7 @@ export default function TripsBoard({ view = "operation" }: { view?: View }) {
     const report = tripReport(data.trips);
     const table = (caption: string, first: string, count: string, rows: typeof report.owners) => <section><h3 className="sj-title">{caption}</h3>
       <div className="master-table-wrap"><table className="master-table stack-table"><thead><tr><th>{first}</th><th>{count}</th><th>Travellers</th><th>Paid (THB)</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.name}><td data-label={first}>{r.name}</td><td data-label={count}>{r.count}</td><td data-label="Travellers">{r.travellers}</td><td data-label="Paid (THB)">{money(r.amount)}</td></tr>)}
+        <tbody>{rows.map((r) => <tr key={r.name}><td data-label={first}>{/^\d{4}-\d{2}$/.test(r.name) ? r.name.split("-").reverse().join("/") : r.name}</td><td data-label={count}>{r.count}</td><td data-label="Travellers">{r.travellers}</td><td data-label="Paid (THB)">{money(r.amount)}</td></tr>)}
           {!rows.length && <tr><td colSpan={4}>No paid trips yet.</td></tr>}</tbody></table></div></section>;
     return <section className="website-manager sj">{head}<Performance/>{error && <p className="wm-notice" role="alert">{error}</p>}{insight}
       {table("By month travelled", "Month", "Trips", report.months)}{table("By person who sold it", "Sold by", "Bookings", report.owners)}

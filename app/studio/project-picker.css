@@ -3,7 +3,7 @@
 .project-picker-subcategories button{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--secondary-foreground);font-size:13px;font-weight:500;cursor:pointer}
 .project-picker-subcategories button:hover{color:var(--foreground);background:color-mix(in oklab,var(--foreground) 5%,transparent)}
 .project-picker-subcategories button[aria-pressed="true"]{border-color:transparent;background:var(--accent);color:var(--accent-foreground)}
-.project-picker-subcategories button span{font-size:11px;font-variant-numeric:tabular-nums;color:inherit;opacity:.7}
+.project-picker-subcategories button span{font-size:12px;font-variant-numeric:tabular-nums;color:inherit;opacity:.7}
 .project-picker-subcategories button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* Each project shows its status and dates; the popup's actions sit together at the end. */
 .project-picker-meta{display:grid;justify-items:end;gap:4px;flex:none;text-align:right}

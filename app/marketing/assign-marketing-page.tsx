@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, ClipboardPlus, LoaderCircle, Search, UserRound } from "lucide-react";
+import { CheckCircle2, ClipboardPlus, LoaderCircle, Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,10 +105,10 @@ export default function AssignMarketingPage({ items, currentUser, canEdit, onCre
     }
   }
 
-  if (created) return <section className="assign-marketing-page"><div className="assign-success panel"><span><CheckCircle2 /></span><p className="eyebrow">Planner confirmed</p><h2>Marketing request assigned successfully</h2><p><strong>{created.topic}</strong> is now Planner row {created.row}, assigned to {created.assignedBy}.</p><div><Button onClick={() => onViewPlanner(created)}>View in Planner <ArrowRight /></Button><Button variant="outline" onClick={() => setCreated(null)}>Assign another request</Button></div></div></section>;
+  if (created) return <section className="assign-marketing-page"><div className="assign-success panel"><span><CheckCircle2 /></span><h2>Marketing request assigned successfully</h2><p><strong>{created.topic}</strong> is now Planner row {created.row}, assigned to {created.assignedBy}.</p><div><Button onClick={() => onViewPlanner(created)}>View in Planner</Button><Button variant="outline" onClick={() => setCreated(null)}>Assign another request</Button></div></div></section>;
 
   return <section className="assign-marketing-page">
-    <div className="assign-intro"><span className="assign-intro-icon"><ClipboardPlus /></span><div><span className="eyebrow">Marketing intake</span><h2>Create one clear request</h2><p>Your submission becomes a new item in the existing Content Planner. Marketing will manage the workflow there.</p></div></div>
+    <div className="assign-intro"><span className="assign-intro-icon"><ClipboardPlus /></span><div><h2>Create one clear request</h2><p>Your submission becomes a new item in the existing Content Planner. Marketing will manage the workflow there.</p></div></div>
     {!canEdit && <div className="assign-readonly panel">Your current role can view Planner items but cannot create a marketing request.</div>}
     <div className="assign-form-layout">
       <form className="assign-form" onSubmit={event => { event.preventDefault(); void submit(); }} noValidate>
@@ -130,7 +130,7 @@ export default function AssignMarketingPage({ items, currentUser, canEdit, onCre
         </section>
         <div className="assign-submit"><div><strong>Creates one Content Planner item</strong><span>Initial status: {initialStatus} · No separate task database</span></div><Button type="submit" disabled={!canEdit || submitting}>{submitting ? <><LoaderCircle className="spin"/> Assigning…</> : <><ClipboardPlus/> Assign to Marketing</>}</Button></div>
       </form>
-      <aside className="panel assign-summary"><span className="eyebrow">What happens next</span><ol><li><strong>Submit request</strong><span>Required details are validated.</span></li><li><strong>Create Planner item</strong><span>The existing Planner remains the source of truth.</span></li><li><strong>Marketing works in Planner</strong><span>The assignee can update status and production details.</span></li></ol></aside>
+      <aside className="panel assign-summary"><h3>What happens next</h3><ol><li><strong>Submit request</strong><span>Required details are checked.</span></li><li><strong>Create Planner item</strong><span>It appears in the Content Planner.</span></li><li><strong>Marketing works in Planner</strong><span>The assignee can update status and production details.</span></li></ol></aside>
     </div>
   </section>;
 }

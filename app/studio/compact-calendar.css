@@ -17,20 +17,20 @@
 .workspace-command-primary {flex:none}
 .workspace-command-notice:empty {display:none}
 .workspace-command-notice {padding:0 12px}
-.workspace-disclosure {background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:14px;padding:14px;width:min(640px,calc(100vw - 24px));max-height:min(75vh,650px);overflow:auto;box-shadow:0 14px 45px rgb(var(--shadow-rgb) / .16);z-index:65}
+.workspace-disclosure {background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:12px;padding:14px;width:min(640px,calc(100vw - 24px));max-height:min(75vh,650px);overflow:auto;box-shadow:0 14px 45px rgb(var(--shadow-rgb) / .16);z-index:65}
 .workspace-disclosure-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:13px}
-.workspace-disclosure-heading small {font-size:11px;color:var(--muted-foreground)}
+.workspace-disclosure-heading small {font-size:12px;color:var(--muted-foreground)}
 .workspace-disclosure .workspace-filter-bar {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:0;border:0}
 .workspace-disclosure .workspace-category-toggles {display:flex;flex-wrap:wrap;gap:5px;width:100%}
 .workspace-disclosure .workspace-category {background:var(--muted)!important;color:var(--foreground)!important;border:1px solid transparent;padding:5px 9px;font-size:12px}
 .workspace-disclosure .workspace-category[aria-pressed=true] {border-color:var(--primary);background:var(--accent)!important}
 .workspace-disclosure select {background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:7px;font-size:12px;max-width:100%}
 .workspace-disclosure .workspace-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
-.workspace-disclosure .workspace-metric {display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:10px;background:var(--muted);color:var(--foreground);border:1px solid transparent;border-radius:9px;text-align:left}
+.workspace-disclosure .workspace-metric {display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:10px;background:var(--muted);color:var(--foreground);border:1px solid transparent;border-radius:8px;text-align:left}
 .workspace-disclosure .workspace-metric.is-active {border-color:var(--primary);background:var(--accent)}
 .workspace-disclosure .workspace-metric span {font-size:12px}
 .workspace-disclosure .workspace-metric strong {font-size:24px;line-height:1.2}
-.workspace-disclosure .workspace-metric small,.workspace-overview-scope {font-size:11px;color:var(--muted-foreground)}
+.workspace-disclosure .workspace-metric small,.workspace-overview-scope {font-size:12px;color:var(--muted-foreground)}
 .workspace-disclosure .workspace-metric .is-unreported {font-size:13px}
 .workspace-options-menu {width:min(340px,calc(100vw - 24px))}
 .workspace-options-menu label,.studio-view-preferences {display:flex;flex-direction:column;gap:7px;font-size:12px;margin-bottom:12px}
@@ -38,7 +38,7 @@
 .workspace-options-menu .studio-view-preferences>label {margin-bottom:4px}
 .workspace-option-actions,.workspace-context-actions {display:flex;flex-wrap:wrap;gap:7px;padding-top:10px;border-top:1px solid var(--border);margin-top:10px}
 /* Soft event chips carry workflow color; the calendar grid stays in the background. */
-.studio-page .studio-calendar-compact .studio-calendar-item.studio-record-item[class][class] {background:var(--calendar-chip-surface,var(--muted))!important;color:var(--foreground)!important;border:0!important;border-inline-start:0!important;border-radius:7px;opacity:1!important;box-shadow:none;margin:0 0 3px;padding:4px 7px!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:5px!important;height:24px!important;min-height:24px!important;overflow:hidden}
+.studio-page .studio-calendar-compact .studio-calendar-item.studio-record-item[class][class] {background:var(--calendar-chip-surface,var(--muted))!important;color:var(--foreground)!important;border:0!important;border-inline-start:0!important;border-radius:8px;opacity:1!important;box-shadow:none;margin:0 0 3px;padding:4px 7px!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:5px!important;height:24px!important;min-height:24px!important;overflow:hidden}
 .studio-page .studio-calendar-compact .studio-record-item .studio-calendar-title {display:flex;align-items:center;width:auto!important;flex:1 1 0!important;min-width:0;gap:5px}
 .studio-page .studio-calendar-compact .studio-record-item .studio-calendar-title strong {color:var(--foreground)!important;font-size:12px;line-height:17px;white-space:nowrap!important;display:block!important;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .studio-page .studio-calendar-compact .studio-record-item .studio-category-dot {display:none;width:5px;height:5px;margin:0;flex:none;background:var(--record-accent,var(--primary))}
@@ -58,20 +58,20 @@
 .studio-page .studio-calendar-compact .studio-week-spans {top:28px;row-gap:2px}
 .studio-week-overflow {grid-column:1 / -1;display:flex;gap:12px;align-items:center;padding:0 8px;pointer-events:auto;min-width:0}
 .studio-page .studio-calendar-compact .studio-week-days>article {min-height:114px;padding-inline:5px;padding-bottom:3px}
-.studio-page .studio-calendar-compact .studio-week-days time {top:3px;left:7px;font-size:11px}
+.studio-page .studio-calendar-compact .studio-week-days time {top:3px;left:7px;font-size:12px}
 .studio-page .studio-calendar-compact .studio-week-days article.studio-today time {top:4px;min-width:20px;height:20px;background:var(--action-fill);color:var(--on-action)}
-.studio-page .studio-calendar-compact>header {padding-block:7px;font-size:11px}
+.studio-page .studio-calendar-compact>header {padding-block:7px;font-size:12px}
 .studio-day-overflow {display:flex;flex-wrap:wrap;gap:0 6px;align-items:center}
-.studio-calendar-overflow {display:inline-flex;align-items:center;gap:2px;padding:1px 0;min-height:18px;max-width:100%;font-size:11px;line-height:14px;font-weight:550;white-space:nowrap;color:var(--primary);background:transparent;border:0;border-radius:3px;text-align:left}
+.studio-calendar-overflow {display:inline-flex;align-items:center;gap:2px;padding:1px 0;min-height:18px;max-width:100%;font-size:12px;line-height:14px;font-weight:550;white-space:nowrap;color:var(--primary);background:transparent;border:0;border-radius:3px;text-align:left}
 .studio-calendar-overflow.is-finished {color:var(--muted-foreground)}
 .studio-calendar-overflow svg {width:10px;height:10px;flex:none}
 .studio-calendar-overflow:hover {text-decoration:underline}
 .studio-calendar-overflow:focus-visible {outline:2px solid var(--ring);outline-offset:2px}
 .studio-calendar-overflow-panel {width:min(370px,calc(100vw - 24px));background:var(--popover);color:var(--popover-foreground);padding:12px;border-radius:12px;z-index:70}
 .studio-calendar-overflow-panel>header {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:12px}
-.studio-calendar-overflow-panel>header small {font-size:11px;color:var(--muted-foreground)}
+.studio-calendar-overflow-panel>header small {font-size:12px;color:var(--muted-foreground)}
 .studio-calendar-overflow-list {display:grid;gap:6px;max-height:min(55vh,420px);overflow:auto;overscroll-behavior:contain}
-.studio-calendar-overflow-list .studio-calendar-item.studio-record-item[class][class] {width:100%;background:var(--muted)!important;color:var(--foreground)!important;border:0;border-inline-start:0;padding:9px;opacity:1!important;border-radius:7px;text-align:left}
+.studio-calendar-overflow-list .studio-calendar-item.studio-record-item[class][class] {width:100%;background:var(--muted)!important;color:var(--foreground)!important;border:0;border-inline-start:0;padding:9px;opacity:1!important;border-radius:8px;text-align:left}
 .studio-calendar-overflow-list .studio-calendar-title strong {color:var(--foreground)!important;white-space:normal;font-size:12px}
 .studio-calendar-overflow-list .studio-calendar-item small {color:var(--muted-foreground)!important}
 .studio-calendar-overflow-list .studio-calendar-item .studio-card-progress {display:none}
@@ -98,15 +98,15 @@
  .workspace-command-navigation {order:2;width:100%;justify-content:center}
  .workspace-command-tools {order:3}
  .workspace-command-bar button {min-height:36px}
- .workspace-command-primary button {font-size:11px;padding-inline:7px}
- .workspace-command-menus button {padding-inline:6px;font-size:11px}
+ .workspace-command-primary button {font-size:12px;padding-inline:7px}
+ .workspace-command-menus button {padding-inline:6px;font-size:12px}
  .workspace-disclosure .workspace-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
  .workspace-disclosure-heading small {max-width:150px;text-align:right}
  .studio-calendar-agenda .studio-calendar-overflow {min-height:32px;padding-inline:4px;margin-right:10px}
 }
 
 .workspace-command-navigation>h3 {margin:0;min-width:95px;text-align:center;font-size:12px;font-weight:600}
-.workspace-command-notice .studio-filter-notice {padding:3px 8px;margin:0 0 7px;font-size:11px}
+.workspace-command-notice .studio-filter-notice {padding:3px 8px;margin:0 0 7px;font-size:12px}
 .workspace-command-tools input {border:1px solid var(--border);box-shadow:none}
 .studio-page .studio-calendar-compact .studio-duration-card .studio-duration-meta>.studio-record-status {color:var(--muted-foreground)}
 .studio-page .studio-calendar-compact .studio-duration-card .studio-card-progress {display:none!important}
@@ -147,7 +147,7 @@
 .studio-calendar-overflow.is-finished {color:var(--muted-foreground)}
 .studio-page .studio-calendar-compact .studio-week-days>article {container-type:inline-size}
 @container (min-width:230px) {
- .studio-page .studio-calendar-compact .studio-week-days .studio-record-status:is(.tone-publish,.tone-ready,.tone-blocked,.tone-priority) {width:auto;gap:3px;font-size:10px}
+ .studio-page .studio-calendar-compact .studio-week-days .studio-record-status:is(.tone-publish,.tone-ready,.tone-blocked,.tone-priority) {width:auto;gap:3px;font-size:12px}
  .studio-page .studio-calendar-compact .studio-week-days .studio-record-status:is(.tone-publish,.tone-ready,.tone-blocked,.tone-priority)>span {position:static;width:auto;height:auto;margin:0;clip:auto;overflow:hidden}
 }
 
@@ -182,7 +182,7 @@
 .studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item.studio-record-item[class][class]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;flex-flow:initial!important;height:auto!important;min-height:24px!important;width:100%;max-width:100%;box-sizing:border-box;gap:3px 5px!important;margin:0;padding:4px 7px!important}
 .studio-page .studio-calendar-compact .studio-calendar-expanded .studio-record-item .studio-calendar-title{width:100%!important;min-width:0}
 .studio-page .studio-calendar-compact .studio-calendar-expanded .studio-record-item .studio-calendar-title strong{min-width:0;max-width:100%}
-.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item>small{grid-column:1/-1;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:0;font-size:10px;line-height:14px}
+.studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item>small{grid-column:1/-1;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:0;font-size:12px;line-height:14px}
 .studio-page .studio-calendar-compact .studio-week-overflow .studio-calendar-expanded .studio-record-item .studio-calendar-title strong{white-space:normal!important;overflow-wrap:anywhere}
 .studio-page .studio-calendar-compact .studio-calendar-count-group.is-finished .studio-calendar-expanded .studio-calendar-title strong{color:var(--muted-foreground)!important}
 .studio-page .studio-calendar-compact .studio-calendar-expanded .studio-calendar-item.studio-milestone-card.studio-record-item[class][class]{grid-template-columns:auto minmax(0,1fr) auto}
@@ -207,19 +207,19 @@
 .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{display:flex!important;flex:0 0 100px!important;max-width:44%;gap:12px!important;margin:0!important}
 .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>.studio-progress-block{display:block!important;flex:1 1 90px!important;min-width:0;width:90px!important}
 .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>.studio-participants{display:none!important}
-.studio-page .studio-calendar-compact .studio-week-span .studio-progress-block small{font-size:9px;line-height:11px;white-space:nowrap}
+.studio-page .studio-calendar-compact .studio-week-span .studio-progress-block small{font-size:12px;line-height:11px;white-space:nowrap}
 .studio-page .studio-calendar-compact .studio-week-span .studio-progress-track{display:block!important;height:3px!important;margin-top:2px}
 @container(min-width:650px){
  .studio-page .studio-calendar-compact .studio-week-span .studio-calendar-item.studio-record-item>.studio-card-progress{flex-basis:220px!important}
  .studio-page .studio-calendar-compact .studio-week-span .studio-card-progress>.studio-participants{display:block!important;flex:1 1 100px!important;width:100px!important}
  .studio-week-span .studio-participants>small,.studio-week-span .studio-participants-label>span{display:none!important}
- .studio-week-span .studio-participants-label{font-size:9px;line-height:11px}
+ .studio-week-span .studio-participants-label{font-size:12px;line-height:11px}
  .studio-week-span .studio-participants-label svg{width:10px;height:10px}
  .studio-week-span .studio-participant-track{height:3px!important;margin-top:2px}
 }
 .studio-calendar-count-group{display:flex;flex-direction:column}
 .studio-calendar-count-group[data-expanded=true]>.studio-calendar-expanded{order:-1}
 .studio-hover-status{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.studio-calendar-popover .studio-posting-mode{border-radius:6px;background:var(--muted);padding:3px 7px;font-size:11px}
+.studio-calendar-popover .studio-posting-mode{border-radius:6px;background:var(--muted);padding:3px 7px;font-size:12px}
 .studio-calendar-popover .studio-card-progress{display:grid;gap:12px;margin-block:8px}
-.studio-page .studio-calendar-compact .studio-week-span .studio-participants-label strong{font-size:9px;line-height:11px;white-space:nowrap}
+.studio-page .studio-calendar-compact .studio-week-span .studio-participants-label strong{font-size:12px;line-height:11px;white-space:nowrap}

@@ -145,7 +145,7 @@
     display: block;
     background: var(--muted);
     padding: 12px;
-    border-radius: 14px;
+    border-radius: 12px;
   }
   .partner-grid td:before {
     content: attr(data-label);
