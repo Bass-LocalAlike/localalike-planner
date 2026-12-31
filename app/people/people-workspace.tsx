@@ -89,7 +89,7 @@ export default function PeopleWorkspace({entry,sheet,canEditSheet}:{entry:Tab;sh
   </div>
   {error?<div className="people-empty" role="alert"><p>{error}</p><Button variant="outline" onClick={load}>Try again</Button></div>
   :!data?<p className="people-empty" role="status">{t('Loading people…')}</p>
-  :current==='performance'?<section className="people-placeholder"><span className="eyebrow">{t('Performance')}</span><h2>{t('Not set up yet.')}</h2><p>{t('The employee performance management system is being prepared for a future update.')}</p></section>
+  :current==='performance'?<section className="people-placeholder"><h2>{t('Not set up yet.')}</h2><p>{t('The employee performance management system is being prepared for a future update.')}</p></section>
   :<>
    {toolbar}
    {current==='organization'?<PeopleOrg people={shown} all={people} units={data.units} query={saved.filters.q} canOrg={can.org} agents={data.agents} onOpen={person=>setEditing({person,tab:'organization'})} onChanged={next=>setData(now=>now?{...now,...next}:now)}/>

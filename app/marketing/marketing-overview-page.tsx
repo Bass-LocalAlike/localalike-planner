@@ -137,30 +137,31 @@ export default function MarketingOverviewPage({permissions,inbox}:{permissions:P
  const noAccess=drawer==='New requests'&&data.restricted;
  const stats=[['Active campaigns',fmt(projects?.length),'Campaigns'],['Open tasks',fmt(tasks?.length),'Open tasks'],['Content',fmt(posts?.length),'Production'],['Meta spend · '+days+'d',report?.adSpend?.status==='complete'&&report.adSpend.amount!=null?fmt(report.adSpend.amount)+' '+report.adSpend.currency:'Unavailable','Performance']];
  const sections=[
- <article key="attention"><header><h3>Needs attention</h3><small>All dates{inbox.error||missing.some(Boolean)?' · Partial':''}</small></header><div className="mo-queue">{groups.map((g,i)=><button key={g} onClick={()=>show(g)}><i style={{background:colors[i]}}/>{g}<b>{buckets[i].length?buckets[i].length+(missing[i]?'+':''):i===2&&data.restricted?'Restricted':missing[i]?loading?'…':'—':'0'}</b>›</button>)}</div></article>,
+ <article key="attention"><header><h3>Needs attention</h3><small>All dates{inbox.error||missing.some(Boolean)?' · Partial':''}</small></header><div className="mo-queue">{groups.map((g,i)=><button key={g} onClick={()=>show(g)}><i style={{background:colors[i]}}/>{g}<b>{buckets[i].length?buckets[i].length+(missing[i]?'+':''):i===2&&data.restricted?'Restricted':missing[i]?loading?'…':'—':'0'}</b></button>)}</div></article>,
  <article key="performance"><header><h3>{report?'Meta performance':'Publishing activity'}</h3><select aria-label="Reporting period" value={days} onChange={e=>period(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></header>{report?<><div className="mo-metrics">{(['reach','interactions'] as const).map(m=><button key={m} aria-pressed={metric===m} onClick={()=>choose(m)}>{m==='reach'?'Post reach':'Interactions'} <b>{fmt(report?.totals[m])}</b></button>)}</div>{chart(series||[])}{report.warnings?.length?<small>Partial Meta results</small>:null}</>:posts?<><div className="mo-metrics"><b>{activity.reduce((a,b)=>a+b.amount,0)} published</b><small>By Planner publish date</small></div>{chart(activity)}<small>{loading?'Checking Meta…':'Meta performance unavailable'}</small></>:<p>{loading?'Loading…':'No performance source available'}</p>}</article>,
- <article key="campaigns"><header><h3>Campaigns</h3><button onClick={()=>show('Campaigns')}>View all ›</button></header><List rows={lists.Campaigns?.slice(0,view?undefined:3)} empty="No active campaigns"/></article>,
- <article key="production"><header><h3>Production</h3><button onClick={()=>show('Production')}>All content ›</button></header><div className="mo-pipe">{states.map((s,i)=><button key={s} onClick={()=>show(s)}>{s}<progress max={posts?.length||1} value={pipeline[i].length}/><b>{posts?pipeline[i].length:'—'}</b></button>)}</div></article>,
+ <article key="campaigns"><header><h3>Campaigns</h3><button onClick={()=>show('Campaigns')}>View all</button></header><List rows={lists.Campaigns?.slice(0,view?undefined:3)} empty="No active campaigns"/></article>,
+ <article key="production"><header><h3>Production</h3><button onClick={()=>show('Production')}>All content</button></header><div className="mo-pipe">{states.map((s,i)=><button key={s} onClick={()=>show(s)}>{s}<progress max={posts?.length||1} value={pipeline[i].length}/><b>{posts?pipeline[i].length:'—'}</b></button>)}</div></article>,
  <article key="budget"><header><h3>Campaign budgets</h3><small>All dates · linked records</small></header><p>Approved {money(sum('b'))} · Approved or reimbursed claims {money(sum('spent'))}</p><List rows={allowed('finance.budgets')&&data.budgets?budgetRows:undefined} empty="No linked budgets"/></article>
  ];
  return <section ref={root} className="mo-board" aria-label="Marketing Overview"><style>{styles}</style><Performance/>
  <nav>{views.map((v,i)=><button key={v} aria-pressed={view===i} onClick={()=>tab(i)}>{v}</button>)}<button aria-label="Refresh overview" onClick={()=>{refresh(x=>x+1);inbox.refresh()}}><RefreshCw size={16}/>{loading?'Updating…':'Refresh'}</button></nav>
  <div className="mo-stats">{stats.map(([s,n,g])=><button key={s} onClick={()=>g==='Performance'?tab(1):show(g)}>{s}<strong>{loading&&n==='Unavailable'?'…':n}</strong></button>)}</div>
  <div className={'mo-grid'+(view?' mo-one':'')}>{view?[sections[[0,1,4,2,3][view]]]:sections.slice(0,4)}</div>
- <dialog ref={dialog} aria-label={drawer} onClick={e=>{if(e.target===dialog.current&&e.clientX<dialog.current.getBoundingClientRect().left)show('')}} onClose={()=>show('')}><header><h3>{drawer}</h3><button aria-label="Close details" onClick={()=>show('')}>✕</button></header>{noAccess?<p>Your account does not have Marketing intake access. A manager can confirm the department head in Roles &amp; Access.</p>:<>{missing[groups.indexOf(drawer)]&&<p>Some sources are unavailable or restricted.</p>}<List rows={lists[drawer]} empty="No matching items loaded"/></>}{drawer==='New requests'&&data.requests&&<button onClick={()=>openRecord('/my-requests?view=incoming&department=marketing')}>Open incoming requests ›</button>}</dialog>
+ <dialog ref={dialog} aria-label={drawer} onClick={e=>{if(e.target===dialog.current&&e.clientX<dialog.current.getBoundingClientRect().left)show('')}} onClose={()=>show('')}><header><h3>{drawer}</h3><button aria-label="Close details" onClick={()=>show('')}>✕</button></header>{noAccess?<p>Your account does not have Marketing intake access. A manager can confirm the department head in Roles &amp; Access.</p>:<>{missing[groups.indexOf(drawer)]&&<p>Some sources are unavailable or restricted.</p>}<List rows={lists[drawer]} empty="No matching items loaded"/></>}{drawer==='New requests'&&data.requests&&<button onClick={()=>openRecord('/my-requests?view=incoming&department=marketing')}>Open incoming requests</button>}</dialog>
  </section>
 }
 const styles=`
 .mo-board{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:var(--mo-height,calc(100dvh - 108px));gap:12px;font-size:13px;color:var(--foreground);min-width:0}
-.mo-board button,.mo-board select{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:9px;padding:7px 10px;text-align:left;min-width:0}
+.mo-board button,.mo-board select{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:8px;padding:7px 10px;text-align:left;min-width:0}
 .mo-board button:hover,.mo-board select{background:var(--muted)}
 .mo-board button:focus-visible{outline:2px solid var(--primary)}
-.mo-board nav,.mo-board article,.mo-stats,.mo-board dialog{border:1px solid var(--border);background:var(--card);border-radius:16px;min-width:0}
+.mo-board article,.mo-stats,.mo-board dialog{border:1px solid var(--border);background:var(--card);border-radius:16px;min-width:0}
 .mo-board nav,.mo-board header,.mo-chart footer,.mo-metrics{display:flex;align-items:center;gap:6px}
-.mo-board nav{padding:5px;overflow:auto;white-space:nowrap}
+.mo-board nav{overflow:auto;white-space:nowrap;scrollbar-width:none}
+.mo-board nav button{border-radius:999px;padding:8px 14px;font-weight:550;color:var(--muted-foreground)}
 .mo-board nav button:last-child{margin-left:auto;display:flex;gap:7px;align-items:center}
-.mo-board nav button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
-.mo-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px}
+.mo-board nav button[aria-pressed=true]{background:var(--accent);color:var(--accent-foreground)}
+.mo-stats{display:grid;align-items:center;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px}
 .mo-stats button{color:var(--muted-foreground);padding:8px 14px;font-size:12px}
 .mo-stats strong{display:block;color:var(--foreground);font-size:clamp(16px,1.5vw,25px);letter-spacing:-.5px;margin-top:4px;overflow-wrap:anywhere}
 .mo-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(221px,1.18fr) minmax(174px,1fr);gap:12px;min-height:0}
@@ -189,7 +190,7 @@ const styles=`
 .mo-metrics button[aria-pressed=true]{background:var(--muted);color:var(--primary)}
 .mo-chart{flex:1;display:flex;flex-direction:column;gap:5px;min-height:60px}
 .mo-chart>div{flex:1;display:flex;align-items:flex-end;gap:3px;background:repeating-linear-gradient(to top,var(--border) 0 1px,transparent 1px 33.33%)}
-.mo-chart button{flex:1;background:var(--primary);border-radius:5px 5px 0 0;padding:0;opacity:.8}
+.mo-chart button{flex:1;background:var(--primary);border-radius:3px 3px 0 0;padding:0;opacity:.8}
 .mo-chart button:hover,.mo-chart button:focus-visible{background:#15958a;opacity:1}
 .mo-board dialog{color:inherit;margin:0 0 0 auto;width:min(480px,100vw);height:100dvh;max-height:100dvh;max-width:100vw;gap:14px;padding:22px}
 .mo-board dialog:not([open]){display:none}

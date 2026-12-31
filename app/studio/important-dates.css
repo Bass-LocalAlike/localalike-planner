@@ -21,7 +21,7 @@
 .important-dates h3{margin:0;font-size:15px;font-weight:600}
 .important-dates ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .important-dates-empty{margin:0;font-size:13px;color:var(--muted-foreground)}
-.important-date-row{display:grid;grid-template-columns:32px minmax(140px,1fr) 150px 130px auto 36px;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-left:3px solid var(--date-fg);border-radius:10px;background:var(--card)}
+.important-date-row{display:grid;grid-template-columns:32px minmax(140px,1fr) 150px 130px auto 36px;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
 .important-date-row select{min-height:36px;width:100%;padding:6px 8px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font-size:14px}
 .important-date-chip{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--date-bg);color:var(--date-fg)}
 .important-date-chip svg{width:17px;height:17px}

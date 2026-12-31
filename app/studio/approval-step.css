@@ -20,7 +20,7 @@
 .approval-info{grid-column:1/-1;display:grid;gap:6px;margin-top:6px;padding-top:8px;border-top:1px dashed var(--border);font-size:13px}
 .approval-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
 .approval-meta>span{display:inline-flex;gap:6px;align-items:baseline}
-.approval-meta small{font-size:11px;color:var(--muted-foreground);text-transform:none}
+.approval-meta small{font-size:12px;color:var(--muted-foreground);text-transform:none}
 .approval-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border);color:var(--muted-foreground);margin-left:auto}
 .approval-info[data-tone=pending] .approval-chip{color:#8a5a00;background:#fff6e0;border-color:#f3dca5}
 .approval-info[data-tone=ok] .approval-chip{color:#16653a;background:#eaf7ef;border-color:#bfe5cc}
@@ -67,13 +67,13 @@
 }
 
 /* Review panel: shown at the top of the record's Tasks tab, record content stays one tab away */
-.approval-review{display:grid;gap:10px;margin:0 0 12px;padding:14px 16px 0;border:1px solid var(--warning-border);border-radius:14px;background:var(--warning-soft);color:var(--foreground)}
+.approval-review{display:grid;gap:10px;margin:0 0 12px;padding:14px 16px 0;border:1px solid var(--warning-border);border-radius:12px;background:var(--warning-soft);color:var(--foreground)}
 .approval-review>header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.approval-review>header small{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--warning)}
+.approval-review>header small{font-size:12px;font-weight:600;color:var(--warning)}
 .approval-review h4{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:16px}
 .approval-review dl{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;font-size:13px}
 .approval-review dl div{display:grid;gap:1px}
-.approval-review dt{font-size:11px;color:var(--muted-foreground)}
+.approval-review dt{font-size:12px;color:var(--muted-foreground)}
 .approval-review dd{margin:0;font-weight:600}
 .approval-message{margin:0;padding:8px 10px;border-radius:8px;background:var(--muted);font-size:13px;white-space:pre-wrap}
 .approval-prereq{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:13px}
@@ -84,7 +84,7 @@
 .approval-history ol{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:12px}
 .approval-history li{display:grid;grid-template-columns:110px 1fr;gap:8px}
 .approval-history time{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
-.approval-decision{position:sticky;bottom:0;display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--background);border-radius:0 0 14px 14px}
+.approval-decision{position:sticky;bottom:0;display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--background);border-radius:0 0 12px 12px}
 .approval-review:not(:has(.approval-decision)){padding-bottom:14px}
 @media(max-width:600px){.approval-decision{grid-template-columns:1fr 1fr 1fr}.approval-decision button{min-height:44px;padding-inline:6px;font-size:13px}.approval-history li{grid-template-columns:1fr}}
 

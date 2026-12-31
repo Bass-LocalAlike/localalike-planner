@@ -8,15 +8,15 @@
 .wm-tabs span{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
 .wm-grid{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:start}
 .wm-grid.single{grid-template-columns:minmax(0,1fr)}
-.wm-list{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;max-height:calc(100vh - 140px);overflow-y:auto;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.wm-list{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;max-height:calc(100vh - 140px);overflow-y:auto;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
 .wm-list>button:first-child{margin-bottom:6px}
 .wm-row{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:8px;text-align:left}
 .wm-row:hover{background:var(--muted)}
 .wm-row.active{background:var(--accent);color:var(--accent-foreground)}
 .wm-row strong{font-size:14px;font-weight:550;line-height:1.35}
 .wm-row small{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted-foreground)}
-.wm-editor{min-width:0;border:1px solid var(--border);border-radius:14px;background:var(--card)}
-.wm-editor-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;background:var(--card)}
+.wm-editor{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.wm-editor-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);border-radius:12px 12px 0 0;background:var(--card)}
 .wm-editor-head h2{font-size:17px;font-weight:600;line-height:1.3}
 .wm-editor-head small{font-size:13px;color:var(--muted-foreground)}
 .wm-form{display:flex;flex-direction:column;min-width:0;border:0;padding:0;margin:0}
@@ -236,7 +236,7 @@
 .wm-reading {grid-column:1/-1; min-width:0}
 .wm-reading summary {cursor:pointer;padding:1rem;font-weight:600}
 .wm-reading article {max-width:48rem;margin:auto;padding:clamp(1rem,4vw,3rem);background:white;color:#1a1a1a;border-radius:1rem;overflow-wrap:anywhere}
-.wm-reading h1 {font-size:clamp(1.5rem,4vw,2.6rem);line-height:1.25;font-weight:750}
+.wm-reading h1 {font-size:clamp(1.5rem,4vw,2.6rem);line-height:1.25;font-weight:650}
 .wm-reading :is(h2,h3,h4) {margin:1.5em 0 .5em;font-size:1.35rem;font-weight:650}
 .wm-reading p {margin:1em 0;line-height:1.8;white-space:pre-line}
 .wm-reading img {width:100%;border-radius:1rem;margin:1.5rem 0}
