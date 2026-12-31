@@ -1562,3 +1562,40 @@ button.project-assign-link:hover{text-decoration:underline;text-underline-offset
   .company-shell .workspace-command-navigation:has(>:is(select,.studio-view-select)) {flex-wrap:wrap}
   .company-shell .workspace-command-navigation>:is(select,.studio-view-select) {flex:1 0 100%!important}
 }
+
+/* Action buttons that share a view share a size, whatever their label. Longer labels may still grow.
+   Tabs, filters, calendar arrows and icon buttons are not action buttons and keep their own width. */
+@layer control-shapes {
+  .company-shell :is(.wm-bar-actions,.module-page-head>div:last-child,.company-workspace>header>div,.sales-pipeline-head .master-actions,.request-tools,.sales-head-buttons)>:is(button,a):not([aria-label],[role=combobox],[role=tab],[aria-pressed]),
+  .company-shell .sales-pipeline-head>div:first-child>a,
+  .company-shell .website-manager .wm-bar>a,
+  .company-shell .sp-heading .sp-controls>button {min-width:144px!important;height:36px!important;min-height:36px!important;justify-content:center;text-align:center}
+  .company-shell :is(.crm-pager,.module-pagination) button {min-width:104px!important;justify-content:center}
+  .studio-page .studio-list-row .studio-row-actions :is(button,a) {min-width:120px!important;justify-content:center;text-align:center}
+  :where(.request-footer,.cm-footer,.approval-footer,.ma-footer,.kpi-drawer-footer,.ugc-form-actions,.creative-review-footer,.share-dialog-footer,.people-dialog-foot,.ib-dialog-actions,.links-dialog-foot,.cm-sheet>footer,[data-slot=dialog-footer],[data-slot=alert-dialog-footer]) :is(button,a):not([aria-label],[role=combobox]) {min-width:136px!important;justify-content:center;text-align:center}
+  .wm-booking-popup .wm-editor>button,.wm-booking-popup .wm-editor-head .wm-bar-actions>button {justify-self:start;min-width:120px!important;justify-content:center}
+  /* One label here is long, so its neighbours match it. */
+  .company-shell .wm-bar-actions:not(:has(input,select)):has(>:nth-child(3)) {display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr}
+  .company-shell .wm-list-head:has(.td-open)>:is(button,.td-open) {min-width:200px!important;height:36px!important;justify-content:center;text-align:center}
+  .company-shell .cm-products .c-act button {min-height:34px!important}
+  @media (max-width:760px) {
+    .company-shell .wm-bar-actions.wm-bar-actions {grid-auto-flow:row!important}
+    .company-shell .wm-list-head:has(.td-open)>input {flex:1 0 100%!important;max-width:none!important}
+    .company-shell .wm-list-head:has(.td-open)>:is(button,.td-open) {flex:1 1 40%!important;min-width:0!important;height:auto!important;min-height:44px!important;padding:4px 12px!important;white-space:normal!important;line-height:1.25!important}
+    .company-shell :is(.wm-bar-actions,.module-page-head>div:last-child,.company-workspace>header>div,.sales-pipeline-head .master-actions,.request-tools,.sales-head-buttons)>:is(button,a):not([aria-label],[role=combobox],[role=tab],[aria-pressed]),
+    .company-shell .sales-pipeline-head>div:first-child>a,
+    .company-shell .website-manager .wm-bar>a,
+    .company-shell .sp-heading .sp-controls>button {min-width:0!important;height:auto!important;min-height:44px!important}
+    /* Two columns on every card, so a card with one button and a card with two line up. */
+    .studio-page .studio-list-row .studio-row-actions {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;width:100%}
+    .studio-page .studio-list-row .studio-row-actions :is(button,a) {width:100%!important;min-width:0!important;min-height:44px!important}
+    /* Popup footers: every button takes an equal share of the row. */
+    .studio-editor-actions.request-footer {gap:8px!important}
+    .studio-editor-actions.request-footer>.request-footer-gap,.studio-editor-actions.cm-footer>.cm-gap {display:none!important}
+    .studio-editor-actions:is(.request-footer,.cm-footer)>button {flex:1 1 0!important;min-width:0!important;padding-inline:8px!important}
+    .studio-editor-actions:is(.request-footer,.cm-footer)>button>svg {display:none}
+    :is(.request-footer-note,.cm-footer-note) {flex:1 0 100%}
+    :is(.approval-footer,.ma-footer,.ugc-form-actions,.people-dialog-foot,.ib-dialog-actions,.links-dialog-foot,.cm-sheet>footer)>button {flex:1 1 0!important;min-width:0!important;min-height:44px!important}
+    :where(.kpi-drawer-footer,.creative-review-footer,.share-dialog-footer,[data-slot=dialog-footer],[data-slot=alert-dialog-footer]) :is(button,a):not([aria-label],[role=combobox]) {min-width:0!important}
+  }
+}
