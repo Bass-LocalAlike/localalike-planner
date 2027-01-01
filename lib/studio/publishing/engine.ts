@@ -1,6 +1,6 @@
 import type {PublishingJob} from './model';
 import {livePostUrl} from './model';
-export type PublishingPort={save:()=>Promise<void>;post:(path:string,params:Record<string,string>)=>Promise<string>;read:(path:string,params:Record<string,string>)=>Promise<Record<string,unknown>>;mediaUrl:(index:number)=>Promise<string>};
+export type PublishingPort={sendBefore?:number;save:()=>Promise<void>;post:(path:string,params:Record<string,string>)=>Promise<string>;read:(path:string,params:Record<string,string>)=>Promise<Record<string,unknown>>;mediaUrl:(index:number)=>Promise<string>};
 export function facebookVideoReceipt(video:Record<string,unknown>,id:string){
  const status=video.status as {video_status?:string;publishing_phase?:{publish_status?:string}}|undefined;
  const link=String(video.permalink_url||'');
@@ -41,6 +41,10 @@ export async function advancePublishing(job:PublishingJob,port:PublishingPort){
  }
  checkpoint.error='';checkpoint.startedAt??=Date.now();
  const send=async(path:string,params:Record<string,string>,publicPost=false)=>{
+  // Snapshot validation and media lookup can consume the remaining request
+  // budget. Defer before recording a write that has not actually started.
+  if(port.sendBefore!==undefined&&Date.now()>=port.sendBefore)return null;
+  if(publicPost)checkpoint.verifyHistory=false;
   checkpoint.inflight=true;await port.save();
   let id:string;try{id=await port.post(path,params);}catch(error){
    const definite=error instanceof Error&&'definite' in error&&error.definite===true;
@@ -92,7 +96,6 @@ export async function advancePublishing(job:PublishingJob,port:PublishingPort){
     job.status='uncertain';checkpoint.error='Incomplete account history. Verify live posts before retrying.';await port.save();return;
    }
    const since=(checkpoint.startedAt||0)-60000,match=(list.data as Array<Record<string,string>>|undefined||[]).find(p=>String(p.message??p.caption??'').trim()===payload.caption.trim()&&Date.parse(p.created_time||p.timestamp)>=since);
-   checkpoint.verifyHistory=false;
    if(match){checkpoint.postId=match.id;job.status='checking';await port.save();return;}
   }
   if(payload.video&&payload.platform==='facebook'){
