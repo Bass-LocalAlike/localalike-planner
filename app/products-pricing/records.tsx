@@ -1,6 +1,6 @@
 "use client";
 import {DateInput} from '@/components/ui/date-input';
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import { METHODS, PEOPLE, known, type Method, type Tier, type Who } from "@/lib/pricing/engine";
 import { AREA, currentPrice, lastRate, newId, pickRate, rateImpact, today, variantMatrix, type CostItem, type IssueData, type Itin, type Price, type Product, type ProjectCost, type Quote, type Rate, type Rec, type RequestData, type Settings, type Status, type Template, type Variant } from "@/lib/pricing/model";

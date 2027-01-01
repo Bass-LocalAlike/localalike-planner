@@ -1080,8 +1080,6 @@ type Tongue = LanguageCode | boolean;
 /** "25 Dec 2026", "25 ธ.ค. 2569" in Thai, and each other language's own short form. */
 export const dayLabel = (date: string, lang: Tongue = "en") => postDate(date, lang);
 const localeOf = (lang: Tongue) => (lang === "en" || typeof lang === "boolean" ? "en-GB" : LANGUAGES.find((l) => l.code === lang)!.locale);
-const monthLabel = (date: string, lang: Tongue = "en") =>
-  lang === "th" ? TH_MONTHS[Number(date.slice(5, 7)) - 1] : new Intl.DateTimeFormat(localeOf(lang), { month: "short", timeZone: "UTC" }).format(new Date(date));
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const OPTION_NAMES: Record<string, string> = { Dates: "วันที่", Date: "วันที่", "Group Size": "ขนาดกลุ่ม", Options: "ตัวเลือก", Type: "ประเภท" };
 /** Option names and the dates inside option labels, in the language being read. Stored values stay as they are. */

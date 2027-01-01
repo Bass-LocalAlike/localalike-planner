@@ -7,7 +7,7 @@ import {measurementTrends} from '@/lib/kpi/calculate';
 import {calculateSavedResponse} from '@/lib/kpi/server-calculate';
 import {refreshMetaProject} from '@/lib/kpi/meta-refresh';
 import {publicMetaState} from '@/lib/kpi/meta-state';
-import {metaBinding,sameMetaSource} from '@/lib/kpi/meta-refresh';
+import {sameMetaSource} from '@/lib/kpi/meta-refresh';
 import type {KpiMutationResult} from '@/lib/kpi/presentation';
 import {env} from 'cloudflare:workers';
 import {decryptValue} from '@/lib/secure-value';

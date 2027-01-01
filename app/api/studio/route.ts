@@ -22,7 +22,7 @@ import { NextResponse } from 'next/server';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { pageAccess } from '@/lib/access';
 import type { PageKey } from '@/lib/page-permissions';
-import {scopeProject,projectKind,contentProjectId} from '@/lib/studio/project-scope';
+import {scopeProject,projectKind} from '@/lib/studio/project-scope';
 import {dateWindow} from '@/lib/studio/date-window';
 import {entries,projectCategory,value,type Dataset} from '@/lib/studio/model';
 import {keyCategoryMenu} from '@/lib/projects/key-categories';

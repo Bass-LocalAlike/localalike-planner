@@ -1,4 +1,4 @@
-import {Compass,Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot,Package,Boxes,ShoppingBag,Tags,PackageCheck,Soup,Gift,Star,House,Newspaper,FileText,CreditCard,ScrollText} from 'lucide-react';
+import {Compass,Wrench,Banknote,BriefcaseBusiness,UserRound,Crown,Megaphone,Handshake,ChartNoAxesCombined,Building2,Wallet,Users,BookOpen,Settings2,LayoutDashboard,ClipboardPlus,CalendarDays,ListTodo,Target,Store,TicketsPlane,Images,Lightbulb,MessagesSquare,MessageSquareText,History,Camera,ContactRound,ScanSearch,Link2,HeartHandshake,ChartColumn,FileChartColumn,Route,Workflow,ClipboardList,PlaneTakeoff,MapPinned,TriangleAlert,Receipt,FileCheck2,NotebookPen,CalendarCheck,ShieldCheck,FolderOpen,KeyRound,Plug,Globe,Bot,ShoppingBag,Tags,PackageCheck,Soup,Gift,Star,House,Newspaper,FileText,CreditCard,ScrollText} from 'lucide-react';
 import {STRUCTURE_PAGES} from './company-structure';
 export const futurePages=[
  ...STRUCTURE_PAGES,
@@ -65,7 +65,6 @@ export const COMPANY_MENU=[
  {id:'settings',label:'Company Settings',icon:Settings2,description:'Access & connected sources',items:[['Roles','People & access',KeyRound],['Connections','Connections',Plug],['Audit Log','Audit log',ScrollText]]},
 ] as const;
 export const MENU_ITEMS=COMPANY_MENU.flatMap(group=>group.items.map(([page,label,icon])=>({page,label,icon,groupId:group.id,groupLabel:group.label})));
-export function menuGroup(page:string){return COMPANY_MENU.find(group=>group.items.some(item=>item[0]===page))||COMPANY_MENU.find(group=>group.id==='marketing')!;}
 
 /** Page identities stay unchanged; categories only organize a department's menu. */
 export const MARKETING_MENU_CATEGORIES=[

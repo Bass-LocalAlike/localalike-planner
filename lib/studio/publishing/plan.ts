@@ -5,9 +5,6 @@ import {currentVersion,type CreativeState} from '../creative-model';
 import {directDestination,videoFormat,type Destination} from '../destinations';
 
 export type PlanStatus='planned'|'in_production'|'awaiting_approval'|'approved'|'scheduled'|'at_risk'|'publishing'|'published'|'failed'|'missed'|'cancelled';
-export const PLAN_STATUS_LABEL:Record<PlanStatus,string>={planned:'Planned',in_production:'In production',awaiting_approval:'Awaiting approval',approved:'Approved',scheduled:'Scheduled',at_risk:'At risk',publishing:'Publishing',published:'Published',failed:'Failed',missed:'Missed',cancelled:'Cancelled'};
-/** Planner status palette: ready blue, done green, urgent orange, danger red, draft grey, review purple. */
-export const PLAN_STATUS_TONE:Record<PlanStatus,'ready'|'done'|'urgent'|'danger'|'draft'|'review'>={planned:'draft',in_production:'draft',awaiting_approval:'review',approved:'review',scheduled:'ready',at_risk:'urgent',publishing:'ready',published:'done',failed:'danger',missed:'danger',cancelled:'draft'};
 
 /**
  * The one publishing status every screen shows for a destination (Studio overview, Creative, Tasks, calendar, content

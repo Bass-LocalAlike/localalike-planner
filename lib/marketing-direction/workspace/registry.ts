@@ -1,6 +1,6 @@
 // The component registry. One entry here gives a component its picker card, default content, editor form, validation and
 // export; app/marketing-direction/studio/render.tsx draws it by `view`. To add a type see COMPONENT-REGISTRY.md.
-import { type Component, type Content, type Dataset, type Plan, WorkspaceError, isId } from "./model";
+import { type Component, type Content, type Dataset, WorkspaceError, isId } from "./model";
 import { fromRows } from "./sheet";
 
 export type FieldKind = "text" | "long" | "number" | "bool" | "color" | "select" | "date" | "url" | "media" | "metric" | "record" | "items" | "lines";
@@ -213,4 +213,3 @@ export function filled(c: Pick<Component, "type" | "content">, d?: Dataset): boo
   const some = (v: unknown): boolean => typeof v === "number" || (typeof v === "string" && !!v.trim()) || (Array.isArray(v) && v.some(some)) || (!!v && typeof v === "object" && Object.entries(v).some(([k, x]) => !["basis", "period", "unit", "tone", "evidence", "ratio"].includes(k) && some(x)));
   return some(c.content);
 }
-export const describePlan = (p: Plan) => [p.title, p.subtitle, p.label].filter(Boolean);

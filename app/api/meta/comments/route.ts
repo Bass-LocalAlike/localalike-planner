@@ -1,13 +1,12 @@
 import {shown} from "@/lib/shown-error";
-import { connectedPages,analyticsPage,analyticsReader,requireAnalytics,graph as sharedGraph } from "@/lib/meta/connections";
+import { connectedPages,graph as sharedGraph } from "@/lib/meta/connections";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { pageAccess } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
-const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
-type Asset={id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string;name?:string}};
+const GRAPH="https://graph.facebook.com/v26.0";
 type Reply={id:string;message?:string;text?:string;created_time?:string;timestamp?:string;from?:{name?:string};username?:string};
 type CommentItem={id:string;platform:"facebook"|"instagram";assetId:string;message:string;author:string;createdAt:string;postId:string;postCaption:string;postUrl:string;thumbnail:string;accountName:string;replies:Reply[]};
 type FacebookComment={id:string;message?:string;created_time?:string;from?:{name?:string};comments?:{data?:Reply[]}};
@@ -15,7 +14,6 @@ type FacebookPost={id:string;message?:string;permalink_url?:string;full_picture?
 type InstagramComment={id:string;text?:string;timestamp?:string;username?:string;replies?:{data?:Reply[]}};
 type InstagramPost={id:string;caption?:string;permalink?:string;media_url?:string;thumbnail_url?:string;comments?:{data?:InstagramComment[]}};
 
-async function assets(token:string,storedJson:string){const found=new Map<string,Asset>();try{for(const item of JSON.parse(storedJson||"[]") as Asset[])if(item.id)found.set(item.id,item)}catch{}for(const path of ["me/accounts",`${BUSINESS_ID}/owned_pages`,`${BUSINESS_ID}/client_pages`]){try{const result=await graph(path,token,{fields:"id,name,access_token,instagram_business_account{id,username,name}",limit:"100"}) as {data?:Asset[]};for(const item of result.data||[])if(item.id)found.set(item.id,{...found.get(item.id),...item})}catch{}}return [...found.values()]}
 async function connection(){const stored=await env.DB!.prepare("SELECT encrypted_token AS encryptedToken, assets_json AS assetsJson FROM meta_connections ORDER BY CASE WHEN token_type LIKE 'page:%' THEN 1 ELSE 0 END, id DESC LIMIT 1").first<{encryptedToken:string;assetsJson:string}>();if(!stored)throw new Error("Connect Meta first");return {token:await decryptValue(stored.encryptedToken),assets:await connectedPages()}}
 
 export async function GET(){

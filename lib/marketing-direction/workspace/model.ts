@@ -146,9 +146,3 @@ export function formatNumber(n: number, unit = "", decimals = 0, compact = false
   const body = compact && Math.abs(n) >= 1e6 ? (n / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "M" : n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: Math.max(decimals, Number.isInteger(n) ? 0 : 2) });
   return unit === "THB" ? (n < 0 ? "-฿" + body.slice(1) : "฿" + body) : unit && unit !== "count" ? body + " " + unit : body;
 }
-export function showValue(v: Value | undefined, m?: Metric, compact = false) {
-  if (!v) return "–";
-  if (v.state === "na") return "Not applicable";
-  if (v.value === null) return v.state === "pending" ? "Pending" : "–";
-  return formatNumber(v.value, m?.unit, m?.decimals, compact);
-}

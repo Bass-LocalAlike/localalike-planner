@@ -25,7 +25,6 @@ export type Membership={email:string;department:string;role:DepartmentRole;via?:
 const CLOSED=/^(completed?|done|cancell?ed|archived|superseded|closed|ยกเลิก|เสร็จแล้ว|เสร็จสิ้น)$/i;
 export const activeProject=(status:string)=>!CLOSED.test(status.trim());
 const RANK:Record<DepartmentRole,number>={lead:0,member:1,project:2};
-export const ROLE_LABEL:Record<DepartmentRole,string>={lead:'Lead',member:'Member',project:'Project'};
 
 /** Every default department, with the people and AI agents in it. A person appears once per department, with their strongest role there. */
 export function groupDepartments(people:AssignPerson[],memberships:Membership[],agents:Partial<Record<ProfileId,string>>):AssignDepartment[]{

@@ -83,10 +83,6 @@ export async function isAdmin(email: string) {
   return canManageRoles(await getRole(email));
 }
 
-export function canEditPlanner(role: SiteRole | null) {
-  return role === "owner" || role === "admin" || role === "marketing_head" || role === "marketing_internal";
-}
-
 export async function getProjectScope(email:string):Promise<ProjectScope>{
  if(email.trim().toLowerCase()===OWNER_EMAIL)return null;
  if(!env.DB)return [];

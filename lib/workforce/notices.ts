@@ -2,7 +2,6 @@ import {routineHours,supervisor} from './supervision';
 import {questionRecords} from './questions';
 import {controlTask,isOwner} from './controls';
 import {historical,oldTest} from './work-status';
-import {pendingQuestions} from './controls';
 import {decode,type ProfileId} from './model';
 import {isMyTask} from '../studio/task-owner';
 import {value,isoDate,type Table} from '../studio/model';

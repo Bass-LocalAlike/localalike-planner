@@ -1,7 +1,7 @@
 'use client';
 import {DateInput} from '@/components/ui/date-input';
 
-import {useEffect,useState} from 'react';import {Archive,ExternalLink,Save} from 'lucide-react';import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';import {Button} from '@/components/ui/button';import {get,type Idea,type IdeaData,type Board} from '@/lib/ideas/model';
+import {useEffect,useState} from 'react';import {Archive,ExternalLink} from 'lucide-react';import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';import {Button} from '@/components/ui/button';import {get,type Idea,type IdeaData,type Board} from '@/lib/ideas/model';
 const safe=(value:string)=>/^https?:\/\/[^\s]+$/i.test(value)?value:'';
 export default function IdeaPanel({idea,data,boards,boardId,groupName,canEdit,user,onClose,onSave,onContent,extra}:{idea:Idea|null;data:IdeaData;boards:Board[];boardId:string;groupName?:string;canEdit:boolean;user:string;onClose:()=>void;onSave:(action:string,changes:Record<string,string>,requestId:string)=>Promise<Idea>;onContent:()=>void;extra?:React.ReactNode}){
  const [form,setForm]=useState<Record<string,string>>(()=>Object.fromEntries(data.schema.fields.map(f=>[f.name,idea?idea.rawDates?.[f.name]?.slice(0,10)||get(data,idea,f.name):f.name==='Board ID'?boardId:f.name==='Idea Group'?groupName||'':f.name==='Suggested By'?user:'']))),[busy,setBusy]=useState(false),[error,setError]=useState(''),[blocked,setBlocked]=useState(false),[confirmArchive,setConfirmArchive]=useState(false),[discard,setDiscard]=useState(false),[requestId,setRequestId]=useState(crypto.randomUUID());

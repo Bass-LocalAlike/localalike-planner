@@ -9,7 +9,7 @@ import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
-import {PROFILES,profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDecision} from '@/lib/workforce/model';
+import {profileInfo,STATE_LABELS,type Assignment,type ProfileId,type QualityDecision} from '@/lib/workforce/model';
 import {followUpDraft} from '@/lib/workforce/follow-up';
 import {ROLE_BRIEFS} from '@/lib/workforce/briefs';
 import type {Command} from '@/lib/workforce/service';

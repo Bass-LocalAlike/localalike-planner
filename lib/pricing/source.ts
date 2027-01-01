@@ -48,7 +48,7 @@ export function readSources(files: { role: Role; name: string; hash: string; byt
     for (const s of f.book.sheets) counts.formulas += Object.values(s.cells).filter((c) => c.f !== undefined).length;
     if (f.role === "project") continue;
     for (const s of f.book.sheets) {
-      const role = f.role, list = blocks(role, s), rows = rowsOf(s), done = new Set<string>(), names = new Map<string, string>(), join = /join/i.test(s.name), ref = (r: number) => `B${r}`;
+      const role = f.role, list = blocks(role, s), rows = rowsOf(s), done = new Set<string>(), names = new Map<string, string>(), join = /join/i.test(s.name);
       // The short index above the first block: option number → place name.
       const first = Math.min(...list.map((b) => b.head), 9999); for (const [r, x] of rows) if (r < first - 3) for (const [a, b] of [["B", "C"], ["E", "F"]]) { if (x[a]) done.add(a + r); if (x[b]) { done.add(b + r); names.set(say(x[a]?.v), say(x[b].v)); ledger.push({ role, sheet: s.name, range: `${a}${r}:${b}${r}`, label: say(x[b].v), values: [x[a]?.v ?? null, x[b].v], to: `Option ${say(x[a]?.v)}`, field: "Place", how: "Used as the place name", result: "kept" }); } }
       counts.blocks += new Set(list.map((b) => b.head)).size;

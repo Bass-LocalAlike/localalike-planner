@@ -4,7 +4,7 @@ import {createPortal} from 'react-dom';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import {RefreshCw,Send} from 'lucide-react';
-import type {PublishingAccount,PublishingJob,PublishingStatus} from '@/lib/studio/publishing/model';
+import type {PublishingAccount,PublishingJob} from '@/lib/studio/publishing/model';
 import './meta-publishing.css';
 import PostSchedule,{type Selection} from './post-schedule';
 import {scheduleStatus} from './schedule-status';

@@ -1,5 +1,4 @@
 "use client";
-import { ExternalLink } from "lucide-react";
 import ProgramPicker from '@/app/programs/picker';
 import {WebsiteSource} from '@/app/website/source';
 import { showProjectResult, type ProjectResult } from '@/app/website/project-notice';

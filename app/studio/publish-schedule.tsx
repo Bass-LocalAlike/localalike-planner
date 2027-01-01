@@ -4,7 +4,7 @@ import {DateInput} from '@/components/ui/date-input';
 // Publishing schedule at the top of a content item's Tasks tab, and the system-run Auto-publish step at the end of
 // its task flow. Both read one plan evaluation from /api/studio/publish-plans; the server makes every decision.
 import {useCallback,useEffect,useState} from 'react';
-import {AlertTriangle,CalendarClock,Check,CircleDashed,Pencil,Plus,Rocket,X} from 'lucide-react';
+import {AlertTriangle,CalendarClock,CircleDashed,Pencil,Plus,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Network} from './post-card';
 import './publish-schedule.css';
@@ -140,14 +140,3 @@ function PlanEditor({row,tasks,busy,onSave,onCancel}:{row:PlanRow;tasks:PlanOver
  </form>;
 }
 
-/** The system-run last step of the task flow, one line per destination. */
-export function AutoPublishSteps({content,version}:{content:string;version?:unknown}){
- const {data}=usePublishPlans(content,!!content,version);
- const rows=(data?.rows||[]).filter(r=>r.at&&r.autoPublish);
- if(!rows.length)return null;
- return <ol className="pub-steps" aria-label="Auto-publish">{rows.map(r=><li key={r.id} data-tone={r.tone}>
-  <span className="pub-step-icon">{r.status==='published'?<Check size={15} aria-label="Published"/>:<Rocket size={15} aria-hidden="true"/>}</span>
-  <span className="pub-step-main"><strong>Auto-publish · {r.channel}</strong><small>{planDate(r.at)}</small></span>
-  <span className="pub-step-owner">System</span><StatusChip row={r}/>
- </li>)}</ol>;
-}

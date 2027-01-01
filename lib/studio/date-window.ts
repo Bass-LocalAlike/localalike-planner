@@ -1,4 +1,4 @@
-import {entries,relationship,value,validDate,type Dataset,type Entry,type Source} from './model';
+import {entries,relationship,value,validDate,type Dataset,type Entry} from './model';
 export function monthBounds(month:string){const [year,number]=month.split('-').map(Number);return {start:`${month}-01`,end:`${month}-${new Date(year,number,0).getDate()}`};}
 export function overlaps(entry:Entry,start:string,end:string){if(entry.record.plan)return entry.record.plan.dates.some(d=>d>=start&&d<=end);return (!!entry.start&&entry.start<=end&&(entry.end||entry.start)>=start)||!!entry.milestones?.some(m=>m.date>=start&&m.date<=end);}
 // Context is retained for related-task counts and task-to-parent navigation, but excluded from the visible date-filtered list.
@@ -13,7 +13,6 @@ export function dateWindow(data:Dataset,start:string,end:string,unscheduled=fals
  }
  return {...data,tables:Object.fromEntries(Object.entries(data.tables).map(([source,table])=>[source,{...table,rows:table!.rows.filter(row=>keep.has(`${source}:${row.id}:${row.row}`))}])) as Dataset['tables']};
 }
-export function entryDateLabel(entry:Entry){return entry.start?entry.end&&entry.end!==entry.start?`${entry.start} → ${entry.end}`:entry.start:'Unscheduled';}
 
 export function calendarOccurrences(all:Entry[]){
  return all.flatMap(item=>item.record.plan?item.record.plan.dates.map((day,i)=>({...item,start:day,end:day,key:i?item.key+'@'+day:item.key})): [item]);

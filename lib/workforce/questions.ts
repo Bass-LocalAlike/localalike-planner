@@ -1,4 +1,4 @@
-import type {Assignment,Event,ProfileId} from './model';
+import type {Assignment,ProfileId} from './model';
 export type ReplyDate={at:string;reason:string;consequence:string;sourceUrl?:string};
 export type QuestionUpdate={kind:'agent'|'suggested'|'agreed'|'external'|'snooze'|'closed';at?:string;reason:string;consequence?:string;sourceUrl?:string;disposition?:'withdrawn'|'cancelled'|'superseded';replacementRef?:string};
 export type NextStep={owner:ProfileId;action:string;taskId?:string;receiptId?:string};

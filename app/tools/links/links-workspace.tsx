@@ -6,7 +6,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {DropdownMenu,DropdownMenuCheckboxItem,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
-import {filterLinks,noLinkFilters,utmSummary,type Category,type LinkFilters,type ManagedLink} from '@/lib/links/model';
+import {filterLinks,noLinkFilters,utmSummary,type LinkFilters,type ManagedLink} from '@/lib/links/model';
 import AnalyticsDialog from './analytics-dialog';
 import CategoriesDialog from './categories-dialog';
 import LinkDialog,{type LibraryData} from './link-dialog';

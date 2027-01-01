@@ -1,39 +1,12 @@
 'use client';
 import {createContext,useContext,useState,type ReactNode} from 'react';
 import {Popover} from 'radix-ui';
-import {AlertTriangle,Ban,CalendarClock,CheckCircle2,CircleAlert,CircleDashed,Clock,Hourglass,Link2,Lock,RefreshCw} from 'lucide-react';
+import {AlertTriangle,Link2,Lock} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {dateLabel} from '@/lib/studio/model';
-import {bangkokLabel,groupByTime,publishedCount,ruleText,taskDeadline,type DeadlineRule,type Milestone,type MilestoneKind} from '@/lib/studio/publishing-schedule';
-import {Network} from './post-card';
+import {bangkokLabel,ruleText,taskDeadline,type DeadlineRule,type Milestone} from '@/lib/studio/publishing-schedule';
 import './publishing-schedule.css';
 
-const icons:Record<MilestoneKind,typeof Clock>={published:CheckCircle2,cancelled:Ban,unscheduled:CircleDashed,failed:CircleAlert,overdue:CircleAlert,missing:AlertTriangle,approval:Hourglass,production:CircleDashed,scheduled:Clock,draft:CircleDashed};
 export const destinationName=(item:Pick<Milestone,'channel'|'account'>)=>item.account?item.channel+' · '+item.account:item.channel;
-
-export function MilestoneStatus({item}:{item:Milestone}){
- const Icon=icons[item.kind];
- return <span className={'publish-status tone-'+item.tone}><Icon size={14} aria-hidden="true"/>{item.label}</span>;
-}
-
-/** One row per destination. The times come from the destination schedule and can only be changed there. */
-export default function PublishingSchedule({list,onEdit,canEdit,legacyDate}:{list:Milestone[];onEdit:(destination:string)=>void;canEdit:boolean;legacyDate?:string}){
- const count=publishedCount(list);
- return <section className="publish-schedule" aria-label="Publishing schedule">
-  <header><h3>Publishing schedule</h3>{count.total>0&&<span className={'publish-count'+(count.complete?' is-complete':'')}>{count.published}/{count.total} Published</span>}</header>
-  {!list.length&&<div className="publish-empty"><span><CircleDashed size={15} aria-hidden="true"/>Unscheduled{legacyDate?' · planned for '+dateLabel(legacyDate):''}</span>{canEdit&&<Button type="button" variant="outline" size="sm" onClick={()=>onEdit('')}><CalendarClock/>Set schedule</Button>}</div>}
-  {list.length>0&&<ul>{groupByTime(list).map(group=><li key={group.items[0].id||group.items[0].channel} className={group.items.length>1?'publish-group':undefined}>
-   {group.items.map((item,index)=><div className="publish-row" key={item.id||item.channel+index}>
-    <span className="publish-destination" title={destinationName(item)}><Network channel={item.channel}/><span>{destinationName(item)}</span></span>
-    <time className={index?'is-repeat':undefined} dateTime={item.at?new Date(item.at).toISOString():undefined} title={item.at?bangkokLabel(item.at)+' Bangkok time':undefined}>{bangkokLabel(item.at)}</time>
-    <span className="publish-mode">{item.auto?<><RefreshCw size={12} aria-hidden="true"/>Auto</>:'Manual'}</span>
-    <MilestoneStatus item={item}/>
-    <Button type="button" variant="outline" size="sm" className="publish-edit" aria-label={(item.at?'Edit schedule for ':'Set schedule for ')+destinationName(item)} onClick={()=>onEdit(item.id)}>{item.at?'Edit schedule':'Set schedule'}</Button>
-   </div>)}
-  </li>)}</ul>}
-  {list.length>0&&<p className="publish-note"><Lock size={12} aria-hidden="true"/>Bangkok time. Publishing times are set per destination in Creative; a destination counts as published only with its post link or publishing receipt.</p>}
- </section>;
-}
 
 // ---- Production task deadlines ----
 export type TaskDeadlines={enabled:boolean;deadline?:ReactNode;rules:DeadlineRule[];list:Milestone[];writable:boolean;busy:string;save:(task:string,days:number|null,destination:string)=>Promise<void>};

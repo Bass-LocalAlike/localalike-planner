@@ -48,8 +48,6 @@ export const SOURCE: Record<Approval['recordType'], 'Planner' | 'Project'> = { C
 /** Notices, My Tasks and the original record all open the same approval step through this link. */
 export const studioHref = (a: Pick<Approval, 'recordType' | 'recordId' | 'task'>) =>
   '/studio?item=' + encodeURIComponent(SOURCE[a.recordType] + ':' + a.recordId) + '&tab=Tasks&approval=' + encodeURIComponent(a.task);
-/** Open decisions block the steps after them; decided or withdrawn ones do not. */
-export const OPEN_STATES: ApprovalState[] = ['planned', 'active', 'changes', 'rejected', 'attention'];
 export const isPublishing = (purpose: string) => purpose === 'publishing';
 /** One decision covers final artwork, caption, destination and the planned time; it schedules once everything is ready. */
 export const isFinalPublish = (purpose: string) => purpose === 'final_publish';
