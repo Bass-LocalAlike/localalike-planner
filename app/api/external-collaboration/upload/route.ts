@@ -1,8 +1,7 @@
 import {pageAccess} from '@/lib/access';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {sharingEngine,sharingFailure,sharingHeaders,guestSession,networkKey} from '@/lib/sharing/server';
-import {SharingError} from '@/lib/sharing/engine.mjs';
-const linkToken=(value:unknown)=>typeof value==='string'&&/^(?:[a-f0-9]{64}|id:[a-f0-9-]{36})$/.test(value);
+import {SharingError,linkToken} from '@/lib/sharing/engine.mjs';
 export async function POST(request:Request){try{if(request.headers.get('origin')!==new URL(request.url).origin)throw new SharingError(403);const reader=request.body?.getReader();if(!reader)throw new SharingError(400);let size=0;const chunks:Uint8Array[]=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>3200000){await reader.cancel();throw new SharingError(413);}chunks.push(value);}const form=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':request.headers.get('content-type')||''}}).formData(),token=form.get('token'),internal=form.get('internal')==='1';
  // A guest's upload names its sharing link. Checked for its shape before the file or anything else is looked at.
  if(!internal&&!linkToken(token))return Response.json({error:'This link is incomplete or not valid. Open it again from the message you were sent.'},{status:400,headers:sharingHeaders});

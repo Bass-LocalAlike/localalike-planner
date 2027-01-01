@@ -6,7 +6,7 @@ import { oncePerDatabase } from "../once-per-database";
 import { ContentError } from "../website/model";
 import { orderTable } from "../website/orders";
 import type { KeySet } from "../website/payment-keys";
-import { staffSaleTable } from "../website/staff-sales";
+import { oneLine, staffSaleTable } from "../website/staff-sales";
 import { readLedger, type LedgerLine } from "../website/stripe-money";
 
 export const SOURCES = ["website", "sales", "outside"] as const;
@@ -115,8 +115,8 @@ export async function salesCsv(filter: Filter) {
 
 /** Which trip, seller and customer a payment outside the website was for: Stripe does not know, so Finance writes it once. */
 export async function noteSale(actor: string, mode: KeySet, input: { intent?: unknown; trip?: unknown; seller?: unknown; customer?: unknown; note?: unknown }) {
-  const db = await database(), intent = String(input.intent || ""), text = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
+  const db = await database(), intent = String(input.intent || "");
   if (!/^pi_[A-Za-z0-9_]{6,120}$/.test(intent) || !(await db.prepare("SELECT 1 AS one FROM stripe_sales WHERE mode=? AND intent=?").bind(mode, intent).first())) throw new ContentError("This payment was not found.", 404);
   if (await db.prepare("SELECT 1 AS one FROM website_orders WHERE stripe_payment_intent=?").bind(intent).first()) throw new ContentError("This payment belongs to a booking. Change the booking instead.", 409);
-  await db.prepare("INSERT OR REPLACE INTO stripe_sales_notes (mode,intent,trip,seller,customer,note,updated_by,updated_at) VALUES (?,?,?,?,?,?,?,?)").bind(mode, intent, text(input.trip, 160), text(input.seller, 80), text(input.customer, 160), text(input.note, 500), actor, new Date().toISOString()).run();
+  await db.prepare("INSERT OR REPLACE INTO stripe_sales_notes (mode,intent,trip,seller,customer,note,updated_by,updated_at) VALUES (?,?,?,?,?,?,?,?)").bind(mode, intent, oneLine(input.trip, 160), oneLine(input.seller, 80), oneLine(input.customer, 160), oneLine(input.note, 500), actor, new Date().toISOString()).run();
 }

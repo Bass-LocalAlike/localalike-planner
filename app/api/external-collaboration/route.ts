@@ -1,12 +1,11 @@
 import {cookies} from 'next/headers';
 import {sharingEngine,boundedSharingBody,sharingFailure,sharingHeaders,guestSession,guestCookie,networkKey} from '@/lib/sharing/server';
-import {SharingError} from '@/lib/sharing/engine.mjs';
+import {SharingError,linkToken} from '@/lib/sharing/engine.mjs';
 // No employee account/navigation APIs are used by this endpoint. Tokens are kept
 // out of URLs/referrers; identity is an opaque HttpOnly cookie, never request email.
 // Every action below that reads `body.token` is named here. The token is checked for its shape before anything
 // else is done: without one, a review action would otherwise be handled as if a member of staff had sent it.
 const TOKEN_ACTIONS=new Set(['verify-request','read','reviews','review-decision','review-messages','review-message','review-file','interact','thread','file']);
-const linkToken=(value:unknown)=>typeof value==='string'&&/^(?:[a-f0-9]{64}|id:[a-f0-9-]{36})$/.test(value);
 export async function POST(request:Request){try{
  const body=await boundedSharingBody(request);
  if(TOKEN_ACTIONS.has(String(body.action))&&!linkToken(body.token))return Response.json({error:'This link is incomplete or not valid. Open it again from the message you were sent.'},{status:400,headers:sharingHeaders});

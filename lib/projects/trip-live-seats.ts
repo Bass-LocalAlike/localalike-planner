@@ -2,7 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "@/lib/once-per-database";
 import { TripLinkError, validDay, validTripSlug } from "./trip-links-model";
-import { departureAt, departuresForTrip, ensureTripLinks } from "./trip-links-store";
+import { database, departureAt, departuresForTrip, ensureTripLinks } from "./trip-links-store";
 
 // Stage 5: a join tour's public page shows seats left from its departure Projects, trip by trip, once staff
 // switch it on. Off by default. With it off, or for a date that has no departure, the page and checkout behave
@@ -12,10 +12,6 @@ type Db = NonNullable<typeof env.DB>;
 export type PublicDeparture = { date: string; left: number | null; open: boolean; draft?: boolean };
 export type SeatCheck = "ok" | "full" | "closed";
 
-function database(): Db {
-  if (!env.DB) throw new TripLinkError("Trip link storage is unavailable.");
-  return env.DB;
-}
 function ensure(db: Db) {
   return oncePerDatabase(db, "trip_live_seats_v1", async () => {
     await ensureTripLinks(db);

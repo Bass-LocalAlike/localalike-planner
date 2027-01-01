@@ -4,6 +4,7 @@ import { askedExtras } from "./extras";
 import { ContentError } from "./model";
 import { fillCustomer, setExtrasNote, validOrderId, validateCustomer } from "./orders";
 import { today } from "./requests";
+import { line as clean } from "./staff-sales";
 import { travellerDatabase } from "./traveller";
 import { NO_QUESTIONS, readAnswers, typedAnswers, type Answer, type QuestionSet } from "./trip-questions";
 
@@ -13,11 +14,6 @@ export type TravellerForm = { people: Person[]; email: string; phone: string; re
 export type TravellerOrder = { id: string; slug: string; title: string; day: string; quantity: number; option: string; payment: string; handling: string; email: string; phone: string; claimed: number };
 export const MAX_TRAVELLERS = 40;
 
-const clean = (value: unknown, label: string, max: number) => {
-  const text = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim() : "";
-  if (text.length > max) throw new ContentError(`${label} is too long.`);
-  return text;
-};
 /** The row a traveller's own questions are named after (trip-questions.ts fieldName): a small number on the form. */
 const rowsOf = (form: FormData) => form.getAll("row").map((v) => (typeof v === "string" && /^\d{1,3}$/.test(v) ? v : ""));
 /** What was typed, unchecked, so a form with a mistake can be shown again. */

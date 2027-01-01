@@ -5,7 +5,7 @@ import { partnerDB, revoke } from "@/lib/promotions/agreements";
 import "./directory.css";
 import { Directory } from "./directory";
 import "../program-design.css";
-import { catalog, update, saveProfile } from "./access";
+import { access, catalog, update, saveProfile } from "./access";
 import Link from "next/link";
 import { Selection } from "./selection";
 import {
@@ -16,8 +16,6 @@ import {
   verifyHotel,
 } from "@/lib/promotions/channels";
 import Home from "@/app/sales/sales-shell";
-import { getChatGPTUser } from "@/app/chatgpt-auth";
-import { isAdmin } from "@/lib/access";
 import { env } from "cloudflare:workers";
 import { dateTH } from "@/lib/website/programs";
 import { redirect, notFound } from "next/navigation";
@@ -26,12 +24,6 @@ import AffiliatesPanel from "@/app/promotions/affiliates-panel";
 import "@/app/commerce/commerce.css";
 import "@/app/promotions/promotions.css";
 export const dynamic = "force-dynamic";
-async function access() {
-  const user = await getChatGPTUser();
-  if (!user) redirect("/sign-in?callbackUrl=/programs/partners");
-  if (!(await isAdmin(user.email))) notFound();
-  return { owner: true, email: user.email };
-}
 async function verify(f: FormData) {
   "use server";
   const a = await access();
