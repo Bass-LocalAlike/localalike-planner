@@ -11,6 +11,8 @@ const headers={'Cache-Control':'no-store'};
 
 export async function POST(request:Request) {
  if(!schedulingAvailable())return new Response('Unavailable',{status:503,headers});
+ // The dispatcher aborts after 55s. Reserve 20s for Graph and 10s for DB saves and transit.
+ const sendBefore=Date.now()+25000;
  const reader=request.body?.getReader();
  if(!reader)return new Response('Invalid job',{status:400,headers});
  const bytes=new Uint8Array(42);
@@ -44,7 +46,7 @@ export async function POST(request:Request) {
   for(let step=0;step<12&&Date.now()-start<35000;step++){
    if(!['ready','preparing','processing','publishing','checking'].includes(job.status))break;
    const before=JSON.stringify([job.status,job.checkpoint]);
-   job=await advancePublishingJob(job.contentId,id,'advance',undefined,true);
+   job=await advancePublishingJob(job.contentId,id,'advance',undefined,true,sendBefore);
    if(JSON.stringify([job.status,job.checkpoint])===before)break;
   }
   return Response.json({status:job.status},{headers});
