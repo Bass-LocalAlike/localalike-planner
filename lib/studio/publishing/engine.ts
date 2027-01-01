@@ -1,6 +1,6 @@
 import type {PublishingJob} from './model';
 import {livePostUrl} from './model';
-export type PublishingPort={save:()=>Promise<void>;post:(path:string,params:Record<string,string>)=>Promise<string>;read:(path:string,params:Record<string,string>)=>Promise<Record<string,unknown>>;mediaUrl:(index:number)=>Promise<string>};
+export type PublishingPort={sendBefore?:number;save:()=>Promise<void>;post:(path:string,params:Record<string,string>)=>Promise<string>;read:(path:string,params:Record<string,string>)=>Promise<Record<string,unknown>>;mediaUrl:(index:number)=>Promise<string>};
 export function facebookVideoReceipt(video:Record<string,unknown>,id:string){
  const status=video.status as {video_status?:string;publishing_phase?:{publish_status?:string}}|undefined;
  const link=String(video.permalink_url||'');
@@ -19,9 +19,32 @@ export async function advancePublishing(job:PublishingJob,port:PublishingPort){
  const checkpoint=job.checkpoint,payload=job.payload;
  if(['published','uncertain','failed','cancelled'].includes(job.status))return;
  if(checkpoint.retryAt&&checkpoint.retryAt>Date.now())return;
- if(checkpoint.inflight){job.status=job.status==='publishing'?'uncertain':'failed';checkpoint.error=job.status==='uncertain'?'Meta may have published this post. Check the account and verify its live link; do not repost.':'Media preparation was interrupted. Retry can resume without reposting a confirmed post.';checkpoint.inflight=false;await port.save();return;}
+ // Only preparation writes create private, unpublished media. Never replay a
+ // public request whose response may have been lost. Resume on a fresh lease
+ // so access, approvals and the immutable media snapshot are checked again.
+ if(checkpoint.inflight){
+  const privateStep=job.status==='preparing'&&!checkpoint.postId&&!checkpoint.permalink&&!checkpoint.linkSaved;
+  checkpoint.inflight=false;
+  if(!privateStep){
+   job.status='uncertain';
+   checkpoint.error='Meta may have published this post. Check the account and verify its live link; do not repost.';
+  }else if((checkpoint.retries||0)<MAX_RETRIES){
+   checkpoint.retries=(checkpoint.retries||0)+1;
+   checkpoint.retryAt=Date.now()+retryDelay(checkpoint.retries);
+   checkpoint.verifyHistory=true;
+   checkpoint.error='Interrupted private upload. Automatic recovery '+checkpoint.retries+' of '+MAX_RETRIES+'.';
+  }else{
+   job.status='failed';
+   checkpoint.error='Private media recovery limit reached. Review the upload and account history.';
+  }
+  await port.save();return;
+ }
  checkpoint.error='';checkpoint.startedAt??=Date.now();
  const send=async(path:string,params:Record<string,string>,publicPost=false)=>{
+  // Snapshot validation and media lookup can consume the remaining request
+  // budget. Defer before recording a write that has not actually started.
+  if(port.sendBefore!==undefined&&Date.now()>=port.sendBefore)return null;
+  if(publicPost)checkpoint.verifyHistory=false;
   checkpoint.inflight=true;await port.save();
   let id:string;try{id=await port.post(path,params);}catch(error){
    const definite=error instanceof Error&&'definite' in error&&error.definite===true;
@@ -69,8 +92,10 @@ export async function advancePublishing(job:PublishingJob,port:PublishingPort){
   // Before a public post is sent again, the account's own recent posts decide whether the first attempt went out.
   if(checkpoint.verifyHistory){
    const facebook=payload.platform==='facebook',list=await port.read(facebook?payload.pageId+'/published_posts':payload.targetId+'/media',{fields:facebook?'id,message,created_time,permalink_url':'id,caption,timestamp,permalink',limit:'25'});
+   if(!Array.isArray(list.data)||list.paging&&typeof list.paging==='object'&&'next' in list.paging&&!(list.data as Array<Record<string,string>>).some(p=>Date.parse(p.created_time||p.timestamp)<(checkpoint.startedAt||0)-60000)){
+    job.status='uncertain';checkpoint.error='Incomplete account history. Verify live posts before retrying.';await port.save();return;
+   }
    const since=(checkpoint.startedAt||0)-60000,match=(list.data as Array<Record<string,string>>|undefined||[]).find(p=>String(p.message??p.caption??'').trim()===payload.caption.trim()&&Date.parse(p.created_time||p.timestamp)>=since);
-   checkpoint.verifyHistory=false;
    if(match){checkpoint.postId=match.id;job.status='checking';await port.save();return;}
   }
   if(payload.video&&payload.platform==='facebook'){

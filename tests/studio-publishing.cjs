@@ -211,7 +211,33 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
  let test=fresh(),sent=0,durable;const port={save:async()=>{durable=structuredClone(test)},post:async()=>{sent++;throw Error('network timeout')},read:async()=>({}),mediaUrl:async()=>''};await engine.advancePublishing(test,port);assert.equal(test.status,'uncertain');await engine.advancePublishing(test,port);assert.equal(sent,1,'ambiguous publish never repeats');
  test=fresh();test.checkpoint.inflight=true;sent=0;await engine.advancePublishing(test,port);assert.equal(test.status,'uncertain');assert.equal(sent,0,'expired public-write lease reconciles instead of reposting');
  test=fresh();let saves=0;const lost={...port,save:async()=>{saves++;if(saves===2)throw Error('lost DB acknowledgement');durable=structuredClone(test)},post:async()=>{sent++;return '901'}};await assert.rejects(()=>engine.advancePublishing(test,lost),/lost DB/);assert(durable.checkpoint.inflight);test=durable;await engine.advancePublishing(test,{...port,save:async()=>{}});assert.equal(test.status,'uncertain');
- test={...fresh(),status:'preparing',checkpoint:{media:[],inflight:true}};await engine.advancePublishing(test,port);assert.equal(test.status,'failed','unpublished preparation can be safely retried');
+ for(const platform of ['facebook','instagram']){
+  const payload={...fresh().payload,platform,video:false,graphics:[{},{}],caption:'Recovery fixture'};
+  test={...fresh(),payload,status:'preparing',checkpoint:{media:['11'],inflight:true,startedAt:Date.now()}};
+  const writes=[];
+  const late={...fresh(),payload,status:'preparing',checkpoint:{media:[]}};
+  await engine.advancePublishing(late,{...port,sendBefore:Date.now()-1,post:async()=>assert.fail('late private write')});
+  assert.deepEqual(late.checkpoint,{media:[],startedAt:late.checkpoint.startedAt,error:''});
+  const latePublic={...fresh(),payload,checkpoint:{media:['11'],verifyHistory:true}};
+  await engine.advancePublishing(latePublic,{...port,sendBefore:Date.now()-1,read:async()=>({data:[]}),post:async()=>assert.fail('late public write')});
+  assert.equal(latePublic.checkpoint.verifyHistory,true);assert(!latePublic.checkpoint.inflight);
+  const recover={...port,post:async(path,params)=>{writes.push(path);return '22'},read:async()=>({status_code:'FINISHED',data:[]})};
+  await engine.advancePublishing(test,recover);
+  assert.equal(test.status,'preparing');assert.equal(test.checkpoint.retries,1);
+  await engine.advancePublishing(test,recover);assert.equal(writes.length,0);
+  test.checkpoint.retryAt=0;
+  await engine.advancePublishing(test,recover);assert.deepEqual(test.checkpoint.media,['11','22']);
+  for(let step=0;step<10&&test.status!=='checking';step++)await engine.advancePublishing(test,recover);
+  assert.equal(test.status,'checking');assert.equal(writes.filter(p=>/\/(feed|media_publish)$/.test(p)).length,1);
+  test={...fresh(),payload,checkpoint:{media:['11','22'],verifyHistory:true,startedAt:Date.now()}};
+  const count=writes.length;
+  await engine.advancePublishing(test,{...recover,read:async()=>({data:[{id:'33',timestamp:new Date().toISOString(),caption:payload.caption}]})});
+  assert.equal(test.checkpoint.postId,'33');assert.equal(writes.length,count);
+  test={...fresh(),payload,checkpoint:{media:[],verifyHistory:true}};
+  await engine.advancePublishing(test,{...recover,read:async()=>({})});assert.equal(test.status,'uncertain');assert.equal(writes.length,count);
+  test={...fresh(),payload,status:'preparing',checkpoint:{media:[],inflight:true,retries:3}};
+  await engine.advancePublishing(test,recover);assert.equal(test.status,'failed');assert.equal(writes.length,count);
+ }
  const origin='https://planner.localalike.com';assert.equal((await route.POST(new Request(origin+'/api/studio/publishing',{method:'POST',headers:{origin:'https://evil.example'},body:'{}'}))).status,403);
  assert.equal((await route.POST(new Request(origin+'/api/studio/publishing',{method:'POST',headers:{origin,'content-length':'70000'},body:'{}'}))).status,413);
  const carousel={...structuredClone(ig),status:'ready',checkpoint:{media:[]},payload:{...ig.payload,graphics:[version,{...version,id:crypto.randomUUID()}]}};test=carousel;const sequence=[];let next=200;const carouselPort={save:async()=>{},mediaUrl:async i=>'https://example.test/'+i+'.jpg',post:async(path,params)=>{sequence.push({path,params});return String(++next)},read:async(path,params)=>params.fields==='status_code'?{status_code:'FINISHED'}:{id:String(next),permalink:'https://www.instagram.com/p/carousel/'}};for(let i=0;i<20&&test.status!=='published';i++)await engine.advancePublishing(test,carouselPort);assert.equal(test.status,'published');assert.equal(sequence.filter(s=>s.params.is_carousel_item==='true').length,2);assert(sequence.some(s=>s.params.media_type==='CAROUSEL'&&s.params.children==='201,202'));assert.equal(sequence.filter(s=>s.path.endsWith('/media_publish')).length,1);
