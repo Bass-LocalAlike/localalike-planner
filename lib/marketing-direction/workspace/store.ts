@@ -6,7 +6,7 @@ import { oncePerDatabase } from "../../once-per-database";
 import { type Board, validBoard } from "../dashboard";
 import { type Bodies, type Change, type Component, type Content, type Dataset, type Entity, type Kind, type Media, type Metric, type Plan, type Section, type Status, type Value, KINDS, METRICS, SECTIONS, WorkspaceError, cleanBody, isId, metricId, newId, planId, sectionId } from "./model";
 import { type Actor, type Grant, type Right, LEVELS, SCOPES, anyAccess, can, rightAt } from "./permissions";
-import { cleanComponent, filled, get, has, mediaIn, wordsOf } from "./registry";
+import { cleanComponent, filled, get, mediaIn, wordsOf } from "./registry";
 import { buildLegacy, webpSize } from "./migrate";
 
 type DB = D1Database;
@@ -440,4 +440,3 @@ export async function knowledge(a: Actor, year: number, db?: DB) {
   }
   return { year, readOnly: true, items: out };
 }
-export const isComponentType = has;

@@ -6,7 +6,7 @@ import {useRouter} from "next/navigation";
 import {TripForm,blank} from "../website/website-manager";
 import type {Trip} from "@/lib/website/model";
 import {useMemo,useState,type ReactNode} from "react";
-import {Info, Route, Tags, Ticket, ListChecks, Handshake, Megaphone, ChartColumn, MessageCircleQuestion, CalendarDays, MapPin, List, GanttChart} from "lucide-react";
+import {Info, Route, Tags, Ticket, ListChecks, Handshake, Megaphone, ChartColumn, MessageCircleQuestion, CalendarDays, List, GanttChart} from "lucide-react";
 import ProgramOffers from "../promotions/program-offers";
 import GroupPricing from "./group-pricing";
 import {RecordContext} from "./record-context";

@@ -14,7 +14,7 @@ import FollowupPanel from '@/app/work/followup-panel';
 import {postPublicationTask} from '@/lib/studio/task-phase';
 import {queueSubscribe,queueSnapshot,enqueueSave,waitForSave} from '@/lib/save-queue';
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
-import {Link2, Plus, Mail, CheckCircle2, ClipboardPlus, ExternalLink, FolderOpen, MoreHorizontal, Eye, X, Info, Users, Megaphone, Target, ListChecks, CalendarDays, Wallet, Handshake, FileText, History} from "lucide-react";
+import {Link2, Mail, CheckCircle2, ClipboardPlus, ExternalLink, FolderOpen, MoreHorizontal, Eye, X, Info, Users, Megaphone, Target, ListChecks, CalendarDays, Wallet, Handshake, FileText, History} from "lucide-react";
 import {ChevronDown} from "@/components/ui/chevron";
 import {TITLE_FIELD,EDITOR_GROUPS} from './editor-layout';
 import {completed,completionValue,parentOf,taskLate,writeStudio,terminal} from '@/lib/studio/actions';

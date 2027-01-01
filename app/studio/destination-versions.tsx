@@ -85,7 +85,7 @@ export function useDestinationDraft(content:string,enabled:boolean) {
 export type DestinationDraft=ReturnType<typeof useDestinationDraft>;
 
 export default function DestinationVersions({projectOnly=false,content,schedule,connections,draft,accounts=[],canEdit=false,actions,modeBlocked,routingBlocked,originalBrief='',postLinkFields}:{projectOnly?:boolean;content:string;draft:DestinationDraft;schedule?:(item:Destination)=>ReactNode;connections?:ReactNode;accounts?:PublishingAccount[];canEdit?:boolean;actions?:(item:Destination,dirty:boolean)=>ReactNode;modeBlocked?:(item:Destination)=>boolean;routingBlocked?:(item:Destination)=>boolean;originalBrief?:string;postLinkFields?:(item:Destination)=>ReactNode}) {
- const {snapshot,setSnapshot,versions,setVersions,setSelected,current,dirty,busy,setError,assetBusy,setAssetBusy,save}=draft;
+ const {snapshot,setSnapshot,versions,setVersions,setSelected,current,dirty,busy,assetBusy,setAssetBusy,save}=draft;
  const [choice,setChoice]=useState(''),[custom,setCustom]=useState('');
  const [autoSetup,setAutoSetup]=useState('');
  const edit=(patch:Partial<Destination>)=>setVersions(list=>list.map(item=>item.id===current?.id?{...item,...patch}:item));
@@ -102,8 +102,6 @@ export default function DestinationVersions({projectOnly=false,content,schedule,
  // Approved by either record: the older version approval, or a final approval (Approve & schedule) still matching this package.
  const approved=!!current&&!dirty&&(current.approvedRevision!==undefined&&current.approvedRevision===snapshot?.creative.revision||!!snapshot?.finalApprovals?.[current.id]);
  const savedCurrent=snapshot?.versions.find(item=>item.id===current?.id);
- const modeChanged=!!current&&!!savedCurrent&&current.pageId!==savedCurrent.pageId;
- const discard=()=>{if(snapshot)setVersions(snapshot.versions);setSelected('');setAutoSetup('');setError('');};
  const auto=!!current&&directDestination(current);
  const configuringAuto=!!current&&autoSetup===current.id;
  const connectedAccounts=current?accounts.filter(account=>current.channel==='Facebook'?account.facebook:account.instagram):[];

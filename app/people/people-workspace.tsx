@@ -9,7 +9,7 @@ import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import {ListPager,usePagedList} from '@/components/list-pager';
 import HeadSettings from '../assignments/head-settings';
 import DatabaseModulePage,{type DatabaseModule} from '../marketing/database-module-page';
-import {ACCESS_LABEL,accessLevel,accessSummary,departmentNames,departmentsOf,filterPeople,groupPeople,GROUPINGS,noFilters,personStatus,roleName,shownName,unassigned,type AccessLevel,type Filters,type Grouping,type OrgUnit,type Person} from '@/lib/people/model';
+import {ACCESS_LABEL,accessLevel,accessSummary,departmentNames,departmentsOf,filterPeople,groupPeople,GROUPINGS,noFilters,personStatus,roleName,shownName,unassigned,type AccessLevel,type Filters,type Grouping,type Person} from '@/lib/people/model';
 import AccessPreview from './access-preview';
 import PeopleOrg from './people-org';
 import AgentCharacter from '@/app/workforce/agent-character';

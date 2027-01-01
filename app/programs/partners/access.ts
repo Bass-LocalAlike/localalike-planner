@@ -14,7 +14,8 @@ import { dateTH } from "@/lib/website/programs";
 import { redirect, notFound } from "next/navigation";
 
 
-async function access() {
+/** Admins only: everyone else is sent to sign in or told the page is not there. */
+export async function access() {
   const user = await getChatGPTUser();
   if (!user) redirect("/sign-in?callbackUrl=/programs/partners");
   if (!(await isAdmin(user.email))) notFound();

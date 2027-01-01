@@ -18,7 +18,6 @@ import {
 } from "@/lib/website/requests";
 import {
   ContentError,
-  bookableOptions,
   quoteBooking,
 } from "@/lib/website/model";
 import { readDocs } from "@/lib/website/store";

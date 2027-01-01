@@ -246,10 +246,3 @@ export function TripTypeReview() {
   return <a className="td-open" href="/programs/departures">Sales · Manage departures</a>;
 }
 
-export function OtherTrip({slug,title}:{slug:string;title:string}) {
-  const [expanded,setExpanded] = useState(false);
-  return <details className="rounded-xl border p-4" onToggle={event=>setExpanded(event.currentTarget.open)}>
-    <summary className="cursor-pointer">{title}</summary>
-    {expanded && <TripOperations sales slug={slug} title={title}/>}
-  </details>;
-}

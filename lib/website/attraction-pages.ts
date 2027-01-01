@@ -5,7 +5,7 @@ import { PROVINCES, placesByProvince, type Place, type Province } from "./map";
 import { REGIONS, regionOf } from "./regions";
 import type { Attraction, Trip } from "./model";
 import { attractionSchema, crumbSchema } from "./seo";
-import { brief, esc, firstImage, firstText, icon, image, imageAttrs, layout, link, pageOf, pages, plain, postCard, price, safeImage, sectionsHtml, tripCard, tripPath, type RenderContext, type Rendered } from "./render";
+import { brief, esc, firstImage, firstText, icon, imageAttrs, layout, link, pageOf, pages, plain, postCard, price, safeImage, sectionsHtml, tripCard, tripPath, type RenderContext, type Rendered } from "./render";
 
 const provinceName = (ctx: RenderContext, p: Province) => (ctx.thai ? p.th : p.en);
 /** "3 trips · 1 attraction", leaving out whichever there is none of. */

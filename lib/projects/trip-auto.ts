@@ -2,7 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { oncePerDatabase } from "@/lib/once-per-database";
 import { TripLinkError, validDay, validTripSlug, type TripType } from "./trip-links-model";
-import { departureAt, ensureTripLinks, tripTypes } from "./trip-links-store";
+import { database, departureAt, ensureTripLinks, tripTypes } from "./trip-links-store";
 
 // Stage 3: work that staff add to Sales gets its Project. Runs only from the existing "Add to Sales" step, never
 // from a payment or a public form, and only for types whose switch is on. A Project's type comes from the
@@ -16,10 +16,6 @@ export type AutoSetting = { type: AutoType; enabled: boolean; projectType: strin
 export type AutoResult = { projectId: string; created: boolean; kind: TripType } | { skipped: string } | { warning: string };
 type Studio = (body: Record<string, unknown>) => Promise<unknown>;
 
-function database(): Db {
-  if (!env.DB) throw new TripLinkError("Trip link storage is unavailable.");
-  return env.DB;
-}
 export function ensureAutoSettings(db: Db = database()) {
   return oncePerDatabase(db, "trip_project_settings_v1", async () => {
     await ensureTripLinks(db);

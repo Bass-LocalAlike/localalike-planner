@@ -78,17 +78,6 @@ async function resolve(row: Pick<Row, "levels_json" | "authority_json" | "durati
 }
 const legacy = (): Grant => ({ levels: PRESETS[LEGACY_PRESET].levels, authority: NO_AUTHORITY, preset: LEGACY_PRESET, duration: "none", expiresAt: null, expired: false, source: "legacy" });
 
-/** Projects whose access has ended (fixed date passed or the project ended). They stop working everywhere at once. */
-export async function expiredProjects(email: string): Promise<string[]> {
-  if (!env.DB) return [];
-  const db = database();
-  await ensureFunctionAccess(db);
-  const rows = (await db.prepare("SELECT project_id, levels_json, authority_json, duration, expires_at FROM project_function_access WHERE email=? AND (expires_at IS NOT NULL OR duration='project')").bind(lower(email)).all<Row>()).results || [];
-  const out: string[] = [];
-  for (const r of rows) if ((await resolve(r)).expired) out.push(r.project_id);
-  return out;
-}
-
 /**
  * The functions and publishing authority one person has in one project through a project grant.
  * null: the person has no project grant here; their ordinary page permissions apply unchanged.

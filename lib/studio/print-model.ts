@@ -1,5 +1,5 @@
 import {briefPlainText} from './rich-text';
-import {dateLabel,linkedTasks,progress,value,relationship,type Dataset,type Entry} from './model';
+import {dateLabel,linkedTasks,value,type Dataset,type Entry} from './model';
 export type PrintDetail='Compact'|'Detailed';
 export function recordDate(entry:Entry){return entry.start?dateLabel(entry.start)+(entry.end&&entry.end!==entry.start?' → '+dateLabel(entry.end):''):'Unscheduled';}
 export function printFields(data:Dataset,entry:Entry,detail:PrintDetail){const table=data.tables[entry.source]!,get=(name:string)=>value(table,entry.record,name);const names=entry.source==='Planner'?detail==='Detailed'?['Brief or Raw Assets Link','Words on Images/Videos','Caption','Call to Action','Note']:['Caption','Brief or Raw Assets Link','Words on Images/Videos']:entry.source==='Project'?['Objective','Target Audience','Remarks']:entry.source==='Exhibition'?['Participation Objective','Target Audience','Remarks']:entry.source==='Tracker'?['Task Brief','Remarks']:['Remarks'];
@@ -8,4 +8,3 @@ export function printMetadata(data:Dataset,entry:Entry){const table=data.tables[
 export function printTasks(data:Dataset,entry:Entry){const table=data.tables.Tracker;if(!table||entry.source==='Tracker')return [];return linkedTasks(data,entry).map(row=>({id:row.id,title:value(table,row,'Task Description'),status:value(table,row,'Status')||'No status',assignee:value(table,row,'Assigned To')||'Unassigned',deadline:row.rawDates?.Deadline||value(table,row,'Deadline')}));}
 export function groupPrintEntries(items:Entry[],date:string,start:string){return items.filter(e=>(e.start<start?start:e.start)===date);}
 
-export function deduplicatePrintEntries(data:Dataset,items:Entry[]){const parents=items.filter(e=>e.source!=='Tracker'),tracker=data.tables.Tracker;return items.filter(entry=>{if(entry.source!=='Tracker'||!tracker)return true;const type=value(tracker,entry.record,'Related Record Type'),id=value(tracker,entry.record,'Content Reference / Planner Row');return parents.filter(p=>{const ref=relationship(p);return ref.type===type&&ref.id===id;}).length!==1;});}

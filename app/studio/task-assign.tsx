@@ -8,6 +8,7 @@ import {Building2,FolderKanban} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import RecordPopup,{RecordPopupHeader} from './record-popup';
+import {personTag} from './person-picker';
 import AgentCharacter from '@/app/workforce/agent-character';
 import {AGENT_IDENTITIES} from '@/app/workforce/agent-identity';
 import type {AssignOptions,AssignPerson,AssignProject} from '@/lib/work/assign-options';
@@ -18,8 +19,6 @@ import './task-assign.css';
 async function load<T>(url:string):Promise<T>{const r=await fetch(url,{cache:'no-store'});const j=await r.json().catch(()=>({})) as T&{error?:string};if(!r.ok)throw Error(j.error||'Could not load.');return j;}
 const today=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
 
-/** Why someone is listed here: lead of the department, on one of its projects, or from outside the company. Plain members carry no tag. */
-const personTag=(p:AssignPerson)=>[p.role==='lead'?'Lead':p.role==='project'?(p.via?'Project · '+p.via:'Project'):'',p.external?'External':''].filter(Boolean).join(' · ');
 
 /** Person path. onPick('') leaves the task unassigned. */
 export function TaskForPerson({project,onPick,onClose}:{project?:{id:string;title:string};onPick:(name:string,department?:string)=>void;onClose:()=>void}){

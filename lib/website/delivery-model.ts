@@ -1,7 +1,7 @@
 // Operations and Finance read the same records Sales does: paid website bookings (website_orders), the requests
 // they came from (website_requests) and the Project each trip is linked to (project_trip_links). Nothing here is
 // stored twice and nothing here writes. Tasks, suppliers and costs live in the trip's Project.
-import { FEEDBACK_DAYS, ownerName, type Flow } from "./journey-model";
+import { FEEDBACK_DAYS, addDays, ownerName, type Flow } from "./journey-model";
 
 export type DeliveryOrder = {
   id: string; payment: string; handling: string; trip_slug: string; trip_title: string; travel_date: string; quantity: number;
@@ -20,7 +20,6 @@ export type DeliveryTrip = {
 };
 export const STAGES: Record<TripStage, string> = { confirm: "To confirm", ready: "Ready", today: "Travelling today", feedback: "Feedback", done: "Finished" };
 
-const addDays = (day: string, days: number) => new Date(Date.parse(day + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** A booking's flow: from the request it came from, else the trip's saved type. */

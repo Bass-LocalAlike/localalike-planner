@@ -5,7 +5,6 @@ import {Selection} from "./partners/selection";
 import {activitiesOf, ACTIVITIES} from "@/lib/website/search";
 import {ItineraryEditor,PartnerPanel} from "./program-panels";
 import OffDates from "./off-dates";
-import Link from "next/link";
 import {Catalog,type Offer} from "./catalog";
 import {readDocs} from "@/lib/website/store";
 import {tripTypes,departuresForTrip,setTripType} from "@/lib/projects/trip-links-store";
@@ -25,7 +24,7 @@ import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getPermissions, isAdmin } from "@/lib/access";
 import { canView, canEdit } from "@/lib/page-permissions";
 import { env } from "cloudflare:workers";
-import { programs, retail, dateTH, rated, type Program } from "@/lib/website/programs";
+import { programs, retail, dateTH, rated } from "@/lib/website/programs";
 
 import { moveStatements } from "@/lib/website/slug-moves";
 import { redirect, notFound } from "next/navigation";

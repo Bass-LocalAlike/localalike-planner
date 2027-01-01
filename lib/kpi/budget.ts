@@ -24,4 +24,3 @@ export function budgetWorkspace(kpis:Kpi[],records:KpiRecord[],savedAllocations?
  const planned=visible.reduce((sum,g)=>add(sum,g.planned??0),0);let cumulative=0;
  return {planned,spent,committed,pending,historicalSpent,totalSpent:add(spent,historicalSpent),remaining:add(add(planned,-spent),-committed),hasPlan:visible.some(g=>g.planned!==null),unallocated,allocations:visible,historicalAllocations,trend:[...dated].sort(([a],[b])=>a.localeCompare(b)).map(([date,value])=>({date,spent:cumulative=add(cumulative,value)})),partial:false};
 }
-export type BudgetWorkspace=ReturnType<typeof budgetWorkspace>;

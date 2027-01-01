@@ -1,12 +1,12 @@
 import {shown} from "@/lib/shown-error";
-import { connectedPages,analyticsPage,analyticsReader,requireAnalytics,graph as sharedGraph } from "@/lib/meta/connections";
+import { connectedPages,analyticsPage,requireAnalytics,graph as sharedGraph } from "@/lib/meta/connections";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getRole,pageAccess } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
-const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
+const BUSINESS_ID="977019441021429";
 type RequestedPost={row:number;facebookPostLink?:string;instagramPostLink?:string;publishDate?:string;topic?:string;caption?:string};
 type Insight={name?:string;values?:Array<{value?:number|string|Record<string,number>}>};
 type MetricValue=number|null;
@@ -17,7 +17,6 @@ type Match={id:string;url:string;interactions:MetricValue;token:string};
 type Asset={id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string;name?:string}};
 type Ad={creative?:{effective_object_story_id?:string};insights?:{data?:Array<{spend?:string|number}>}};
 
-async function discoverAssets(token:string,storedJson:string){const fields="id,name,access_token,instagram_business_account{id,username,name}",found=new Map<string,Asset>();const collect=(items?:Asset[])=>{for(const item of items||[])if(item.id){const previous=found.get(item.id);found.set(item.id,{...item,access_token:item.access_token||previous?.access_token,instagram_business_account:item.instagram_business_account||previous?.instagram_business_account})}};try{collect(JSON.parse(storedJson||"[]") as Asset[])}catch{}const discovered=await Promise.all(["me/accounts",`${BUSINESS_ID}/owned_pages`,`${BUSINESS_ID}/client_pages`].map(async path=>{try{return (await graph(path,token,{fields,limit:"100"}) as {data?:Asset[]}).data||[]}catch{return []}}));for(const items of discovered)collect(items);return [...found.values()]}
 async function collectPages(path:string,token:string,params:Record<string,string>){const items:unknown[]=[];let page=await graph(path,token,params),rounds=0;while(true){items.push(...(page.data||[]));if(!page.paging?.next||++rounds>=5)break;page=await analyticsPage(page.paging.next,token)}return items}
 function normalizedUrl(value?:string){if(!value)return "";const raw=value.trim().replace(/^<|>$/g,"");try{let url=new URL(raw);if(/^(?:l\.)?facebook\.com$/i.test(url.hostname)&&url.pathname==="/l.php"){const target=url.searchParams.get("u");if(target)url=new URL(target)}url.hostname=url.hostname.toLowerCase().replace(/^(?:www\.|m\.|web\.)/,"");url.hash="";for(const param of [...url.searchParams.keys()])if(!["story_fbid","id","v"].includes(param))url.searchParams.delete(param);url.pathname=url.pathname.replace(/\/reels\//,"/reel/").replace(/\/+$/,"");return `${url.hostname}${url.pathname}${url.search}`.toLowerCase()}catch{return raw.split(/[?#]/)[0].replace(/\/+$/,"").toLowerCase()}}
 function identityKeys(value?:string){const normalized=normalizedUrl(value);if(!normalized)return [];const keys=new Set([normalized]);try{const url=new URL(`https://${normalized}`),segments=url.pathname.split("/").filter(Boolean),last=segments.at(-1);if(last&&/^(?:pfbid[a-z0-9]+|[a-z0-9_-]{5,})$/i.test(last))keys.add(last.toLowerCase());for(const name of ["story_fbid","v"])if(url.searchParams.get(name))keys.add(url.searchParams.get(name)!.toLowerCase())}catch{}return [...keys]}

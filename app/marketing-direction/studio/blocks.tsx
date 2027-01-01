@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight } from "@/components/ui/chevron";
 import { ArrowDown, ArrowUp, Check, Copy, Download, ExternalLink, FileText, ImagePlus, Link2, Lock, Maximize2, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { type Basis, type Component, type Content, type Dataset, type Media, formatNumber } from "@/lib/marketing-direction/workspace/model";
 import { type Field, get as definition } from "@/lib/marketing-direction/workspace/registry";
-import { type Doc, type Figure, type Workspace, figure } from "./state";
+import { type Figure, type Workspace, figure } from "./state";
 import Sheet from "./sheet-view";
 const Commercial = lazy(() => import("./commercial")), ProductPick = lazy(() => import("./commercial").then((m) => ({ default: m.ProductPick }))), Chart = lazy(() => import("./chart")), ChartView = lazy(() => import("./chart-view"));
 
@@ -223,4 +223,3 @@ export const Block = memo(function Block({ c, data, set, setBody, setData, child
     {(c.note || (setBody && !bare(def.view))) && <footer className="mdx-note"><T v={c.note} set={setBody && ((v) => setBody({ note: v }))} label="Note" ph="Add a note or source" as="p" /></footer>}
   </div>;
 });
-export type Blocky = Doc<"component">;

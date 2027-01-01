@@ -17,8 +17,6 @@ export const FUNCTION_LABELS: Record<ProjectFunction, string> = {
 /** Operational functions, then sensitive ones (grouped apart in Manage Access). */
 export const OPERATIONAL: ProjectFunction[] = ["details", "team", "content", "tasks", "timeline", "partners", "documents", "history"];
 export const SENSITIVE: ProjectFunction[] = ["kpis", "budget", "finance"];
-/** Kept for older imports. */
-export const FINANCIAL = SENSITIVE;
 /** The highest level a project grant can hold. Sensitive data and History are never editable through a grant. */
 export const MAX_LEVEL: Record<ProjectFunction, Level> = {
   details: "edit", team: "edit", content: "edit", tasks: "edit", timeline: "edit", partners: "edit", documents: "edit",
@@ -92,7 +90,6 @@ export const PRESETS = {
   finance_reviewer: { label: "Finance & KPI Reviewer", summary: "Views project details, KPIs, budget and financial records.", levels: all("hide", { details: "view", history: "view", kpis: "view", budget: "view", finance: "view" }), authority: NO_AUTHORITY },
 } as const satisfies Record<string, { label: string; summary: string; levels: Levels; authority: Authority }>;
 export type PresetId = keyof typeof PRESETS | "custom";
-export const PRESET_IDS = [...Object.keys(PRESETS), "custom"] as PresetId[];
 export const presetLabel = (id: PresetId) => (id === "custom" ? "Custom" : PRESETS[id].label);
 
 /** A newly added person starts as a Content Editor for the length of the project. */
@@ -110,9 +107,6 @@ export function presetFor(levels: Levels, authority: Authority = NO_AUTHORITY): 
 export const canSee = (levels: Levels | null | undefined, f: ProjectFunction) => !!levels && levels[f] !== "hide";
 export const canChange = (levels: Levels | null | undefined, f: ProjectFunction) => !!levels && levels[f] === "edit";
 export const anyAccess = (levels: Levels) => FUNCTIONS.some((f) => levels[f] !== "hide");
-
-/** Which function a stored record belongs to. */
-export const SOURCE_FUNCTION = { Project: "details", Planner: "content", Tracker: "tasks" } as const satisfies Record<string, ProjectFunction>;
 
 // ---- Access duration -------------------------------------------------------------------------------------
 export type Duration = "project" | "none" | "date";

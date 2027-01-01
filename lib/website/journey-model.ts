@@ -26,7 +26,7 @@ export type JourneyRow = {
 export type Journey = { rows: JourneyRow[]; counts: Record<Flow, number>; insight: { paidThisMonth: number; travellersThisMonth: number; waiting: number; startingSoon: number } };
 
 const isCancelled = (kind: string) => kind.startsWith("cancelled-");
-const addDays = (day: string, days: number) => new Date(Date.parse(day + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
+export const addDays = (day: string, days: number) => new Date(Date.parse(day + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
 /** A stored owner is an email; anything else is a booking ID from the retired Sales pipeline. */
 export const ownerName = (booking: string) => (!booking ? "" : booking.includes("@") ? booking.split("@")[0] : "Taken");
 

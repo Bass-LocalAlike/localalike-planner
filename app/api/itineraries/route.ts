@@ -28,7 +28,7 @@ export async function POST(request:Request){
  try{
   if(request.headers.get('origin')!==new URL(request.url).origin)throw new ItineraryError('Open this action from Planner.',403);
   if(Number(request.headers.get('content-length')||0)>40000)throw new ItineraryError('Request too large.',413);
-  const {user,workspace,manager,role}=await access(request,true),body=await request.json().catch(()=>({})) as Record<string,unknown>;
+  const {user,workspace,manager}=await access(request,true),body=await request.json().catch(()=>({})) as Record<string,unknown>;
   return NextResponse.json(await itineraryAction(workspace,user.email,manager,body),{headers});
  }catch(e){return failure(e);}
 }

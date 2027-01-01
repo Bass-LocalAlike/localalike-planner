@@ -23,4 +23,3 @@ export function validateDraft(input:PublishingDraft,state:CreativeState,video=fa
  return graphics;
 }
 export function livePostUrl(platform:SocialPlatform,url:string){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&u.pathname!=='/'&&(platform==='instagram'?['instagram.com','www.instagram.com'].includes(u.hostname):['facebook.com','www.facebook.com','m.facebook.com'].includes(u.hostname));}catch{return false;}}
-export const publishingLocked=(status:PublishingStatus)=>!['published','failed','cancelled'].includes(status);
