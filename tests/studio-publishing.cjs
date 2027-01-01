@@ -215,6 +215,12 @@ const originalFetch=global.fetch;global.fetch=async(url,input)=>{const u=new URL
   const payload={...fresh().payload,platform,video:false,graphics:[{},{}],caption:'Recovery fixture'};
   test={...fresh(),payload,status:'preparing',checkpoint:{media:['11'],inflight:true,startedAt:Date.now()}};
   const writes=[];
+  const late={...fresh(),payload,status:'preparing',checkpoint:{media:[]}};
+  await engine.advancePublishing(late,{...port,sendBefore:Date.now()-1,post:async()=>assert.fail('late private write')});
+  assert.deepEqual(late.checkpoint,{media:[],startedAt:late.checkpoint.startedAt,error:''});
+  const latePublic={...fresh(),payload,checkpoint:{media:['11'],verifyHistory:true}};
+  await engine.advancePublishing(latePublic,{...port,sendBefore:Date.now()-1,read:async()=>({data:[]}),post:async()=>assert.fail('late public write')});
+  assert.equal(latePublic.checkpoint.verifyHistory,true);assert(!latePublic.checkpoint.inflight);
   const recover={...port,post:async(path,params)=>{writes.push(path);return '22'},read:async()=>({status_code:'FINISHED',data:[]})};
   await engine.advancePublishing(test,recover);
   assert.equal(test.status,'preparing');assert.equal(test.checkpoint.retries,1);
