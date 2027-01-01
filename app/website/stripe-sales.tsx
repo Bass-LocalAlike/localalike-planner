@@ -13,7 +13,7 @@ type Report = { canEdit: boolean; sync: { at: string; unfinished: boolean }; row
 const API = "/api/finance/stripe-sales", PAGE = 50, HOUR = 3600_000;
 const SOURCES: [Source | "all", string][] = [["outside", "Outside website"], ["sales", "Sales links"], ["website", "Website"], ["all", "All"]];
 const SOURCE_NAME: Record<Source, string> = { outside: "Outside website", sales: "Sales link", website: "Website" };
-const cash = (amount: number, currency: string) => `${(amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency.toUpperCase()}`;
+export const cash = (amount: number, currency: string) => `${(amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency.toUpperCase()}`;
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const monthName = (value: string) => new Date(value + "-01T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
 const kindName = (kind: string) => (kind === "charge" || kind === "payment" ? "Payment" : kind === "adjustment" ? "Adjustment" : "Refund");

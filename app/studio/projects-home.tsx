@@ -10,7 +10,7 @@ import type {Entry} from '@/lib/studio/model';
 import {projectsPageTitle,saveProjectCategory} from '@/lib/projects/department-categories';
 import {subcategoriesOf} from '@/lib/projects/key-categories';
 import {CATEGORY_ICON_NAMES,CategoryIcon} from '../projects/category-icon';
-import ProjectPicker from './project-picker';
+import ProjectPicker,{projectDates} from './project-picker';
 import './projects-home.css';
 
 type Category={id:string;name:string;order:number;parent?:string;department?:string;icon?:string;archived?:boolean};
@@ -99,7 +99,7 @@ export default function ProjectsHome({department,entries,loading,error,onOpenCat
  </section>;
 }
 
-function dates(e:Entry){const f=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});if(!e.start)return '—';return e.end&&e.end!==e.start?f(e.start)+' – '+f(e.end):f(e.start);}
+const dates=(e:Entry)=>projectDates(e,'—');
 const requestId=()=>'cat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 
 /** New category, or a category's icon. Names and archiving stay in project setup for company admins. */
