@@ -9,6 +9,16 @@ PR #772, by the owner's order. Released as Worker version `74c3b478-69af-4583-92
 - **Checked at 0%:** 23 public pages matched the version before apart from Cloudflare's own random values, staff APIs refuse signed-out visitors, and Stripe webhooks without a valid signature are refused.
 - **Checked after 100%:** the same addresses answer as at 0%, the booking form opens on desktop and phone, and a short live tail of 38 events showed no exceptions.
 - **Not checked:** the live back office signed in, a real payment, and real Meta calls.
+
+## Back office tidy · 31 December 2026
+
+PR #769, by the owner's order. Released as Worker version `15340ef1-eeee-47b5-b3ea-ff862ddc6681` from main `ae2230cd4c9573c91a633f645cd3c05dd1f5883d`. Rollback: `npx wrangler versions deploy "f5b815a8-c434-43e3-a11e-07a7153e5545@100%" --config cloudflare/wrangler.web.jsonc`. No gateway, database, secret or variable change.
+
+- **Contents:** one button and tab shape, fewer frames and edge stripes, plainer wording, phone fixes, and separate colours for Won and Pipeline in Sales Performance.
+- **Checked before the merge:** the full check on `c9e8f223` (`google-auth-server` and `workforce-server` failed beside the build and passed alone), related tests on the later phone styles, and the GitHub check.
+- **Checked at 0% and after 100%:** 22 public, partner and back office addresses answered as before, staff APIs refuse signed-out visitors, and the back office serves the new styles. Binding names match the version before.
+- **Not checked:** the live back office signed in.
+
 ## Small alignment fixes in the back office · 31 December 2026
 
 PR #767, by the owner's order. Released as Worker version `f5b815a8-c434-43e3-a11e-07a7153e5545` from main `d6b76d85602b5b4be7f3b31f6aac48fcde5beec2`. Rollback: `npx wrangler versions deploy "0b5021b4-dd1a-4483-a357-e9a563e75755@100%" --config cloudflare/wrangler.web.jsonc`. No gateway, database, secret or variable change.
