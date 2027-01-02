@@ -1,7 +1,7 @@
 import {verifyRelationshipBackend} from './relationship-server';
 import {pageAccess} from '@/lib/access';
 import {callStudio} from '@/lib/studio/server';
-import {entries,projectCategory,value,type Dataset} from '@/lib/studio/model';
+import {projectCategory,value,type Dataset} from '@/lib/studio/model';
 import {callUGC,type UGCPage,type UGCRow,type UGCCapabilities} from './server';
 import {buildIntegration,type IntegrationIndex} from './integration';
 async function pages(action:string,email:string){const out:UGCRow[]=[];let offset=0;for(let n=0;n<50;n++){const p=await callUGC<UGCPage>({action,offset,limit:200},email);out.push(...p.records);if(p.nextOffset==null)return out;if(p.nextOffset<=offset)throw Error('The UGC page cursor did not advance.');offset=p.nextOffset;}throw Error('The UGC index exceeds the supported page limit. No partial index is used for linking.');}

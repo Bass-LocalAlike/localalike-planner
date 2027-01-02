@@ -3,7 +3,7 @@ import {calculateWorkspace} from './calculate';
 import {callStudio} from '@/lib/studio/server';
 import {permissionsForKpi,type KpiRecord,type Kpi} from './model';
 import {linkedPost,metricKind,socialLink,metaReadContext} from '@/lib/meta/kpi-post';
-import {readMetaState,writeMetaState,recordMetaKey,publicMetaState,projectMetaStates} from './meta-state';
+import {writeMetaState,recordMetaKey,publicMetaState,projectMetaStates} from './meta-state';
 import {supportsMetaRefresh} from './meta-support';
 export const META_FRESH_MS=60*60*1000;
 export function metaBinding(r:KpiRecord){return JSON.stringify([r.projectId,r.id,r.measurementType,[...r.relatedKpiIds].sort(),...['Evidence URL','Metric Name','Record Type','Category','Channel','Record Target','Source Reference'].map(h=>r.values[h]??'')]);}

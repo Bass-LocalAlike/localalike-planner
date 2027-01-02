@@ -4,14 +4,12 @@
 import { keepThaiWords, localize, localizeTrip } from "./language";
 import type { Trip } from "./model";
 import type { Order } from "./orders";
-import { CUSTOM_SLUG, type SaleTrip, type StaffSale } from "./staff-sales";
+import { CUSTOM_SLUG, baht, type SaleTrip, type StaffSale } from "./staff-sales";
 import { LOGO, dayLabel, esc, image, link, optionText, phoneLabel, plain, safeImage, tripPath, words, type RenderContext } from "./render";
 
 export type PayNotice = "" | "paid" | "closed" | "later" | "failed";
 export type PayPage = { token: string; order: Order | null; notice: PayNotice; payable: boolean; sale?: StaffSale | null; trips: Trip[] };
 export const QUOTE_ASSETS = "1";
-/** An amount to pay is written out in full: 120,000.50, never 120,000.5. */
-const baht = (satang: number) => "฿" + (satang / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const FIRM = "Local Alike Co.,Ltd. (Head Office)";
 
 export function renderPayPage(ctx: RenderContext, { token, order, notice, payable, sale, trips }: PayPage) {

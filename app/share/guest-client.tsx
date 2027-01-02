@@ -7,7 +7,6 @@ import {ChevronRight} from '@/components/ui/chevron';
 import {CheckCircle2,LockKeyhole,LogOut,MessageCircle,RefreshCw,ShieldCheck} from 'lucide-react';
 import {accessLevels,collaborationRequest,sharedTitle,type SharedItem,type SharedView} from '@/lib/sharing/presentation';
 import SharedStudioView from '@/app/sharing/shared-studio-view';
-import {RecordPresentation} from '@/app/sharing/record-presentation';
 import '@/app/sharing/sharing.css';
 const api=<T,>(body:unknown)=>collaborationRequest<T>('/api/external-collaboration',body);
 const tokenKey='la-external-link';

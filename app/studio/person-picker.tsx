@@ -26,7 +26,8 @@ export function useAssignOptions(){
 
 const agentName=(id:ProfileId)=>AGENT_IDENTITIES[id as keyof typeof AGENT_IDENTITIES]?.name||id;
 const agentRole=(id:ProfileId)=>AGENT_IDENTITIES[id as keyof typeof AGENT_IDENTITIES]?.role||'AI member';
-const tag=(p:AssignPerson)=>[p.role==='lead'?'Lead':p.role==='project'?(p.via?'Project · '+p.via:'Project'):'',p.external?'External':''].filter(Boolean).join(' · ');
+/** Why someone is listed: lead of the department, on one of its projects, or from outside the company. Plain members carry no tag. */
+export const personTag=(p:AssignPerson)=>[p.role==='lead'?'Lead':p.role==='project'?(p.via?'Project · '+p.via:'Project'):'',p.external?'External':''].filter(Boolean).join(' · ');
 
 type Props={
  value:string;
@@ -82,7 +83,7 @@ function Department({department:d,value,needle,onPick,onPickAi,aiHint}:{departme
  return <section className="person-picker-department" aria-label={d.label}>
   <h4>{d.label}<small>{d.people.length?d.people.length+(d.people.length===1?' person':' people'):'Nobody yet'}{d.agents.length?' · '+d.agents.length+' AI':''}</small></h4>
   {teams.map(team=><div key={team||'-'} className="person-picker-team">{team&&<h5>{team}</h5>}
-   {d.people.filter(p=>(p.team||'')===team).map(p=><button key={p.email} type="button" role="option" aria-selected={value===p.name} className="person-picker-option" onClick={()=>onPick(p.name,d.id,p)}><span className="person-picker-name">{p.name}</span>{tag(p)&&<small>{tag(p)}</small>}{value===p.name&&<Check size={15}/>}</button>)}
+   {d.people.filter(p=>(p.team||'')===team).map(p=><button key={p.email} type="button" role="option" aria-selected={value===p.name} className="person-picker-option" onClick={()=>onPick(p.name,d.id,p)}><span className="person-picker-name">{p.name}</span>{personTag(p)&&<small>{personTag(p)}</small>}{value===p.name&&<Check size={15}/>}</button>)}
   </div>)}
   {d.agents.length>0&&<div className="person-picker-team person-picker-ai"><h5><Sparkles size={12} aria-hidden="true"/>AI members</h5>
    {d.agents.map(id=><button key={id} type="button" role="option" aria-selected={false} aria-disabled={!onPickAi} title={onPickAi?undefined:aiHint} className="person-picker-option" onClick={()=>onPickAi?.(id,d.id)}><AgentCharacter profile={id} size={22}/><span className="person-picker-name">{agentName(id)}</span><small>{agentRole(id)}</small></button>)}

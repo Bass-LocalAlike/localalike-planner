@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { refundTable } from "@/lib/finance/refunds";
 import { customerValue, type CustomerBooking } from "./customer-value";
 import {
-  ACTIVITY_KINDS, CHANNELS, CLASS_LABELS, CrmError, ORG_TYPES, PERSON_CLASSES, RELATION_ROLES, derivedTimeline, lifecycle, normEmail, normPhone,
+  ACTIVITY_KINDS, CHANNELS, CrmError, ORG_TYPES, PERSON_CLASSES, RELATION_ROLES, derivedTimeline, lifecycle, normEmail, normPhone,
   normValue, partyId, resolveIdentity, spend, type Candidate, type Channel, type Known, type OrderFact, type PartyKind, type RequestFact, type TimelineEvent,
 } from "./model";
 
@@ -496,4 +496,3 @@ export async function merges(partyIds: string[]) {
   return (await db.prepare(`SELECT id, kept, merged, by, at, undone_at FROM crm_merges WHERE kept IN (${partyIds.map(() => "?").join(",")}) ORDER BY at DESC LIMIT 20`).bind(...partyIds).all<{ id: string; kept: string; merged: string; by: string; at: string; undone_at: string }>()).results;
 }
 
-export const LABELS = { classes: CLASS_LABELS };

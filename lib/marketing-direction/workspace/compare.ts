@@ -26,4 +26,3 @@ export function delta(a: Point, b: Point): Delta {
 }
 /** Running totals make sense for amounts and counts. A rate cannot be added up. */
 export const canSum = (m: Metric) => m.unit !== "%" && m.key !== "cac";
-export const comparable = (a: Metric, b: Metric) => a.unit === b.unit;

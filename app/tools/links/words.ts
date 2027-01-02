@@ -12,4 +12,3 @@ const listeners=new Set<()=>void>();
 const read=()=>{try{return localStorage.getItem('la:lang')==='th'?'th':'en';}catch{return 'en';}};
 function subscribe(run:()=>void){listeners.add(run);window.addEventListener('storage',run);return ()=>{listeners.delete(run);window.removeEventListener('storage',run);};}
 export function useWords(){const lang=useSyncExternalStore(subscribe,read,()=>'en');return {lang,t:(text:string)=>lang==='th'?TH[text]||text:text,locale:lang==='th'?'th-TH':'en-GB'};}
-export function setLinkLanguage(lang:'th'|'en'){try{localStorage.setItem('la:lang',lang);}catch{/* private mode keeps English */}listeners.forEach(run=>run());}

@@ -5,7 +5,7 @@ import { ArrowLeft, Banknote, Copy, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import WebsiteBookings from "./website-bookings";
-import StripeSales from "./stripe-sales";
+import StripeSales, { cash } from "./stripe-sales";
 import "./website.css";
 import type { KeySet, PaymentMode, PaymentStatus, SetStatus } from "@/lib/website/payment-keys";
 import type { Amount, Balance, Move, Payout } from "@/lib/website/stripe-money";
@@ -26,7 +26,6 @@ const MODES: { key: PaymentMode; label: string; note: string }[] = [
 ];
 const KIND: Record<string, string> = { charge: "Payment", payment: "Payment", refund: "Refund", payment_refund: "Refund", payout: "Sent to bank", payout_failure: "Bank transfer returned", payout_cancel: "Bank transfer cancelled", stripe_fee: "Stripe fee", adjustment: "Adjustment" };
 const PAYOUT: Record<string, string> = { paid: "Arrived", pending: "Waiting", in_transit: "On the way", failed: "Failed", canceled: "Cancelled" };
-const cash = (amount: number, currency: string) => `${(amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency.toUpperCase()}`;
 const date = (iso: string) => iso ? new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }) : "-";
 const kind = (value: string) => KIND[value] || value.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 

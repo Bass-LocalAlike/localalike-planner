@@ -2,6 +2,9 @@
 // Only strategy records (directions, audiences, pillars, milestones, reviews, decisions) live here.
 // Projects, campaigns, Studio content and tasks stay in Studio; this module stores links to their ids.
 
+import { newId as id } from "./workspace/model";
+export { id };
+
 export class DirectionError extends Error { constructor(message: string, public status = 400) { super(message); } }
 
 export const KINDS = ["direction", "audience", "pillar", "milestone", "review", "decision", "settings"] as const;
@@ -48,7 +51,6 @@ const day = (v: unknown) => { const s = text(v, 10); return /^\d{4}-\d{2}-\d{2}$
 const pick = <T extends string>(v: unknown, options: readonly T[], fallback: T) => (options.includes(v as T) ? (v as T) : fallback);
 const need = (value: string, label: string) => { if (!value) throw new DirectionError(`${label} is required.`); return value; };
 const color = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : PILLAR_COLORS[0]);
-export const id = (prefix: string) => prefix + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
 
 function cleanKpi(v: Record<string, unknown>): Kpi {
   return { id: /^[\w-]{1,40}$/.test(String(v.id || "")) ? String(v.id) : id("KPI"), name: need(text(v.name, 160), "KPI name"), unit: text(v.unit, 40), method: text(v.method, 600), baseline: num(v.baseline), target: num(v.target), actual: num(v.actual), source: pick(v.source, ["manual", "connected", "not-connected"] as const, "not-connected"), evidence: text(v.evidence, 600), period: text(v.period, 60), responsible: text(v.responsible, 160), frequency: text(v.frequency, 60), better: pick(v.better, ["up", "down"] as const, "up") };

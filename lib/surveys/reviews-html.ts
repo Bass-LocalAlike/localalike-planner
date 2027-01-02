@@ -4,7 +4,7 @@
  * current version and live consent. Satisfaction scores are never derived from these testimonials.
  */
 import type {PublicReview} from './model';
-const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
+export const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 export const reviewMediaUrl=(id:string)=>'/api/site/survey?media='+encodeURIComponent(id);
 export function reviewCards(reviews:PublicReview[],opts:{thai:boolean;heading?:string;showTrip?:boolean;tripHref?:(slug:string)=>string}){
  if(!reviews.length)return '';

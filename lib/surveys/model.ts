@@ -19,9 +19,6 @@ export type TemplateVersion={version:number;questions:Question[];collectDays:num
 export type Template={id:string;name:string;kind:TemplateKind;status:'active'|'archived';master?:boolean;current:number;versions:TemplateVersion[];updatedAt:string;updatedBy:string};
 
 const t=(en:string,th:string):Text=>({en,th});
-export const SCALE5:Record<string,Text>={1:t('Very dissatisfied','ไม่พอใจมาก'),2:t('Dissatisfied','ไม่พอใจ'),3:t('Neutral','เฉย ๆ'),4:t('Satisfied','พอใจ'),5:t('Very satisfied','พอใจมาก')};
-export const AGREE5:Record<string,Text>={1:t('Strongly disagree','ไม่เห็นด้วยอย่างยิ่ง'),2:t('Disagree','ไม่เห็นด้วย'),3:t('Neutral','เฉย ๆ'),4:t('Agree','เห็นด้วย'),5:t('Strongly agree','เห็นด้วยอย่างยิ่ง')};
-export const RATING5:Record<string,Text>={1:t('Very poor','แย่มาก'),2:t('Poor','แย่'),3:t('Okay','พอใช้'),4:t('Good','ดี'),5:t('Excellent','ดีมาก')};
 
 /** Experience categories. `applies` lists template kinds that ask it; routing maps each to a department. */
 export const CATEGORIES=[
@@ -36,7 +33,6 @@ export const CATEGORIES=[
  {id:'cleanliness',text:t('Cleanliness and comfort','ความสะอาดและความสะดวกสบาย'),department:'operations'},
  {id:'value',text:t('Value for money','ความคุ้มค่า'),department:'sales'},
 ] as const;
-export type CategoryId=typeof CATEGORIES[number]['id'];
 export const INTERESTS=[['join-tour','Another Join Tour','Join Tour ทริปอื่น'],['private','Private group experiences','ทริปส่วนตัวสำหรับกลุ่ม'],['family','Family trips','ทริปครอบครัว'],['corporate','Corporate trips','ทริปองค์กร'],['csr','CSR activities','กิจกรรม CSR'],['food','Local food and cooking experiences','อาหารท้องถิ่นและการทำอาหาร'],['workshops','Community workshops','เวิร์กช็อปกับชุมชน'],['aroi','Local Aroi products','สินค้า Local Aroi'],['alot','Local Alot souvenirs','ของที่ระลึก Local Alot'],['destinations','Other destinations','จุดหมายอื่น ๆ'],['other','Other','อื่น ๆ'],['none','Not at the moment','ยังไม่มีตอนนี้']].map(([id,en,th])=>({id,text:t(en,th)}));
 export const ISSUE_CATEGORIES=[...CATEGORIES.map(c=>({id:c.id,text:c.text})),{id:'safety',text:t('Safety concern','ความปลอดภัย')},{id:'product',text:t('Product quality','คุณภาพสินค้า')},{id:'website',text:t('Website','เว็บไซต์')},{id:'other',text:t('Something else','อื่น ๆ')}];
 
@@ -165,8 +161,6 @@ export function metrics(rows:ResponseRow[]):Metrics{
 /** Verified completion: distinct identified participants who completed ÷ eligible identified participants. Anonymous responses are reported apart. */
 export function completionRate(rows:ResponseRow[],eligible:number){const unique=new Set(rows.filter(r=>r.completed&&r.identified&&r.participant).map(r=>r.participant));return {verified:unique.size,eligible,rate:eligible?Math.round(Math.min(unique.size,eligible)/eligible*1000)/10:null};}
 
-// ---------- Issue rules and routing ----------
-export type IssueRule={trigger:'overall-low'|'category-low'|'detractor'|'safety'|'contact'|'product';priority:'urgent'|'high'|'normal';label:string};
 export const DEFAULT_ROUTING:Record<string,string>={...Object.fromEntries(CATEGORIES.map(c=>[c.id,c.department])),safety:'executive',product:'local-aroi',website:'marketing',campaign:'marketing',overall:'marketing',contact:'marketing',other:'marketing'};
 export type DetectedIssue={key:string;category:string;priority:'urgent'|'high'|'normal';reason:string;department:string};
 /** One issue per category per response; several low signals on the same category collapse into one case. */
@@ -194,7 +188,6 @@ export const REVIEW_STATES=['pending','needs-review','approved','published','rej
 export type ReviewState=typeof REVIEW_STATES[number];
 export const MEDIA_LIMIT=3,REVIEW_MAX=3000;
 export const MEDIA_TYPES:Record<string,{kind:'image'|'video';max:number}>={'image/jpeg':{kind:'image',max:8*1024*1024},'image/png':{kind:'image',max:8*1024*1024},'image/webp':{kind:'image',max:8*1024*1024},'video/mp4':{kind:'video',max:20*1024*1024},'video/webm':{kind:'video',max:20*1024*1024}};
-export type ReviewMedia={id:string;key:string;type:string;kind:'image'|'video';size:number;order:number};
 export type ReviewSubmission={text:string;displayName:'first'|'nickname'|'anonymous';name:string;location:string;showRating:boolean;mediaIds:string[];consent:{review:boolean;media:boolean;rights:boolean}};
 export function cleanReview(input:unknown,mediaCount:number):ReviewSubmission{
  const r=(input&&typeof input==='object'?input:{}) as Record<string,unknown>,c=(r.consent||{}) as Record<string,unknown>;

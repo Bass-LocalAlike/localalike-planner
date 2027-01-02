@@ -7,7 +7,6 @@ import {Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription} from '@/comp
 import {activeFilterCount} from '@/lib/studio/workspace-overview';
 import {CATEGORIES,value,type Category,type Entry} from '@/lib/studio/model';
 import {FILTER_FIELDS,filterKey,parts,type Selections} from '@/lib/studio/filters';
-import type {StudioData} from './use-studio';
 import MultiFilter from './multi-filter';
 export default function FilterPanel({types,categories=CATEGORIES,onAll,onToggle,data,all,projectTable,exhibitionTable,focused=false,selected,onChange,assignment,onAssignment,assigners,onAssigners,onClear}:{types:Category[];categories?:Category[];onAll?:(categories:Category[])=>void;onToggle:(type:Category)=>void;data:import('@/lib/studio/model').Dataset|null;all:Entry[];focused?:boolean;projectTable?:import('@/lib/studio/model').Table;exhibitionTable?:import('@/lib/studio/model').Table;selected:Selections;onChange:(key:string,next:string[]|null)=>void;assignment:string[]|null;onAssignment:(next:string[]|null)=>void;assigners:string[]|null;onAssigners:(next:string[]|null)=>void;onClear:()=>void}){
  const [open,setOpen]=useState(false);const {data:integration}=useIntegration(open);const count=activeFilterCount(types,selected,assignment,assigners);

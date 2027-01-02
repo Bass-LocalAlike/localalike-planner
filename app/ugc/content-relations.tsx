@@ -1,6 +1,5 @@
 'use client';
 import {useState} from 'react';
-import {Button} from '@/components/ui/button';
 import {creatorIds,formatCreatorIds} from '@/lib/ugc/integration';
 import {useIntegration} from './use-integration';
 import CreatorEditor from './creator-editor';

@@ -6,7 +6,6 @@ import {ownedProjects,canReadProjectFinance,pageAccess,getRole,canManageRoles,ge
 import {companyDb,saveCompany,CompanyError} from '@/lib/company/store';
 import {financeState,financeClaims,saveFinance} from '@/lib/company/project-finance-store';
 import {financeSummary,financeDefaults} from '@/lib/projects/finance-model';
-import {satang} from '@/lib/projects/expense-detail';
 import {paidReceipts} from '@/lib/website/delivery';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 async function context(request:Request,write=false){const access=await projectTeamAccess(request);if(write&&request.headers.get('origin')!==new URL(request.url).origin)throw new TeamError('Open finance actions from Planner.',403);const [expenses,budgets,invoices,role]=await Promise.all([pageAccess(access.user.email,'finance.expenses'),pageAccess(access.user.email,'finance.budgets'),pageAccess(access.user.email,'finance.invoices'),getRole(access.user.email)]);if((await ownedProjects?.(access.user.email))?.includes(access.id)){

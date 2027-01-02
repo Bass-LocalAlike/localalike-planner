@@ -1,4 +1,3 @@
-export const MASTER_ID='1v0OKkTFnIgTRttU1cPHg1WL-fUiHCv9n_ZFnyZGSWOA';
 export type MasterRow={website?:'shared'|'inbound'|'unknown'|'unlinked';id:string;row:number;version:string;values:Record<string,string>};
 export type MasterTable={sheet:string;rows:MasterRow[];headers:string[];editableHeaders?:string[];fieldOptions?:Record<string,string[]>};
 export const stages=['Assigned','In Progress','Draft Ready','Sent to Sales','Revision Requested','Finalized'] as const;

@@ -8,7 +8,6 @@ import {describeBatches,createBatches,previewBatches} from './batches';
 import {RecordReviews} from './reviews';
 import SharedStudioView from './shared-studio-view';
 import {normalizeSharedView,type SharedViewSettings} from '@/lib/sharing/view-settings.mjs';
-import {RecordPresentation} from './record-presentation';
 import './sharing.css';
 import {ManageAccessEntry} from '@/app/studio/manage-access';
 const call=<T,>(body:unknown)=>collaborationRequest<T>('/api/sharing',body);

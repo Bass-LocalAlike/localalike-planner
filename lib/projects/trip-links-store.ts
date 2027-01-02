@@ -15,7 +15,7 @@ type LinkRow = { project_id: string; type: string; trip_slug: string; travel_dat
 type DepartureRow = LinkRow & { seats_max: number | null; seats_min: number | null; booking_deadline: string; go_status: string; stage: string | null };
 export type ProjectLink = { projectId: string; type: TripType; tripSlug: string; date: string; requestId: string; revision: number; updatedBy: string; updatedAt: string };
 
-function database(): Db {
+export function database(): Db {
   if (!env.DB) throw new TripLinkError("Trip link storage is unavailable.");
   return env.DB;
 }

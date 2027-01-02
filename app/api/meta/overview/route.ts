@@ -1,14 +1,12 @@
 import {shown} from "@/lib/shown-error";
 import { readAdSpend } from "@/lib/meta/ad-spend";
-import { connectedPages,analyticsPage,analyticsReader,requireAnalytics,graph as sharedGraph } from "@/lib/meta/connections";
+import { connectedPages,analyticsPage,analyticsReader,requireAnalytics } from "@/lib/meta/connections";
 import { NextResponse } from "next/server";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { getRole,pageAccess } from "@/lib/access";
 import { decryptValue } from "@/lib/secure-value";
 
-const GRAPH="https://graph.facebook.com/v26.0",BUSINESS_ID="977019441021429";
-type Asset={id?:string;name?:string;access_token?:string;instagram_business_account?:{id?:string;username?:string}};
 type Insight={name?:string;values?:Array<{value?:number|string|Record<string,number>}>};
 type MetaPost={id:string;platform:"facebook"|"instagram";account:string;createdAt:string;message:string;permalink:string;thumbnail:string;views:number;reach:number;interactions:number;clicks:number;spend:number};
 

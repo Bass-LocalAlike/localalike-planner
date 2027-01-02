@@ -139,7 +139,7 @@ export async function checkSchedule(job:PublishingJob):Promise<'validated'|'warm
  if(job.payload.video)await verifyPublishingVideo(job.contentId,job.payload.graphics[0]);
  return 'validated';
 }
-export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string,scheduled=false):Promise<PublishingJob>{
+export async function advancePublishingJob(content:string,id:string,action:'advance'|'retry'|'cancel'|'reconcile'|'saveLink',url?:string,scheduled=false,sendBefore?:number):Promise<PublishingJob>{
  const initial=await getPublishingJob(id);
  if(scheduled&&(!schedulingAvailable()||!['advance','saveLink'].includes(action)||!initial.payload.scheduledAt||initial.payload.scheduledAt>Date.now()))throw new CreativeError('This post is not due.',409);
  const access=await publishingAccess(content,true,scheduled?initial.payload.approvedBy:undefined,scheduled?'schedule':action==='cancel'?'cancel':'manual');if(initial.contentId!==content)throw new CreativeError('Publishing job not found.',404);
@@ -195,7 +195,7 @@ export async function advancePublishingJob(content:string,id:string,action:'adva
    if(action==='retry'){if(job.status!=='failed')throw new CreativeError('Only a confirmed failed attempt can be retried.');job.checkpoint.error='';job.status=job.payload.platform==='instagram'&&job.checkpoint.container?'processing':'preparing';}
 
   }
-  await advancePublishing(job,{save:()=>updatePublishingJob(job,lease),post:(path,params)=>{if(readOnly)throw new MetaPublishingError('Check the existing receipt before publishing.',true);return metaPublishPost(path,page.access_token!,params)},read:(path,params)=>graph(path,page.access_token!,params),mediaUrl:index=>publishingMediaUrl(job.id,index)});
+  await advancePublishing(job,{sendBefore,save:()=>updatePublishingJob(job,lease),post:(path,params)=>{if(readOnly)throw new MetaPublishingError('Check the existing receipt before publishing.',true);return metaPublishPost(path,page.access_token!,params)},read:(path,params)=>graph(path,page.access_token!,params),mediaUrl:index=>publishingMediaUrl(job.id,index)});
   return await commit();
  }catch(error){
   // Release only our own lease. An uncertain metadata response is inspected by the next request.

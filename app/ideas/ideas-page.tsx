@@ -3,7 +3,6 @@ import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Archive,ArchiveRestore,ArrowLeft,Copy,Ellipsis,ExternalLink,FolderInput,LayoutGrid,LayoutTemplate,List,Palette,Pencil,Plus,RefreshCw,Search,Send,Star,StickyNote,ThumbsUp,Trash2,Users,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
-import {noteInk} from '@/lib/ideas/color';
 import {colors,get,type Board,type BoardItem,type BoardSummary,type BoardTemplate,type Idea,type IdeaData,type IdeaLink,type Position} from '@/lib/ideas/model';
 import Canvas from './canvas';
 import IdeaPanel from './idea-panel';

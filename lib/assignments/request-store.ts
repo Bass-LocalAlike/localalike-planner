@@ -3,7 +3,7 @@ import {pageAccess} from '@/lib/access';
 import type {WorkDatabase} from './database-types';
 import {env} from 'cloudflare:workers';
 import {createHash} from 'node:crypto';
-import {createIntake,transitionIntake,isOwnRequest,OWN_REQUEST_REFUSAL,type IntakeRequest,type Authority,type Command} from './model';
+import {canonical,createIntake,transitionIntake,isOwnRequest,OWN_REQUEST_REFUSAL,type IntakeRequest,type Authority,type Command} from './model';
 import type {RequestContext} from './request-context';
 import {briefQuestions,type RequestBrief} from './brief';
 import {reviewWriteFence,HeadPolicyError} from './head-store';
@@ -25,7 +25,6 @@ export async function database():Promise<WorkDatabase>{if(process.env.SALES_STOR
  db.prepare('CREATE TABLE IF NOT EXISTS assignment_request_events (entity TEXT NOT NULL,revision INTEGER NOT NULL,mutation TEXT NOT NULL UNIQUE,actor TEXT NOT NULL,action TEXT NOT NULL,fingerprint TEXT NOT NULL,text TEXT NOT NULL,details_json TEXT NOT NULL,recorded_at TEXT NOT NULL,PRIMARY KEY(entity,revision))'),
  ]);try{await ready;}catch(e){ready=undefined;throw e;}return db as unknown as WorkDatabase;}
 const norm=(email:string)=>email.trim().toLowerCase();
-function canonical(v:unknown):string{if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).filter(k=>(v as Record<string,unknown>)[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canonical((v as Record<string,unknown>)[k])).join(',')+'}';return JSON.stringify(v);}
 const hash=(value:unknown)=>createHash('sha256').update(canonical(value)).digest('hex');
 function unpack(row:Row):SavedRequest{const r=JSON.parse(row.payload) as IntakeRequest;if(r.id!==row.id||r.origin.submittedBy!==row.sender||r.origin.receivingDepartment!==row.department||r.state!==row.state||r.revision!==row.revision)throw new RequestError('Request data needs reconciliation.',503);return {...r,events:[],createdAt:row.created_at,updatedAt:row.updated_at};}
 /** HR and money requests: department membership alone is not enough. Heads of the receiving department, the requester, the named person and the task owner/reviewer can see them. */

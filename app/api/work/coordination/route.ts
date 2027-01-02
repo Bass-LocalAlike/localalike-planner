@@ -6,7 +6,6 @@ import {requestContext} from '@/lib/assignments/request-context';
 import {taskList,taskResponsibilities,readTask,updateTask} from '@/lib/assignments/task-store';
 import {listRequests,database,RequestError} from '@/lib/assignments/request-store';
 import {finishedWork} from '@/lib/work/model';
-import {executionWork} from '@/lib/work/execution';
 const headers={'Cache-Control':'no-store'};
 const fail=(e:unknown)=>NextResponse.json({error:e instanceof RequestError?e.message:'Work attention could not be refreshed.'},{status:e instanceof RequestError?e.status:503,headers});
 async function actor(){const u=await getChatGPTUser();if(!u)throw new RequestError('Sign in required.',401);if(!(await pageAccess(u.email,'workspace.tasks')).view)throw new RequestError('Personal work access required.',403);return u.email.trim().toLowerCase();}

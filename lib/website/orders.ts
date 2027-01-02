@@ -230,13 +230,6 @@ export async function updateHandling(actor: string, body: { id?: unknown; revisi
   return toOrder(saved);
 }
 
-/** Payment states for a page of orders in one query. */
-export async function orderStates(ids:string[]):Promise<Record<string,string>>{
- if(!ids.length) return {}
- const rows=await (await database()).prepare(`SELECT id,payment FROM website_orders WHERE id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all<{id:string,payment:string}>()
- return Object.fromEntries(rows.results.map(row=>[row.id,row.payment]))
-}
-
 /** The bookings paid by these Stripe payments, for the money page. */
 export async function ordersByIntent(intents: string[]): Promise<Record<string, { id: string; customer: string; trip: string }>> {
   const wanted = [...new Set(intents.filter((item) => /^pi_[A-Za-z0-9_]{6,120}$/.test(item)))].slice(0, 100), found: Record<string, { id: string; customer: string; trip: string }> = {};

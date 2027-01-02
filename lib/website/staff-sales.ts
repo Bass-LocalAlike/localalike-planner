@@ -38,11 +38,14 @@ export async function staffSaleTable() {
   return db;
 }
 
-const line = (value: unknown, label: string, max: number) => {
+/** One typed line: control characters become spaces, and a line over the limit is refused. */
+export const line = (value: unknown, label: string, max: number) => {
   const text = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim() : "";
   if (text.length > max) throw new ContentError(`${label} is too long.`);
   return text;
 };
+/** Typed text as one line, cut at the limit instead of refused. */
+export const oneLine = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 export const companyName = (value: unknown) => line(value, "Company name", 160);
 /** The trip details as typed. Lines are kept, so a day-by-day plan reads as it was written. */
 export function tripDetails(value: unknown) {
@@ -51,7 +54,8 @@ export function tripDetails(value: unknown) {
   return details;
 }
 
-const baht = (satang: number) => "฿" + (satang / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });
+/** An amount to pay is written out in full: 120,000.50, never 120,000.5. */
+export const baht = (satang: number) => "฿" + (satang / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });
 /** What Sales takes off a trip's price, in satang: typed in baht, or as a share of the price. Never more than the price. */
 export function readDiscount(value: unknown, unit: unknown, list: number) {
   if (value === undefined || value === null || value === "") return 0;

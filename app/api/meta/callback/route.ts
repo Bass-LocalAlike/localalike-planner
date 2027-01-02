@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { canManageRoles, getRole } from "@/lib/access";
-import { decryptValue, encryptValue } from "@/lib/secure-value";
+import { decryptValue } from "@/lib/secure-value";
 
 import { listPages, savePage } from "@/lib/meta/connections";
 import { passOn, staffOrigin } from "@/lib/website/hosts";

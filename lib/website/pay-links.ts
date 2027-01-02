@@ -19,7 +19,7 @@ import { partnerHold } from "../partner-api/holds";
 import { PAY_WINDOW_NOTE } from "./payment-window";
 import { TRAVELLERS } from "./traveller-form";
 import { QUOTE_ORIGIN, WEBSITE_ORIGIN } from "./hosts";
-import { CUSTOM_SLUG, companyName, discountNote, readDiscount, saleStatements, sellerName, staffSale, staffSaleTable, tripDetails, type SaleTrip } from "./staff-sales";
+import { CUSTOM_SLUG, companyName, discountNote, oneLine, readDiscount, saleStatements, sellerName, staffSale, staffSaleTable, tripDetails, type SaleTrip } from "./staff-sales";
 
 export const PAY_PATH = "/pay/";
 /** Where the browser goes on the website after paying a link opened on qt.localalike.com. */
@@ -63,7 +63,6 @@ const MAX_TRIPS = 10;
 /** A trip of the booking being made: what is stored, how the booking row counts it and a note for the team. */
 type Line = { trip: SaleTrip; quantity: number; unitAmount: number; note: string };
 type Site = Awaited<ReturnType<typeof publicSite>>["site"];
-const oneLine = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const WRONG_TOTAL = "Enter the total in baht, for example 4500.";
 /** Baht as typed, in satang; 0 when it is not an amount. */
 const satang = (value: unknown, least: number) => { const baht = Number(value); return Number.isFinite(baht) && baht >= least && baht <= 5_000_000 && Math.abs(Math.round(baht * 100) - baht * 100) <= 1e-6 ? Math.round(baht * 100) : 0; };

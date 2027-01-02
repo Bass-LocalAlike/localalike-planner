@@ -4,7 +4,7 @@
  * keeps a draft on the device and submits to /api/site/survey.
  */
 import {CONSENT_TEXT,REVIEW_MAX,MEDIA_LIMIT,type Question} from './model';
-const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
+import {esc} from './reviews-html';
 export type SurveyView={mode:'shared'|'personal';token:string;lang:'en'|'th';tripTitle:string;community:string;startDate:string;state:'hidden'|'active'|'closed'|'disabled'|'done'|'invalid';opensOn?:string;questions:Question[];publicReviews:boolean;base:string;contact?:{name:string;email:string};photo?:string};
 const COPY={
  en:{title:'How was your Local Alike experience?',lead:'Thank you for traveling with us and supporting local communities.',lead2:'Your feedback helps us create better experiences for future travelers and our community partners.',start:'Share my experience',minutes:'About 2 minutes',hidden:'This survey opens on your trip date',hiddenText:'Come back from {date}. We look forward to hearing about your trip.',closed:'This survey is closed',closedText:'Thank you for your interest. Feedback for this trip is no longer being collected.',done:'You have already shared your feedback',doneText:'Thank you! Travelling with others? They can use the group link from the booking owner.',invalid:'This link is not valid',invalidText:'Please ask the booking owner for the latest survey link or QR code.'},
