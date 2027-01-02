@@ -1,5 +1,16 @@
 > **Current releases** start from GitHub `main` and run on [Cloudflare Workers](../CLOUDFLARE.md). This supersedes the Vercel and Cloudflare Artifacts steps below.
 
+## Equal action buttons in the back office · 2 January 2027
+
+PR #770, by the owner's order. Released as Worker version `1eb89ad2-c910-4cee-aa1f-ad8890d83ae4` from main `3df18e88fdc75addaaf4a6d11acfd4a3044286e8`. Rollback: `npx wrangler versions deploy "74c3b478-69af-4583-92d8-7214e5cdf209@100%" --config cloudflare/wrangler.web.jsonc` (PR #772). No gateway, database, secret or variable change.
+
+- **Contents:** buttons in the same view share a size. Only `app/design-system.css` changed.
+- **Checked before the merge:** related style tests, 100 back office pages with made-up data at two widths (no page errors, sideways scrolling, clipped or overlapping buttons), and the GitHub check.
+- **Checked at 0%:** 23 public pages matched the version before, staff APIs refuse signed-out visitors, unsigned and forged Stripe webhooks are refused, and the back office serves the new stylesheet. A candidate takes a short while to reach every location: the first run was answered by the old version and was repeated.
+- **Checked after 100%:** public pages and refusals as before, and a short live tail of 44 events showed no exceptions.
+- **Not checked:** the live back office signed in.
+- **Known:** on phones, `Record refunds from Stripe` on Invoices & payments sits close to the button's edges.
+
 ## Dead code removed · 2 January 2027
 
 PR #772, by the owner's order. Released as Worker version `74c3b478-69af-4583-92d8-7214e5cdf209` from main `80937f69978568fc6c681e9578726bf9d42f304c`. Rollback: `npx wrangler versions deploy "2e7c54d9-b579-437a-b5d2-f7b6fd81b3ea@100%" --config cloudflare/wrangler.web.jsonc` (PR #771). No gateway, database, secret or variable change.
